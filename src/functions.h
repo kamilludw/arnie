@@ -39,7 +39,10 @@ static Function *callable(const char *s) {
     if (user || !io_error) return user;
     if (driver_source) {
 #define HOST(fn) {.name=#fn,.id=-1,.effect=true,.result=INT},
-        static Function adapter[] = {DRIVER_CALLS(HOST)};
+        static Parameter number[] = {{.type=INT}};
+#define INDEXED(fn) {.name=#fn,.id=-1,.effect=true,.arity=1,.params=number,.result=INT},
+        static Function adapter[] = {DRIVER_CALLS(HOST) DRIVER_INDEXED(INDEXED)};
+#undef INDEXED
 #undef HOST
         for (size_t i=0; i<sizeof adapter/sizeof *adapter; i++)
             if (!strcmp(s,adapter[i].name)) return &adapter[i];

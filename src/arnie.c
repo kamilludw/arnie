@@ -64,14 +64,52 @@ static Span expression(const char *start) {
 static int local_line(int n);
 static const char *filename(int n);
 
+#ifdef ARNIE_TOKENS
+int arnie_driver(int argc, char **argv);
+static Span locations[3];
+static int diagnostic_code;
+static const char *fields[7];
+
+int64_t driverField(int64_t i) {
+    if (i < 12) {
+        Span s = locations[i/4];
+        switch (i%4) {
+        case 0: return s.line ? local_line(s.line) : 0;
+        case 1: return s.column;
+        case 2: return s.start;
+        default: return s.end;
+        }
+    }
+    if (i == 12) return diagnostic_code;
+    if (i == 15) return fields[0] != fields[3];
+    if (fields[i-13]) quote(fields[i-13]);
+    else fputs("null",stderr);
+    return 0;
+}
+#else
 static void coordinates(Span at) {
     fprintf(stderr,"\"line\":%d,\"column\":%d,\"start\":%zu,\"end\":%zu",
             local_line(at.line),at.column,at.start,at.end);
 }
 
+#endif
+
 static _Noreturn void report_at(const char *label, Span producer, int code, Span at, Span related, const char *msg,
                              const char *expected, const char *received, const char *hint) {
     if (json) {
+#ifdef ARNIE_TOKENS
+        locations[0] = at;
+        locations[1] = related;
+        locations[2] = producer;
+        diagnostic_code = code;
+        fields[0] = filename(at.line);
+        fields[1] = msg;
+        fields[3] = related.line ? filename(related.line) : NULL;
+        fields[4] = expected;
+        fields[5] = received;
+        fields[6] = hint;
+        arnie_driver(2,(char *[]){"arnie","render",NULL});
+#else
         fprintf(stderr, "{\"version\":2,\"code\":\"E%03d\",\"file\":", code);
         quote(filename(at.line));
         fputc(',',stderr);
@@ -102,6 +140,7 @@ static _Noreturn void report_at(const char *label, Span producer, int code, Span
         fputs(",\"suggestion\":",stderr);
         if (hint) quote(hint); else fputs("null",stderr);
         fputs("}\n", stderr);
+#endif
     } else {
         fprintf(stderr,"%s:%d:%d: E%03d: %s\n",filename(at.line),local_line(at.line),at.column,code,msg);
         if (expected) fprintf(stderr,"expected %s, received %s\n",expected,received);

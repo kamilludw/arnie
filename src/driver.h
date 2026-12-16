@@ -75,7 +75,7 @@ static char **arguments;
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
     return 2;
 }
 
@@ -161,24 +161,99 @@ int64_t driverCleanup(void) {
 #include "context.h"
 
 #ifdef ARNIE_TOKENS
-int arnie_driver(int argc, char **argv);
+static char **command_args;
+static int command_count;
+#endif
+static Query query;
+static bool dry, preview;
+
+int64_t driverFormat(void) {
+    if (preview && !strcmp(path,"-")) {
+        path = "<stdin>";
+        source = stdin;
+    } else source=fopen(path,"rb");
+    if (!source) { perror(path); return 2; }
+    return format_file(dry,preview);
+}
+
+#ifdef ARNIE_TOKENS
 int arnie_tokens(int argc, char **argv);
+int64_t driverCases(void) { return run_tests(program); }
+int64_t driverInspect(void) { return report_symbols(query); }
+int64_t driverFlush(void) { return fflush(stdout) || ferror(stdout) ? 2 : 0; }
+int64_t driverLayout(void) { print_layouts(); return driverFlush(); }
+
+int64_t driverParity(void) {
+    static const char script[] = {
+#include "../build/parity.inc"
+    };
+    char **args = calloc((size_t)command_count+4,sizeof *args);
+    if (!args) return 2;
+    args[0]="python3";
+    args[1]="-I";
+    args[2]="-c";
+    args[3]=(char *)script;
+    args[4]=command_args[0];
+    for (int i=2; i<command_count; i++) args[i+3]=command_args[i];
+    execvp(args[0],args);
+    perror("python3");
+    free(args);
+    return 2;
+}
+
+int64_t driverConformance(void) {
+    static const char script[] = {
+#include "../build/conformance.inc"
+    };
+    execlp("python3","python3","-I","-c",script,command_args[0],command_args[2],(char *)NULL);
+    perror("python3");
+    return 2;
+}
+
+int64_t driverScan(void) {
+    char **argv = command_args;
+    if (!strcmp(argv[1],"tokens")) return arnie_tokens(2,argv+1);
+    return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
+}
+
+int64_t driverResolve(void) {
+    char *args[3 + 2*MAX_FILES] = {command_args[0],"resolve"};
+    int n = 2;
+    do next_line(); while (level >= 0);
+    for (int i=0; i<input_count; i++) {
+        int id = inputs[i].module;
+        args[n++] = id ? modules[id].directory + strlen(modules[0].directory)+1 : ".";
+        args[n++] = inputs[i].file;
+        fclose(inputs[i].stream);
+    }
+    return arnie_tokens(n,args);
+}
+
+int64_t driverIr(void) {
+    char **argv = command_args;
+    if (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir")) {
+        char *args[] = {argv[0],argv[2],argv[1],
+#include "../build/ir.inc"
+            ,NULL};
+        return arnie_tokens((int)(sizeof args / sizeof *args)-1,args);
+    }
+    if (!folder && input_count == 1)
+        return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
+    fputs("ir requires one source file\n",stderr);
+    return 2;
+}
 #endif
 
 int main(int argc, char **argv) {
 #ifdef ARNIE_TOKENS
-    if ((argc == 2 || argc == 3) && !strcmp(argv[1],"conformance")) {
-        static const char script[] = {
-#include "../build/conformance.inc"
-        };
-        execlp("python3","python3","-I","-c",script,argv[0],argv[2],(char *)NULL);
-        perror("python3");
-        return 2;
-    }
-    if (argc == 3 && !strcmp(argv[1],"tokens")) return arnie_tokens(argc-1,argv+1);
-    if (argc == 3 && (!strcmp(argv[1],"parse") || !strcmp(argv[1],"typecheck"))) return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
+    command_args = argv;
+    command_count = argc;
+    if ((argc>=4 && !strcmp(argv[1],"parity")) ||
+        ((argc==2 || argc==3) && !strcmp(argv[1],"conformance")) ||
+        (argc==3 && (!strcmp(argv[1],"tokens") || !strcmp(argv[1],"parse") || !strcmp(argv[1],"typecheck"))))
+        return arnie_driver(argc,argv);
 #endif
-    Query query = {.api=argc>=3 && !strcmp(argv[1],"describe")};
+    query.api = argc>=3 && !strcmp(argv[1],"describe");
     bool inspect = query.api || (argc>=3 && !strcmp(argv[1],"context"));
     if (inspect) {
         if (!query_options(&query,argc,argv)) {
@@ -190,7 +265,10 @@ int main(int argc, char **argv) {
     bool fmt = argc>=3 && !strcmp(argv[1],"fmt");
     bool before = fmt && argc==4 && !strncmp(argv[2],"--",2);
     const char *flag = fmt && argc==4 ? argv[before ? 2 : 3] : "";
-    bool dry = !strcmp(flag,"--check"), preview = !strcmp(flag,"--stdout");
+    dry = !strcmp(flag,"--check");
+    driver_source = argc==3 && !strcmp(argv[1],"fmt-driver");
+    fmt |= driver_source;
+    preview = driver_source || !strcmp(flag,"--stdout");
     bool resolve = argc==3 && !strcmp(argv[1],"resolve");
     bool ir = argc==3 && (!strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
     bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
@@ -198,8 +276,7 @@ int main(int argc, char **argv) {
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
 #ifndef ARNIE_TOKENS
-    driver_source = argc==3 && !strcmp(argv[1],"driver-c");
-    show |= driver_source;
+    if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
 #endif
     report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
                        !strcmp(argv[argc-3],"--jobs");
@@ -237,55 +314,15 @@ int main(int argc, char **argv) {
     if (run && argc>3 && strcmp(argv[3],"--")) return driverUsage();
 #endif
 #ifdef ARNIE_TOKENS
-    if ((check && !ir) || show || build || run) {
-        int status=arnie_driver(argc,argv);
-        if (output && fclose(output) && !status) status=2;
-        return status;
-    }
-#endif
-    if (fmt) {
-        if (preview && !strcmp(path,"-")) {
-            path = "<stdin>";
-            source = stdin;
-        } else source=fopen(path,"rb");
-        if (!source) { perror(path); return 2; }
-        return format_file(dry,preview);
-    }
-    if (driverOpen()) return 2;
-    if (resolve) {
-#ifdef ARNIE_TOKENS
-        // Reuse the host directory walker, without checking declarations or bodies.
-        char *args[3 + 2*MAX_FILES] = {argv[0],"resolve"};
-        int n = 2;
-        do next_line(); while (level >= 0);
-        for (int i=0; i<input_count; i++) {
-            int id = inputs[i].module;
-            args[n++] = id ? modules[id].directory + strlen(modules[0].directory)+1 : ".";
-            args[n++] = inputs[i].file;
-            fclose(inputs[i].stream);
-        }
-        return arnie_tokens(n,args);
+    int status=arnie_driver(argc,argv);
+    if (output && fclose(output) && !status) status=2;
+    return status;
 #else
-        return 2;
-#endif
-    }
+    if (fmt) return driverFormat();
+    if (driverOpen() || resolve) return 2;
     if (inspect || check || layout) driverCheck();
     else if (driverGenerate()) return 2;
-    if (ir) {
-#ifdef ARNIE_TOKENS
-        if (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir"))
-        {
-            char *args[] = {argv[0],argv[2],argv[1],
-#include "../build/ir.inc"
-                ,NULL};
-            return arnie_tokens((int)(sizeof args / sizeof *args)-1,args);
-        }
-        if (!folder && input_count == 1)
-            return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
-#endif
-        fputs("ir requires one source file\n",stderr);
-        return 2;
-    }
+    if (ir) return 2;
     if (inspect) return report_symbols(query);
     int rc=0;
     if (explain) {
@@ -308,4 +345,5 @@ int main(int argc, char **argv) {
     }
     if (output) fclose(output);
     return rc;
+#endif
 }
