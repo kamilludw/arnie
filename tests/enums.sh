@@ -20,3 +20,23 @@ reject 'payload type mismatch' '' 'A.Y("1")'
 reject 'incompatible comparison' 'WHAT THE HELL ARE YOU B\n    X' 'A.X == B.X'
 reject 'incompatible comparison' '' 'A.X < A.X'
 reject 'field access requires a record' '' 'A.X.x'
+cat > "$tmp/print.arn" <<'ARN'
+WHAT THE HELL ARE YOU A
+    X
+
+IT'S SHOWTIME
+    TALK TO THE HAND A.X
+ARN
+if "$a" check "$tmp/print.arn" 2>"$tmp/err"; then exit 1; fi
+grep -Fq 'cannot print an enum' "$tmp/err"
+cat > "$tmp/loop.arn" <<'ARN'
+WHAT THE HELL ARE YOU State
+    Ready(bool)
+
+IT'S SHOWTIME
+    REPEAT (State.Ready(NEGATIVE) == State.Ready(AFFIRMATIVE))
+        ABORT MISSION
+ARN
+"$a" fmt "$tmp/loop.arn" --check
+reject 'reserved name' '    AFFIRMATIVE(int)' A.X
+reject 'reserved name' '    NEGATIVE' A.X
