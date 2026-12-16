@@ -51,7 +51,7 @@ IT'S SHOWTIME
     TALK TO THE HAND price
 ```
 
-Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0}`. Each probe compares a local or parameter name during lookup, including duplicate checks. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
+Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0,"match_dispatches":0,"match_branches":0}`. Each probe compares a local or parameter name during lookup, including duplicate checks. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
 
 ## Functions and effects
 

@@ -130,6 +130,38 @@ The paired benchmark against 0.4.1 validated all outputs and reported no warning
 | Native build | 35.1496 | 34.9295 |
 | Run integer recurrence | 10.1820 | 10.1582 |
 
+## 0.5.1 match dispatch
+
+On Darwin arm64 with Apple Clang 21.0.0, one timed run at 8dc1083 took 11.70 s for `make sanitize` and 6.49 s for the following `make verify` including rebuild. The paired benchmark against 0.5.0 validated outputs and reported no warnings. The 4,000-binding check median went from 2.7421 to 2.7487 ms and native build from 34.7220 to 34.7204 ms. Both emitted 1,213 C bytes for that workload without matches.
+
+Run `python3 tests/dispatch.py /path/to/0.5.0/arnie build/arnie` three times. Each executable prints the result for every tag, then a checksum over 2,097,152 cyclic reads of a volatile tag. Python checks against a table in declaration order while source arms appear in reverse order. Each pair below gives 0.5.0 then 0.5.1. C sizes cover the original translation. Executable sizes include a replacement C main calling the generated function directly. Each timing is the median in milliseconds of nine alternating rounds after warmup, including startup and output capture.
+
+| Tags | Flags | C bytes | Executable bytes | Run 1 | Run 2 | Run 3 |
+|---:|---|---|---|---|---|---|
+| 2 | -O0 | 1238 / 1275 | 33448 / 33480 | 4.191 / 5.056 | 3.881 / 4.375 | 4.112 / 4.808 |
+| 2 | -O2 | 1238 / 1275 | 33432 / 33464 | 2.579 / 2.691 | 1.944 / 1.944 | 2.057 / 2.175 |
+| 16 | -O0 | 1986 / 1895 | 33448 / 33480 | 8.03 / 4.927 | 7.74 / 4.749 | 8.272 / 5.084 |
+| 16 | -O2 | 1986 / 1895 | 33432 / 33464 | 2.693 / 2.546 | 1.956 / 1.905 | 2.151 / 2.101 |
+| 128 | -O0 | 8196 / 7095 | 33448 / 33480 | 34.733 / 5.472 | 34.94 / 5.549 | 33.786 / 5.355 |
+| 128 | -O2 | 8196 / 7095 | 33448 / 33480 | 4.02 / 3.469 | 2.824 / 2.289 | 2.985 / 2.498 |
+
+The two-tag switch cost 0.494–0.865 ms more at `-O0` across all three runs. A single comparison was already enough for the old two-arm match. The switch reduced elapsed time for 16 and 128 tags at that level. Native builds use `-O2`, where the two-tag medians tied or rose by at most 0.118 ms. The 128-tag medians fell in all three optimized runs. These samples include startup noise and predictable tag order on one host. They do not predict arbitrary arm bodies or compiler switch strategies.
+
+First run samples in milliseconds, baseline followed by candidate.
+
+- 2 tags, -O0, 0.5.0 8.994, 5.043, 5.091, 4.179, 4.191, 3.99, 3.892, 3.682, 4.202
+- 2 tags, -O0, 0.5.1 8.746, 7.072, 5.285, 5.283, 4.902, 5.056, 4.786, 4.853, 4.56
+- 2 tags, -O2, 0.5.0 5.849, 4.015, 3.478, 2.777, 2.579, 2.363, 2.256, 2.107, 2.151
+- 2 tags, -O2, 0.5.1 5.422, 4.997, 3.084, 2.875, 2.691, 2.643, 2.366, 2.285, 2.298
+- 16 tags, -O0, 0.5.0 16.524, 9.905, 9.197, 8.085, 7.895, 7.807, 7.67, 7.921, 8.03
+- 16 tags, -O0, 0.5.1 7.401, 6.371, 5.119, 4.927, 5.053, 4.695, 4.621, 4.667, 4.739
+- 16 tags, -O2, 0.5.0 6.306, 3.656, 3.793, 2.807, 2.693, 2.552, 2.512, 2.326, 2.261
+- 16 tags, -O2, 0.5.1 5.496, 4.734, 3.113, 2.983, 2.546, 2.464, 2.389, 2.182, 2.0
+- 128 tags, -O0, 0.5.0 46.153, 34.969, 34.956, 34.55, 34.735, 34.733, 34.665, 34.539, 34.669
+- 128 tags, -O0, 0.5.1 5.643, 5.721, 5.504, 5.384, 5.496, 5.412, 5.427, 5.405, 5.472
+- 128 tags, -O2, 0.5.0 8.322, 6.061, 5.012, 4.157, 4.02, 3.96, 3.88, 3.104, 3.1
+- 128 tags, -O2, 0.5.1 6.983, 6.028, 3.619, 3.311, 3.408, 4.073, 2.794, 3.469, 2.408
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
