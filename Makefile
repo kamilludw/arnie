@@ -14,6 +14,7 @@ test: build/arnie
 	sh tests/records.sh
 	sh tests/enums.sh
 	sh tests/match.sh
+	sh tests/optional.sh
 	python3 tests/dispatch.py build/arnie
 	sh tests/storage.sh
 
