@@ -66,8 +66,7 @@ static void format_tokens(FILE *dst, bool variant_line) {
 }
 
 // Match the words with the same whitespace normalization as format_tokens.
-static bool enum_header(const char *p) {
-    static const char *words[] = {"WHAT","THE","HELL","ARE","YOU",NULL};
+static bool header(const char *p, const char **words) {
     for (int i=0; words[i]; i++) {
         p += strspn(p," \t");
         size_t n = strlen(words[i]);
@@ -79,7 +78,10 @@ static bool enum_header(const char *p) {
 
 static void format_source(FILE *dst) {
     int widths[129] = {0}, indent = 0;
-    bool in_enum = false, any = false, blank = false, top_comment = false;
+    static const char *enumeration[] = {"WHAT","THE","HELL","ARE","YOU",NULL};
+    static const char *match_words[] = {"HOW","DO","I","LOOK",NULL};
+    bool variants[129] = {false};
+    bool any = false, blank = false, top_comment = false;
     ssize_t n;
     while ((n=getline(&line,&cap,source)) >= 0) {
         row++;
@@ -101,8 +103,8 @@ static void format_source(FILE *dst) {
         if (!comment) indent = d;
         if (any && (blank || (!d && !top_comment))) fputc('\n',dst);
         for (int j=0; j<d; j++) fputs("    ",dst);
-        if (!d && !comment) in_enum = enum_header(cur);
-        format_tokens(dst,in_enum && d == 1);
+        if (!comment) variants[d] = d ? header(cur,match_words) : header(cur,enumeration);
+        format_tokens(dst,d && variants[d-1]);
         any = true;
         top_comment = comment && !d;
         blank = false;

@@ -13,6 +13,7 @@ test: build/arnie
 	sh tests/format.sh
 	sh tests/records.sh
 	sh tests/enums.sh
+	sh tests/match.sh
 	sh tests/storage.sh
 
 clean:

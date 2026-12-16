@@ -345,6 +345,12 @@ static Value expr(int min) {
     return a;
 }
 
+static void check_name(const char *s, Span decl) {
+    Local *prior = find(s);
+    Function *fn = lookup(s);
+    if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
+}
+
 static void binding(bool mut) {
     char s[64];
     spaces();
@@ -357,9 +363,7 @@ static void binding(bool mut) {
     char *start = cur;
     name(s);
     Span decl = expression(start);
-    Local *prior = find(s);
-    Function *fn = lookup(s);
-    if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
+    check_name(s,decl);
     int annotation = -1;
     if (take(":")) annotation = parse_type(false);
     if (!take("=")) fail(3,"binding needs an initializer");
@@ -402,6 +406,78 @@ static void assign(void) {
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
 
+static void leave_scope(int start) {
+    while (count > start) {
+        Local *l = pop_local();
+        if (!l->read) diagnostic(14,l->v.at,none,"unused local");
+    }
+}
+
+static void pattern(Value subject, Field *f, int index) {
+    bool args = take("(");
+    if (args && !f->arity) fail(24,"unit variant takes no parentheses");
+    if (!args && f->arity) fail(24,"wrong binding count");
+    for (int i=0; i<f->arity; i++) {
+        if ((i && !take(",")) || take(")")) fail(24,"wrong binding count");
+        if (take("_")) continue;
+        char s[64], *start = cur;
+        name(s);
+        Value v = {.type=f->payload[i],.id=++temp,.at=expression(start)};
+        check_name(s,v.at);
+        if (take(":")) {
+            Type annotation = parse_type(false);
+            if (annotation != v.type) mismatch(10,v,annotation,f->decl,"payload type mismatch");
+        }
+        emit("%s v%d = v%d.data.a%d.p%d;\n",ctype_name(v.type),v.id,subject.id,index,i);
+        push_local(s,(Local){.v=v});
+    }
+    if (args && !take(")")) fail(24,"wrong binding count or missing ')'");
+}
+
+static bool suite(int indent, bool *has_break);
+
+static bool match(int indent, bool *has_break) {
+    Value subject = expr(1);
+    if (subject.type < RECORD || !records[subject.type-RECORD].enumeration)
+        diagnostic(10,subject.at,none,"expected an enum");
+    Record *r = &records[subject.type-RECORD];
+    Span *seen = resize(NULL,0,r->size,sizeof *seen);
+    end();
+    if (level != indent) fail(2,"expected an indented match arm");
+    int remaining = r->size, join = ++temp;
+    bool stopped = true, need_join = false;
+    // Flat tests keep large enums shallow and leave C break targeting REPEAT.
+    while (level == indent) {
+        char key[64], *start = cur;
+        pascal(key);
+        Span arm = expression(start);
+        int index = field_index(r,key);
+        if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
+        if (seen[index].line) diagnostic(9,arm,seen[index],"duplicate match arm");
+        seen[index] = arm;
+        if (--remaining) emit("if (v%d.tag == %d) ",subject.id,index);
+        else if (r->size == 1) emit("(void)v%d;\n",subject.id);
+        emit("{\n");
+        int base = count;
+        pattern(subject,&r->fields[index],index);
+        end();
+        if (!suite(indent+1,has_break)) {
+            stopped = false;
+            if (remaining) {
+                emit("goto join%d;\n",join);
+                need_join = true;
+            }
+        }
+        leave_scope(base);
+        emit("}\n");
+    }
+    for (int i=0; i<r->size; i++)
+        if (!seen[i].line) diagnostic(24,subject.at,r->fields[i].decl,"missing match arm");
+    resize(seen,r->size,0,sizeof *seen);
+    if (need_join) emit("join%d: ;\n",join);
+    return stopped;
+}
+
 static bool suite(int indent, bool *has_break) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
@@ -423,6 +499,10 @@ static bool suite(int indent, bool *has_break) {
                 stopped = suite(indent+1,has_break) && left;
                 emit("}\n");
             }
+            continue;
+        }
+        if (take("HOW DO I LOOK")) {
+            stopped = match(indent+1,has_break);
             continue;
         }
         if (take("REPEAT")) {
@@ -466,10 +546,7 @@ static bool suite(int indent, bool *has_break) {
         else fail(3,"unknown or unsupported statement");
         end();
     }
-    while (count > start) {
-        Local *l = pop_local();
-        if (!l->read) diagnostic(14,l->v.at,none,"unused local");
-    }
+    leave_scope(start);
     return stopped;
 }
 static void bodies(void) {
