@@ -75,3 +75,7 @@ for values in '1' '1, NO CHANCE, 3' '"bad", NO CHANCE' '1, 3'; do
     if "$a" check bad.arn 2>err; then exit 1; fi
     grep -Fq E022 err
 done
+reject E020 'REPEAT\n        STAY HERE _, err = read()\n        WHAT IF THIS IS A DREAM AFFIRMATIVE\n            ABORT MISSION\n        WHAT IF THIS IS A DREAM err == NO CHANCE\n            GO ON'
+reject 'one target per result' 'STAY HERE _ = read()'
+grep -Fq 'Add a name or _ for each result.' err
+reject 'one target per result' 'read()'
