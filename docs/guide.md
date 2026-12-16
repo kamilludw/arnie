@@ -534,9 +534,37 @@ IT'S SHOWTIME
 
 Start an empty list with `LIQUID METAL tokens: [Token] = []`. Assign the result of `list.append` back to tokens to keep the new list. Use `REPEAT token in tokens` when you only need the item. The loop reads one snapshot, even if you replace tokens inside the loop. Check that each index is nonnegative and smaller than the length. Both slice bounds are required. Equal bounds give an empty list.
 
+## List storage counters
+
+Run `./build/arnie run examples/growth.arn`. The loop grows a single list. Keeping old makes the final append copy its 100,000 integers. The sum stays 4999950000 and only the new list ends in -1.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL xs: [int] = []
+    REPEAT list.length(xs) < 100000
+        xs = list.append(xs, list.length(xs))
+    STAY HERE old = xs
+    xs = list.append(xs, -1)
+    LIQUID METAL sum = 0
+    REPEAT x in old
+        sum += x
+    TALK TO THE HAND sum
+    TALK TO THE HAND list.length(old)
+    TALK TO THE HAND old[99999]
+    TALK TO THE HAND xs[100000]
+```
+
+```sh
+./build/arnie emit-c examples/growth.arn > build/growth.c
+cc -std=c17 -O2 -DARNIE_LIST_STATS build/growth.c -o build/growth
+./build/growth
+```
+
+Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts explicit copies of existing slots, including slices, and each nonempty buffer allocation or growth. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
+
 ## Current limits
 
-Lists hold one scalar, record or enum type. Nested lists, optional elements, list fields, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending repeatedly to an older prefix can copy on each branch. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
+Lists hold one scalar, record or enum type. Nested lists, optional elements, list fields, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 

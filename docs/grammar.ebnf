@@ -82,6 +82,7 @@ fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* ARC accounting is selected when compiling emitted C. The allocation
    range covers an allocating call through the closing parenthesis. *)
 (* Bootstrap list subscripts accept an int or lo..hi with both bounds. *)
+(* Storage reuse is implicit in list.append and needs no new syntax. *)
 listCall    = "list", ".", "length", "(", expr, ")"
             | "list", ".", "append", "(", expr, ",", expr, ")" ;
 builtin     = listCall

@@ -56,6 +56,8 @@ Stage zero supports enums with positional scalar payloads, equality and exhausti
 
 Run `./build/arnie run examples/lists.arn` to append a token, iterate a slice and read the original list length.
 
+Run `./build/arnie run examples/growth.arn` to build 100,000 integers and keep a snapshot. See [list storage counters](docs/guide.md#list-storage-counters) to measure copies.
+
 Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked conversion to an optional int. Integer arithmetic retains its overflow checks.
 
 Run `./build/arnie run examples/bytes.arn` to compare byte offsets with code-point counts. The [example](examples/bytes.arn) checks UTF-8 decoding and signed decimal parsing before reading either result.

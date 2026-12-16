@@ -1,0 +1,13 @@
+IT'S SHOWTIME
+    LIQUID METAL xs: [int] = []
+    REPEAT list.length(xs) < 100000
+        xs = list.append(xs, list.length(xs))
+    STAY HERE old = xs
+    xs = list.append(xs, -1)
+    LIQUID METAL sum = 0
+    REPEAT x in old
+        sum += x
+    TALK TO THE HAND sum
+    TALK TO THE HAND list.length(old)
+    TALK TO THE HAND old[99999]
+    TALK TO THE HAND xs[100000]

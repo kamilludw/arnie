@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.10.1 · Unique list storage reuse
+
+Existing source remains compatible. Growing an unshared list can reuse its element storage. Shared appends now copy the visible prefix even with spare capacity. Compile generated C with `-DARNIE_LIST_STATS` to count explicit copies and capacity changes. The counters exclude allocator moves.
+
+Run `sh tests/milestones/0.10.1.sh "$PWD/build/arnie"`, `sh tests/lists.sh`, `make sanitize`, `make verify` and `python3 tools/release.py --gate`. See [measurements](./performance.html) for paired runs and limits.
+
 ## 0.10.0 · Lists and iteration
 
 Existing source remains compatible. Build homogeneous lists of scalars, records or enums, append without changing old values and iterate a snapshot with one or two names. Slices copy and exclude the upper bound. Invalid indices trap. Nested lists and user generics are unsupported.
