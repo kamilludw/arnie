@@ -491,6 +491,36 @@ The first implementation (85725b9) performed 56,007 full host-name searches on 8
 
 For a candidate-only measurement at bc7cd96, build the Arnie program in tests/milestones/0.13.0.sh. In a temporary directory write bytes 0 through 255 repeated 4,096 times as a 1 MiB source. Remove the destination before each copy. Time Python subprocess.run with captured output using perf_counter_ns, then require exit zero, exact stdout `ok`, empty stderr and byte equality. After one warmup the nine elapsed times in ms were 2.2254, 2.4094, 2.0174, 1.8520, 1.8827, 1.7272, 1.7659, 1.8162 and 1.7023. Median 1.8520 ms includes process launch and warm filesystem caches. No fsync or cold disk access was measured.
 
+## 0.13.1 · Buffered file streams
+
+On Darwin arm64 with Apple Clang 21.0.0 at 3a44a83, one run of `/usr/bin/time -p make sanitize` took 36.20 s. The subsequent `/usr/bin/time -p make verify` took 20.24 s including rebuild. The existing interpolation test warns about redefining memcpy.
+
+At e68cdd3, `make bench BASELINE=/absolute/path/to/0.13.0/arnie` validated all outputs without timing warnings. At `-O2` the compiler grew from 155,944 to 156,072 bytes. Both compilers reached 2,342,912 peak resident bytes checking 4,000 bindings and emitted 8,204 C bytes for the recurrence. These alternating samples include startup and exercise no streams.
+
+| Workload | Version | Samples (ms) | Median (ms) |
+|---|---|---|---:|
+| check_4000 | 0.13.0 | 3.1765, 3.1064, 3.0693, 3.2382, 3.1767, 3.3315, 3.3583, 3.2495, 3.2307 | 3.2307 |
+| check_4000 | 0.13.1 | 3.2181, 3.2291, 3.4436, 3.1933, 3.1806, 3.2859, 3.1102, 3.2476, 3.0534 | 3.2181 |
+| format_4000 | 0.13.0 | 8.0294, 8.2977, 8.2723, 8.5632, 8.2172, 8.2208, 8.7073, 8.0857, 8.4207 | 8.2723 |
+| format_4000 | 0.13.1 | 8.3924, 8.0974, 7.9151, 8.5742, 8.7426, 8.728, 8.3745, 8.8981, 8.3774 | 8.3924 |
+| native_build | 0.13.0 | 36.1571, 35.523, 35.5368, 34.9256, 35.16, 35.0556, 34.7994, 35.2142, 34.4915 | 35.16 |
+| native_build | 0.13.1 | 36.8308, 35.1138, 36.7528, 36.9738, 35.1737, 35.0752, 34.7477, 34.7782, 34.703 | 35.1138 |
+| runtime | 0.13.0 | 11.8262, 9.9675, 9.8517, 9.9329, 9.6459, 9.5988, 9.4168, 10.0006, 10.2065 | 9.9329 |
+| runtime | 0.13.1 | 10.7997, 10.5851, 9.8933, 9.722, 9.7027, 9.5758, 9.579, 9.7255, 10.0365 | 9.7255 |
+
+Run `sh tests/milestones/0.13.1.sh "$PWD/build/arnie"` for SHA-256 verification, simulated short writes and close errors, checks for two closes even on early return and ARC checks. The instrumented 1 and 64 MiB copies each peaked at 1,638,400 resident bytes.
+
+For a separate native comparison, build the program in tests/milestones/0.13.0.sh with 0.13.0 and examples/stream.arn with 0.13.1. Generate each input by repeating octets 0 through 255. Warm both once, then alternate order for nine rounds per size. Remove the destination before each copy. Time Python Popen through os.wait4 with perf_counter_ns. Require exit zero, empty stderr, stdout `ok` for the earlier utility and empty for the streaming utility, and matching SHA-256 digests after timing. Peak RSS is the maximum child ru_maxrss in the timed rounds.
+
+| MiB | Version | Samples (ms) | Median (ms) | Peak RSS (bytes) |
+|---:|---|---|---:|---:|
+| 1 | 0.13.0 | 7.6429, 3.5234, 3.6227, 2.245, 2.3292, 2.1543, 2.1754, 2.0737, 1.9932 | 2.245 | 3,719,168 |
+| 1 | 0.13.1 | 6.8596, 4.9429, 2.7738, 2.5746, 2.4188, 2.2607, 1.8363, 1.9377, 1.8585 | 2.4188 | 1,720,320 |
+| 64 | 0.13.0 | 18.6625, 19.2054, 16.8596, 16.6672, 22.1593, 18.8336, 17.7753, 19.0849, 18.691 | 18.691 | 137,953,280 |
+| 64 | 0.13.1 | 13.2784, 15.7483, 13.4863, 20.4895, 29.6393, 17.7354, 24.0981, 19.5464, 14.4587 | 17.7354 | 1,622,016 |
+
+The 64 MiB whole-file copy peaked above 131 MiB. Streaming stayed below 2 MiB at both sizes with one input and one output open. Timings include launch and warm filesystem caches without fsync. The spread and changing startup costs preclude a speedup claim. Retaining chunks or opening more streams increases memory use.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
