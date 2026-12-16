@@ -304,7 +304,7 @@ DO IT LEARN IT WELL command() int
     STAY HERE generated = driverGenerate()
     WHAT IF THIS IS A DREAM generated != 0
         TAKE IT BACK generated
-    WHAT IF THIS IS A DREAM action == "emit-c"
+    WHAT IF THIS IS A DREAM action == "emit-c" || action == "driver-c"
         TAKE IT BACK driverPublish()
     WHAT IF THIS IS A DREAM action == "build"
         STAY HERE valid = driverDestination()

@@ -298,9 +298,7 @@ int main(int argc, char **argv) {
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
-#ifndef ARNIE_TOKENS
     if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
-#endif
 #ifdef ARNIE_TOKENS
     // Build options take one operand each, except the trailing job stats flag.
     int next = 3;
