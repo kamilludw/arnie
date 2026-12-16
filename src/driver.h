@@ -73,8 +73,18 @@ static int native(const char *dest, bool run) {
 
 #include "runner.h"
 #include "format.h"
+#include "context.h"
 
 int main(int argc, char **argv) {
+    Query query = {.api=argc>=3 && !strcmp(argv[1],"describe")};
+    bool inspect = query.api || (argc>=3 && !strcmp(argv[1],"context"));
+    if (inspect) {
+        if (!query_options(&query,argc,argv)) {
+            fputs("expected [--module PATH] [--name NAME] [--bytes N >= 64]\n",stderr);
+            return 2;
+        }
+        argc = 3;
+    }
     bool fmt = argc>=3 && !strcmp(argv[1],"fmt");
     bool before = fmt && argc==4 && !strncmp(argv[2],"--",2);
     const char *flag = fmt && argc==4 ? argv[before ? 2 : 3] : "";
@@ -110,8 +120,8 @@ int main(int argc, char **argv) {
     json = (check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+    if (!(inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
+        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
@@ -125,13 +135,14 @@ int main(int argc, char **argv) {
     if (!source) { perror(path); return 2; }
     if (fmt) return format_file(dry,preview);
     if (!folder) start_inputs(false);
-    if (!check && !layout) {
+    if (!inspect && !check && !layout) {
         output=tmpfile();
         if (!output) { perror("tmpfile"); return 2; }
     }
     compile();
     if (report_jobs) fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs);
     fclose(source);
+    if (inspect) return report_symbols(query);
     int rc=0;
     if (explain) {
         if (fflush(stdout) || ferror(stdout)) rc=2;

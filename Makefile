@@ -2,7 +2,7 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/format.h src/embed.awk
+build/arnie: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/format.h src/embed.awk
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	awk -f src/embed.awk src/streams.h > build/streams.inc
@@ -20,6 +20,7 @@ test: build/arnie
 	sh tests/check.sh
 	sh tests/milestones/0.14.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.14.2.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.14.3.sh "$(CURDIR)/build/arnie"
 	sh tests/functions.sh
 	sh tests/format.sh
 	sh tests/records.sh
