@@ -119,8 +119,10 @@ static void collect_records(void) {
             if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
             Field *f = &r->fields[r->size];
             start = cur;
-            if (enumeration) pascal(f->name);
-            else name(f->name);
+            if (enumeration) {
+                if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
+                pascal(f->name);
+            } else name(f->name);
             f->decl = expression(start);
             int prior = field_index(r,f->name);
             if (prior >= 0) diagnostic(9,f->decl,r->fields[prior].decl,enumeration ? "duplicate variant" : "duplicate field");

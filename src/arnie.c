@@ -448,6 +448,7 @@ static bool suite(int indent, bool *has_break) {
             require_effect(indent*4+1);
             if (current) current->uses_io = true;
             Value v = expr(1);
+            if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
             if (v.type == STR) emit("puts(v%d);\n",v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);

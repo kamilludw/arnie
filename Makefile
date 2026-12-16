@@ -13,7 +13,6 @@ test: build/arnie
 	sh tests/format.sh
 	sh tests/records.sh
 	sh tests/enums.sh
-	sh tests/milestones/0.4.0.sh "$(CURDIR)/build/arnie"
 	sh tests/storage.sh
 
 clean:

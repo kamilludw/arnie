@@ -11,7 +11,7 @@ static bool starts_fields(const char *p) {
     return p[0] == '=' && p[1] != '=';
 }
 
-static void format_tokens(FILE *dst) {
+static void format_tokens(FILE *dst, bool variant_line) {
     TokenKind prev = FIRST;
     for (;;) {
         while (*cur == ' ' || *cur == '\t') cur++;
@@ -40,7 +40,7 @@ static void format_tokens(FILE *dst) {
             else if (isdigit((unsigned char)c) ||
                      (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
                      (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
-            else if (prev == PREFIX || prev == FIRST) kind = IDENT;
+            else if (prev == PREFIX || (prev == FIRST && variant_line)) kind = IDENT;
             else kind = UPPER;
         } else if (c == '.') {
             tight = true;
@@ -67,7 +67,7 @@ static void format_tokens(FILE *dst) {
 
 static void format_source(FILE *dst) {
     int widths[129] = {0}, indent = 0;
-    bool any = false, blank = false, top_comment = false;
+    bool in_enum = false, any = false, blank = false, top_comment = false;
     ssize_t n;
     while ((n=getline(&line,&cap,source)) >= 0) {
         row++;
@@ -89,7 +89,12 @@ static void format_source(FILE *dst) {
         if (!comment) indent = d;
         if (any && (blank || (!d && !top_comment))) fputc('\n',dst);
         for (int j=0; j<d; j++) fputs("    ",dst);
-        format_tokens(dst);
+        if (!d && !comment) {
+            char *start = cur;
+            in_enum = take("WHAT THE HELL ARE YOU");
+            cur = start;
+        }
+        format_tokens(dst,in_enum && d == 1);
         any = true;
         top_comment = comment && !d;
         blank = false;
