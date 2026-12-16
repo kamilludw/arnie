@@ -1,5 +1,5 @@
 // Records and enums share a nominal type index. Each member is either
-// a scalar field or a variant with zero or more positional scalar types.
+// a typed field or a variant with zero or more positional scalar types.
 typedef struct { char name[64]; Type type; Span decl; Type *payload; int arity; } Field;
 typedef struct { size_t size, align, tag, payload, offset; } Layout;
 typedef struct {
@@ -7,7 +7,8 @@ typedef struct {
     Layout layout;
     Span decl;
     int size, capacity;
-    bool enumeration, managed;
+    bool enumeration, managed, active, emitted;
+    int next_field;
     Field *fields;
     Index names;
 } Record;
@@ -164,6 +165,85 @@ static void enum_equality(Record *r) {
     emit("default: return 1;\n}\n}\n");
 }
 
+static void rewind_records(void) {
+    if (fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
+    row = 0;
+    next_start = 0;
+}
+
+static Type parse_type(bool result);
+static bool managed(Type t);
+
+static void optional_type(Type t) {
+    emit("typedef struct { int present; %s value; } %s;\n",ctype_name(t),ctype_name(wrapped(t)));
+}
+
+static void emit_record(Record *r) {
+    bool enumeration = r->enumeration;
+    emit("typedef struct {\n");
+    if (!enumeration) for (int i=0; i<r->size; i++)
+        emit("%s f%d;\n",ctype_name(r->fields[i].type),i);
+    if (enumeration) layout_enum(r);
+    emit("} %s;\n",r->ctype);
+    if (enumeration) enum_equality(r);
+    for (int i=0; i<r->size; i++) {
+        Field *f = &r->fields[i];
+        if (!enumeration && managed(f->type)) r->managed = true;
+        for (int j=0; j<f->arity; j++)
+            if (buffer_type(f->payload[j])) r->managed = true;
+    }
+    if (r->managed) {
+        emit("static void arc%s(%s v,int retain){\n",r->ctype,r->ctype);
+        for (int i=r->size-1; i>=0; i--) {
+            Field *f = &r->fields[i];
+            if (!enumeration && managed(f->type)) {
+                Type t = f->type;
+                if (t < 0) emit("if(v.f%d.present) ",i);
+                Type base = t < 0 ? wrapped(t) : t;
+                emit("arc%s(v.f%d%s,retain);\n",buffer_type(base) ? "" : ctype_name(base),
+                     i,t < 0 ? ".value" : "");
+            }
+            for (int j=f->arity-1; j>=0; j--)
+                if (buffer_type(f->payload[j]))
+                    emit("if(v.tag==%d) arc(v.data.a%d.p%d,retain);\n",i,i,j);
+        }
+        emit("}\n");
+    }
+    if (has_optional) optional_type(RECORD+(int)(r-records));
+}
+
+// Postorder includes collection edges to reject recursive ownership.
+// Use budgeted storage even for a long chain of forward declarations.
+static void order_records(void) {
+    Record **stack = resize(NULL,0,record_count,sizeof *stack);
+    int depth = 0;
+    for (int i=0; i<record_count; i++) {
+        if (records[i].emitted) continue;
+        stack[depth++] = &records[i];
+        while (depth) {
+            Record *r = stack[depth-1];
+            r->active = true;
+            if (!r->enumeration && r->next_field < r->size) {
+                Field *f = &r->fields[r->next_field++];
+                Type t = f->type;
+                if (t < 0) t = wrapped(t);
+                else if (t >= MAP) t -= MAP;
+                else if (t >= LIST) t -= LIST;
+                if (t < RECORD) continue;
+                Record *child = &records[t-RECORD];
+                if (child->active) diagnostic(17,f->decl,child->decl,"cyclic record ownership");
+                if (!child->emitted) stack[depth++] = child;
+                continue;
+            }
+            emit_record(r);
+            r->active = false;
+            r->emitted = true;
+            depth--;
+        }
+    }
+    resize(stack,record_count,0,sizeof *stack);
+}
+
 static void collect_records(void) {
     next_line();
     while (level >= 0) {
@@ -181,9 +261,20 @@ static void collect_records(void) {
         memcpy(r->name,start,(size_t)(cur-start));
         insert_name(&record_names,records,sizeof *records,record_count);
         snprintf(r->ctype,sizeof r->ctype,enumeration ? "Enum%d" : "Record%d",record_count++);
+        snprintf(r->optional,sizeof r->optional,"%s?",r->name);
+        snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
+        next_line();
+    }
+    rewind_records();
+    next_line();
+    for (int index=0; index<record_count; index++) {
+        Record *r = &records[index];
+        bool enumeration = r->enumeration;
+        while (row < r->decl.line) next_line();
+        cur = line + r->decl.column - 1 + strlen(r->name);
+        char *start;
         end();
         if (level != 1) fail(2,enumeration ? "expected an indented variant" : "expected an indented field");
-        emit("typedef struct {\n");
         while (level > 0) {
             if (level != 1) fail(2,enumeration ? "unexpected indentation in enum" : "unexpected indentation in record");
             if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
@@ -201,41 +292,15 @@ static void collect_records(void) {
                 if (more()) fail(5,"unexpected text after variant");
             } else {
                 if (!take(":")) fail(17,"expected ':' after field name");
-                f->type = scalar_type();
-                if (f->type == VOID || more()) fail(17,"unsupported field type. Use int, float, bool, string or bytes");
-                emit("%s f%d;\n",ctype_name(f->type),r->size);
+                f->type = parse_type(false);
+                if (more()) fail(17,"unexpected text after field type");
             }
             insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
             next_line();
         }
-        if (enumeration) layout_enum(r);
-        emit("} %s;\n",r->ctype);
-        if (enumeration) enum_equality(r);
-        for (int i=0; i<r->size; i++) {
-            Field *f = &r->fields[i];
-            if (!enumeration && buffer_type(f->type)) r->managed = true;
-            for (int j=0; j<f->arity; j++)
-                if (buffer_type(f->payload[j])) r->managed = true;
-        }
-        if (r->managed) {
-            emit("static void arc%s(%s v,int retain){\n",r->ctype,r->ctype);
-            for (int i=r->size-1; i>=0; i--) {
-                Field *f = &r->fields[i];
-                if (!enumeration && buffer_type(f->type)) emit("arc(v.f%d,retain);\n",i);
-                for (int j=f->arity-1; j>=0; j--)
-                    if (buffer_type(f->payload[j]))
-                        emit("if(v.tag==%d) arc(v.data.a%d.p%d,retain);\n",i,i,j);
-            }
-            emit("}\n");
-        }
     }
-    if (has_lists || has_maps) {
-        emit("static void element_arc(int type,void *item,int retain){switch(type){\n");
-        emit("case %d: case %d: arc(*(String **)item,retain); break;\n",STR,BYTES);
-        for (int i=0; i<record_count; i++)
-            if (records[i].managed)
-                emit("case %d: arc%s(*(%s *)item,retain); break;\n",RECORD+i,records[i].ctype,records[i].ctype);
-        emit("}}\n");
+    if (has_maps || has_lists) {
+        emit("static void element_arc(int,void *,int);\n");
         if (has_maps) emit("%s%s",
 #include "../build/map_stats.inc"
         ,
@@ -245,22 +310,21 @@ static void collect_records(void) {
 #include "../build/lists.inc"
         );
     }
-    // decode and parse can infer optionals even without a ? annotation.
-    for (Type t=INT; t<RECORD+record_count; t++) {
-        if (t == VOID || (!has_optional && t != INT && t != STR)) continue;
-        if (t >= RECORD) {
-            Record *r = &records[t-RECORD];
-            snprintf(r->optional,sizeof r->optional,"%s?",r->name);
-            snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
-        }
-        emit("typedef struct { int present; %s value; } %s;\n",ctype_name(t),ctype_name(wrapped(t)));
+    for (Type t=INT; t<VOID; t++)
+        if (has_optional || t == INT || t == STR) optional_type(t);
+    order_records();
+    if (has_lists || has_maps) {
+        emit("static void element_arc(int type,void *item,int retain){switch(type){\n");
+        emit("case %d: case %d: arc(*(String **)item,retain); break;\n",STR,BYTES);
+        for (int i=0; i<record_count; i++)
+            if (records[i].managed)
+                emit("case %d: arc%s(*(%s *)item,retain); break;\n",RECORD+i,records[i].ctype,records[i].ctype);
+        emit("}}\n");
     }
     emit("%s",
 #include "../build/bytes.inc"
     );
-    if (fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
-    row = 0;
-    next_start = 0;
+    rewind_records();
 }
 
 static void skip_record(void) {
@@ -305,8 +369,9 @@ static Value construct(void) {
             int i = field_index(r,s);
             if (i < 0) fail(24,"unknown field");
             if (args[i]) fail(24,"duplicate field");
-            Value v = read_value(expr(1));
-            if (v.type != r->fields[i].type) mismatch(10,v,r->fields[i].type,r->fields[i].decl,"field type mismatch");
+            Type field = r->fields[i].type;
+            Value v = contextual(expected_expr(1,field),field);
+            if (v.type != field) mismatch(10,v,r->fields[i].type,r->fields[i].decl,"field type mismatch");
             args[i] = v.id;
         } while (take(","));
         if (!take(")")) fail(5,"expected ')' after fields");
