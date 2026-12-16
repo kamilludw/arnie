@@ -5,7 +5,13 @@ WHAT'S IN THIS Context
     effects: bool
 
 DO IT LEARN IT WELL problem(u: Unit, i: int, end: int, code: string) int
-    STAY HERE _ = ioStderr(bytes.encode("\{\"code\":\"{code}\",\"start\":{u.tokens[i].start},\"end\":{u.tokens[end - 1].end}\}\n"))
+    LIQUID METAL begin = u.tokens[i].start
+    WHAT IF THIS IS A DREAM i == end && tokenKind(u, i - 1) == ","
+        begin = u.tokens[i - 1].end
+    LIQUID METAL finish = begin
+    WHAT IF THIS IS A DREAM end > i
+        finish = u.tokens[end - 1].end
+    STAY HERE _ = ioStderr(bytes.encode("\{\"code\":\"{code}\",\"start\":{begin},\"end\":{finish}\}\n"))
     TAKE IT BACK -1
 
 LEARN IT WELL lookup(m: {string: string}, ident: string) string
@@ -29,8 +35,13 @@ LEARN IT WELL boundary(u: Unit, start: int, end: int, wanted: string) int
         i += 1
     TAKE IT BACK end
 
+LEARN IT WELL nullable(t: string) bool
+    STAY HERE data = bytes.encode(t)
+    STAY HERE n = bytes.length(data)
+    TAKE IT BACK n > 0 && bytes.at(data, n - 1) == 63
+
 LEARN IT WELL compatible(actual: string, expectedType: string) bool
-    TAKE IT BACK expectedType == "" || actual == expectedType || expectedType == "{actual}?" || actual == "NO CHANCE"
+    TAKE IT BACK expectedType == "" || actual == expectedType || expectedType == "{actual}?" || (actual == "NO CHANCE" && nullable(expectedType))
 
 LEARN IT WELL proof(u: Unit, start: int, end: int, initial: {string: string}, yes: bool) {string: string}
     WHAT IF THIS IS A DREAM tokenKind(u, start) == "!"
@@ -73,6 +84,10 @@ DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, w
             STAY HERE left = infer(c, env, i, split, expectedLeft, depth + 1)
             WHAT IF THIS IS A DREAM left == ""
                 TAKE IT BACK ""
+            STAY HERE arithmetic = op == "+" || op == "-" || op == "*" || op == "/" || op == "%"
+            WHAT IF THIS IS A DREAM (arithmetic && left != "int" && left != "float") || (logic && left != "bool")
+                STAY HERE _ = problem(u, i, split, "E010")
+                TAKE IT BACK ""
             LIQUID METAL rightEnv = env
             WHAT IF THIS IS A DREAM logic
                 rightEnv = proof(u, i, split, env, op == "&&")
@@ -82,13 +97,17 @@ DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, w
             WHAT IF THIS IS A DREAM (logic && left != "bool") || (left != "NO CHANCE" && !compatible(right, left))
                 STAY HERE _ = problem(u, split + 1, end, "E010")
                 TAKE IT BACK ""
-            WHAT IF THIS IS A DREAM op == "+" || op == "-" || op == "*" || op == "/" || op == "%"
+            WHAT IF THIS IS A DREAM arithmetic
                 TAKE IT BACK left
             TAKE IT BACK "bool"
     WHAT IF THIS IS A DREAM k == "("
         TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
-        TAKE IT BACK infer(c, env, i + 1, end, want, depth + 1)
+        STAY HERE operand = infer(c, env, i + 1, end, want, depth + 1)
+        WHAT IF THIS IS A DREAM operand != "" && ((k == "!" && operand != "bool") || (k == "-" && operand != "int" && operand != "float"))
+            STAY HERE _ = problem(u, i + 1, end, "E010")
+            TAKE IT BACK ""
+        TAKE IT BACK operand
     WHAT IF THIS IS A DREAM k == "INT"
         TAKE IT BACK "int"
     WHAT IF THIS IS A DREAM k == "FLOAT"
@@ -107,7 +126,7 @@ DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, w
             STAY HERE _ = problem(u, i, i + 1, "E007")
             TAKE IT BACK ""
         WHAT IF THIS IS A DREAM !c.effects && tokenKind(u, fn - 2) == "DO IT"
-            STAY HERE _ = problem(u, i, i + 1, "E018")
+            STAY HERE _ = problem(u, i, i + 2, "E018")
             TAKE IT BACK ""
         LIQUID METAL param = fn + 2
         STAY HERE close = boundary(u, param, lineEnd(u, fn), ")")
@@ -171,7 +190,10 @@ LEARN IT WELL mergeFacts(initial: {string: string}, left: {string: string}, righ
 DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, end: int) ({string: string}, int)
     STAY HERE u = c.u
     STAY HERE eq = boundary(u, i, end, "=")
-    STAY HERE actual = infer(c, initial, eq + 1, end, "", 0)
+    LIQUID METAL want = "optional"
+    WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == ":"
+        want = compact(u, i + 2, eq)
+    STAY HERE actual = infer(c, initial, eq + 1, end, want, 0)
     WHAT IF THIS IS A DREAM actual == ""
         TAKE IT BACK initial, -1
     LIQUID METAL env = initial
@@ -190,6 +212,12 @@ DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, en
                 REPEAT boundary(u, last, eq, ",") < eq
                     last = boundary(u, last, eq, ",") + 1
                 guard = lexeme(u, last)
+    WHAT IF THIS IS A DREAM guard == "_"
+        LIQUID METAL j = i
+        REPEAT j < eq
+            WHAT IF THIS IS A DREAM lexeme(u, j) != "_"
+                TAKE IT BACK initial, problem(u, eq - 1, eq, "E020")
+            j = boundary(u, j, eq, ",") + 1
     REPEAT pos < eq
         STAY HERE ident = lexeme(u, pos)
         STAY HERE stop = boundary(u, pos, eq, ",")
@@ -207,16 +235,23 @@ DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, en
             t = annotation
         WHAT IF THIS IS A DREAM ident != "_"
             env = install(env, ident, t)
-            WHAT IF THIS IS A DREAM guard == "_"
-                TAKE IT BACK initial, problem(u, eq + 1, end, "E020")
             WHAT IF THIS IS A DREAM guard == ident
-                env = map.put(env, "pending {ident}", ident)
+                env = map.put(env, "pending {ident}", "{pos}")
             WHAT IF THIS IS A DREAM guard != "" && guard != ident
                 env = map.put(env, "guard {ident}", guard)
         pos = stop + 1
     TAKE IT BACK env, 0
 
-DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (int, bool, {string: string})
+DO IT LEARN IT WELL obligations(u: Unit, env: {string: string}, start: int) int
+    REPEAT ident, prior in env
+        STAY HERE _ = prior
+        STAY HERE index = int.parse(lookup(env, "pending {ident}"))
+        WHAT IF THIS IS A DREAM index != NO CHANCE
+            WHAT IF THIS IS A DREAM index >= start
+                TAKE IT BACK problem(u, index, index + 1, "E020")
+    TAKE IT BACK 0
+
+DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loop: int) (int, bool, {string: string})
     STAY HERE u = c.u
     LIQUID METAL env = initial
     LIQUID METAL i = start
@@ -233,7 +268,10 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (in
                     TAKE IT BACK -1, stopped, env
                 WHAT IF THIS IS A DREAM cond != "bool"
                     TAKE IT BACK problem(u, i + 1, end, "E010"), stopped, env
-            STAY HERE next, done, left = block(c, proof(u, i + 1, end, env, AFFIRMATIVE), end + 2)
+            LIQUID METAL inner = loop
+            WHAT IF THIS IS A DREAM k == "REPEAT"
+                inner = end + 2
+            STAY HERE next, done, left = block(c, proof(u, i + 1, end, env, AFFIRMATIVE), end + 2, inner)
             WHAT IF THIS IS A DREAM next < 0
                 TAKE IT BACK -1, stopped, env
             WHAT IF THIS IS A DREAM k == "REPEAT"
@@ -244,7 +282,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (in
             i = next
             LIQUID METAL other = NEGATIVE
             WHAT IF THIS IS A DREAM tokenKind(u, i) == "I GUESS NOT"
-                STAY HERE after, exits, facts = block(c, right, i + 3)
+                STAY HERE after, exits, facts = block(c, right, i + 3, loop)
                 WHAT IF THIS IS A DREAM after < 0
                     TAKE IT BACK -1, stopped, env
                 right = facts
@@ -273,7 +311,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (in
                 WHAT IF THIS IS A DREAM def == NO CHANCE
                     TAKE IT BACK problem(u, arm, arm + 1, "E024"), stopped, env
                 WHAT IF THIS IS A DREAM seen[variant] != NO CHANCE
-                    TAKE IT BACK problem(u, arm, arm + 1, "E024"), stopped, env
+                    TAKE IT BACK problem(u, arm, arm + 1, "E009"), stopped, env
                 seen = map.put(seen, variant, arm)
                 STAY HERE finish = lineEnd(u, arm)
                 LIQUID METAL local = env
@@ -283,7 +321,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (in
                     local = install(local, lexeme(u, arg), lexeme(u, field))
                     arg = boundary(u, arg, finish, ",") + 1
                     field += 2
-                STAY HERE next, done, facts = block(c, local, finish + 2)
+                STAY HERE next, done, facts = block(c, local, finish + 2, loop)
                 WHAT IF THIS IS A DREAM next < 0
                     TAKE IT BACK -1, stopped, env
                 WHAT IF THIS IS A DREAM !done
@@ -310,9 +348,13 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (in
             stopped = AFFIRMATIVE
             LIQUID METAL pos = i + 1
             LIQUID METAL result = c.result
-            STAY HERE limit = lineEnd(u, result)
+            STAY HERE kind = tokenKind(u, result)
+            WHAT IF THIS IS A DREAM kind == "IT'S SHOWTIME" || (kind == "void") != (pos == end)
+                TAKE IT BACK problem(u, i, i + 1, "E022"), stopped, env
+            LIQUID METAL limit = lineEnd(u, result)
             WHAT IF THIS IS A DREAM tokenKind(u, result) == "("
                 result += 1
+                limit -= 1
             REPEAT pos < end
                 STAY HERE stop = boundary(u, pos, end, ",")
                 STAY HERE comma = boundary(u, result, limit, ",")
@@ -320,13 +362,27 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (in
                 STAY HERE actual = infer(c, env, pos, stop, required, 0)
                 WHAT IF THIS IS A DREAM actual == ""
                     TAKE IT BACK -1, stopped, env
+                WHAT IF THIS IS A DREAM actual == "NO CHANCE" && !nullable(required)
+                    TAKE IT BACK problem(u, pos, stop, "E010"), stopped, env
                 WHAT IF THIS IS A DREAM !compatible(actual, required)
                     TAKE IT BACK problem(u, pos, stop, "E022"), stopped, env
+                WHAT IF THIS IS A DREAM comma == limit && stop < end
+                    TAKE IT BACK problem(u, stop + 1, stop + 1, "E022"), stopped, env
+                WHAT IF THIS IS A DREAM comma < limit && stop == end
+                    TAKE IT BACK problem(u, end, end, "E022"), stopped, env
+                WHAT IF THIS IS A DREAM stop == end && stop == pos + 1
+                    env = map.delete(env, "pending {lexeme(u, pos)}")
                 result = comma + 1
                 pos = stop + 1
+            WHAT IF THIS IS A DREAM obligations(u, env, 0) < 0
+                TAKE IT BACK -1, stopped, env
             i = end + 1
             GO ON
         WHAT IF THIS IS A DREAM k == "GO ON" || k == "ABORT MISSION"
+            WHAT IF THIS IS A DREAM loop == 0
+                TAKE IT BACK problem(u, i, i + 1, "E016"), stopped, env
+            WHAT IF THIS IS A DREAM obligations(u, env, loop) < 0
+                TAKE IT BACK -1, stopped, env
             stopped = AFFIRMATIVE
             i = end + 1
             GO ON
@@ -348,6 +404,8 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (in
         WHAT IF THIS IS A DREAM want != ""
             env = map.delete(env, "fact {ident}")
         i = end + 1
+    WHAT IF THIS IS A DREAM !stopped && obligations(u, env, start) < 0
+        TAKE IT BACK -1, stopped, env
     TAKE IT BACK i + 1, stopped, mergeFacts(initial, env, env)
 
 ## Compare semantic checks on a parsed file.
@@ -384,21 +442,35 @@ TURN IT ON DO IT LEARN IT WELL typecheck(u: Unit) int
                 param = next + 1
             result = close + 1
         STAY HERE c = Context(u = u, declarations = declarations, result = result, effects = effects)
-        STAY HERE next, done, _ = block(c, env, end + 2)
+        STAY HERE next, done, _ = block(c, env, end + 2, 0)
         WHAT IF THIS IS A DREAM next < 0
             TAKE IT BACK 1
         WHAT IF THIS IS A DREAM !main && !done
             STAY HERE _ = problem(u, i + 1, i + 2, "E022")
             TAKE IT BACK 1
-        WHAT IF THIS IS A DREAM !main && effects
-            LIQUID METAL used = NEGATIVE
-            LIQUID METAL j = end + 2
-            REPEAT j < next
-                STAY HERE callee = declarations[lexeme(u, j)]
-                WHAT IF THIS IS A DREAM tokenKind(u, j) == "TALK TO THE HAND" || (callee != NO CHANCE && tokenKind(u, callee - 2) == "DO IT")
-                    used = AFFIRMATIVE
+    # Compute the least fixed point, so a pure call cycle cannot justify DO IT.
+    LIQUID METAL reachable: {string: int} = {}
+    LIQUID METAL changed = AFFIRMATIVE
+    REPEAT changed
+        changed = NEGATIVE
+        REPEAT i in bodies
+            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) != "DO IT" || reachable[lexeme(u, i + 1)] != NO CHANCE
+                GO ON
+            LIQUID METAL j = lineEnd(u, i) + 2
+            LIQUID METAL depth = 1
+            REPEAT depth > 0
+                STAY HERE k = tokenKind(u, j)
+                WHAT IF THIS IS A DREAM k == "INDENT"
+                    depth += 1
+                WHAT IF THIS IS A DREAM k == "DEDENT"
+                    depth -= 1
+                WHAT IF THIS IS A DREAM k == "TALK TO THE HAND" || (k == "NAME" && tokenKind(u, j + 1) == "(" && reachable[lexeme(u, j)] != NO CHANCE)
+                    reachable = map.put(reachable, lexeme(u, i + 1), i)
+                    changed = AFFIRMATIVE
+                    ABORT MISSION
                 j += 1
-            WHAT IF THIS IS A DREAM !used
-                STAY HERE _ = problem(u, i + 1, i + 2, "E023")
-                TAKE IT BACK 1
+    REPEAT i in bodies
+        WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "DO IT" && reachable[lexeme(u, i + 1)] == NO CHANCE
+            STAY HERE _ = problem(u, i + 1, i + 2, "E023")
+            TAKE IT BACK 1
     TAKE IT BACK 0
