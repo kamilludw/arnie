@@ -294,13 +294,24 @@ static void order_records(void) {
 }
 
 static bool has_interfaces;
+// All host names share a lowercase o at byte two. Only compare suffixes
+// at possible prefixes, including inside interpolation expressions.
+static bool mentions_host(const char *s) {
+    for (const char *p=s; (p=strchr(p,'o')); ++p) {
+        if (p == s) continue;
+        if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) return true;
+        if (p[-1] == 'i' && (!strncmp(p+1,"Argument",8) || !strncmp(p+1,"Read",4) ||
+            !strncmp(p+1,"Write",5) || !strncmp(p+1,"Stdout",6) ||
+            !strncmp(p+1,"Stderr",6) || !strncmp(p+1,"Status",6))) return true;
+    }
+    return false;
+}
+
 static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!host && (strstr(cur,"IoError") || strstr(cur,"ioArgument") || strstr(cur,"ioRead") ||
-            strstr(cur,"ioWrite") || strstr(cur,"ioStdout") || strstr(cur,"ioStderr") ||
-            strstr(cur,"ioStatus"))) host = true;
+        if (!host && mentions_host(cur)) host = true;
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
