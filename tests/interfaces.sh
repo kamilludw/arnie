@@ -79,3 +79,33 @@ for literal in '[second]' '{"a": second}'; do
     if "$a" check "$tmp/bad.arn" 2>"$tmp/log"; then exit 1; fi
     grep -q E010 "$tmp/log"
 done
+
+cat > "$f" <<'ARN'
+TRUST ME Printer
+    DO IT LEARN IT WELL show() void
+    LEARN IT WELL next() Counter
+
+WHAT'S IN THIS Counter
+    count: int
+
+YOU ARE JOHN CONNOR Printer for Counter
+    DO IT LEARN IT WELL show() void
+        TALK TO THE HAND self.count
+        TAKE IT BACK
+    LEARN IT WELL next() Counter
+        TAKE IT BACK Counter(count = self.count + 1)
+
+DO IT LEARN IT WELL display(p: Printer) void
+    p.show()
+    TAKE IT BACK
+
+IT'S SHOWTIME
+    STAY HERE c = Counter(count = 1)
+    Printer.show(c)
+    display(c.next().next())
+ARN
+"$a" run "$f" > "$tmp/out"
+printf '1\n3\n' | diff - "$tmp/out"
+sed 's/self.count + 1/0/' "$f" > "$tmp/constant.arn"
+"$a" run "$tmp/constant.arn" > "$tmp/out"
+printf '1\n0\n' | diff - "$tmp/out"
