@@ -494,7 +494,14 @@ static Value atom(Type context) {
         return arithmetic(number(0, INT), '-', a, prefix);
     }
     if (take("\"")) return string_expression(prefix);
-    if (take("list") && take(".") && !find("list")) return list_builtin(context);
+    if (take("list") && take(".")) {
+        // A field of a local named list remains valid without a call.
+        char *member = cur;
+        if ((take("length") || take("append")) && take("(")) {
+            cur = member;
+            return list_builtin(context);
+        }
+    }
     cur = prefix;
     if (take("string")) return builtin(STR,prefix);
     if (take("bytes")) return builtin(BYTES,prefix);

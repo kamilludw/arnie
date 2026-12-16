@@ -13,6 +13,7 @@ static bool starts_fields(const char *p) {
 
 static void format_tokens(FILE *dst, bool variant_line, int nesting) {
     TokenKind prev = FIRST;
+    bool signature = !strncmp(cur,"LEARN",5) || !strncmp(cur,"DO ",3);
     for (;;) {
         while (*cur == ' ' || *cur == '\t') cur++;
         if (nesting && *cur == '}') return;
@@ -48,7 +49,8 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
             continue;
         } else if (word(c)) {
             while (word(*cur) || *cur == '\'') cur++;
-            if (islower((unsigned char)c) || c == '_') kind = IDENT;
+            if (cur-start == 2 && !strncmp(start,"in",2)) kind = SYMBOL;
+            else if (islower((unsigned char)c) || c == '_') kind = IDENT;
             else if (isdigit((unsigned char)c) ||
                      (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
                      (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
@@ -58,7 +60,7 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
             tight = true;
             kind = PREFIX;
         } else if (c == '[') {
-            if (prev == IDENT || prev == CLOSE) tight = true;
+            if (prev == IDENT || (prev == CLOSE && !signature)) tight = true;
             kind = OPEN;
         } else if (c == '(') {
             if (prev == IDENT || (prev == UPPER && starts_fields(cur))) tight = true;
