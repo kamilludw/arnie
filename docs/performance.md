@@ -89,6 +89,19 @@ Samples in milliseconds, in collection order for each command.
 
 These samples cover one host and one canonical input. The p95 is sensitive to scheduling and the RSS samples include startup. File preview combines the effects of skipping C emission and removing the second input read. Version 0.3.3 had no stdin preview.
 
+## 0.4.0 enum compiler checks
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 and `-O2`, `/usr/bin/time -p make verify` took 4.50 seconds of wall time with the compiler already built at 9b4057b. This single run includes the enum round trip, diagnostic tests and native examples.
+
+The paired command `make bench BASELINE=/absolute/path/to/0.3.4/arnie` validated all outputs and reported no timing warnings. Both versions emitted 1,213 bytes of C for the integer workload. These medians cover nine samples per version on one host and include process startup. The benchmark uses existing programs without enums, so it cannot measure enum construction or equality costs.
+
+| Workload | 0.3.4 median (ms) | 0.4.0 median (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 2.9764 | 3.0086 |
+| Format check 4,000 bindings | 8.2838 | 8.3261 |
+| Native build | 35.3931 | 35.6127 |
+| Run integer recurrence | 10.2774 | 10.3648 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
