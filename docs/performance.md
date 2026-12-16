@@ -179,6 +179,48 @@ The compiler grew from 71,320 to 88,184 bytes. Peak RSS checking 4,000 bindings 
 
 For branch scaling, generate 10,000 live int locals x0 through x9999 initialized to 1, each immediately read via discard, then 1,000 adjacent branches testing AFFIRMATIVE and discarding 1. Time `check` after one warmup, reversing compiler order over nine rounds. Require success and empty output on both streams. Median elapsed times were 5.2577 ms for 0.5.1, 29.7027 ms for the initial implementation at 4cedc10 and 5.5795 ms after limiting snapshots to optional slots. Prepending an int? local initialized to 1 and read via discard gave 29.6528 and 5.4770 ms for the two optional implementations. Snapshot work still scales with the number of live optionals. These synthetic results cover one host.
 
+## 0.6.1 optional proof locations
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0, revision b872bb8 took 13.65 s for `/usr/bin/time -p make sanitize` and 7.57 s for the subsequent `/usr/bin/time -p make verify` including rebuild. These single runs include the 10,000-optionals test with 109 nested branches. At 7cc7ab6, storing full spans in each snapshot exhausted the 64 MiB budget on that test. Sharing spans by index restored the successful check.
+
+At 95da401, `make bench BASELINE=/path/to/0.6.0/arnie` validated outputs without warnings. Median 4,000-binding check time went from 2.9590 to 3.0930 ms and peak RSS from 2,162,688 to 2,244,608 bytes. Native build medians were 35.0962 and 35.1355 ms. Both compilers emitted 1,213 C bytes.
+
+Save the following as `build/diamonds.py` and run `python3 build/diamonds.py /path/to/0.6.0/arnie build/arnie`. Each of 1,000 adjacent branches proves presence on one edge, invalidates it with a compound assignment and rejoins before the next test. The checker visits each arm once. Both compilers built with `-O2` passed all checks with empty output.
+
+```python
+import statistics, subprocess, sys, time
+from pathlib import Path
+
+source = Path('build/diamonds.arn')
+source.write_text("""IT'S SHOWTIME
+    LIQUID METAL n: int? = 1
+""" + """    WHAT IF THIS IS A DREAM n != NO CHANCE
+        n += 1
+    I GUESS NOT
+        n = 1
+""" * 1000 + """    WHAT IF THIS IS A DREAM n != NO CHANCE
+        TALK TO THE HAND n
+""")
+samples = {a: [] for a in sys.argv[1:]}
+for i in range(10):
+    for a in list(samples)[::1 if i % 2 else -1]:
+        start = time.perf_counter_ns()
+        p = subprocess.run([a, "check", source], capture_output=True, check=True, timeout=10)
+        elapsed = (time.perf_counter_ns() - start) / 1e6
+        assert not p.stdout and not p.stderr
+        if i:
+            samples[a].append(round(elapsed, 4))
+for a, times in samples.items():
+    print(a, times, statistics.median(times))
+```
+
+| Compiler | Samples after warmup (ms) | Median (ms) |
+|---|---|---:|
+| 0.6.0 | 2.1850, 2.1787, 2.3263, 2.1393, 1.9863, 2.1035, 2.1989, 2.0895, 2.1192 | 2.1393 |
+| 0.6.1 | 2.2634, 2.4109, 2.3407, 2.2284, 2.2438, 2.2756, 2.1465, 2.3423, 2.2517 | 2.2634 |
+
+The median rose by 0.1241 ms. These alternating samples include startup and parsing on one host. They exercise one live optional and exclude diagnostic rendering. Snapshot cost grows with live optionals and nesting depth. The witness table retains capacity for the largest body.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
