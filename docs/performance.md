@@ -398,6 +398,33 @@ At b07bf2e, `make bench BASELINE=/path/to/0.10.1/arnie` validated all outputs wi
 | 0.10.1 | 3.2292, 3.2119, 3.0136, 3.269, 2.9394, 2.9983, 3.1895, 3.0738, 2.9789 | 3.0738 |
 | 0.11.0 | 3.3258, 3.1732, 3.1572, 3.3888, 3.1571, 3.2643, 3.0759, 3.2225, 3.1555 | 3.1732 |
 
+## 0.11.1 · Map growth and deletion
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 at 2136a46, one run of `/usr/bin/time -p make sanitize` took 23.01 seconds. The following `/usr/bin/time -p make verify` took 27.54 seconds including rebuild. Both passed the shell suite and 33 Python tests. Clang warned about the existing interpolation probe redefining memcpy.
+
+At 797c57a, `make bench BASELINE=/path/to/0.11.0/arnie` validated outputs with no warnings. The 4,000-binding check median rose from 3.4299 to 3.4958 ms. Native build medians were 38.2330 and 38.0887 ms. Both emitted 8,204 C bytes for the integer workload.
+
+Run `python3 tests/map_pair.py /path/to/0.11.0/arnie build/arnie`. Each native program inserts decimal string keys and verifies the count of matching lookups during iteration. These nine alternating samples at `-O2` after warmup include startup. They cannot establish a speedup. The previous compiler lacks deletion.
+
+| Keys | Version | Samples (ms) | Median (ms) |
+|---:|---|---|---:|
+| 1000 | 0.11.0 | 2.3035, 1.556, 1.4386, 1.6558, 1.7289, 1.585, 1.4748, 1.4643, 1.8168 | 1.585 |
+| 1000 | 0.11.1 | 1.8984, 1.745, 1.4381, 1.6722, 1.5206, 1.4733, 1.5909, 1.3706, 1.6633 | 1.5909 |
+| 10000 | 0.11.0 | 2.9922, 2.4819, 2.5974, 2.5543, 2.6258, 2.6498, 2.4111, 2.3749, 2.6725 | 2.5974 |
+| 10000 | 0.11.1 | 2.859, 2.6418, 2.4638, 2.4732, 2.3516, 2.3623, 2.4925, 2.1347, 2.5253 | 2.4732 |
+| 100000 | 0.11.0 | 20.9048, 18.8129, 18.534, 19.5575, 19.7878, 20.5763, 18.4662, 20.3548, 20.608 | 19.7878 |
+| 100000 | 0.11.1 | 19.7386, 19.4177, 20.3082, 20.2145, 19.6851, 19.5682, 19.482, 20.5139, 18.6787 | 19.6851 |
+
+Run `python3 tests/map_cycles.py build/arnie`. Seed 111 selects 32 keys per size. Each cycle deletes a present key, repeats the deletion, deletes another absent key, reinserts and replaces. The test checks absence then compares final order, values and lookups on both maps against Python dicts. Counters include initial growth and all reindexing.
+
+| Keys | Growths | Probes | Longest probe |
+|---:|---:|---:|---:|
+| 1000 | 9 | 377528 | 206 |
+| 10000 | 13 | 4081836 | 206 |
+| 100000 | 16 | 39051904 | 639 |
+
+Each successful deletion and replacement here rebuilds the table, so many probes belong to reindexing. Clustering of decimal keys can produce long runs even below half load. These counts cover one key distribution and one host.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
