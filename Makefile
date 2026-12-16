@@ -23,6 +23,7 @@ test: build/arnie
 	sh tests/accounting.sh
 	sh tests/interpolation.sh
 	sh tests/bytes.sh
+	sh tests/floats.sh
 	python3 tests/dispatch.py build/arnie
 	sh tests/storage.sh
 

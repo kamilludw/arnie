@@ -184,7 +184,7 @@ static void name(char *buf) {
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
-enum { INT, BOOL, STR, BYTES, VOID, RECORD, ABSENT = -1-VOID };
+enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, ABSENT = -1-VOID };
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
@@ -255,7 +255,7 @@ static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char 
 }
 
 static void expect(Value v, Type t) {
-    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : t == STR ? "expected string" : t == BYTES ? "expected bytes" : "expected int");
+    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : t == STR ? "expected string" : t == BYTES ? "expected bytes" : t == FLOAT ? "expected float" : "expected int");
 }
 static Value number(int64_t x, Type t) {
     Value v = { t, ++temp, true, x,none,0 };
@@ -296,6 +296,13 @@ static Value contextual(Value v, Type t) {
 static Value arithmetic(Value a, char op, Value b, const char *start) {
     a = read_value(a);
     b = read_value(b);
+    if (a.type == FLOAT) {
+        expect(b,FLOAT);
+        if (op == '%') fail(10,"remainder requires int");
+        Value v = {.type=FLOAT,.id=++temp};
+        emit("double v%d = v%d %c v%d;\n",v.id,a.id,op,b.id);
+        return v;
+    }
     expect(a, INT);
     expect(b, INT);
     if ((op == '/' || op == '%') && b.known && !b.value) fail(12, "division by zero");
@@ -359,13 +366,15 @@ static Value string_expression(const char *start) {
                 fail(6,"expected interpolation expression");
             v = read_value(expr(1));
             if (!take("}")) fail(6,"expected '}' after interpolation");
-            if (v.type != STR && v.type != BOOL && v.type != INT)
-                diagnostic(10,v.at,none,"expected string, bool or int in interpolation");
+            if (v.type != STR && v.type != BOOL && v.type != FLOAT && v.type != INT)
+                diagnostic(10,v.at,none,"expected string, bool, float or int in interpolation");
         }
         int id = ++temp;
         if (v.type == STR) emit("Part part%d = view(v%d);\n",id,v.id);
         else if (v.type == BOOL)
             emit("Part part%d = text_part(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",id,v.id);
+        else if (v.type == FLOAT)
+            emit("char tmp%d[32]; Part part%d = float_part(tmp%d,v%d);\n",id,id,id,v.id);
         else
             emit("char tmp%d[21]; Part part%d = decimal(tmp%d,v%d);\n",id,id,id,v.id);
         if (count == capacity) parts = grow(parts,&capacity,sizeof *parts);
@@ -397,6 +406,9 @@ static Value builtin(Type scope, const char *start) {
         {STR,"length","codepoints",INT,{STR},1,false,false},
         {STR,"decode","decode",-1-STR,{BYTES},1,false,false},
         {STR,"fromInt","from_int",STR,{INT},1,false,true},
+        {FLOAT,"fromInt","to_float",FLOAT,{INT},1,false,false},
+        {INT,"fromFloat","to_int",-1-INT,{FLOAT},1,false,false},
+        {STR,"fromFloat","from_float",STR,{FLOAT},1,false,true},
         {INT,"parse","parse_int",-1-INT,{STR},1,false,false},
         {BYTES,"encode","encode",BYTES,{STR},1,false,false},
         {BYTES,"length","byte_length",INT,{BYTES},1,false,false},
@@ -450,6 +462,17 @@ static Value atom(void) {
     bool minus = take("-");
     spaces();
     if (isdigit((unsigned char)*cur)) {
+        char *dot = cur + strspn(cur,"0123456789");
+        if (*dot == '.') {
+            char *end = dot + 1 + strspn(dot+1,"0123456789");
+            if (end == dot+1) fail(5,"expected digits after decimal point");
+            double x = strtod(cur,&cur);
+            if (cur != end) fail(5,"expected decimal float without exponent");
+            if (!isfinite(x)) fail(11,"float literal out of range");
+            Value v = {.type=FLOAT,.id=++temp};
+            emit("double v%d = %a;\n",v.id,minus ? -x : x);
+            return v;
+        }
         errno = 0;
         uint64_t n = strtoull(cur, &cur, 10);
         if (errno || n > (uint64_t)INT64_MAX + minus) fail(11, "integer literal out of range");
@@ -457,12 +480,18 @@ static Value atom(void) {
         return number(minus ? -(int64_t)n : (int64_t)n, INT);
     }
     if (minus) {
-        Value a = expr(6);
+        Value a = read_value(expr(6));
+        if (a.type == FLOAT) {
+            Value v = {.type=FLOAT,.id=++temp};
+            emit("double v%d = -v%d;\n",v.id,a.id);
+            return v;
+        }
         return arithmetic(number(0, INT), '-', a, prefix);
     }
     if (take("\"")) return string_expression(prefix);
     if (take("string")) return builtin(STR,prefix);
     if (take("bytes")) return builtin(BYTES,prefix);
+    if (take("float")) return builtin(FLOAT,prefix);
     if (take("int")) return builtin(INT,prefix);
     if (capital()) return construct();
     char *start = cur;
@@ -539,7 +568,7 @@ static Value expr(int min) {
             }
             a = read_value(a);
             b = read_value(b);
-            if (i > 3 && a.type != INT) mismatch(10,a,INT,none,"incompatible comparison");
+            if (i > 3 && a.type != INT && a.type != FLOAT) mismatch(10,a,INT,none,"incompatible comparison");
             if (a.type >= RECORD && !records[a.type-RECORD].enumeration) fail(10,"incompatible comparison");
             if (a.type != b.type) mismatch(10,b,a.type,none,"incompatible comparison");
             int id = ++temp;
@@ -917,6 +946,7 @@ static bool suite(int indent, Loop *loop_exit) {
             if (v.type == BYTES) fail(10,"decode bytes before printing");
             if (v.type == STR) emit("fwrite(v%d->bytes,1,v%d->length,stdout); putchar(10);\n",v.id,v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
+            else if (v.type == FLOAT) emit("puts(float_part((char[32]){0},v%d).bytes);\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
         } else if (take("ABORT MISSION")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");

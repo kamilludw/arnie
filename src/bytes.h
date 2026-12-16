@@ -34,7 +34,27 @@ static String *from_int(int64_t n, SITE) {
     Part part = decimal(buf,n);
     return build_string(&part,1,line,column,start,end);
 }
+// Compiler and native programs retain the C startup locale.
+static Part float_part(char *buf, double x) {
+    if (isnan(x)) return text_part("nan");
+    if (isinf(x)) return text_part(x < 0 ? "-inf" : "inf");
+    int n = snprintf(buf,32,"%.17g",x);
+    if (n < 0 || n >= 32) abort();
+    return (Part){buf,(size_t)n};
+}
+static String *from_float(double x, SITE) {
+    char buf[32];
+    Part part = float_part(buf,x);
+    return build_string(&part,1,line,column,start,end);
+}
 #undef SITE
+
+static double to_float(int64_t n) { return (double)n; }
+static OptInt to_int(double x) {
+    // INT64_MAX rounds up to 2^63. Check the exclusive bound before casting.
+    if (x >= -0x1p63 && x < 0x1p63) return (OptInt){1,(int64_t)x};
+    return (OptInt){0};
+}
 
 static OptInt parse_int(String *s) {
     int negative = s->length && s->bytes[0] == '-';

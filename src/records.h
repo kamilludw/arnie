@@ -17,16 +17,17 @@ static Index record_names;
 static int record_count;
 
 static const char *type_name(Type t) {
-    static const char *names[] = {"int","bool","string","bytes","void"};
-    static const char *options[] = {"int?","bool?","string?","bytes?","NO CHANCE"};
+    static const char *names[] = {"int","bool","string","bytes","float","void"};
+    static const char *options[] = {"int?","bool?","string?","bytes?","float?","NO CHANCE"};
     if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].optional : options[wrapped(t)];
     return t >= RECORD ? records[t-RECORD].name : names[t];
 }
 
 static const char *ctype_name(Type t) {
-    static const char *options[] = {"OptInt","OptBool","OptString","OptBytes"};
+    static const char *options[] = {"OptInt","OptBool","OptString","OptBytes","OptFloat"};
     if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].wrapper : options[wrapped(t)];
     if (t >= RECORD) return records[t-RECORD].ctype;
+    if (t == FLOAT) return "double";
     return t == VOID ? "void" : buffer_type(t) ? "String *" : "int64_t";
 }
 
@@ -61,6 +62,7 @@ static int field_index(Record *r, const char *s) {
 }
 
 static Type scalar_type(void) {
+    if (take("float")) return FLOAT;
     if (take("int")) return INT;
     if (take("bool")) return BOOL;
     if (take("string")) return STR;
@@ -73,7 +75,7 @@ static void variant(Field *f) {
     int capacity = 0;
     do {
         Type t = scalar_type();
-        if (t == VOID) fail(17,"expected scalar payload type (int, bool, string or bytes)");
+        if (t == VOID) fail(17,"expected scalar payload type (int, float, bool, string or bytes)");
         if (f->arity == capacity) f->payload = grow(f->payload,&capacity,sizeof(Type));
         f->payload[f->arity++] = t;
     } while (take(","));
@@ -105,6 +107,7 @@ static void layout_enum(Record *r) {
         for (int j=0; j<f->arity; j++) {
             Type t = f->payload[j];
             Scalar field = t == BOOL ? SCALAR(uint8_t) :
+                           t == FLOAT ? SCALAR(double) :
                            buffer_type(t) ? SCALAR(const char *) : SCALAR(int64_t);
             end = layout_end(end,field.align,field.size,f->decl);
             if (field.align > member_align) member_align = field.align;
@@ -189,7 +192,7 @@ static void collect_records(void) {
             } else {
                 if (!take(":")) fail(17,"expected ':' after field name");
                 f->type = scalar_type();
-                if (f->type == VOID || more()) fail(17,"unsupported field type. Use int, bool, string or bytes");
+                if (f->type == VOID || more()) fail(17,"unsupported field type. Use int, float, bool, string or bytes");
                 emit("%s f%d;\n",ctype_name(f->type),r->size);
             }
             insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);

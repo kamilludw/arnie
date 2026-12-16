@@ -34,8 +34,8 @@ static Type parse_type(bool result) {
         return wrapped(t);
     }
     if (result && take("void")) return VOID;
-    fail(17,result ? "declare an explicit result type (int, bool, string, bytes or void)"
-                   : "expected int, bool, string or bytes");
+    fail(17,result ? "declare an explicit result type (int, float, bool, string, bytes or void)"
+                   : "expected int, float, bool, string or bytes");
 }
 
 static void prototype(Function *f, bool definition) {
