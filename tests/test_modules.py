@@ -109,3 +109,24 @@ TURN IT ON LEARN IT WELL pair() (int, int)
         self.assertEqual(self.command("run", "main.arn"), b"42\n")
         self.a.write_text(self.a.read_text().replace("TURN IT ON WHAT", "WHAT"))
         self.reject("private")
+
+    def test_imports_never_run_cases(self):
+        self.main.write_text(MAIN + '\nCOME OVER AND FIND OUT "root"\n    NO FEAR AFFIRMATIVE\n')
+        self.z.write_text(PLUS + '\nCOME OVER AND FIND OUT "hidden"\n    NO FEAR NEGATIVE\n')
+        self.assertNotIn(b'hidden', self.command("test", "main.arn"))
+
+    def test_file_boundary(self):
+        self.z.write_text("    TAKE IT BACK 1\n")
+        self.a.write_text(LIB.split("    TAKE")[0])
+        self.reject("indentation")
+
+    def test_nested_import_and_diagnostics(self):
+        self.lib.rename(self.root / "temp")
+        (self.root / "tools").mkdir()
+        (self.root / "temp").rename(self.root / "tools/maths")
+        self.main.write_text(MAIN.replace("FILES maths", "FILES tools.maths"))
+        self.assertEqual(self.command("run", "main.arn"), b"42\n")
+        self.main.write_text(self.main.read_text().replace("21", "NEGATIVE"))
+        error = self.reject("type")
+        self.assertTrue(error["related"][0]["file"].endswith("maths/a.arn"))
+        self.assertEqual(error["related"][0]["line"], 2)
