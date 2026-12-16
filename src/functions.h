@@ -148,8 +148,10 @@ static Value call(const char *s, char *start, bool statement, int targets) {
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
-    if (!statement && targets != f->result_count && !(f == current && start == tail_start && f->result_count))
-        diagnostic(21,use,f->decl,"bind exactly one target per result");
+    if ((targets != f->result_count || (statement && f->result_count)) &&
+        !(f == current && start == tail_start && f->result_count))
+        report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
+               NULL,NULL,"Add a name or _ for each result.");
     if (f->effect) require_effect(col);
     if (current && f->effect) {
         if (f->caller_count == f->caller_capacity)

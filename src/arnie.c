@@ -594,7 +594,14 @@ static void pattern(Value subject, Field *f, int index) {
     if (args && !take(")")) fail(24,"wrong binding count or missing ')'");
 }
 
-static bool suite(int indent, int *loop_exit);
+typedef struct { int base, label; } Loop;
+
+static void check_exit(int base) {
+    for (int i=last_optional; i>=base; i=locals[i].previous_optional)
+        require_checked(&locals[i]);
+}
+
+static bool suite(int indent, Loop *loop_exit);
 
 // Each branch starts from the same entry facts. Intersect only paths
 // reaching the join. Store positions, since a nested binding may grow locals.
@@ -647,7 +654,7 @@ static void forget_mutable(Span loop) {
     }
 }
 
-static bool match(int indent, int *loop_exit) {
+static bool match(int indent, Loop *loop_exit) {
     Value subject = read_value(expr(1));
     if (subject.type < RECORD || !records[subject.type-RECORD].enumeration)
         diagnostic(10,subject.at,none,"expected an enum");
@@ -689,7 +696,7 @@ static bool match(int indent, int *loop_exit) {
     return stopped;
 }
 
-static bool suite(int indent, int *loop_exit) {
+static bool suite(int indent, Loop *loop_exit) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
     int start = count;
@@ -729,7 +736,7 @@ static bool suite(int indent, int *loop_exit) {
             forget_mutable(expression(cur-strlen("REPEAT")));
             Fact *facts = fork_facts();
             bool conditional = more();
-            int exits = 0;
+            Loop exits = {.base=count};
             if (conditional) {
                 Value cond = read_value(expr(1));
                 expect(cond,BOOL);
@@ -740,15 +747,14 @@ static bool suite(int indent, int *loop_exit) {
             suite(indent+1,&exits);
             finish_path(facts,true);
             resize(facts,optional_count,0,sizeof *facts);
-            stopped = !conditional && !exits;
+            stopped = !conditional && !exits.label;
             emit("}\n");
-            if (exits) emit("exit%d: ;\n",exits);
+            if (exits.label) emit("exit%d: ;\n",exits.label);
             continue;
         }
         if (take("TAKE IT BACK")) {
             return_statement();
-            for (int i=last_optional; i>=0; i=locals[i].previous_optional)
-                require_checked(&locals[i]);
+            check_exit(0);
             stopped = true;
         } else if (take("STAY HERE")) binding(false);
         else if (take("LIQUID METAL")) binding(true);
@@ -764,11 +770,13 @@ static bool suite(int indent, int *loop_exit) {
         } else if (take("ABORT MISSION")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
             // A switch can intervene between the statement and REPEAT.
-            if (!*loop_exit) *loop_exit = ++temp;
-            emit("goto exit%d;\n",*loop_exit);
+            check_exit(loop_exit->base);
+            if (!loop_exit->label) loop_exit->label = ++temp;
+            emit("goto exit%d;\n",loop_exit->label);
             stopped = true;
         } else if (take("GO ON")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("GO ON")),none,"GO ON requires REPEAT");
+            check_exit(loop_exit->base);
             emit("continue;\n");
             stopped = true;
         } else if (islower((unsigned char)*cur)) assign();
