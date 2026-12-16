@@ -1,0 +1,46 @@
+DO IT LEARN IT WELL runProgram() int
+    STAY HERE created = driverTemporary()
+    WHAT IF THIS IS A DREAM created != 0
+        TAKE IT BACK created
+    LIQUID METAL status = driverLink()
+    WHAT IF THIS IS A DREAM status == 0
+        status = driverExecute()
+    STAY HERE cleanup = driverCleanup()
+    WHAT IF THIS IS A DREAM status == 0
+        TAKE IT BACK cleanup
+    TAKE IT BACK status
+
+DO IT LEARN IT WELL command() int
+    STAY HERE action, missing = ioArgument(0)
+    WHAT IF THIS IS A DREAM missing != NO CHANCE
+        TAKE IT BACK 2
+    WHAT IF THIS IS A DREAM action == "check"
+        STAY HERE flag, absent = ioArgument(2)
+        STAY HERE result = driverCheck()
+        WHAT IF THIS IS A DREAM absent != NO CHANCE
+            TAKE IT BACK result
+        WHAT IF THIS IS A DREAM flag == "--stats"
+            TAKE IT BACK driverStats()
+        TAKE IT BACK driverJson()
+    WHAT IF THIS IS A DREAM action == "run"
+        STAY HERE delimiter, absent = ioArgument(2)
+        WHAT IF THIS IS A DREAM absent != NO CHANCE
+            WHAT IF THIS IS A DREAM absent != IoError.Argument
+                TAKE IT BACK driverUsage()
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM delimiter != "--"
+                TAKE IT BACK driverUsage()
+    STAY HERE generated = driverGenerate()
+    WHAT IF THIS IS A DREAM generated != 0
+        TAKE IT BACK generated
+    WHAT IF THIS IS A DREAM action == "emit-c"
+        TAKE IT BACK driverPublish()
+    WHAT IF THIS IS A DREAM action == "build"
+        STAY HERE valid = driverDestination()
+        WHAT IF THIS IS A DREAM valid != 0
+            TAKE IT BACK valid
+        TAKE IT BACK driverLink()
+    TAKE IT BACK runProgram()
+
+IT'S SHOWTIME
+    ioStatus(command())

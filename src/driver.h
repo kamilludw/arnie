@@ -49,26 +49,97 @@ static void compile(void) {
     free(line);
 }
 
-static int native(const char *dest, bool run) {
-    if (fseek(output,0,SEEK_SET)) return 2;
+// The generated driver owns sequencing. Only the host handles descriptors
+// and raw paths. The bootstrap and test runner share the same process code.
+static int launch(char **args, bool compiler) {
+    if (compiler && fseek(output,0,SEEK_SET)) { perror("generated C"); return 2; }
     pid_t pid = fork();
-    if (pid == 0) {
-        if (dup2(fileno(output),STDIN_FILENO)<0) _exit(2);
-        execlp("cc","cc","-std=c17","-O2","-x","c","-","-o",dest,(char *)NULL);
-        perror("cc");
+    if (pid < 0) { perror("fork"); return 2; }
+    if (!pid) {
+        if (compiler && dup2(fileno(output),STDIN_FILENO)<0) { perror("dup2"); _exit(2); }
+        if (compiler) execvp(args[0],args);
+        else execv(args[0],args);
+        perror(args[0]);
         _exit(2);
     }
     int status;
-    if (pid < 0 || waitpid(pid,&status,0)<0 || !WIFEXITED(status) || WEXITSTATUS(status)) return 2;
-    if (!run) return 0;
-    pid = fork();
-    if (pid == 0) {
-        execl(dest,dest,(char *)NULL);
-        perror(dest);
-        _exit(2);
-    }
-    if (pid < 0 || waitpid(pid,&status,0)<0) return 2;
-    return WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
+    while (waitpid(pid,&status,0)<0)
+        if (errno != EINTR) { perror("waitpid"); return 2; }
+    if (WIFEXITED(status)) return WEXITSTATUS(status);
+    return WIFSIGNALED(status) ? 128+WTERMSIG(status) : 2;
+}
+
+static const char *destination;
+static char run_directory[]="/tmp/arnie-XXXXXX", program[64];
+static char **arguments;
+static bool report_jobs;
+
+int64_t driverUsage(void) {
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+    return 2;
+}
+
+int64_t driverCheck(void) {
+    compile();
+    if (report_jobs) fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs);
+    fclose(source);
+    return 0;
+}
+
+int64_t driverGenerate(void) {
+    output=tmpfile();
+    if (!output) { perror("tmpfile"); return 2; }
+    return driverCheck();
+}
+
+int64_t driverStats(void) {
+    printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64
+           ",\"match_dispatches\":%" PRIu64 ",\"match_branches\":%" PRIu64 "}\n",
+           name_probes,emitted_bytes,match_dispatches,match_branches);
+    return fflush(stdout) || ferror(stdout) ? 2 : 0;
+}
+
+int64_t driverJson(void) {
+    puts("{\"version\":2,\"errors\":[]}");
+    return fflush(stdout) || ferror(stdout) ? 2 : 0;
+}
+
+int64_t driverPublish(void) {
+    if (fseek(output,0,SEEK_SET)) return 2;
+    int c;
+    while ((c=fgetc(output))!=EOF) putchar(c);
+    return ferror(output) || fflush(stdout) || ferror(stdout) ? 2 : 0;
+}
+
+int64_t driverDestination(void) {
+    if (!same_input(destination)) return 0;
+    fputs("invalid output path or same file as source\n",stderr);
+    return 2;
+}
+
+int64_t driverTemporary(void) {
+    if (!mkdtemp(run_directory)) { perror("mkdtemp"); return 2; }
+    snprintf(program,sizeof program,"%s/program",run_directory);
+    destination = program;
+    return 0;
+}
+
+int64_t driverLink(void) {
+    char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
+    return launch(args,true) ? 2 : 0;
+}
+
+int64_t driverExecute(void) {
+    // Reuse the delimiter slot as argv[0]. Preserve even non-UTF-8 arguments.
+    arguments[0] = program;
+    return launch(arguments,false);
+}
+
+int64_t driverCleanup(void) {
+    int failed = unlink(program) && errno != ENOENT;
+    if (failed) perror(program);
+    if (rmdir(run_directory)) { perror(run_directory); return 2; }
+    return failed ? 2 : 0;
 }
 
 #include "runner.h"
@@ -76,6 +147,7 @@ static int native(const char *dest, bool run) {
 #include "context.h"
 
 #ifdef ARNIE_TOKENS
+int arnie_driver(int argc, char **argv);
 int arnie_tokens(int argc, char **argv);
 #endif
 
@@ -111,7 +183,11 @@ int main(int argc, char **argv) {
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
-    bool report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
+#ifndef ARNIE_TOKENS
+    driver_source = argc==3 && !strcmp(argv[1],"driver-c");
+    show |= driver_source;
+#endif
+    report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
                        !strcmp(argv[argc-3],"--jobs");
     if (report_jobs) argc--;
     if ((build || show) && argc>=5 && !strcmp(argv[argc-2],"--jobs")) {
@@ -138,11 +214,14 @@ int main(int argc, char **argv) {
     json = (check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
-        return 2;
-    }
+    if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) ||
+        (argc!=3 && !run && !named && !stats && !json && !dry && !preview)) return driverUsage();
     path=argv[before ? 3 : 2];
+    destination=named ? argv[4] : "a.out";
+    if (run) arguments=argv+(argc==3 ? 2 : 3);
+#ifndef ARNIE_TOKENS
+    if (run && argc>3 && strcmp(argv[3],"--")) return driverUsage();
+#endif
     struct stat root;
     bool folder = !fmt && !stat(path,&root) && S_ISDIR(root.st_mode);
     if (folder) start_inputs(true);
@@ -170,13 +249,15 @@ int main(int argc, char **argv) {
         return 2;
 #endif
     }
-    if (!inspect && !check && !layout) {
-        output=tmpfile();
-        if (!output) { perror("tmpfile"); return 2; }
+#ifdef ARNIE_TOKENS
+    if ((check && !ir) || show || build || run) {
+        int status=arnie_driver(argc,argv);
+        if (output && fclose(output) && !status) status=2;
+        return status;
     }
-    compile();
-    if (report_jobs) fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs);
-    fclose(source);
+#endif
+    if (inspect || check || layout) driverCheck();
+    else if (driverGenerate()) return 2;
     if (ir) {
 #ifdef ARNIE_TOKENS
         if (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir"))
@@ -200,31 +281,17 @@ int main(int argc, char **argv) {
         print_layouts();
         if (fflush(stdout) || ferror(stdout)) rc=2;
     } else if (check) {
-        if (stats) printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64
-                          ",\"match_dispatches\":%" PRIu64 ",\"match_branches\":%" PRIu64 "}\n",
-                          name_probes,emitted_bytes,match_dispatches,match_branches);
-        if (json) puts("{\"version\":2,\"errors\":[]}");
-    } else if (show) {
-        rewind(output);
-        int c;
-        while ((c=fgetc(output))!=EOF) putchar(c);
-        if (ferror(output) || fflush(stdout)) rc=2;
-    } else if (run || testing || benchmarking) {
-        char dir[]="/tmp/arnie-XXXXXX", dest[64];
-        if (!mkdtemp(dir)) { perror("mkdtemp"); return 2; }
-        snprintf(dest,sizeof dest,"%s/program",dir);
-        rc=native(dest,run);
-        if (!rc && (testing || benchmarking)) rc=run_tests(dest);
-        unlink(dest);
-        rmdir(dir);
+        if (stats) rc=driverStats();
+        if (json) rc=driverJson();
+    } else if (show) rc=driverPublish();
+    else if (run || testing || benchmarking) {
+        if (driverTemporary()) return 2;
+        rc=driverLink();
+        if (!rc) rc=run ? driverExecute() : run_tests(program);
+        if (driverCleanup() && !rc) rc=2;
     } else {
-        const char *dest=named ? argv[4] : "a.out";
-        // Avoid writing to the input or a linked alias.
-        if (same_input(dest)) {
-            fputs("invalid output path or same file as source\n",stderr);
-            return 2;
-        }
-        rc=native(dest,false);
+        if (driverDestination()) return 2;
+        rc=driverLink();
     }
     if (output) fclose(output);
     return rc;

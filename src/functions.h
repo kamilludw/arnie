@@ -30,10 +30,20 @@ static Function *lookup_in(int owner, const char *s) {
 
 static Function *lookup(const char *s) { return lookup_in(module,s); }
 
+#include "native.h"
+static bool driver_source;
+
 // User functions take precedence. Host calls reuse argument and result checks.
 static Function *callable(const char *s) {
     Function *user = lookup(s);
     if (user || !io_error) return user;
+    if (driver_source) {
+#define HOST(fn) {.name=#fn,.id=-1,.effect=true,.result=INT},
+        static Function adapter[] = {DRIVER_CALLS(HOST)};
+#undef HOST
+        for (size_t i=0; i<sizeof adapter/sizeof *adapter; i++)
+            if (!strcmp(s,adapter[i].name)) return &adapter[i];
+    }
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
     static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
     static Type handle[2] = {INT};
