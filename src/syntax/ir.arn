@@ -232,6 +232,8 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
                     WHAT IF THIS IS A DREAM op != "="
                         STAY HERE ops = {"+=": "+", "-=": "-", "*=": "*", "/=": "/"}
                         code = list.append(code, instruction("binary", lookup(ops, op), "{t}{t}", t))
+                    WHAT IF THIS IS A DREAM managed(t)
+                        code = list.append(code, instruction("release-old", lexeme(u, i), t, ""))
                     code = list.append(code, instruction("store", lexeme(u, i), t, ""))
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM print

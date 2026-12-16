@@ -29,6 +29,38 @@ LEARN IT WELL removeSuffix(text: string, suffix: string) string
             TAKE IT BACK prefix
     TAKE IT BACK "!"
 
+LEARN IT WELL scalar(t: string) bool
+    TAKE IT BACK t == " int" || t == " float" || t == " bool" || managed(t)
+
+LEARN IT WELL validShape(row: Instruction, result: string) bool
+    STAY HERE op = row.op
+    STAY HERE a = row.pop
+    STAY HERE b = row.push
+    STAY HERE ident = row.name
+    WHAT IF THIS IS A DREAM op == "block" || op == "branch" || op == "jump"
+        TAKE IT BACK a == "" && b == "" && row.yes >= 0 && row.no >= 0 && (op == "branch" || row.yes == row.no)
+    WHAT IF THIS IS A DREAM row.yes != -1 || row.no != -1
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM op == "return"
+        TAKE IT BACK a == "" && b == "" && ((result == "" && ident == "void") || (scalar(result) && result == " {ident}"))
+    WHAT IF THIS IS A DREAM op == "tail"
+        TAKE IT BACK a == "" && b == "" && ident != ""
+    WHAT IF THIS IS A DREAM op == "unary"
+        TAKE IT BACK a == b && ((ident == "!" && a == " bool") || (ident == "-" && (a == " int" || a == " float")))
+    WHAT IF THIS IS A DREAM op == "binary"
+        WHAT IF THIS IS A DREAM ident == "+" || ident == "-" || ident == "*" || ident == "/" || ident == "%"
+            TAKE IT BACK a == "{b}{b}" && (b == " int" || b == " float")
+        WHAT IF THIS IS A DREAM ident != "==" && ident != "!=" && ident != "<" && ident != ">" && ident != "<=" && ident != ">="
+            TAKE IT BACK NEGATIVE
+        TAKE IT BACK b == " bool" && (a == " int int" || a == " float float" || a == " bool bool" || a == " string string" || a == " bytes bytes")
+    WHAT IF THIS IS A DREAM op == "call"
+        TAKE IT BACK ident != "" && (b == "" || scalar(b))
+    WHAT IF THIS IS A DREAM op == "param" || op == "bind" || op == "load" || op == "retain" || op == "const"
+        TAKE IT BACK a == "" && scalar(b) && ident != ""
+    WHAT IF THIS IS A DREAM op == "release-old"
+        TAKE IT BACK managed(a) && b == ""
+    TAKE IT BACK scalar(a) && b == ""
+
 # Forward layout guarantees that every block is introduced by at least one
 # predecessor. Back edges must reproduce its complete entry state.
 LEARN IT WELL verified(code: [Instruction], result: string, params: string) bool
@@ -39,8 +71,20 @@ LEARN IT WELL verified(code: [Instruction], result: string, params: string) bool
     LIQUID METAL stack = ""
     LIQUID METAL closed = AFFIRMATIVE
     LIQUID METAL pending = params
+    LIQUID METAL replacing = ""
     REPEAT row in code
         STAY HERE op = row.op
+        WHAT IF THIS IS A DREAM !validShape(row, result) || (pending != "" && op != "param" && op != "block")
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM replacing != "" && (op != "store" || replacing != "{row.name}{row.pop}")
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM op == "release-old"
+            replacing = "{row.name}{row.pop}"
+            GO ON
+        WHAT IF THIS IS A DREAM op == "store"
+            WHAT IF THIS IS A DREAM managed(row.pop) != (replacing != "")
+                TAKE IT BACK NEGATIVE
+            replacing = ""
         WHAT IF THIS IS A DREAM op == "block"
             STAY HERE locals = states["{row.yes}"]
             STAY HERE values = stacks["{row.yes}"]
