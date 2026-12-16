@@ -593,3 +593,25 @@ Run `python3 tests/jobs_pair.py /absolute/path/to/0.14.1/arnie build/arnie`. The
 Four jobs took 7.09 ms longer on the chain and 7.10 ms longer on the wide graph than one candidate job. These small bodies provide little work to offset process startup and temporary files. Shared discovery and the final C compilation are serial. OS caches were uncontrolled. The results support keeping serial mode as the default.
 
 At d7c51e7, one timed `make sanitize` took 32.69 s. The subsequent `make verify` including rebuild took 23.25 s. Both passed the shell suite and 43 Python tests. The existing interpolation probe warned about redefining memcpy.
+
+## 0.14.3 · API and project context
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/path/to/0.14.2/arnie` at bb6666c validated outputs with no timing warnings. Compiler size grew from 174,392 to 191,128 bytes. Both emitted 8,204 bytes of C and reached 2,375,680 bytes peak RSS checking 4,000 bindings. Nine-round medians in milliseconds went from 3.9301 to 3.6635 for that check, 9.1985 to 8.8841 for formatting, 38.3215 to 38.5172 for native build and 10.4644 to 10.3354 for execution.
+
+Check samples in milliseconds, including startup.
+
+- 0.14.2 — 4.1690, 3.8334, 4.4554, 3.9301, 4.0392, 3.7304, 4.0644, 3.4889, 3.3985
+- 0.14.3 — 4.0222, 3.9383, 3.7044, 3.5805, 3.6635, 3.3688, 3.7647, 3.4915, 3.4177
+
+Time Python subprocess.run with perf_counter_ns and captured streams on examples/modules.arn. After one warmup reverse command order each round. Require exit zero, empty stderr, silent checks and untruncated JSON listing plus and twice for context, only twice for describe.
+
+| Version and command | Samples (ms) | Median (ms) |
+|---|---|---:|
+| 0.14.2 check | 1.7700, 1.7662, 1.6821, 1.5682, 1.4434, 1.5294, 1.3506, 1.3954, 1.3502 | 1.5294 |
+| 0.14.3 check | 1.8331, 1.7671, 1.6514, 1.5196, 1.5357, 1.4989, 1.5404, 1.5304, 1.5397 | 1.5397 |
+| 0.14.3 context | 1.7080, 1.7617, 1.6047, 1.5160, 1.4451, 1.5496, 1.5371, 1.5781, 1.5406 | 1.5496 |
+| 0.14.3 describe | 1.6698, 1.7053, 1.5125, 1.5214, 1.5641, 1.3612, 1.4860, 1.4924, 1.3708 | 1.5125 |
+
+The previous compiler lacks both query commands. These samples on a small project include startup and uncontrolled OS caching. Differences overlap the observed variation and cannot establish a speedup.
+
+At 8f8cf72, one timed `make sanitize` took 35.18 s and the following `make verify` including rebuild took 24.71 s. Both passed the shell suite and 43 Python tests. The existing interpolation probe warned about redefining memcpy.
