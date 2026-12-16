@@ -102,7 +102,7 @@ static bool header(const char *p, const char **words) {
 }
 
 static bool format_source(FILE *dst) {
-    bool public = false, entry = false;
+    bool standalone = false;
     int widths[129] = {0}, indent = 0;
     static const char *enumeration[] = {"WHAT","THE","HELL","ARE","YOU",NULL};
     static const char *match_words[] = {"HOW","DO","I","LOOK",NULL};
@@ -127,8 +127,9 @@ static bool format_source(FILE *dst) {
             if (!comment) widths[d] = width;
         }
         if (!comment) indent = d;
-        if (!d && header(cur,(const char *[]){"TURN","IT","ON",NULL})) public = true;
-        if (!d && header(cur,(const char *[]){"IT'S","SHOWTIME",NULL})) entry = true;
+        if (!d && (header(cur,(const char *[]){"IT'S","SHOWTIME",NULL}) ||
+                   header(cur,(const char *[]){"COME","OVER","AND","FIND","OUT",NULL}) ||
+                   header(cur,(const char *[]){"LET'S","KICK","SOME","ICE",NULL}))) standalone = true;
         if (any && (blank || (!d && !top_comment))) fputc('\n',dst);
         for (int j=0; j<d; j++) fputs("    ",dst);
         if (!comment) variants[d] = d ? header(cur,match_words) : header(cur,enumeration);
@@ -140,7 +141,7 @@ static bool format_source(FILE *dst) {
     if (ferror(source) || fflush(dst) || ferror(dst)) { perror(path); exit(2); }
     row = 0;
     rewind(dst);
-    return public && !entry;
+    return !standalone;
 }
 
 static int format_file(bool check_only, bool to_stdout) {
