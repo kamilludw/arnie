@@ -998,3 +998,21 @@ build/message
 ```
 
 The program prints gogo and 4. The allocation report on stderr shows one allocation and zero live objects. Encoding shares storage with the string. Omit the macro for ordinary output. This experimental command accepts the [single-file IR subset](./spec.html#typed-ir). Use emit-c for projects and aggregates.
+
+## Inspect scalar output
+
+Save this as examples/direct.arn or use the checked-in copy.
+
+```text
+IT'S SHOWTIME
+    STAY HERE result = 42
+    TALK TO THE HAND result
+```
+
+```sh
+build/arnie emit-ir examples/direct.arn > build/direct.c
+cc -std=c17 -O0 -Werror=unused-function build/direct.c -o build/direct
+build/direct
+```
+
+The program prints 42. Find printf in build/direct.c. Its argument reads the local directly. This translation needs no checked arithmetic helper. For size and operation counts, run `python3 tests/quality.py /path/to/0.20.0/arnie build/arnie`. The JSON includes nine run times at each optimization level. The record case uses emit-c because the verified graph currently accepts only scalars.

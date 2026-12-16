@@ -246,3 +246,5 @@ The pass does not support imports, aggregates, optional values, multiple targets
 `arnie emit-ir FILE` emits a standalone C17 translation unit from the original verified graph for one executable source file. The same scalar and library restrictions as `ir` apply. Source errors use bootstrap diagnostics. A failed verification or unsupported body produces no C. Generated names depend on declaration and instruction order, independent of the source path. Checked arithmetic reports the operator line. The optional ARNIE_ARC_STATS macro includes reference counts at normal exit.
 
 The host compiler must support the runtime's overflow builtins and binary64 requirements. The command does not change emit-c, build or run.
+
+The emitter may select runtime helpers by operation and print directly from an adjacent slot read. These decisions do not change source evaluation order, arithmetic traps or reference accounting. The selection covers the whole verified file, including uncalled functions. It does not perform call graph pruning. Generated C sizes and temporary names are implementation details.

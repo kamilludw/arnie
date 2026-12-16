@@ -777,3 +777,42 @@ For each emission command on examples/emitter.arn, time Python subprocess.run wi
 | Integer recurrence | 10.0610 | 10.1686 |
 
 One timed make sanitize took 75.02 s. The subsequent make verify took 41.02 s including rebuild. Both passed the shell suite and 43 Python unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the measured executable byte for byte.
+
+## 0.20.1 · Generated C quality
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0, run `python3 tests/quality.py /path/to/0.20.0/arnie build/arnie` to reproduce the comparison. One run took 4.39 s. It checks stable emission, compiles standalone C17 and requires exit zero, exact output and empty stderr on every run. Scalar prints 42. The remaining programs run 100,000 iterations. The loop sums indices, the branch changes its increment halfway, the record sums two fields and the ownership loop concatenates and encodes strings. The handwritten controls check integer addition and guard allocation, reference count and size overflow where applicable. Records use the unchanged emit-c path. The other four use emit-ir.
+
+C bytes are handwritten / 0.20.0 / 0.20.1. Operation pairs are before / after. Counts cover static statements in main. Cell copies read a slot into a stack cell. Cell branches test a stack cell before a goto. Neither pattern applies to the record control. ARC calls exclude runtime helper bodies.
+
+| Case | C bytes | Cell copies | Checked calls | Cell branches | ARC calls |
+|---|---|---|---|---|---|
+| scalar | 302 / 7984 / 1594 | 1 / 0 | 0 / 0 | 0 / 0 | 0 / 0 |
+| loop | 391 / 8302 / 2570 | 5 / 4 | 2 / 2 | 1 / 1 | 0 / 0 |
+| branch | 407 / 8518 / 2786 | 6 / 5 | 3 / 3 | 2 / 2 | 0 / 0 |
+| record | 453 / 8312 / 8312 | 0 / 0 | 3 / 3 | 0 / 0 | 0 / 0 |
+| ownership | 1160 / 8633 / 5177 | 5 / 4 | 2 / 2 | 1 / 1 | 4 / 4 |
+
+After one warmup, execution order rotates over nine rounds. Binary bytes and median milliseconds follow the same three-way order. Ratios divide each generated median by the handwritten median.
+
+| Case | Flags | Binary bytes | Median ms | Before / hand | After / hand |
+|---|---|---|---|---|---|
+| scalar | -O0 | 33432 / 33432 / 33432 | 1.5096 / 1.5487 / 1.4574 | 1.026 | 0.965 |
+| scalar | -O2 | 33432 / 33432 / 33432 | 1.3803 / 1.3918 / 1.3701 | 1.008 | 0.993 |
+| loop | -O0 | 33480 / 33608 / 33608 | 2.1275 / 2.1925 / 2.1511 | 1.031 | 1.011 |
+| loop | -O2 | 33496 / 33592 / 33592 | 1.467 / 1.5073 / 1.4506 | 1.027 | 0.989 |
+| branch | -O0 | 33480 / 33608 / 33608 | 1.8923 / 2.355 / 2.1488 | 1.245 | 1.136 |
+| branch | -O2 | 33496 / 33656 / 33656 | 1.6766 / 1.741 / 1.6907 | 1.038 | 1.008 |
+| record | -O0 | 33480 / 33608 / 33608 | 1.8655 / 2.5603 / 2.5226 | 1.372 | 1.352 |
+| record | -O2 | 33496 / 33592 / 33592 | 1.8073 / 1.8356 / 1.7079 | 1.016 | 0.945 |
+| ownership | -O0 | 33800 / 50648 / 50648 | 3.5009 / 4.5256 / 4.5194 | 1.293 | 1.291 |
+| ownership | -O2 | 33432 / 33720 / 33720 | 1.3928 / 2.7091 / 2.7271 | 1.945 | 1.958 |
+
+All four IR outputs shrank before host optimization. Executable sizes were unchanged between versions. Startup, concurrent checks and host optimization of constant inputs can dominate these small workloads. In particular, the host can eliminate work in the handwritten ownership loop. No general runtime speedup follows. The JSON includes all samples. Ownership samples at -O2 in milliseconds follow.
+
+- hand — 1.4782, 1.3928, 1.4526, 1.3019, 1.3779, 1.3889, 1.459, 1.4006, 1.387
+- before — 3.0192, 2.7091, 2.7253, 2.8496, 2.693, 2.5868, 2.6735, 2.6553, 2.734
+- after — 2.7938, 2.7271, 3.025, 2.711, 2.6441, 2.6353, 2.7338, 2.6822, 2.7363
+
+`make bench BASELINE=/absolute/path/to/0.20.0/arnie` with compiler sources at ba92f29 and VERSION set to 0.20.1 validated all outputs with no timing warnings. The nine-round bootstrap medians in milliseconds were 3.2876 / 3.1977 for checking 4,000 names, 8.5836 / 8.5397 for formatting, 35.2739 / 35.2925 for native build and 9.6579 / 9.6687 for execution. Large check peak RSS was 2,424,832 / 2,392,064 bytes. Compiler size rose from 536,104 to 553,240 bytes. Both produced 8,204 C bytes and a 33,432-byte executable for the recurrence.
+
+One timed `make sanitize` took 51.87 s and the subsequent `make verify` including rebuild took 37.60 s. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt binary matched the measured compiler byte for byte. One run of `sh tests/milestones/0.20.1.sh "$PWD/build/arnie"` took 0.30 s.

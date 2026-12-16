@@ -3,6 +3,7 @@
    Uppercase phrases in quotes are single tokens. *)
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)
 (* ir, ir-opt and emit-ir consume ordinary validated source. Block labels and ownership operations occur only in the dump. *)
+(* Runtime helper selection and direct slot printing introduce no source productions. *)
 
 (* The conformance corpus uses ordinary source files. Seeds belong to the driver. *)
 (* Formatter previews from stdin validate the same unit as file previews. *)

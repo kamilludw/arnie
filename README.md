@@ -47,6 +47,8 @@ Inspect [typed blocks](src/syntax/ir.arn) with `build/arnie ir examples/ownershi
 
 Generate standalone C from verified scalar graphs with `build/arnie emit-ir examples/emitter.arn > build/message.c`. Compile it with `cc -std=c17 build/message.c -o build/message`. See the [emitter guide](docs/guide.md#compile-a-verified-graph).
 
+Inspect direct slot printing with `build/arnie emit-ir examples/direct.arn`. See [performance evidence](docs/performance.md) for generated C sizes and checked comparisons with handwritten C.
+
 Try `build/arnie typecheck examples/checked.arn` for an independent [Arnie semantic pass](src/syntax/checker.arn). It compares single-file scalar calls, branches, effects and enum matches. Keep using `check` for builds. See the [comparison limits and example discrepancies](docs/spec.md#comparison-check).
 
 Use `build/arnie resolve examples/resolution.arn` to list declarations and follow references to their source bytes. The [resolver written in Arnie](src/syntax/resolver.arn) also follows imports. Use `check` for type and member validation.
