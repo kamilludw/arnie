@@ -10,6 +10,7 @@ WHAT'S IN THIS Cursor
     count: int
     problem: string
     errors: int
+    dump: bool
 
 LEARN IT WELL look(p: Cursor, ahead: int) string
     WHAT IF THIS IS A DREAM p.problem != "" || p.pos + ahead >= list.length(p.tokens)
@@ -22,12 +23,12 @@ LEARN IT WELL tag(p: Cursor) string
 LEARN IT WELL advance(p: Cursor) Cursor
     WHAT IF THIS IS A DREAM p.problem != "" || tag(p) == "EOF"
         TAKE IT BACK p
-    TAKE IT BACK Cursor(tokens = p.tokens, pos = p.pos + 1, count = p.count, problem = "", errors = p.errors)
+    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos + 1, count = p.count, problem = "", errors = p.errors)
 
 LEARN IT WELL expected(p: Cursor, what: string) Cursor
     WHAT IF THIS IS A DREAM p.problem != ""
         TAKE IT BACK p
-    TAKE IT BACK Cursor(tokens = p.tokens, pos = p.pos, count = p.count, problem = what, errors = p.errors)
+    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = what, errors = p.errors)
 
 LEARN IT WELL need(p: Cursor, wanted: string) Cursor
     WHAT IF THIS IS A DREAM tag(p) != wanted
@@ -40,8 +41,9 @@ DO IT LEARN IT WELL node(start: Cursor, p: Cursor, kind: string) Cursor
         TAKE IT BACK p
     STAY HERE lo = start.tokens[start.pos].start
     STAY HERE hi = p.tokens[p.pos - 1].end
-    TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
-    TAKE IT BACK Cursor(tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
+    WHAT IF THIS IS A DREAM p.dump
+        TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
+    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
 
 DO IT LEARN IT WELL name(p: Cursor) Cursor
     TAKE IT BACK node(p, need(p, "NAME"), "NAME")
@@ -307,8 +309,8 @@ DO IT LEARN IT WELL recover(p: Cursor) Cursor
     STAY HERE errors = p.errors + 1
     # Keep the last error pending so all enclosing suites unwind.
     WHAT IF THIS IS A DREAM errors == 16
-        TAKE IT BACK Cursor(tokens = p.tokens, pos = p.pos, count = p.count, problem = p.problem, errors = errors)
-    LIQUID METAL q = Cursor(tokens = p.tokens, pos = p.pos, count = p.count, problem = "", errors = errors)
+        TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = p.problem, errors = errors)
+    LIQUID METAL q = Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = "", errors = errors)
     # A missing INDENT already points to the next logical line.
     WHAT IF THIS IS A DREAM p.problem == "INDENT"
         TAKE IT BACK q
@@ -367,9 +369,9 @@ DO IT LEARN IT WELL declaration(start: Cursor) Cursor
         TAKE IT BACK node(start, suite(name(advance(p)), "methods", 0), "interface")
     TAKE IT BACK expected(p, "declaration")
 
-## Print indexed syntax rows for one file ending in an EOF token.
-TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token]) int
-    LIQUID METAL p = Cursor(tokens = tokens, pos = 0, count = 0, problem = "", errors = 0)
+## Validate and optionally print indexed syntax rows for one file ending in an EOF token.
+TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token], dump: bool) int
+    LIQUID METAL p = Cursor(dump = dump, tokens = tokens, pos = 0, count = 0, problem = "", errors = 0)
     REPEAT tag(p) == "I HAVE DETAILED FILES"
         STAY HERE start = p
         p = path(advance(p))
@@ -381,5 +383,6 @@ TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token]) int
     WHAT IF THIS IS A DREAM p.errors > 0
         TAKE IT BACK 1
     STAY HERE size = tokens[p.pos].end
-    TALK TO THE HAND "{p.count} module 0 {size} 0"
+    WHAT IF THIS IS A DREAM p.dump
+        TALK TO THE HAND "{p.count} module 0 {size} 0"
     TAKE IT BACK 0

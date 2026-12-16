@@ -97,6 +97,7 @@ int main(int argc, char **argv) {
     bool before = fmt && argc==4 && !strncmp(argv[2],"--",2);
     const char *flag = fmt && argc==4 ? argv[before ? 2 : 3] : "";
     bool dry = !strcmp(flag,"--check"), preview = !strcmp(flag,"--stdout");
+    bool resolve = argc==3 && !strcmp(argv[1],"resolve");
     bool check = argc>=3 && !strcmp(argv[1],"check");
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
@@ -128,8 +129,8 @@ int main(int argc, char **argv) {
     json = (check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+    if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
+        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
@@ -143,6 +144,23 @@ int main(int argc, char **argv) {
     if (!source) { perror(path); return 2; }
     if (fmt) return format_file(dry,preview);
     if (!folder) start_inputs(false);
+    if (resolve) {
+#ifdef ARNIE_TOKENS
+        // Reuse the host directory walker, without checking declarations or bodies.
+        char *args[3 + 2*MAX_FILES] = {argv[0],"resolve"};
+        int n = 2;
+        do next_line(); while (level >= 0);
+        for (int i=0; i<input_count; i++) {
+            int id = inputs[i].module;
+            args[n++] = id ? modules[id].directory + strlen(modules[0].directory)+1 : ".";
+            args[n++] = inputs[i].file;
+            fclose(inputs[i].stream);
+        }
+        return arnie_tokens(n,args);
+#else
+        return 2;
+#endif
+    }
     if (!inspect && !check && !layout) {
         output=tmpfile();
         if (!output) { perror("tmpfile"); return 2; }
