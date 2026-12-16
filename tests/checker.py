@@ -48,6 +48,12 @@ for body, code in [("TAKE IT BACK NO CHANCE", "E010"), ("TAKE IT BACK 1, 2", "E0
                    ("TAKE IT BACK !1", "E010"), ("ABORT MISSION", "E016"),
                    ("TAKE IT BACK AFFIRMATIVE + NEGATIVE", "E010")]:
     cases.append(("LEARN IT WELL f() int\n    " + body + "\n" + valid, code))
+cases.extend([
+    (identity + entry + "f(1)", "E020"),
+    (read + entry + "fetch(AFFIRMATIVE)", "E020"),
+    (entry + "STAY HERE x = 1\n    x = 2\n    TALK TO THE HAND x", "E013"),
+    (entry + "LIQUID METAL x = 1\n    x = 2\n    TALK TO THE HAND x", None),
+])
 for example in ["returns", "optional", "match", "resolution"]:
     cases.append((Path("examples", example + ".arn").read_text(), None))
 with tempfile.TemporaryDirectory() as temp:
