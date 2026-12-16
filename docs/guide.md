@@ -254,7 +254,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, multiple results, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
+Modules, multiple results, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage, interpolation and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -276,8 +276,27 @@ IT'S SHOWTIME
     TALK TO THE HAND total(batch)
 ```
 
+## Optional values
+
+Run `./build/arnie run examples/optional.arn`. The first call passes a present zero. The second passes an absent value and returns early. Output is 0 followed by -1.
+
+```text
+LEARN IT WELL score(value: int?) int
+    WHAT IF THIS IS A DREAM value == NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK value
+
+IT'S SHOWTIME
+    TALK TO THE HAND score(0)
+    TALK TO THE HAND score(NO CHANCE)
+```
+
+Use `int?`, `bool?`, `string?` or an optional enum in local annotations, parameters and results. An empty string and NEGATIVE are present values. Give a bare absence a type, as in `STAY HERE name: string? = NO CHANCE`. A guard such as `name != NO CHANCE` lets the true branch read the string. After assignment, check again.
+
 ## Current limits
+
+Optionals cannot nest or appear in record fields or enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
 
 Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
-Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.

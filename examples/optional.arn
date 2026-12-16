@@ -1,0 +1,8 @@
+LEARN IT WELL score(value: int?) int
+    WHAT IF THIS IS A DREAM value == NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK value
+
+IT'S SHOWTIME
+    TALK TO THE HAND score(0)
+    TALK TO THE HAND score(NO CHANCE)

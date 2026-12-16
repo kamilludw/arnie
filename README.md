@@ -22,6 +22,7 @@ make
 ./build/arnie run examples/records.arn
 ./build/arnie run examples/enums.arn
 ./build/arnie run examples/match.arn
+./build/arnie run examples/optional.arn
 ./build/arnie run examples/dispatch.arn
 ./build/arnie check examples/dispatch.arn --stats
 ./build/arnie layout examples/layout.arn
@@ -40,6 +41,8 @@ Declaration tables grow on demand within a shared 64 MiB budget. Checking skips 
 Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
 
 ## Status
+
+Use `T?` for a scalar or enum that may be absent. Check against `NO CHANCE` before reading its value. See [optional values](docs/guide.md#optional-values).
 
 Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable records with named fields, typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, bool, string literals, local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 

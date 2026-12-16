@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.6.0 · Optional values
+
+Existing programs retain their syntax. Local annotations and function signatures accept optional scalars and enums. Compare with NO CHANCE before a read. Reassignment invalidates a guard. Nested optionals, optional fields and optional payloads remain unsupported. Branch snapshots share the 64 MiB declaration budget.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate`, `./build/arnie run examples/optional.arn` and `make bench BASELINE=/path/to/0.5.1/arnie`.
+
 ## 0.5.1 · Single match dispatch
 
 Each exhaustive enum match now uses one C switch. Syntax, evaluation order and the shared 64 MiB declaration limit are unchanged. Consumers of `check --stats` should accept two additional integer fields, `match_dispatches` and `match_branches`. They count static sites and arms, independent of execution frequency. Native code selection still depends on the host C compiler.

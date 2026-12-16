@@ -16,6 +16,9 @@ params      = parameter, { ",", parameter } ;
 parameter   = ( name | "_" ), ":", type ;
 field       = name, ":", type ;
 result      = "void" | type | "(", type, ",", type, { ",", type }, ")" ;
+(* Bootstrap ? applies once to int, bool, string or an enum in local
+   annotations and function signatures. NO CHANCE needs optional context
+   or an optional operand on the other side of == or !=. *)
 type        = base, [ "?" ] ;
 base        = "int" | "float" | "string" | "bool" | "bytes" | path
             | "[", type, "]" | "{", type, [ ":", type ], "}"

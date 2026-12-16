@@ -16,7 +16,7 @@ Match [keyword phrases](./keywords.html) at token boundaries with exactly one AS
 
 ## 2. Programs and scopes
 
-The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data, argument slots and coverage tables for active matches. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`), generated C bytes (`emitted_bytes`, always zero for checks), static enum matches (`match_dispatches`) and their total explicit arms (`match_branches`, including nested matches and excluding generated defaults). Failure retains the default text diagnostic with this flag.
+The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data, argument slots, optional flow facts and coverage tables for active matches. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`), generated C bytes (`emitted_bytes`, always zero for checks), static enum matches (`match_dispatches`) and their total explicit arms (`match_branches`, including nested matches and excluding generated defaults). Failure retains the default text diagnostic with this flag.
 
 An executable has exactly one top-level IT'S SHOWTIME suite. It is effectful and falls through with status zero. Explicit exit takes an integer in 0 through 255. A library has no entry. A directory is a module. Imports precede declarations, name a module explicitly and cannot form cycles or execute code. References to imported symbols use the module name. Public declarations start with TURN IT ON and require a preceding documentation comment. Definitions are private by default.
 
@@ -33,6 +33,8 @@ Top-level names are resolved before function bodies. No overloading or shadowing
 | bytes | Immutable sequence of octets |
 | T? | A T or NO CHANCE |
 | [T], {K: V}, {T} | Homogeneous list, insertion-ordered map, insertion-ordered set |
+
+In the bootstrap, one `?` is permitted on int, bool, string or a declared enum in parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
 
 There are no implicit numeric conversions or user-defined generic types. Decimal integers are base ten. Permit the magnitude 2^63 only under direct unary minus. String escapes are backslash, double quote, n, r, t and escaped braces, each preceded by a backslash. Unescaped braces enclose an expression evaluated once at that point. No implicit Unicode normalisation.
 
@@ -59,6 +61,8 @@ Interface implementations name both interface and concrete type. Required signat
 ## 5. Control and failure
 
 Conditions must be bool. REPEAT without a header runs until interrupted. With a condition, test it before every iteration. With in, evaluate the collection once and bind the item or index and item per iteration. Map iteration with two bindings yields key and value. GO ON starts the next iteration and ABORT MISSION leaves the innermost loop. Neither is legal outside a loop.
+
+A direct comparison of a named optional against absence proves presence on the unequal path. Negation reverses the paths. The right operand of && or || may use a direct proof from the left operand when evaluated. Compound conditions and stored booleans convey no proof to the body. Intersect facts across continuing branches and exhaustive arms, excluding terminated paths. Reassignment clears the target fact. The bootstrap clears mutable facts at loop entry and exit. A direct loop test may prove presence in its body.
 
 A fallible operation returns a final optional error alongside its results. The error type is a declared error enum. Each result must be bound or explicitly discarded. Access a success-only result only on paths proving the error absent. A join keeps only facts true on all incoming paths. A non-empty error must be handled or returned. Discarding the error while retaining a success-only result is invalid. Discarding all outputs is explicit and valid.
 
