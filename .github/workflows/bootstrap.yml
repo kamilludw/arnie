@@ -1,15 +1,73 @@
 name: Bootstrap
-on: [push, pull_request]
+on:
+  push:
+    branches: [main, 'milestone/**']
+  pull_request:
+  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
     strategy:
+      fail-fast: false
       matrix:
         os: [ubuntu-latest, ubuntu-24.04-arm, macos-latest]
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - run: make test
+      - run: make verify
+
+  sanitize:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - run: make sanitize CC=clang
+
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    outputs:
+      version: ${{ steps.gate.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - id: gate
+        run: |
+          make
+          python3 tools/release.py --gate
+          echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
+
+  release:
+    needs: [test, sanitize, replay]
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: arnie-release
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Publish a new source release once
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.replay.outputs.version }}
+        run: |
+          set -eu
+          tag="v$VERSION"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "$tag already published"
+            exit 0
+          fi
+          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
+          python3 tools/release.py --notes "$VERSION" > "$RUNNER_TEMP/notes.md"
+          gh release create "$tag" --target "$GITHUB_SHA" --title "Arnie $tag" --notes-file "$RUNNER_TEMP/notes.md"

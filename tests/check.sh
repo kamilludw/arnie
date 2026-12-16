@@ -80,3 +80,6 @@ for op in '+ 1' '/ (n - n)'; do
     grep -E 'line 3: (integer overflow|division by zero)' "$tmp/err"
 done
 echo 'Arnie bootstrap checks passed'
+for test in tests/milestones/*.sh; do
+    if [ -f "$test" ]; then sh "$test" "$PWD/build/arnie"; fi
+done

@@ -7,7 +7,7 @@ IT'S SHOWTIME
     TALK TO THE HAND "Hello, world!"
 ```
 
-[Documentation](https://kludw.github.io/arnie/) · [Manifesto](docs/manifesto.md) · [Keyword reference](docs/keywords.md)
+[Version history](docs/history.md) · [Milestones](milestones/README.md) · [Documentation](https://kludw.github.io/arnie/) · [Manifesto](docs/manifesto.md) · [Keyword reference](docs/keywords.md)
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
@@ -31,3 +31,8 @@ make test
 Stage zero supports typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, bool, string literals, local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 
 The [specification](docs/spec.md) and [EBNF](docs/grammar.ebnf) cover the wider language. See [current limits](docs/guide.md) and [compiler architecture](docs/architecture.md) before contributing.
+
+
+## Development
+
+Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ for regression tests, compiler checks, golden example output and documentation tests. Use `make sanitize` for a clean build with memory and undefined-behaviour instrumentation. CI also replays the milestone test against the previous release.

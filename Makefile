@@ -14,3 +14,13 @@ test: build/arnie
 
 clean:
 	rm -f build/arnie
+
+.PHONY: verify sanitize
+verify: test
+	python3 -B -m unittest discover -s tests -p 'test_*.py'
+	python3 tools/release.py
+
+sanitize:
+	$(MAKE) clean
+	$(MAKE) verify CFLAGS='-O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all'
+	$(MAKE) clean
