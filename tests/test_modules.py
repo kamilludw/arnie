@@ -143,3 +143,16 @@ TURN IT ON LEARN IT WELL pair() (int, int)
     def test_private_sibling_formatter(self):
         self.command("fmt", self.z, "--check")
         self.assertEqual(self.command("fmt", self.z, "--stdout"), PLUS.encode())
+
+    def test_parallel_effect_chain(self):
+        self.main.write_text("I HAVE DETAILED FILES m0\n\nIT'S SHOWTIME\n    m0.report()\n")
+        for i in range(32):
+            folder = self.root / f"m{i}"
+            folder.mkdir()
+            dependency = f"I HAVE DETAILED FILES m{i+1}\n\n" if i < 31 else ""
+            call = f"m{i+1}.report()" if dependency else "TALK TO THE HAND 42"
+            (folder / "lib.arn").write_text(
+                dependency + "## Print the answer.\nTURN IT ON DO IT LEARN IT WELL report() void\n"
+                f"    {call}\n    TAKE IT BACK\n")
+        expected = self.command("emit-c", self.main)
+        self.assertEqual(expected, self.command("emit-c", self.main, "--jobs", "2"))
