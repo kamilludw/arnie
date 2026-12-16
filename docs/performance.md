@@ -551,3 +551,24 @@ Time ten separate Python subprocess calls per command with perf_counter_ns and c
 - `build/arnie build examples/modules.arn -o build/modules` first 38.2873, then 50.3580, 39.2313, 37.6929, 37.5117, 39.0104, 39.4600, 39.6349, 38.1842, 37.5243. Median after warmup 39.0104.
 
 Every invocation reads all three files. The OS cache was uncontrolled. This small example cannot predict large graph costs. Version 0.13.1 rejects the import so there is no paired module timing.
+
+## 0.14.1 · Incremental module builds
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0, one timed run of `make sanitize` took 28.89 s and the following `make verify` including rebuild took 23.27 s. Both passed the shell suite and 42 Python tests. The existing interpolation probe warned about redefining memcpy.
+
+At 059392a, `make bench BASELINE=/absolute/path/to/0.14.0/arnie` validated outputs without timing warnings. At -O2 both emitted 8,204 C bytes for the recurrence. Nine-round single-file medians in milliseconds moved from 3.3377 to 3.3112 for checking 4,000 bindings, 8.5004 to 8.6972 for formatting, 35.9624 to 35.9373 for a native build and 9.6333 to 9.6574 for execution.
+
+Run `python3 tests/cache_pair.py /absolute/path/to/0.14.0/arnie build/arnie`. Each round begins in fresh directories. Alternate compiler order after one warmup. Time the build subprocess and check the executable separately. The unchanged runs print 12, the private multiplication edit prints 36 and the exported bool result prints AFFIRMATIVE. The baseline always builds clean. The candidate uses --cache.
+
+| Stage | Compiler | Samples (ms) | Median (ms) |
+|---|---|---|---:|
+| cold | 0.14.1 | 38.0832, 38.3103, 38.0121, 38.5237, 37.9376, 38.98, 37.127, 39.1233, 38.1947 | 38.1947 |
+| warm | 0.14.1 | 36.2837, 37.3391, 36.685, 37.2852, 36.5272, 37.0814, 36.4205, 37.0424, 37.044 | 37.0424 |
+| private | 0.14.1 | 37.3178, 37.1695, 37.2244, 37.0832, 37.2866, 37.425, 37.5726, 37.1135, 37.1735 | 37.2244 |
+| signature | 0.14.1 | 38.1903, 37.8161, 37.1857, 37.5985, 37.539, 37.0506, 37.9348, 37.7174, 37.212 | 37.5985 |
+| cold | 0.14.0 | 36.1529, 37.7702, 37.3038, 37.4636, 37.0502, 38.0897, 36.7019, 38.3286, 37.6943 | 37.4636 |
+| warm | 0.14.0 | 37.764, 37.199, 36.9115, 37.2491, 37.3818, 36.859, 37.207, 37.4612, 37.3472 | 37.2491 |
+| private | 0.14.0 | 37.752, 37.6931, 37.4649, 37.1813, 38.0476, 37.1021, 37.3558, 37.0, 38.2331 | 37.4649 |
+| signature | 0.14.0 | 37.0034, 37.7943, 36.9547, 37.4126, 37.008, 37.6288, 37.5883, 37.3628, 37.1095 | 37.3628 |
+
+The milestone script checks that the warm build has zero body misses, the private edit has one and the signature edit has two. It also compares against clean builds and truncates entries to check recovery. The warm median fell by 0.2067 ms and the cold median rose by 0.7311 ms. The small differences overlap run-to-run variation. These three-file builds include process startup and a full native compile, with uncontrolled OS caching. They do not establish a speedup.
