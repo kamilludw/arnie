@@ -2,9 +2,10 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: build/bootstrap src/driver.arn src/parity.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
+build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	python3 -c 'import pathlib; print(*pathlib.Path("src/conformance.py").read_bytes(), 0, sep=",")' > build/conformance.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/parity.py").read_bytes(), 0, sep=",")' > build/parity.inc
+	python3 -c 'import pathlib; print(*pathlib.Path("src/manifest.py").read_bytes(), 0, sep=",")' > build/manifest.inc
 	build/bootstrap emit-c src/scanner.arn > build/scanner.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
 	build/bootstrap driver-c src/driver.arn > build/driver.c
@@ -31,6 +32,7 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 
 test: build/arnie
 	sh tests/check.sh
+	sh tests/milestones/0.22.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.22.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/parity.py
 	sh tests/milestones/0.21.0.sh "$(CURDIR)/build/arnie"
@@ -82,7 +84,7 @@ test: build/arnie
 	sh tests/storage.sh
 
 clean:
-	rm -f build/parity.inc build/driver.c build/driver.o build/conformance.inc build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
+	rm -f build/manifest.inc build/parity.inc build/driver.c build/driver.o build/conformance.inc build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
 
 .PHONY: verify sanitize
 verify: test

@@ -75,7 +75,7 @@ static char **arguments;
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
     return 2;
 }
 
@@ -138,9 +138,32 @@ int64_t driverTemporary(void) {
     return 0;
 }
 
+#ifdef ARNIE_TOKENS
+static bool manifest;
+static char *expected_manifest;
+
+static int record_build(void) {
+    static const char script[] = {
+#include "../build/manifest.inc"
+    };
+    char *args[9 + MAX_FILES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
+        *modules[0].directory ? modules[0].directory : "/", (char *)destination,
+        expected_manifest ? expected_manifest : ""};
+    for (int i=0; i<input_count; i++) args[8+i]=inputs[i].file;
+    return launch(args,true);
+}
+#endif
+
 int64_t driverLink(void) {
+#ifdef ARNIE_TOKENS
+    if (expected_manifest) return record_build();
+#endif
     char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
-    return launch(args,true) ? 2 : 0;
+    if (launch(args,true)) return 2;
+#ifdef ARNIE_TOKENS
+    if (manifest) return record_build();
+#endif
+    return 0;
 }
 
 int64_t driverExecute(void) {
@@ -277,6 +300,17 @@ int main(int argc, char **argv) {
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
 #ifndef ARNIE_TOKENS
     if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
+#endif
+#ifdef ARNIE_TOKENS
+    if (build && argc>=5 && !strcmp(argv[argc-2],"--verify-manifest")) {
+        expected_manifest=argv[argc-1];
+        if (!*expected_manifest) return driverUsage();
+        argc-=2;
+    } else if (build && argc>=4 && !strcmp(argv[argc-1],"--manifest") &&
+               strcmp(argv[argc-2],"-o")) {
+        manifest=true;
+        argc--;
+    }
 #endif
     report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
                        !strcmp(argv[argc-3],"--jobs");
