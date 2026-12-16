@@ -28,6 +28,8 @@ All C writes pass through the emitter. In check mode and during formatter valida
 
 A first scan collects scalar field layouts and emits numbered C structs before any signatures. Each declared record receives a distinct type index. Construction stores initializer results in temporary slots in source order, then emits a C aggregate in declaration order. Field access uses numeric member names. Ordinary C assignments, calls and returns preserve value semantics. String fields refer to immutable literals with static lifetime.
 
+Enums use the same type index as records. A variant stores positional types in a growing array charged to the declaration budget. Generated C uses a private tag and a union of numbered payload structs. Construction assigns each evaluated argument in source order. The equality helper checks tags before reading any union member and compares active strings with strcmp. Unit variants need only the tag. The C layout has no stability guarantee.
+
 The second scan records typed signatures and emits C prototypes. The final pass rewinds the source, binds immutable parameters and checks each suite against its result type. A suite stops after a return, a loop transfer or a branch whose two arms stop. A conditional loop may run zero times. An unconditional loop can fall through only if a break targets that loop.
 
 Calls evaluate their arguments into slots before invocation. A direct returned self-call snapshots its arguments before rebinding the parameter slots, then jumps to the start of the body. This keeps swaps correct even with host optimisations disabled.

@@ -25,8 +25,10 @@ constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
 (* Bootstrap fields are scalar. Named arguments construct records only. *)
 recordName  = ? PascalCase ASCII identifier with no underscores ? ;
 record      = "WHAT'S IN THIS", recordName, NL, INDENT, field, NL, { field, NL }, DEDENT ;
-enumeration = "WHAT THE HELL ARE YOU", name, NL, INDENT, variant, { variant }, DEDENT ;
-variant     = name, [ "(", type, { ",", type }, ")" ], NL ;
+(* Enum and variant names follow the PascalCase rule for recordName.
+   Bootstrap payload types are int, bool and string. *)
+enumeration = "WHAT THE HELL ARE YOU", recordName, NL, INDENT, variant, { variant }, DEDENT ;
+variant     = recordName, [ "(", type, { ",", type }, ")" ], NL ;
 interface   = "TRUST ME", name, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;
 implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
                  function, { function }, DEDENT ;
@@ -58,6 +60,8 @@ compare     = sum, [ ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), sum ] ;
 sum         = product, { ( "+" | "-" ), product } ;
 product     = unary, { ( "*" | "/" | "%" ), unary } ;
 unary       = ( "!" | "-" ), unary | postfix ;
+(* For enum construction, start with the type name, select one variant
+   and supply positional expressions only for non-unit variants. *)
 postfix     = atom, { ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
 fields      = name, "=", expr, { ",", name, "=", expr } ;
 atom        = integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"

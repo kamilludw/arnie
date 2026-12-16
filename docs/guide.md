@@ -74,10 +74,30 @@ IT'S SHOWTIME
 
 Run `./build/arnie run examples/functions.arn`. The last line prints 5050. The recursive call replaces the current parameters and restarts the function without growing the stack.
 
-- Declare each parameter type and one return type. The current compiler accepts int, string, bool, record types and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
+- Declare each parameter type and one return type. The current compiler accepts int, string, bool, records, enums and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
 - Write `TAKE IT BACK value` for a result or bare `TAKE IT BACK` for void. Both arms of a conditional must return if execution would otherwise reach the end of a function.
 - Call a void function as a statement. Bind a returned value, use it in an expression or explicitly discard it with `STAY HERE _ = call()`.
 - A function can call a later declaration. Arguments evaluate in source order. Only direct self-calls in returned expressions get guaranteed constant-stack execution. Ordinary and mutual recursion can exhaust the host stack.
+
+## Enums
+
+Use an enum when a value has several possible forms. A pending delivery needs no details. A sent delivery carries a destination and a parcel count.
+
+```text
+WHAT THE HELL ARE YOU Delivery
+    Pending
+    Sent(string, int)
+
+LEARN IT WELL shipped(code: string) Delivery
+    TAKE IT BACK Delivery.Sent(code, 2)
+
+IT'S SHOWTIME
+    STAY HERE order = shipped("North")
+    TALK TO THE HAND order != Delivery.Pending
+    TALK TO THE HAND order == Delivery.Sent("North", 3)
+```
+
+Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, bool or string. Only values of the same enum can be compared. The bootstrap supports equality and inequality. It cannot yet match variants, extract payloads or print an enum directly.
 
 ## Immutable records
 
@@ -150,20 +170,20 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 | Code | Meaning |
 |---|---|
 | E014 | Unused local or parameter |
-| E017 | Missing signature type or parameter list, unknown record or unsupported field type |
+| E017 | Missing signature type or parameter list, unknown type or unsupported field or payload type |
 | E018 | Pure function attempted an effect |
 | E019 | Unknown function |
 | E020 | Discarded result or void call used as a value |
 | E021 | Wrong argument count |
 | E022 | Missing, misplaced or incorrectly typed return |
 | E023 | Redundant DO IT declaration |
-| E024 | Invalid named construction, unknown field or unsupported method |
+| E024 | Invalid variant or named construction, unknown field or unsupported method |
 
 ## Bootstrap profile
 
-The bootstrap covers immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
+The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, multiple results, higher-order functions, enums, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
+Modules, multiple results, higher-order functions, pattern matching, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -189,4 +209,4 @@ IT'S SHOWTIME
 
 Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
-Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data and argument slots. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data and argument slots. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.

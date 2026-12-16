@@ -16,7 +16,7 @@ Match [keyword phrases](./keywords.html) at token boundaries with exactly one AS
 
 ## 2. Programs and scopes
 
-The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data and argument slots. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records or fields. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`) and generated C bytes (`emitted_bytes`, always zero for checks). Failure retains the default text diagnostic with this flag.
+The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data and argument slots. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`) and generated C bytes (`emitted_bytes`, always zero for checks). Failure retains the default text diagnostic with this flag.
 
 An executable has exactly one top-level IT'S SHOWTIME suite. It is effectful and falls through with status zero. Explicit exit takes an integer in 0 through 255. A library has no entry. A directory is a module. Imports precede declarations, name a module explicitly and cannot form cycles or execute code. References to imported symbols use the module name. Public declarations start with TURN IT ON and require a preceding documentation comment. Definitions are private by default.
 
@@ -48,7 +48,9 @@ Records are nominal types. Two declarations with identical fields define distinc
 
 The bootstrap permits only int, bool and string fields. It rejects nested or recursive storage, methods, whole-record arithmetic, comparison and output.
 
-Enum variants may have positional payloads. A match must cover every variant exactly once, without fallthrough. Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
+Enums share the nominal type namespace with records. Declare at least one distinct PascalCase variant per enum. Variant names are local to the enum. Write `Type.Variant` for a unit value and `Type.Variant(value)` for one payload. Multiple positional payloads require comma-separated values of exactly the declared types, evaluated once from left to right. The bootstrap accepts int, bool and string payloads. Bindings, arguments and results copy enum values. Equality requires the same enum type and compares the variant and all its active payloads, comparing strings by content. Inequality negates equality. Ordering, field selection and direct output are invalid.
+
+Pattern matching is planned. A match must cover every variant exactly once, without fallthrough. Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
 
 ## 5. Control and failure
 

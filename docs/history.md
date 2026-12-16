@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.4.0 · Enums with payloads
+
+Declare nominal enums with `WHAT THE HELL ARE YOU` and compare values with `==` or `!=`. Existing record syntax is unchanged. Enum names share the record namespace. Payloads support int, bool and string within the shared 64 MiB declaration budget. Pattern matching and direct output remain unavailable.
+
+Run `make sanitize`, `make verify`, `./build/arnie run examples/enums.arn`, `python3 tools/release.py --gate` and `make bench BASELINE=/absolute/path/to/0.3.4/arnie`.
+
 ## 0.3.4 · Formatter preview from standard input
 
 Run `./build/arnie fmt - --stdout < examples/preview.arn` to preview a stream. Preview now reserves `-` for stdin. Use `./-` for a literal file. The formatter validates without generating C and still needs temporary storage for the candidate. Language syntax and file replacement rules are unchanged.
