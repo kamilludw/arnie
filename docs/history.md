@@ -10,7 +10,7 @@ section: RELEASES
 
 Run `build/arnie typecheck examples/checked.arn` to try the single-file comparison pass. Moving the print after the branch exposes a guarded result and reports E010. Existing syntax, check and native builds are unchanged. The experimental pass covers scalar calls, effects, branch facts, returns and enum matches. It lacks full module, built-in, collection and member semantics. See the [comparison limits](./spec.html) before interpreting a successful check.
 
-Reproduce with `sh tests/milestones/0.18.0.sh "$PWD/build/arnie"` and `python3 tests/checker.py build/arnie`. See [measurements](./performance.html) for the paired benchmark.
+Reproduce with `sh tests/milestones/0.18.0.sh "$PWD/build/arnie"` and `python3 tests/checker.py build/arnie`. All 39 focused comparisons agreed. The Arnie pass rejected 14 of 40 valid examples. Checking examples/returns.arn with typecheck took a median 1.7707 ms on Darwin arm64. See [measurements](./performance.html) for the paired benchmark.
 
 ## 0.17.0 · Name resolution in Arnie
 

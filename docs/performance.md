@@ -682,3 +682,23 @@ On Darwin arm64 with Apple Clang 21.0.0, one run of `/usr/bin/time -p make sanit
 | Integer recurrence | 10.1670 | 10.1721 |
 
 The paired workloads exercise the bootstrap. To measure the new pass separately, time `build/arnie resolve FILE` using Python subprocess.run with capture_output and perf_counter_ns. Warm up once and require exit zero, identical stdout and empty stderr across nine further runs per input. The medians were 1.8325 ms for examples/resolution.arn (17 rows), 1.7670 ms for examples/modules.arn (16 rows) and 4.7420 ms for src/scanner.arn including syntax dependencies (2,227 rows). The last nine timings were 4.7243, 4.9097, 4.6982, 4.6103, 4.7551, 4.6717, 4.7420, 5.2167 and 5.0648 ms. These samples include concurrent verification on one host. The previous release has no resolve command.
+
+## 0.18.0 · Type and effect comparison
+
+On Darwin arm64 at 3a190ea, one timed run of `/usr/bin/time -p make sanitize` took 48.21 s. The following `make verify` took 25.46 s including rebuild. Both ran the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. Separately `/usr/bin/time -p python3 tests/checker.py build/arnie` took 0.16 s for 39 pairs of compiler processes. Nine accepted inputs and 30 primary error codes and spans agreed.
+
+Time Python subprocess.run with captured streams using perf_counter_ns on `build/arnie check examples/returns.arn` and `build/arnie typecheck examples/returns.arn`. Warm both once and alternate order over nine rounds. Require successful exits with both streams empty. Samples in milliseconds include startup and concurrent verification.
+
+- check, median 1.7364 — 1.9125, 1.7805, 1.6919, 1.744, 1.5907, 1.739, 1.4792, 1.7364, 1.6449
+- typecheck, median 1.7707 — 1.7892, 1.8335, 1.7707, 1.5263, 1.6112, 1.8135, 1.7151, 1.5737, 1.8731
+
+The two commands have different coverage. These overlapping timings on one small program do not establish a speedup. The previous version lacks typecheck.
+
+At 3dc2fd3 with Apple Clang 21.0.0 and -O2, `make bench BASELINE=/absolute/path/to/0.17.0/arnie` validated all outputs with no timing warnings. Compiler size rose from 352,968 to 409,496 bytes. Both versions emitted 8,204 C bytes, produced a 33,432-byte executable and used 2,392,064 peak resident bytes for the large check. The first runtime samples were high on both versions (21.859 and 14.4118 ms). These nine-round medians include startup and measure bootstrap paths.
+
+| Workload in ms | 0.17.0 | 0.18.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.4315 | 3.3326 |
+| Format check 4,000 bindings | 9.0498 | 9.0420 |
+| Native build | 36.4638 | 36.7273 |
+| Integer recurrence | 10.3100 | 10.2530 |
