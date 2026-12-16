@@ -81,6 +81,14 @@ int arnie_tokens(int argc, char **argv);
 
 int main(int argc, char **argv) {
 #ifdef ARNIE_TOKENS
+    if ((argc == 2 || argc == 3) && !strcmp(argv[1],"conformance")) {
+        static const char script[] =
+#include "../build/conformance.inc"
+        ;
+        execlp("python3","python3","-I","-c",script,argv[0],argv[2],(char *)NULL);
+        perror("python3");
+        return 2;
+    }
     if (argc == 3 && !strcmp(argv[1],"tokens")) return arnie_tokens(argc-1,argv+1);
     if (argc == 3 && (!strcmp(argv[1],"parse") || !strcmp(argv[1],"typecheck"))) return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
 #endif
@@ -130,7 +138,7 @@ int main(int argc, char **argv) {
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
     if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | typecheck FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | typecheck FILE | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];

@@ -2,7 +2,8 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn
+build/arnie: build/bootstrap src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn
+	python3 -c 'import json, pathlib; print(json.dumps(pathlib.Path("src/conformance.py").read_text()))' > build/conformance.inc
 	build/bootstrap emit-c src/scanner.arn > build/scanner.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
 	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o -o $@
@@ -38,6 +39,7 @@ test: build/arnie
 	python3 tests/resolve.py build/arnie
 	sh tests/milestones/0.18.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/checker.py build/arnie
+	python3 tests/conformance.py build/arnie
 	build/arnie fmt src/syntax/checker.arn --check
 	build/arnie fmt src/syntax/resolver.arn --check
 	build/arnie fmt src/syntax/parser.arn --check
@@ -63,7 +65,7 @@ test: build/arnie
 	sh tests/storage.sh
 
 clean:
-	rm -f build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
+	rm -f build/conformance.inc build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
 
 .PHONY: verify sanitize
 verify: test
