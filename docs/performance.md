@@ -247,6 +247,19 @@ At 25e1786, `make bench BASELINE=/path/to/0.7.0/arnie` validated outputs without
 
 Format check medians were 8.5485 and 8.4603 ms, native build 33.6764 and 33.3923 ms, and integer recurrence 9.6536 and 9.7349 ms, respectively.
 
+## 0.7.2 native test runner
+
+On Darwin arm64 with Apple Clang 21.0.0, one run at 4036b54 took 11.81 seconds for `/usr/bin/time -p make sanitize` and 8.37 seconds for the subsequent `/usr/bin/time -p make verify` including rebuild. Both passed the milestone scripts and 31 Python tests.
+
+At d8cd306, `make bench BASELINE=/path/to/0.7.1/arnie` validated all outputs with no warnings. Both compilers used `-O2`, reached 2,293,760 peak resident bytes checking 4,000 bindings and generated 1,213 C bytes for the integer workload.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.7.1 | 3.0349, 2.8729, 2.8132, 2.8715, 2.7508, 2.9877, 2.9502, 2.8623, 2.7528 | 2.8715 |
+| 0.7.2 | 2.9968, 2.924, 2.9897, 2.8215, 2.9902, 3.0693, 2.8637, 2.9628, 2.8687 | 2.9628 |
+
+Time `build/arnie test examples/testing.arn --json` using Python subprocess with captured output after one warmup. Require exit zero, empty stderr, both named cases passing in order and only the second printing checking zero followed by LF. At 4036b54 nine runs took 72.4160, 70.1642, 67.5055, 71.5952, 68.8488, 69.7547, 70.9885, 71.7948 and 70.1966 ms (median 70.1966). These measurements include compilation and two child processes on one host. Version 0.7.1 lacks a test command. The paired checker workload has no tests and cannot predict suite scaling.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
