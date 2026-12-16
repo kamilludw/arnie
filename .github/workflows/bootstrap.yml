@@ -1,7 +1,7 @@
 name: Bootstrap
 on:
   push:
-    branches: [main, 'milestone/**']
+    branches: [main, 'milestone/**', 'engineering/performance']
   pull_request:
   workflow_dispatch:
 permissions:
@@ -45,8 +45,32 @@ jobs:
           python3 tools/release.py --gate
           echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
 
+  performance:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Compare the candidate and last tagged compiler on the same runner
+        run: |
+          set -euo pipefail
+          tag=$(git tag --merged HEAD --list 'v[0-9]*' --sort=-version:refname | sed -n '1p')
+          test -n "$tag"
+          mkdir -p "$RUNNER_TEMP/reference"
+          git archive "$tag" | tar -x -C "$RUNNER_TEMP/reference"
+          make -C "$RUNNER_TEMP/reference"
+          echo "Baseline $tag" >> "$GITHUB_STEP_SUMMARY"
+          make bench BASELINE="$RUNNER_TEMP/reference/build/arnie" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: performance-${{ github.sha }}
+          path: build/performance.json
+          if-no-files-found: error
+
   release:
-    needs: [test, sanitize, replay]
+    needs: [test, sanitize, replay, performance]
     if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
     runs-on: ubuntu-latest
     permissions:

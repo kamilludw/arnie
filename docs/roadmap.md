@@ -47,3 +47,17 @@ Ship a second consecutive self-hosted release. Build independently from the prio
 Remove the handwritten compiler from the active tree only after both self-hosted releases pass every gate, the offline rebuild and rollback succeed, and the maintainer approves the evidence. A failure keeps the fallback in place. Do not retire it merely because the version number has arrived.
 
 Keep the tagged fallback, generated seed, minimal native runtime and host C toolchain. The compiler implementation can be entirely Arnie while still emitting C. Eliminating the C backend or runtime is a separate project. If a released compiler fails, restore the last verified release in a clean checkout, regenerate the seed and repeat the comparison before resuming releases.
+
+## Performance and reliability between features
+
+The [full queue](https://github.com/kludw/arnie/tree/main/milestones) interleaves 26 additional milestones with the original 24. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
+
+| Sequence | Engineering work |
+|---|---|
+| 0.3.1–0.3.4 | Indexed lookup, emission-free checks, precise diagnostics, scalable declarations and formatter throughput |
+| 0.4.1–0.7.3 | Compact variants, single dispatch, control-flow diagnostics, native testing and benchmarking |
+| 0.8.1–0.12.1 | ARC accounting, string builders, binary64, storage reuse, map growth and interfaces |
+| 0.13.1–0.14.3 | Bounded I/O, incremental builds, parallel builds and machine-readable API discovery |
+| 0.16.1–0.23.1 | Parser recovery, differential conformance, checked optimisations, generated-code quality, reproducibility and self-hosted performance parity |
+
+[Performance measurement and release checks](./performance.html) apply from the start. Keep the self-hosting gates above even if improvements change the expected delivery dates.

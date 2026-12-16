@@ -9,8 +9,11 @@ class Queue(unittest.TestCase):
         rows = re.findall(r"^\| \[([0-9.]+)\]\(([^)]+)\) \| ([^|]+) \| ([0-9.]+) \|$", index, re.M)
         self.assertGreaterEqual(len(rows), 24)
         previous = "0.2.0"
-        for i, (version, filename, title, base) in enumerate(rows, 3):
-            self.assertEqual((version, filename, base), (f"0.{i}.0", version+".md", previous))
+        self.assertTrue({f"0.{i}.0" for i in range(3,27)} <= {r[0] for r in rows})
+        for version, filename, title, base in rows:
+            self.assertEqual((filename, base), (version+".md", previous))
+            major, minor, patch = map(int, previous.split("."))
+            self.assertIn(version, {f"{major}.{minor+1}.0", f"{major}.{minor}.{patch+1}"})
             brief = (Path("milestones")/filename).read_text()
             self.assertTrue(brief.startswith("# "+version+" · "+title))
             self.assertIn("Base "+previous+".", brief)

@@ -12,3 +12,7 @@ Use a fresh agent for one milestone. Start with the assigned brief under milesto
 6. Run make sanitize then make verify, python3 tools/release.py --gate after committing, and git diff --check. Push the milestone branch with its full history. Report exact commit, red evidence, verification and unresolved risks. Leave promotion and tagging to the coordinator and Actions.
 
 No milestone is complete until the exact revision is green on all three platforms, the sanitizer and replay jobs pass, GitHub Pages is current and the matching GitHub release exists. Do not skip a queued check. If blocked, record one concise reason for the coordinator. No unrelated features or dependencies.
+
+## Performance evidence
+
+Follow docs/performance.md. Run make bench against the previous compiler on the same host, validate outputs and report any warnings. Review the raw artifact before promotion. For a performance milestone include the measured effect, correctness checks and limitations. No claim of speedup based on a single timing.

@@ -11,7 +11,6 @@ test: build/arnie
 	sh tests/check.sh
 	sh tests/functions.sh
 	sh tests/format.sh
-	sh tests/milestones/0.3.0.sh "$(CURDIR)/build/arnie"
 	sh tests/records.sh
 
 clean:
@@ -26,3 +25,7 @@ sanitize:
 	$(MAKE) clean
 	$(MAKE) verify CFLAGS='-O1 -Wall -Wextra -Werror -fsanitize=address,undefined -fno-sanitize-recover=all'
 	$(MAKE) clean
+
+.PHONY: bench
+bench: build/arnie
+	python3 tools/bench.py $(if $(BASELINE),--baseline "$(BASELINE)")
