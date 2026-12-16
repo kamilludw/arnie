@@ -98,3 +98,21 @@ COME OVER AND FIND OUT "bounds"
 ARN
 "$a" test bounds.arn --json >out && exit 1
 grep -Fq '"message":"list range out of bounds","line":2,"column":19,"start":50,"end":56' out
+
+# The first append fills the only slot and reads its own source through growth.
+# Discarding a longer branch leaves one owner with a shorter visible prefix.
+cat >reuse.arn <<'ARN'
+IT'S SHOWTIME
+    LIQUID METAL xs = [string.concat("a", "b")]
+    xs = list.append(xs, xs[0])
+    STAY HERE _ = list.append(xs, string.concat("c", "d"))
+    xs = list.append(xs, string.concat("e", "f"))
+    REPEAT x in xs
+        TALK TO THE HAND x
+ARN
+"$a" fmt reuse.arn --check
+"$a" emit-c reuse.arn >reuse.c
+cc -std=c17 -fsanitize=address,undefined -fno-sanitize-recover=all reuse.c -o reuse
+./reuse >out 2>err
+printf 'ab\nab\nef\n' | cmp - out
+test ! -s err
