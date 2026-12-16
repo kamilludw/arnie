@@ -14,7 +14,7 @@ static bool starts_fields(const char *p) {
 static void format_tokens(FILE *dst, bool variant_line, int nesting) {
     int braces = 0;
     TokenKind prev = FIRST;
-    bool signature = !strncmp(cur,"LEARN",5) || !strncmp(cur,"DO ",3);
+    bool signature = !strncmp(cur,"TURN ",5) || !strncmp(cur,"LEARN",5) || !strncmp(cur,"DO ",3);
     for (;;) {
         while (*cur == ' ' || *cur == '\t') cur++;
         if (nesting && !braces && *cur == '}') return;
@@ -101,7 +101,8 @@ static bool header(const char *p, const char **words) {
     return true;
 }
 
-static void format_source(FILE *dst) {
+static bool format_source(FILE *dst) {
+    bool public = false, entry = false;
     int widths[129] = {0}, indent = 0;
     static const char *enumeration[] = {"WHAT","THE","HELL","ARE","YOU",NULL};
     static const char *match_words[] = {"HOW","DO","I","LOOK",NULL};
@@ -126,6 +127,8 @@ static void format_source(FILE *dst) {
             if (!comment) widths[d] = width;
         }
         if (!comment) indent = d;
+        if (!d && header(cur,(const char *[]){"TURN","IT","ON",NULL})) public = true;
+        if (!d && header(cur,(const char *[]){"IT'S","SHOWTIME",NULL})) entry = true;
         if (any && (blank || (!d && !top_comment))) fputc('\n',dst);
         for (int j=0; j<d; j++) fputs("    ",dst);
         if (!comment) variants[d] = d ? header(cur,match_words) : header(cur,enumeration);
@@ -137,6 +140,7 @@ static void format_source(FILE *dst) {
     if (ferror(source) || fflush(dst) || ferror(dst)) { perror(path); exit(2); }
     row = 0;
     rewind(dst);
+    return public && !entry;
 }
 
 static int format_file(bool check_only, bool to_stdout) {
@@ -147,8 +151,13 @@ static int format_file(bool check_only, bool to_stdout) {
         fputs("fmt requires a regular file, not a link or stream\n",stderr);
         return 2;
     }
-    format_source(candidate);
+    bool siblings = format_source(candidate);
     source = candidate;
+    start_inputs(false);
+    if (siblings && original != stdin) {
+        const char *slash = strrchr(path,'/');
+        directory(0,slash ? slash+1 : path);
+    }
     compile();
     rewind(candidate);
     int c;

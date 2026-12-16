@@ -2,7 +2,7 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/format.h src/embed.awk
+build/arnie: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/modules.h src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/format.h src/embed.awk
 	mkdir -p build
 	awk -f src/embed.awk src/streams.h > build/streams.inc
 	awk -f src/embed.awk src/io.h > build/io.inc

@@ -1,4 +1,4 @@
-// Arnie stage zero. Single-file, fail-fast checker and native compiler.
+// Arnie stage zero. Fail-fast checker and native compiler.
 #define _DARWIN_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
 #include <ctype.h>
@@ -61,16 +61,19 @@ static Span expression(const char *start) {
     return span(start,(size_t)(end-start));
 }
 
+static int local_line(int n);
+static const char *filename(int n);
+
 static void coordinates(Span at) {
     fprintf(stderr,"\"line\":%d,\"column\":%d,\"start\":%zu,\"end\":%zu",
-            at.line,at.column,at.start,at.end);
+            local_line(at.line),at.column,at.start,at.end);
 }
 
 static _Noreturn void report_at(const char *label, Span producer, int code, Span at, Span related, const char *msg,
                              const char *expected, const char *received, const char *hint) {
     if (json) {
         fprintf(stderr, "{\"version\":2,\"code\":\"E%03d\",\"file\":", code);
-        quote(path);
+        quote(filename(at.line));
         fputc(',',stderr);
         coordinates(at);
         fputs(",\"message\":",stderr);
@@ -95,10 +98,10 @@ static _Noreturn void report_at(const char *label, Span producer, int code, Span
         if (hint) quote(hint); else fputs("null",stderr);
         fputs("}\n", stderr);
     } else {
-        fprintf(stderr,"%s:%d:%d: E%03d: %s\n",path,at.line,at.column,code,msg);
+        fprintf(stderr,"%s:%d:%d: E%03d: %s\n",filename(at.line),local_line(at.line),at.column,code,msg);
         if (expected) fprintf(stderr,"expected %s, received %s\n",expected,received);
-        if (related.line) fprintf(stderr,"%s:%d:%d: %s\n",path,related.line,related.column,label);
-        if (producer.line) fprintf(stderr,"%s:%d:%d: produced here\n",path,producer.line,producer.column);
+        if (related.line) fprintf(stderr,"%s:%d:%d: %s\n",filename(related.line),local_line(related.line),related.column,label);
+        if (producer.line) fprintf(stderr,"%s:%d:%d: produced here\n",filename(producer.line),local_line(producer.line),producer.column);
         if (hint) fprintf(stderr,"help: %s\n",hint);
     }
     exit(1);
@@ -131,7 +134,18 @@ static _Noreturn void fail(int code, const char *msg) {
     diagnostic(code,at,none,msg);
 }
 
+static void spaces(void);
+static bool more(void);
+static void name(char *);
+#include <limits.h>
+#include "storage.h"
+static bool take(const char *);
+#include "modules.h"
+
 static void next_line(void) {
+    bool doc = false;
+    exported = false;
+    for (;;) {
     ssize_t len;
     while ((len = getline(&line, &cap, source)) >= 0) {
         line_start = next_start;
@@ -143,16 +157,40 @@ static void next_line(void) {
         if (len && line[len-1] == '\r') line[--len] = 0;
         if (utf8_length((unsigned char *)line,(size_t)len) < 0) fail(1,"invalid UTF-8");
         while (*cur == ' ') cur++;
-        if (!*cur || *cur == '#') continue;
+        if (!*cur || *cur == '#') {
+            doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
+            continue;
+        }
         if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
         if (strchr(cur,'[')) has_lists = true;
         if (strchr(cur,'{')) has_maps = has_optional = true;
         if (strchr(cur,'?')) has_optional = true;
         level = (int)(cur-line)/4;
+        if (!level && take("I HAVE DETAILED FILES")) {
+            if (discovering) add_import();
+            doc = false;
+            continue;
+        }
+        if (discovering && !level) inputs[input].declarations = true;
+        if (!level && take("TURN IT ON")) {
+            if (!doc) fail(3,"public declaration requires a preceding ## documentation comment");
+            exported = true;
+            if (!module) library = true;
+            spaces();
+            char *start = cur;
+            if (!(take("LEARN IT WELL") || take("DO IT") || take("WHAT'S IN THIS") ||
+                  take("WHAT THE HELL ARE YOU") || take("TRUST ME")))
+                fail(3,"expected public function or type");
+            cur = start;
+        }
         return;
     }
     cur = NULL;
     if (ferror(source)) { perror(path); exit(2); }
+    if (input+1 == input_count) break;
+    select_input(input+1);
+    doc = false;
+    }
     level = -1;
 }
 
@@ -199,7 +237,7 @@ static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
 static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
 typedef struct { Span at; bool loop; } Witness;
 typedef struct { char name[64]; Value v; Flow flow; bool mut, read; int previous_optional, guard, error_origin; } Local;
-#include "storage.h"
+
 static Witness *witnesses;
 static int witness_count, witness_capacity;
 
@@ -517,7 +555,7 @@ static Value atom(Type context) {
     if (take("bytes")) return builtin(BYTES,prefix);
     if (take("float")) return builtin(FLOAT,prefix);
     if (take("int")) return builtin(INT,prefix);
-    if (capital()) {
+    if (capital() || qualified_type()) {
         char *save = cur;
         Type t = record_type();
         if (interface_type(t)) return qualified(t,false);
@@ -528,6 +566,7 @@ static Value atom(Type context) {
     char s[64];
     if (current && current->contract && take("self")) strcpy(s,"self");
     else name(s);
+    if (imported(module,s)) return module_call(s,start,false,0,NULL);
     if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
@@ -626,6 +665,7 @@ static Value expected_expr(int min, Type context) {
 }
 
 static void check_name(const char *s, Span decl) {
+    if (imported(module,s)) diagnostic(9,decl,none,"local shadows import");
     Local *prior = find(s);
     Function *fn = lookup(s);
     if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
@@ -655,9 +695,14 @@ static void destructure(bool mut, Parameter first) {
     char *start = cur;
     char s[64];
     name(s);
-    if (!take("(")) fail(21,"expected a multi-result call");
-    Value bundle = call(s,start,false,n);
-    Function *f = callable(s);
+    Function *f;
+    Value bundle;
+    if (imported(module,s)) bundle = module_call(s,start,false,n,&f);
+    else {
+        if (!take("(")) fail(21,"expected a multi-result call");
+        f = callable(s);
+        bundle = call(s,start,false,n);
+    }
     Type last = wrapped(f->results[n-1]);
     bool fallible = last >= RECORD && records[last-RECORD].enumeration;
     int base = count;
@@ -726,6 +771,7 @@ static void assign(void) {
     if (current && current->contract && take("self")) strcpy(s,"self");
     else name(s);
     Local *l = find(s);
+    if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
     if (take(".")) {
@@ -1071,8 +1117,8 @@ static bool suite(int indent, Loop *loop_exit) {
             drop_locals(loop_exit->base);
             emit("continue;\n");
             stopped = true;
-        } else if (islower((unsigned char)*cur)) assign();
-        else if (has_interfaces && capital()) {
+        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();
+        else if (has_interfaces && (capital() || qualified_type())) {
             Type t = record_type();
             if (!interface_type(t)) fail(3,"expected interface");
             qualified(t,true);

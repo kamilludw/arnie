@@ -6,7 +6,7 @@ typedef struct {
     int arity, id;
     Type contract;
     char method[64];
-    bool effect, uses_io;
+    bool public, effect, uses_io;
     int *callers, caller_count, caller_capacity;
     Type result, *results;
     int result_count, result_capacity;
@@ -21,10 +21,14 @@ static int function_count, entry_line;
 static char *tail_start;
 static bool tail_jump;
 
-static Function *lookup(const char *s) {
-    int i = resolve(&function_names,functions,sizeof *functions,s,NULL);
-    return i < 0 ? NULL : &functions[i];
+static Function *lookup_in(int owner, const char *s) {
+    for (int i=resolve(&function_names,functions,sizeof *functions,s,NULL); i>=0; i=function_names.links[i]-1)
+        if (!strcmp(functions[i].name,s) && inputs[origin(functions[i].decl.line)].module == owner)
+            return &functions[i];
+    return NULL;
 }
+
+static Function *lookup(const char *s) { return lookup_in(module,s); }
 
 // User functions take precedence. Host calls reuse argument and result checks.
 static Function *callable(const char *s) {
@@ -70,7 +74,7 @@ static Type parse_type(bool result) {
     if (map && (!take("string") || !take(":"))) fail(17,"expected string map key type");
     bool list = !map && take("[");
     Type t = scalar_type();
-    if (t == VOID && capital()) t = record_type();
+    if (t == VOID && (capital() || qualified_type())) t = record_type();
     if (interface_type(t) && (list || map || take("?"))) fail(17,"expected a concrete element type");
     if (map) {
         if (t == VOID || (t >= RECORD && records[t-RECORD].enumeration) || !take("}") || take("?"))
@@ -145,6 +149,8 @@ static void signature(Implementation *block) {
         }
         if (!abstract) block->size++;
     } else {
+        f->public = exported;
+        if (imported(module,f->name)) fail(9,"function shadows import");
         Function *prior = lookup(f->name);
         if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
     }
@@ -224,6 +230,7 @@ static void collect(void) {
         }
         bool bench = take("LET'S KICK SOME ICE");
         if (!bench && take("IT'S SHOWTIME")) {
+            if (module) fail(9,"entry point in imported module");
             if (entry_line) fail(9,"duplicate entry point");
             entry_line = row;
         } else if (bench || take("COME OVER AND FIND OUT")) {
@@ -242,16 +249,17 @@ static void collect(void) {
     validate_interfaces();
     if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
     if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");
-    if (!entry_line && !testing && !benchmarking && (!has_cases || output)) fail(3,"expected IT'S SHOWTIME");
+    if (!entry_line && !testing && !benchmarking && ((!library && !has_cases) || output)) fail(3,"expected IT'S SHOWTIME");
     for (int i=0; i<function_count; i++) {
         Function *f = &functions[i];
-        for (int j=0; j<f->arity; j++)
-            if (lookup(f->params[j].name))
-                diagnostic(9,f->params[j].decl,lookup(f->params[j].name)->decl,"parameter shadows a function");
+        int owner = inputs[origin(f->decl.line)].module;
+        for (int j=0; j<f->arity; j++) {
+            Function *prior = lookup_in(owner,f->params[j].name);
+            if (prior) diagnostic(9,f->params[j].decl,prior->decl,"parameter shadows a function");
+            if (imported(owner,f->params[j].name)) diagnostic(9,f->params[j].decl,none,"parameter shadows import");
+        }
     }
-    if (fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
-    row = 0;
-    next_start = 0;
+    rewind_records();
 }
 
 static void require_effect(int col) {
@@ -331,6 +339,20 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     resize(args,n,0,sizeof(int));
     if (!targets) temporary(v);
     return v;
+}
+
+static Value module_call(char *alias, char *start, bool statement, int targets, Function **resolved) {
+    Import *edge = imported(module,alias);
+    if (!take(".")) fail(3,"expected qualified name");
+    char key[64];
+    name(key);
+    Function *f = lookup_in(edge->target,key);
+    if (!f) fail(19,"unknown module function");
+    if (!f->public) fail(7,"private function");
+    if (!take("(")) fail(5,"expected call");
+    if (resolved) *resolved = f;
+    edge->used = true;
+    return invoke(f,alias,start,statement,targets,(Value){0});
 }
 
 static Value call(const char *s, char *start, bool statement, int targets) {

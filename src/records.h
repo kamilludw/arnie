@@ -7,7 +7,7 @@ typedef struct {
     Layout layout;
     Span decl;
     int size, capacity;
-    bool interface, enumeration, managed, active, emitted;
+    bool public, interface, enumeration, managed, active, emitted;
     int next_field;
     Field *fields;
     Index names;
@@ -77,11 +77,37 @@ static void pascal(char key[64]) {
 static int record_index(void) {
     char key[64];
     pascal(key);
-    return resolve(&record_names,records,sizeof *records,key,NULL);
+    if (io_error && !strcmp(key,"IoError")) return io_error-RECORD;
+    for (int i=resolve(&record_names,records,sizeof *records,key,NULL); i>=0; i=record_names.links[i]-1)
+        if (!strcmp(records[i].name,key) && inputs[origin(records[i].decl.line)].module == module) return i;
+    return -1;
+}
+
+static bool qualified_type(void) {
+    if (!islower((unsigned char)*cur)) return false;
+    const char *p = cur;
+    while (word(*p)) p++;
+    p += strspn(p," ");
+    if (*p++ != '.') return false;
+    p += strspn(p," ");
+    return isupper((unsigned char)*p);
 }
 
 static Type record_type(void) {
+    spaces();
+    int owner = module;
+    if (qualified_type()) {
+        char alias[64];
+        name(alias);
+        Import *edge = imported(module,alias);
+        if (!edge) fail(7,"unknown module");
+        edge->used = true;
+        module = edge->target;
+        take(".");
+    }
     int i = record_index();
+    if (i >= 0 && owner != module && !records[i].public) fail(7,"private type");
+    module = owner;
     if (i < 0) fail(17,"unknown record type");
     return RECORD+i;
 }
@@ -210,9 +236,9 @@ static void enum_equality(Record *r) {
 }
 
 static void rewind_records(void) {
-    if (fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
+    discovering = false;
     row = 0;
-    next_start = 0;
+    select_input(0);
 }
 
 static Type parse_type(bool result);
@@ -329,6 +355,7 @@ static void collect_records(void) {
         int previous = record_index();
         if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,enumeration || records[previous].enumeration ? "duplicate type" : "duplicate record");
         Record *r = &records[record_count];
+        r->public = exported;
         r->enumeration = enumeration;
         r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));

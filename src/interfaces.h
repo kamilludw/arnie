@@ -16,6 +16,7 @@ static void collect_interfaces(void) {
         if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,"duplicate type");
         if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);
         Record *r = &records[record_count];
+        r->public = exported;
         r->interface = true;
         r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));

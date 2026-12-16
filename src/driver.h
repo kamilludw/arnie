@@ -37,6 +37,9 @@ static void compile(void) {
     emit("}\n");
     collect();
     bodies();
+    check_imports();
+    for (int i=1; i<input_count; i++) fclose(inputs[i].stream);
+    source = inputs[0].stream;
     if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
     free(line);
 }
@@ -86,12 +89,16 @@ int main(int argc, char **argv) {
         return 2;
     }
     path=argv[before ? 3 : 2];
-    if (preview && !strcmp(path,"-")) {
+    struct stat root;
+    bool folder = !fmt && !stat(path,&root) && S_ISDIR(root.st_mode);
+    if (folder) start_inputs(true);
+    else if (preview && !strcmp(path,"-")) {
         path = "<stdin>";
         source = stdin;
     } else source=fopen(path,"rb");
     if (!source) { perror(path); return 2; }
     if (fmt) return format_file(dry,preview);
+    if (!folder) start_inputs(false);
     if (!check && !layout) {
         output=tmpfile();
         if (!output) { perror("tmpfile"); return 2; }
@@ -123,8 +130,7 @@ int main(int argc, char **argv) {
     } else {
         const char *dest=named ? argv[4] : "a.out";
         // Avoid writing to the input or a linked alias.
-        struct stat a,b;
-        if (stat(path,&a) || (!stat(dest,&b) && a.st_dev==b.st_dev && a.st_ino==b.st_ino)) {
+        if (same_input(dest)) {
             fputs("invalid output path or same file as source\n",stderr);
             return 2;
         }
