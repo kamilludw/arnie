@@ -46,7 +46,7 @@ The listing includes interpolation expressions. It excludes individual field and
 
 Stdout is JSON with a case count and ordered divergences. Each record names the case and phase and includes the source, generator seed (null for curated cases), and changed fields as reference/candidate pairs. Status 0 means agreement and 1 means differences. Usage errors, missing tools, a 30-second child timeout, signals and child statuses 2 or 128 and above abort with status 2.
 
-The corpus pins calls, an incorrect annotation, runtime overflow, a guarded read outside its branch, a valid optional proof, a pure function calling an effectful one and an incomplete enum match. Seeds 17, 31, 41 and 53 generate arithmetic expressions, the last with a boolean operand. This profile excludes modules and full diagnostic text comparison between checkers. Both formatter and runtime remain bootstrap operations in this release.
+The corpus pins calls, an incorrect annotation, runtime overflow, a guarded read outside its branch, a valid optional proof, a pure function calling an effectful one and an incomplete enum match. Seeds 17, 31, 41 and 53 generate arithmetic expressions, the last with a boolean operand. This profile excludes modules and full diagnostic text comparison between checkers. Both paths within one build share the same formatter and runtime.
 
 ## Comparison check
 
@@ -254,3 +254,9 @@ The emitter may select runtime helpers by operation and print directly from an a
 `run FILE [-- ARG...]` accepts zero or more arguments after a literal double dash. Without it, FILE must be last. The driver passes the argument bytes unchanged as separate entries following the executable name. The ordinary ioArgument encoding rules apply. Neither compiler options nor shell syntax are interpreted after the delimiter.
 
 Check and emit-c require no external compiler. Build and run send generated C to cc on standard input with -std=c17 and -O2. A source rejection returns 1. Invalid usage, compiler failures and driver errors return 2. Run propagates the program exit status or 128 plus its terminating signal. Cleanup failures after a successful run return 2. An earlier child failure takes precedence.
+
+## Compiler comparison and frozen bootstrap subset
+
+`arnie parity COMPILER FILE...` compares each regular file in argument order. Run check, check --json, emit-c, fmt --stdout and fmt --check under each compiler. Compare exit status, stdout and stderr byte for byte, including LF endings and paths. Count each differing field once and identify the command and field. A matching pair of source rejections is agreement. Exit 0 for agreement, 1 for differences and 2 for usage, unavailable inputs, launch failure, timeout (60 seconds per command), signal termination or child status outside 0 and 1. No native executable is produced.
+
+The 0.22.0 stage-zero contract is the subset exercised by src/scanner.arn, src/syntax/*.arn and src/driver.arn at this release. Keep these sources buildable using the 0.22.0 C bootstrap. They use indentation and single-line expressions, imports, scalar and nominal values, optional and multiple results, immutable collections, functions with explicit effects, loops, branches, pattern matching and the built-in libraries as accepted by this revision. Draft-only grammar productions are outside the contract. Future compiler sources must also build with this frozen bootstrap until the stage protocol changes. The private host operations in src/native.h accept zero arguments or one int and return int. Only the bootstrap's driver-c compilation and the read-only fmt-driver preview enable these names. Ordinary programs retain the existing vocabulary and limits.

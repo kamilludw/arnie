@@ -29,6 +29,7 @@ make
 ./build/arnie check examples/dispatch.arn --stats
 ./build/arnie layout examples/layout.arn
 ./build/arnie run examples/declarations.arn
+./build/arnie parity ./build/bootstrap examples/parity.arn src/scanner.arn
 ./build/arnie fmt examples/functions.arn --check
 ./build/arnie fmt - --stdout < examples/preview.arn
 ./build/arnie check examples/countdown.arn --json

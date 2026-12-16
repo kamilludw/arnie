@@ -840,3 +840,24 @@ One optimized run of `/usr/bin/time -p sh tests/milestones/0.21.0.sh "$PWD/build
 For each of the 46 examples/*.arn inputs, compare the return code, stdout and stderr of both compilers with Python subprocess.run and capture_output on check and emit-c. All 92 pairs matched. One run of `/usr/bin/time -p python3 tests/driver.py build/arnie` took 0.19 s, including missing cc, compiler failure, signal handling and cleanup.
 
 One timed make sanitize took 68.89 s and the following make verify took 39.24 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the measured executable byte for byte.
+
+## 0.22.0 · Formatter and diagnostics parity
+
+On Darwin arm64 with Apple Clang 21.0.0 and -O2, run `make bench BASELINE=/absolute/path/to/0.21.0/arnie`. The first port at d0957eb with VERSION 0.22.0 raised a format_4000 warning (8.5219 to 10.3727 ms). Review found that both indentation lists were copied on every code line. Revision 9084a6f reuses them when the current indentation and variant state are unchanged. The generated formatter still crosses the host interface for individual bytes.
+
+All three subsequent paired runs validated outputs. Each median below covers nine alternating samples after warmup. Only the first run triggered a review warning, for format_4000. There is a remaining formatting cost on this workload. Timings include startup on a shared host.
+
+| Format 4,000 | 0.21.0 median ms | 0.22.0 median ms |
+|---|---:|---:|
+| Run 1 | 8.4522 | 10.1020 |
+| Run 2 | 8.5338 | 9.8055 |
+| Run 3 | 8.5868 | 9.5587 |
+
+First run formatting samples in milliseconds in collection order.
+
+- 0.21.0 — 8.7990, 8.3659, 8.3377, 8.8429, 8.4250, 8.4522, 8.9118, 8.9403, 8.4015
+- 0.22.0 — 10.0838, 10.0790, 10.3079, 10.5287, 10.2677, 9.7168, 10.1020, 9.6847, 10.2620
+
+In run 3, check_4000 medians were 3.3285 and 3.2035 ms, native builds 35.4260 and 35.5625 ms, and recurrence execution 9.6419 and 9.6850 ms. Both emitted 8,204 C bytes and a 33,432-byte executable. Compiler size rose from 554,328 to 558,072 bytes and peak check RSS from 2,424,832 to 2,441,216 bytes.
+
+One optimized run of `/usr/bin/time -p sh tests/milestones/0.22.0.sh "$PWD/build/arnie"` took 0.25 s. The two formatter passes agreed with the C reference. Running `/usr/bin/time -p python3 tests/parity.py` took 1.25 s. All 59 inputs agreed across five paired commands. Separate tests compared private driver formatting, misplaced interpolation terminators and the nesting limit, and detected a deliberately mismatched reference.

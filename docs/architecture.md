@@ -182,6 +182,14 @@ At build time src/embed.awk turns marked sections of the shared runtime headers 
 
 ## Native command driver
 
-Make uses the bootstrap-only driver-c mode to compile src/driver.arn with the private zero-argument host calls listed in src/native.h. The linked entry arnie_driver receives the original argument vector after shared option parsing. It validates the run delimiter, opens inputs through the host, selects checking or C generation, requests the corresponding output and sequences linking, execution and cleanup. Ordinary sources have no access to these calls. The compiler source needs this special mode to resolve them.
+Make uses the bootstrap-only driver-c mode to compile src/driver.arn with the private zero-argument and indexed host calls listed in src/native.h. The linked entry arnie_driver receives the original argument vector after shared option parsing. It validates the run delimiter, opens inputs through the host, selects checking or C generation, requests the corresponding output and sequences linking, execution and cleanup. Ordinary sources have no access to these calls. The compiler source needs this special mode to resolve them.
 
 The host keeps the source graph, options, raw path bytes and generated C stream. It still checks and emits the full language. The process adapter in src/driver.h supplies an argument vector to cc, redirects only the compiler's standard input and waits for the specific child, retrying interrupted waits. The program inherits standard input and receives the original argument suffix. The bootstrap, test and benchmark paths share these process operations. This stage does not establish self-compilation.
+
+## Formatter and diagnostic comparison
+
+The release driver routes each validated action in src/driver.arn. The host retains command-line option parsing, module discovery, process creation, test capture and atomic file replacement. For formatting it opens a temporary stream and re-enters the generated driver with an internal action. The host supplies physical lines, header recognition and byte access. Arnie tracks indentation widths and variant headers, spaces token boundaries and recursively formats interpolations. The host validates the candidate before publishing any bytes. The C bootstrap retains its own formatting loop as the reference.
+
+On a JSON source error the checker supplies three spans and nullable fields. Arnie chooses the schema, numeric coordinates, related locations and field order. Host quoting preserves raw path bytes. Diagnostic rendering ends the failed command. Test and benchmark summaries retain their separate host encoders.
+
+Like conformance, parity launches an embedded Python script in isolated mode. Its reference is the executable the caller selects. Comparing against build/bootstrap exercises independent formatting and diagnostic rendering, but the full checker and C emitter are shared. Run `build/bootstrap emit-c src/scanner.arn` and `build/bootstrap driver-c src/driver.arn` to reproduce the frozen compiler inputs. The syntax module is imported by the scanner.

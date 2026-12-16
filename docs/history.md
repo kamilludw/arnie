@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.22.0 · Formatter and diagnostics parity
+
+Run `build/arnie parity build/bootstrap examples/parity.arn src/scanner.arn` after make. Arnie now controls command sequencing, formats tokens and indentation, and renders version 2 source diagnostics. The C host still validates programs and emits native build inputs. Existing syntax and options remain compatible. The new comparison requires Python 3 and regular files. The frozen compiler subset includes private driver calls. Run `python3 tests/parity.py` for the example and diagnostic comparisons. In three paired runs against 0.21.0 the 4,000-binding formatter median increased by 0.97 to 1.65 ms. One run triggered a timing warning. See [measurements and test costs](./performance.html).
+
 ## 0.21.0 · Native driver in Arnie
 
 Run `build/arnie run examples/driver.arn -- "Ada Lovelace"` to print Hello, Ada Lovelace! Existing invocations still work. Use the new delimiter before any program arguments. Arnie orchestrates check, emit-c, build and run. They retain the bootstrap checker and emitter and require a POSIX host with cc for native compilation. Reproduce process failures and cleanup checks with `python3 tests/driver.py build/arnie`. See [paired measurements and test costs](./performance.html) for the comparison with 0.20.1.
