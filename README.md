@@ -22,6 +22,7 @@ make
 ./build/arnie run examples/records.arn
 ./build/arnie run examples/declarations.arn
 ./build/arnie fmt examples/functions.arn --check
+./build/arnie fmt - --stdout < examples/preview.arn
 ./build/arnie check examples/countdown.arn --json
 ./build/arnie check examples/scopes.arn --stats
 ./build/arnie build examples/countdown.arn -o build/countdown

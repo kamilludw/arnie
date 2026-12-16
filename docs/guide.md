@@ -112,7 +112,18 @@ Run `./build/arnie run examples/records.arn`. It prints North, 7 and 12 on separ
 
 The first command previews the result. The second replaces a changed file atomically. The last command leaves it untouched and exits with status 1 if a change is needed. Both flags also work before the file name.
 
-The formatter accepts one regular file. It maps consistent space indentation to four spaces per level, normalises operator and delimiter spacing, separates declarations, preserves string contents and comments, and writes LF with a final newline. It refuses tab indentation and inconsistent dedents. It checks the formatted candidate using the compiler before writing. A type error, unused binding or incomplete program therefore blocks formatting in this bootstrap.
+To preview a buffer from standard input, run `./build/arnie fmt - --stdout < examples/preview.arn`. The preview preserves both comments. Run the program with `./build/arnie run examples/preview.arn` to print 12.
+
+```text
+# Count both rows.
+IT'S SHOWTIME
+    STAY HERE seats = 7 + 5  # front and back
+    TALK TO THE HAND seats
+```
+
+Only preview treats `-` as standard input. Use `./-` to preview a file named `-`. Diagnostics label the stream `<stdin>`. A failed validation produces no preview. The formatter needs temporary space for the formatted candidate.
+
+File input must be a regular file. It maps consistent space indentation to four spaces per level, normalises operator and delimiter spacing, separates declarations, preserves string contents and comments, and writes LF with a final newline. It refuses tab indentation and inconsistent dedents. It checks the formatted candidate using the compiler before writing. A type error, unused binding or incomplete program therefore blocks formatting in this bootstrap.
 
 ## Diagnostics
 

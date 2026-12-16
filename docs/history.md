@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.3.4 · Formatter preview from standard input
+
+Run `./build/arnie fmt - --stdout < examples/preview.arn` to preview a stream. Preview now reserves `-` for stdin. Use `./-` for a literal file. The formatter validates without generating C and still needs temporary storage for the candidate. Language syntax and file replacement rules are unchanged.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate` before tagging and `make bench BASELINE=/absolute/path/to/0.3.3/arnie`. See [preview measurements](https://kludw.github.io/arnie/performance.html).
+
 ## 0.3.3 · Scalable declaration storage
 
 Functions, records, fields, parameters and locals now share a 64 MiB storage budget with lookup indexes and call data. Programs beyond the old count limits can compile without syntax changes. Tools matching the old count diagnostics should handle E008 with `declaration storage exhausted`. Physical line and nesting limits still apply.

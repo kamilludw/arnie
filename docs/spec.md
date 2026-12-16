@@ -69,7 +69,7 @@ A parallel suite launches independent calls, then joins all children before the 
 
 Heap storage uses automatic reference counting. The language must prevent ownership cycles. An implementation may reuse storage when no observer can see a mutation. Resource cleanup that can fail must surface the failure separately from memory reclamation.
 
-Use arnie.toml, arnie.lock, src/, tests/ and build/ for packages. One canonical formatter must preserve comments and meaning and be idempotent. Diagnostics carry a stable code and source location. Human and JSON renderings describe the same error. Complexity findings start as advice.
+Use arnie.toml, arnie.lock, src/, tests/ and build/ for packages. One canonical formatter must preserve comments and meaning and be idempotent. In `fmt FILE --stdout` and `fmt --stdout FILE`, the operand `-` reads standard input and uses the diagnostic label `<stdin>`. Preview never replaces the source. It writes the formatted program to standard output only after semantic validation without C emission. Semantic locations refer to the formatted candidate. Diagnostics carry a stable code and source location. Human and JSON renderings describe the same error. Complexity findings start as advice.
 
 ## 7. Unresolved contracts
 

@@ -3,6 +3,7 @@
    Uppercase phrases in quotes are single tokens. *)
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)
 
+(* Formatter previews from stdin validate the same unit as file previews. *)
 unit        = { import }, { declaration } ;
 import      = "I HAVE DETAILED FILES", path, NL ;
 path        = name, { ".", name } ;

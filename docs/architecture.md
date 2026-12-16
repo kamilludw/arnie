@@ -22,7 +22,7 @@ Each name index uses FNV-1a over name bytes and two buckets per slot. Growth reb
 
 For locals, each bucket tracks a stack. Each entry points to the newest declaration in that bucket. A one-based stack index links each declaration to the previous one, with zero marking the end. Compare full names to resolve collisions. Push a local after checking its initializer. Pop in reverse order to restore bucket heads and retain the order of unused-name diagnostics. A bucket of colliding names can still require a linear search.
 
-All C writes pass through the emitter. In check mode the driver leaves the output stream unset and the emitter returns before formatting. Other modes count bytes written by the formatter. The same semantic passes run in either case.
+All C writes pass through the emitter. In check mode and during formatter validation the driver leaves the output stream unset and the emitter returns before formatting. Other modes count bytes written by the formatter. The same semantic passes run in either case.
 
 ## Function checking
 
@@ -36,7 +36,7 @@ A pure body cannot use output or call an effectful signature. To find redundant 
 
 ## Formatting
 
-The formatter retains quoted strings and comments while normalising whitespace between tokens. An indentation stack resolves relative widths. All output goes into a candidate stream. The same checker used by build validates that stream before the formatter can replace a file. A failed check leaves the original unchanged.
+The formatter retains quoted strings and comments while normalising whitespace between tokens. An indentation stack resolves relative widths. All output goes into a candidate stream. The checker rewinds that temporary stream for each pass without creating a C output file. Preview reads the original once, so a pipe works without seeking or copying the input. Only check-for-changes and replacement compare the validated candidate with the original. A failed check leaves the original unchanged.
 
 ## Target pipeline
 

@@ -69,6 +69,26 @@ For the larger checks, write `tools.bench.names(n)` to a file and run each compi
 
 The measurements cover simple names read in declaration order on one host. They exclude native compilation and do not predict memory for other declaration mixes.
 
+## 0.3.4 formatter preview
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 and `-O2`, the paired benchmark reported no warnings and both compilers generated 1,213 C bytes for the native workload.
+
+For preview, write `tools.bench.names(4000)` to a file. Run `fmt FILE --stdout` with both versions and pipe the same bytes into `fmt - --stdout` with 0.3.4. Warm each once, then reverse the order each round for 40 rounds. Time Python subprocess calls including startup and captured output. Require exit zero, empty stderr, identical stdout and unchanged input. The sample p95 is the 38th smallest time. Measure peak RSS separately with one `/usr/bin/time -l` invocation per command.
+
+| Version and input | Median (ms) | p95 (ms) | Peak RSS (bytes) |
+|---|---:|---:|---:|
+| 0.3.3 file | 11.2246 | 11.579 | 2162688 |
+| 0.3.4 file | 8.3762 | 8.7882 | 2129920 |
+| 0.3.4 stdin | 8.4624 | 8.7631 | 2146304 |
+
+Samples in milliseconds, in collection order for each command.
+
+- **0.3.3 file** 11.5119, 11.499, 10.7301, 11.7856, 11.14, 11.5083, 11.1684, 11.073, 11.5019, 11.1445, 11.4548, 11.0451, 10.6867, 11.0552, 11.4857, 10.5686, 11.2986, 10.9675, 11.325, 11.2973, 10.934, 11.284, 11.1019, 10.7345, 11.4609, 11.4316, 11.082, 11.4855, 10.5233, 10.7741, 11.6693, 10.9691, 11.3422, 11.579, 11.4171, 11.0553, 10.5723, 11.2807, 10.8227, 11.4599
+- **0.3.4 file** 8.5467, 8.6922, 8.3852, 8.3925, 8.1675, 8.1633, 8.1198, 8.602, 8.3914, 8.2375, 9.1277, 8.5999, 8.1824, 7.9023, 8.2426, 8.2251, 8.0766, 8.1012, 8.324, 8.731, 8.334, 8.7882, 8.3931, 8.6566, 8.286, 8.6948, 8.3994, 8.1374, 8.1929, 8.633, 8.2798, 8.595, 8.0027, 8.4448, 8.3672, 8.4229, 7.9254, 8.2103, 8.7957, 8.7807
+- **0.3.4 stdin** 8.7631, 8.8038, 8.423, 8.6376, 8.441, 8.4766, 8.2821, 8.4562, 8.7252, 8.6752, 8.008, 8.6466, 8.1203, 8.1901, 8.5883, 8.8029, 8.2407, 8.0634, 8.6959, 8.3623, 8.2215, 8.5382, 8.6768, 8.1445, 8.5876, 8.3482, 8.2177, 8.6541, 8.6656, 7.8106, 8.3351, 8.7405, 8.7035, 8.4285, 8.4685, 7.9737, 8.0623, 8.7598, 8.2311, 8.7386
+
+These samples cover one host and one canonical input. The p95 is sensitive to scheduling and the RSS samples include startup. File preview combines the effects of skipping C emission and removing the second input read. Version 0.3.3 had no stdin preview.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
