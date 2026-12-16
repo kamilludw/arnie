@@ -164,7 +164,26 @@ cc -std=c17 -DARNIE_ARC_STATS -fsanitize=address,undefined -fno-sanitize-recover
 "$tmp/tree" > "$tmp/out" 2> "$tmp/err"
 printf '%s\n' AFFIRMATIVE 4095 AFFIRMATIVE 0 | cmp - "$tmp/out"
 grep -Eq '^ARC allocations=[1-9][0-9]* live=0 live_bytes=0 ' "$tmp/err"
-sh tests/milestones/0.12.0.sh "$PWD/build/arnie"
+cat > "$file" <<'ARN'
+WHAT'S IN THIS Literal
+    decimal: float?
+    token: Token
+
+WHAT THE HELL ARE YOU Token
+    Word(string)
+
+LEARN IT WELL literal() Literal
+    TAKE IT BACK Literal(decimal = 1.5, token = Token.Word(string.concat("a", "b")))
+
+IT'S SHOWTIME
+    STAY HERE value = literal()
+    STAY HERE decimal = value.decimal
+    WHAT IF THIS IS A DREAM decimal != NO CHANCE
+        TALK TO THE HAND decimal == 1.5
+    TALK TO THE HAND value.token == Token.Word("ab")
+ARN
+"$a" run "$file" > "$tmp/out"
+printf '%s\n' AFFIRMATIVE AFFIRMATIVE | cmp - "$tmp/out"
 
 # Acyclic declarations can still exceed size_t when expanded by value.
 {
