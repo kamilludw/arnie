@@ -44,6 +44,10 @@ cases.extend([
     ("LEARN IT WELL f() int\n    TAKE IT BACK\n" + valid, "E022"),
     (entry + "LIQUID METAL x: int? = 1\n    WHAT IF THIS IS A DREAM x != NO CHANCE\n        x = NO CHANCE\n        TALK TO THE HAND x", "E010"),
 ])
+for body, code in [("TAKE IT BACK NO CHANCE", "E010"), ("TAKE IT BACK 1, 2", "E022"),
+                   ("TAKE IT BACK !1", "E010"), ("ABORT MISSION", "E016"),
+                   ("TAKE IT BACK AFFIRMATIVE + NEGATIVE", "E010")]:
+    cases.append(("LEARN IT WELL f() int\n    " + body + "\n" + valid, code))
 for example in ["returns", "optional", "match", "resolution"]:
     cases.append((Path("examples", example + ".arn").read_text(), None))
 with tempfile.TemporaryDirectory() as temp:
