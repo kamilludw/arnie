@@ -425,6 +425,25 @@ Run `python3 tests/map_cycles.py build/arnie`. Seed 111 selects 32 keys per size
 
 Each successful deletion and replacement here rebuilds the table, so many probes belong to reindexing. Clustering of decimal keys can produce long runs even below half load. These counts cover one key distribution and one host.
 
+## 0.12.0 nested records
+
+On Darwin arm64 with Apple Clang 21.0.0, one run of `/usr/bin/time -p make sanitize` took 31.38 seconds. The following `/usr/bin/time -p make verify` took 15.19 seconds including rebuild. Both passed the shell suite and 33 Python tests. The interpolation probe still warns about redefining memcpy.
+
+For the compiler at 42e63c2, `make bench BASELINE=/path/to/0.11.1/arnie` validated the outputs without timing warnings. Both builds used `-O2`. Each row shows nine alternating samples in milliseconds including startup.
+
+| Workload | Version | Samples (ms) | Median (ms) |
+|---|---|---|---:|
+| check_4000 | 0.11.1 | 3.1961, 3.4891, 3.4744, 3.211, 3.1145, 3.058, 3.1676, 3.2588, 3.091 | 3.1961 |
+| check_4000 | 0.12.0 | 3.4993, 3.4554, 3.2173, 3.4577, 3.3745, 3.2262, 3.1945, 3.2972, 3.1735 | 3.2972 |
+| format_4000 | 0.11.1 | 8.8204, 8.7918, 8.6653, 8.948, 8.4743, 8.385, 8.4522, 8.8877, 8.5179 | 8.6653 |
+| format_4000 | 0.12.0 | 8.0131, 8.705, 8.0178, 8.7027, 8.5552, 8.8419, 9.1587, 8.6261, 8.8391 | 8.7027 |
+| native_build | 0.11.1 | 35.1723, 37.0012, 34.8062, 34.6659, 34.9094, 35.66, 35.788, 35.5154, 38.9693 | 35.5154 |
+| native_build | 0.12.0 | 34.2382, 35.2021, 35.5455, 35.2167, 34.9109, 37.9949, 35.0881, 36.0141, 38.2491 | 35.2167 |
+| runtime | 0.11.1 | 11.305, 9.9531, 10.3804, 9.7221, 9.7498, 9.6327, 9.7232, 9.3668, 9.6484 | 9.7232 |
+| runtime | 0.12.0 | 10.7897, 10.0375, 10.1361, 9.627, 9.5229, 9.7728, 9.5342, 9.3409, 9.5631 | 9.627 |
+
+Both compilers emitted 8,204 bytes of C for the recurrence and reached 2,326,528 peak resident bytes checking 4,000 bindings. These shared fixtures do not measure tree traversal. Run `sh tests/records.sh` for a 4,096-node return, copy and replacement under ASan and UBSan. String accounting reached zero live bytes and excludes the collection buffers.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.

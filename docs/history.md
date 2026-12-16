@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.12.0 · Nested data and compiler records
+
+Existing programs remain compatible. Records now accept parameter types, including later records, enums, lists, maps and optionals. Recursive ownership is rejected. Use checked list indices for trees and guard named optional projections. Large by-value layouts remain subject to host limits.
+
+Run `./build/arnie run examples/tree.arn`, `sh tests/records.sh`, `make sanitize`, `make verify` and `python3 tools/release.py --gate`. The 4,096-node return and copy test ended with zero live ARC bytes. See [paired timings and suite costs](./performance.html).
+
 ## 0.11.1 · Map growth and deletion
 
 Existing programs remain compatible. `map.delete` preserves the order of surviving entries and leaves aliases intact. Reinsertion appends. Removing a present key rebuilds the remaining entries and retains table capacity until the last entry is removed. Generated C supports optional growth and probe counters.

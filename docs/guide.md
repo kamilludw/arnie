@@ -170,9 +170,39 @@ IT'S SHOWTIME
 
 On macOS ARM64, Light needs a one-byte tag. Reply uses 24 bytes. Its tag takes one byte and seven bytes of padding place the shared payload at offset 8. Pair needs 16 bytes because its integer follows a padded boolean. Text and Flags reuse that space. Run the example with `./build/arnie run examples/layout.arn` to see both comparisons print AFFIRMATIVE.
 
+## Indexed expression trees
+
+Run `./build/arnie run examples/tree.arn` to visit a unary minus and its operand. The root map finds node 1. Its left index points to node 0. Each lookup or optional field needs a named guard before use. Output is `-` followed by `4` on the next line.
+
+```text
+WHAT'S IN THIS Tree
+    nodes: [Node]
+    roots: {string: int}
+
+WHAT'S IN THIS Node
+    token: Token
+    left: int?
+
+WHAT'S IN THIS Token
+    text: string
+
+IT'S SHOWTIME
+    STAY HERE leaf = Node(token = Token(text = "4"), left = NO CHANCE)
+    STAY HERE parent = Node(token = Token(text = "-"), left = 0)
+    STAY HERE tree = Tree(nodes = [leaf, parent], roots = {"expr": 1})
+    STAY HERE root = tree.roots["expr"]
+    WHAT IF THIS IS A DREAM root != NO CHANCE
+        TALK TO THE HAND tree.nodes[root].token.text
+        STAY HERE child = tree.nodes[root].left
+        WHAT IF THIS IS A DREAM child != NO CHANCE
+            TALK TO THE HAND tree.nodes[child].token.text
+```
+
+Records can hold other records, enums, lists, maps and optionals. Field types can be declared later. Every chain of field types must end, even through a collection or optional. Use integer links for recursive data. List access checks bounds but cannot detect a loop of valid indices. Keep large trees in lists because deep or wide records copied by value can exceed native compiler or stack limits.
+
 ## Immutable records
 
-Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and an int, float, bool, string or bytes type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
+Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and a parameter type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
 
 ```text
 WHAT'S IN THIS Ticket
@@ -595,9 +625,9 @@ Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts exp
 
 ## Current limits
 
-Map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, nested, put in fields or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
+Map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
 
-Lists hold one scalar, record or enum type. Nested lists, optional elements, list fields, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
+Lists hold one scalar, record or enum type. Nested lists, optional elements, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 
@@ -611,7 +641,7 @@ Every concatenation copies both inputs. Repeatedly appending to a growing string
 
 Tests run serially with no timeout. Processes share the host filesystem and available temporary storage limits captured output. Tests and benchmarks share the declaration budget. Benchmarks also run serially without a timeout. Batch sizes are fixed. The native optimizer can simplify constant work and tiny samples can round to zero.
 
-Optionals cannot nest or appear in record fields or enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
+Optionals cannot nest or appear in enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
 
 Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 

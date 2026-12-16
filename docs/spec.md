@@ -42,7 +42,7 @@ Top-level names are resolved before function bodies. No overloading or shadowing
 | T? | A T or NO CHANCE |
 | [T], {K: V}, {T} | Homogeneous list, insertion-ordered map, insertion-ordered set |
 
-In the bootstrap, one `?` is permitted on int, float, bool, string, bytes or a declared record or enum in parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
+In the bootstrap, one `?` is permitted on int, float, bool, string, bytes or a declared record or enum in fields, parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
 
 The pure expression `string.concat(left, right)` evaluates exactly two string arguments once each, left to right. Its result contains their UTF-8 bytes in order, without normalisation. Empty inputs are valid. Comparison uses content. Neither operand changes.
 
@@ -95,7 +95,7 @@ A parenthesized result list declares two or more non-void types. Return exactly 
 
 Records are nominal types. Two declarations with identical fields define distinct types. Resolve record names before function signatures. Construct records using each named field exactly once, evaluating initializers in written order. A dot selects a field of a local or temporary value. Bindings, arguments and results copy records by value. Fields are immutable.
 
-The bootstrap permits only int, float, bool, string and bytes fields. It rejects nested or recursive storage, methods, whole-record arithmetic, comparison and output.
+Fields accept the same types as parameters, including later declarations. A field initializer supplies type context for empty collections and absence. Reject direct and indirect cycles through any field, including optional values, list elements and map values (E017). Reject host size overflow (E008). At each dot require a declared field of the current record. Bind an optional projection to a name and prove presence before reading the payload. Methods, whole-record arithmetic, comparison and output remain unsupported.
 
 Enums share the nominal type namespace with records. Declare at least one distinct PascalCase variant per enum. Variant names are local to the enum. Write `Type.Variant` for a unit value and `Type.Variant(value)` for one payload. Multiple positional payloads require comma-separated values of exactly the declared types, evaluated once from left to right. The bootstrap accepts int, float, bool, string and bytes payloads. Bindings, arguments and results copy enum values. Equality requires the same enum type and compares the variant and all its active payloads, comparing strings by content. Inequality negates equality. Ordering, field selection and direct output are invalid.
 

@@ -20,8 +20,8 @@ field       = name, ":", type ;
    Discarding one position leaves each retained value linked to that call. *)
 
 result      = "void" | type | "(", type, ",", type, { ",", type }, ")" ;
-(* Bootstrap ? applies once to int, bool, string or an enum in local
-   annotations and function signatures. NO CHANCE needs optional context
+(* Bootstrap ? applies once to a scalar, record or enum in fields,
+   local annotations and function signatures. NO CHANCE needs optional context
    or an optional operand on the other side of == or !=.
    A lost proof is reported at an assignment name or REPEAT token. *)
 type        = base, [ "?" ] ;
@@ -30,7 +30,8 @@ base        = "int" | "float" | "string" | "bool" | "bytes" | path
             | [ "DO IT" ], "(", [ type, { ",", type } ], ")", "=>", result ;
 constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
 (* List lengths depend on available declaration storage. *)
-(* Bootstrap fields are scalar. Named arguments construct records only. *)
+(* Bootstrap fields accept the same types as parameters.
+   Reject cycles even through optionals and collection elements. Named arguments construct records only. *)
 recordName  = ? PascalCase ASCII identifier with no underscores ? ;
 record      = "WHAT'S IN THIS", recordName, NL, INDENT, field, NL, { field, NL }, DEDENT ;
 (* Enum and variant names follow the PascalCase rule for recordName.
