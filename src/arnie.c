@@ -107,7 +107,8 @@ static void name(char *buf) {
         if (!strcmp(buf, reserved[i])) fail(4, "reserved name");
 }
 
-typedef enum { INT, BOOL, STR, VOID } Type;
+typedef int Type;
+enum { INT, BOOL, STR, VOID, RECORD };
 typedef struct { Type type; int id; bool known; int64_t value; } Value;
 typedef struct { char name[64]; Value v; int ln, col; bool mut, read; } Local;
 static Local locals[4096];
@@ -140,6 +141,7 @@ static Value arithmetic(Value a, char op, Value b) {
 }
 
 static Value expr(int min);
+#include "records.h"
 #include "functions.h"
 
 static Value atom(void) {
@@ -190,6 +192,7 @@ static Value atom(void) {
         emit("\";\n");
         return v;
     }
+    if (capital()) return construct();
     char *start = cur;
     char s[64];
     name(s);
@@ -203,6 +206,7 @@ static Value atom(void) {
 static Value expr(int min) {
     if (++depth > 128) fail(8, "expression nesting exceeds bootstrap limit");
     Value a = atom();
+    while (take(".")) a = read_field(a);
     bool compared = false;
     static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};
     static const int prec[] = {1,2,3,3,3,3,3,3,4,4,5,5,5};
@@ -225,7 +229,7 @@ static Value expr(int min) {
             if (compared) fail(10,"comparisons cannot chain");
             compared = true;
             Value b = expr(4);
-            if (a.type != b.type || (i > 3 && a.type != INT)) fail(10,"incompatible comparison");
+            if (a.type >= RECORD || a.type != b.type || (i > 3 && a.type != INT)) fail(10,"incompatible comparison");
             int id = ++temp;
             if (a.type == STR) emit("int64_t v%d = strcmp(v%d,v%d)%s0;\n",id,a.id,b.id,op);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
@@ -258,7 +262,7 @@ static void binding(bool mut) {
     Value v = expr(1);
     if (annotation >= 0 && (int)v.type != annotation) fail(10,"initializer does not match type");
     int id = ++temp;
-    emit("%s v%d = v%d;\n",v.type==STR?"const char *":"int64_t",id,v.id);
+    emit("%s v%d = v%d;\n",ctype_name(v.type),id,v.id);
     v.id = id;
     if (mut) v.known = false;
     Local *l = &locals[count++];
@@ -273,6 +277,11 @@ static void assign(void) {
     Local *l = find(s);
     if (take("(")) { call(s,start,true); return; }
     if (!l) fail(7,"unknown assignment target");
+    if (take(".")) {
+        name(s);
+        if (take("(")) fail(24,"record methods are unsupported");
+        fail(13,"record fields are immutable");
+    }
     if (!l->mut) fail(13,"immutable binding, declare with LIQUID METAL to reassign");
     spaces();
     char op = 0;
@@ -334,6 +343,7 @@ static bool suite(int indent, bool *has_break) {
             require_effect(indent*4+1);
             if (current) current->uses_io = true;
             Value v = expr(1);
+            if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
             if (v.type == STR) emit("puts(v%d);\n",v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
@@ -360,6 +370,7 @@ static void bodies(void) {
     int index = 0;
     next_line();
     while (level >= 0) {
+        if (take("WHAT'S IN THIS")) { skip_record(); continue; }
         if (row == entry_line) {
             current = NULL;
             emit("int main(void){\n");

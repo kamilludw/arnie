@@ -31,6 +31,10 @@ static void format_tokens(FILE *dst) {
             else if (isdigit((unsigned char)c) ||
                      (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
                      (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
+            else if (prev != FIRST && (cur-start == 1 || strcspn(start,"abcdefghijklmnopqrstuvwxyz") < (size_t)(cur-start))) kind = IDENT;
+        } else if (c == '.') {
+            tight = true;
+            kind = PREFIX;
         } else if (c == '(') {
             if (prev == IDENT) tight = true;
             kind = OPEN;

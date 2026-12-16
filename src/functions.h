@@ -21,16 +21,12 @@ static Function *lookup(const char *s) {
 }
 
 static Type parse_type(bool result) {
-    if (take("int")) return INT;
-    if (take("bool")) return BOOL;
-    if (take("string")) return STR;
+    Type t = scalar_type();
+    if (t != VOID) return t;
+    if (capital()) return record_type();
     if (result && take("void")) return VOID;
     fail(17,result ? "declare an explicit result type (int, bool, string or void)"
                    : "expected int, bool or string");
-}
-
-static const char *ctype_name(Type t) {
-    return t == VOID ? "void" : t == STR ? "const char *" : "int64_t";
 }
 
 static void prototype(Function *f, bool definition) {
@@ -81,9 +77,11 @@ static void signature(void) {
 }
 
 static void collect(void) {
+    collect_records();
     next_line();
     while (level >= 0) {
         if (level) fail(2,"unexpected top-level indentation");
+        if (take("WHAT'S IN THIS")) { skip_record(); continue; }
         if (take("IT'S SHOWTIME")) {
             if (entry_line) fail(9,"duplicate entry point");
             entry_line = row;
