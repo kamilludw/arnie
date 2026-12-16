@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.13.0 · File and command-line I/O
+
+Native programs can read UTF-8 arguments, copy binary files, write both output streams and select an exit status. Rename existing types called IoError. Existing functions take precedence over host calls. Reads buffer the whole file and writes can partially replace a destination.
+
+Run `sh tests/io.sh`, `make sanitize`, `make verify`, `make bench BASELINE=/absolute/path/to/0.12.1/arnie` and `python3 tools/release.py --gate`. See [paired measurements and suite costs](./performance.html).
+
 ## 0.12.1 · Explicit interface dispatch
 
 Existing programs remain compatible. TRUST ME declares a contract and YOU ARE JOHN CONNOR implements it for a record or enum. Concrete calls resolve statically. Interface values use tagged copies and cannot be fields, optionals or collection elements. Methods support one result or void.

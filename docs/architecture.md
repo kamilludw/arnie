@@ -97,3 +97,9 @@ The signature pass decodes names into the shared declaration budget. The body pa
 ## Native benchmarks
 
 Benchmark mode reuses test isolation and dispatch. The emitter includes a C17 harness only for this mode. A volatile function pointer calls each pure workload and a volatile store retains each result. The child reads CLOCK_MONOTONIC around each batch. Compilation, process startup, warmup and output stay outside reported intervals. The driver reads the last checksum and sample vector after the child exits. It writes raw samples in order before sorting to compute median and MAD. Indirect calls, volatile stores, loop overhead and clock resolution affect the result.
+
+## Host I/O
+
+The record pass detects host names conservatively and builds IoError with the ordinary enum machinery. The generated variant constants share its declaration order. Host signatures in functions.h use the same argument checks and optional result guards as user functions. Effect propagation treats calls as direct I/O.
+
+The embedded src/io.h borrows argv and stream handles, copies successful arguments and reads into ARC strings and closes each opened file synchronously. Failed reads supply an inaccessible static empty buffer so discard and cleanup remain safe. Allocation failure aborts. On hosts with SIGPIPE the generated code ignores it around checked writes. After a failed write it leaves the signal ignored because stdio can retry at exit. Normal completion reports ARC leaks before returning the selected status.

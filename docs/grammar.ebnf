@@ -56,6 +56,10 @@ simple      = binding | assignment | callStatement
             | "TALK TO THE HAND", expr | "HASTA LA VISTA, BABY", expr
             | "NO FEAR", expr ;
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
+(* ioArgument and ioRead use direct two-target calls. ioWrite, ioStdout
+   and ioStderr return IoError? via ordinary expressions. ioStatus is
+   a void call statement. IoError is a predefined enumeration. *)
+
 (* Multiple targets require a direct call, one target per declared result. *)
 
 binding     = ( "STAY HERE" | "LIQUID METAL" ), target, { ",", target }, "=", expr ;

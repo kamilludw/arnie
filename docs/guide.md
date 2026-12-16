@@ -650,6 +650,23 @@ IT'S SHOWTIME
 
 All three lines print 42. The first call picks the method by receiver type. The second names Reader explicitly, which also resolves ambiguity if two interfaces define read. Both compile to a direct call. The third passes a Meter into a function that accepts any explicit Reader implementation.
 
+## Arguments and byte files
+
+Build the example with `./build/arnie build examples/arguments.arn -o build/arguments`. Run `./build/arguments café` to print café. With no arguments the program prints a hint.
+
+```text
+IT'S SHOWTIME
+    STAY HERE word, err = ioArgument(0)
+    WHAT IF THIS IS A DREAM err == NO CHANCE
+        STAY HERE _ = ioStdout(bytes.encode("{word}\n"))
+    I GUESS NOT
+        TALK TO THE HAND "Pass a word"
+```
+
+Use `ioRead(path)` just like `ioArgument(0)`. Bind the bytes and error together, then check the error against NO CHANCE before using the bytes. Inside the success branch, `STAY HERE failure = ioWrite(destination, data)` creates or replaces a file. Check failure before reporting success. Use `ioStderr(bytes.encode("copy failed"))` for diagnostics and `ioStatus(1)` to request failure at normal exit. These calls require DO IT inside functions.
+
+The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. The run command supplies no arguments. Reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no streaming API or filesystem sandbox.
+
 ## Current limits
 
 Interfaces accept records and enums as receivers. Use interface values in locals, parameters and results. Record fields, optional wrappers and collections require concrete types. Methods return one value or void. For a void call use a receiver name or a qualified call. An interface value reserves space for its largest implementation in the file, so large receivers can increase stack use.

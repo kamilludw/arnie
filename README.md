@@ -63,6 +63,8 @@ Run `./build/arnie run examples/growth.arn` to build 100,000 integers and keep a
 
 Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked conversion to an optional int. Integer arithmetic retains its overflow checks.
 
+Build `./build/arnie build examples/arguments.arn -o build/arguments` and run `./build/arguments café`. See [arguments and byte files](docs/guide.md#arguments-and-byte-files) for checked I/O and process status.
+
 Run `./build/arnie run examples/bytes.arn` to compare byte offsets with code-point counts. The [example](examples/bytes.arn) checks UTF-8 decoding and signed decimal parsing before reading either result.
 
 To check [shared string lifetimes](examples/accounting.arn), compile emitted C with `-DARNIE_ARC_STATS`. The [guide](docs/guide.md#check-string-lifetimes) shows how to read allocation counts and leak locations.
