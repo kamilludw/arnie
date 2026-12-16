@@ -46,3 +46,46 @@ sed 's/WHAT THE/WHAT  THE/' examples/enums.arn > "$tmp/spaced.arn"
 "$a" fmt "$tmp/first.arn" --stdout > "$tmp/second.arn"
 diff -u "$tmp/first.arn" "$tmp/second.arn"
 cmp examples/enums.arn "$tmp/first.arn"
+
+sh tests/milestones/0.4.1.sh "$PWD/build/arnie"
+for n in 256 257 65536 65537; do
+    case $n in
+        256) width=1 ;;
+        257|65536) width=2 ;;
+        *) width=4 ;;
+    esac
+    awk -v n="$n" 'BEGIN {
+        print "WHAT THE HELL ARE YOU State"
+        for (i=1;i<=n;i++) print "    V" i
+        print "IT\047S SHOWTIME"
+        print "    TALK TO THE HAND State.V1 != State.V" n
+    }' > "$tmp/state.arn"
+    "$a" layout "$tmp/state.arn" > "$tmp/layout"
+    echo "State size=$width align=$width tag=$width payload=0 offset=$width" | cmp - "$tmp/layout"
+done
+"$a" layout examples/hello.arn > "$tmp/layout"
+test ! -s "$tmp/layout"
+if "$a" layout "$tmp/print.arn" > "$tmp/layout" 2>"$tmp/err"; then exit 1; fi
+test ! -s "$tmp/layout"
+grep -Fq 'cannot print an enum' "$tmp/err"
+
+# Source limits prevent size_t overflow, so exercise both checked additions directly.
+cat > "$tmp/bound.c" <<'C'
+#define main compiler_main
+#include "src/arnie.c"
+#undef main
+int main(int argc, char **argv) {
+    (void)argv;
+    path = "layout";
+    Span at = {.line=1};
+    if (argc==2) layout_end(SIZE_MAX,8,0,at);
+    if (argc==3) layout_end(SIZE_MAX-7,8,8,at);
+    return layout_end(SIZE_MAX-7,8,7,at) != SIZE_MAX;
+}
+C
+cc -I. -std=c17 "$tmp/bound.c" -o "$tmp/bound"
+"$tmp/bound"
+for args in 'pad' 'add size'; do
+    if "$tmp/bound" $args 2>"$tmp/err"; then exit 1; fi
+    grep -Fq 'E008: enum layout overflow' "$tmp/err"
+done
