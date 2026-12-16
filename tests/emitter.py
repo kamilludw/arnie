@@ -31,6 +31,8 @@ IT'S SHOWTIME
         TALK TO THE HAND n
         ABORT MISSION
 """]
+sources += [entry + f"{fn}(4)\n\nLEARN IT WELL {fn}(x: int) int\n    TAKE IT BACK x + x\n"
+            for fn in ("double", "entry")]
 with tempfile.TemporaryDirectory() as d:
     p = Path(d) / "test.arn"
     def execute(exe, mode, level):
