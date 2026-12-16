@@ -21,6 +21,7 @@ make
 ./build/arnie run examples/functions.arn
 ./build/arnie run examples/records.arn
 ./build/arnie run examples/enums.arn
+./build/arnie layout examples/layout.arn
 ./build/arnie run examples/declarations.arn
 ./build/arnie fmt examples/functions.arn --check
 ./build/arnie fmt - --stdout < examples/preview.arn

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.4.1 · Compact variant layout
+
+Inspect enum storage with `./build/arnie layout examples/layout.arn`. Unit-only enums omit the payload union. Other variants share space with compact boolean fields. Source syntax and equality are unchanged. The private C representation depends on the host. Layout overflow reports E008 and declarations retain the shared 64 MiB limit.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/absolute/path/to/0.4.0/arnie`.
+
 ## 0.4.0 · Enums with payloads
 
 Declare nominal enums with `WHAT THE HELL ARE YOU` and compare values with `==` or `!=`. Existing record syntax is unchanged. Enum names share the record namespace. Payloads support int, bool and string within the shared 64 MiB declaration budget. Pattern matching and direct output remain unavailable.

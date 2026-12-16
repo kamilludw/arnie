@@ -50,6 +50,8 @@ The bootstrap permits only int, bool and string fields. It rejects nested or rec
 
 Enums share the nominal type namespace with records. Declare at least one distinct PascalCase variant per enum. Variant names are local to the enum. Write `Type.Variant` for a unit value and `Type.Variant(value)` for one payload. Multiple positional payloads require comma-separated values of exactly the declared types, evaluated once from left to right. The bootstrap accepts int, bool and string payloads. Bindings, arguments and results copy enum values. Equality requires the same enum type and compares the variant and all its active payloads, comparing strings by content. Inequality negates equality. Ordering, field selection and direct output are invalid.
 
+`arnie layout FILE` validates the whole file and reports enums in declaration order, one per line. Each line gives the name followed by byte counts for total size (`size`), required alignment (`align`), tag width (`tag`), shared union size (`payload`) and payload start (`offset`). For unit-only enums the payload size is zero and the offset equals the tag width. Files without enums produce no output. Errors suppress the report. Layout arithmetic exceeding the host size_t range produces E008. These host-specific details are internal and may change between compiler versions.
+
 Pattern matching is planned. A match must cover every variant exactly once, without fallthrough. Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
 
 ## 5. Control and failure

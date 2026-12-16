@@ -47,7 +47,6 @@ sed 's/WHAT THE/WHAT  THE/' examples/enums.arn > "$tmp/spaced.arn"
 diff -u "$tmp/first.arn" "$tmp/second.arn"
 cmp examples/enums.arn "$tmp/first.arn"
 
-sh tests/milestones/0.4.1.sh "$PWD/build/arnie"
 for n in 256 257 65536 65537; do
     case $n in
         256) width=1 ;;

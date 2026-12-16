@@ -26,7 +26,8 @@ constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
 recordName  = ? PascalCase ASCII identifier with no underscores ? ;
 record      = "WHAT'S IN THIS", recordName, NL, INDENT, field, NL, { field, NL }, DEDENT ;
 (* Enum and variant names follow the PascalCase rule for recordName.
-   Bootstrap payload types are int, bool and string. *)
+   Bootstrap payload types are int, bool and string. Layout inspection
+   uses the same grammar and requires no source annotations. *)
 enumeration = "WHAT THE HELL ARE YOU", recordName, NL, INDENT, variant, { variant }, DEDENT ;
 variant     = recordName, [ "(", type, { ",", type }, ")" ], NL ;
 interface   = "TRUST ME", name, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;

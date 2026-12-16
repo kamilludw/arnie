@@ -99,6 +99,28 @@ IT'S SHOWTIME
 
 Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, bool or string. Only values of the same enum can be compared. The bootstrap supports equality and inequality. It cannot yet match variants, extract payloads or print an enum directly.
 
+### Inspect enum storage
+
+Run `./build/arnie layout examples/layout.arn` to inspect this program without running it.
+
+```text
+WHAT THE HELL ARE YOU Light
+    Off
+    On
+
+WHAT THE HELL ARE YOU Reply
+    Empty
+    Pair(bool, int)
+    Text(string)
+    Flags(bool, bool)
+
+IT'S SHOWTIME
+    TALK TO THE HAND Light.On != Light.Off
+    TALK TO THE HAND Reply.Flags(AFFIRMATIVE, NEGATIVE) != Reply.Empty
+```
+
+On macOS ARM64, Light needs a one-byte tag. Reply uses 24 bytes. Its tag takes one byte and seven bytes of padding place the shared payload at offset 8. Pair needs 16 bytes because its integer follows a padded boolean. Text and Flags reuse that space. Run the example with `./build/arnie run examples/layout.arn` to see both comparisons print AFFIRMATIVE.
+
 ## Immutable records
 
 Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and an int, bool or string type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
@@ -209,4 +231,4 @@ IT'S SHOWTIME
 
 Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
-Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data and argument slots. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data and argument slots. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
