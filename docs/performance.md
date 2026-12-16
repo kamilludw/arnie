@@ -615,3 +615,16 @@ Time Python subprocess.run with perf_counter_ns and captured streams on examples
 The previous compiler lacks both query commands. These samples on a small project include startup and uncontrolled OS caching. Differences overlap the observed variation and cannot establish a speedup.
 
 At 8f8cf72, one timed `make sanitize` took 35.18 s and the following `make verify` including rebuild took 24.71 s. Both passed the shell suite and 43 Python tests. The existing interpolation probe warned about redefining memcpy.
+
+## 0.15.0 · Lexer in Arnie
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/absolute/path/to/0.14.3/arnie` validated output without timing warnings. At -O2 the compiler grew from 191,128 to 211,848 bytes. Both generated 8,204 bytes of C for the recurrence. The nine-round medians in milliseconds moved from 3.3463 to 3.2308 for checking 4,000 bindings, 8.7494 to 8.6272 for formatting, 34.9937 to 35.0806 for a native build and 9.8862 to 10.0300 for execution. These workloads exercise the unchanged bootstrap paths.
+
+Check samples in milliseconds, including startup.
+
+- 0.14.3 — 3.2957, 3.2461, 3.4195, 3.3463, 3.4063, 3.1599, 3.3582, 3.2172, 3.356
+- 0.15.0 — 3.4101, 3.2243, 3.1361, 3.1653, 3.2791, 3.2223, 3.3877, 3.3508, 3.2308
+
+Run `make build/scanner`. Time Python subprocess.run with perf_counter_ns and captured output on `build/scanner src/scanner.arn`. Require success, empty stderr and identical bytes to `build/arnie tokens src/scanner.arn`. The same scanner built by 0.14.3 also produced identical output. After one warmup the nine standalone samples in milliseconds were 2.6243, 2.7328, 2.6835, 2.5313, 3.0331, 2.8977, 2.8331, 2.5797 and 2.6910. For 10,451 source bytes and 3,368 rows the median was 2.691 ms or 3.70 MiB/s. Separately, `/usr/bin/time -l build/scanner src/scanner.arn >/dev/null` reported peak RSS of 1,671,168 bytes. Process launch and token formatting contribute to these measurements. One small file cannot predict large-input throughput.
+
+One timed `make sanitize` took 39.16 s and the following `make verify` including rebuild took 25.99 s. Both passed the shell suite, scanner fixtures and 43 Python unit tests. The existing interpolation probe warned about redefining memcpy.

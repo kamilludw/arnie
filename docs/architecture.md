@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Standalone scanner
+
+Make builds the C17 stage zero as build/bootstrap. It emits C for src/scanner.arn using syntax accepted by 0.14.3. Make compiles the generated translation unit with its entry renamed to arnie_tokens and links it into build/arnie. Only the tokens command calls that entry. The existing checker, formatter and native builder continue to use the bootstrap front end. The optional build/scanner target compiles the same source with an ordinary entry point.
+
+The scanner validates UTF-8, tracks indentation and paired delimiters and streams byte ranges. It checks phrase boundaries against a fixed vocabulary. The golden tests use docs/keywords.json as an independent spelling list. Interpolation stays in a single literal span for a later expression pass. The scanner accepts layout continuations beyond the current bootstrap subset.
+
 ## Directory modules
 
 The first declaration pass builds a queue of open inputs. Each new directory appends its files in bytewise filename order. Import discovery follows source order, reuses directories by dotted path and updates transitive reachability to reject cycles. The loader checks indentation at each file boundary so a suite cannot continue in a sibling. Later passes rewind the same streams in the same order. Keep inputs unchanged during compilation.

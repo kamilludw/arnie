@@ -780,6 +780,21 @@ TURN IT ON LEARN IT WELL twice(n: int) int
 
 Pass a directory to check, build, run or emit-c to include all its regular .arn files. Pass a single entry file to keep unrelated programs in its directory out of the build. Put imports first in each file. For a nested directory like tools/maths use `I HAVE DETAILED FILES tools.maths` and refer to `maths.twice`. Paths always start in the root directory of the build.
 
+## Inspect source tokens
+
+Save this as examples/tokens.arn or use the included file.
+
+```text
+IT'S SHOWTIME
+    # Count UTF-8 bytes
+    STAY HERE word = "café"
+    TALK TO THE HAND bytes.length(bytes.encode(word))
+```
+
+Run `build/arnie run examples/tokens.arn` to print 5. Then try `build/arnie tokens examples/tokens.arn`. The first row, `KEYWORD 0 13`, covers the whole entry phrase. Slice the original bytes from offset 0 up to but excluding 13 to recover the spelling. The comment gets its own row. Look for a seven-byte STRING span including both quotes and the two bytes of é.
+
+Run `make build/scanner` and `build/scanner src/scanner.arn` to inspect the scanner itself. It keeps the full input in memory and limits nested strings and paired delimiters to 128 levels each. A failed scan can leave partial output. Use `check` for syntax, scope and type errors.
+
 ## Current limits
 
 Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and uses two temporary files. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.

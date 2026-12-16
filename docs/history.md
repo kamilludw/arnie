@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.15.0 · Lexer in Arnie
+
+Run `build/arnie tokens examples/tokens.arn` to view UTF-8 byte spans for phrases, literals, trivia and layout. Existing syntax and the C17 bootstrap checker are unchanged. The scanner reads a whole file, limits delimiter and string nesting to 128 each and leaves expression validation to the parser. Run `python3 tests/scanner.py build/arnie` to check the vocabulary and self-scan. On macOS arm64, scanning src/scanner.arn with the standalone executable took a median 2.691 ms (3.70 MiB/s) over nine runs. Peak RSS was 1,671,168 bytes in a separate run. See [performance](./performance.html) for commands and paired compiler measurements.
+
 ## 0.14.3 · API and project context
 
 Run `build/arnie describe examples/context.arn` for public declarations or `build/arnie context examples/modules.arn --name twice` to search the whole project. JSON version 1 includes visibility, effects and checked errors. Existing commands and syntax are unchanged. The optional byte limit starts at 64 and bounds output only. Run `sh tests/milestones/0.14.3.sh "$PWD/build/arnie"` to replay the project edit and budget checks.

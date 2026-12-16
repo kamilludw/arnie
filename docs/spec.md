@@ -14,6 +14,14 @@ A suite starts exactly four spaces deeper than its header. Tabs are forbidden as
 
 Match [keyword phrases](./keywords.html) at token boundaries with exactly one ASCII space between words. Preserve case and punctuation. No alias spellings. Lowercase primitive names, void, self, in and for are reserved. Use lowerCamelCase for locals, fields and functions, PascalCase for types and variants, lowercase for modules and UPPER_SNAKE_CASE for constants. A lone underscore discards a binding and cannot be read.
 
+### Scanner output
+
+`arnie tokens FILE` emits one ASCII row per token, with kind, start and end separated by single spaces and terminated by LF. Spans are zero-based half-open original byte ranges. KEYWORD includes the selected phrases and reserved words. NAME covers other identifiers. INT and FLOAT exclude signs. STRING includes quotes and interpolation. OP includes punctuation, operators and the discard underscore. Use the source slice to distinguish spellings.
+
+SPACE and COMMENT retain runs of spaces and hash comments. BREAK marks physical newlines on blank and comment lines, inside paired delimiters and immediately before a member continuation. NL terminates a logical line. A missing final NL on code, INDENT and DEDENT occupy zero bytes. Place layout changes at the next code token or EOF. Finish with a zero-width EOF. Empty input yields only EOF.
+
+Status 1 indicates a lexical error. Stderr reports a category and byte offset. UTF-8 and raw zero checks refer to the whole file at offset zero. Delimiter mismatches refer to the outer opening delimiter, string errors to the opening quote. Status 2 indicates usage or input failure. Only consume the stream after success.
+
 ## 2. Programs and scopes
 
 The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data, argument slots, result lists, binding targets, optional flow facts and coverage tables for active matches. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`), generated C bytes (`emitted_bytes`, always zero for checks), static enum matches (`match_dispatches`) and their total explicit arms (`match_branches`, including nested matches and excluding generated defaults). Failure retains the default text diagnostic with this flag.
