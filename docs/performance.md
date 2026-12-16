@@ -628,3 +628,23 @@ Check samples in milliseconds, including startup.
 Run `make build/scanner`. Time Python subprocess.run with perf_counter_ns and captured output on `build/scanner src/scanner.arn`. Require success, empty stderr and identical bytes to `build/arnie tokens src/scanner.arn`. The same scanner built by 0.14.3 also produced identical output. After one warmup the nine standalone samples in milliseconds were 2.6243, 2.7328, 2.6835, 2.5313, 3.0331, 2.8977, 2.8331, 2.5797 and 2.6910. For 10,451 source bytes and 3,368 rows the median was 2.691 ms or 3.70 MiB/s. Separately, `/usr/bin/time -l build/scanner src/scanner.arn >/dev/null` reported peak RSS of 1,671,168 bytes. Process launch and token formatting contribute to these measurements. One small file cannot predict large-input throughput.
 
 One timed `make sanitize` took 39.16 s and the following `make verify` including rebuild took 25.99 s. Both passed the shell suite, scanner fixtures and 43 Python unit tests. The existing interpolation probe warned about redefining memcpy.
+
+## 0.16.0 · Parser in Arnie
+
+On Darwin arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/path/to/0.15.0/arnie` validated outputs without warnings. The compiler grew from 211,848 to 267,272 bytes. Both emitted 8,204 bytes of C and a 33,432-byte native executable. Peak RSS for checking 4,000 bindings rose from 2,392,064 to 2,408,448 bytes. The nine alternating rounds measured the existing bootstrap paths.
+
+| Workload | 0.15.0 median (ms) | 0.16.0 median (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3575 | 3.3590 |
+| Format check 4,000 bindings | 8.8013 | 8.9431 |
+| Native build | 34.9658 | 35.2038 |
+| Integer recurrence | 9.7532 | 9.7115 |
+
+Check samples in milliseconds, in collection order.
+
+- 0.15.0 — 3.2567, 3.3906, 3.2298, 3.2668, 3.4294, 3.3665, 3.0251, 3.4669, 3.3575
+- 0.16.0 — 3.3812, 3.1491, 3.457, 3.118, 3.2869, 3.4695, 3.3445, 3.4649, 3.359
+
+Time Python subprocess.run with perf_counter_ns and captured streams on `build/arnie parse src/scanner.arn`. Require success, empty stderr and identical output to the warmup. For 13,333 input bytes and 1,922 rows the nine samples in milliseconds were 2.678, 2.4962, 2.4646, 2.41, 2.4859, 2.2535, 2.3337, 2.3503 and 2.2158. Median 2.41 ms. A separate `/usr/bin/time -l build/arnie parse src/scanner.arn >/dev/null` reported 1,998,848 peak resident bytes. These measurements include startup, scanning and formatting the tree on one file. Version 0.15.0 lacks the parse command.
+
+One timed run of `/usr/bin/time -p make sanitize` took 41.33 seconds. The following `/usr/bin/time -p make verify` including rebuild took 27.21 seconds. Both passed the shell suite, scanner and parser fixtures and 43 Python unit tests. The existing interpolation probe warned about redefining memcpy.

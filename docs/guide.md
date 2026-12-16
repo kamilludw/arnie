@@ -795,6 +795,17 @@ Run `build/arnie run examples/tokens.arn` to print 5. Then try `build/arnie toke
 
 Run `make build/scanner` and `build/scanner src/scanner.arn` to inspect the scanner itself. It keeps the full input in memory and limits nested strings and paired delimiters to 128 levels each. A failed scan can leave partial output. Use `check` for syntax, scope and type errors.
 
+## Read a syntax tree
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND 1 + 2 * 3
+```
+
+Run `build/arnie run examples/precedence.arn` for 7. Then run `build/arnie parse examples/precedence.arn`. Read each row as node number, kind, start byte, end byte and first node in the subtree. Node 3 is the multiplication covering bytes 39 through 43. Its subtree begins at node 1. Node 4 adds that product to node 0.
+
+Parse works on one file at a time. It keeps the source and significant tokens in memory. The scanner limits still apply. The parser allows 128 nested suites and 256 recursive expression steps. Strings include their interpolation as one leaf. Lambda expressions, function types and sets are outside the current parser profile. A syntax error can leave partial rows as parsing resumes on later lines. Check the exit status before using a tree. Use `check` to resolve imports and validate types and names.
+
 ## Current limits
 
 Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and uses two temporary files. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.

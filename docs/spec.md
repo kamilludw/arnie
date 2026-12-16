@@ -22,6 +22,14 @@ SPACE and COMMENT retain runs of spaces and hash comments. BREAK marks physical 
 
 Status 1 indicates a lexical error. Stderr reports a category and byte offset. UTF-8 and raw zero checks refer to the whole file at offset zero. Delimiter mismatches refer to the outer opening delimiter, string errors to the opening quote. Status 2 indicates usage or input failure. Only consume the stream after success.
 
+### Syntax dump
+
+`arnie parse FILE` reads one compilation unit without following imports. A successful dump has one LF-terminated ASCII row per node, with five space-separated fields `index kind start end first`. Indices begin at zero in source-order postorder. The subtree occupies indices first through index inclusive. To enumerate children from right to left, begin at index minus one and jump to each child's first minus one until below first. Leaves have first equal to index.
+
+Use the half-open source byte range to recover spellings. Simple statements exclude NL. Suite-bearing nodes include their final zero-width DEDENT up to the next code token or EOF. The last row is module and covers the full file including trivia. Even an empty file has a module node.
+
+This syntax pass follows the bootstrap profile with the [documented limits](./guide.html). It treats a STRING as one leaf and permits unresolved names. Lexical errors follow tokens. For syntax errors print an expectation and zero-based byte offset on stderr, attempt logical-line recovery and exit 1. Failed dumps may contain incomplete subtrees. Usage and input errors exit 2.
+
 ## 2. Programs and scopes
 
 The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data, argument slots, result lists, binding targets, optional flow facts and coverage tables for active matches. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`), generated C bytes (`emitted_bytes`, always zero for checks), static enum matches (`match_dispatches`) and their total explicit arms (`match_branches`, including nested matches and excluding generated defaults). Failure retains the default text diagnostic with this flag.

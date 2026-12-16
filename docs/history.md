@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.16.0 · Parser in Arnie
+
+Run `build/arnie parse examples/precedence.arn` to inspect indexed syntax nodes with original byte spans. Existing commands and language syntax are unchanged. Parsing covers one file, retains whole string literals and limits suite depth to 128 and recursive expression depth to 256. Discard partial trees on error. Run `python3 tests/parser.py build/arnie` to check deterministic dumps and recovery. On macOS arm64 the median time to dump src/scanner.arn was 2.41 ms across nine runs. See [performance](./performance.html) for reproduction commands and paired compiler measurements.
+
 ## 0.15.0 · Lexer in Arnie
 
 Run `build/arnie tokens examples/tokens.arn` to view UTF-8 byte spans for phrases, literals, trivia and layout. Existing syntax and the C17 bootstrap checker are unchanged. The scanner reads a whole file, limits delimiter and string nesting to 128 each and leaves expression validation to the parser. Run `python3 tests/scanner.py build/arnie` to check the vocabulary and self-scan. On macOS arm64, scanning src/scanner.arn with the standalone executable took a median 2.691 ms (3.70 MiB/s) over nine runs. Peak RSS was 1,671,168 bytes in a separate run. See [performance](./performance.html) for commands and paired compiler measurements.

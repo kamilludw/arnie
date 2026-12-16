@@ -8,9 +8,15 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 ## Standalone scanner
 
-Make builds the C17 stage zero as build/bootstrap. It emits C for src/scanner.arn using syntax accepted by 0.14.3. Make compiles the generated translation unit with its entry renamed to arnie_tokens and links it into build/arnie. Only the tokens command calls that entry. The existing checker, formatter and native builder continue to use the bootstrap front end. The optional build/scanner target compiles the same source with an ordinary entry point.
+Make builds the C17 stage zero as build/bootstrap. It emits C for src/scanner.arn and its syntax module using syntax accepted by 0.15.0. Make compiles the generated translation unit with its entry renamed to arnie_tokens and links it into build/arnie. The tokens and parse commands call that entry. The existing checker, formatter and native builder continue to use the bootstrap front end. The optional build/scanner target compiles the same source with an ordinary entry point.
 
 The scanner validates UTF-8, tracks indentation and paired delimiters and streams byte ranges. It checks phrase boundaries against a fixed vocabulary. The golden tests use docs/keywords.json as an independent spelling list. Interpolation stays in a single literal span for a later expression pass. The scanner accepts layout continuations beyond the current bootstrap subset.
+
+## Indexed parser
+
+The parse command calls the same generated entry with a second program argument, parse. In that mode src/scanner.arn collects significant tokens and passes them to src/syntax/parser.arn. The standalone equivalent is `build/scanner FILE parse`. The previous compiler can build both together.
+
+A cursor shares the immutable token list and tracks position, next node index and error state. Precedence climbing handles binary operators. Loops handle postfix chains and adjacent statements. Each reduction writes a row after its children. A saved starting cursor supplies the first index and byte offset, avoiding copies of a growing tree during recursive calls. Consumers can load rows into an array and traverse contiguous subtrees. Syntax recovery skips to NL, DEDENT or EOF and keeps a failure flag. There is no diagnostic count limit yet. The C front end remains the reference for checked programs.
 
 ## Directory modules
 
