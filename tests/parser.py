@@ -46,3 +46,16 @@ with tempfile.TemporaryDirectory() as tmp:
     source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 1 - 2 - 3")
     assert [r.split()[1] for r in parse(source).stdout.splitlines()] == [
         b'INT', b'INT', b'-', b'INT', b'-', b'print', b'entry', b'module']
+    for depth in (256, 257):
+        source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND " + "!" * depth + "AFFIRMATIVE")
+        if depth == 256:
+            assert parse(source).stdout.count(b' unary! ') == depth
+        else:
+            assert parse(source, 1).stderr == b'expected shallower expression at byte 292\n'
+    for depth in (128, 129):
+        source.write_text("IT'S SHOWTIME\n" + ''.join("    " * i + "REPEAT\n" for i in range(1, depth))
+                          + "    " * depth + "GO ON")
+        if depth == 128:
+            assert parse(source).stdout.count(b' loop ') == 127
+        else:
+            assert parse(source, 1).stderr.startswith(b'expected shallower block at byte ')
