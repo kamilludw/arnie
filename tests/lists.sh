@@ -64,3 +64,14 @@ IT'S SHOWTIME
 ARN
 "$a" check bad.arn 2>err && exit 1
 grep -q 'E007: unknown local' err
+cat >names.arn <<'ARN'
+LEARN IT WELL grow(list: [int]) [int]
+    TAKE IT BACK list.append(list, list.length(list))
+
+IT'S SHOWTIME
+    REPEAT x in [1, 2]
+        TALK TO THE HAND grow([x])[1]
+ARN
+"$a" fmt names.arn --check
+"$a" run names.arn >out
+printf '1\n1\n' | cmp - out
