@@ -36,3 +36,5 @@ The [specification](docs/spec.md) and [EBNF](docs/grammar.ebnf) cover the wider 
 ## Development
 
 Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ for regression tests, compiler checks, golden example output and documentation tests. Use `make sanitize` for a clean build with memory and undefined-behaviour instrumentation. CI also replays the milestone test against the previous release.
+
+[Roadmap and self-hosting](docs/roadmap.md)

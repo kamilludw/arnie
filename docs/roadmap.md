@@ -1,0 +1,49 @@
+---
+title: Roadmap and self-hosting
+section: ROADMAP
+---
+# When Arnie compiles Arnie
+
+**Start writing the compiler in Arnie at 0.15.0. Make it the default at 0.24.0. Retire the handwritten C compiler at 0.26.0 only if the evidence supports it.** These are proposed version targets. Each transition has its own acceptance criteria.
+
+[Milestone briefs](https://github.com/kludw/arnie/tree/main/milestones) · [What has shipped](./history.html) · [Build results](https://github.com/kludw/arnie/actions)
+
+## What the compiler needs
+
+| Versions | What becomes possible |
+|---|---|
+| 0.3–0.7 | Represent tokens with records and enums, match them exhaustively and return parse errors explicitly. |
+| 0.8–0.9 | Own dynamic strings, decode UTF-8 and work with exact byte offsets. |
+| 0.10–0.12 | Store token streams, symbol tables and indexed syntax trees without user-facing pointers or reference cycles. |
+| 0.13–0.14 | Read source files, report failures, use command-line arguments and split the compiler into modules. |
+| 0.15–0.18 | Write the scanner, parser, resolver and checker in Arnie. Compare each phase with the bootstrap on a shared corpus. |
+| 0.19–0.22 | Port the typed intermediate representation, ownership decisions, C emitter, native driver, formatter and diagnostics. |
+
+At 0.15.0, begin with an independently testable scanner. It must read its own source. Keep the old compiler available as a reference throughout the port. Use only features available in the previous release to implement each new phase. Fix missing prerequisites before moving on. The compiler can use indexed records, ordinary functions and explicit loops while higher-order functions, parallelism and the wider standard library develop separately.
+
+## 0.23.0 · Prove self-compilation
+
+Freeze one compiler source revision, target, runtime and set of flags. Build in clean directories with no installed Arnie executable.
+
+1. Stage 0 is the last known-good handwritten compiler built by the host C toolchain.
+2. Stage 1 is the Arnie compiler source compiled by stage 0.
+3. Stage 2 is the same source compiled by stage 1.
+4. Stage 3 is the same source compiled by stage 2.
+
+Require **identical generated C from stage 2 and stage 3** for the compiler itself and the deterministic corpus. Include the C emitted during the successive rebuilds in the comparison. Check semantics separately using accepted and rejected programs, outputs, statuses, diagnostic locations, formatting and real compiler workloads. Comparing generated code avoids depending on host linker timestamps. A fixed point alone cannot detect a bug shared by both compilers.
+
+## 0.24.0 · Switch the default
+
+Require the full matrix on Linux x86-64, Linux ARM64 and macOS ARM64. Exercise allocation checks, sanitizers and the complete historical regression suite. Record compiler build time, peak memory, binary size and runtime on fixed fixtures. Investigate unexplained regressions before switching.
+
+Check in a reproducible C translation of the Arnie compiler as a **seed**. Record its generating revision, compiler version, target assumptions, regeneration command and checksums. A clean offline checkout must build the seed using ordinary host tools, compile the current Arnie sources and verify the result. The old handwritten compiler remains available for recovery. Normal fixes and features now go into Arnie.
+
+## 0.25.0 · Rehearse rollback
+
+Ship a second consecutive self-hosted release. Build independently from the prior compiler and from the generated seed. Verify the fixed point and full matrix again. Run a recovery exercise in a disposable checkout using the final known-good fallback tag. Preserve a report with exact revisions, commands, hashes, timing and results for both releases.
+
+## 0.26.0 · Retirement decision
+
+Remove the handwritten compiler from the active tree only after both self-hosted releases pass every gate, the offline rebuild and rollback succeed, and the maintainer approves the evidence. A failure keeps the fallback in place. Do not retire it merely because the version number has arrived.
+
+Keep the tagged fallback, generated seed, minimal native runtime and host C toolchain. The compiler implementation can be entirely Arnie while still emitting C. Eliminating the C backend or runtime is a separate project. If a released compiler fails, restore the last verified release in a clean checkout, regenerate the seed and repeat the comparison before resuming releases.
