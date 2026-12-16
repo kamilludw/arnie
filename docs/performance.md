@@ -861,3 +861,7 @@ First run formatting samples in milliseconds in collection order.
 In run 3, check_4000 medians were 3.3285 and 3.2035 ms, native builds 35.4260 and 35.5625 ms, and recurrence execution 9.6419 and 9.6850 ms. Both emitted 8,204 C bytes and a 33,432-byte executable. Compiler size rose from 554,328 to 558,072 bytes and peak check RSS from 2,424,832 to 2,441,216 bytes.
 
 One optimized run of `/usr/bin/time -p sh tests/milestones/0.22.0.sh "$PWD/build/arnie"` took 0.25 s. The two formatter passes agreed with the C reference. Running `/usr/bin/time -p python3 tests/parity.py` took 1.25 s. All 59 inputs agreed across five paired commands. Separate tests compared private driver formatting, misplaced interpolation terminators and the nesting limit, and detected a deliberately mismatched reference.
+
+For an additional command check, enumerate examples/**/*.arn recursively (49 files including top-level examples). Use Python subprocess.run with capture_output and a 30 s timeout on tokens, parse, typecheck, resolve, ir, ir-opt, emit-ir, context, describe and layout. Comparing 0.21.0 with 9084a6f yielded 490 matching triples of exit code, stdout and stderr. These include shared rejections and do not show that the experimental passes accept the entire corpus.
+
+One timed make sanitize took 87.19 s and the following make verify including rebuild took 61.08 s. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt executable matched the measured compiler byte for byte.
