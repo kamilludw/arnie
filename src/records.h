@@ -94,11 +94,37 @@ static void variant(Field *f) {
 }
 
 // Append a naturally aligned field. A zero width rounds the aggregate size.
-static size_t layout_end(size_t offset, size_t align, size_t width, Span at) {
+static size_t checked_end(size_t offset, size_t align, size_t width, Span at, const char *error) {
     size_t pad = (align - offset % align) % align;
     if (pad > SIZE_MAX-offset || width > SIZE_MAX-offset-pad)
-        diagnostic(8,at,none,"enum layout overflow");
+        diagnostic(8,at,none,error);
     return offset + pad + width;
+}
+
+static size_t layout_end(size_t offset, size_t align, size_t width, Span at) {
+    return checked_end(offset,align,width,at,"enum layout overflow");
+}
+
+static void append_layout(Layout *l, Layout member, Span at) {
+    l->size = checked_end(l->size,member.align,member.size,at,"record layout overflow");
+    if (member.align > l->align) l->align = member.align;
+}
+
+static Layout field_layout(Type t, Span at) {
+    typedef struct { void *store; int64_t length; } Collection;
+    bool optional = t < 0;
+    if (optional) t = wrapped(t);
+#define MEMBER(T) (Layout){.size=sizeof(T),.align=_Alignof(T)}
+    Layout value = t >= LIST ? MEMBER(Collection) :
+                   t >= RECORD ? records[t-RECORD].layout :
+                   buffer_type(t) ? MEMBER(void *) :
+                   t == FLOAT ? MEMBER(double) : MEMBER(int64_t);
+    if (!optional) return value;
+    Layout wrapper = MEMBER(int);
+#undef MEMBER
+    append_layout(&wrapper,value,at);
+    append_layout(&wrapper,(Layout){.align=wrapper.align},at);
+    return wrapper;
 }
 
 typedef struct { const char *name; size_t size, align; } Scalar;
@@ -181,9 +207,15 @@ static void optional_type(Type t) {
 static void emit_record(Record *r) {
     bool enumeration = r->enumeration;
     emit("typedef struct {\n");
-    if (!enumeration) for (int i=0; i<r->size; i++)
-        emit("%s f%d;\n",ctype_name(r->fields[i].type),i);
     if (enumeration) layout_enum(r);
+    else {
+        for (int i=0; i<r->size; i++) {
+            Field *f = &r->fields[i];
+            append_layout(&r->layout,field_layout(f->type,f->decl),f->decl);
+            emit("%s f%d;\n",ctype_name(f->type),i);
+        }
+        append_layout(&r->layout,(Layout){.align=r->layout.align},r->decl);
+    }
     emit("} %s;\n",r->ctype);
     if (enumeration) enum_equality(r);
     for (int i=0; i<r->size; i++) {
