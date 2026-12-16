@@ -10,7 +10,7 @@ section: RELEASES
 
 Native programs can read UTF-8 arguments, copy binary files, write both output streams and select an exit status. Rename existing types called IoError. Existing functions take precedence over host calls. Reads buffer the whole file and writes can partially replace a destination.
 
-On Darwin arm64 a warm-cache 1 MiB copy took a median 1.8520 ms over nine runs including startup. The paired benchmark raised no timing warnings. Sanitizer and verification runs took 23.70 s and 17.50 s.
+On Darwin arm64 a warm-cache 1 MiB copy took a median 1.8520 ms over nine runs including startup. The paired benchmark raised no timing warnings. Sanitizer and verification runs took 39.08 s and 19.39 s.
 
 Run `sh tests/io.sh`, `make sanitize`, `make verify`, `make bench BASELINE=/absolute/path/to/0.12.1/arnie` and `python3 tools/release.py --gate`. See [paired measurements and suite costs](./performance.html).
 

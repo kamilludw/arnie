@@ -465,22 +465,31 @@ At 179a9af, `make bench BASELINE=/path/to/0.12.0/arnie` validated outputs with n
 
 ## 0.13.0 · File and command-line I/O
 
-On Darwin arm64 with Apple Clang 21.0.0 at bc7cd96, one run of `/usr/bin/time -p make sanitize` took 23.70 s. The subsequent `/usr/bin/time -p make verify` took 17.50 s including rebuild. The suite checks a closed pipe, exact-block reads, binary and empty files, missing input, bad paths, write failure, ARC and diagnostics.
+On Darwin arm64 with Apple Clang 21.0.0 at 9a26970, one run of `/usr/bin/time -p make sanitize` took 39.08 s. The subsequent `/usr/bin/time -p make verify` took 19.39 s including rebuild. The suite checks a closed pipe, exact-block reads, binary and empty files, missing input, bad paths, write failure, ARC and diagnostics.
 
-`make bench BASELINE=/absolute/path/to/0.12.1/arnie` validated outputs without timing warnings. At -O2 the compiler grew from 155,688 to 155,992 bytes. Peak RSS checking 4,000 bindings remained 2,342,912 bytes. Both emitted 8,204 C bytes and 33,432 executable bytes for the integer workload. That workload performs no file transfers. The paired samples include startup.
+`make bench BASELINE=/absolute/path/to/0.12.1/arnie` validated outputs without timing warnings. At -O2 the compiler grew from 155,688 to 155,944 bytes. Peak RSS checking 4,000 bindings remained 2,342,912 bytes. Both emitted 8,204 C bytes and 33,432 executable bytes for the integer workload. That workload performs no file transfers. The paired samples include startup.
 
 | Workload | Version | Samples (ms) | Median (ms) |
 |---|---|---|---:|
-| check_4000 | 0.12.1 | 3.1837, 3.8451, 4.649, 3.5975, 3.5156, 3.478, 3.3615, 3.2556, 3.4442 | 3.478 |
-| check_4000 | 0.13.0 | 3.6636, 3.6805, 4.3155, 4.0567, 4.0935, 4.1272, 3.8163, 3.814, 3.8383 | 3.8383 |
-| format_4000 | 0.12.1 | 8.435, 8.1701, 8.544, 8.6934, 8.7674, 8.7494, 8.8681, 9.0535, 8.6651 | 8.6934 |
-| format_4000 | 0.13.0 | 9.0525, 8.8438, 8.729, 9.1097, 8.6322, 8.773, 9.2054, 9.0945, 9.3455 | 9.0525 |
-| native_build | 0.12.1 | 36.6155, 36.7572, 35.407, 37.5106, 36.7092, 37.048, 37.7101, 37.5063, 38.5814 | 37.048 |
-| native_build | 0.13.0 | 35.0519, 36.7806, 35.4803, 35.8013, 36.3679, 37.0552, 39.0289, 38.241, 37.6389 | 36.7806 |
-| runtime | 0.12.1 | 11.8544, 10.159, 10.334, 10.157, 9.9692, 10.1945, 9.8897, 10.1768, 10.0924 | 10.159 |
-| runtime | 0.13.0 | 11.2012, 10.6495, 10.0067, 10.1494, 10.16, 9.9105, 10.1505, 10.1338, 10.1627 | 10.1505 |
+| check_4000 | 0.12.1 | 3.3728, 3.3423, 3.2942, 3.298, 3.3163, 3.226, 3.2095, 3.414, 3.2368 | 3.298 |
+| check_4000 | 0.13.0 | 3.3702, 3.4195, 3.2468, 3.2022, 3.5219, 3.5027, 3.116, 3.3565, 3.3841 | 3.3702 |
+| format_4000 | 0.12.1 | 8.2111, 8.8762, 8.8048, 8.8897, 8.8557, 8.2919, 8.9015, 8.6535, 8.5682 | 8.8048 |
+| format_4000 | 0.13.0 | 8.6054, 8.3813, 8.6973, 8.4328, 8.8523, 8.4072, 8.8538, 8.5976, 8.7781 | 8.6054 |
+| native_build | 0.12.1 | 37.449, 37.3543, 37.626, 38.6473, 38.1634, 37.3058, 37.6671, 36.8548, 37.1458 | 37.449 |
+| native_build | 0.13.0 | 36.769, 36.4864, 37.4174, 38.1671, 37.9927, 36.4324, 37.2037, 37.8436, 37.2004 | 37.2037 |
+| runtime | 0.12.1 | 12.182, 10.2513, 10.072, 10.0535, 10.2143, 10.2068, 10.0895, 10.1699, 10.156 | 10.1699 |
+| runtime | 0.13.0 | 11.0879, 10.9503, 10.031, 9.9606, 10.0843, 10.1801, 10.1071, 10.2966, 10.1397 | 10.1397 |
 
-For a candidate-only measurement, build the Arnie program in tests/milestones/0.13.0.sh. In a temporary directory write bytes 0 through 255 repeated 4,096 times as a 1 MiB source. Remove the destination before each copy. Time Python subprocess.run with captured output using perf_counter_ns, then require exit zero, exact stdout `ok`, empty stderr and byte equality. After one warmup the nine elapsed times in ms were 2.2254, 2.4094, 2.0174, 1.8520, 1.8827, 1.7272, 1.7659, 1.8162 and 1.7023. Median 1.8520 ms includes process launch and warm filesystem caches. No fsync or cold disk access was measured.
+The first implementation (85725b9) performed 56,007 full host-name searches on 8,001 lines in `tools.bench.names(4000)`. Run `sh tests/io.sh` for the counter check. The revised pass visits each lowercase o and compares suffixes only after io or Io. This workload now makes zero full searches. Comparing those two revisions directly with the same paired command produced these additional samples without warnings. Inputs with frequent shared prefixes may see less benefit.
+
+| Workload | Revision | Samples (ms) | Median (ms) |
+|---|---|---|---:|
+| check_4000 | 85725b9 | 3.4853, 3.7675, 3.5898, 3.553, 3.8006, 3.5004, 3.5902, 3.7647, 3.6358 | 3.5902 |
+| check_4000 | 9a26970 | 3.5212, 3.3528, 3.231, 3.2385, 3.4278, 3.3431, 3.4955, 3.1409, 3.3557 | 3.3528 |
+| format_4000 | 85725b9 | 8.7119, 9.0234, 9.2078, 8.4412, 9.1502, 8.8532, 9.3352, 9.1429, 8.6564 | 9.0234 |
+| format_4000 | 9a26970 | 9.0006, 8.8497, 8.2135, 8.5038, 8.4913, 8.6685, 8.6332, 8.533, 8.9201 | 8.6332 |
+
+For a candidate-only measurement at bc7cd96, build the Arnie program in tests/milestones/0.13.0.sh. In a temporary directory write bytes 0 through 255 repeated 4,096 times as a 1 MiB source. Remove the destination before each copy. Time Python subprocess.run with captured output using perf_counter_ns, then require exit zero, exact stdout `ok`, empty stderr and byte equality. After one warmup the nine elapsed times in ms were 2.2254, 2.4094, 2.0174, 1.8520, 1.8827, 1.7272, 1.7659, 1.8162 and 1.7023. Median 1.8520 ms includes process launch and warm filesystem caches. No fsync or cold disk access was measured.
 
 ## What is still missing
 
