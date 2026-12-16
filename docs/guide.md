@@ -958,3 +958,21 @@ IT'S SHOWTIME
 Run `build/arnie run examples/ownership.arn` to print other and then ab. Each step swaps the first two arguments. Look for `retain b` followed by `retain a` before either parameter is released. The tail jump takes those staged arguments into the next iteration. At zero, `retain copy` keeps the result alive across the releases. The caller still owns shared when it prints the second line.
 
 The experimental dump covers single-file scalar functions, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
+
+## Compare the two IR dumps
+
+Run `build/arnie run examples/optimized.arn`. The program prints ab and then 42.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL x = string.concat("a", "b")
+    x = x
+    STAY HERE _ = x
+    STAY HERE _ = !(2 < 3)
+    TALK TO THE HAND x
+    LIQUID METAL n = 41
+    n += 0
+    TALK TO THE HAND n + 1
+```
+
+Compare `build/arnie ir examples/optimized.arn` with `build/arnie ir-opt examples/optimized.arn`. The self-assignment would retain x, release its old reference and store the same value. All three operations disappear. Reading x just to discard it also disappears, along with the unused comparison and negation. Find the remaining retain before printing x. Both additions remain because checked arithmetic can trap.

@@ -2,7 +2,7 @@
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)
-(* ir consumes ordinary validated source. Block labels and ownership operations occur only in the dump. *)
+(* ir and ir-opt consume ordinary validated source. Block labels and ownership operations occur only in the dump. *)
 
 (* The conformance corpus uses ordinary source files. Seeds belong to the driver. *)
 (* Formatter previews from stdin validate the same unit as file previews. *)

@@ -43,7 +43,7 @@ Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declar
 
 Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. Pass a second compiler path to compare another build. See the [guide](docs/guide.md#compare-the-two-checkers) for replay instructions.
 
-Inspect [typed blocks](src/syntax/ir.arn) with `build/arnie ir examples/ownership.arn`. Follow the string references across an early return and a tail swap. This experimental command covers single-file scalar functions.
+Inspect [typed blocks](src/syntax/ir.arn) with `build/arnie ir examples/ownership.arn`. Follow the string references across an early return and a tail swap. Compare `build/arnie ir examples/optimized.arn` and `build/arnie ir-opt examples/optimized.arn` to see which discarded values can disappear safely. Both experimental commands cover single-file scalar functions.
 
 Try `build/arnie typecheck examples/checked.arn` for an independent [Arnie semantic pass](src/syntax/checker.arn). It compares single-file scalar calls, branches, effects and enum matches. Keep using `check` for builds. See the [comparison limits and example discrepancies](docs/spec.md#comparison-check).
 

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.19.1 · Verified IR optimisation
+
+Compare `build/arnie ir examples/optimized.arn` with `build/arnie ir-opt examples/optimized.arn`. Both accept the same single-file scalar subset. The second removes discarded pure trees and redundant managed self-assignment within a block, then verifies the result. Source syntax, native builds and the original dump are unchanged. Run `sh tests/milestones/0.19.1.sh "$PWD/build/arnie"` for the checked overflow and reference counts. See [measurements](./performance.html) for test costs and limits.
+
 ## 0.19.0 · Typed IR and ownership in Arnie
 
 Run `build/arnie ir examples/ownership.arn` to see the early return retain its result before cleanup and the tail jump stage both parameters before swapping them. The experimental dump supports one file of scalar functions. Existing syntax and native builds are unchanged. Run `sh tests/milestones/0.19.0.sh "$PWD/build/arnie"` and `python3 tests/ir.py build/arnie` to reproduce the checks. The nine-round paired benchmark reported no timing warnings. The compiler grew to 500,856 bytes on Darwin arm64. See [measurements](./performance.html) and [limits](./spec.html).
