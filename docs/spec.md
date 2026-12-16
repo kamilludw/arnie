@@ -28,7 +28,7 @@ Status 1 indicates a lexical error. Stderr reports a category and byte offset. U
 
 Use the half-open source byte range to recover spellings. Simple statements exclude NL. Suite-bearing nodes include their final zero-width DEDENT up to the next code token or EOF. The last row is module and covers the full file including trivia. Even an empty file has a module node.
 
-This syntax pass follows the bootstrap profile with the [documented limits](./guide.html). It treats a STRING as one leaf and permits unresolved names. Lexical errors follow tokens. For syntax errors print an expectation and zero-based byte offset on stderr, attempt logical-line recovery and exit 1. Failed dumps may contain incomplete subtrees. Usage and input errors exit 2.
+This syntax pass follows the bootstrap profile with the [documented limits](./guide.html). It treats a STRING as one leaf and permits unresolved names. Lexical errors follow tokens. For syntax errors print an expectation and zero-based byte offset on stderr, preserve the first diagnostic and exit 1. Resume after the damaged logical line and any attached indented suite. If an expected indent is missing, retry at the current sibling. Stop parsing immediately after the sixteenth diagnostic, without a summary line. Failed dumps may contain incomplete subtrees. Usage and input errors exit 2.
 
 ## 2. Programs and scopes
 

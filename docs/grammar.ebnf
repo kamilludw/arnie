@@ -14,6 +14,8 @@
 (* parse dumps one unit per file. The bootstrap syntax pass retains STRING as
    one leaf and omits lambda, function types and sets from the draft below. *)
 
+(* Recovery skips an erroneous line and its balanced INDENT ... DEDENT suite.
+   The 16-diagnostic limit does not alter accepted productions. *)
 unit        = { import }, { declaration } ;
 (* Bootstrap imports bind the last component of a root-relative directory.
    TURN IT ON requires a nonempty ## comment immediately above the declaration.

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.16.1 · Parser recovery at scale
+
+The parse command keeps the first syntax diagnostic, skips damaged declarations with their suites and stops after 16 diagnostics per file. Later messages and partial trees can change. The grammar and bootstrap checker are unchanged. Scanning still stores the entire token list. Run `sh tests/milestones/0.16.1.sh "$PWD/build/arnie"` and `python3 tests/parser.py build/arnie` for offset, depth and stress checks. See [performance](./performance.html) for measurements.
+
 ## 0.16.0 · Parser in Arnie
 
 Run `build/arnie parse examples/precedence.arn` to inspect indexed syntax nodes with original byte spans. Existing commands and language syntax are unchanged. Parsing covers one file, retains whole string literals and limits suite depth to 128 and recursive expression depth to 256. Discard partial trees on error. Run `python3 tests/parser.py build/arnie` to check deterministic dumps and recovery. On macOS arm64 the median time to dump src/scanner.arn was 2.41 ms across nine runs. See [performance](./performance.html) for reproduction commands and paired compiler measurements.

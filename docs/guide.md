@@ -804,7 +804,22 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/precedence.arn` for 7. Then run `build/arnie parse examples/precedence.arn`. Read each row as node number, kind, start byte, end byte and first node in the subtree. Node 3 is the multiplication covering bytes 39 through 43. Its subtree begins at node 1. Node 4 adds that product to node 0.
 
-Parse works on one file at a time. It keeps the source and significant tokens in memory. The scanner limits still apply. The parser allows 128 nested suites and 256 recursive expression steps. Strings include their interpolation as one leaf. Lambda expressions, function types and sets are outside the current parser profile. A syntax error can leave partial rows as parsing resumes on later lines. Check the exit status before using a tree. Use `check` to resolve imports and validate types and names.
+Run `build/arnie run examples/recovery.arn` to print 41.
+
+```text
+LEARN IT WELL twice(x: int) int
+    TAKE IT BACK x * 2
+
+LEARN IT WELL next(y: int) int
+    TAKE IT BACK y + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND next(twice(20))
+```
+
+Save a copy and remove the colons after x and y. Run `build/arnie parse` on that copy. Each diagnostic points to the first int after a missing colon. The parser skips each damaged function’s body and resumes at the next declaration.
+
+Parse works on one file at a time. It keeps the source and significant tokens in memory. The scanner limits still apply. The parser allows 128 nested suites and 256 recursive expression steps. Strings include their interpolation as one leaf. Lambda expressions, function types and sets are outside the current parser profile. A syntax error can leave partial rows as parsing resumes on later lines. Parsing stops at 16 syntax diagnostics per file. Check the exit status before using a tree. Use `check` to resolve imports and validate types and names.
 
 ## Current limits
 
@@ -836,7 +851,7 @@ Tests run serially with no timeout. Processes share the host filesystem and avai
 
 Optionals cannot nest or appear in enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
 
-Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
+Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. The bootstrap checker stops at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
 Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, result lists, binding targets, producing call spans, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
 
