@@ -69,8 +69,11 @@ reject 'duplicate field' '    x: bool'
 reject 'duplicate record' "WHAT'S IN THIS Box"
 reject 'PascalCase' "WHAT'S IN THIS lower"
 reject 'E002' "WHAT'S IN THIS Empty"
-for type in Box 'float?' 'int?' '[int]' void; do
-    reject 'unsupported field type' "    next: $type"
+for type in Box 'Box?' '[Box]' '{string: Box}'; do
+    reject 'cyclic record' "    next: $type"
+done
+for type in 'float??' 'int??' '[int?]' void; do
+    reject 'E017' "    next: $type"
 done
 reject 'initializer does not match type' "WHAT'S IN THIS Other
     x: int
@@ -110,3 +113,55 @@ echo '    extra: int' >> "$tmp/fields.arn"
 echo "IT'S SHOWTIME" >> "$tmp/fields.arn"
 echo '    TALK TO THE HAND 1' >> "$tmp/fields.arn"
 "$a" check "$tmp/fields.arn"
+
+reject 'cyclic record' "    child: Other?
+WHAT'S IN THIS Other
+    parent: [Box]"
+reject 'field type mismatch' "WHAT'S IN THIS Outer
+    child: Box?
+IT'S SHOWTIME
+    STAY HERE _ = Outer(child = 1)"
+reject 'check against NO CHANCE' "WHAT'S IN THIS Outer
+    child: Box?
+IT'S SHOWTIME
+    TALK TO THE HAND Outer(child = NO CHANCE).child.x"
+
+cat > "$file" <<'ARN'
+WHAT'S IN THIS Tree
+    nodes: [Node]
+    names: {string: Node}
+    root: Node?
+
+WHAT'S IN THIS Node
+    text: string?
+
+LEARN IT WELL buildTree() Tree
+    LIQUID METAL nodes: [Node] = []
+    REPEAT list.length(nodes) < 4096
+        nodes = list.append(nodes, Node(text = string.fromInt(list.length(nodes))))
+    STAY HERE last = nodes[4095]
+    TAKE IT BACK Tree(root = last, nodes = nodes, names = {"last": last})
+
+IT'S SHOWTIME
+    LIQUID METAL tree = buildTree()
+    STAY HERE copy = tree
+    tree = Tree(nodes = [], names = {}, root = NO CHANCE)
+    STAY HERE last = copy.names["last"]
+    WHAT IF THIS IS A DREAM last != NO CHANCE
+        TALK TO THE HAND last.text != NO CHANCE
+    STAY HERE node = copy.root
+    WHAT IF THIS IS A DREAM node != NO CHANCE
+        STAY HERE s = node.text
+        WHAT IF THIS IS A DREAM s != NO CHANCE
+            TALK TO THE HAND s
+    TALK TO THE HAND copy.nodes[0].text != NO CHANCE
+    TALK TO THE HAND list.length(tree.nodes)
+ARN
+"$a" fmt "$file"
+"$a" fmt "$file" --check
+"$a" emit-c "$file" > "$tmp/tree.c"
+cc -std=c17 -DARNIE_ARC_STATS -fsanitize=address,undefined -fno-sanitize-recover=all "$tmp/tree.c" -o "$tmp/tree"
+"$tmp/tree" > "$tmp/out" 2> "$tmp/err"
+printf '%s\n' AFFIRMATIVE 4095 AFFIRMATIVE 0 | cmp - "$tmp/out"
+grep -Eq '^ARC allocations=[1-9][0-9]* live=0 live_bytes=0 ' "$tmp/err"
+sh tests/milestones/0.12.0.sh "$PWD/build/arnie"
