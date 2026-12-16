@@ -59,13 +59,16 @@ int main(int argc, char **argv) {
         return 2;
     }
     path=argv[before ? 3 : 2];
-    source=fopen(path,"rb");
+    if (preview && !strcmp(path,"-")) {
+        path = "<stdin>";
+        source = stdin;
+    } else source=fopen(path,"rb");
     if (!source) { perror(path); return 2; }
+    if (fmt) return format_file(dry,preview);
     if (!check) {
         output=tmpfile();
         if (!output) { perror("tmpfile"); return 2; }
     }
-    if (fmt) return format_file(dry,preview);
     compile();
     fclose(source);
     int rc=0;

@@ -100,28 +100,33 @@ static void format_source(FILE *dst) {
 
 static int format_file(bool check_only, bool to_stdout) {
     FILE *original = source, *candidate = tmpfile();
-    struct stat info;
-    if (!candidate || lstat(path,&info)) { perror(path); return 2; }
-    if (!S_ISREG(info.st_mode)) {
+    struct stat info = {0};
+    if (!candidate || (source != stdin && lstat(path,&info))) { perror(path); return 2; }
+    if (source != stdin && !S_ISREG(info.st_mode)) {
         fputs("fmt requires a regular file, not a link or stream\n",stderr);
         return 2;
     }
     format_source(candidate);
     source = candidate;
     compile();
-    fclose(output);
     rewind(candidate);
     int c;
+    if (to_stdout) {
+        fclose(original);
+        while ((c=fgetc(candidate))!=EOF) putchar(c);
+        bool bad = ferror(candidate) || fflush(stdout) || ferror(stdout);
+        fclose(candidate);
+        return bad ? 2 : 0;
+    }
     rewind(original);
     bool changed = false;
     while ((c=fgetc(candidate))!=EOF) {
         if (c != fgetc(original)) changed = true;
-        if (to_stdout) putchar(c);
     }
     if (fgetc(original)!=EOF) changed = true;
     if (ferror(original) || ferror(candidate) || fflush(stdout)) return 2;
     fclose(original);
-    if (!changed || to_stdout || check_only) {
+    if (!changed || check_only) {
         fclose(candidate);
         if (check_only && changed) { fprintf(stderr,"%s needs formatting\n",path); return 1; }
         return 0;
