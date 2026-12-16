@@ -32,6 +32,7 @@ test: build/arnie
 	sh tests/milestones/0.15.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/scanner.py build/arnie
 	sh tests/milestones/0.16.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.16.1.sh "$(CURDIR)/build/arnie"
 	python3 tests/parser.py build/arnie
 	build/arnie fmt src/syntax/parser.arn --check
 	build/arnie fmt src/scanner.arn --check
