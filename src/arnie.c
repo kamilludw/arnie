@@ -147,6 +147,9 @@ static void name(char *);
 static bool take(const char *);
 #include "modules.h"
 
+static const char *cache_dir;
+static void cache_declaration(void);
+
 static void next_line(void) {
     bool doc = false;
     exported = false;
@@ -172,6 +175,7 @@ static void next_line(void) {
             if (strchr(cur,'?')) has_optional = true;
             level = (int)(cur-line)/4;
             if (!level && take("I HAVE DETAILED FILES")) {
+                if (discovering && cache_dir) cache_declaration();
                 if (discovering) add_import();
                 doc = false;
                 continue;
@@ -191,6 +195,7 @@ static void next_line(void) {
                     fail(3,"expected public function or type");
                 cur = start;
             }
+            if (discovering && cache_dir) cache_declaration();
             return;
         }
         cur = NULL;
@@ -1139,10 +1144,26 @@ static bool suite(int indent, Loop *loop_exit) {
     leave_scope(start);
     return stopped;
 }
+#include "cache.h"
+
 static void bodies(void) {
-    int index = 0, test_index = 0;
+    int index = 0, test_index = 0, active = -1;
     next_line();
     while (level >= 0) {
+        if (cache_dir && active != module) {
+            if (active >= 0) entries[active].end = ftell(output);
+            active = module;
+            entries[active].start = ftell(output);
+            if (entries[active].start < 0) cache_error();
+            if (entries[active].hit) {
+                while (index < function_count && inputs[origin(functions[index].decl.line)].module == active) {
+                    functions[index].uses_io = functions[index].effect;
+                    index++;
+                }
+                do next_line(); while (level >= 0 && module == active);
+                continue;
+            }
+        }
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         if (take("TRUST ME")) { skip_record(); continue; }
         if (take("YOU ARE JOHN CONNOR")) { next_line(); continue; }
@@ -1192,6 +1213,7 @@ static void bodies(void) {
             emit("}\n");
         }
     }
+    if (active >= 0 && (entries[active].end = ftell(output)) < 0) cache_error();
     validate_effects();
     if (testing || benchmarking) {
         emit("int main(int argc,char **argv){if(argc!=2)return 2;switch(atoi(argv[1])){\n");

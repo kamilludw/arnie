@@ -35,9 +35,14 @@ static void compile(void) {
     if (testing || benchmarking) emit("failure(line,3);");
     else emit("fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
     emit("}\n");
+    if (cache_dir) prepare_cache();
     collect();
-    bodies();
-    check_imports();
+    if (cache_dir) lookup_cache();
+    if (!explain) {
+        bodies();
+        check_imports();
+        if (cache_dir) save_cache();
+    } else fclose(shared_key);
     for (int i=1; i<input_count; i++) fclose(inputs[i].stream);
     source = inputs[0].stream;
     if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
@@ -77,6 +82,14 @@ int main(int argc, char **argv) {
     bool check = argc>=3 && !strcmp(argv[1],"check");
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
+    explain = argc == 5 && !strcmp(argv[1],"explain") && !strcmp(argv[3],"--cache");
+    if (explain || (build && (argc == 5 || argc == 7) &&
+        (!strcmp(argv[argc-2],"--cache") || !strcmp(argv[argc-2],"--rebuild")))) {
+        rebuild = !strcmp(argv[argc-2],"--rebuild");
+        cache_dir = argv[argc-1];
+        if (!*cache_dir) return 2;
+        argc -= 2;
+    }
     bool layout = argc==3 && !strcmp(argv[1],"layout");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     testing = argc>=3 && !strcmp(argv[1],"test");
@@ -84,8 +97,8 @@ int main(int argc, char **argv) {
     json = (check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] | layout FILE | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
+    if (!(explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
+        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] | explain FILE --cache DIR | layout FILE | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
@@ -106,7 +119,9 @@ int main(int argc, char **argv) {
     compile();
     fclose(source);
     int rc=0;
-    if (layout) {
+    if (explain) {
+        if (fflush(stdout) || ferror(stdout)) rc=2;
+    } else if (layout) {
         print_layouts();
         if (fflush(stdout) || ferror(stdout)) rc=2;
     } else if (check) {
