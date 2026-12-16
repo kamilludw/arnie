@@ -21,3 +21,9 @@ with tempfile.TemporaryDirectory() as tmp:
     result = subprocess.run([a, "parity", "/usr/bin/true", fixtures[0]], capture_output=True)
     assert result.returncode == 1 and b"emit-c" in result.stdout
     assert subprocess.run([a, "parity", ref, Path(tmp, "absent")]).returncode == 2
+    for text in ['"hello {42 # trailing', '"{' * 129 + '0']:
+        copy.write_text("IT'S SHOWTIME\n  TALK TO THE HAND " + text)
+        runs = [subprocess.run([exe, "fmt", copy, "--stdout"], capture_output=True)
+                for exe in (a, ref)]
+        assert all(p.returncode == 1 for p in runs)
+        assert runs[0].stderr == runs[1].stderr, [p.stderr for p in runs]
