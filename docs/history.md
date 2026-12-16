@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.7.3 · Native benchmarking
+
+Use `LET'S KICK SOME ICE` to time pure blocks returning integer checksums. Existing entry and test behavior is unchanged. Measurements use fixed batches with no timeout. See [performance](./performance.html) for samples and limitations.
+
+Run `./build/arnie bench examples/benchmark.arn --json`, `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.7.2/arnie`.
+
 ## 0.7.2 · Native test and assertion runner
 
 Declare named tests with `COME OVER AND FIND OUT` and check boolean expressions with `NO FEAR`. Each test runs in a separate process. Existing programs retain their entry behavior. Test-only files can omit the entry. The runner has no timeout or filesystem sandbox.

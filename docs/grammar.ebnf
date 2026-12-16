@@ -41,8 +41,8 @@ variant     = recordName, [ "(", type, { ",", type }, ")" ], NL ;
 interface   = "TRUST ME", name, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;
 implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
                  function, { function }, DEDENT ;
-(* Bootstrap supports COME OVER AND FIND OUT only. NO FEAR expects
-   a bool inside a test block, including nested control flow. *)
+(* COME OVER AND FIND OUT allows NO FEAR with a bool.
+   LET'S KICK SOME ICE requires a pure block returning int. *)
 test        = ( "COME OVER AND FIND OUT" | "LET'S KICK SOME ICE" ), string, block ;
 block       = NL, INDENT, statement, { statement }, DEDENT ;
 statement   = simple, NL | branch | loop | match | parallel ;

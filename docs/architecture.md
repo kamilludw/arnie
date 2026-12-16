@@ -67,3 +67,7 @@ Each input pass counts raw line lengths before stripping line endings. A span st
 ## Native tests
 
 The signature pass decodes names into the shared declaration budget. The body pass checks every suite while suppressing emission for the unused entry or test blocks. In test mode the C translation contains numbered functions and an index dispatcher. The driver builds once and executes a fresh process per index. Separate temporary files capture output and private failure coordinates without pipe backpressure. A failed assertion or checked arithmetic operation reports its expression span and exits the child. The parent waits, renders the result and continues. Isolation covers process memory and termination. Files, time and disk consumption remain shared host concerns.
+
+## Native benchmarks
+
+Benchmark mode reuses test isolation and dispatch. The emitter includes a C17 harness only for this mode. A volatile function pointer calls each pure workload and a volatile store retains each result. The child reads CLOCK_MONOTONIC around each batch. Compilation, process startup, warmup and output stay outside reported intervals. The driver reads the last checksum and sample vector after the child exits. It writes raw samples in order before sorting to compute median and MAD. Indirect calls, volatile stores, loop overhead and clock resolution affect the result.

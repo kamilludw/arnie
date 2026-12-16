@@ -388,9 +388,33 @@ Run `./build/arnie test examples/testing.arn`. Both cases pass and the second pr
 
 Change 6 to 7 in the first assertion and add `--json` to the test command. The first case reports the value false and the expression's location. The second still runs. The command returns 1. A test file can omit the entry. Use `NO FEAR` only inside a test and supply a bool.
 
+## Measuring native code
+
+Save this as `examples/benchmark.arn` or use the included example.
+
+```text
+LEARN IT WELL checksum(n: int) int
+    LIQUID METAL i = 0
+    LIQUID METAL sum = 0
+    REPEAT i < n
+        sum += i
+        i += 1
+    TAKE IT BACK sum
+
+LET'S KICK SOME ICE "sum to 999"
+    TAKE IT BACK checksum(1000)
+
+IT'S SHOWTIME
+    TALK TO THE HAND checksum(1000)
+```
+
+Run `./build/arnie run examples/benchmark.arn` to check the answer, 499500. Then run `./build/arnie bench examples/benchmark.arn --json`. Look for the same checksum. Compare `median_ns` with `mad_ns` to see how much the batches vary. Each sample covers 64 calls. Divide the median by 64 for an estimate per call. Drop `--json` for a short report.
+
+Use a pure block and return an int with `TAKE IT BACK`. Keep printing in the entry. The runner compiles once and skips the entry and tests. Two warmup batches precede nine measured batches. Local initialization inside the block counts towards the time.
+
 ## Current limits
 
-Tests run serially with no timeout. Processes share the host filesystem and available temporary storage limits captured output. Test names share the declaration budget. Benchmark declarations are still unsupported.
+Tests run serially with no timeout. Processes share the host filesystem and available temporary storage limits captured output. Tests and benchmarks share the declaration budget. Benchmarks also run serially without a timeout. Batch sizes are fixed. The native optimizer can simplify constant work and tiny samples can round to zero.
 
 Optionals cannot nest or appear in record fields or enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
 
