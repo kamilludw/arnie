@@ -436,12 +436,14 @@ Pass exactly two strings to `string.concat`. The compiler manages their lifetime
 
 Run `./build/arnie run examples/interpolation.arn` to print `{Zoë} scored 10. Ready? AFFIRMATIVE`.
 
+{% raw %}
 ```text
 IT'S SHOWTIME
     STAY HERE name = "Zoë"
     STAY HERE score = 9
     TALK TO THE HAND "\{{name}\} scored {score + 1}. Ready? {score > 0}"
 ```
+{% endraw %}
 
 Use `\{` and `\}` for literal braces. Each expression runs once from left to right. Use string, int or bool expressions, including calls. Empty strings add no bytes. A single interpolation allocates one result even with many parts. Nested calls and interpolations can allocate their own results.
 
