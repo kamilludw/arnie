@@ -165,3 +165,20 @@ cc -std=c17 -DARNIE_ARC_STATS -fsanitize=address,undefined -fno-sanitize-recover
 printf '%s\n' AFFIRMATIVE 4095 AFFIRMATIVE 0 | cmp - "$tmp/out"
 grep -Eq '^ARC allocations=[1-9][0-9]* live=0 live_bytes=0 ' "$tmp/err"
 sh tests/milestones/0.12.0.sh "$PWD/build/arnie"
+
+# Acyclic declarations can still exceed size_t when expanded by value.
+{
+    echo "WHAT'S IN THIS Level0"
+    echo '    value: int'
+    i=1
+    while [ "$i" -le 64 ]; do
+        echo "WHAT'S IN THIS Level$i"
+        echo "    left: Level$((i-1))"
+        echo "    right: Level$((i-1))"
+        i=$((i+1))
+    done
+    echo "IT'S SHOWTIME"
+    echo '    TALK TO THE HAND 1'
+} > "$file"
+if "$a" check "$file" 2>"$tmp/error"; then echo 'accepted overflowing record layout'; exit 1; fi
+grep -Fq 'E008: record layout overflow' "$tmp/error"
