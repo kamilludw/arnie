@@ -41,3 +41,5 @@ Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ 
 [Roadmap and self-hosting](docs/roadmap.md)
 
 [Performance and correctness](docs/performance.md) · Run `make bench` to measure the compiler and its output.
+
+[Production roadmap](docs/production.md) · [Performance policy](docs/performance.md)

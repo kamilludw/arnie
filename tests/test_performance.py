@@ -47,5 +47,6 @@ class Reporting(unittest.TestCase):
         versions=re.findall(r'^\| \[([0-9.]+)\]',index,re.M)
         self.assertGreaterEqual(len(versions),40)
         self.assertEqual(versions[1],'0.3.1')
-        self.assertEqual(versions[-1],'0.26.0')
+        self.assertEqual(versions[49],'0.26.0')
+        self.assertEqual(versions[-1],'1.0.0')
         self.assertEqual(versions,sorted(set(versions),key=lambda s: tuple(map(int,s.split('.')))))

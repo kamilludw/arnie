@@ -19,3 +19,5 @@ Arnie takes inspiration from [ArnoldC](https://github.com/lhartikk/ArnoldC). It 
 [Roadmap and self-hosting](./roadmap.html)
 
 [Performance and correctness](./performance.html)
+
+[Production roadmap and Go references](./production.html)

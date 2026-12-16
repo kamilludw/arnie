@@ -50,7 +50,7 @@ Keep the tagged fallback, generated seed, minimal native runtime and host C tool
 
 ## Performance and reliability between features
 
-The [full queue](https://github.com/kludw/arnie/tree/main/milestones) interleaves 26 additional milestones with the original 24. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
+The first phase of the [full queue](https://github.com/kludw/arnie/tree/main/milestones) interleaves 26 additional milestones with the original 24. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
 
 | Sequence | Engineering work |
 |---|---|
