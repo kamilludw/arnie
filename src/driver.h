@@ -82,9 +82,9 @@ int arnie_tokens(int argc, char **argv);
 int main(int argc, char **argv) {
 #ifdef ARNIE_TOKENS
     if ((argc == 2 || argc == 3) && !strcmp(argv[1],"conformance")) {
-        static const char script[] =
+        static const char script[] = {
 #include "../build/conformance.inc"
-        ;
+        };
         execlp("python3","python3","-I","-c",script,argv[0],argv[2],(char *)NULL);
         perror("python3");
         return 2;

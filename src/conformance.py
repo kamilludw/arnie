@@ -16,6 +16,41 @@ def corpus():
     yield "bad-type", None, entry + "STAY HERE x: int = NEGATIVE\n"
     yield "overflow", None, ("LEARN IT WELL inc(n: int) int\n    TAKE IT BACK n + 1\n\n"
                              + show + "inc(9223372036854775807)\n")
+    yield "guard", None, """WHAT THE HELL ARE YOU Fault
+    Empty
+
+LEARN IT WELL read() (int, Fault?)
+    TAKE IT BACK 42, NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE answer, err = read()
+    WHAT IF THIS IS A DREAM err == NO CHANCE
+        TALK TO THE HAND answer
+    TALK TO THE HAND answer
+"""
+    yield "optional", None, entry + """STAY HERE x: int? = 42
+    WHAT IF THIS IS A DREAM x != NO CHANCE
+        TALK TO THE HAND x
+"""
+    yield "pure", None, """DO IT LEARN IT WELL log(n: int) void
+    TALK TO THE HAND n
+    TAKE IT BACK
+
+LEARN IT WELL f() void
+    log(3)
+    TAKE IT BACK
+
+""" + show + "1\n"
+    yield "match", None, """WHAT THE HELL ARE YOU Flag
+    Yes
+    No
+
+LEARN IT WELL test(x: Flag) int
+    HOW DO I LOOK x
+        Yes
+            TAKE IT BACK 1
+
+""" + show + "1\n"
     for seed in (17, 31, 41, 53):
         n = (seed * 73 + 19) % 101
         operand = "AFFIRMATIVE" if seed == 53 else str(seed)
@@ -26,6 +61,8 @@ def observe(exe, phase, path, reference):
     args = {"check": ["check", path, "--json"] if reference else ["typecheck", path],
             "fmt": ["fmt", path, "--stdout"], "run": ["run", path]}
     p = subprocess.run([exe, *args[phase]], capture_output=True, timeout=30)
+    if p.returncode < 0 or p.returncode == 2 or p.returncode >= 128:
+        raise ValueError(f"{exe} {phase} {path} failed ({p.returncode}): {p.stderr!r}")
     result = {"status": p.returncode, "stdout": p.stdout.decode(errors="surrogateescape"),
               "stderr": p.stderr.decode(errors="surrogateescape")}
     if phase == "check":
@@ -56,8 +93,6 @@ def compare(left, right):
                         if a.get(k) != b.get(k)}
                 failures.append(dict(case=name, seed=seed, source=source,
                                      phase=phase, differences=diff))
-            if a["status"] == 2:
-                raise ValueError(f"{phase} failed: {a['stderr']}")
             if phase == "check" and a["status"]:
                 break
     print(json.dumps(dict(cases=len(cases), divergences=failures)))

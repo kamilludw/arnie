@@ -3,7 +3,7 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 all: build/arnie
 
 build/arnie: build/bootstrap src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn
-	python3 -c 'import json, pathlib; print(json.dumps(pathlib.Path("src/conformance.py").read_text()))' > build/conformance.inc
+	python3 -c 'import pathlib; print(*pathlib.Path("src/conformance.py").read_bytes(), 0, sep=",")' > build/conformance.inc
 	build/bootstrap emit-c src/scanner.arn > build/scanner.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
 	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o -o $@
