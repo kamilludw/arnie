@@ -1,0 +1,31 @@
+#!/bin/sh
+set -eu
+a=$PWD/build/arnie
+sh tests/milestones/0.13.0.sh "$a"
+d=$(mktemp -d)
+trap 'rm -rf "$d"' EXIT
+f=$d/test.arn
+cat > "$f" <<'ARN'
+IT'S SHOWTIME
+    STAY HERE _, err: IoError? = ioArgument(-1)
+    WHAT IF THIS IS A DREAM err != NO CHANCE
+        TALK TO THE HAND err == IoError.Argument
+    STAY HERE _, bad = ioRead("x\0y")
+    WHAT IF THIS IS A DREAM bad != NO CHANCE
+        TALK TO THE HAND bad == IoError.Path
+    ioStatus(255)
+ARN
+rc=0
+"$a" run "$f" > "$d/out" || rc=$?
+test "$rc" = 255
+printf 'AFFIRMATIVE\nAFFIRMATIVE\n' | cmp - "$d/out"
+reject() {
+    printf "IT'S SHOWTIME\n    %s\n" "$1" > "$f"
+    if "$a" check "$f" 2>"$d/log"; then exit 1; fi
+    grep -q "$2" "$d/log" || { cat "$d/log"; exit 1; }
+}
+reject 'STAY HERE _ = ioWrite("x", "y")' E010
+reject 'STAY HERE _ = ioRead("x")' E021
+reject 'ioStatus()' E021
+reject 'STAY HERE data, _ = ioRead("x")' E020
+reject 'ioStderr(bytes.encode("x"))' E020
