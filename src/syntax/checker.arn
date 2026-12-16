@@ -235,6 +235,8 @@ DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, en
             t = annotation
         WHAT IF THIS IS A DREAM ident != "_"
             env = install(env, ident, t)
+            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
+                env = map.put(env, "mutable {ident}", ident)
             WHAT IF THIS IS A DREAM guard == ident
                 env = map.put(env, "pending {ident}", "{pos}")
             WHAT IF THIS IS A DREAM guard != "" && guard != ident
@@ -394,11 +396,17 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                 TAKE IT BACK problem(u, i, i + 1, "E018"), stopped, env
             pos += 1
         WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "="
+            WHAT IF THIS IS A DREAM env[ident] == NO CHANCE
+                TAKE IT BACK problem(u, i, i + 1, "E007"), stopped, env
+            WHAT IF THIS IS A DREAM env["mutable {ident}"] == NO CHANCE
+                TAKE IT BACK problem(u, i, i + 1, "E013"), stopped, env
             want = lookup(env, ident)
             pos += 2
         STAY HERE actual = infer(c, env, pos, end, want, 0)
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK -1, stopped, env
+        WHAT IF THIS IS A DREAM pos == i && tokenKind(u, i + 1) == "(" && actual != "void"
+            TAKE IT BACK problem(u, i, i + 1, "E020"), stopped, env
         WHAT IF THIS IS A DREAM !compatible(actual, want)
             TAKE IT BACK problem(u, pos, end, "E010"), stopped, env
         WHAT IF THIS IS A DREAM want != ""
