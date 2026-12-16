@@ -68,6 +68,25 @@ IT'S SHOWTIME
         self.assertEqual(self.file.read_bytes()[case["start"]:case["end"]],
                          b"n + 9223372036854775807")
 
+    def test_byte_bounds_and_binary_capture(self):
+        self.file.write_text("""COME OVER AND FIND OUT "index"
+    NO FEAR bytes.at(bytes.encode("é"), 2) == 0
+
+COME OVER AND FIND OUT "next"
+    STAY HERE s = string.decode(bytes.fromInt(0))
+    WHAT IF THIS IS A DREAM s != NO CHANCE
+        TALK TO THE HAND "{s}ok"
+    NO FEAR s != NO CHANCE
+""")
+        result = json.loads(self.invoke("test", "--json", status=1))
+        trap, following = result["tests"]
+        self.assertFalse(trap["passed"])
+        self.assertEqual(trap["message"], "byte range out of bounds")
+        self.assertEqual((trap["line"], trap["column"]), (2, 13))
+        self.assertEqual(self.file.read_bytes()[trap["start"]:trap["end"]],
+                         'bytes.at(bytes.encode("é"), 2)'.encode())
+        self.assertEqual(following, dict(name="next", passed=True, output="\0ok\n"))
+
     def test_trap_range(self):
         for expr in ["1 / n == 1", "10 + (1 / n) == 1"]:
             self.file.write_text('COME OVER AND FIND OUT "trap"\n'
