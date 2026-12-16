@@ -1,0 +1,92 @@
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+
+static void compile(void) {
+    fputs(
+#include "../build/runtime.inc"
+    ,output);
+    fputs("#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
+          "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
+          "  int64_t out; int err=checked(op,a,b,&out);\n"
+          "  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"
+          "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n"
+          "  return out;\n}\nint main(void){\n",output);
+    next_line();
+    if (level != 0 || !take("IT'S SHOWTIME")) fail(3,"expected IT'S SHOWTIME");
+    end();
+    suite(1,false);
+    if (level >= 0) fail(3,"only one entry point supported");
+    emit("return 0;\n}\n");
+    if (fflush(output) || ferror(output)) { perror("generated C"); exit(2); }
+    free(line);
+    fclose(source);
+}
+
+static int native(const char *dest, bool run) {
+    if (fseek(output,0,SEEK_SET)) return 2;
+    pid_t pid = fork();
+    if (pid == 0) {
+        if (dup2(fileno(output),STDIN_FILENO)<0) _exit(2);
+        execlp("cc","cc","-std=c17","-O2","-x","c","-","-o",dest,(char *)NULL);
+        perror("cc");
+        _exit(2);
+    }
+    int status;
+    if (pid < 0 || waitpid(pid,&status,0)<0 || !WIFEXITED(status) || WEXITSTATUS(status)) return 2;
+    if (!run) return 0;
+    pid = fork();
+    if (pid == 0) {
+        execl(dest,dest,(char *)NULL);
+        perror(dest);
+        _exit(2);
+    }
+    if (pid < 0 || waitpid(pid,&status,0)<0) return 2;
+    return WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
+}
+
+int main(int argc, char **argv) {
+    bool check = argc>=3 && !strcmp(argv[1],"check");
+    bool run = argc>=3 && !strcmp(argv[1],"run");
+    bool build = argc>=3 && !strcmp(argv[1],"build");
+    bool show = argc>=3 && !strcmp(argv[1],"emit-c");
+    json = check && argc==4 && !strcmp(argv[3],"--json");
+    bool named = build && argc==5 && !strcmp(argv[3],"-o");
+    if (!(check || run || build || show) || (argc!=3 && !named && !json)) {
+        fputs("usage: arnie check FILE [--json] | run FILE | build FILE [-o PATH] | emit-c FILE\n",stderr);
+        return 2;
+    }
+    path=argv[2];
+    source=fopen(path,"rb");
+    if (!source) { perror(path); return 2; }
+    output=tmpfile();
+    if (!output) { perror("tmpfile"); return 2; }
+    compile();
+    int rc=0;
+    if (check) {
+        if (json) puts("{\"version\":1,\"errors\":[]}");
+    } else if (show) {
+        rewind(output);
+        int c;
+        while ((c=fgetc(output))!=EOF) putchar(c);
+        if (ferror(output) || fflush(stdout)) rc=2;
+    } else if (run) {
+        char dir[]="/tmp/arnie-XXXXXX", dest[64];
+        if (!mkdtemp(dir)) { perror("mkdtemp"); return 2; }
+        snprintf(dest,sizeof dest,"%s/program",dir);
+        rc=native(dest,true);
+        unlink(dest);
+        rmdir(dir);
+    } else {
+        const char *dest=named ? argv[4] : "a.out";
+        // Avoid writing to the input or a linked alias.
+        struct stat a,b;
+        if (stat(path,&a) || (!stat(dest,&b) && a.st_dev==b.st_dev && a.st_ino==b.st_ino)) {
+            fputs("invalid output path or same file as source\n",stderr);
+            return 2;
+        }
+        rc=native(dest,false);
+    }
+    fclose(output);
+    return rc;
+}

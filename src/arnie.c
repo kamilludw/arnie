@@ -1,0 +1,344 @@
+// Arnie stage zero. Single-file, fail-fast checker and native compiler.
+#define _DARWIN_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#include <ctype.h>
+#include <errno.h>
+#include <inttypes.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "runtime.h"
+
+static FILE *source, *output;
+static const char *path;
+static char *line, *cur;
+static size_t cap;
+static int row, level, temp, depth;
+static bool json;
+#define emit(...) fprintf(output, __VA_ARGS__)
+
+static void quote(const char *p) {
+    fputc('"', stderr);
+    for (; *p; p++) {
+        unsigned char c = *p;
+        if (c < 32) fprintf(stderr, "\\u%04x", c);
+        else {
+            if (c == '"' || c == '\\') fputc('\\', stderr);
+            fputc(c, stderr);
+        }
+    }
+    fputc('"', stderr);
+}
+
+static _Noreturn void diagnostic(int code, int ln, int col, const char *msg) {
+    if (json) {
+        fprintf(stderr, "{\"version\":1,\"code\":\"E%03d\",\"file\":", code);
+        quote(path);
+        fprintf(stderr, ",\"line\":%d,\"column\":%d,\"message\":", ln, col);
+        quote(msg);
+        fputs("}\n", stderr);
+    } else fprintf(stderr, "%s:%d:%d: E%03d: %s\n", path, ln, col, code, msg);
+    exit(1);
+}
+
+static _Noreturn void fail(int code, const char *msg) {
+    diagnostic(code, row ? row : 1, cur ? (int)(cur-line)+1 : 1, msg);
+}
+
+static void validate_utf8(const unsigned char *p) {
+    while (*p) {
+        unsigned char first = *p++;
+        if (first < 128) continue;
+        if (first < 0xc2 || first > 0xf4 ||
+            (first == 0xe0 && *p < 0xa0) || (first == 0xed && *p >= 0xa0) ||
+            (first == 0xf0 && *p < 0x90) || (first == 0xf4 && *p >= 0x90))
+            fail(1,"invalid UTF-8");
+        int rest = first < 0xe0 ? 1 : first < 0xf0 ? 2 : 3;
+        while (rest--) if ((*p++ & 0xc0) != 0x80) fail(1,"invalid UTF-8");
+    }
+}
+
+static void next_line(void) {
+    ssize_t len;
+    while ((len = getline(&line, &cap, source)) >= 0) {
+        row++;
+        cur = line;
+        if (len > 65536 || memchr(line, 0, len)) fail(1, "oversized line or NUL byte");
+        if (len && line[len-1] == '\n') line[--len] = 0;
+        if (len && line[len-1] == '\r') line[--len] = 0;
+        validate_utf8((unsigned char *)line);
+        while (*cur == ' ') cur++;
+        if (!*cur || *cur == '#') continue;
+        if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
+        level = (int)(cur-line)/4;
+        return;
+    }
+    cur = NULL;
+    if (ferror(source)) { perror(path); exit(2); }
+    level = -1;
+}
+
+static void spaces(void) { while (*cur == ' ') cur++; }
+static bool more(void) { spaces(); return *cur && *cur != '#'; }
+static void end(void) {
+    if (more()) fail(3, "unexpected text after statement");
+    next_line();
+}
+static bool word(char c) { return isalnum((unsigned char)c) || c == '_'; }
+static bool take(const char *s) {
+    spaces();
+    size_t n = strlen(s);
+    if (strncmp(cur, s, n) || (word(s[n-1]) && word(cur[n]))) return false;
+    cur += n;
+    return true;
+}
+static void name(char *buf) {
+    spaces();
+    if (*cur < 'a' || *cur > 'z') fail(4, "expected a lowerCamelCase name");
+    size_t n = 0;
+    while (word(*cur)) {
+        if (*cur == '_' || n >= 63) fail(4, "expected a lowerCamelCase name of at most 63 bytes");
+        buf[n++] = *cur++;
+    }
+    buf[n] = 0;
+    const char *reserved[] = {"int","float","string","bool","bytes","void","self","in","for",NULL};
+    for (int i=0; reserved[i]; i++)
+        if (!strcmp(buf, reserved[i])) fail(4, "reserved name");
+}
+
+typedef enum { INT, BOOL, STR } Type;
+typedef struct { Type type; int id; bool known; int64_t value; } Value;
+typedef struct { char name[64]; Value v; int ln, col; bool mut, read; } Local;
+static Local locals[4096];
+static int count;
+static Local *find(const char *s) {
+    for (int i=count-1; i>=0; i--) if (!strcmp(s, locals[i].name)) return &locals[i];
+    return NULL;
+}
+static void expect(Value v, Type t) {
+    if (v.type != t) fail(10, t == BOOL ? "expected bool" : "expected int");
+}
+static Value number(int64_t x, Type t) {
+    Value v = { t, ++temp, true, x };
+    if (x == INT64_MIN) emit("int64_t v%d = INT64_MIN;\n", v.id);
+    else emit("int64_t v%d = %" PRId64 "LL;\n", v.id, x);
+    return v;
+}
+static Value arithmetic(Value a, char op, Value b) {
+    expect(a, INT);
+    expect(b, INT);
+    if ((op == '/' || op == '%') && b.known && !b.value) fail(12, "division by zero");
+    if (a.known && b.known) {
+        int64_t x;
+        if (checked(op, a.value, b.value, &x)) fail(11, "integer overflow");
+        return number(x, INT);
+    }
+    Value v = { INT, ++temp, false, 0 };
+    emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,row);
+    return v;
+}
+
+static Value expr(int min);
+static Value atom(void) {
+    if (take("(")) {
+        Value v = expr(1);
+        if (!take(")")) fail(5, "missing closing parenthesis");
+        return v;
+    }
+    if (take("AFFIRMATIVE")) return number(1, BOOL);
+    if (take("NEGATIVE")) return number(0, BOOL);
+    if (take("!")) {
+        Value v = expr(6);
+        expect(v, BOOL);
+        int id = ++temp;
+        emit("int64_t v%d = !v%d;\n", id, v.id);
+        return (Value){BOOL,id,v.known,!v.value};
+    }
+    bool minus = take("-");
+    spaces();
+    if (isdigit((unsigned char)*cur)) {
+        errno = 0;
+        uint64_t n = strtoull(cur, &cur, 10);
+        if (errno || n > (uint64_t)INT64_MAX + minus) fail(11, "integer literal out of range");
+        if (n > INT64_MAX) return number(INT64_MIN, INT);
+        return number(minus ? -(int64_t)n : (int64_t)n, INT);
+    }
+    if (minus) {
+        Value a = expr(6);
+        return arithmetic(number(0, INT), '-', a);
+    }
+    if (take("\"")) {
+        Value v = {STR,++temp,false,0};
+        emit("const char *v%d = \"", v.id);
+        while (*cur && *cur != '"') {
+            unsigned char c = *cur++;
+            if (c == '{' || c == '}') fail(6, "interpolation is not implemented yet");
+            if (c == '\\') {
+                c = *cur++;
+                if (c == 'n') c = '\n';
+                else if (c == 't') c = '\t';
+                else if (c == 'r') c = '\r';
+                else if (!c || !strchr("\"\\{}",c)) fail(6, "invalid string escape");
+            }
+            emit("\\%03o", (unsigned)c);
+        }
+        if (!*cur) fail(6, "unterminated string");
+        cur++;
+        emit("\";\n");
+        return v;
+    }
+    char s[64];
+    name(s);
+    Local *l = find(s);
+    if (!l) fail(7, "unknown local");
+    l->read = true;
+    return l->v;
+}
+
+static Value expr(int min) {
+    if (++depth > 128) fail(8, "expression nesting exceeds bootstrap limit");
+    Value a = atom();
+    bool compared = false;
+    static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};
+    static const int prec[] = {1,2,3,3,3,3,3,3,4,4,5,5,5};
+    for (;;) {
+        spaces();
+        int i=0;
+        while (ops[i] && strncmp(cur,ops[i],strlen(ops[i]))) i++;
+        if (!ops[i] || prec[i] < min) break;
+        const char *op = ops[i];
+        cur += strlen(op);
+        if (prec[i] < 3) {
+            expect(a,BOOL);
+            int id = ++temp;
+            emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,i ? "" : "!",id);
+            Value b = expr(prec[i]+1);
+            expect(b,BOOL);
+            emit("v%d = v%d; }\n",id,b.id);
+            a = (Value){BOOL,id,false,0};
+        } else if (prec[i] == 3) {
+            if (compared) fail(10,"comparisons cannot chain");
+            compared = true;
+            Value b = expr(4);
+            if (a.type != b.type || (i > 3 && a.type != INT)) fail(10,"incompatible comparison");
+            int id = ++temp;
+            if (a.type == STR) emit("int64_t v%d = strcmp(v%d,v%d)%s0;\n",id,a.id,b.id,op);
+            else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
+            a = (Value){BOOL,id,false,0};
+        } else {
+            Value b = expr(prec[i]+1);
+            a = arithmetic(a,*op,b);
+        }
+    }
+    depth--;
+    return a;
+}
+
+static void binding(bool mut) {
+    char s[64];
+    spaces();
+    int col = (int)(cur-line)+1;
+    name(s);
+    if (find(s)) fail(9,"duplicate or shadowed name");
+    if (count == 4096) fail(8,"too many active locals");
+    int annotation = -1;
+    if (take(":")) {
+        if (take("int")) annotation = INT;
+        else if (take("string")) annotation = STR;
+        else if (take("bool")) annotation = BOOL;
+        else fail(10,"expected int, string or bool");
+    }
+    if (!take("=")) fail(3,"binding needs an initializer");
+    Value v = expr(1);
+    if (annotation >= 0 && (int)v.type != annotation) fail(10,"initializer does not match type");
+    int id = ++temp;
+    emit("%s v%d = v%d;\n",v.type==STR?"const char *":"int64_t",id,v.id);
+    v.id = id;
+    if (mut) v.known = false;
+    Local *l = &locals[count++];
+    *l = (Local){.v=v,.mut=mut,.ln=row,.col=col};
+    strcpy(l->name,s);
+}
+
+static void assign(void) {
+    char s[64];
+    name(s);
+    Local *l = find(s);
+    if (!l) fail(7,"unknown assignment target");
+    if (!l->mut) fail(13,"immutable binding, declare with LIQUID METAL to reassign");
+    spaces();
+    char op = 0;
+    if (*cur && strchr("+-*/",*cur)) op = *cur++;
+    if (*cur != '=' || cur[1] == '=') fail(3,"expected assignment");
+    cur++;
+    Value v = expr(1);
+    if (op) {
+        l->read = true;
+        v = arithmetic(l->v,op,v);
+    }
+    if (v.type != l->v.type) fail(10,"assignment changes type");
+    emit("v%d = v%d;\n",l->v.id,v.id);
+}
+
+static bool suite(int indent, bool loop) {
+    if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
+    if (level != indent) fail(2,"expected an indented block");
+    int start = count;
+    bool stopped = false;
+    while (level >= indent) {
+        if (level != indent) fail(2,"unexpected indentation");
+        if (stopped) fail(15,"unreachable statement");
+        if (take("WHAT IF THIS IS A DREAM")) {
+            Value cond = expr(1);
+            expect(cond,BOOL);
+            emit("if (v%d) {\n",cond.id);
+            end();
+            bool left = suite(indent+1,loop);
+            emit("}\n");
+            if (level == indent && take("I GUESS NOT")) {
+                emit("else {\n");
+                end();
+                stopped = suite(indent+1,loop) && left;
+                emit("}\n");
+            }
+            continue;
+        }
+        if (take("REPEAT")) {
+            emit("for (;;) {\n");
+            if (more()) {
+                Value cond = expr(1);
+                expect(cond,BOOL);
+                emit("if (!v%d) break;\n",cond.id);
+            }
+            end();
+            suite(indent+1,true);
+            emit("}\n");
+            continue;
+        }
+        if (take("STAY HERE")) binding(false);
+        else if (take("LIQUID METAL")) binding(true);
+        else if (take("TALK TO THE HAND")) {
+            Value v = expr(1);
+            if (v.type == STR) emit("puts(v%d);\n",v.id);
+            else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
+            else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
+        } else if (take("ABORT MISSION")) {
+            if (!loop) fail(16,"ABORT MISSION requires REPEAT");
+            emit("break;\n");
+            stopped = true;
+        } else if (take("GO ON")) {
+            if (!loop) fail(16,"GO ON requires REPEAT");
+            emit("continue;\n");
+            stopped = true;
+        } else if (islower((unsigned char)*cur)) assign();
+        else fail(3,"unknown or unsupported statement");
+        end();
+    }
+    while (count > start) {
+        Local *l = &locals[--count];
+        if (!l->read) diagnostic(14,l->ln,l->col,"unused local");
+    }
+    return stopped;
+}
+#include "driver.h"
