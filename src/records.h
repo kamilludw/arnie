@@ -1,13 +1,19 @@
 // A record type is its table index plus RECORD. Fields have scalar types only.
 enum { MAX_RECORDS = 512, MAX_FIELDS = 64 };
-typedef struct { char name[64]; Type type; } Field;
+typedef struct { char name[64]; Type type; Span decl; } Field;
 typedef struct {
     char name[64], ctype[24];
+    Span decl;
     int size;
     Field fields[MAX_FIELDS];
 } Record;
 static Record records[MAX_RECORDS];
 static int record_count;
+
+static const char *type_name(Type t) {
+    static const char *names[] = {"int","bool","string","void"};
+    return t >= RECORD ? records[t-RECORD].name : names[t];
+}
 
 static const char *ctype_name(Type t) {
     if (t >= RECORD) return records[t-RECORD].ctype;
@@ -57,8 +63,10 @@ static void collect_records(void) {
         spaces();
         char *start = cur;
         if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
-        if (record_index() >= 0) fail(9,"duplicate record");
+        int previous = record_index();
+        if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,"duplicate record");
         Record *r = &records[record_count];
+        r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));
         snprintf(r->ctype,sizeof r->ctype,"Record%d",record_count++);
         end();
@@ -68,8 +76,11 @@ static void collect_records(void) {
             if (level != 1) fail(2,"unexpected indentation in record");
             if (r->size == MAX_FIELDS) fail(8,"too many fields");
             Field *f = &r->fields[r->size];
+            start = cur;
             name(f->name);
-            if (field_index(r,f->name) >= 0) fail(9,"duplicate field");
+            f->decl = expression(start);
+            int prior = field_index(r,f->name);
+            if (prior >= 0) diagnostic(9,f->decl,r->fields[prior].decl,"duplicate field");
             if (!take(":")) fail(17,"expected ':' after field name");
             f->type = scalar_type();
             if (f->type == VOID || more()) fail(17,"unsupported field type. Use int, bool or string");
@@ -80,6 +91,7 @@ static void collect_records(void) {
     }
     if (fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
     row = 0;
+    next_start = 0;
 }
 
 static void skip_record(void) {
@@ -102,7 +114,7 @@ static Value construct(void) {
             if (i < 0) fail(24,"unknown field");
             if (args[i]) fail(24,"duplicate field");
             Value v = expr(1);
-            if (v.type != r->fields[i].type) fail(10,"field type mismatch");
+            if (v.type != r->fields[i].type) mismatch(10,v,r->fields[i].type,r->fields[i].decl,"field type mismatch");
             args[i] = v.id;
         } while (take(","));
         if (!take(")")) fail(5,"expected ')' after fields");

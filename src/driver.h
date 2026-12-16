@@ -72,7 +72,7 @@ int main(int argc, char **argv) {
     if (check) {
         if (stats) printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64 "}\n",
                           name_probes,emitted_bytes);
-        if (json) puts("{\"version\":1,\"errors\":[]}");
+        if (json) puts("{\"version\":2,\"errors\":[]}");
     } else if (show) {
         rewind(output);
         int c;

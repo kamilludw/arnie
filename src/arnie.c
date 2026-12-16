@@ -42,19 +42,77 @@ static void quote(const char *p) {
     fputc('"', stderr);
 }
 
-static _Noreturn void diagnostic(int code, int ln, int col, const char *msg) {
+typedef struct { int line, column; size_t start, end; } Span;
+static size_t line_start, next_start;
+static const Span none = {0};
+
+static Span span(const char *start, size_t length) {
+    size_t offset = (size_t)(start-line);
+    return (Span){row,(int)offset+1,line_start+offset,line_start+offset+length};
+}
+
+static Span expression(const char *start) {
+    char *end = cur;
+    while (end > start && end[-1] == ' ') --end;
+    return span(start,(size_t)(end-start));
+}
+
+static void coordinates(Span at) {
+    fprintf(stderr,"\"line\":%d,\"column\":%d,\"start\":%zu,\"end\":%zu",
+            at.line,at.column,at.start,at.end);
+}
+
+static _Noreturn void report(int code, Span at, Span related, const char *msg,
+                             const char *expected, const char *received, const char *hint) {
     if (json) {
-        fprintf(stderr, "{\"version\":1,\"code\":\"E%03d\",\"file\":", code);
+        fprintf(stderr, "{\"version\":2,\"code\":\"E%03d\",\"file\":", code);
         quote(path);
-        fprintf(stderr, ",\"line\":%d,\"column\":%d,\"message\":", ln, col);
+        fputc(',',stderr);
+        coordinates(at);
+        fputs(",\"message\":",stderr);
         quote(msg);
+        fputs(",\"related\":[",stderr);
+        if (related.line) {
+            fputc('{',stderr);
+            coordinates(related);
+            fputc('}',stderr);
+        }
+        fputs("],\"expected\":",stderr);
+        if (expected) quote(expected); else fputs("null",stderr);
+        fputs(",\"received\":",stderr);
+        if (received) quote(received); else fputs("null",stderr);
+        fputs(",\"suggestion\":",stderr);
+        if (hint) quote(hint); else fputs("null",stderr);
         fputs("}\n", stderr);
-    } else fprintf(stderr, "%s:%d:%d: E%03d: %s\n", path, ln, col, code, msg);
+    } else {
+        fprintf(stderr,"%s:%d:%d: E%03d: %s\n",path,at.line,at.column,code,msg);
+        if (expected) fprintf(stderr,"expected %s, received %s\n",expected,received);
+        if (related.line) fprintf(stderr,"%s:%d:%d: declared here\n",path,related.line,related.column);
+        if (hint) fprintf(stderr,"help: %s\n",hint);
+    }
     exit(1);
 }
 
+static _Noreturn void diagnostic(int code, Span at, Span related, const char *msg) {
+    const char *hint = NULL;
+    switch (code) {
+        case 7: hint = "Declare the name in this scope before using it."; break;
+        case 9: hint = "Choose a different name."; break;
+        case 13: hint = "Create a new binding for the changed value."; break;
+        case 14: hint = "Read the value or use _ to discard it."; break;
+        case 15: hint = "Remove the unreachable statement."; break;
+        case 16: hint = "Move the statement inside REPEAT."; break;
+        case 18: hint = "Add DO IT before LEARN IT WELL."; break;
+        case 19: hint = "Check the function name and declaration."; break;
+        case 21: hint = "Match the argument count to the signature."; break;
+        case 23: hint = "Remove DO IT."; break;
+    }
+    report(code,at,related,msg,NULL,NULL,hint);
+}
+
 static _Noreturn void fail(int code, const char *msg) {
-    diagnostic(code, row ? row : 1, cur ? (int)(cur-line)+1 : 1, msg);
+    Span at = cur ? span(cur,0) : (Span){row ? row : 1,1,line_start,line_start};
+    diagnostic(code,at,none,msg);
 }
 
 static void validate_utf8(const unsigned char *p) {
@@ -73,6 +131,8 @@ static void validate_utf8(const unsigned char *p) {
 static void next_line(void) {
     ssize_t len;
     while ((len = getline(&line, &cap, source)) >= 0) {
+        line_start = next_start;
+        next_start += (size_t)len;
         row++;
         cur = line;
         if (len > 65536 || memchr(line, 0, len)) fail(1, "oversized line or NUL byte");
@@ -120,8 +180,8 @@ static void name(char *buf) {
 
 typedef int Type;
 enum { INT, BOOL, STR, VOID, RECORD };
-typedef struct { Type type; int id; bool known; int64_t value; } Value;
-typedef struct { char name[64]; Value v; int ln, col, previous; bool mut, read; } Local;
+typedef struct { Type type; int id; bool known; int64_t value; Span at; } Value;
+typedef struct { char name[64]; Value v; int previous; bool mut, read; } Local;
 static Local locals[4096];
 static int count;
 // Bucket heads and links are one-based indices into the declaration stack.
@@ -154,11 +214,16 @@ static Local *find(const char *s) {
     }
     return NULL;
 }
+static const char *type_name(Type t);
+static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char *msg) {
+    report(code,v.at,decl,msg,type_name(t),type_name(v.type),"Use a value of the expected type.");
+}
+
 static void expect(Value v, Type t) {
-    if (v.type != t) fail(10, t == BOOL ? "expected bool" : "expected int");
+    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : "expected int");
 }
 static Value number(int64_t x, Type t) {
-    Value v = { t, ++temp, true, x };
+    Value v = { t, ++temp, true, x,none };
     if (x == INT64_MIN) emit("int64_t v%d = INT64_MIN;\n", v.id);
     else emit("int64_t v%d = %" PRId64 "LL;\n", v.id, x);
     return v;
@@ -172,7 +237,7 @@ static Value arithmetic(Value a, char op, Value b) {
         if (checked(op, a.value, b.value, &x)) fail(11, "integer overflow");
         return number(x, INT);
     }
-    Value v = { INT, ++temp, false, 0 };
+    Value v = { INT, ++temp, false, 0,none };
     emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,row);
     return v;
 }
@@ -194,7 +259,7 @@ static Value atom(void) {
         expect(v, BOOL);
         int id = ++temp;
         emit("int64_t v%d = !v%d;\n", id, v.id);
-        return (Value){BOOL,id,v.known,!v.value};
+        return (Value){BOOL,id,v.known,!v.value,none};
     }
     bool minus = take("-");
     spaces();
@@ -210,7 +275,7 @@ static Value atom(void) {
         return arithmetic(number(0, INT), '-', a);
     }
     if (take("\"")) {
-        Value v = {STR,++temp,false,0};
+        Value v = {STR,++temp,false,0,none};
         emit("const char *v%d = \"", v.id);
         while (*cur && *cur != '"') {
             unsigned char c = *cur++;
@@ -235,19 +300,25 @@ static Value atom(void) {
     name(s);
     if (take("(")) return call(s,start,false);
     Local *l = find(s);
-    if (!l) fail(7, "unknown local");
+    if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
     l->read = true;
     return l->v;
 }
 
 static Value expr(int min) {
     if (++depth > 128) fail(8, "expression nesting exceeds bootstrap limit");
+    spaces();
+    char *start = cur;
     Value a = atom();
-    while (take(".")) a = read_field(a);
+    while (take(".")) {
+        a.at = span(start,(size_t)(cur-start-1));
+        a = read_field(a);
+    }
     bool compared = false;
     static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};
     static const int prec[] = {1,2,3,3,3,3,3,3,4,4,5,5,5};
     for (;;) {
+        a.at = expression(start);
         spaces();
         int i=0;
         while (ops[i] && strncmp(cur,ops[i],strlen(ops[i]))) i++;
@@ -261,16 +332,18 @@ static Value expr(int min) {
             Value b = expr(prec[i]+1);
             expect(b,BOOL);
             emit("v%d = v%d; }\n",id,b.id);
-            a = (Value){BOOL,id,false,0};
+            a = (Value){BOOL,id,false,0,none};
         } else if (prec[i] == 3) {
             if (compared) fail(10,"comparisons cannot chain");
             compared = true;
             Value b = expr(4);
-            if (a.type >= RECORD || a.type != b.type || (i > 3 && a.type != INT)) fail(10,"incompatible comparison");
+            if (i > 3 && a.type != INT) mismatch(10,a,INT,none,"incompatible comparison");
+            if (a.type >= RECORD) fail(10,"incompatible comparison");
+            if (a.type != b.type) mismatch(10,b,a.type,none,"incompatible comparison");
             int id = ++temp;
             if (a.type == STR) emit("int64_t v%d = strcmp(v%d,v%d)%s0;\n",id,a.id,b.id,op);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
-            a = (Value){BOOL,id,false,0};
+            a = (Value){BOOL,id,false,0,none};
         } else {
             Value b = expr(prec[i]+1);
             a = arithmetic(a,*op,b);
@@ -289,20 +362,24 @@ static void binding(bool mut) {
         emit("(void)v%d;\n",v.id);
         return;
     }
-    int col = (int)(cur-line)+1;
+    char *start = cur;
     name(s);
-    if (find(s) || lookup(s)) fail(9,"duplicate or shadowed name");
+    Span decl = expression(start);
+    Local *prior = find(s);
+    Function *fn = lookup(s);
+    if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
     if (count == 4096) fail(8,"too many active locals");
     int annotation = -1;
     if (take(":")) annotation = parse_type(false);
     if (!take("=")) fail(3,"binding needs an initializer");
     Value v = expr(1);
-    if (annotation >= 0 && (int)v.type != annotation) fail(10,"initializer does not match type");
+    if (annotation >= 0 && (int)v.type != annotation) mismatch(10,v,annotation,decl,"initializer does not match type");
     int id = ++temp;
     emit("%s v%d = v%d;\n",ctype_name(v.type),id,v.id);
     v.id = id;
     if (mut) v.known = false;
-    push_local(s,(Local){.v=v,.mut=mut,.ln=row,.col=col});
+    v.at = decl;
+    push_local(s,(Local){.v=v,.mut=mut});
 }
 
 static void assign(void) {
@@ -311,13 +388,13 @@ static void assign(void) {
     name(s);
     Local *l = find(s);
     if (take("(")) { call(s,start,true); return; }
-    if (!l) fail(7,"unknown assignment target");
+    if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
     if (take(".")) {
         name(s);
         if (take("(")) fail(24,"record methods are unsupported");
         fail(13,"record fields are immutable");
     }
-    if (!l->mut) fail(13,"immutable binding, declare with LIQUID METAL to reassign");
+    if (!l->mut) diagnostic(13,span(start,strlen(s)),l->v.at,"immutable binding, declare with LIQUID METAL to reassign");
     spaces();
     char op = 0;
     if (*cur && strchr("+-*/",*cur)) op = *cur++;
@@ -326,9 +403,11 @@ static void assign(void) {
     Value v = expr(1);
     if (op) {
         l->read = true;
-        v = arithmetic(l->v,op,v);
+        Value lhs = l->v;
+        lhs.at = span(start,strlen(s));
+        v = arithmetic(lhs,op,v);
     }
-    if (v.type != l->v.type) fail(10,"assignment changes type");
+    if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
 
@@ -339,7 +418,7 @@ static bool suite(int indent, bool *has_break) {
     bool stopped = false;
     while (level >= indent) {
         if (level != indent) fail(2,"unexpected indentation");
-        if (stopped) fail(15,"unreachable statement");
+        if (stopped) diagnostic(15,span(cur,strlen(cur)),none,"unreachable statement");
         if (take("WHAT IF THIS IS A DREAM")) {
             Value cond = expr(1);
             expect(cond,BOOL);
@@ -383,12 +462,12 @@ static bool suite(int indent, bool *has_break) {
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
         } else if (take("ABORT MISSION")) {
-            if (!has_break) fail(16,"ABORT MISSION requires REPEAT");
+            if (!has_break) diagnostic(16,expression(cur-13),none,"ABORT MISSION requires REPEAT");
             *has_break = true;
             emit("break;\n");
             stopped = true;
         } else if (take("GO ON")) {
-            if (!has_break) fail(16,"GO ON requires REPEAT");
+            if (!has_break) diagnostic(16,expression(cur-5),none,"GO ON requires REPEAT");
             emit("continue;\n");
             stopped = true;
         } else if (islower((unsigned char)*cur)) assign();
@@ -397,7 +476,7 @@ static bool suite(int indent, bool *has_break) {
     }
     while (count > start) {
         Local *l = pop_local();
-        if (!l->read) diagnostic(14,l->ln,l->col,"unused local");
+        if (!l->read) diagnostic(14,l->v.at,none,"unused local");
     }
     return stopped;
 }
@@ -413,16 +492,16 @@ static void bodies(void) {
             suite(1,NULL);
             emit("return 0;\n}\n");
         } else {
-            if (index >= function_count || functions[index].ln != row) fail(3,"unexpected declaration");
+            if (index >= function_count || functions[index].decl.line != row) fail(3,"unexpected declaration");
             current = &functions[index++];
             prototype(current,true);
             emit(" {\nrestart: ;\n");
             next_line();
             if (!suite(1,NULL))
-                diagnostic(22,current->ln,1,"function can reach its end. Add TAKE IT BACK on every path");
+                diagnostic(22,current->decl,none,"function can reach its end. Add TAKE IT BACK on every path");
             while (count) {
                 Local *p = pop_local();
-                if (!p->read && p->name[0] != '_') diagnostic(14,p->ln,p->col,"unused parameter. Use _ to ignore it explicitly");
+                if (!p->read && p->name[0] != '_') diagnostic(14,p->v.at,none,"unused parameter. Use _ to ignore it explicitly");
             }
             emit("}\n");
         }
