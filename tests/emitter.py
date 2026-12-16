@@ -10,15 +10,18 @@ entry = "IT'S SHOWTIME\n    TALK TO THE HAND "
 sources = [Path(f"examples/{name}.arn").read_text() for name in ("ownership", "optimized")]
 sources += [entry + expr + "\n" for expr in (
     "0009 + 2", "-9223372036854775808", "-1.5 * 2.0", ' "é\\t" != "x"',
-    "NEGATIVE && (1 / 0 == 1)", "1 / 0", "3 % 2")]
+    "3 % 2")]
+sources += ["LEARN IT WELL div(n: int) int\n    TAKE IT BACK 1 / n\n\n" + entry + expr + "\n"
+            for expr in ("NEGATIVE && (div(0) == 1)", "div(0)")]
 sources += ["""LEARN IT WELL add(x: int, y: int) int
     TAKE IT BACK x + y
 
-LEARN IT WELL bad() int
-    TAKE IT BACK 1 / 0
+LEARN IT WELL bad(n: int) int
+    TAKE IT BACK 1 / n
 
 IT'S SHOWTIME
-    TALK TO THE HAND add(9223372036854775807 + 1, bad())
+    LIQUID METAL n = 9223372036854775807
+    TALK TO THE HAND add(n + 1, bad(0))
 """, """IT'S SHOWTIME
     LIQUID METAL n = 0
     REPEAT n < 4
@@ -45,7 +48,7 @@ with tempfile.TemporaryDirectory() as d:
         want = execute(reference, "emit-c", "-O0")
         got = execute(compiler, "emit-ir", "-O2")
         assert got == want, (source, want, got)
-    for expr in ("1 + NEGATIVE", "("):
+    for expr in ("1 + NEGATIVE", "(", "1 / 0", "NEGATIVE && (1 / 0 == 1)"):
         p.write_text(entry + expr + "\n")
         for exe, mode in ((reference, "emit-c"), (compiler, "emit-ir")):
             r = subprocess.run([exe, mode, p], capture_output=True)
