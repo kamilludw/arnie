@@ -40,6 +40,7 @@ static void format_tokens(FILE *dst) {
             else if (isdigit((unsigned char)c) ||
                      (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
                      (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
+            else if (prev == PREFIX || prev == FIRST) kind = IDENT;
             else kind = UPPER;
         } else if (c == '.') {
             tight = true;

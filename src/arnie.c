@@ -328,10 +328,12 @@ static Value expr(int min) {
             compared = true;
             Value b = expr(4);
             if (i > 3 && a.type != INT) mismatch(10,a,INT,none,"incompatible comparison");
-            if (a.type >= RECORD) fail(10,"incompatible comparison");
+            if (a.type >= RECORD && !records[a.type-RECORD].enumeration) fail(10,"incompatible comparison");
             if (a.type != b.type) mismatch(10,b,a.type,none,"incompatible comparison");
             int id = ++temp;
-            if (a.type == STR) emit("int64_t v%d = strcmp(v%d,v%d)%s0;\n",id,a.id,b.id,op);
+            if (a.type >= RECORD)
+                emit("int64_t v%d = %sequal%s(v%d,v%d);\n",id,*op == '!' ? "!" : "",ctype_name(a.type),a.id,b.id);
+            else if (a.type == STR) emit("int64_t v%d = strcmp(v%d,v%d)%s0;\n",id,a.id,b.id,op);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
             a = (Value){BOOL,id,false,0,none};
         } else {
@@ -473,7 +475,7 @@ static void bodies(void) {
     int index = 0;
     next_line();
     while (level >= 0) {
-        if (take("WHAT'S IN THIS")) { skip_record(); continue; }
+        if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         if (row == entry_line) {
             current = NULL;
             emit("int main(void){\n");

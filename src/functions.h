@@ -91,7 +91,7 @@ static void collect(void) {
     next_line();
     while (level >= 0) {
         if (level) fail(2,"unexpected top-level indentation");
-        if (take("WHAT'S IN THIS")) { skip_record(); continue; }
+        if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         if (take("IT'S SHOWTIME")) {
             if (entry_line) fail(9,"duplicate entry point");
             entry_line = row;

@@ -1,9 +1,11 @@
-// A record type is its table index plus RECORD. Fields have scalar types only.
-typedef struct { char name[64]; Type type; Span decl; } Field;
+// Records and enums share a nominal type index. Each member is either
+// a scalar field or a variant with zero or more positional scalar types.
+typedef struct { char name[64]; Type type; Span decl; Type *payload; int arity; } Field;
 typedef struct {
     char name[64], ctype[24];
     Span decl;
     int size, capacity;
+    bool enumeration;
     Field *fields;
     Index names;
 } Record;
@@ -24,16 +26,21 @@ static const char *ctype_name(Type t) {
 
 static bool capital(void) { return *cur >= 'A' && *cur <= 'Z'; }
 
-static int record_index(void) {
+static void pascal(char key[64]) {
     spaces();
-    if (!capital()) fail(4,"expected a PascalCase record name");
+    if (!capital()) fail(4,"expected a PascalCase name");
     char *start = cur;
     while (word(*cur)) {
         if (*cur == '_' || cur-start >= 63) fail(4,"expected a PascalCase name of at most 63 bytes");
         cur++;
     }
-    char key[64] = {0};
     memcpy(key,start,(size_t)(cur-start));
+    key[cur-start] = 0;
+}
+
+static int record_index(void) {
+    char key[64];
+    pascal(key);
     return resolve(&record_names,records,sizeof *records,key,NULL);
 }
 
@@ -54,41 +61,84 @@ static Type scalar_type(void) {
     return VOID;
 }
 
+static void variant(Field *f, int index) {
+    if (!take("(")) return;
+    int capacity = 0;
+    emit("struct {\n");
+    do {
+        Type t = scalar_type();
+        if (t == VOID) fail(17,"expected scalar payload type (int, bool or string)");
+        if (f->arity == capacity) f->payload = grow(f->payload,&capacity,sizeof(Type));
+        f->payload[f->arity] = t;
+        emit("%s p%d;\n",ctype_name(t),f->arity++);
+    } while (take(","));
+    if (!take(")")) fail(5,"expected ')' after payload types");
+    emit("} a%d;\n",index);
+}
+
+static void enum_equality(Record *r) {
+    emit("static inline int equal%s(%s a, %s b) {\n",r->ctype,r->ctype,r->ctype);
+    emit("if (a.tag != b.tag) return 0;\nswitch (a.tag) {\n");
+    for (int i=0; i<r->size; i++) {
+        Field *f = &r->fields[i];
+        if (!f->arity) continue;
+        emit("case %d:\n",i);
+        for (int j=0; j<f->arity; j++) {
+            if (f->payload[j] == STR)
+                emit("if (strcmp(a.data.a%d.p%d,b.data.a%d.p%d)) return 0;\n",i,j,i,j);
+            else emit("if (a.data.a%d.p%d != b.data.a%d.p%d) return 0;\n",i,j,i,j);
+        }
+        emit("return 1;\n");
+    }
+    emit("default: return 1;\n}\n}\n");
+}
+
 static void collect_records(void) {
     next_line();
     while (level >= 0) {
-        if (level || !take("WHAT'S IN THIS")) { next_line(); continue; }
+        bool enumeration = !level && take("WHAT THE HELL ARE YOU");
+        if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
         if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);
         spaces();
         char *start = cur;
         if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
         int previous = record_index();
-        if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,"duplicate record");
+        if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,enumeration || records[previous].enumeration ? "duplicate type" : "duplicate record");
         Record *r = &records[record_count];
+        r->enumeration = enumeration;
         r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));
         insert_name(&record_names,records,sizeof *records,record_count);
-        snprintf(r->ctype,sizeof r->ctype,"Record%d",record_count++);
+        snprintf(r->ctype,sizeof r->ctype,enumeration ? "Enum%d" : "Record%d",record_count++);
         end();
-        if (level != 1) fail(2,"expected an indented field");
+        if (level != 1) fail(2,enumeration ? "expected an indented variant" : "expected an indented field");
         emit("typedef struct {\n");
+        if (enumeration) emit("int tag; union { int unused;\n");
         while (level > 0) {
-            if (level != 1) fail(2,"unexpected indentation in record");
+            if (level != 1) fail(2,enumeration ? "unexpected indentation in enum" : "unexpected indentation in record");
             if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
             Field *f = &r->fields[r->size];
             start = cur;
-            name(f->name);
+            if (enumeration) pascal(f->name);
+            else name(f->name);
             f->decl = expression(start);
             int prior = field_index(r,f->name);
-            if (prior >= 0) diagnostic(9,f->decl,r->fields[prior].decl,"duplicate field");
-            if (!take(":")) fail(17,"expected ':' after field name");
-            f->type = scalar_type();
-            if (f->type == VOID || more()) fail(17,"unsupported field type. Use int, bool or string");
-            insert_name(&r->names,r->fields,sizeof *r->fields,r->size);
-            emit("%s f%d;\n",ctype_name(f->type),r->size++);
+            if (prior >= 0) diagnostic(9,f->decl,r->fields[prior].decl,enumeration ? "duplicate variant" : "duplicate field");
+            if (enumeration) {
+                variant(f,r->size);
+                if (more()) fail(5,"unexpected text after variant");
+            } else {
+                if (!take(":")) fail(17,"expected ':' after field name");
+                f->type = scalar_type();
+                if (f->type == VOID || more()) fail(17,"unsupported field type. Use int, bool or string");
+                emit("%s f%d;\n",ctype_name(f->type),r->size);
+            }
+            insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
             next_line();
         }
+        if (enumeration) emit("} data;\n");
         emit("} %s;\n",r->ctype);
+        if (enumeration) enum_equality(r);
     }
     if (fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
     row = 0;
@@ -99,9 +149,32 @@ static void skip_record(void) {
     do next_line(); while (level > 0);
 }
 
+static Value construct_enum(Type t, Record *r) {
+    if (!take(".")) fail(24,"expected '.' before variant");
+    char key[64];
+    pascal(key);
+    int index = field_index(r,key);
+    if (index < 0) fail(24,"unknown variant");
+    Field *f = &r->fields[index];
+    bool args = take("(");
+    if (args && !f->arity) fail(24,"unit variant takes no parentheses");
+    if (!args && f->arity) fail(24,"wrong variant arity");
+    Value out = {.type=t,.id=++temp};
+    emit("%s v%d = {.tag=%d};\n",r->ctype,out.id,index);
+    for (int i=0; i<f->arity; i++) {
+        if ((i && !take(",")) || take(")")) fail(24,"wrong variant arity");
+        Value v = expr(1);
+        if (v.type != f->payload[i]) mismatch(10,v,f->payload[i],f->decl,"payload type mismatch");
+        emit("v%d.data.a%d.p%d = v%d;\n",out.id,index,i,v.id);
+    }
+    if (args && !take(")")) fail(24,"wrong variant arity or missing ')'");
+    return out;
+}
+
 static Value construct(void) {
     Type t = record_type();
     Record *r = &records[t-RECORD];
+    if (r->enumeration) return construct_enum(t,r);
     if (!take("(")) fail(5,"expected '(' after record name");
     int *args = resize(NULL,0,r->size,sizeof(int));
     if (!take(")")) {
@@ -132,7 +205,7 @@ static Value construct(void) {
 }
 
 static Value read_field(Value v) {
-    if (v.type < RECORD) fail(10,"field access requires a record");
+    if (v.type < RECORD || records[v.type-RECORD].enumeration) fail(10,"field access requires a record");
     Record *r = &records[v.type-RECORD];
     char s[64];
     name(s);
