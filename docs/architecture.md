@@ -45,3 +45,7 @@ Run ownership analysis after type checking. Insert retains at shared uses and re
 ## Verification
 
 Compile accepted examples, compare stdout and process status, and check exact rejection codes for invalid programs. Exercise arithmetic boundaries with both constant and variable operands. Keep compilation and execution failures distinguishable. Arnie targets macOS on Apple silicon (ARM64) only.
+
+## Diagnostic locations
+
+Each input pass counts raw line lengths before stripping line endings. A span stores integer coordinates so declarations survive buffer reuse and rewinds. The expression parser copies a local value and replaces its declaration span with the current operand range. It trims trailing spaces while preserving parentheses. The checker passes a primary span, an optional declaration and diagnostic details to one renderer for text and JSON.

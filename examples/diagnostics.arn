@@ -1,0 +1,5 @@
+LEARN IT WELL pick(_: string, count: int) int
+    TAKE IT BACK count
+
+IT'S SHOWTIME
+    TALK TO THE HAND pick("🌍é", 2)

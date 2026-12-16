@@ -30,6 +30,8 @@ make test
 
 Checking skips C generation. Add `--stats` to print local name probes and emitted bytes as JSON on success.
 
+Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
+
 ## Status
 
 Stage zero supports immutable records with named fields, typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, bool, string literals, local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.

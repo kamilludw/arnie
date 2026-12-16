@@ -41,6 +41,17 @@ On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, the paired 4,000-binding chec
 
 The median fell 86.8%. Doubling from 2,000 names (2.0962 ms) took 1.49× as long. A separate `--stats` check counted 5,784 comparisons (1.446 per binding) and zero emitted bytes. The harness validated output, reported no timing warnings and measured 1,213 generated C bytes for the native workload with either compiler. The measurement includes startup and combines both checker changes on one host. Different name distributions can produce longer collision chains.
 
+## 0.3.2 diagnostic overhead
+
+The paired 4,000-binding check on Darwin arm64 with Apple Clang 21.0.0 and `-O2` yielded these samples.
+
+| Compiler | Samples (ms) | Median (ms) |
+|---|---|---:|
+| 0.3.1 | 2.9591, 2.731, 2.9057, 2.8168, 2.8895, 2.6298, 2.6416, 2.7737, 2.7437 | 2.7737 |
+| 0.3.2 | 2.9624, 2.8205, 2.7804, 2.8109, 2.8943, 2.627, 2.6194, 2.5375, 2.7175 | 2.7804 |
+
+The harness validated the outputs and reported no timing warnings. Both versions emitted 1,213 bytes of C for the native workload. This single run includes process startup and checks valid input. It does not measure the cost of rendering an error.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.

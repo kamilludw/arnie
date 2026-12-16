@@ -74,3 +74,5 @@ Use arnie.toml, arnie.lock, src/, tests/ and build/ for packages. One canonical 
 ## 7. Unresolved contracts
 
 Before stabilisation, define the error-enum marker, cancellation handles and their lifetimes, checked resource cleanup, C binding restrictions and the cycle-prevention analysis. The full grammar reserves their vocabulary. No runtime guarantees for these features are claimed by the bootstrap.
+
+For `check --json`, version 2 retains `version`, `code`, `file`, `line`, `column` and `message` on failure. Line and byte column start at one. The half-open interval [`start`, `end`) counts bytes from zero in the original file, including both bytes of CRLF. Equal offsets mark a point. The `related` array contains zero or one declaration in the same file using the same four coordinates. The strings `expected` and `received` name the types in a concrete mismatch and are null otherwise. A stable `suggestion` string gives guidance when available and is null otherwise. Success writes `{"version":2,"errors":[]}`.

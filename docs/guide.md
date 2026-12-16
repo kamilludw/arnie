@@ -116,6 +116,26 @@ The formatter accepts one regular file. It maps consistent space indentation to 
 
 ## Diagnostics
 
+Run `./build/arnie run examples/diagnostics.arn` to print 2.
+
+```text
+LEARN IT WELL pick(_: string, count: int) int
+    TAKE IT BACK count
+
+IT'S SHOWTIME
+    TALK TO THE HAND pick("🌍é", 2)
+```
+
+Replace the second argument with `NEGATIVE` in a copy and compare both views.
+
+```sh
+sed 's/, 2)/, NEGATIVE)/' examples/diagnostics.arn > build/wrong.arn
+./build/arnie check build/wrong.arn
+./build/arnie check build/wrong.arn --json
+```
+
+E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 spell `NEGATIVE`. In JSON, `start` is 120 and `end` is 128. The checker expected `int` and received `bool`. The related location identifies `count` on line 1. Pass an integer to fix the call.
+
 | Code | Meaning |
 |---|---|
 | E014 | Unused local or parameter |
@@ -135,5 +155,7 @@ The bootstrap covers immutable records, typed functions, explicit returns, effec
 Modules, multiple results, higher-order functions, enums, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
 
 ## Current limits
+
+Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
 Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, records to 512, fields to 64 per record, functions to 512, parameters to 64 per function, active bindings (including parameters) to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.

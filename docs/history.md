@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.3.2 · Deterministic diagnostics and source spans
+
+The checker keeps the existing JSON keys and uses version 2 for success and failure. Clients that check the version or match whole text diagnostics must account for the new version, more precise positions and optional notes. The first error can include a declaration location, type details and a suggestion. Some syntax errors have zero-width ranges. Language syntax and evaluation are unchanged.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate` before tagging and `make bench BASELINE=/absolute/path/to/0.3.1/arnie`. See the [diagnostic example](https://kludw.github.io/arnie/guide.html#diagnostics) and [measurements](https://kludw.github.io/arnie/performance.html).
+
 ## 0.3.1 · Indexed locals and emission-free checks
 
 Local lookup now uses a scoped index. Checking skips C generation and temporary output files. Source syntax, diagnostic order, the 4,096 active binding limit and existing JSON diagnostics are unchanged. Use `./build/arnie check examples/scopes.arn --stats` for counters on successful checks.
