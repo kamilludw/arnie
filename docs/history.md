@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.7.2 · Native test and assertion runner
+
+Declare named tests with `COME OVER AND FIND OUT` and check boolean expressions with `NO FEAR`. Each test runs in a separate process. Existing programs retain their entry behavior. Test-only files can omit the entry. The runner has no timeout or filesystem sandbox.
+
+Run `./build/arnie test examples/testing.arn --json`, `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.7.1/arnie`.
+
 ## 0.7.1 · Checked error provenance
 
 An unsafe result read now identifies its guarding error and producing call. JSON v2 clients should accept two related locations in that order. E020 on an unchecked or illegally discarded error relates the producing call. Syntax and positional discard rules are unchanged. Call spans share the 64 MiB declaration budget.

@@ -365,7 +365,32 @@ IT'S SHOWTIME
 
 In a copy, change line 11 to print `right`. Run `./build/arnie check copy.arn --json`. E010 marks `right` at line 11, column 26. The two `related` entries identify `second` at line 9, column 25 and then `pair(20)` at column 34. Move the read under the second check. If you discard the error while keeping a value, E020 marks that underscore and relates the call.
 
+## Running tests
+
+Save this as `examples/testing.arn` or use the copy in the repository.
+
+```text
+LEARN IT WELL double(n: int) int
+    TAKE IT BACK n * 2
+
+COME OVER AND FIND OUT "positive"
+    NO FEAR double(3) == 6
+
+COME OVER AND FIND OUT "zero"
+    TALK TO THE HAND "checking zero"
+    NO FEAR double(0) == 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND double(21)
+```
+
+Run `./build/arnie test examples/testing.arn`. Both cases pass and the second prints `checking zero`. The entry runs only with an ordinary program invocation such as `./build/arnie run examples/testing.arn`, which prints 42.
+
+Change 6 to 7 in the first assertion and add `--json` to the test command. The first case reports the value false and the expression's location. The second still runs. The command returns 1. A test file can omit the entry. Use `NO FEAR` only inside a test and supply a bool.
+
 ## Current limits
+
+Tests run serially with no timeout. Processes share the host filesystem and available temporary storage limits captured output. Test names share the declaration budget. Benchmark declarations are still unsupported.
 
 Optionals cannot nest or appear in record fields or enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
 
