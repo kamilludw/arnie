@@ -59,3 +59,21 @@ with tempfile.TemporaryDirectory() as tmp:
             assert parse(source).stdout.count(b' loop ') == 127
         else:
             assert parse(source, 1).stderr.startswith(b'expected shallower block at byte ')
+
+    # Skip entire nested suites, even when their contents are malformed.
+    bad = b'LEARN IT WELL f(x int) int\r\n    REPEAT\r\n        TAKE IT BACK +\r\n'
+    prefix = '# é\r\n'.encode()
+    for n in (15, 16, 17, 10000):
+        source.write_bytes(prefix + bad * n + b"IT'S SHOWTIME\n    TALK TO THE HAND 1\n")
+        result = parse(source, 1)
+        assert result.stderr == b''.join(
+            b'expected : at byte %d\n' % (len(prefix) + len(bad) * i + bad.index(b'int'))
+            for i in range(min(n, 16)))
+        assert (b' print ' in result.stdout) == (n < 16)
+        assert b' module ' not in result.stdout
+        assert result.stdout == parse(source, 1).stdout
+
+    # The missing suite has already consumed NL. Preserve its sibling.
+    source.write_text("LEARN IT WELL f() int\nIT'S SHOWTIME\n    TALK TO THE HAND +\n")
+    assert parse(source, 1).stderr == (
+        b'expected INDENT at byte 22\nexpected expression at byte 57\n')
