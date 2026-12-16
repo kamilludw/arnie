@@ -27,8 +27,17 @@ static void format_tokens(FILE *dst, bool variant_line) {
         bool tight = prev == FIRST || prev == OPEN || prev == PREFIX;
         TokenKind kind = SYMBOL;
         if (c == '"') {
-            while (*cur && *cur != '"') {
+            // Each interpolation can itself contain quoted strings.
+            int braces = 0;
+            bool quoted_part = true;
+            while (*cur) {
                 if (*cur == '\\' && cur[1]) cur++;
+                else if (quoted_part && *cur == '{') { braces++; quoted_part = false; }
+                else if (!quoted_part && *cur == '}') { braces--; quoted_part = true; }
+                else if (*cur == '"') {
+                    if (!braces) break;
+                    quoted_part = !quoted_part;
+                }
                 cur++;
             }
             if (!*cur) fail(6,"unterminated string");

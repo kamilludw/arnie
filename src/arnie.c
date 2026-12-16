@@ -329,8 +329,9 @@ static Value expr(int min);
 #include "records.h"
 static void literal(char *dst) {
     while (*cur && *cur != '"') {
+        if (*cur == '{' && !dst) return;
+        if (*cur == '{' || *cur == '}') fail(6, "unexpected string brace");
         unsigned char c = *cur++;
-        if (c == '{' || c == '}') fail(6, "interpolation is not implemented yet");
         if (c == '\\') {
             c = *cur++;
             if (c == 'n') c = '\n';
@@ -342,12 +343,55 @@ static void literal(char *dst) {
         else emit("\\%03o", (unsigned)c);
     }
     if (!*cur) fail(6, "unterminated string");
-    cur++;
-    if (dst) *dst = 0;
+    if (dst) { cur++; *dst = 0; }
 }
 
 #include "arc.h"
 #include "functions.h"
+
+// Save part ids across nested expressions. Every effect runs in a separate
+// statement before the final array of borrowed byte pointers is assembled.
+static Value string_expression(const char *start) {
+    int *parts = NULL, count = 0, capacity = 0;
+    while (true) {
+        Value v;
+        if (*cur != '{') {
+            v = (Value){.type=STR,.id=++temp};
+            emit("static String literal%d = {0,\"",v.id);
+            literal(NULL);
+            emit("\"}; String *v%d = &literal%d;\n",v.id,v.id);
+            if (!count && *cur == '"') { cur++; return v; }
+        } else {
+            cur++;
+            spaces();
+            if (!*cur || *cur == '}' || (*cur == '"' && !cur[1]))
+                fail(6,"expected interpolation expression");
+            v = read_value(expr(1));
+            if (!take("}")) fail(6,"expected '}' after interpolation");
+            if (v.type != STR && v.type != BOOL && v.type != INT)
+                diagnostic(10,v.at,none,"expected string, bool or int in interpolation");
+        }
+        int id = ++temp;
+        if (v.type == STR) emit("const char *part%d = v%d->bytes;\n",id,v.id);
+        else if (v.type == BOOL)
+            emit("const char *part%d = v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\";\n",id,v.id);
+        else
+            emit("char part%d[21]; if (snprintf(part%d,21,\"%%lld\",(long long)v%d)<0) abort();\n",
+                 id,id,v.id);
+        if (count == capacity) parts = grow(parts,&capacity,sizeof *parts);
+        parts[count++] = id;
+        if (*cur == '"') { cur++; break; }
+    }
+    Value result = {.type=STR,.id=++temp};
+    Span site = expression(start);
+    emit("const char *parts%d[] = {",result.id);
+    for (int i=0; i<count; ++i) emit("part%d,",parts[i]);
+    resize(parts,capacity,0,sizeof *parts);
+    emit("}; String *v%d = build_string(parts%d,%d,%d,%d,%zu,%zu);\n",
+         result.id,result.id,count,site.line,site.column,site.start,site.end);
+    temporary(result);
+    return result;
+}
 
 static Value atom(void) {
     if (take("(")) {
@@ -379,13 +423,7 @@ static Value atom(void) {
         Value a = expr(6);
         return arithmetic(number(0, INT), '-', a, prefix);
     }
-    if (take("\"")) {
-        Value v = {STR,++temp,false,0,none,0};
-        emit("static String literal%d = {0,\"",v.id);
-        literal(NULL);
-        emit("\"}; String *v%d = &literal%d;\n",v.id,v.id);
-        return v;
-    }
+    if (take("\"")) return string_expression(prefix);
     if (take("string")) {
         if (!take(".") || !take("concat") || !take("(")) fail(4,"expected string.concat(");
         if (take(")")) fail(21,"string.concat needs two arguments");

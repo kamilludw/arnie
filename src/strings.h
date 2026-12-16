@@ -56,20 +56,28 @@ static void arc(String *s, int retain) {
 }
 
 #ifdef ARNIE_ARC_STATS
-static String *concat(String *a, String *b, int line, int column, size_t start, size_t end) {
+static String *build_string(const char **parts, size_t count,
+                            int line, int column, size_t start, size_t end) {
 #else
-#define concat(a,b,...) join_strings(a,b)
-static String *join_strings(String *a, String *b) {
+#define build_string(parts,count,...) join_strings(parts,count)
+static String *join_strings(const char **parts, size_t count) {
 #endif
-    size_t n = strlen(a->bytes), m = strlen(b->bytes);
-    if (n > SIZE_MAX - sizeof(String) - 1 ||
-        m > SIZE_MAX - sizeof(String) - 1 - n) abort();
-    size_t size = sizeof(String) + n + m + 1;
+    size_t size = sizeof(String) + 1;
+    for (size_t i=0; i<count; ++i) {
+        size_t n = strlen(parts[i]);
+        if (n > SIZE_MAX - size) abort();
+        size += n;
+    }
     String *s = malloc(size);
     if (!s) abort();
     char *p = (char *)(s+1);
-    memcpy(p,a->bytes,n);
-    memcpy(p+n,b->bytes,m+1);
+    size_t offset = 0;
+    for (size_t i=0; i<count; ++i) {
+        size_t n = strlen(parts[i]);
+        memcpy(p+offset,parts[i],n);
+        offset += n;
+    }
+    p[offset] = 0;
     *s = (String){.refs=1,.bytes=p};
 #ifdef ARNIE_ARC_STATS
     s->line = line;
@@ -88,3 +96,5 @@ static String *join_strings(String *a, String *b) {
 #endif
     return s;
 }
+
+#define concat(a,b,...) build_string(((const char *[]){(a)->bytes,(b)->bytes}),2,__VA_ARGS__)

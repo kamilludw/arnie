@@ -1,5 +1,5 @@
 // Locals and parameters own their references. Expression projections borrow
-// until the statement ends. Only concat and call results introduce new owners.
+// until the statement ends. Calls and interpolation introduce new owners.
 static bool managed(Type t) {
     if (t < 0) t = wrapped(t);
     return t == STR || (t >= RECORD && records[t-RECORD].managed);
