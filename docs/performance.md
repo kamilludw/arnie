@@ -273,6 +273,21 @@ At 16e1939, `make bench BASELINE=/path/to/0.7.2/arnie` validated outputs and rep
 
 Run `build/arnie bench examples/benchmark.arn --json`. After two warmup batches the nine samples in nanoseconds were 33000, 33000, 32000, 33000, 33000, 32000, 33000, 33000, 33000. The median was 33000 ns per 64 calls and MAD was zero. The last checksum was 499500 across 576 measured operations. The regression script checks this sum and recomputes median and MAD in Python. These timings exclude compilation and startup. Clock granularity can hide variation. Version 0.7.2 lacks the bench command and the paired checker workload cannot measure benchmark overhead.
 
+## 0.8.0 owned strings
+
+On Darwin arm64 with Apple Clang 21.0.0 at bc71b54, one run of `/usr/bin/time -p make sanitize` took 13.44 seconds and the following `/usr/bin/time -p make verify` took 10.22 seconds including rebuild. Both suites include 32 Python tests. The two ARC scripts also compile generated C with AddressSanitizer and UndefinedBehaviorSanitizer.
+
+Run `sh tests/milestones/0.8.0.sh "$PWD/build/arnie"` for three runs of 1,001 concatenations. Each ended with zero live heap strings and printed Hi! once. Run `sh tests/arc.sh` for 100,001 tail swaps, ordered argument evaluation, optional enum replacement, and a free trace that checks inner strings are freed before outer strings on loop exit.
+
+At 7571425, `make bench BASELINE=/path/to/0.7.3/arnie` validated all outputs with no warnings. The nine alternating rounds include startup with both compilers built at `-O2`.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.7.3 | 2.9795, 3.1805, 3.1128, 3.0679, 3.2156, 3.4976, 3.6483, 3.2651, 3.2153 | 3.2153 |
+| 0.8.0 | 3.2470, 3.1880, 3.1554, 3.0151, 3.2164, 3.3014, 3.4452, 3.3487, 3.2446 | 3.2446 |
+
+The compiler grew from 105,224 to 121,912 bytes. Emitting the string runtime even for the integer workload increased generated C from 1,213 to 2,094 bytes. Both optimized executables occupied 33,432 bytes. Native build medians were 35.4032 and 35.6332 ms. Peak checker RSS remained 2,293,760 bytes. These workloads do not measure string throughput. The allocation counts cover short strings on one host.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
