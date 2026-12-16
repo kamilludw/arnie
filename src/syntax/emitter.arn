@@ -1,0 +1,318 @@
+# Preserve the checked operator line and the full allocation span.
+LEARN IT WELL located(u: Unit, first: int, last: int, op: string, ident: string, pop: string, push: string) Instruction
+    STAY HERE start = u.tokens[first].start
+    LIQUID METAL line = 1
+    LIQUID METAL column = 1
+    LIQUID METAL i = 0
+    REPEAT i < start
+        column += 1
+        WHAT IF THIS IS A DREAM bytes.at(u.data, i) == 10
+            line += 1
+            column = 1
+        i += 1
+    LIQUID METAL site = "{line}"
+    WHAT IF THIS IS A DREAM ident == "string.concat"
+        site = "{line},{column},{start},{u.tokens[last].end}"
+    TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, yes = -1, no = -1, site = site)
+
+LEARN IT WELL cType(t: string) string
+    WHAT IF THIS IS A DREAM t == " void"
+        TAKE IT BACK "void"
+    WHAT IF THIS IS A DREAM managed(t)
+        TAKE IT BACK "String *"
+    WHAT IF THIS IS A DREAM t == " float"
+        TAKE IT BACK "double"
+    TAKE IT BACK "int64_t"
+
+LEARN IT WELL cOperand(n: int, t: string) string
+    WHAT IF THIS IS A DREAM managed(t)
+        TAKE IT BACK "s{n}.p"
+    WHAT IF THIS IS A DREAM t == " float"
+        TAKE IT BACK "s{n}.f"
+    TAKE IT BACK "s{n}.i"
+
+LEARN IT WELL cSignature(g: Graph, symbol: string) string
+    LIQUID METAL args = ""
+    LIQUID METAL j = 1
+    REPEAT j < list.length(g.code) && g.code[j].op == "param"
+        WHAT IF THIS IS A DREAM j > 1
+            args = ",{args}"
+        args = "{cType(g.code[j].push)} v{j}{args}"
+        j += 1
+    WHAT IF THIS IS A DREAM args == ""
+        args = "void"
+    TAKE IT BACK "static {cType(" {g.result}")} {symbol}({args})"
+
+# Decode the validated token, then quote every byte as a fixed-width octal.
+LEARN IT WELL cQuoted(text: string) (string, int)
+    STAY HERE data = bytes.encode(text)
+    LIQUID METAL i = 1
+    LIQUID METAL size = 0
+    LIQUID METAL out = ""
+    REPEAT i < bytes.length(data) - 1
+        LIQUID METAL c = bytes.at(data, i)
+        i += 1
+        WHAT IF THIS IS A DREAM c == 92
+            c = bytes.at(data, i)
+            i += 1
+            WHAT IF THIS IS A DREAM c == 110
+                c = 10
+            WHAT IF THIS IS A DREAM c == 114
+                c = 13
+            WHAT IF THIS IS A DREAM c == 116
+                c = 9
+        out = "{out}\\{c / 64}{c / 8 % 8}{c % 8}"
+        size += 1
+    TAKE IT BACK out, size
+
+DO IT LEARN IT WELL cConstant(row: Instruction, id: int, dest: string) void
+    STAY HERE lit = row.name
+    WHAT IF THIS IS A DREAM row.push == " string"
+        STAY HERE data, size = cQuoted(lit)
+        TALK TO THE HAND "static String literal{id} = \{0,\"{data}\",{size}\}; {dest} = &literal{id};"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.push == " bool"
+        LIQUID METAL n = 0
+        WHAT IF THIS IS A DREAM lit == "AFFIRMATIVE"
+            n = 1
+        TALK TO THE HAND "{dest} = {n};"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.push == " float"
+        TALK TO THE HAND "{dest} = {lit};"
+        TAKE IT BACK
+    STAY HERE data = bytes.encode(lit)
+    LIQUID METAL first = 0
+    REPEAT first + 1 < bytes.length(data) && bytes.at(data, first) == 48
+        first += 1
+    STAY HERE number = string.decode(bytes.slice(data, first, bytes.length(data)))
+    WHAT IF THIS IS A DREAM number != NO CHANCE
+        WHAT IF THIS IS A DREAM number == "9223372036854775808"
+            TALK TO THE HAND "{dest} = INT64_MIN;"
+        I GUESS NOT
+            TALK TO THE HAND "{dest} = {number}LL;"
+
+    TAKE IT BACK
+
+LEARN IT WELL cArity(sequence: string) int
+    STAY HERE data = bytes.encode(sequence)
+    LIQUID METAL n = 0
+    LIQUID METAL i = 0
+    REPEAT i < bytes.length(data)
+        WHAT IF THIS IS A DREAM bytes.at(data, i) == 32
+            n += 1
+        i += 1
+    TAKE IT BACK n
+
+LEARN IT WELL callArgs(sequence: string, base: int) string
+    STAY HERE data = bytes.encode(sequence)
+    LIQUID METAL begin = 0
+    LIQUID METAL i = 1
+    LIQUID METAL args = ""
+    LIQUID METAL n = base
+    REPEAT i <= bytes.length(data)
+        WHAT IF THIS IS A DREAM i == bytes.length(data) || bytes.at(data, i) == 32
+            STAY HERE t = string.decode(bytes.slice(data, begin, i))
+            WHAT IF THIS IS A DREAM t != NO CHANCE
+                WHAT IF THIS IS A DREAM n > base
+                    args = "{args},"
+                args = "{args}{cOperand(n, t)}"
+            begin = i
+            n += 1
+        i += 1
+    TAKE IT BACK args
+
+DO IT LEARN IT WELL cOperation(row: Instruction, base: int, minimum: bool) void
+    STAY HERE op = row.name
+    STAY HERE dest = cOperand(base, row.push)
+    STAY HERE unary = row.op == "unary"
+    LIQUID METAL t = row.push
+    WHAT IF THIS IS A DREAM row.pop == " string string" || row.pop == " bytes bytes"
+        LIQUID METAL negate = ""
+        WHAT IF THIS IS A DREAM op == "!="
+            negate = "!"
+        TALK TO THE HAND "{dest} = {negate}same(s{base}.p,s{base + 1}.p);"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.pop == " float float"
+        t = " float"
+    STAY HERE a = cOperand(base, t)
+    STAY HERE b = cOperand(base + 1, t)
+    WHAT IF THIS IS A DREAM t == " int"
+        WHAT IF THIS IS A DREAM unary
+            WHAT IF THIS IS A DREAM !minimum
+                TALK TO THE HAND "{dest} = calc('-',0,{a},{row.site});"
+        I GUESS NOT
+            TALK TO THE HAND "{dest} = calc('{op}',{a},{b},{row.site});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM unary
+        TALK TO THE HAND "{dest} = {op}{a};"
+    I GUESS NOT
+        TALK TO THE HAND "{dest} = {a} {op} {b};"
+
+    TAKE IT BACK
+
+DO IT LEARN IT WELL printValue(t: string, lit: string) void
+    WHAT IF THIS IS A DREAM managed(t)
+        TALK TO THE HAND "fwrite({lit}->bytes,1,{lit}->length,stdout); putchar(10);"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM t == " bool"
+        TALK TO THE HAND "puts({lit} ? \"AFFIRMATIVE\" : \"NEGATIVE\");"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM t == " float"
+        TALK TO THE HAND "puts(float_part((char[32])\{0\},{lit}).bytes);"
+        TAKE IT BACK
+    TALK TO THE HAND "printf(\"%lld\\n\",(long long){lit});"
+    TAKE IT BACK
+
+# Stack heights are static. Every forward edge fixes the height at its label,
+# including a short circuit inside an argument list.
+DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) void
+    LIQUID METAL depths = {"0": 0}
+    LIQUID METAL slots: {string: string} = {}
+    LIQUID METAL temps: {string: string} = {}
+    LIQUID METAL height = 0
+    LIQUID METAL declared = 0
+    LIQUID METAL releases = ""
+    REPEAT i, row in g.code
+        STAY HERE op = row.op
+        STAY HERE ident = row.name
+        STAY HERE slot = lookup(slots, ident)
+        WHAT IF THIS IS A DREAM op == "param"
+            GO ON
+        WHAT IF THIS IS A DREAM op == "block"
+            WHAT IF THIS IS A DREAM i == 0
+                LIQUID METAL j = 1
+                REPEAT j < list.length(g.code) && g.code[j].op == "param"
+                    slots = map.put(slots, g.code[j].name, "v{j}")
+                    WHAT IF THIS IS A DREAM managed(g.code[j].push)
+                        TALK TO THE HAND "arc(v{j},1);"
+                    j += 1
+            STAY HERE depth = depths["{row.yes}"]
+            WHAT IF THIS IS A DREAM depth != NO CHANCE
+                height = depth
+            TALK TO THE HAND "block{row.yes}: ;"
+            GO ON
+        WHAT IF THIS IS A DREAM op == "release" || op == "release-old"
+            releases = "{releases}arc({slot},0);"
+            GO ON
+        WHAT IF THIS IS A DREAM op == "end"
+            GO ON
+        STAY HERE transfer = op == "return" || op == "tail"
+        STAY HERE store = op == "store" || op == "bind"
+        STAY HERE limit = height
+        height -= cArity(row.pop)
+        WHAT IF THIS IS A DREAM op == "bind" || op == "branch"
+            height -= 1
+        WHAT IF THIS IS A DREAM transfer
+            height = 0
+        STAY HERE base = height
+        STAY HERE dest = cOperand(base, row.push)
+        WHAT IF THIS IS A DREAM row.push != "" && op != "bind"
+            height += 1
+            WHAT IF THIS IS A DREAM height > declared
+                TALK TO THE HAND "Cell s{base};"
+                declared += 1
+        WHAT IF THIS IS A DREAM op == "tail"
+            REPEAT j, param in g.code
+                WHAT IF THIS IS A DREAM j > limit
+                    ABORT MISSION
+                WHAT IF THIS IS A DREAM j > 0 && managed(param.push)
+                    TALK TO THE HAND "arc(s{limit - j}.p,1);"
+        WHAT IF THIS IS A DREAM (store && (managed(row.push) || managed(row.pop))) || (op == "return" && managed(" {g.result}"))
+            TALK TO THE HAND "arc(s{base}.p,1);"
+        WHAT IF THIS IS A DREAM releases != ""
+            TALK TO THE HAND releases
+            releases = ""
+        WHAT IF THIS IS A DREAM op == "jump" || op == "branch"
+            depths = map.put(depths, "{row.yes}", height)
+            depths = map.put(depths, "{row.no}", height)
+            WHAT IF THIS IS A DREAM op == "jump"
+                TALK TO THE HAND "goto block{row.yes};"
+            I GUESS NOT
+                TALK TO THE HAND "if (s{base}.i) goto block{row.yes}; else goto block{row.no};"
+        WHAT IF THIS IS A DREAM op == "bind"
+            slots = map.put(slots, ident, "v{i}")
+            TALK TO THE HAND "{cType(row.push)} v{i} = {dest};"
+        WHAT IF THIS IS A DREAM op == "store"
+            TALK TO THE HAND "{slot} = {cOperand(base, row.pop)};"
+        WHAT IF THIS IS A DREAM op == "const"
+            cConstant(row, i, dest)
+        WHAT IF THIS IS A DREAM op == "retain" || op == "load"
+            TALK TO THE HAND "{dest} = {slot};"
+        WHAT IF THIS IS A DREAM op == "print"
+            printValue(row.pop, cOperand(base, row.pop))
+        WHAT IF THIS IS A DREAM op == "binary" || op == "unary"
+            cOperation(row, base, g.code[i - 1].op == "const" && hasSlot(g.code[i - 1].name, "9223372036854775808"))
+        WHAT IF THIS IS A DREAM op == "call"
+            LIQUID METAL prefix = ""
+            WHAT IF THIS IS A DREAM row.push != ""
+                prefix = "{dest} = "
+            LIQUID METAL args = callArgs(row.pop, base)
+            WHAT IF THIS IS A DREAM ident == "string.concat"
+                args = "{args},{row.site}"
+            TALK TO THE HAND "{prefix}{lookup(functions, ident)}({args});"
+        # Calls borrow inputs. Release each consumed temporary by its saved
+        # pointer, even when the result overwrote the first argument cell.
+        LIQUID METAL j = base
+        REPEAT j < limit
+            STAY HERE tmp = lookup(temps, "{j}")
+            WHAT IF THIS IS A DREAM tmp != ""
+                TALK TO THE HAND "arc({tmp},0);"
+                temps = map.put(temps, "{j}", "")
+            j += 1
+        WHAT IF THIS IS A DREAM op == "call" && managed(row.push)
+            TALK TO THE HAND "String *tmp{i} = {dest};"
+            temps = map.put(temps, "{base}", "tmp{i}")
+        WHAT IF THIS IS A DREAM op == "tail"
+            j = 1
+            REPEAT j <= limit
+                TALK TO THE HAND "v{j} = {cOperand(limit - j, g.code[j].push)};"
+                j += 1
+            TALK TO THE HAND "goto block0;"
+        WHAT IF THIS IS A DREAM op == "return"
+            WHAT IF THIS IS A DREAM main
+                TALK TO THE HAND "#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\nreturn 0;"
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM g.result == "void"
+                    TALK TO THE HAND "return;"
+                I GUESS NOT
+                    STAY HERE t = " {g.result}"
+                    TALK TO THE HAND "return {cOperand(0, t)};"
+    TALK TO THE HAND "\}"
+    TAKE IT BACK
+
+DO IT LEARN IT WELL emitProgram(graphs: [Graph]) int
+    STAY HERE runtime, a = ioArgument(2)
+    WHAT IF THIS IS A DREAM a != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE strings, b = ioArgument(3)
+    WHAT IF THIS IS A DREAM b != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE binary, c = ioArgument(4)
+    WHAT IF THIS IS A DREAM c != NO CHANCE
+        TAKE IT BACK 2
+    TALK TO THE HAND runtime
+    TALK TO THE HAND "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>"
+    TALK TO THE HAND strings
+    TALK TO THE HAND "typedef struct \{ int present; int64_t value; \} OptInt;"
+    TALK TO THE HAND "typedef struct \{ int present; String *value; \} OptString;"
+    TALK TO THE HAND "static void bounds(int line)\{fprintf(stderr,\"line %d: byte range out of bounds\\n\",line); exit(1);\}"
+    TALK TO THE HAND binary
+    TALK TO THE HAND "typedef union \{ int64_t i; double f; String *p; \} Cell;"
+    TALK TO THE HAND "static int64_t calc(char op,int64_t a,int64_t b,int line)\{"
+    TALK TO THE HAND "int64_t out; int err=checked(op,a,b,&out);"
+    TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
+    TALK TO THE HAND "return out;\}"
+    LIQUID METAL functions = {"string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
+    REPEAT i, g in graphs
+        WHAT IF THIS IS A DREAM i + 1 < list.length(graphs)
+            STAY HERE symbol = "fn{i}"
+            functions = map.put(functions, g.fn, symbol)
+            TALK TO THE HAND "{cSignature(g, symbol)};"
+    REPEAT i, g in graphs
+        STAY HERE main = i + 1 == list.length(graphs)
+        WHAT IF THIS IS A DREAM main
+            TALK TO THE HAND "int main(void)\{"
+        I GUESS NOT
+            TALK TO THE HAND "{cSignature(g, lookup(functions, g.fn))} \{"
+        emitBody(g, functions, main)
+    TAKE IT BACK 0

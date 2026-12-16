@@ -106,7 +106,7 @@ int main(int argc, char **argv) {
     const char *flag = fmt && argc==4 ? argv[before ? 2 : 3] : "";
     bool dry = !strcmp(flag,"--check"), preview = !strcmp(flag,"--stdout");
     bool resolve = argc==3 && !strcmp(argv[1],"resolve");
-    bool ir = argc==3 && (!strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt"));
+    bool ir = argc==3 && (!strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
     bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
@@ -139,7 +139,7 @@ int main(int argc, char **argv) {
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
     if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | typecheck FILE | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
@@ -179,6 +179,14 @@ int main(int argc, char **argv) {
     fclose(source);
     if (ir) {
 #ifdef ARNIE_TOKENS
+        if (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir"))
+            return arnie_tokens(6,(char *[]){argv[0],argv[2],argv[1],
+#include "../build/runtime.inc"
+                ,
+#include "../build/strings.inc"
+                ,
+#include "../build/bytes.inc"
+                ,NULL});
         if (!folder && input_count == 1)
             return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
 #endif

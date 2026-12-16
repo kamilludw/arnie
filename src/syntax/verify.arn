@@ -6,12 +6,13 @@ WHAT'S IN THIS Instruction
     push: string
     yes: int
     no: int
+    site: string
 
 LEARN IT WELL instruction(op: string, ident: string, pop: string, push: string) Instruction
-    TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, yes = -1, no = -1)
+    TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, site = "", yes = -1, no = -1)
 
 LEARN IT WELL edge(op: string, yes: int, no: int) Instruction
-    TAKE IT BACK Instruction(op = op, name = "", pop = "", push = "", yes = yes, no = no)
+    TAKE IT BACK Instruction(op = op, name = "", pop = "", push = "", yes = yes, no = no, site = "")
 
 LEARN IT WELL label(id: int) Instruction
     TAKE IT BACK edge("block", id, id)

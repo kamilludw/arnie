@@ -78,13 +78,13 @@ LEARN IT WELL lowerExpr(f: Frame, env: {string: string}, begin: int, end: int, i
         LIQUID METAL t = a
         WHAT IF THIS IS A DREAM rank(op) == 4
             t = " bool"
-        TAKE IT BACK list.append(right, instruction("binary", op, "{a}{b}", t)), t
+        TAKE IT BACK list.append(right, located(u, split, split, "binary", op, "{a}{b}", t)), t
     WHAT IF THIS IS A DREAM k == "("
         STAY HERE nested, innerType = lowerExpr(f, env, begin + 1, end - 1, input, tail, depth + 1)
         TAKE IT BACK nested, innerType
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE code, t = lowerExpr(f, env, begin + 1, end, input, NEGATIVE, depth + 1)
-        TAKE IT BACK list.append(code, instruction("unary", k, t, t)), t
+        TAKE IT BACK list.append(code, located(u, begin, begin, "unary", k, t, t)), t
     STAY HERE open = boundary(u, begin, end, "(")
     WHAT IF THIS IS A DREAM open < end && tokenKind(u, end - 1) == ")"
         STAY HERE ident = compact(u, begin, open)
@@ -106,7 +106,7 @@ LEARN IT WELL lowerExpr(f: Frame, env: {string: string}, begin: int, end: int, i
             TAKE IT BACK input, "!"
         WHAT IF THIS IS A DREAM t == " void"
             TAKE IT BACK list.append(code, instruction("call", ident, args, "")), ""
-        TAKE IT BACK list.append(code, instruction("call", ident, args, t)), t
+        TAKE IT BACK list.append(code, located(u, begin, end - 1, "call", ident, args, t)), t
     WHAT IF THIS IS A DREAM end != begin + 1
         TAKE IT BACK input, "!"
     STAY HERE ident = lexeme(u, begin)
@@ -231,7 +231,7 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
                     STAY HERE op = tokenKind(u, i + 1)
                     WHAT IF THIS IS A DREAM op != "="
                         STAY HERE ops = {"+=": "+", "-=": "-", "*=": "*", "/=": "/"}
-                        code = list.append(code, instruction("binary", lookup(ops, op), "{t}{t}", t))
+                        code = list.append(code, located(u, i + 1, i + 1, "binary", lookup(ops, op), "{t}{t}", t))
                     WHAT IF THIS IS A DREAM managed(t)
                         code = list.append(code, instruction("release-old", lexeme(u, i), t, ""))
                     code = list.append(code, instruction("store", lexeme(u, i), t, ""))
@@ -294,7 +294,7 @@ LEARN IT WELL optimize(code: [Instruction]) [Instruction]
     TAKE IT BACK kept
 
 ## Lower only after bootstrap validation. Buffer all graphs until verified.
-TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool) int
+TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool, emitting: bool) int
     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     LIQUID METAL bodies: [int] = []
     LIQUID METAL depth = 0
@@ -366,6 +366,8 @@ TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool) int
             WHAT IF THIS IS A DREAM !verified(code, expectedType, params)
                 TAKE IT BACK reject(u, i, "invalid optimized IR")
         graphs = list.append(graphs, Graph(fn = fn, result = result, params = params, code = code))
+    WHAT IF THIS IS A DREAM emitting
+        TAKE IT BACK emitProgram(graphs)
     REPEAT g in graphs
         TALK TO THE HAND "function {g.fn} ({g.params}) -> {g.result}"
         REPEAT row in g.code
