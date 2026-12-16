@@ -221,6 +221,19 @@ for a, times in samples.items():
 
 The median rose by 0.1241 ms. These alternating samples include startup and parsing on one host. They exercise one live optional and exclude diagnostic rendering. Snapshot cost grows with live optionals and nesting depth. The witness table retains capacity for the largest body.
 
+## 0.7.0 multiple results
+
+On Darwin arm64 with Apple Clang 21.0.0, one run at 7bb8908 took 11.00 s for `/usr/bin/time -p make sanitize` and 7.60 s for the following `/usr/bin/time -p make verify` including rebuild. These times include the one-million-step tail call, error-path diagnostics and native example checks.
+
+At 02af206, `make bench BASELINE=/path/to/0.6.1/arnie` validated all outputs without warnings. The compiler grew from 88,312 to 104,872 bytes. Peak RSS for checking 4,000 bindings rose from 2,244,608 to 2,260,992 bytes. Both versions emitted 1,213 C bytes and a 33,432-byte native executable. These nine-round medians in milliseconds include startup with both compilers built at `-O2`. The integer workload has no multiple returns and cannot measure aggregate transfer costs.
+
+| Workload | 0.6.1 | 0.7.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.0094 | 3.1768 |
+| Format check 4,000 bindings | 9.0355 | 8.7820 |
+| Native build | 33.9488 | 33.4645 |
+| Integer recurrence | 9.7912 | 9.8628 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
