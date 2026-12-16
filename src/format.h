@@ -65,6 +65,18 @@ static void format_tokens(FILE *dst, bool variant_line) {
     fputc('\n',dst);
 }
 
+// Match the words with the same whitespace normalization as format_tokens.
+static bool enum_header(const char *p) {
+    static const char *words[] = {"WHAT","THE","HELL","ARE","YOU",NULL};
+    for (int i=0; words[i]; i++) {
+        p += strspn(p," \t");
+        size_t n = strlen(words[i]);
+        if (strncmp(p,words[i],n) || word(p[n])) return false;
+        p += n;
+    }
+    return true;
+}
+
 static void format_source(FILE *dst) {
     int widths[129] = {0}, indent = 0;
     bool in_enum = false, any = false, blank = false, top_comment = false;
@@ -89,11 +101,7 @@ static void format_source(FILE *dst) {
         if (!comment) indent = d;
         if (any && (blank || (!d && !top_comment))) fputc('\n',dst);
         for (int j=0; j<d; j++) fputs("    ",dst);
-        if (!d && !comment) {
-            char *start = cur;
-            in_enum = take("WHAT THE HELL ARE YOU");
-            cur = start;
-        }
+        if (!d && !comment) in_enum = enum_header(cur);
         format_tokens(dst,in_enum && d == 1);
         any = true;
         top_comment = comment && !d;
