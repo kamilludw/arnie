@@ -79,3 +79,5 @@ reject E020 'REPEAT\n        STAY HERE _, err = read()\n        WHAT IF THIS IS 
 reject 'one target per result' 'STAY HERE _ = read()'
 grep -Fq 'Add a name or _ for each result.' err
 reject 'one target per result' 'read()'
+reject E020 'REPEAT\n        STAY HERE _, err = read()\n        WHAT IF THIS IS A DREAM AFFIRMATIVE\n            GO ON\n        WHAT IF THIS IS A DREAM err == NO CHANCE\n            GO ON'
+reject E010 'LIQUID METAL value, err = read()\n    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        WHAT IF THIS IS A DREAM err != NO CHANCE\n            err = NO CHANCE\n    WHAT IF THIS IS A DREAM err == NO CHANCE\n        TALK TO THE HAND value'
