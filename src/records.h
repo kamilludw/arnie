@@ -7,7 +7,7 @@ typedef struct {
     Layout layout;
     Span decl;
     int size, capacity;
-    bool enumeration;
+    bool enumeration, managed;
     Field *fields;
     Index names;
 } Record;
@@ -27,7 +27,7 @@ static const char *ctype_name(Type t) {
     static const char *options[] = {"OptInt","OptBool","OptString"};
     if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].wrapper : options[wrapped(t)];
     if (t >= RECORD) return records[t-RECORD].ctype;
-    return t == VOID ? "void" : t == STR ? "const char *" : "int64_t";
+    return t == VOID ? "void" : t == STR ? "String *" : "int64_t";
 }
 
 static bool capital(void) { return *cur >= 'A' && *cur <= 'Z'; }
@@ -107,7 +107,7 @@ static void layout_enum(Record *r) {
                            t == STR ? SCALAR(const char *) : SCALAR(int64_t);
             end = layout_end(end,field.align,field.size,f->decl);
             if (field.align > member_align) member_align = field.align;
-            emit("%s p%d;\n",field.name,j);
+            emit("%s p%d;\n",t == STR ? "String *" : field.name,j);
         }
         emit("} a%d;\n",i);
         end = layout_end(end,member_align,0,f->decl);
@@ -142,7 +142,7 @@ static void enum_equality(Record *r) {
         emit("case %d:\n",i);
         for (int j=0; j<f->arity; j++) {
             if (f->payload[j] == STR)
-                emit("if (strcmp(a.data.a%d.p%d,b.data.a%d.p%d)) return 0;\n",i,j,i,j);
+                emit("if (strcmp(a.data.a%d.p%d->bytes,b.data.a%d.p%d->bytes)) return 0;\n",i,j,i,j);
             else emit("if (a.data.a%d.p%d != b.data.a%d.p%d) return 0;\n",i,j,i,j);
         }
         emit("return 1;\n");
@@ -197,6 +197,23 @@ static void collect_records(void) {
         if (enumeration) layout_enum(r);
         emit("} %s;\n",r->ctype);
         if (enumeration) enum_equality(r);
+        for (int i=0; i<r->size; i++) {
+            Field *f = &r->fields[i];
+            if (!enumeration && f->type == STR) r->managed = true;
+            for (int j=0; j<f->arity; j++)
+                if (f->payload[j] == STR) r->managed = true;
+        }
+        if (r->managed) {
+            emit("static void arc%s(%s v,int retain){\n",r->ctype,r->ctype);
+            for (int i=r->size-1; i>=0; i--) {
+                Field *f = &r->fields[i];
+                if (!enumeration && f->type == STR) emit("arc(v.f%d,retain);\n",i);
+                for (int j=f->arity-1; j>=0; j--)
+                    if (f->payload[j] == STR)
+                        emit("if(v.tag==%d) arc(v.data.a%d.p%d,retain);\n",i,i,j);
+            }
+            emit("}\n");
+        }
     }
     if (has_optional) {
         for (Type t=INT; t<RECORD+record_count; t++) {

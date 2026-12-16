@@ -194,6 +194,9 @@ static Value call(const char *s, char *start, bool statement, int targets) {
         int first = temp+1;
         for (int i=0; i<n; i++)
             emit("%s v%d = v%d;\n",ctype_name(f->params[i].type),++temp,args[i]);
+        for (int i=0; i<n; i++)
+            ownership((Value){.type=f->params[i].type,.id=first+i},true);
+        unwind();
         for (int i=0; i<n; i++) emit("v%d = v%d;\n",locals[i].v.id,first+i);
         emit("goto restart;\n");
         resize(args,n,0,sizeof(int));
@@ -211,6 +214,7 @@ static Value call(const char *s, char *start, bool statement, int targets) {
     for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
     emit(");\n");
     resize(args,n,0,sizeof(int));
+    if (!targets) temporary(v);
     return v;
 }
 
@@ -221,6 +225,7 @@ static void return_statement(void) {
     if (current->result == VOID) {
         if (more()) report(22,keyword,current->decl,"void function requires bare TAKE IT BACK",
                            NULL,NULL,"Remove the return value.");
+        unwind();
         emit("return;\n");
         return;
     }
@@ -242,6 +247,8 @@ static void return_statement(void) {
         if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
         if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
+        ownership(v,true);
+        if (i == n-1) unwind();
         if (current->result_count) emit("result%d.r%d = v%d;\n",result,i,v.id);
         else emit("return v%d;\n",v.id);
     }

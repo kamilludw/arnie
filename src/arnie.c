@@ -267,7 +267,7 @@ static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char 
 }
 
 static void expect(Value v, Type t) {
-    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : "expected int");
+    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : t == STR ? "expected string" : "expected int");
 }
 static Value number(int64_t x, Type t) {
     Value v = { t, ++temp, true, x,none,0 };
@@ -346,6 +346,7 @@ static void literal(char *dst) {
     if (dst) *dst = 0;
 }
 
+#include "arc.h"
 #include "functions.h"
 
 static Value atom(void) {
@@ -380,9 +381,23 @@ static Value atom(void) {
     }
     if (take("\"")) {
         Value v = {STR,++temp,false,0,none,0};
-        emit("const char *v%d = \"", v.id);
+        emit("static String literal%d = {0,\"",v.id);
         literal(NULL);
-        emit("\";\n");
+        emit("\"}; String *v%d = &literal%d;\n",v.id,v.id);
+        return v;
+    }
+    if (take("string")) {
+        if (!take(".") || !take("concat") || !take("(")) fail(4,"expected string.concat(");
+        if (take(")")) fail(21,"string.concat needs two arguments");
+        Value a = read_value(expr(1));
+        expect(a,STR);
+        if (!take(",") || take(")")) fail(21,"string.concat needs two arguments");
+        Value b = read_value(expr(1));
+        expect(b,STR);
+        if (!take(")")) fail(21,"expected ')' after two string.concat arguments");
+        Value v = {.type=STR,.id=++temp};
+        emit("String *v%d = concat(v%d,v%d);\n",v.id,a.id,b.id);
+        temporary(v);
         return v;
     }
     if (capital()) return construct();
@@ -438,9 +453,11 @@ static Value expr(int min) {
             int proof = i ? a.fact : -a.fact;
             Flow saved = proof ? locals[abs(proof)-1].flow : UNKNOWN;
             prove(proof);
+            int base = owner_count;
             Value b = read_value(expr(prec[i]+1));
             if (proof) locals[abs(proof)-1].flow = saved;
             expect(b,BOOL);
+            drop_temporaries(base);
             emit("v%d = v%d; }\n",id,b.id);
             a = (Value){BOOL,id,false,0,none,0};
         } else if (prec[i] == 3) {
@@ -464,7 +481,7 @@ static Value expr(int min) {
             int id = ++temp;
             if (a.type >= RECORD)
                 emit("int64_t v%d = %sequal%s(v%d,v%d);\n",id,*op == '!' ? "!" : "",ctype_name(a.type),a.id,b.id);
-            else if (a.type == STR) emit("int64_t v%d = strcmp(v%d,v%d)%s0;\n",id,a.id,b.id,op);
+            else if (a.type == STR) emit("int64_t v%d = strcmp(v%d->bytes,v%d->bytes)%s0;\n",id,a.id,b.id,op);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
             a = (Value){BOOL,id,false,0,none,0};
         } else {
@@ -515,6 +532,11 @@ static void destructure(bool mut, Parameter first) {
         Parameter t = targets[i];
         bool error = fallible && i == n-1;
         if (t.name[0] == '_') {
+            if (managed(f->results[i])) {
+                Value unused = {.type=f->results[i],.id=++temp};
+                emit("%s v%d = v%d.r%d;\n",ctype_name(unused.type),unused.id,bundle.id,i);
+                ownership(unused,false);
+            }
             if (error && count != base)
                 report_at(NULL,expression(start),20,t.decl,none,
                           "cannot discard the error while retaining results",NULL,NULL,NULL);
@@ -553,6 +575,7 @@ static void binding(bool mut) {
     int id = ++temp;
     emit("%s v%d = v%d;\n",ctype_name(v.type),id,v.id);
     v.id = id;
+    ownership(v,true);
     if (mut) v.known = false;
     v.at = decl;
     push_local(s,(Local){.v=v,.mut=mut});
@@ -596,6 +619,8 @@ static void assign(void) {
     if (l->error_origin) l->flow = REPLACED;
     else if (l->flow == PRESENT) l->flow = save_witness(span(start,strlen(s)),false);
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
+    ownership(v,true);
+    ownership(l->v,false);
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
 
@@ -623,6 +648,7 @@ static void pattern(Value subject, Field *f, int index) {
             if (annotation != v.type) mismatch(10,v,annotation,f->decl,"payload type mismatch");
         }
         emit("%s v%d = v%d.data.a%d.p%d;\n",ctype_name(v.type),v.id,subject.id,index,i);
+        ownership(v,true);
         push_local(s,(Local){.v=v});
     }
     if (args && !take(")")) fail(24,"wrong binding count or missing ')'");
@@ -701,6 +727,17 @@ static bool match(int indent, Loop *loop_exit) {
     bool stopped = true;
     Fact *facts = fork_facts();
     match_dispatches++;
+    // All arms need the same scrutinee cleanup. Keep it in a synthetic
+    // local so jumps out of an arm follow ordinary scope unwinding.
+    int subject_base = count;
+    if (managed(subject.type)) {
+        int id = ++temp;
+        emit("%s v%d = v%d;\n",ctype_name(subject.type),id,subject.id);
+        subject.id = id;
+        ownership(subject,true);
+        push_local("_",(Local){.v=subject,.read=true});
+    }
+    drop_temporaries(0);
     emit("switch (v%d.tag) {\n",subject.id);
     while (level == indent) {
         char key[64], *start = cur;
@@ -718,6 +755,7 @@ static bool match(int indent, Loop *loop_exit) {
         bool exits = suite(indent+1,loop_exit);
         if (!exits) {
             stopped = false;
+            drop_locals(base);
             emit("break;\n");
         }
         leave_scope(base);
@@ -729,6 +767,8 @@ static bool match(int indent, Loop *loop_exit) {
     join_facts(facts);
     resize(seen,r->size,0,sizeof *seen);
     emit("default: abort();\n}\n");
+    if (!stopped) drop_locals(subject_base);
+    leave_scope(subject_base);
     return stopped;
 }
 
@@ -743,6 +783,7 @@ static bool suite(int indent, Loop *loop_exit) {
         if (take("WHAT IF THIS IS A DREAM")) {
             Value cond = read_value(expr(1));
             expect(cond,BOOL);
+            drop_temporaries(0);
             emit("if (v%d) {\n",cond.id);
             end();
             Fact *facts = fork_facts();
@@ -777,6 +818,7 @@ static bool suite(int indent, Loop *loop_exit) {
                 Value cond = read_value(expr(1));
                 expect(cond,BOOL);
                 prove(cond.fact);
+                drop_temporaries(0);
                 emit("if (!v%d) break;\n",cond.id);
             }
             end();
@@ -808,25 +850,29 @@ static bool suite(int indent, Loop *loop_exit) {
             Value v = read_value(expr(1));
             if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
-            if (v.type == STR) emit("puts(v%d);\n",v.id);
+            if (v.type == STR) emit("puts(v%d->bytes);\n",v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
         } else if (take("ABORT MISSION")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
             // A switch can intervene between the statement and REPEAT.
             check_exit(loop_exit->base);
+            drop_locals(loop_exit->base);
             if (!loop_exit->label) loop_exit->label = ++temp;
             emit("goto exit%d;\n",loop_exit->label);
             stopped = true;
         } else if (take("GO ON")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("GO ON")),none,"GO ON requires REPEAT");
             check_exit(loop_exit->base);
+            drop_locals(loop_exit->base);
             emit("continue;\n");
             stopped = true;
         } else if (islower((unsigned char)*cur)) assign();
         else fail(3,"unknown or unsupported statement");
+        drop_temporaries(0);
         end();
     }
+    if (!stopped) drop_locals(start);
     leave_scope(start);
     return stopped;
 }
@@ -858,7 +904,9 @@ static void bodies(void) {
             if (index >= function_count || functions[index].decl.line != row) fail(3,"unexpected declaration");
             current = &functions[index++];
             prototype(current,true);
-            emit(" {\nrestart: ;\n");
+            emit(" {\n");
+            for (int i=0; i<count; i++) ownership(locals[i].v,true);
+            emit("restart: ;\n");
             next_line();
             if (!suite(1,NULL))
                 diagnostic(22,current->decl,none,"function can reach its end. Add TAKE IT BACK on every path");

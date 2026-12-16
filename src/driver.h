@@ -28,6 +28,9 @@ static void compile(void) {
 #include "../build/benchmark.inc"
         );
     }
+    emit("%s",
+#include "../build/strings.inc"
+    );
     collect();
     bodies();
     if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
