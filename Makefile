@@ -17,6 +17,8 @@ test: build/arnie
 	sh tests/match.sh
 	sh tests/optional.sh
 	sh tests/returns.sh
+	sh tests/milestones/0.8.0.sh "$$PWD/build/arnie"
+	sh tests/arc.sh
 	python3 tests/dispatch.py build/arnie
 	sh tests/storage.sh
 
