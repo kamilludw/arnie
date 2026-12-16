@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.19.0 · Typed IR and ownership in Arnie
+
+Run `build/arnie ir examples/ownership.arn` to see the early return retain its result before cleanup and the tail jump stage both parameters before swapping them. The experimental dump supports one file of scalar functions. Existing syntax and native builds are unchanged. Run `sh tests/milestones/0.19.0.sh "$PWD/build/arnie"` and `python3 tests/ir.py build/arnie` to reproduce the checks. The nine-round paired benchmark reported no timing warnings. The compiler grew to 500,856 bytes on Darwin arm64. See [measurements](./performance.html) and [limits](./spec.html).
+
 ## 0.18.1 · Differential compiler conformance
 
 Run `build/arnie conformance` to compare the bootstrap checker with the Arnie pass on seven curated programs and four generated ones. Save stdout to retain full failing inputs and seeds. The default formatter and runtime comparisons exercise shared bootstrap code. Syntax and existing commands are unchanged. Reproduce the status mismatch test with `sh tests/milestones/0.18.1.sh "$PWD/build/arnie"` and the other comparisons with `python3 tests/conformance.py build/arnie`. See [measurements](./performance.html) for paired timings and limits.

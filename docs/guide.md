@@ -937,3 +937,24 @@ IT'S SHOWTIME
 Run `build/arnie conformance > build/report.json` with Python 3 and cc available. Inspect the report even if the command exits 1. Each difference lists the reference value first, then the candidate, with the complete source and any generator seed. Keep the JSON to replay a failure. Save the decoded source as a .arn file and rerun the reported phase. For a check difference compare `build/arnie check FILE --json` with `build/arnie typecheck FILE`.
 
 To compare another build, pass its executable as the last argument. It must implement typecheck, fmt and run. Both paths currently share the bootstrap formatter and native backend in a single build. Agreement on these eleven single-file cases does not establish full language coverage.
+
+## Follow a string through two exits
+
+Run `build/arnie ir examples/ownership.arn` to inspect this program.
+
+```text
+LEARN IT WELL pick(a: string, b: string, n: int) string
+    STAY HERE copy = a
+    WHAT IF THIS IS A DREAM n == 0
+        TAKE IT BACK copy
+    TAKE IT BACK pick(b, a, n - 1)
+
+IT'S SHOWTIME
+    STAY HERE shared = string.concat("a", "b")
+    TALK TO THE HAND pick(shared, "other", 3)
+    TALK TO THE HAND shared
+```
+
+Run `build/arnie run examples/ownership.arn` to print other and then ab. Each step swaps the first two arguments. Look for `retain b` followed by `retain a` before either parameter is released. The tail jump takes those staged arguments into the next iteration. At zero, `retain copy` keeps the result alive across the releases. The caller still owns shared when it prints the second line.
+
+The experimental dump covers single-file scalar functions, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.

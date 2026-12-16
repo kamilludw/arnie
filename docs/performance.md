@@ -722,3 +722,18 @@ Large check samples in milliseconds after warmup, alternating compiler order.
 One run of `/usr/bin/time -p build/arnie conformance` took 0.94 s. All eleven cases agreed, including five rejections and a runtime overflow. The focused `python3 tests/conformance.py build/arnie` took 3.45 s including repeated divergence reports and setup failures. The previous release lacks this command. The paired workloads exercise the existing bootstrap paths. Samples include startup and concurrent work on one machine and do not establish a speedup.
 
 One timed `make sanitize` took 47.44 s and the following `make verify` took 33.63 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the benchmark SHA-256.
+
+## 0.19.0 · Typed IR and ownership
+
+On Darwin arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/path/to/0.18.1/arnie` validated outputs without timing warnings. Compiler sources at 557922f with VERSION set to 0.19.0 grew the binary from 409,592 to 500,856 bytes. Both compilers emitted 8,204 C bytes and produced a 33,432-byte executable. Peak RSS checking 4,000 bindings rose from 2,392,064 to 2,408,448 bytes. Nine alternating rounds measured the existing bootstrap paths.
+
+| Workload | 0.18.1 median (ms) | 0.19.0 median (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.6093 | 3.5203 |
+| Format check 4,000 | 9.0959 | 9.2184 |
+| Native build | 37.7145 | 36.8999 |
+| Integer recurrence | 10.3827 | 10.4558 |
+
+Time Python subprocess.run with captured streams using perf_counter_ns on `build/arnie ir examples/ownership.arn`. Require success, empty stderr and an identical 849-byte dump each time. After one warmup the samples in milliseconds were 2.1977, 2.0309, 1.9364, 1.8142, 1.7159, 1.7836, 1.8394, 1.6918 and 1.8028. Median 1.8142 ms. The previous release lacks this command. One run of `/usr/bin/time -p python3 tests/ir.py build/arnie` took 0.54 s. Measurements include process startup and concurrent work on one host. This small graph cannot predict large-input cost.
+
+One timed `make sanitize` took 46.53 s. The following `make verify` took 31.30 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt executable matched the benchmark binary byte for byte.
