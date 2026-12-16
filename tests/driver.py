@@ -10,10 +10,12 @@ with tempfile.TemporaryDirectory(prefix="driver test ") as directory:
     root = Path(directory)
     source = root / "test file.arn"
     source.write_text("""IT'S SHOWTIME
-    STAY HERE first, _ = ioArgument(0)
-    STAY HERE second, _ = ioArgument(1)
-    TALK TO THE HAND first
-    TALK TO THE HAND second
+    STAY HERE first, e1 = ioArgument(0)
+    STAY HERE second, e2 = ioArgument(1)
+    WHAT IF THIS IS A DREAM e1 == NO CHANCE
+        TALK TO THE HAND first
+    WHAT IF THIS IS A DREAM e2 == NO CHANCE
+        TALK TO THE HAND second
     ioStatus(37)
 """)
 
