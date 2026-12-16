@@ -757,3 +757,23 @@ Time Python subprocess.run with captured streams and perf_counter_ns on `build/a
 One run of `/usr/bin/time -p sh tests/milestones/0.19.1.sh "$PWD/build/arnie"` took 0.11 s. The test executes both dumps with a single-block stack model. The block shrank from 31 to 21 instructions including return. Both printed ab before the discarded addition overflowed, matching native execution. Retains and releases before the trap fell from three each to one each. Substituting a value one below the maximum in both dumps also printed zero and released the final owner. These are model counts for one string allocation. Native execution still uses the bootstrap.
 
 One timed run of `make sanitize` took 47.98 s. The following `make verify` took 33.02 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy.
+
+## 0.20.0 · C emission from typed IR
+
+On Darwin arm64 with Apple Clang 21.0.0, the optimized compiler at c11fe81 took 0.49 s for `/usr/bin/time -p sh tests/milestones/0.20.0.sh "$PWD/build/arnie"` and 4.40 s for `/usr/bin/time -p python3 tests/emitter.py build/arnie /path/to/0.19.1/arnie`. The latter matched 13 native runs including traps and four diagnostic failures. A separate pass across all 14 examples accepted by ir took 5.31 s. For each, compile the previous emit-c output at -O0 and emit-ir at -O2 with -std=c17 -DARNIE_ARC_STATS. Exit status, stdout and stderr including the full ARC report agreed.
+
+For each emission command on examples/emitter.arn, time Python subprocess.run with capture_output and perf_counter_ns. Require success, empty stderr and stable C bytes. After one warmup, reverse order each round. These samples in milliseconds include concurrent verification, startup and pipe traffic. One small file cannot establish a speedup.
+
+- emit-ir, 8,497 bytes, median 1.6092 — 1.5321, 1.6338, 1.6092, 1.5824, 1.6516, 1.7497, 1.45, 1.637, 1.5725
+- emit-c, 8,304 bytes, median 1.7748 — 1.8029, 1.8905, 1.7547, 1.7292, 1.7703, 1.9989, 1.7497, 1.7748, 1.9603
+
+`make bench BASELINE=/absolute/path/to/0.19.1/arnie` at c11fe81 validated all outputs with no timing warnings. These nine-round medians measure the existing bootstrap commands at -O2. Compiler size grew from 501,272 to 536,104 bytes. Peak RSS for the large check rose from 2,408,448 to 2,424,832 bytes. Both emitted 8,204 bytes of C and a 33,432-byte executable for the recurrence.
+
+| Workload | 0.19.1 median (ms) | 0.20.0 median (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.3498 | 3.4761 |
+| Format check 4,000 | 9.0391 | 8.9165 |
+| Native build | 36.0885 | 36.0471 |
+| Integer recurrence | 10.0610 | 10.1686 |
+
+One timed make sanitize took 75.02 s. The subsequent make verify took 41.02 s including rebuild. Both passed the shell suite and 43 Python unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the measured executable byte for byte.
