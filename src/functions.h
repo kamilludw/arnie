@@ -105,6 +105,7 @@ static void signature(void) {
     emit(";\n");
 }
 
+static bool has_cases;
 static char **test_names;
 static int test_count, test_capacity;
 
@@ -114,23 +115,26 @@ static void collect(void) {
     while (level >= 0) {
         if (level) fail(2,"unexpected top-level indentation");
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
-        if (take("IT'S SHOWTIME")) {
+        bool bench = take("LET'S KICK SOME ICE");
+        if (!bench && take("IT'S SHOWTIME")) {
             if (entry_line) fail(9,"duplicate entry point");
             entry_line = row;
-        } else if (take("COME OVER AND FIND OUT")) {
-            if (!take("\"")) fail(3,"expected a quoted test name");
+        } else if (bench || take("COME OVER AND FIND OUT")) {
+            has_cases = true;
+            if (!take("\"")) fail(3,bench ? "expected a quoted benchmark name" : "expected a quoted test name");
             if (test_count == test_capacity)
                 test_names = grow(test_names,&test_capacity,sizeof *test_names);
             char *title = resize(NULL,0,(int)strlen(cur)+1,1);
             literal(title);
-            test_names[test_count++] = title;
+            if (bench == benchmarking) test_names[test_count++] = title;
         } else signature();
         end();
         if (level != 1) fail(2,"expected an indented block");
         while (level > 0) next_line();
     }
+    if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
     if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");
-    if (!entry_line && !testing && (!test_count || output)) fail(3,"expected IT'S SHOWTIME");
+    if (!entry_line && !testing && !benchmarking && (!has_cases || output)) fail(3,"expected IT'S SHOWTIME");
     for (int i=0; i<function_count; i++) {
         Function *f = &functions[i];
         for (int j=0; j<f->arity; j++)

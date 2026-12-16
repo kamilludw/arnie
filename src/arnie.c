@@ -16,7 +16,8 @@ static const char *path;
 static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
-static bool testing, in_test, json, has_optional;
+enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
+static bool benchmarking, testing, in_test, json, has_optional;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -316,7 +317,7 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
         return number(x, INT);
     }
     Value v = { INT, ++temp, false, 0,none,0 };
-    if (testing) {
+    if (testing || benchmarking) {
         Span at = expression(start);
         emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
     }
@@ -835,15 +836,21 @@ static void bodies(void) {
     while (level >= 0) {
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         witness_count = 0;
-        if (row == entry_line || take("COME OVER AND FIND OUT")) {
-            current = NULL;
-            in_test = row != entry_line;
+        bool bench = take("LET'S KICK SOME ICE");
+        if (bench || row == entry_line || take("COME OVER AND FIND OUT")) {
+            Function workload = {.result=INT,.decl=expression(line)};
+            current = bench ? &workload : NULL;
+            in_test = !bench && row != entry_line;
             FILE *saved = output;
-            if (in_test != testing) output = NULL;
-            if (in_test) emit("static int test%d(void){\n",test_index++);
+            if (in_test != testing || bench != benchmarking) output = NULL;
+            if (bench || in_test) {
+                if (output) emit("static %s test%d(void){\n",bench ? "int64_t" : "int",test_index++);
+            }
             else emit("int main(void){\n");
             next_line();
-            suite(1,NULL);
+            if (!suite(1,NULL) && bench)
+                diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
+            current = NULL;
             emit("return 0;\n}\n");
             in_test = false;
             output = saved;
@@ -863,9 +870,9 @@ static void bodies(void) {
         }
     }
     validate_effects();
-    if (testing) {
+    if (testing || benchmarking) {
         emit("int main(int argc,char **argv){if(argc!=2)return 2;switch(atoi(argv[1])){\n");
-        for (int i=0; i<test_count; i++) emit("case %d:return test%d();\n",i,i);
+        for (int i=0; i<test_count; i++) emit(benchmarking ? "case %d:return measure(test%d);\n" : "case %d:return test%d();\n",i,i);
         emit("default:return 2;}}\n");
     }
 }

@@ -1,3 +1,34 @@
+static int64_t median(int64_t values[SAMPLES]) {
+    for (int i=1; i<SAMPLES; i++) {
+        int64_t n = values[i];
+        int j = i;
+        while (j && values[j-1]>n) {
+            values[j] = values[j-1];
+            j--;
+        }
+        values[j] = n;
+    }
+    return values[SAMPLES/2];
+}
+
+static int report_measurement(FILE *capture) {
+    int64_t checksum, samples[SAMPLES];
+    if (fscanf(capture,"%" SCNd64,&checksum)!=1) return 2;
+    if (json) printf(",\"checksum\":%" PRId64 ",\"warmups\":%d,\"operations_per_sample\":%d,"
+                     "\"operations\":%d,\"samples_ns\":[",checksum,WARMUPS,BATCH,BATCH*SAMPLES);
+    for (int j=0; j<SAMPLES; j++) {
+        if (fscanf(capture,"%" SCNd64,&samples[j])!=1 || samples[j]<0) return 2;
+        if (json) printf("%s%" PRId64,j ? "," : "",samples[j]);
+    }
+    int64_t mid = median(samples);
+    for (int j=0; j<SAMPLES; j++) samples[j] = llabs(samples[j]-mid);
+    int64_t mad = median(samples);
+    if (json) printf("],\"median_ns\":%" PRId64 ",\"mad_ns\":%" PRId64 "}",mid,mad);
+    else printf("%d operations/sample, median %" PRId64 " ns, MAD %" PRId64
+                " ns, checksum %" PRId64 "\n",BATCH,mid,mad,checksum);
+    return ferror(capture) || ferror(stdout) ? 2 : 0;
+}
+
 // Each child writes program output and private failure metadata separately.
 // Seekable files avoid a pipe's capacity limit while waiting for the child.
 static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
@@ -22,6 +53,17 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
             return 2;
         message = kind == 0 ? "expected AFFIRMATIVE, received NEGATIVE" :
                   kind == 2 ? "division by zero" : "integer overflow";
+    }
+    if (benchmarking && passed) {
+        if (json) {
+            if (i) putchar(',');
+            fputs("{\"name\":",stdout);
+            quoted(stdout,test_names[i]);
+        } else {
+            quoted(stdout,test_names[i]);
+            putchar(' ');
+        }
+        return report_measurement(capture);
     }
     if (json) {
         if (i) putchar(',');
@@ -58,7 +100,7 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
 
 static int run_tests(const char *dest) {
     int failed = 0;
-    if (json) fputs("{\"tests\":[",stdout);
+    if (json) fputs(benchmarking ? "{\"benchmarks\":[" : "{\"tests\":[",stdout);
     for (int i=0; i<test_count; i++) {
         FILE *capture = tmpfile(), *details = tmpfile();
         int result = capture && details ? run_case(dest,i,capture,details) : 2;
