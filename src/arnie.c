@@ -184,21 +184,32 @@ typedef int Type;
 enum { INT, BOOL, STR, VOID, RECORD, ABSENT = -1-VOID };
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
-typedef struct { char name[64]; Value v; bool mut, read, present; } Local;
+typedef struct { char name[64]; Value v; bool mut, read, present; int previous_optional; } Local;
 #include "storage.h"
 static Local *locals;
 static int count, local_capacity;
 static Index local_names;
+// Intrusive stack of optional slots, stable across local table growth.
+static int last_optional = -1, optional_count;
 
 static void push_local(const char *s, Local l) {
     if (count == local_capacity) locals = grow(locals,&local_capacity,sizeof *locals);
     strcpy(l.name,s);
+    if (l.v.type < 0) {
+        l.previous_optional = last_optional;
+        last_optional = count;
+        optional_count++;
+    }
     locals[count] = l;
     insert_name(&local_names,locals,sizeof *locals,count++);
 }
 
 static Local *pop_local(void) {
     Local *l = &locals[--count];
+    if (l->v.type < 0) {
+        last_optional = l->previous_optional;
+        optional_count--;
+    }
     local_names.heads[bucket(l->name,local_names.capacity)] = local_names.links[count];
     return l;
 }
@@ -493,25 +504,31 @@ static bool suite(int indent, int *loop_exit);
 typedef struct { bool entry, joined; } Fact;
 
 static Fact *fork_facts(void) {
-    Fact *facts = resize(NULL,0,count,sizeof *facts);
-    for (int i=0; i<count; i++) facts[i] = (Fact){locals[i].present,true};
+    Fact *facts = resize(NULL,0,optional_count,sizeof *facts);
+    int n = 0;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional)
+        facts[n++] = (Fact){locals[i].present,true};
     return facts;
 }
 
 static void finish_path(Fact *facts, bool stopped) {
-    for (int i=0; i<count; i++) {
-        if (!stopped) facts[i].joined &= locals[i].present;
-        locals[i].present = facts[i].entry;
+    int n = 0;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional) {
+        if (!stopped) facts[n].joined &= locals[i].present;
+        locals[i].present = facts[n++].entry;
     }
 }
 
 static void join_facts(Fact *facts) {
-    for (int i=0; i<count; i++) locals[i].present = facts[i].joined;
-    resize(facts,count,0,sizeof *facts);
+    int n = 0;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional)
+        locals[i].present = facts[n++].joined;
+    resize(facts,optional_count,0,sizeof *facts);
 }
 
 static void forget_mutable(void) {
-    for (int i=0; i<count; i++) if (locals[i].mut) locals[i].present = false;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional)
+        if (locals[i].mut) locals[i].present = false;
 }
 
 static bool match(int indent, int *loop_exit) {
@@ -606,7 +623,7 @@ static bool suite(int indent, int *loop_exit) {
             end();
             suite(indent+1,&exits);
             finish_path(facts,true);
-            resize(facts,count,0,sizeof *facts);
+            resize(facts,optional_count,0,sizeof *facts);
             stopped = !conditional && !exits;
             emit("}\n");
             if (exits) emit("exit%d: ;\n",exits);
