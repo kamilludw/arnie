@@ -368,6 +368,23 @@ At 34e10d9, `make bench BASELINE=/path/to/0.9.1/arnie` validated outputs without
 | 0.9.1 | 3.1658, 3.2434, 2.8721, 3.0864, 3.3718, 3.0934, 3.1431, 3.0178, 3.2320 | 3.1431 |
 | 0.10.0 | 3.3845, 3.2655, 3.2381, 3.2013, 3.2293, 3.2997, 3.2850, 3.4618, 3.2247 | 3.2655 |
 
+## 0.10.1 · Unique list storage reuse
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 at a172ea1, one run of `/usr/bin/time -p make sanitize` took 20.25 seconds. The following `/usr/bin/time -p make verify` took 15.01 seconds including rebuild. Both passed the shell suite and 33 Python tests. Clang warned about the existing interpolation probe redefining memcpy.
+
+At dec7d2b, `make bench BASELINE=/path/to/0.10.0/arnie` validated outputs without timing warnings. Both compilers used `-O2`, reached 2,326,528 peak resident bytes checking 4,000 bindings and emitted 8,204 C bytes for the integer workload. The checker median went from 3.0587 to 3.1174 ms and native build from 35.6787 to 35.7411 ms.
+
+Run `python3 -B tests/list_growth.py /path/to/0.10.0/arnie build/arnie`. Both variants build 100,000 integers and verify the sum, length and last value of the original list. The shared variant also retains that list across one append and verifies the new last value. Each row gives nine alternating samples after warmup at `-O2`. Peak RSS comes from a separate run. A separate probe sums explicit prefix copies in list_copy for both versions.
+
+| Variant | Compiler | Samples (ms) | Median (ms) | Peak RSS (bytes) | Explicit copies (bytes) |
+|---|---|---|---:|---:|---:|
+| Growth | 0.10.0 | 5.782, 4.278, 3.9432, 3.2059, 2.7407, 2.5378, 2.1817, 2.2068, 2.2167 | 2.7407 | 3325952 | 1048432 |
+| Growth | 0.10.1 | 5.0561, 4.4345, 3.414, 2.9685, 2.5925, 2.5151, 2.2565, 2.1213, 1.9874 | 2.5925 | 2359296 | 0 |
+| Shared | 0.10.0 | 6.1733, 4.4619, 3.5864, 2.9145, 2.5928, 2.2154, 2.295, 1.9311, 1.8857 | 2.5928 | 3325952 | 1048432 |
+| Shared | 0.10.1 | 5.0635, 5.4425, 3.4298, 3.0163, 2.4739, 2.4427, 2.241, 2.1109, 1.8801 | 2.4739 | 3178496 | 800000 |
+
+Growth used 17 capacity changes. The shared append used spare capacity in 0.10.0. It now costs one extra allocation and 800,000 copied bytes. Repeated shared appends can therefore be more expensive. Counts exclude any moves inside realloc. Timings include process startup on one host and trend downward in both runs, so these medians cannot establish a speedup.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
