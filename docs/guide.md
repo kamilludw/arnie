@@ -1072,12 +1072,13 @@ After make, run `build/arnie parity build/bootstrap examples/parity.arn src/scan
 
 ## Checking a fixed point
 
-An equality check prints AFFIRMATIVE when both sides have the same value.
+Rounding 43 down to an even integer gives 42. Repeating the operation leaves 42 unchanged, so this program prints AFFIRMATIVE.
 
 ```text
 IT'S SHOWTIME
-    STAY HERE value = 42
-    TALK TO THE HAND value == value
+    STAY HERE first = 43 / 2 * 2
+    STAY HERE second = first / 2 * 2
+    TALK TO THE HAND first == second
 ```
 
 Run `build/arnie run examples/fixed.arn`. To check the compiler itself, run `make self-check` from a Git checkout with the 0.22.1 commit available. This uses Python 3, Make, tar and the host C17 toolchain. It compares generated C and diagnostics, then runs verify twice. The C host still checks and emits full programs, so both stages can share a bug.

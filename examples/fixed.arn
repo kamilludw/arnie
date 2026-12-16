@@ -1,3 +1,4 @@
 IT'S SHOWTIME
-    STAY HERE value = 42
-    TALK TO THE HAND value == value
+    STAY HERE first = 43 / 2 * 2
+    STAY HERE second = first / 2 * 2
+    TALK TO THE HAND first == second
