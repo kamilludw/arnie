@@ -17,6 +17,10 @@ LEARN IT WELL digit(c: int) bool
 LEARN IT WELL word(c: int) bool
     TAKE IT BACK lower(c) || digit(c) || c == 95 || (c >= 65 && c <= 90)
 
+DO IT LEARN IT WELL fault(code: int, offset: int) int
+    STAY HERE _ = driverMark(offset)
+    TAKE IT BACK driverFault(code)
+
 DO IT LEARN IT WELL spaces(start: int) int
     LIQUID METAL i = start
     REPEAT driverPeek(i) == 32 || driverPeek(i) == 9
@@ -59,11 +63,11 @@ DO IT LEARN IT WELL literal(start: int, depth: int) int
             i += 1
         WHAT IF THIS IS A DREAM c == 123
             WHAT IF THIS IS A DREAM depth >= 128
-                TAKE IT BACK driverFault(8)
+                TAKE IT BACK fault(8, i - 1)
             i = tokens(i, NEGATIVE, depth + 1)
             put(125)
             i += 1
-    TAKE IT BACK driverFault(6)
+    TAKE IT BACK fault(6, i)
 
 DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
     STAY HERE signature = begins(start, "TURN ") || begins(start, "LEARN") || begins(start, "DO ")
@@ -76,7 +80,7 @@ DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
             TAKE IT BACK i
         WHAT IF THIS IS A DREAM c == 35
             WHAT IF THIS IS A DREAM depth > 0
-                TAKE IT BACK driverFault(7)
+                TAKE IT BACK fault(7, i)
             WHAT IF THIS IS A DREAM prev != Boundary.First
                 put(32)
                 put(32)
@@ -132,7 +136,7 @@ DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
         prev = kind
         i = spaces(i)
     WHAT IF THIS IS A DREAM depth > 0
-        TAKE IT BACK driverFault(7)
+        TAKE IT BACK fault(7, i)
     TAKE IT BACK i
 
 DO IT LEARN IT WELL formatSource() int
@@ -150,17 +154,17 @@ DO IT LEARN IT WELL formatSource() int
             REPEAT driverPeek(width) == 32
                 width += 1
             WHAT IF THIS IS A DREAM driverPeek(width) == 9
-                TAKE IT BACK driverFault(2)
+                TAKE IT BACK fault(2, width)
             STAY HERE comment = driverPeek(width) == 35
             LIQUID METAL d = list.length(widths) - 1
             REPEAT d > 0 && widths[d] > width
                 d -= 1
             WHAT IF THIS IS A DREAM width > widths[d]
                 WHAT IF THIS IS A DREAM !comment && d + 1 < list.length(widths)
-                    TAKE IT BACK driverFault(3)
+                    TAKE IT BACK fault(3, width)
                 d += 1
                 WHAT IF THIS IS A DREAM d > 128
-                    TAKE IT BACK driverFault(9)
+                    TAKE IT BACK fault(9, width)
             STAY HERE header = driverHeader()
             WHAT IF THIS IS A DREAM d == 0 && header == 1
                 siblings = 0

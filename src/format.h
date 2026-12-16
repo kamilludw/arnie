@@ -134,12 +134,15 @@ int64_t driverHeader(void) {
     return 0;
 }
 
+int64_t driverMark(int64_t offset) {
+    if (offset >= 0 && offset <= line_length) cur = line + offset;
+    return 0;
+}
+
 int64_t driverFault(int64_t fault) {
-    while (*cur == ' ') cur++;
     if (fault == 2) fail(2,"tab indentation is ambiguous. Use spaces");
     if (fault == 3) fail(2,"indentation must return to an earlier level");
     if (fault == 9) fail(8,"block nesting exceeds bootstrap limit");
-    cur = line + line_length;
     if (fault == 6) fail(6,"unterminated string");
     if (fault == 7) fail(6,"unterminated interpolation");
     fail(8,"expression nesting exceeds bootstrap limit");

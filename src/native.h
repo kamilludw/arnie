@@ -7,7 +7,7 @@
 #define DECLARE(name) int64_t name(void);
 DRIVER_CALLS(DECLARE)
 #undef DECLARE
-#define DRIVER_INDEXED(X) X(driverPeek) X(driverPut) X(driverFault) X(driverField)
+#define DRIVER_INDEXED(X) X(driverPeek) X(driverPut) X(driverMark) X(driverFault) X(driverField)
 #define DECLARE(name) int64_t name(int64_t);
 DRIVER_INDEXED(DECLARE)
 #undef DECLARE
