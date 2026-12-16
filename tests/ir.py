@@ -54,3 +54,22 @@ IT'S SHOWTIME
     TALK TO THE HAND verified([entry, done, done], "", "")
 """)
     assert run("run") == "AFFIRMATIVE\n" + "NEGATIVE\n" * 6
+    file.write_text(Path("src/syntax/verify.arn").read_text() + """
+IT'S SHOWTIME
+    STAY HERE entry = label(0)
+    STAY HERE done = instruction("return", "void", "", "")
+    STAY HERE push = instruction("const", "1", "", " int")
+    STAY HERE fake = instruction("binary", "+", " int", "")
+    TALK TO THE HAND verified([entry, push, fake, done], "", "")
+    TALK TO THE HAND verified([entry, instruction("return", "string", "", ""), done], "", "")
+    TALK TO THE HAND verified([entry, instruction("return", "string", "", "")], "", "")
+    TALK TO THE HAND verified([entry, instruction("retain", "x", "", " string"), done], "", "")
+""")
+    assert run("run") == "NEGATIVE\n" * 4
+    file.write_text("""IT'S SHOWTIME
+    LIQUID METAL x = string.concat("x", "y")
+    x = string.concat(x, "z")
+    TALK TO THE HAND x
+""")
+    dump = run("ir")
+    assert dump.index("retain x string") < dump.index("release-old x string") < dump.index("store x string"), dump
