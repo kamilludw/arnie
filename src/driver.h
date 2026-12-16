@@ -1,6 +1,7 @@
 #include <sys/stat.h>
 #include <sys/wait.h>
 #include <unistd.h>
+#include "profile.h"
 
 static void compile(void) {
     if (benchmarking) emit("#define _POSIX_C_SOURCE 200809L\n");
@@ -36,11 +37,22 @@ static void compile(void) {
     else emit("fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
     emit("}\n");
     if (cache_dir) prepare_cache();
+    Phase declarations = {0};
+    uint64_t start = 0;
+    if (profiling) {
+        allocation_calls = requested_bytes = 0;
+        start = profile_clock();
+    }
     collect();
+    if (profiling) {
+        declarations = finish_phase(start);
+        start = profile_clock();
+    }
     if (cache_dir) lookup_cache();
     if (!explain) {
         bodies();
         check_imports();
+        if (profiling) print_profile(declarations,finish_phase(start));
         if (cache_dir) save_cache();
     } else fclose(shared_key);
     for (int i=1; i<input_count; i++) fclose(inputs[i].stream);
@@ -298,6 +310,8 @@ int main(int argc, char **argv) {
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
+    profiling = argc==4 && (show || !strcmp(argv[1],"driver-c")) && !strcmp(argv[3],"--profile");
+    if (profiling) argc--;
     if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
 #ifdef ARNIE_TOKENS
     // Build options take one operand each, except the trailing job stats flag.

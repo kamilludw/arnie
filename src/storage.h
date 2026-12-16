@@ -2,6 +2,8 @@
 // The byte bound also keeps every element count and doubled index in int range.
 enum { STORAGE_BYTES = 64 * 1024 * 1024 };
 static size_t used_bytes;
+static bool profiling;
+static uint64_t allocation_calls, requested_bytes;
 
 static void *resize(void *ptr, int old, int n, size_t width) {
     used_bytes -= (size_t)old * width;
@@ -10,6 +12,10 @@ static void *resize(void *ptr, int old, int n, size_t width) {
         fail(8,"declaration storage exhausted");
     void *p = realloc(ptr,(size_t)n*width);
     if (!p) fail(8,"declaration storage exhausted");
+    if (profiling) {
+        allocation_calls++;
+        requested_bytes += (size_t)n*width;
+    }
     used_bytes += (size_t)n*width;
     if (n > old) memset((char *)p+(size_t)old*width,0,(size_t)(n-old)*width);
     return p;
