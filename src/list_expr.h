@@ -9,6 +9,7 @@ static Value list_literal(Type context) {
         do {
             Value item = read_value(expr(1));
             if (item.type >= LIST) fail(10,"nested lists are unsupported");
+            if (interface_type(item.type)) fail(10,"expected a concrete element type");
             if (first) a.type = LIST+item.type;
             if (a.type != LIST+item.type) mismatch(10,item,a.type-LIST,none,"inconsistent list element");
             int next = ++temp;

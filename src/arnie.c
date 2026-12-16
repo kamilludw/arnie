@@ -286,8 +286,9 @@ static Value read_value(Value v) {
     return out;
 }
 
+static Value convert_interface(Value v, Type t);
 static Value contextual(Value v, Type t) {
-    if (t >= 0) return read_value(v);
+    if (t >= 0) return convert_interface(read_value(v),t);
     if (v.type != ABSENT && v.type != wrapped(t)) return v;
     Value out = {.type=t,.id=++temp,.at=v.at};
     if (v.type == ABSENT) emit("%s v%d = {0};\n",ctype_name(t),out.id);

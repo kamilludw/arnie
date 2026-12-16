@@ -1,5 +1,5 @@
 static bool map_element(Type t) {
-    return t < RECORD || (t < LIST && !records[t-RECORD].enumeration);
+    return t < RECORD || (t < LIST && !interface_type(t) && !records[t-RECORD].enumeration);
 }
 
 static Value map_insert(Value m, Value key, Value item) {

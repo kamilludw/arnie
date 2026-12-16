@@ -255,7 +255,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (!take(")")) {
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
-            Value arg = convert_interface(contextual(expected_expr(1,f->params[n].type),f->params[n].type),f->params[n].type);
+            Value arg = contextual(expected_expr(1,f->params[n].type),f->params[n].type);
             if (arg.type != f->params[n].type)
                 mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
             args[n++] = arg.id;

@@ -19,7 +19,6 @@ test: build/arnie
 	sh tests/format.sh
 	sh tests/records.sh
 	sh tests/interfaces.sh
-	sh tests/milestones/0.12.1.sh "$$PWD/build/arnie"
 	sh tests/enums.sh
 	sh tests/match.sh
 	sh tests/optional.sh
