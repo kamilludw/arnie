@@ -71,6 +71,8 @@ Run `./build/arnie bench examples/benchmark.arn --json` for native batch timings
 
 Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--json` for ordered results, captured output and failure locations. See [the guide](docs/guide.md) for assertions.
 
+Record a native build with `./build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json`. See [build manifests](docs/guide.md#build-manifests) to check the executable and its inputs.
+
 Build [an entry and its library](examples/parallel.arn) together with `./build/arnie build examples/parallel.arn -o build/demo --jobs 2`. Omit --jobs for serial compilation.
 
 Inspect public declarations with `./build/arnie describe examples/context.arn`. Include private declarations with `./build/arnie context examples/modules.arn --module maths --bytes 512`. Both return versioned JSON.

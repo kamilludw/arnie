@@ -732,6 +732,27 @@ Change the addition in examples/maths/add.arn to multiplication. Only maths shou
 
 A hit saves body checking and C emission. Discovery, signatures and the final native compile still run. The explain command inspects declarations and entries without populating the cache or validating changed bodies.
 
+## Build manifests
+
+The entry in examples/manifest.arn depends on both source files in examples/maths.
+
+```arnie
+I HAVE DETAILED FILES maths
+
+IT'S SHOWTIME
+    TALK TO THE HAND maths.twice(12)
+```
+
+```sh
+./build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json
+./build/demo
+./build/arnie build examples/manifest.arn -o build/demo --verify-manifest build/demo.json
+```
+
+The program prints 24. Verification succeeds silently and leaves the executable in place. Add a comment to the entry and repeat the last command. The compiler reports `manifest mismatch: inputs` even if the generated C stays the same. Undo the edit to restore the match.
+
+Keep the original JSON bytes. Redirect stdout to a separate file, away from sources and the executable. These options require Python 3 and a cc supporting --version and -dumpmachine. Use the same toolchain and executable name when comparing builds. Native linkers can introduce differences even when all source hashes match.
+
 ## Parallel builds
 
 Save this entry beside the examples/maths directory as examples/parallel.arn.

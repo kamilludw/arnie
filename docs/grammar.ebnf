@@ -10,7 +10,7 @@
 (* The 0.22.0 compiler subset is frozen in spec.md. parity and fmt-driver
    are driver commands and add no source productions. *)
 (* Formatter previews from stdin validate the same unit as file previews. *)
-(* Cache and worker options belong to the build driver. Cached and clean units share this grammar. *)
+(* Manifest, cache and worker options belong to the build driver. Cached and clean units share this grammar. *)
 
 (* describe and context inspect the same checked units. Their filters are driver options. *)
 

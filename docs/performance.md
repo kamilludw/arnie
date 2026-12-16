@@ -865,3 +865,17 @@ One optimized run of `/usr/bin/time -p sh tests/milestones/0.22.0.sh "$PWD/build
 For an additional command check, enumerate examples/**/*.arn recursively (49 files including top-level examples). Use Python subprocess.run with capture_output and a 30 s timeout on tokens, parse, typecheck, resolve, ir, ir-opt, emit-ir, context, describe and layout. Comparing 0.21.0 with 9084a6f yielded 490 matching triples of exit code, stdout and stderr. These include shared rejections and do not show that the experimental passes accept the entire corpus.
 
 One timed make sanitize took 87.19 s and the following make verify including rebuild took 61.08 s. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt executable matched the measured compiler byte for byte.
+
+## 0.22.1 · Reproducible build manifests
+
+On Darwin arm64 with Apple Clang 21.0.0 and -O2, `make bench BASELINE=/absolute/path/to/0.22.0/arnie` at d81f38d validated outputs without timing warnings. Over nine alternating samples the median times in milliseconds for 0.22.0 and 0.22.1 were 3.6526 and 3.5240 for checking 4,000 bindings, 10.5602 and 10.2808 for formatting, 36.8216 and 37.7596 for native builds and 10.2721 and 10.1618 for execution. Compiler bytes rose from 558,072 to 558,168. Both emitted 8,204 C bytes and 33,432 executable bytes, with peak large-check RSS of 2,441,216 bytes.
+
+For the optional cost, time `build/arnie build examples/manifest.arn -o build/demo` with Python subprocess.run and captured streams. Rotate the three commands below each round after one warmup. Require empty stderr, successful exits and exactly 24 followed by LF from each executable. Check each reported executable SHA-256 against the file. All ten reports were byte-identical. Samples include startup, Python and both cc queries when enabled, with concurrent tests on one host.
+
+| Invocation | Samples (ms) | Median (ms) |
+|---|---|---:|
+| 0.22.0 | 37.2335, 38.1941, 37.6805, 36.5075, 37.2151, 37.2376, 37.1597, 37.2894, 36.5712 | 37.2335 |
+| 0.22.1 | 37.0635, 37.714, 37.893, 37.7767, 37.3243, 37.3267, 36.6564, 36.4631, 36.751 | 37.3243 |
+| 0.22.1 with --manifest | 106.3381, 105.24, 104.1068, 103.2401, 103.8966, 104.5793, 103.5901, 103.6984, 103.2366 | 103.8966 |
+
+One optimized run of `/usr/bin/time -p sh tests/milestones/0.22.1.sh "$PWD/build/arnie"` took 0.54 s. It compared generated C, program output, source diagnostics and manifest data in two directories. Each executable digest was checked independently. A deliberately stale imported input hash failed verification.

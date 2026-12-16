@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.22.1 · Reproducible build manifests
+
+Run `build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json` and repeat with `--verify-manifest build/demo.json` in place of the flag and redirection. These optional checks need Python 3 and a local cc with version and target queries. Existing builds and syntax remain compatible. Native executable hashes can differ across toolchains. See [measurements and test costs](./performance.html).
+
 ## 0.22.0 · Formatter and diagnostics parity
 
 Run `build/arnie parity build/bootstrap examples/parity.arn src/scanner.arn` after make. Arnie now controls command sequencing, formats tokens and indentation, and renders version 2 source diagnostics. The C host still validates programs and emits native build inputs. Existing syntax and options remain compatible. The new comparison requires Python 3 and regular files. The frozen compiler subset includes private driver calls. Run `python3 tests/parity.py` for the example and diagnostic comparisons. In three paired runs against 0.21.0 the 4,000-binding formatter median increased by 0.97 to 1.65 ms. One run triggered a timing warning. See [measurements and test costs](./performance.html).

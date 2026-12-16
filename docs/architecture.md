@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Build manifests
+
+The native link operation reuses the checked module list and rewinds the same temporary C stream passed to cc. After linking, the host launches the embedded src/manifest.py with isolated Python 3 and that stream as stdin. Verification skips the linker and hashes the existing executable. The helper streams hashes in 64 KiB blocks and converts the recorded input names to root-relative paths. Ordinary builds skip the helper. Stage zero retains its existing private call interface.
+
+The record covers the compiler versions and target reported by the local tools. It excludes system headers, SDK contents, environment variables and linker configuration. The source graph still has the 128-file limit. A failed report can leave a successfully linked executable in place.
+
 ## Standalone scanner
 
 Make builds the C17 stage zero as build/bootstrap. It emits C for src/scanner.arn and its syntax module using syntax accepted by 0.15.0. Make compiles the generated translation unit with its entry renamed to arnie_tokens and links it into build/arnie. The tokens and parse commands call that entry. The existing checker, formatter and native builder continue to use the bootstrap front end. The optional build/scanner target compiles the same source with an ordinary entry point.
