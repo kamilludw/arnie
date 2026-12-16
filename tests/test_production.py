@@ -16,3 +16,6 @@ class Production(unittest.TestCase):
         for word in ('Go','0.26.0','1.0.0','compatibility','concurrency','profiling'):
             self.assertIn(word,text)
         self.assertIn('production.html',Path('docs/index.md').read_text())
+
+    def test_pinned_macos(self):
+        self.assertIn('macos-15]',Path('.github/workflows/bootstrap.yml').read_text())
