@@ -308,6 +308,27 @@ Compile the guide's accounting example at `-O2` with and without `-DARNIE_ARC_ST
 
 The samples include startup and vary substantially on this one host. This tiny workload cannot establish a speedup or predict overhead for many simultaneous strings.
 
+## 0.8.2 · String interpolation
+
+At 682ecd6 on Darwin arm64 with Apple Clang 21.0.0, one run of `/usr/bin/time -p make sanitize` took 15.11 s. The following `/usr/bin/time -p make verify` took 10.62 s including rebuild. Both passed 32 Python tests and the shell suite, including nested ARC and short-circuit checks under ASan and UBSan.
+
+Run `sh tests/milestones/0.8.2.sh "$PWD/build/arnie"`. The probe sums the lengths passed to generated memcpy calls and checks one allocation, zero live objects and the exact UTF-8 output. Apple headers already define memcpy, so Clang warns when this test replaces the macro. For 0.8.1 use the same probe on emitted C for a loop starting with an empty mutable string and appending `"é"` via string.concat once per iteration. Print the result after the loop. Both versions produced the expected repeated character and LF with zero live objects.
+
+| Parts | 0.8.1 append allocations | Bytes copied | 0.8.2 interpolation allocations | Bytes copied |
+|---:|---:|---:|---:|---:|
+| 10 | 10 | 120 | 1 | 20 |
+| 100 | 100 | 10,200 | 1 | 200 |
+| 1,000 | 1,000 | 1,002,000 | 1 | 2,000 |
+
+The old loop copies the growing prefix and a terminator each time. The builder copies each payload once and writes its terminator directly. These counts exclude length scans, stack scratch space and formatting. Version 0.8.1 rejected interpolation, so this compares two ways of producing the same output.
+
+`make bench BASELINE=/path/to/0.8.1/arnie` validated all outputs with no timing warnings. Both compilers used `-O2`. The 4,000-binding check reached 2,310,144 bytes peak RSS for both. Native build medians were 35.7687 and 35.8061 ms. Generated C grew from 3,775 to 4,051 bytes while native executables remained 33,432 bytes. These alternating samples include startup and exercise no interpolation.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.8.1 | 3.2288, 3.1181, 3.0170, 3.0247, 2.9410, 3.1427, 3.1431, 3.1768, 3.2883 | 3.1427 |
+| 0.8.2 | 3.0525, 3.1008, 2.9687, 3.2576, 2.7666, 2.9575, 2.9454, 2.8546, 3.1003 | 2.9687 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
