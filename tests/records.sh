@@ -69,7 +69,7 @@ reject 'duplicate field' '    x: bool'
 reject 'duplicate record' "WHAT'S IN THIS Box"
 reject 'PascalCase' "WHAT'S IN THIS lower"
 reject 'E002' "WHAT'S IN THIS Empty"
-for type in Box float 'int?' '[int]' void; do
+for type in Box 'float?' 'int?' '[int]' void; do
     reject 'unsupported field type' "    next: $type"
 done
 reject 'initializer does not match type' "WHAT'S IN THIS Other

@@ -499,7 +499,25 @@ cc -std=c17 -DARNIE_ARC_STATS build/accounting.c -o build/accounting
 
 Expect `ab` twice on stdout. The stderr summary should show one allocation, zero live objects and zero live bytes. Each allocation starts with one reference, so releases should equal retains plus allocations when every string has been freed. A leak line identifies the original call by line, byte column and byte range. Omit the define to disable accounting.
 
+## Splitting a total
+
+Run `./build/arnie run examples/floats.arn`. The two shares are 3.5 each. Converting one share to an integer drops its fractional part and prints 3. Check the result first because infinity, NaN and out-of-range values produce `NO CHANCE`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE total = float.fromInt(7)
+    STAY HERE share: float = total / 2.0
+    TALK TO THE HAND "Each share is {share}"
+    STAY HERE whole = int.fromFloat(share)
+    WHAT IF THIS IS A DREAM whole != NO CHANCE
+        TALK TO THE HAND whole
+```
+
+Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.
+
 ## Current limits
+
+Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 
 Slices copy their bytes. Code-point counts and decoding scan the input. No normalisation or grapheme segmentation is applied. Raw zeros are allowed in values and forbidden in source files.
 
@@ -517,18 +535,3 @@ Optional diagnostics identify one continuing path. A loop can invalidate a check
 
 Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, result lists, binding targets, producing call spans, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
 
-## Splitting a total
-
-Run `./build/arnie run examples/floats.arn`. The two shares are 3.5 each. Converting one share to an integer drops its fractional part and prints 3. Check the result first because infinity, NaN and out-of-range values produce `NO CHANCE`.
-
-```text
-IT'S SHOWTIME
-    STAY HERE total = float.fromInt(7)
-    STAY HERE share: float = total / 2.0
-    TALK TO THE HAND "Each share is {share}"
-    STAY HERE whole = int.fromFloat(share)
-    WHAT IF THIS IS A DREAM whole != NO CHANCE
-        TALK TO THE HAND whole
-```
-
-Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.
