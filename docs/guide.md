@@ -813,3 +813,25 @@ Optionals cannot nest or appear in enum payloads. Check a named value directly. 
 Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
 Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, result lists, binding targets, producing call spans, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
+
+## Find a declaration
+
+Save this as examples/context.arn or use the included copy.
+
+```text
+## Return the next number.
+TURN IT ON LEARN IT WELL nextNumber(n: int) int
+    TAKE IT BACK n + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND nextNumber(41)
+```
+
+```sh
+build/arnie run examples/context.arn
+build/arnie describe examples/context.arn
+build/arnie context examples/modules.arn --module maths --name plus
+build/arnie context examples/modules.arn --bytes 64
+```
+
+The program prints 42. Describe lists nextNumber with an int parameter and result. The third command finds the private plus helper. The last returns an empty array with truncated set to true. Increase the budget before treating an empty result as evidence that a declaration is absent.

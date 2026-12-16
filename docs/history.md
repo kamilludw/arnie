@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.14.3 · API and project context
+
+Run `build/arnie describe examples/context.arn` for public declarations or `build/arnie context examples/modules.arn --name twice` to search the whole project. JSON version 1 includes visibility, effects and checked errors. Existing commands and syntax are unchanged. The optional byte limit starts at 64 and bounds output only. Run `sh tests/milestones/0.14.3.sh "$PWD/build/arnie"` to replay the project edit and budget checks.
+
 ## 0.14.2 · Bounded parallel builds
 
 Append `--jobs 2` to build or emit-c to compile module bodies concurrently. Existing commands stay serial. Choose 1 through 32 workers. Module-local temporary numbering can change generated C relative to 0.14.1. Each worker needs additional memory and temporary storage.
