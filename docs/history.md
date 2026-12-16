@@ -10,7 +10,7 @@ section: RELEASES
 
 Local lookup now uses a scoped index. Checking skips C generation and temporary output files. Source syntax, diagnostic order, the 4,096 active binding limit and existing JSON diagnostics are unchanged. Use `./build/arnie check examples/scopes.arn --stats` for counters on successful checks.
 
-Run `make verify`, `python3 tools/release.py --gate` before tagging and `make bench BASELINE=/absolute/path/to/0.3.0/arnie`. See [performance evidence](./performance.html) for samples and limits.
+Run `make verify`, `python3 tools/release.py --gate` before tagging and `make bench BASELINE=/absolute/path/to/0.3.0/arnie`. See [performance evidence](https://kludw.github.io/arnie/performance.html) for samples and limits.
 
 ## 0.3.0 · Immutable structs
 
