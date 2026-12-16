@@ -79,7 +79,8 @@ unary       = ( "!" | "-" ), unary | postfix ;
    and supply positional expressions only for non-unit variants. *)
 postfix     = atom, { ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
 fields      = name, "=", expr, { ",", name, "=", expr } ;
-atom        = integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
+atom        = "string", ".", "concat", "(", expr, ",", expr, ")"
+            | integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
             | "[", [ expressions ], "]" | "{", [ entries | expressions ], "}" ;
 entries     = expr, ":", expr, { ",", expr, ":", expr } ;

@@ -26,7 +26,7 @@ All C writes pass through the emitter. In check mode and during formatter valida
 
 ## Function checking
 
-A first scan collects scalar field layouts and emits numbered C structs before any signatures. Each declared record receives a distinct type index. Construction stores initializer results in temporary slots in source order, then emits a C aggregate in declaration order. Field access uses numeric member names. Ordinary C assignments, calls and returns preserve value semantics. String fields refer to immutable literals with static lifetime.
+A first scan collects scalar field layouts and emits numbered C structs before any signatures. Each declared record receives a distinct type index. Construction stores initializer results in temporary slots in source order, then emits a C aggregate in declaration order. Field access uses numeric member names. Ordinary C assignments, calls and returns preserve value semantics. String fields share immutable storage.
 
 Enums use the same type index as records. A variant stores positional types in a growing array charged to the declaration budget. After counting variants, the compiler chooses an unsigned tag at offset zero. Zero-based tags occupy one byte through 256 variants, two through 65,536 and four thereafter within the declaration budget. Unit-only enums omit the union. Other enums share one union of numbered structs. Each payload uses uint8_t for bool, int64_t for int and a pointer for string. The compiler aligns fields in declaration order using host C alignment, rounds each struct and the largest union member up to their respective alignments, then aligns the union after the tag and rounds the total to the strictest alignment. It checks both padding and width before addition. The layout command retains these sizes through body checking with C emission disabled. Construction assigns each evaluated argument in source order. The equality helper checks tags before reading any union member and compares active strings with strcmp. Unit variants need only the tag. The C layout has no stability guarantee.
 
@@ -52,7 +52,9 @@ Separate parsing from analysis before introducing multiple modules. Retain comme
 
 Lower typed expressions to basic blocks with explicit control-flow edges. At each join intersect proven optional and error facts. Reject a read of a guarded result unless every predecessor established success. Lower direct tail recursion to parallel parameter moves and a back edge.
 
-Run ownership analysis after type checking. Insert retains at shared uses and releases at last use, including early exits. Prove acyclic ownership before accepting captured or native references. Profile aggregate copies before adding uniqueness-based storage reuse. The bootstrap has no managed heap.
+Generated C uses a pointer to a string header with a count and byte pointer. Static headers use count zero. Concatenation allocates a single block for header and terminated bytes. A final release frees the block. Counts are single-threaded. The runtime exposes allocation and live counts to C tests.
+
+During lowering, locals and parameters own references. Projections borrow through the statement. The emitter tracks temporary owners from calls and concatenations within the declaration budget and drains them after use, inside conditional edges for short-circuit operands. Record and enum helpers visit string fields and active payloads. A hidden match binding preserves the subject across mutations. Return values and tail arguments acquire references before cleanup. The tail jump skips parameter acquisition on reentry.
 
 ## Verification
 

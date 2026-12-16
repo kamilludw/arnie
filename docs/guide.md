@@ -252,7 +252,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 ## Bootstrap profile
 
-The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
+The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, immutable strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
 Modules, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage, interpolation and the standard library are planned work.
 
@@ -412,7 +412,29 @@ Run `./build/arnie run examples/benchmark.arn` to check the answer, 499500. Then
 
 Use a pure block and return an int with `TAKE IT BACK`. Keep printing in the entry. The runner compiles once and skips the entry and tests. Two warmup batches precede nine measured batches. Local initialization inside the block counts towards the time.
 
+## Join strings
+
+Run `./build/arnie run examples/strings.arn`. The first line prints Hello, Ada! and the second prints Hello, Ada. The label keeps its original text after the function returns and after the second concatenation.
+
+```text
+WHAT'S IN THIS Label
+    text: string
+
+LEARN IT WELL greet(name: string) Label
+    STAY HERE message = string.concat("Hello, ", name)
+    TAKE IT BACK Label(text = message)
+
+IT'S SHOWTIME
+    STAY HERE label = greet("Ada")
+    TALK TO THE HAND string.concat(label.text, "!")
+    TALK TO THE HAND label.text
+```
+
+Pass exactly two strings to `string.concat`. The compiler manages their lifetimes automatically.
+
 ## Current limits
+
+Every concatenation copies both inputs. Repeatedly appending to a growing string can take quadratic time. Heap allocation failure or a size overflow terminates the program. Strings expose no pointers or manual memory management.
 
 Tests run serially with no timeout. Processes share the host filesystem and available temporary storage limits captured output. Tests and benchmarks share the declaration budget. Benchmarks also run serially without a timeout. Batch sizes are fixed. The native optimizer can simplify constant work and tiny samples can round to zero.
 
