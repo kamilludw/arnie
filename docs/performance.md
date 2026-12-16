@@ -702,3 +702,23 @@ At 3dc2fd3 with Apple Clang 21.0.0 and -O2, `make bench BASELINE=/absolute/path/
 | Format check 4,000 bindings | 9.0498 | 9.0420 |
 | Native build | 36.4638 | 36.7273 |
 | Integer recurrence | 10.3100 | 10.2530 |
+
+## 0.18.1 · Differential conformance
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/path/to/0.18.0/arnie` at da606fb validated all outputs without timing warnings. Compiler size grew from 409,496 to 409,592 bytes. Both produced 8,204 C bytes and a 33,432-byte executable. Peak RSS for the large check was 2,392,064 bytes for each.
+
+| Workload | 0.18.0 median (ms) | 0.18.1 median (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.8030 | 3.4710 |
+| Format check 4,000 | 9.8384 | 9.9940 |
+| Native build | 38.7797 | 38.6298 |
+| Integer recurrence | 10.4196 | 10.3711 |
+
+Large check samples in milliseconds after warmup, alternating compiler order.
+
+- 0.18.0 — 3.8030, 3.4979, 4.0666, 4.0540, 4.3432, 3.8150, 3.5997, 3.6694, 3.8000
+- 0.18.1 — 3.2794, 3.5364, 3.3797, 3.9499, 3.4450, 3.8668, 3.6651, 3.3374, 3.4710
+
+One run of `/usr/bin/time -p build/arnie conformance` took 0.94 s. All eleven cases agreed, including five rejections and a runtime overflow. The focused `python3 tests/conformance.py build/arnie` took 3.45 s including repeated divergence reports and setup failures. The previous release lacks this command. The paired workloads exercise the existing bootstrap paths. Samples include startup and concurrent work on one machine and do not establish a speedup.
+
+One timed `make sanitize` took 47.44 s and the following `make verify` took 33.63 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the benchmark SHA-256.
