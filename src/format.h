@@ -1,0 +1,140 @@
+// Format token boundaries, retaining original literal bytes and comment text.
+// Validate the entire candidate before exporting it or replacing the source.
+typedef enum { FIRST, IDENT, OPERAND, OPEN, CLOSE, PREFIX, SYMBOL } TokenKind;
+
+static void format_tokens(FILE *dst) {
+    TokenKind prev = FIRST;
+    for (;;) {
+        while (*cur == ' ' || *cur == '\t') cur++;
+        if (!*cur) break;
+        if (*cur == '#') {
+            if (prev != FIRST) fputs("  ",dst);
+            fputs(cur,dst);
+            break;
+        }
+
+        const char *start = cur;
+        char c = *cur++;
+        bool tight = prev == FIRST || prev == OPEN || prev == PREFIX;
+        TokenKind kind = SYMBOL;
+        if (c == '"') {
+            while (*cur && *cur != '"') {
+                if (*cur == '\\' && cur[1]) cur++;
+                cur++;
+            }
+            if (!*cur) fail(6,"unterminated string");
+            cur++;
+            kind = OPERAND;
+        } else if (word(c)) {
+            while (word(*cur) || *cur == '\'') cur++;
+            if (islower((unsigned char)c) || c == '_') kind = IDENT;
+            else if (isdigit((unsigned char)c) ||
+                     (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
+                     (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
+        } else if (c == '(') {
+            if (prev == IDENT) tight = true;
+            kind = OPEN;
+        } else if (c == ')' || c == ',' || c == ':') {
+            tight = true;
+            if (c == ')') kind = CLOSE;
+        } else if ((*cur == '=' && strchr("+-*/=<>!",c)) ||
+                   ((c == '&' || c == '|') && *cur == c)) {
+            cur++;
+        } else if (c == '!' || (c == '-' && prev != OPERAND && prev != IDENT && prev != CLOSE)) {
+            kind = PREFIX;
+        }
+        if (prev == PREFIX && c == '-') tight = false;
+        if (!tight) fputc(' ',dst);
+        fwrite(start,1,(size_t)(cur-start),dst);
+        prev = kind;
+    }
+    fputc('\n',dst);
+}
+
+static void format_source(FILE *dst) {
+    int widths[129] = {0}, indent = 0;
+    bool any = false, blank = false, top_comment = false;
+    ssize_t n;
+    while ((n=getline(&line,&cap,source)) >= 0) {
+        row++;
+        cur = line;
+        if (n > 65536 || memchr(line,0,n)) fail(1,"oversized line or NUL byte");
+        while (n && strchr(" \t\r\n",line[n-1])) line[--n] = 0;
+        if (!n) { blank = true; continue; }
+        while (*cur == ' ') cur++;
+        if (*cur == '\t') fail(2,"tab indentation is ambiguous. Use spaces");
+        bool comment = *cur == '#';
+        int width = (int)(cur-line);
+        int d = indent;
+        while (d && widths[d] > width) d--;
+        if (width > widths[d]) {
+            if (!comment && d < indent) fail(2,"indentation must return to an earlier level");
+            if (++d > 128) fail(8,"block nesting exceeds bootstrap limit");
+            if (!comment) widths[d] = width;
+        }
+        if (!comment) indent = d;
+        if (any && (blank || (!d && !top_comment))) fputc('\n',dst);
+        for (int j=0; j<d; j++) fputs("    ",dst);
+        format_tokens(dst);
+        any = true;
+        top_comment = comment && !d;
+        blank = false;
+    }
+    if (ferror(source) || fflush(dst) || ferror(dst)) { perror(path); exit(2); }
+    row = 0;
+    rewind(dst);
+}
+
+static int format_file(bool check_only, bool to_stdout) {
+    FILE *original = source, *candidate = tmpfile();
+    struct stat info;
+    if (!candidate || lstat(path,&info)) { perror(path); return 2; }
+    if (!S_ISREG(info.st_mode)) {
+        fputs("fmt requires a regular file, not a link or stream\n",stderr);
+        return 2;
+    }
+    format_source(candidate);
+    source = candidate;
+    compile();
+    fclose(output);
+    rewind(candidate);
+    int c;
+    rewind(original);
+    bool changed = false;
+    while ((c=fgetc(candidate))!=EOF) {
+        if (c != fgetc(original)) changed = true;
+        if (to_stdout) putchar(c);
+    }
+    if (fgetc(original)!=EOF) changed = true;
+    if (ferror(original) || ferror(candidate) || fflush(stdout)) return 2;
+    fclose(original);
+    if (!changed || to_stdout || check_only) {
+        fclose(candidate);
+        if (check_only && changed) { fprintf(stderr,"%s needs formatting\n",path); return 1; }
+        return 0;
+    }
+
+    // Write next to the original so rename is atomic on the same filesystem.
+    char *tmp = malloc(strlen(path)+16);
+    if (!tmp) return 2;
+    sprintf(tmp,"%s.fmt.XXXXXX",path);
+    int fd = mkstemp(tmp);
+    if (fd < 0) { perror(path); free(tmp); return 2; }
+    FILE *dst = fdopen(fd,"wb");
+    if (!dst) { close(fd); unlink(tmp); free(tmp); return 2; }
+    rewind(candidate);
+    while ((c=fgetc(candidate))!=EOF) fputc(c,dst);
+    bool bad = ferror(candidate) || ferror(dst) || fchmod(fd,info.st_mode & 0777);
+    if (fclose(dst)) bad = true;
+    fclose(candidate);
+    struct stat now;
+    if (bad || lstat(path,&now) || now.st_dev != info.st_dev || now.st_ino != info.st_ino ||
+        now.st_size != info.st_size || now.st_mtime != info.st_mtime || rename(tmp,path)) {
+        fprintf(stderr,"%s: write failed or file changed during formatting\n",path);
+        unlink(tmp);
+        free(tmp);
+        return 2;
+    }
+    free(tmp);
+    return 0;
+}

@@ -107,7 +107,7 @@ static void name(char *buf) {
         if (!strcmp(buf, reserved[i])) fail(4, "reserved name");
 }
 
-typedef enum { INT, BOOL, STR } Type;
+typedef enum { INT, BOOL, STR, VOID } Type;
 typedef struct { Type type; int id; bool known; int64_t value; } Value;
 typedef struct { char name[64]; Value v; int ln, col; bool mut, read; } Local;
 static Local locals[4096];
@@ -140,6 +140,8 @@ static Value arithmetic(Value a, char op, Value b) {
 }
 
 static Value expr(int min);
+#include "functions.h"
+
 static Value atom(void) {
     if (take("(")) {
         Value v = expr(1);
@@ -188,8 +190,10 @@ static Value atom(void) {
         emit("\";\n");
         return v;
     }
+    char *start = cur;
     char s[64];
     name(s);
+    if (take("(")) return call(s,start,false);
     Local *l = find(s);
     if (!l) fail(7, "unknown local");
     l->read = true;
@@ -238,17 +242,18 @@ static Value expr(int min) {
 static void binding(bool mut) {
     char s[64];
     spaces();
+    if (!mut && take("_")) {
+        if (!take("=")) fail(3,"expected '=' after discard");
+        Value v = expr(1);
+        emit("(void)v%d;\n",v.id);
+        return;
+    }
     int col = (int)(cur-line)+1;
     name(s);
-    if (find(s)) fail(9,"duplicate or shadowed name");
+    if (find(s) || lookup(s)) fail(9,"duplicate or shadowed name");
     if (count == 4096) fail(8,"too many active locals");
     int annotation = -1;
-    if (take(":")) {
-        if (take("int")) annotation = INT;
-        else if (take("string")) annotation = STR;
-        else if (take("bool")) annotation = BOOL;
-        else fail(10,"expected int, string or bool");
-    }
+    if (take(":")) annotation = parse_type(false);
     if (!take("=")) fail(3,"binding needs an initializer");
     Value v = expr(1);
     if (annotation >= 0 && (int)v.type != annotation) fail(10,"initializer does not match type");
@@ -262,9 +267,11 @@ static void binding(bool mut) {
 }
 
 static void assign(void) {
+    char *start = cur;
     char s[64];
     name(s);
     Local *l = find(s);
+    if (take("(")) { call(s,start,true); return; }
     if (!l) fail(7,"unknown assignment target");
     if (!l->mut) fail(13,"immutable binding, declare with LIQUID METAL to reassign");
     spaces();
@@ -281,7 +288,7 @@ static void assign(void) {
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
 
-static bool suite(int indent, bool loop) {
+static bool suite(int indent, bool *has_break) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
     int start = count;
@@ -294,41 +301,49 @@ static bool suite(int indent, bool loop) {
             expect(cond,BOOL);
             emit("if (v%d) {\n",cond.id);
             end();
-            bool left = suite(indent+1,loop);
+            bool left = suite(indent+1,has_break);
             emit("}\n");
             if (level == indent && take("I GUESS NOT")) {
                 emit("else {\n");
                 end();
-                stopped = suite(indent+1,loop) && left;
+                stopped = suite(indent+1,has_break) && left;
                 emit("}\n");
             }
             continue;
         }
         if (take("REPEAT")) {
             emit("for (;;) {\n");
-            if (more()) {
+            bool conditional = more(), exits = false;
+            if (conditional) {
                 Value cond = expr(1);
                 expect(cond,BOOL);
                 emit("if (!v%d) break;\n",cond.id);
             }
             end();
-            suite(indent+1,true);
+            suite(indent+1,&exits);
+            stopped = !conditional && !exits;
             emit("}\n");
             continue;
         }
-        if (take("STAY HERE")) binding(false);
+        if (take("TAKE IT BACK")) {
+            return_statement();
+            stopped = true;
+        } else if (take("STAY HERE")) binding(false);
         else if (take("LIQUID METAL")) binding(true);
         else if (take("TALK TO THE HAND")) {
+            require_effect(indent*4+1);
+            if (current) current->uses_io = true;
             Value v = expr(1);
             if (v.type == STR) emit("puts(v%d);\n",v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
         } else if (take("ABORT MISSION")) {
-            if (!loop) fail(16,"ABORT MISSION requires REPEAT");
+            if (!has_break) fail(16,"ABORT MISSION requires REPEAT");
+            *has_break = true;
             emit("break;\n");
             stopped = true;
         } else if (take("GO ON")) {
-            if (!loop) fail(16,"GO ON requires REPEAT");
+            if (!has_break) fail(16,"GO ON requires REPEAT");
             emit("continue;\n");
             stopped = true;
         } else if (islower((unsigned char)*cur)) assign();
@@ -340,5 +355,32 @@ static bool suite(int indent, bool loop) {
         if (!l->read) diagnostic(14,l->ln,l->col,"unused local");
     }
     return stopped;
+}
+static void bodies(void) {
+    int index = 0;
+    next_line();
+    while (level >= 0) {
+        if (row == entry_line) {
+            current = NULL;
+            emit("int main(void){\n");
+            next_line();
+            suite(1,NULL);
+            emit("return 0;\n}\n");
+        } else {
+            if (index >= function_count || functions[index].ln != row) fail(3,"unexpected declaration");
+            current = &functions[index++];
+            prototype(current,true);
+            emit(" {\nrestart: ;\n");
+            next_line();
+            if (!suite(1,NULL))
+                diagnostic(22,current->ln,1,"function can reach its end. Add TAKE IT BACK on every path");
+            while (count) {
+                Local *p = &locals[--count];
+                if (!p->read && p->name[0] != '_') diagnostic(14,p->ln,p->col,"unused parameter. Use _ to ignore it explicitly");
+            }
+            emit("}\n");
+        }
+    }
+    validate_effects();
 }
 #include "driver.h"

@@ -9,7 +9,8 @@ declaration = "IT'S SHOWTIME", block
             | implementation | test ;
 function    = signature, block ;
 signature   = [ "DO IT" ], "LEARN IT WELL", name, "(", [ params ], ")", result ;
-params      = field, { ",", field } ;
+params      = parameter, { ",", parameter } ;
+parameter   = ( name | "_" ), ":", type ;
 field       = name, ":", type ;
 result      = "void" | type | "(", type, ",", type, { ",", type }, ")" ;
 type        = base, [ "?" ] ;

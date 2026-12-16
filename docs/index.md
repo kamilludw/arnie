@@ -4,7 +4,7 @@ home: true
 ---
 ## Start here
 
-Arnie is in early development. Read the [manifesto](./manifesto.html) for the principles behind the language or explore the [30 keywords](./keywords.html) and their film sources.
+Build the C17 bootstrap and [run your first program](./guide.html). Try [functions and effects](./guide.html#functions-and-effects) or [format a file](./guide.html#format-a-file). Read the [manifesto](./manifesto.html) for the principles behind the language or explore the [30 keywords](./keywords.html) and their film sources.
 
 ## Why phrases?
 

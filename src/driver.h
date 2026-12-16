@@ -11,16 +11,11 @@ static void compile(void) {
           "  int64_t out; int err=checked(op,a,b,&out);\n"
           "  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"
           "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n"
-          "  return out;\n}\nint main(void){\n",output);
-    next_line();
-    if (level != 0 || !take("IT'S SHOWTIME")) fail(3,"expected IT'S SHOWTIME");
-    end();
-    suite(1,false);
-    if (level >= 0) fail(3,"only one entry point supported");
-    emit("return 0;\n}\n");
+          "  return out;\n}\n",output);
+    collect();
+    bodies();
     if (fflush(output) || ferror(output)) { perror("generated C"); exit(2); }
     free(line);
-    fclose(source);
 }
 
 static int native(const char *dest, bool run) {
@@ -45,23 +40,31 @@ static int native(const char *dest, bool run) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
 }
 
+#include "format.h"
+
 int main(int argc, char **argv) {
+    bool fmt = argc>=3 && !strcmp(argv[1],"fmt");
+    bool before = fmt && argc==4 && !strncmp(argv[2],"--",2);
+    const char *flag = fmt && argc==4 ? argv[before ? 2 : 3] : "";
+    bool dry = !strcmp(flag,"--check"), preview = !strcmp(flag,"--stdout");
     bool check = argc>=3 && !strcmp(argv[1],"check");
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     json = check && argc==4 && !strcmp(argv[3],"--json");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(check || run || build || show) || (argc!=3 && !named && !json)) {
-        fputs("usage: arnie check FILE [--json] | run FILE | build FILE [-o PATH] | emit-c FILE\n",stderr);
+    if (!(check || run || build || show || fmt) || (argc!=3 && !named && !json && !dry && !preview)) {
+        fputs("usage: arnie check FILE [--json] | run FILE | build FILE [-o PATH] | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
-    path=argv[2];
+    path=argv[before ? 3 : 2];
     source=fopen(path,"rb");
     if (!source) { perror(path); return 2; }
     output=tmpfile();
     if (!output) { perror("tmpfile"); return 2; }
+    if (fmt) return format_file(dry,preview);
     compile();
+    fclose(source);
     int rc=0;
     if (check) {
         if (json) puts("{\"version\":1,\"errors\":[]}");

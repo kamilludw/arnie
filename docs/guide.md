@@ -38,12 +38,63 @@ make test
 
 Check writes a success object to stdout or the first diagnostic to stderr. Locations are one-based byte columns. Exit status 1 indicates invalid source and 2 indicates a driver failure. Build defaults to a.out. Run builds a temporary executable, executes it, then removes it.
 
+## Functions and effects
+
+A function is pure unless its declaration starts with `DO IT`. A pure function can change its own local variables and call other pure functions. The entry block can perform effects. A pure function cannot print or call a function marked `DO IT`, even inside a nested expression.
+
+```text
+LEARN IT WELL sumTo(n: int, total: int) int
+    WHAT IF THIS IS A DREAM n == 0
+        TAKE IT BACK total
+    TAKE IT BACK sumTo(n - 1, total + n)
+
+DO IT LEARN IT WELL report(value: int) void
+    TALK TO THE HAND "Sum of 1 through 100"
+    TALK TO THE HAND value
+    TAKE IT BACK
+
+IT'S SHOWTIME
+    report(sumTo(100, 0))
+```
+
+Run `./build/arnie run examples/functions.arn`. The last line prints 5050. The recursive call replaces the current parameters and restarts the function without growing the stack.
+
+- Declare each parameter type and one return type. The current compiler accepts int, string, bool and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
+- Write `TAKE IT BACK value` for a result or bare `TAKE IT BACK` for void. Both arms of a conditional must return if execution would otherwise reach the end of a function.
+- Call a void function as a statement. Bind a returned value, use it in an expression or explicitly discard it with `STAY HERE _ = call()`.
+- A function can call a later declaration. Arguments evaluate in source order. Only direct self-calls in returned expressions get guaranteed constant-stack execution. Ordinary and mutual recursion can exhaust the host stack.
+
+## Format a file
+
+```sh
+./build/arnie fmt examples/functions.arn --stdout
+./build/arnie fmt examples/functions.arn
+./build/arnie fmt examples/functions.arn --check
+```
+
+The first command previews the result. The second replaces a changed file atomically. The last command leaves it untouched and exits with status 1 if a change is needed. Both flags also work before the file name.
+
+The formatter accepts one regular file. It maps consistent space indentation to four spaces per level, normalises operator and delimiter spacing, separates declarations, preserves string contents and comments, and writes LF with a final newline. It refuses tab indentation and inconsistent dedents. It checks the formatted candidate using the compiler before writing. A type error, unused binding or incomplete program therefore blocks formatting in this bootstrap.
+
+## Diagnostics
+
+| Code | Meaning |
+|---|---|
+| E014 | Unused local or parameter |
+| E017 | Missing signature type or parameter list |
+| E018 | Pure function attempted an effect |
+| E019 | Unknown function |
+| E020 | Discarded result or void call used as a value |
+| E021 | Wrong argument count |
+| E022 | Missing, misplaced or incorrectly typed return |
+| E023 | Redundant DO IT declaration |
+
 ## Bootstrap profile
 
-The first milestone covers an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
+The bootstrap covers typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, functions, user types, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation, the formatter and the standard library are planned work.
+Modules, multiple results, higher-order functions, user types, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
 
 ## Current limits
 
-Write one statement per line, four spaces per level, with ASCII local names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, active bindings to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, functions to 512, parameters to 64 per function, active bindings to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.

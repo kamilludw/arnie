@@ -18,6 +18,8 @@ Use Make, awk and a recent Clang or GCC with C17 and checked arithmetic builtins
 ```sh
 make
 ./build/arnie run examples/hello.arn
+./build/arnie run examples/functions.arn
+./build/arnie fmt examples/functions.arn --check
 ./build/arnie check examples/countdown.arn --json
 ./build/arnie build examples/countdown.arn -o build/countdown
 ./build/countdown
@@ -26,6 +28,6 @@ make test
 
 ## Status
 
-Stage zero supports one entry block, int, bool, string literals, local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
+Stage zero supports typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, bool, string literals, local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 
 The [specification](docs/spec.md) and [EBNF](docs/grammar.ebnf) cover the wider language. See [current limits](docs/guide.md) and [compiler architecture](docs/architecture.md) before contributing.

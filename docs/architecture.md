@@ -14,9 +14,21 @@ The bootstrap is a host-native C17 program. It reads one source file, validates 
 4. **Lowering.** Emit checked operations into a temporary C translation unit. Sequence intermediate values explicitly and place branch bodies inside braces. Encode string bytes independently of host escapes. Only release generated C after checking succeeds.
 5. **Execution.** The driver invokes cc with an argument vector. Temporary files belong to one invocation. Build and run share the same front end as check.
 
+## Function checking
+
+Pass one records typed signatures and emits C prototypes. Pass two rewinds the source, binds immutable parameters and checks each suite against its result type. A suite stops after a return, a loop transfer or a branch whose two arms stop. A conditional loop may run zero times. An unconditional loop can fall through only if a break targets that loop.
+
+Calls evaluate their arguments into slots before invocation. A direct returned self-call snapshots its arguments before rebinding the parameter slots, then jumps to the start of the body. This keeps swaps correct even with host optimisations disabled.
+
+A pure body cannot use output or call an effectful signature. To find redundant annotations, the compiler starts with functions containing output and walks caller edges to a fixed point. A cycle of calls without an effect does not justify DO IT.
+
+## Formatting
+
+The formatter retains quoted strings and comments while normalising whitespace between tokens. An indentation stack resolves relative widths. All output goes into a candidate stream. The same checker used by build validates that stream before the formatter can replace a file. A failed check leaves the original unchanged.
+
 ## Target pipeline
 
-Separate parsing from analysis once the language needs cross-function resolution. Retain comments and original byte spans in the syntax tree for the formatter. Intern declarations into a module index shared by the editor, documentation generator and context command.
+Separate parsing from analysis before introducing multiple modules. Retain comments and original byte spans in the syntax tree for the formatter. Intern declarations into a module index shared by the editor, documentation generator and context command.
 
 Lower typed expressions to basic blocks with explicit control-flow edges. At each join intersect proven optional and error facts. Reject a read of a guarded result unless every predecessor established success. Lower direct tail recursion to parallel parameter moves and a back edge.
 
