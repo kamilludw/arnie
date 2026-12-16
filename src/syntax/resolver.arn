@@ -174,7 +174,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}) ({string: in
                                     TALK TO THE HAND "ref {location(u, j)} {memberName} {item.location}"
             j += 1
         REPEAT b in pending
-            WHAT IF THIS IS A DREAM locals[b.name] != NO CHANCE
+            WHAT IF THIS IS A DREAM locals[b.name] != NO CHANCE || globals["{u.owner}.{b.name}"] != NO CHANCE
                 TAKE IT BACK imports, reject(u, b.token, "duplicate binding")
             live = list.append(live, b)
             locals = map.put(locals, b.name, b.token)

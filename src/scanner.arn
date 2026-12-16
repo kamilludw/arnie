@@ -286,6 +286,46 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool) ([syntax.Token], int)
         TALK TO THE HAND "EOF {size} {size}"
     TAKE IT BACK tokens, 0
 
+# Expand only interpolated expressions after validating the original token stream.
+DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int) ([syntax.Token], int)
+    LIQUID METAL result: [syntax.Token] = []
+    REPEAT t in tokens
+        WHAT IF THIS IS A DREAM base > 0 && (t.tag == "NL" || t.tag == "EOF")
+            GO ON
+        result = list.append(result, syntax.Token(tag = t.tag, start = t.start + base, end = t.end + base))
+        WHAT IF THIS IS A DREAM t.tag != "STRING"
+            GO ON
+        LIQUID METAL i = t.start + 1
+        LIQUID METAL depth = 0
+        LIQUID METAL begin = i
+        REPEAT i < t.end - 1
+            STAY HERE c = peek(data, i)
+            WHAT IF THIS IS A DREAM c == 92
+                i += 2
+                GO ON
+            WHAT IF THIS IS A DREAM c == 34
+                STAY HERE after, _ = quoted(data, i, 1)
+                i = after
+                GO ON
+            WHAT IF THIS IS A DREAM c == 123
+                WHAT IF THIS IS A DREAM depth == 0
+                    begin = spaces(data, i + 1)
+                depth += 1
+            WHAT IF THIS IS A DREAM c == 125
+                depth -= 1
+                WHAT IF THIS IS A DREAM depth == 0
+                    STAY HERE fragment = bytes.slice(data, begin, i)
+                    STAY HERE inner, failed = scan(fragment, AFFIRMATIVE)
+                    WHAT IF THIS IS A DREAM failed != 0
+                        TAKE IT BACK result, failed
+                    STAY HERE expanded, status = references(fragment, inner, base + begin)
+                    WHAT IF THIS IS A DREAM status != 0
+                        TAKE IT BACK result, status
+                    REPEAT item in expanded
+                        result = list.append(result, item)
+            i += 1
+    TAKE IT BACK result, 0
+
 DO IT LEARN IT WELL resolveFiles() int
     LIQUID METAL units: [syntax.Unit] = []
     LIQUID METAL i = 1
@@ -302,7 +342,10 @@ DO IT LEARN IT WELL resolveFiles() int
         STAY HERE tokens, status = scan(data, AFFIRMATIVE)
         WHAT IF THIS IS A DREAM status != 0 || syntax.parse(tokens, NEGATIVE) != 0
             TAKE IT BACK 1
-        units = list.append(units, syntax.Unit(owner = owner, path = path, data = data, tokens = tokens, index = list.length(units)))
+        STAY HERE expanded, error = references(data, tokens, 0)
+        WHAT IF THIS IS A DREAM error != 0
+            TAKE IT BACK error
+        units = list.append(units, syntax.Unit(owner = owner, path = path, data = data, tokens = expanded, index = list.length(units)))
         i += 2
     TAKE IT BACK syntax.resolve(units)
 
