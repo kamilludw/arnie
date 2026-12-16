@@ -342,6 +342,19 @@ At 86ae2c3, `make bench BASELINE=/path/to/0.8.2/arnie` validated all outputs and
 | 0.8.2 | 2.9159, 3.1176, 3.1501, 2.9996, 3.0725, 3.2668, 3.0939, 3.1757, 2.9380 | 3.0939 |
 | 0.9.0 | 3.0690, 3.3297, 3.1173, 3.2557, 3.1450, 2.9514, 3.2398, 3.1016, 3.3238 | 3.1450 |
 
+## 0.9.1 · Checked binary64 arithmetic
+
+On Darwin arm64 with Apple Clang 21.0.0 at 5119cf1, one run of `/usr/bin/time -p make sanitize` took 20.37 s. The following `/usr/bin/time -p make verify` took 12.61 s including rebuild. Both ran 33 Python tests and the shell suite. The existing interpolation probe redefines Apple's memcpy macro and generates a warning.
+
+Run `sh tests/floats.sh` to check signed zero, NaN, infinities, bounds, separate rounding of multiplication and subtraction, and generated C under sanitizers. Python supplies reference values including the smallest subnormal and a halfway decimal. Both C and fr_FR.UTF-8 environments produced identical generated C and native output.
+
+At a2125a0, `make bench BASELINE=/path/to/0.9.0/arnie` validated outputs without timing warnings. Both compilers used `-O2` and reached 2,310,144 bytes peak RSS checking 4,000 names. Native build medians went from 34.1208 to 34.8452 ms. The shared runtime increased emitted C from 7,241 to 8,204 bytes. Both native executables occupied 33,432 bytes. These alternating rounds include startup on one host. The integer workload cannot measure floating-point throughput.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.9.0 | 3.0486, 2.8201, 3.0562, 2.9269, 3.0353, 2.8435, 2.9235, 3.028, 3.2104 | 3.0280 |
+| 0.9.1 | 2.9108, 2.9746, 3.1596, 3.1126, 2.9985, 3.161, 2.9583, 2.9426, 3.0703 | 2.9985 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
