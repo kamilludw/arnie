@@ -355,6 +355,19 @@ At a2125a0, `make bench BASELINE=/path/to/0.9.0/arnie` validated outputs without
 | 0.9.0 | 3.0486, 2.8201, 3.0562, 2.9269, 3.0353, 2.8435, 2.9235, 3.028, 3.2104 | 3.0280 |
 | 0.9.1 | 2.9108, 2.9746, 3.1596, 3.1126, 2.9985, 3.161, 2.9583, 2.9426, 3.0703 | 2.9985 |
 
+## 0.10.0 · Lists and iteration
+
+On Darwin arm64 with Apple Clang 21.0.0 at 8656dae, one run of `/usr/bin/time -p make sanitize` took 19.63 seconds. The following `/usr/bin/time -p make verify` took 13.68 seconds including rebuild. Both ran the shell suite and 33 Python tests. Clang warned about the existing interpolation probe redefining Apple's memcpy macro.
+
+Run `sh tests/lists.sh`. Generated C under AddressSanitizer and UndefinedBehaviorSanitizer grew a list to 20,000 strings, traversed the snapshot after reassignment and verified divergent appends from the same prefix. The string counters reported zero live objects and bytes. A separate sanitized program made 100,000 direct tail jumps, then returned a list with 100000 and 1 at its endpoints. These checks validate results and lifetimes. The counters exclude backing buffers.
+
+At 34e10d9, `make bench BASELINE=/path/to/0.9.1/arnie` validated outputs without timing warnings. Both compilers used `-O2`, emitted 8,204 C bytes for the integer workload and produced 33,432-byte executables. Native build medians went from 35.5300 to 35.6347 ms. Peak checker RSS rose from 2,310,144 to 2,326,528 bytes. These alternating samples include startup on one host and do not measure list throughput.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.9.1 | 3.1658, 3.2434, 2.8721, 3.0864, 3.3718, 3.0934, 3.1431, 3.0178, 3.2320 | 3.1431 |
+| 0.10.0 | 3.3845, 3.2655, 3.2381, 3.2013, 3.2293, 3.2997, 3.2850, 3.4618, 3.2247 | 3.2655 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
