@@ -9,6 +9,8 @@ for flag in --cache --rebuild; do
     "$a" build "$source_file" "$flag" --manifest >out
     test ! -s out && test -d ./--manifest || exit 1
 done
+mkdir outputs
+cd outputs
 "$a" build "$source_file" -o --manifest >out
 test ! -s out && test -x ./--manifest || exit 1
 "$a" build "$source_file" -o -o --manifest >report
