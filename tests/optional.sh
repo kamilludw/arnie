@@ -78,6 +78,7 @@ printf 'AFFIRMATIVE\nAFFIRMATIVE\n' | cmp - actual
 echo '        TALK TO THE HAND n' >> paths.arn
 if "$a" check paths.arn 2>err; then exit 1; fi
 grep -Fq 'E010: check against NO CHANCE' err
+grep -Fxq 'paths.arn:12:17: reassignment invalidated optional proof here' err
 
 # A single optional surrounded by ordinary locals should need just one
 # fact per split. Dense snapshots exhaust the shared 64 MiB budget.
@@ -94,7 +95,6 @@ print("    "*124+"TALK TO THE HAND opt")
 PY
 "$a" check sparse.arn
 
-grep -Fxq 'paths.arn:12:17: reassignment invalidated optional proof here' err
 reject 'bad.arn:4:9: loop invalidated optional proof here' '    WHAT IF THIS IS A DREAM n != NO CHANCE\n        REPEAT\n            TALK TO THE HAND n'
 reject 'bad.arn:4:9: loop invalidated optional proof here' '    WHAT IF THIS IS A DREAM n != NO CHANCE\n        REPEAT NEGATIVE\n            ABORT MISSION\n        TALK TO THE HAND n'
 cat > early.arn <<'ARN'
@@ -120,3 +120,15 @@ start = open("early.arn", "rb").read().index(b"n +=")
 assert d["code"] == "E010" and d["line"] == 10
 assert d["related"] == [dict(line=9, column=9, start=start, end=start+1)], d
 PY
+
+# A split must not copy two full source spans for every live optional.
+python3 - <<'PY' > deep.arn
+print("IT'S SHOWTIME")
+for i in range(10000):
+    print(f"    STAY HERE x{i}: int? = 1")
+    print(f"    STAY HERE _ = x{i}")
+for depth in range(1, 110):
+    print("    "*depth+"WHAT IF THIS IS A DREAM AFFIRMATIVE")
+print("    "*110+"TALK TO THE HAND 42")
+PY
+"$a" check deep.arn
