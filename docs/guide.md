@@ -254,7 +254,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, higher-order functions, nested patterns, interfaces, decimal arithmetic, collections, concurrency, managed storage and the standard library are planned work.
+Modules, higher-order functions, nested patterns, interfaces, decimal arithmetic, maps, sets, concurrency, managed storage and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -515,7 +515,28 @@ IT'S SHOWTIME
 
 Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.
 
+## Lists and iteration
+
+Run `./build/arnie run examples/lists.arn`. Appending blue leaves two tokens in the original list. The slice includes green and blue, indexed from zero again.
+
+```text
+WHAT'S IN THIS Token
+    text: string
+
+IT'S SHOWTIME
+    STAY HERE tokens = [Token(text = "red"), Token(text = "green")]
+    STAY HERE more = list.append(tokens, Token(text = "blue"))
+    TALK TO THE HAND list.length(tokens)
+    REPEAT i, token in more[1..3]
+        TALK TO THE HAND "{i} {token.text}"
+    TALK TO THE HAND more[0].text
+```
+
+Start an empty list with `LIQUID METAL tokens: [Token] = []`. Assign the result of `list.append` back to tokens to keep the new list. Use `REPEAT token in tokens` when you only need the item. The loop reads one snapshot, even if you replace tokens inside the loop. Check that each index is nonnegative and smaller than the length. Both slice bounds are required. Equal bounds give an empty list.
+
 ## Current limits
+
+Lists hold one scalar, record or enum type. Nested lists, optional elements, list fields, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending repeatedly to an older prefix can copy on each branch. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 

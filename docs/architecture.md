@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It reads one source file, validates it, and emits C17 for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## List storage and traversal
+
+The compiler encodes a list type as a fixed offset above its element type. When the source contains a left bracket, it emits a C17 list runtime and a dispatcher for string, byte, record and enum ownership. A List pairs a visible length with a shared reference-counted buffer. Each initialized slot owns its element. Subscripts copy the slot into a borrowed temporary. The containing expression keeps its owners until statement cleanup.
+
+Append writes only an uninitialized slot beyond the longest prefix. When the prefix is shorter or capacity runs out, append copies and retains the visible elements into a new buffer with geometric growth. Slices copy their selected elements. Final release drops every initialized element, even those beyond a shorter alias. A hidden loop local owns the snapshot. Each iteration owns the current item, so ordinary scope unwinding handles continue, break, return and tail jumps.
+
 ## Bootstrap boundary
 
 1. **Source.** Keep physical line numbers and byte columns. Ignore comments outside strings and measure indentation before parsing a statement.

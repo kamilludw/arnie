@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.10.0 · Lists and iteration
+
+Existing source remains compatible. Build homogeneous lists of scalars, records or enums, append without changing old values and iterate a snapshot with one or two names. Slices copy and exclude the upper bound. Invalid indices trap. Nested lists and user generics are unsupported.
+
+On Darwin arm64 the paired 4,000-binding check median changed from 3.1431 to 3.2655 ms without timing warnings. Both compilers emitted 8,204 C bytes on the integer workload. Sanitized list checks cover 20,000 string appends and 100,000 tail calls. See [measurements](./performance.html) for details.
+
+Run `sh tests/milestones/0.10.0.sh "$PWD/build/arnie"`, `sh tests/lists.sh`, `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.9.1/arnie`.
+
 ## 0.9.1 · Checked binary64 arithmetic
 
 Existing programs remain compatible. Use decimal float literals, arithmetic and explicit conversions. An invalid float-to-int conversion returns NO CHANCE. Integer overflow checks remain in force. Float literals omit exponents and remainder requires integers.

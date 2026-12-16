@@ -1,0 +1,4 @@
+2
+0 green
+1 blue
+red

@@ -1,0 +1,10 @@
+WHAT'S IN THIS Token
+    text: string
+
+IT'S SHOWTIME
+    STAY HERE tokens = [Token(text = "red"), Token(text = "green")]
+    STAY HERE more = list.append(tokens, Token(text = "blue"))
+    TALK TO THE HAND list.length(tokens)
+    REPEAT i, token in more[1..3]
+        TALK TO THE HAND "{i} {token.text}"
+    TALK TO THE HAND more[0].text
