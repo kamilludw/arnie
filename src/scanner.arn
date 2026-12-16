@@ -59,6 +59,8 @@ LEARN IT WELL quoted(data: bytes, start: int, depth: int) (int, string)
             i = next
             GO ON
         WHAT IF THIS IS A DREAM c == 123
+            WHAT IF THIS IS A DREAM braces == 0 && peek(data, spaces(data, i + 1)) == 125
+                TAKE IT BACK start, "brace"
             braces += 1
         WHAT IF THIS IS A DREAM c == 125
             WHAT IF THIS IS A DREAM braces == 0
@@ -134,6 +136,7 @@ DO IT LEARN IT WELL scan(data: bytes) int
     words = list.append(words, bytes.encode("self"))
     words = list.append(words, bytes.encode("in"))
     words = list.append(words, bytes.encode("for"))
+    LIQUID METAL first = AFFIRMATIVE
     LIQUID METAL level = 0
     LIQUID METAL fresh = AFFIRMATIVE
     LIQUID METAL width = 0
@@ -170,7 +173,7 @@ DO IT LEARN IT WELL scan(data: bytes) int
             width = 0
             GO ON
         WHAT IF THIS IS A DREAM fresh
-            WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4
+            WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4 || (first && width > 0)
                 TAKE IT BACK fail("indent", start - width)
             WHAT IF THIS IS A DREAM width > level
                 token("INDENT", i, i)
@@ -178,6 +181,7 @@ DO IT LEARN IT WELL scan(data: bytes) int
             REPEAT width < level
                 token("DEDENT", i, i)
                 level -= 4
+            first = NEGATIVE
             fresh = NEGATIVE
         WHAT IF THIS IS A DREAM letter(c)
             i = keyword(data, start, words)
