@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool benchmarking, testing, in_test, json, has_optional, has_lists;
+static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -146,6 +146,7 @@ static void next_line(void) {
         if (!*cur || *cur == '#') continue;
         if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
         if (strchr(cur,'[')) has_lists = true;
+        if (strchr(cur,'{')) has_maps = has_optional = true;
         if (strchr(cur,'?')) has_optional = true;
         level = (int)(cur-line)/4;
         return;
@@ -185,7 +186,7 @@ static void name(char *buf) {
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
-enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, ABSENT = -1-VOID };
+enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, ABSENT = -1-VOID };
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
@@ -444,9 +445,11 @@ static Value builtin(Type scope, const char *start) {
     return v;
 }
 
+#include "map_expr.h"
 #include "list_expr.h"
 
 static Value atom(Type context) {
+    if (take("{")) return map_literal(context);
     if (take("[")) return list_literal(context);
     if (take("(")) {
         Value v = expected_expr(1,context);
@@ -494,6 +497,11 @@ static Value atom(Type context) {
         return arithmetic(number(0, INT), '-', a, prefix);
     }
     if (take("\"")) return string_expression(prefix);
+    if (take("map") && take(".")) {
+        bool put = take("put");
+        if ((put || take("length")) && take("(")) return map_builtin(context,put);
+    }
+    cur = prefix;
     if (take("list") && take(".")) {
         // A field of a local named list remains valid without a call.
         char *member = cur;
@@ -542,7 +550,7 @@ static Value expected_expr(int min, Type context) {
         if (cur[0] != '.' || cur[1] == '.') break;
         cur++;
         a.at = span(start,(size_t)(cur-start-1));
-        a = read_field(a);
+        a = read_field(read_value(a));
     }
     bool compared = false;
     static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};
@@ -637,7 +645,8 @@ static void destructure(bool mut, Parameter first) {
     if (!take("(")) fail(21,"expected a multi-result call");
     Value bundle = call(s,start,false,n);
     Function *f = lookup(s);
-    bool fallible = wrapped(f->results[n-1]) >= RECORD;
+    Type last = wrapped(f->results[n-1]);
+    bool fallible = last >= RECORD && records[last-RECORD].enumeration;
     int base = count;
     for (int i=0; i<n; i++) {
         Parameter t = targets[i];
@@ -909,14 +918,21 @@ static void iteration(int indent) {
     if (input.type < LIST) diagnostic(10,input.at,none,"iteration requires a list");
     int base = count;
     Value snapshot = {.type=input.type,.id=++temp};
-    emit("List v%d = v%d;\n",snapshot.id,input.id);
+    emit("%s v%d = v%d;\n",ctype_name(input.type),snapshot.id,input.id);
     ownership(snapshot,true);
     push_local("_",(Local){.v=snapshot,.read=true});
     drop_temporaries(0);
     Loop exits = {.base=count};
     Value index = {.type=INT,.id=++temp};
     emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
-    if (pair) iteration_binding(first,index);
+    if (pair) {
+        Value key = index;
+        if (input.type >= MAP) {
+            key = (Value){.type=STR,.id=++temp};
+            emit("String *v%d = v%d.store->keys[v%d];\n",key.id,snapshot.id,index.id);
+        }
+        iteration_binding(first,key);
+    }
     iteration_binding(item,list_item(snapshot,index.id));
     end();
     if (!suite(indent+1,&exits)) drop_locals(exits.base);
@@ -1009,6 +1025,7 @@ static bool suite(int indent, Loop *loop_exit) {
             require_effect(indent*4+1);
             if (current) current->uses_io = true;
             Value v = read_value(expr(1));
+            if (v.type >= MAP) fail(10,"cannot print a map");
             if (v.type >= LIST) fail(10,"cannot print a list");
             if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");

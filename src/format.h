@@ -12,11 +12,12 @@ static bool starts_fields(const char *p) {
 }
 
 static void format_tokens(FILE *dst, bool variant_line, int nesting) {
+    int braces = 0;
     TokenKind prev = FIRST;
     bool signature = !strncmp(cur,"LEARN",5) || !strncmp(cur,"DO ",3);
     for (;;) {
         while (*cur == ' ' || *cur == '\t') cur++;
-        if (nesting && *cur == '}') return;
+        if (nesting && !braces && *cur == '}') return;
         if (nesting && (!*cur || *cur == '#')) fail(6,"unterminated interpolation");
         if (!*cur) break;
         if (*cur == '#') {
@@ -59,6 +60,13 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
         } else if (c == '.') {
             tight = true;
             kind = PREFIX;
+        } else if (c == '{') {
+            braces++;
+            kind = OPEN;
+        } else if (c == '}') {
+            braces--;
+            tight = true;
+            kind = CLOSE;
         } else if (c == '[') {
             if (prev == IDENT || (prev == CLOSE && !signature)) tight = true;
             kind = OPEN;

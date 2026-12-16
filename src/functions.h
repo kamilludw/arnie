@@ -25,17 +25,24 @@ static Function *lookup(const char *s) {
 }
 
 static Type parse_type(bool result) {
-    bool list = take("[");
+    bool map = take("{");
+    if (map && (!take("string") || !take(":"))) fail(17,"expected string map key type");
+    bool list = !map && take("[");
     Type t = scalar_type();
     if (t == VOID && capital()) t = record_type();
+    if (map) {
+        if (t == VOID || (t >= RECORD && records[t-RECORD].enumeration) || !take("}") || take("?"))
+            fail(17,"expected {string: T} with scalar or record values");
+        return MAP+t;
+    }
     if (list) {
         if (t == VOID || !take("]") || take("?")) fail(17,"expected [T] with scalar, record or enum elements");
         return LIST+t;
     }
     if (t != VOID) {
         if (!take("?")) return t;
-        if (take("?") || (t >= RECORD && !records[t-RECORD].enumeration))
-            fail(17,"only scalar and enum types may be optional");
+        if (take("?"))
+            fail(17,"nested optionals are unsupported");
         return wrapped(t);
     }
     if (result && take("void")) return VOID;

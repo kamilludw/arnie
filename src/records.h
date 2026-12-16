@@ -18,10 +18,11 @@ static int record_count;
 
 static const char *type_name(Type t) {
     if (t >= LIST) {
-        static char names[2][68];
+        static char names[2][76];
         static int slot;
         char *name = names[slot ^= 1];
-        snprintf(name,68,"[%s]",type_name(t-LIST));
+        if (t >= MAP) snprintf(name,76,"{string: %s}",type_name(t-MAP));
+        else snprintf(name,76,"[%s]",type_name(t-LIST));
         return name;
     }
     static const char *names[] = {"int","bool","string","bytes","float","void"};
@@ -31,6 +32,7 @@ static const char *type_name(Type t) {
 }
 
 static const char *ctype_name(Type t) {
+    if (t >= MAP) return "Map";
     if (t >= LIST) return "List";
     static const char *options[] = {"OptInt","OptBool","OptString","OptBytes","OptFloat"};
     if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].wrapper : options[wrapped(t)];
@@ -227,14 +229,17 @@ static void collect_records(void) {
             emit("}\n");
         }
     }
-    if (has_lists) {
+    if (has_lists || has_maps) {
         emit("static void element_arc(int type,void *item,int retain){switch(type){\n");
         emit("case %d: case %d: arc(*(String **)item,retain); break;\n",STR,BYTES);
         for (int i=0; i<record_count; i++)
             if (records[i].managed)
                 emit("case %d: arc%s(*(%s *)item,retain); break;\n",RECORD+i,records[i].ctype,records[i].ctype);
         emit("}}\n");
-        emit("%s",
+        if (has_maps) emit("%s",
+#include "../build/maps.inc"
+        );
+        if (has_lists) emit("%s",
 #include "../build/lists.inc"
         );
     }
@@ -243,7 +248,6 @@ static void collect_records(void) {
         if (t == VOID || (!has_optional && t != INT && t != STR)) continue;
         if (t >= RECORD) {
             Record *r = &records[t-RECORD];
-            if (!r->enumeration) continue;
             snprintf(r->optional,sizeof r->optional,"%s?",r->name);
             snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
         }

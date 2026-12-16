@@ -3,7 +3,7 @@ static Value list_literal(Type context) {
     Value a = {.type=context,.id=++temp};
     emit("List v%d = {0};\n",a.id);
     if (take("]")) {
-        if (context < LIST) fail(10,"empty list requires a list type");
+        if (context < LIST || context >= MAP) fail(10,"empty list requires a list type");
     } else {
         bool first = true;
         do {
@@ -28,7 +28,7 @@ static Value list_builtin(Type context) {
     bool append = take("append");
     if ((!append && !take("length")) || !take("(")) fail(4,"expected list operation");
     Value a = read_value(expected_expr(1,append ? context : VOID));
-    if (a.type < LIST) diagnostic(10,a.at,none,"expected a list");
+    if (a.type < LIST || a.type >= MAP) diagnostic(10,a.at,none,"expected a list");
     Value v = {.type=append ? a.type : INT,.id=++temp};
     if (append) {
         if (!take(",")) fail(21,"expected element after list");
@@ -43,13 +43,14 @@ static Value list_builtin(Type context) {
 }
 
 static Value list_item(Value a, int index) {
-    Value v = {.type=a.type-LIST,.id=++temp};
+    Value v = {.type=a.type-(a.type >= MAP ? MAP : LIST),.id=++temp};
     emit("%s v%d; memcpy(&v%d,v%d.store->items+v%d*sizeof v%d,sizeof v%d);\n",
          ctype_name(v.type),v.id,v.id,a.id,index,v.id,v.id);
     return v;
 }
 
 static Value subscript(Value a, char *start) {
+    if (a.type >= MAP) return map_lookup(a);
     if (a.type < LIST) fail(10,"subscript requires a list");
     Value lo = read_value(expr(1)), hi = lo;
     expect(lo,INT);
