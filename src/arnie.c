@@ -1061,6 +1061,9 @@ static void bodies(void) {
             if (!suite(1,NULL) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             current = NULL;
+            if (!bench && !in_test && has_lists)
+                emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","
+                     "list_copied_bytes,list_capacity_changes,10);\n#endif\n");
             if (!bench && !in_test) emit("#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\n");
             emit("return 0;\n}\n");
             in_test = false;

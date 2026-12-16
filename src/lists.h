@@ -7,6 +7,10 @@ typedef struct {
 } Storage;
 typedef struct { Storage *store; int64_t length; } List;
 
+#ifdef ARNIE_LIST_STATS
+static size_t list_copied_bytes, list_capacity_changes;
+#endif
+
 static void arcList(List a, int retain) {
     Storage *s = a.store;
     if (!s) return;
@@ -27,6 +31,10 @@ static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t wi
     if (!s) abort();
     *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,malloc(capacity*width)};
     if (!s->items) abort();
+#ifdef ARNIE_LIST_STATS
+    ++list_capacity_changes;
+    list_copied_bytes += s->used*width;
+#endif
     if (s->used) memcpy(s->items,a.store->items + lo*width,s->used*width);
     for (size_t i=0; i<s->used; ++i) element_arc(type,s->items+i*width,1);
     return (List){s,hi-lo};
@@ -36,10 +44,20 @@ static List list_append(List a, void *item, size_t width, int type) {
     if (a.length == INT64_MAX || (uint64_t)a.length >= SIZE_MAX/width) abort();
     size_t n = (size_t)a.length;
     Storage *s = a.store;
-    // Only write a fresh slot. Branching from a shorter prefix must copy.
-    if (s && n == s->used && n < s->capacity) arcList(a,1);
-    else {
-        size_t capacity = n < SIZE_MAX/width/2 ? 2*n+1 : n+1;
+    size_t capacity = n < SIZE_MAX/width/2 ? 2*n+1 : n+1;
+    // A sole remaining shorter prefix can still have initialized slots after it.
+    if (s && s->refs == 1 && n == s->used) {
+        if (n == s->capacity) {
+            unsigned char *items = realloc(s->items,capacity*width);
+            if (!items) abort();
+            s->items = items;
+            s->capacity = capacity;
+#ifdef ARNIE_LIST_STATS
+            ++list_capacity_changes;
+#endif
+        }
+        arcList(a,1);
+    } else {
         a = list_copy(a,0,a.length,capacity,width,type);
         s = a.store;
     }
