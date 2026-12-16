@@ -976,3 +976,25 @@ IT'S SHOWTIME
 ```
 
 Compare `build/arnie ir examples/optimized.arn` with `build/arnie ir-opt examples/optimized.arn`. The self-assignment would retain x, release its old reference and store the same value. All three operations disappear. Reading x just to discard it also disappears, along with the unused comparison and negation. Find the remaining retain before printing x. Both additions remain because checked arithmetic can trap.
+
+## Compile a verified graph
+
+Save this program as examples/emitter.arn or use the copy in the repository.
+
+```text
+LEARN IT WELL doubled(text: string) string
+    TAKE IT BACK string.concat(text, text)
+
+IT'S SHOWTIME
+    STAY HERE message = doubled("go")
+    TALK TO THE HAND message
+    TALK TO THE HAND bytes.length(bytes.encode(message))
+```
+
+```sh
+build/arnie emit-ir examples/emitter.arn > build/message.c
+cc -std=c17 -O2 -DARNIE_ARC_STATS build/message.c -o build/message
+build/message
+```
+
+The program prints gogo and 4. The allocation report on stderr shows one allocation and zero live objects. Encoding shares storage with the string. Omit the macro for ordinary output. This experimental command accepts the [single-file IR subset](./spec.html#typed-ir). Use emit-c for projects and aggregates.

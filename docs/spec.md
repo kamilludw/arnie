@@ -240,3 +240,9 @@ For `check --json`, version 2 retains `version`, `code`, `file`, `line`, `column
 The pass does not support imports, aggregates, optional values, multiple targets, interpolation, iteration over collections, match, test suites or general library calls. String tokens containing an opening brace are excluded. Expressions allow up to 128 recursive lowering steps. Unsupported bodies or failed verification return an error without a partial graph. The internal format may change. Native builds continue to use the bootstrap.
 
 `arnie ir-opt FILE` accepts the same input as `ir` and verifies both the original and rewritten graphs before printing only the latter. Within one block it may erase an entire discarded expression built from scalar literals, slot reads, comparisons and boolean negation. It may also erase a managed slot assignment from the same slot. These changes preserve stack and slot state at block boundaries. Calls, checked arithmetic, control flow and visible effects retain their original order. Neither dump changes native execution.
+
+### C from typed IR
+
+`arnie emit-ir FILE` emits a standalone C17 translation unit from the original verified graph for one executable source file. The same scalar and library restrictions as `ir` apply. Source errors use bootstrap diagnostics. A failed verification or unsupported body produces no C. Generated names depend on declaration and instruction order, independent of the source path. Checked arithmetic reports the operator line. The optional ARNIE_ARC_STATS macro includes reference counts at normal exit.
+
+The host compiler must support the runtime's overflow builtins and binary64 requirements. The command does not change emit-c, build or run.

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.20.0 · C emitter in Arnie
+
+Run `build/arnie emit-ir examples/emitter.arn > build/message.c` and `cc -std=c17 -O2 build/message.c -o build/message`. The executable prints gogo and 4. The new command accepts verified single-file scalar programs. Projects and aggregates still require the bootstrap. Source syntax and default native builds are unchanged. Run `python3 tests/emitter.py build/arnie /path/to/0.19.1/arnie` to compare runtime and diagnostic behavior. See [measurements](./performance.html) for the paired benchmark and test costs.
+
 ## 0.19.1 · Verified IR optimisation
 
 Compare `build/arnie ir examples/optimized.arn` with `build/arnie ir-opt examples/optimized.arn`. Both accept the same single-file scalar subset. The second removes discarded pure trees and redundant managed self-assignment within a block, then verifies the result. Source syntax, native builds and the original dump are unchanged. Run `sh tests/milestones/0.19.1.sh "$PWD/build/arnie"` for the checked overflow and reference counts. See [measurements](./performance.html) for test costs and limits.
