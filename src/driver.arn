@@ -177,8 +177,10 @@ DO IT LEARN IT WELL formatSource() int
             STAY HERE _ = tokens(width, d > 0 && variants[d - 1], 0)
             put(10)
             WHAT IF THIS IS A DREAM !comment
-                widths = list.append(widths[0..d], width)
-                variants = list.append(variants[0..d], (d == 0 && header == 2) || (d > 0 && header == 3))
+                STAY HERE variant = (d == 0 && header == 2) || (d > 0 && header == 3)
+                WHAT IF THIS IS A DREAM list.length(widths) != d + 1 || widths[d] != width || variants[d] != variant
+                    widths = list.append(widths[0..d], width)
+                    variants = list.append(variants[0..d], variant)
             any = AFFIRMATIVE
             blank = NEGATIVE
             topComment = comment && d == 0
