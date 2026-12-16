@@ -30,6 +30,16 @@ Use the half-open source byte range to recover spellings. Simple statements excl
 
 This syntax pass follows the bootstrap profile with the [documented limits](./guide.html). It treats a STRING as one leaf and permits unresolved names. Lexical errors follow tokens. For syntax errors print an expectation and zero-based byte offset on stderr, preserve the first diagnostic and exit 1. Resume after the damaged logical line and any attached indented suite. If an expected indent is missing, retry at the current sibling. Stop parsing immediately after the sixteenth diagnostic, without a summary line. Failed dumps may contain incomplete subtrees. Usage and input errors exit 2.
 
+## Name listing
+
+`arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.
+
+- `file ID module path` gives the root module as a dot and other modules as slash-separated components. The path occupies the remainder of the line. Use paths without line breaks.
+- `kind location name type` lists import paths, function signatures, nominal declarations, parameters (`param`) and locals (`local`). Function signatures concatenate source tokens from the opening parenthesis through the result, prefixed by `effect` for DO IT. Nominal types repeat their kind. An unannotated binding uses `inferred`.
+- `ref location name definition` links a lexical use to a declaration location. Qualified references include both qualifier and exported name. A plain assignment target links to its declaration without counting as a read.
+
+The listing includes interpolation expressions. It excludes individual field and variant symbols, method dispatch, built-ins and implicit self. Member and type checks remain with the bootstrap. There is no requirement to have an entry for name inspection. Stop at the first name error or a failed syntax pass (up to 16 parser diagnostics). Exit 1 on source errors and 2 on usage or input failure. Discard partial output on failure.
+
 ## 2. Programs and scopes
 
 The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data, argument slots, result lists, binding targets, optional flow facts and coverage tables for active matches. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`), generated C bytes (`emitted_bytes`, always zero for checks), static enum matches (`match_dispatches`) and their total explicit arms (`match_branches`, including nested matches and excluding generated defaults). Failure retains the default text diagnostic with this flag.

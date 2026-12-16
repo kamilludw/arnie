@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.17.0 · Name resolution in Arnie
+
+Run `build/arnie resolve examples/resolution.arn` to follow forward and recursive calls to their definitions. The new command indexes imports, signatures, parameters and lexical bindings. Existing syntax, check and build are unchanged. A graph can contain 128 files. The resolver leaves inferred types and receiver members to later checks. Run `sh tests/milestones/0.17.0.sh "$PWD/build/arnie"` and `python3 tests/resolve.py build/arnie` to reproduce the name checks. See [performance](./performance.html) for timings.
+
 ## 0.16.1 · Parser recovery at scale
 
 The parse command keeps the first syntax diagnostic, skips damaged declarations with their suites and stops after 16 diagnostics per file. Later messages and partial trees can change. The grammar and bootstrap checker are unchanged. Scanning still stores the entire token list. Run `sh tests/milestones/0.16.1.sh "$PWD/build/arnie"` and `python3 tests/parser.py build/arnie` for offset, depth and stress checks. See [performance](./performance.html) for measurements.

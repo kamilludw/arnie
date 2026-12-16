@@ -821,7 +821,31 @@ Save a copy and remove the colons after x and y. Run `build/arnie parse` on that
 
 Parse works on one file at a time. It keeps the source and significant tokens in memory. The scanner limits still apply. The parser allows 128 nested suites and 256 recursive expression steps. Strings include their interpolation as one leaf. Lambda expressions, function types and sets are outside the current parser profile. A syntax error can leave partial rows as parsing resumes on later lines. Parsing stops at 16 syntax diagnostics per file. Check the exit status before using a tree. Use `check` to resolve imports and validate types and names.
 
+## Follow a name to its definition
+
+Run `build/arnie resolve examples/resolution.arn`. The row `ref 0:44 step 0:71` connects the call inside answer to step in the same file. The recursive call at byte 179 points to the same definition. Run the program with `build/arnie run examples/resolution.arn` to print Answer 42.
+
+```text
+LEARN IT WELL answer() int
+    TAKE IT BACK step(2, 40)
+
+LEARN IT WELL step(n: int, total: int) int
+    WHAT IF THIS IS A DREAM n == 0
+        TAKE IT BACK total
+    TAKE IT BACK step(n - 1, total + 1)
+
+IT'S SHOWTIME
+    STAY HERE result: int = answer()
+    WHAT IF THIS IS A DREAM result > 0
+        STAY HERE message: string = "Answer {result}"
+        TALK TO THE HAND message
+```
+
+Try `build/arnie resolve examples/modules.arn` to see a call cross files. Read each file row to map its number to a path. File numbers and byte offsets start at zero. A local becomes visible after its initializer. Moving the print outside the branch in the first example makes message unknown. The command can print partial rows before an error, so always check its exit status.
+
 ## Current limits
+
+Resolve retains source and tokens for up to 128 files and inherits parser depth limits. It reports the first name error. It shows inferred locals as `inferred` and omits member dispatch, implicit receivers and built-in definitions. It does not validate arity, type compatibility or control flow. Use `check` before building.
 
 Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and uses two temporary files. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.
 

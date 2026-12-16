@@ -1,0 +1,13 @@
+LEARN IT WELL answer() int
+    TAKE IT BACK step(2, 40)
+
+LEARN IT WELL step(n: int, total: int) int
+    WHAT IF THIS IS A DREAM n == 0
+        TAKE IT BACK total
+    TAKE IT BACK step(n - 1, total + 1)
+
+IT'S SHOWTIME
+    STAY HERE result: int = answer()
+    WHAT IF THIS IS A DREAM result > 0
+        STAY HERE message: string = "Answer {result}"
+        TALK TO THE HAND message

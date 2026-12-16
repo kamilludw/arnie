@@ -41,6 +41,8 @@ Declaration tables grow on demand within a shared 64 MiB budget. Checking skips 
 
 Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
 
+Use `build/arnie resolve examples/resolution.arn` to list declarations and follow references to their source bytes. The [resolver written in Arnie](src/syntax/resolver.arn) also follows imports. Use `check` for type and member validation.
+
 Run `build/arnie parse examples/precedence.arn` for an indexed syntax tree from the [parser written in Arnie](src/syntax/parser.arn). Parse reports up to 16 syntax errors per file. Try removing both parameter colons in a copy of [recovery.arn](examples/recovery.arn). Use `check` for semantic validation.
 
 Run `build/arnie tokens examples/tokens.arn` to inspect source spans with the [scanner written in Arnie](src/scanner.arn). Use `make build/scanner` for a standalone executable.

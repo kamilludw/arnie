@@ -141,3 +141,9 @@ The embedded src/io.h borrows argv and stream handles, copies successful argumen
 ## Declaration reports
 
 The driver checks all bodies and import uses with C emission disabled. After successful validation, src/context.h walks resolved types and functions, reading interface requirements from their abstract blocks. Names come from checked identifiers and module paths from import components. Each query reads current sources without consulting the body cache. The byte limit controls stdout including framing. Memory still includes the checker tables and one serialized symbol at a time, which can exceed the requested output limit.
+
+## Name resolution
+
+The driver reuses the bootstrap directory walk for sorted source paths, import graph bounds and cycle checks. It passes module and path pairs to the embedded Arnie scanner without invoking the C declaration or body checker. Inputs must remain stable until resolution ends. The parser validates each token stream with node output disabled. The scanner expands interpolation expressions for lookup and restores original byte offsets.
+
+The first pass in src/syntax/resolver.arn keys signatures and import aliases by module and name. The second follows those aliases, checks visibility and tracks reads separately from references. A stack removes bindings on DEDENT. Pending targets enter the active map after their initializer, including loop targets after the sequence expression. Import usage combines all files in the owning module. The report streams as it goes and retains the source graph in memory. Type-directed members remain outside this pass.
