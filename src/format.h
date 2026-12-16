@@ -1,6 +1,15 @@
 // Format token boundaries, retaining original literal bytes and comment text.
 // Validate the entire candidate before exporting it or replacing the source.
-typedef enum { FIRST, IDENT, OPERAND, OPEN, CLOSE, PREFIX, SYMBOL } TokenKind;
+typedef enum { FIRST, IDENT, UPPER, OPERAND, OPEN, CLOSE, PREFIX, SYMBOL } TokenKind;
+
+// Named arguments distinguish a constructor from grouping after a keyword.
+static bool starts_fields(const char *p) {
+    p += strspn(p," \t");
+    if (!islower((unsigned char)*p)) return false;
+    while (word(*p)) p++;
+    p += strspn(p," \t");
+    return p[0] == '=' && p[1] != '=';
+}
 
 static void format_tokens(FILE *dst) {
     TokenKind prev = FIRST;
@@ -31,12 +40,12 @@ static void format_tokens(FILE *dst) {
             else if (isdigit((unsigned char)c) ||
                      (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
                      (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
-            else if (prev != FIRST && (cur-start == 1 || strcspn(start,"abcdefghijklmnopqrstuvwxyz") < (size_t)(cur-start))) kind = IDENT;
+            else kind = UPPER;
         } else if (c == '.') {
             tight = true;
             kind = PREFIX;
         } else if (c == '(') {
-            if (prev == IDENT) tight = true;
+            if (prev == IDENT || (prev == UPPER && starts_fields(cur))) tight = true;
             kind = OPEN;
         } else if (c == ')' || c == ',' || c == ':') {
             tight = true;
