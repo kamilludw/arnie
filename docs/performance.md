@@ -444,6 +444,25 @@ For the compiler at 42e63c2, `make bench BASELINE=/path/to/0.11.1/arnie` validat
 
 Both compilers emitted 8,204 bytes of C for the recurrence and reached 2,326,528 peak resident bytes checking 4,000 bindings. These shared fixtures do not measure tree traversal. Run `sh tests/records.sh` for a 4,096-node return, copy and replacement under ASan and UBSan. String accounting reached zero live bytes and excludes the collection buffers.
 
+## 0.12.1 · Explicit interface dispatch
+
+On Darwin arm64 with Apple Clang 21.0.0 at 9451689, one run of `/usr/bin/time -p make sanitize` took 23.35 seconds. The subsequent `/usr/bin/time -p make verify` took 29.52 seconds including rebuild. Both passed the shell suite and 33 Python tests. The existing interpolation probe warned about redefining memcpy.
+
+Run `sh tests/interfaces.sh` to check two receiver types through one parameter, interface copies, effect checking and qualification. Generated C under ASan and UBSan reported four string allocations for dispatch and one for reassignment. Both probes ended with zero live bytes. The milestone script checks that two concrete calls use the same native function directly.
+
+At 179a9af, `make bench BASELINE=/path/to/0.12.0/arnie` validated outputs with no timing warnings. Both compilers used `-O2`. The compiler grew from 138,808 to 155,688 bytes. Peak RSS checking 4,000 bindings rose from 2,326,528 to 2,342,912 bytes. Both emitted 8,204 C bytes and a 33,432-byte executable for the recurrence. These alternating samples include startup on one host. The shared workloads contain no interfaces and cannot estimate dispatch overhead.
+
+| Workload | Version | Samples (ms) | Median (ms) |
+|---|---|---|---:|
+| check_4000 | 0.12.0 | 3.1866, 3.4065, 3.3747, 3.3435, 3.2635, 3.5801, 3.267, 3.432, 3.249 | 3.3435 |
+| check_4000 | 0.12.1 | 3.1204, 3.1924, 3.2238, 3.3735, 3.2899, 3.2907, 3.147, 3.3572, 3.3584 | 3.2899 |
+| format_4000 | 0.12.0 | 8.8305, 8.2912, 8.6159, 8.4772, 8.3985, 8.6648, 8.1978, 8.8343, 8.815 | 8.6159 |
+| format_4000 | 0.12.1 | 8.2562, 8.9565, 8.6618, 8.6628, 7.9731, 8.2596, 8.6721, 8.4293, 8.7165 | 8.6618 |
+| native_build | 0.12.0 | 35.0445, 35.767, 36.9677, 38.2402, 38.5379, 37.0384, 37.0088, 36.9576, 36.8413 | 36.9677 |
+| native_build | 0.12.1 | 34.5186, 37.437, 37.4267, 37.1845, 36.676, 36.4094, 37.4696, 39.0745, 36.6728 | 37.1845 |
+| runtime | 0.12.0 | 11.6962, 10.3516, 9.7278, 10.1876, 9.9931, 10.1235, 10.1435, 10.108, 9.944 | 10.1235 |
+| runtime | 0.12.1 | 10.9845, 10.5078, 10.5245, 9.9636, 9.8127, 10.1808, 10.0878, 10.0845, 10.0945 | 10.0945 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
