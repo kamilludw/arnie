@@ -836,3 +836,7 @@ Native build samples in milliseconds after warmup, alternating compiler order.
 The native build includes cc and process startup. The recurrence runs the built program directly, so it excludes argument forwarding. The first runtime sample was high for both versions (20.6544 and 14.5325 ms). These measurements on one host do not establish a speedup.
 
 One optimized run of `/usr/bin/time -p sh tests/milestones/0.21.0.sh "$PWD/build/arnie"` took 0.20 s. It compares direct execution with run through the driver in a directory with spaces. The previous release rejects the delimiter.
+
+For each of the 46 examples/*.arn inputs, compare the return code, stdout and stderr of both compilers with Python subprocess.run and capture_output on check and emit-c. All 92 pairs matched. One run of `/usr/bin/time -p python3 tests/driver.py build/arnie` took 0.19 s, including missing cc, compiler failure, signal handling and cleanup.
+
+One timed make sanitize took 68.89 s and the following make verify took 39.24 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the measured executable byte for byte.
