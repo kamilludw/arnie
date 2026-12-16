@@ -665,9 +665,51 @@ IT'S SHOWTIME
 
 Use `ioRead(path)` just like `ioArgument(0)`. Bind the bytes and error together, then check the error against NO CHANCE before using the bytes. Inside the success branch, `STAY HERE failure = ioWrite(destination, data)` creates or replaces a file. Check failure before reporting success. Use `ioStderr(bytes.encode("copy failed"))` for diagnostics and `ioStatus(1)` to request failure at normal exit. These calls require DO IT inside functions.
 
-The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. The run command supplies no arguments. Reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no streaming API or filesystem sandbox.
+The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. The run command supplies no arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
+
+## Streaming a file
+
+Build `./build/arnie build examples/stream.arn -o build/stream`. Run `./build/stream README.md build/readme-copy` and compare with `cmp README.md build/readme-copy`. Choose a separate destination you can overwrite. Opening the writer truncates it immediately, even if it names the input through a link.
+
+For a positive request, keep writing every nonempty chunk, including a short final one. A successful write can leave bytes buffered. Check both closes before returning success. Early error returns release open streams automatically.
+
+```text
+DO IT LEARN IT WELL copy(source: string, destination: string) int
+    STAY HERE reader, first = ioReader(source)
+    WHAT IF THIS IS A DREAM first != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE writer, second = ioWriter(destination)
+    WHAT IF THIS IS A DREAM second != NO CHANCE
+        TAKE IT BACK 3
+    REPEAT
+        STAY HERE data, failure = ioReadChunk(reader, 65536)
+        WHAT IF THIS IS A DREAM failure != NO CHANCE
+            TAKE IT BACK 4
+        WHAT IF THIS IS A DREAM bytes.length(data) == 0
+            ABORT MISSION
+        WHAT IF THIS IS A DREAM ioWriteChunk(writer, data) != NO CHANCE
+            TAKE IT BACK 5
+    STAY HERE sent = ioClose(writer)
+    STAY HERE received = ioClose(reader)
+    WHAT IF THIS IS A DREAM sent != NO CHANCE || received != NO CHANCE
+        TAKE IT BACK 6
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE source, first = ioArgument(0)
+    WHAT IF THIS IS A DREAM first != NO CHANCE
+        TALK TO THE HAND "Pass two distinct file paths"
+    I GUESS NOT
+        STAY HERE destination, second = ioArgument(1)
+        WHAT IF THIS IS A DREAM second != NO CHANCE
+            TALK TO THE HAND "Pass two distinct file paths"
+        I GUESS NOT
+            ioStatus(copy(source, destination))
+```
 
 ## Current limits
+
+Request 0 through 65,536 bytes per read. A zero request consumes nothing. Keep only the current chunk to bound memory. Integer handles expire on explicit close or return from the opening function, including a tail call. Loop iterations share that lifetime, so close each file within the loop. Automatic cleanup cannot report close failures. Host file descriptor limits apply.
 
 Interfaces accept records and enums as receivers. Use interface values in locals, parameters and results. Record fields, optional wrappers and collections require concrete types. Methods return one value or void. For a void call use a receiver name or a qualified call. An interface value reserves space for its largest implementation in the file, so large receivers can increase stack use.
 

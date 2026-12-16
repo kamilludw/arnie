@@ -81,3 +81,5 @@ Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ 
 [Performance and correctness](docs/performance.md) · Run `make bench` to measure the compiler and its output.
 
 [Production roadmap](docs/production.md) · [Performance policy](docs/performance.md)
+
+[Stream binary files](examples/stream.arn) in bounded chunks and check both closes. See [the copy walkthrough](docs/guide.md#streaming-a-file).

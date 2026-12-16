@@ -1,0 +1,31 @@
+DO IT LEARN IT WELL copy(source: string, destination: string) int
+    STAY HERE reader, first = ioReader(source)
+    WHAT IF THIS IS A DREAM first != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE writer, second = ioWriter(destination)
+    WHAT IF THIS IS A DREAM second != NO CHANCE
+        TAKE IT BACK 3
+    REPEAT
+        STAY HERE data, failure = ioReadChunk(reader, 65536)
+        WHAT IF THIS IS A DREAM failure != NO CHANCE
+            TAKE IT BACK 4
+        WHAT IF THIS IS A DREAM bytes.length(data) == 0
+            ABORT MISSION
+        WHAT IF THIS IS A DREAM ioWriteChunk(writer, data) != NO CHANCE
+            TAKE IT BACK 5
+    STAY HERE sent = ioClose(writer)
+    STAY HERE received = ioClose(reader)
+    WHAT IF THIS IS A DREAM sent != NO CHANCE || received != NO CHANCE
+        TAKE IT BACK 6
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE source, first = ioArgument(0)
+    WHAT IF THIS IS A DREAM first != NO CHANCE
+        TALK TO THE HAND "Pass two distinct file paths"
+    I GUESS NOT
+        STAY HERE destination, second = ioArgument(1)
+        WHAT IF THIS IS A DREAM second != NO CHANCE
+            TALK TO THE HAND "Pass two distinct file paths"
+        I GUESS NOT
+            ioStatus(copy(source, destination))

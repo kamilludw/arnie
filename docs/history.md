@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.13.1 · Buffered file streams
+
+Read and write binary files in chunks and check ioClose before reporting success. Existing whole-file calls and IoError variants are unchanged. Stream handles expire on function return. Writers truncate on open and failures can leave partial output.
+
+Run `sh tests/io.sh`, `make sanitize`, `make verify`, `make bench BASELINE=/absolute/path/to/0.13.0/arnie` and `python3 tools/release.py --gate`. See [copy measurements and test costs](./performance.html).
+
 ## 0.13.0 · File and command-line I/O
 
 Native programs can read UTF-8 arguments, copy binary files, write both output streams and select an exit status. Rename existing types called IoError. Existing functions take precedence over host calls. Reads buffer the whole file and writes can partially replace a destination.

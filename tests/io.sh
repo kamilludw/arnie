@@ -85,3 +85,31 @@ C
 cc -std=c17 -Isrc "$d/probes.c" -o "$d/probes"
 python3 -B -c 'from tools.bench import names; print(names(4000), end="")' > "$f"
 "$d/probes" check "$f"
+
+sh tests/milestones/0.13.1.sh "$a"
+reject 'STAY HERE _, _ = ioReadChunk("x", 1)' E010
+reject 'STAY HERE _ = ioWriteChunk(1, "x")' E010
+reject 'STAY HERE _ = ioClose()' E021
+reject 'STAY HERE id, _ = ioWriter("x")' E020
+cat > "$f" <<'ARN'
+IT'S SHOWTIME
+    STAY HERE reader, failure = ioReader("input")
+    WHAT IF THIS IS A DREAM failure == NO CHANCE
+        STAY HERE _, low = ioReadChunk(reader, -1)
+        WHAT IF THIS IS A DREAM low != NO CHANCE
+            TALK TO THE HAND low == IoError.Argument
+        STAY HERE _, high = ioReadChunk(reader, 65537)
+        WHAT IF THIS IS A DREAM high != NO CHANCE
+            TALK TO THE HAND high == IoError.Argument
+        STAY HERE wrong = ioWriteChunk(reader, bytes.encode("x"))
+        WHAT IF THIS IS A DREAM wrong != NO CHANCE
+            TALK TO THE HAND wrong == IoError.Argument
+        TALK TO THE HAND ioClose(reader) == NO CHANCE
+        STAY HERE stale = ioClose(reader)
+        WHAT IF THIS IS A DREAM stale != NO CHANCE
+            TALK TO THE HAND stale == IoError.Argument
+ARN
+"$a" emit-c "$f" > "$d/stream.c"
+cc -std=c17 -fsanitize=address,undefined "$d/stream.c" -o "$d/stream"
+(cd "$d" && ./stream) > "$d/out"
+printf 'AFFIRMATIVE\n%.0s' 1 2 3 4 5 | cmp - "$d/out"
