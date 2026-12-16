@@ -648,3 +648,22 @@ Check samples in milliseconds, in collection order.
 Time Python subprocess.run with perf_counter_ns and captured streams on `build/arnie parse src/scanner.arn`. Require success, empty stderr and identical output to the warmup. For 13,333 input bytes and 1,922 rows the nine samples in milliseconds were 2.678, 2.4962, 2.4646, 2.41, 2.4859, 2.2535, 2.3337, 2.3503 and 2.2158. Median 2.41 ms. A separate `/usr/bin/time -l build/arnie parse src/scanner.arn >/dev/null` reported 1,998,848 peak resident bytes. These measurements include startup, scanning and formatting the tree on one file. Version 0.15.0 lacks the parse command.
 
 One timed run of `/usr/bin/time -p make sanitize` took 41.33 seconds. The following `/usr/bin/time -p make verify` including rebuild took 27.21 seconds. Both passed the shell suite, scanner and parser fixtures and 43 Python unit tests. The existing interpolation probe warned about redefining memcpy.
+
+## 0.16.1 · Parser recovery at scale
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0, one timed run of `/usr/bin/time -p make sanitize` took 35.47 s. The following `/usr/bin/time -p make verify` took 24.31 s including rebuild. Both passed the shell suite, scanner and parser fixtures and 43 unit tests. The existing interpolation probe warned about redefining memcpy.
+
+At -O2, `make bench BASELINE=/absolute/path/to/0.16.0/arnie` validated outputs without timing warnings. Nine-round medians in milliseconds moved from 3.4480 to 3.3990 for checking 4,000 bindings, 8.8426 to 9.0420 for formatting, 37.0620 to 37.4148 for native build and 10.2452 to 10.2700 for execution. Both emitted 8,204 C bytes and reached 2,408,448 bytes peak RSS for the large check. Compiler size rose from 267,272 to 267,368 bytes.
+
+For parse measurements use the CRLF fixture from tests/parser.py with 1,000 and 10,000 malformed functions and its 128-suite legal loop fixture. Time Python subprocess.run with perf_counter_ns and captured output on `arnie parse FILE`. Warm each compiler once, then alternate order for nine rounds. Require stable streams, exit 1 and the same first diagnostic at byte 24 on malformed input. Check all 16 candidate offsets and require identical successful dumps on the legal input. Measure peak RSS separately with `/usr/bin/time -l`.
+
+| Input | Version | Diagnostics | Samples (ms) | Median (ms) | Peak RSS (bytes) |
+|---|---|---:|---|---:|---:|
+| 1000 | 0.16.0 | 5003 | 6.5157, 6.3567, 6.5689, 7.0522, 7.4116, 6.7118, 7.2368, 7.1167, 6.7633 | 6.7633 | 2686976 |
+| 1000 | 0.16.1 | 16 | 2.4251, 2.4565, 2.6065, 3.6613, 2.5902, 2.4215, 2.5388, 2.2817, 2.505 | 2.505 | 2654208 |
+| 10000 | 0.16.0 | 50003 | 52.949, 54.575, 53.4449, 50.7878, 50.3883, 55.6691, 54.7814, 50.883, 57.0599 | 53.4449 | 11911168 |
+| 10000 | 0.16.1 | 16 | 9.5889, 9.2123, 8.8993, 8.8823, 9.6965, 9.8664, 9.1475, 8.9831, 10.3521 | 9.2123 | 11845632 |
+| 128 suites | 0.16.0 | 0 | 2.0293, 2.1472, 2.0073, 1.9705, 2.0565, 1.8614, 1.8814, 1.7319, 1.8976 | 1.9705 | 2162688 |
+| 128 suites | 0.16.1 | 0 | 1.7755, 1.8679, 1.837, 1.7756, 1.8587, 1.9522, 1.7581, 1.6471, 1.9377 | 1.837 | 2179072 |
+
+Stopping after 16 errors avoids most parsing and diagnostic output on these malformed files. The scanner still stores every significant token, so peak memory grows with input size. Timings include startup, pipe traffic and concurrent verification on one host. They cannot establish a general speedup on valid files.
