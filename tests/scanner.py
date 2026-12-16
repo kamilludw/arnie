@@ -40,6 +40,9 @@ with tempfile.TemporaryDirectory() as tmp:
                        (b'\r', 'newline'), (b'([)]', 'delimiter'), (b'@', 'character')]:
         result = scan(data)
         assert result.returncode == 1 and result.stderr == f'{code} at byte 0\n'.encode(), result
+    for data, code in [(b'    x', 'indent'), (b'"{}"', 'brace'), (b'"{  }"', 'brace')]:
+        result = scan(data)
+        assert result.returncode == 1 and result.stderr == f'{code} at byte 0\n'.encode(), result
     for path in [*Path('examples').glob('*.arn'), Path('src/scanner.arn')]:
         data = path.read_bytes()
         result = scan(data)
