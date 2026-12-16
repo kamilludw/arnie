@@ -139,3 +139,7 @@ TURN IT ON LEARN IT WELL pair() (int, int)
                 (self.root / "other/x.arn").write_text(PLUS)
                 self.a.write_text(self.a.read_text().replace("FILES maths", "FILES other"))
             self.reject("indentation")
+
+    def test_private_sibling_formatter(self):
+        self.command("fmt", self.z, "--check")
+        self.assertEqual(self.command("fmt", self.z, "--stdout"), PLUS.encode())
