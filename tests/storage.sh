@@ -29,3 +29,26 @@ for i in range(524289):
 PY
 if "$a" check "$file" 2>"$tmp/error"; then exit 1; fi
 grep -q 'E008: declaration storage exhausted' "$tmp/error"
+
+# Forward calls pass the effect back through every function. Multiple
+# calls from the same body must enqueue that caller only once.
+python3 - <<'PY' > "$file"
+print("IT'S SHOWTIME")
+for i in range(4097):
+    print(f"    STAY HERE x{i} = {i}")
+for i in range(4096):
+    print(f"    STAY HERE _ = x{i}")
+print("    TALK TO THE HAND x4096")
+print("    step0()")
+for i in range(513):
+    print(f"DO IT LEARN IT WELL step{i}() void")
+    if i == 512:
+        print("    TALK TO THE HAND 512")
+    else:
+        for _ in range(6 if i == 511 else 1):
+            print(f"    step{i+1}()")
+    print("    TAKE IT BACK")
+PY
+"$a" run "$file" > "$tmp/out"
+printf '4096\n512\n512\n512\n512\n512\n512\n' > "$tmp/expected"
+cmp "$tmp/expected" "$tmp/out"
