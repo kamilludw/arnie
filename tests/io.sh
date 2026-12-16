@@ -62,3 +62,26 @@ dd if=/dev/zero of="$d/input" bs=8192 count=4 2>/dev/null
 "$d/native" "$d/input" "$d/output" > "$d/log" 2>"$d/stats"
 cmp "$d/input" "$d/output"
 grep -q ' live=0 live_bytes=0 ' "$d/stats"
+# Count full host-name searches independently of wall-clock noise.
+cat > "$d/probes.c" <<'C'
+#define _DARWIN_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#include <string.h>
+static unsigned searches;
+static char *measure(const char *s, const char *pattern) {
+    if (!strncmp(pattern,"io",2) || !strncmp(pattern,"Io",2)) ++searches;
+    return strstr(s,pattern);
+}
+#define strstr measure
+#define main compiler_main
+#include "arnie.c"
+#undef main
+int main(int argc, char **argv) {
+    int rc = compiler_main(argc,argv);
+    fprintf(stderr,"%u host searches\n",searches);
+    return rc || searches != 0;
+}
+C
+cc -std=c17 -Isrc "$d/probes.c" -o "$d/probes"
+python3 -B -c 'from tools.bench import names; print(names(4000), end="")' > "$f"
+"$d/probes" check "$f"
