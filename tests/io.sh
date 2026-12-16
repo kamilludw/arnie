@@ -10,9 +10,13 @@ IT'S SHOWTIME
     STAY HERE _, err: IoError? = ioArgument(-1)
     WHAT IF THIS IS A DREAM err != NO CHANCE
         TALK TO THE HAND err == IoError.Argument
-    STAY HERE _, bad = ioRead("x\0y")
-    WHAT IF THIS IS A DREAM bad != NO CHANCE
-        TALK TO THE HAND bad == IoError.Path
+    STAY HERE path = string.decode(bytes.fromInt(0))
+    WHAT IF THIS IS A DREAM path == NO CHANCE
+        ioStatus(1)
+    I GUESS NOT
+        STAY HERE _, bad = ioRead(path)
+        WHAT IF THIS IS A DREAM bad != NO CHANCE
+            TALK TO THE HAND bad == IoError.Path
     ioStatus(255)
 ARN
 rc=0
