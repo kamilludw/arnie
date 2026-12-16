@@ -1,6 +1,7 @@
 // Cache checked module bodies. The generated C preamble and declarations
 // remain shared, so changes to global numbering must invalidate all users.
 #include <sys/utsname.h>
+#include "../build/version.inc"
 #include <unistd.h>
 
 static struct {
