@@ -162,6 +162,23 @@ First run samples in milliseconds, baseline followed by candidate.
 - 128 tags, -O2, 0.5.0 8.322, 6.061, 5.012, 4.157, 4.02, 3.96, 3.88, 3.104, 3.1
 - 128 tags, -O2, 0.5.1 6.983, 6.028, 3.619, 3.311, 3.408, 4.073, 2.794, 3.469, 2.408
 
+## 0.6.0 optional values
+
+On Darwin arm64 with Apple Clang 21.0.0, revision 4a82f1e took 11.30 s for `/usr/bin/time -p make sanitize` and 7.41 s for the subsequent `/usr/bin/time -p make verify` including rebuild. These single wall times include the sparse optional storage test.
+
+`make bench BASELINE=/path/to/0.5.1/arnie` validated outputs and reported no timing warnings. Nine-round medians in milliseconds with `-O2` include process startup.
+
+| Workload | 0.5.1 | 0.6.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 2.8462 | 2.9986 |
+| Format check 4,000 bindings | 8.0854 | 8.3850 |
+| Native build | 35.2079 | 35.1758 |
+| Integer recurrence | 10.2742 | 10.2652 |
+
+The compiler grew from 71,320 to 88,184 bytes. Peak RSS checking 4,000 bindings rose from 2,129,920 to 2,162,688 bytes. Both emitted 1,213 bytes of C and a 33,432-byte executable for the integer workload, which uses no optionals.
+
+For branch scaling, generate 10,000 live int locals x0 through x9999 initialized to 1, each immediately read via discard, then 1,000 adjacent branches testing AFFIRMATIVE and discarding 1. Time `check` after one warmup, reversing compiler order over nine rounds. Require success and empty output on both streams. Median elapsed times were 5.2577 ms for 0.5.1, 29.7027 ms for the initial implementation at 4cedc10 and 5.5795 ms after limiting snapshots to optional slots. Prepending an int? local initialized to 1 and read via discard gave 29.6528 and 5.4770 ms for the two optional implementations. Snapshot work still scales with the number of live optionals. These synthetic results cover one host.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
