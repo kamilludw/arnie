@@ -147,3 +147,11 @@ The driver checks all bodies and import uses with C emission disabled. After suc
 The driver reuses the bootstrap directory walk for sorted source paths, import graph bounds and cycle checks. It passes module and path pairs to the embedded Arnie scanner without invoking the C declaration or body checker. Inputs must remain stable until resolution ends. The parser validates each token stream with node output disabled. The scanner expands interpolation expressions for lookup and restores original byte offsets.
 
 The first pass in src/syntax/resolver.arn keys signatures and import aliases by module and name. The second follows those aliases, checks visibility and tracks reads separately from references. A stack removes bindings on DEDENT. Pending targets enter the active map after their initializer, including loop targets after the sequence expression. Import usage combines all files in the owning module. The report streams as it goes and retains the source graph in memory. Type-directed members remain outside this pass.
+
+## Comparison checker
+
+The driver passes one path and the typecheck mode to the embedded Arnie program. After scanning and a silent parse, src/syntax/checker.arn indexes function signatures and enum variants by token position. It uses the resolver's Unit and token helpers. No C semantic result enters this path.
+
+The expression walk splits at top-level operators and argument boundaries. Blocks pass maps by value. A binding can record a base type, a proof, a pending obligation or a link to the error that guards it. At a join, keep equal facts and drop obligations only when both continuing paths checked the error. A terminating arm contributes no facts. Each function must end control flow. Propagate print effects through direct calls until no further functions become reachable, so a recursive cycle alone cannot justify DO IT.
+
+Each join scans the incoming environment. Splitting an expression can rescan its token range, and a long chain of callers can require repeated passes. This implementation prioritizes a small comparison corpus. The bootstrap remains responsible for validation and emission.

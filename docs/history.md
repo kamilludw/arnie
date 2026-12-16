@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.18.0 · Type and effect checks in Arnie
+
+Run `build/arnie typecheck examples/checked.arn` to try the single-file comparison pass. Moving the print after the branch exposes a guarded result and reports E010. Existing syntax, check and native builds are unchanged. The experimental pass covers scalar calls, effects, branch facts, returns and enum matches. It lacks full module, built-in, collection and member semantics. See the [comparison limits](./spec.html) before interpreting a successful check.
+
+Reproduce with `sh tests/milestones/0.18.0.sh "$PWD/build/arnie"` and `python3 tests/checker.py build/arnie`. See [measurements](./performance.html) for the paired benchmark.
+
 ## 0.17.0 · Name resolution in Arnie
 
 Run `build/arnie resolve examples/resolution.arn` to follow forward and recursive calls to their definitions. The new command indexes imports, signatures, parameters and lexical bindings. Existing syntax, check and build are unchanged. A graph can contain 128 files. The resolver leaves inferred types and receiver members to later checks. Run `sh tests/milestones/0.17.0.sh "$PWD/build/arnie"` and `python3 tests/resolve.py build/arnie` to reproduce the name checks. Resolving src/scanner.arn took a median 4.742 ms across nine measured runs on Darwin arm64. See [performance](./performance.html) for reproduction details.

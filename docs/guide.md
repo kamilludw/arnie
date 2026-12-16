@@ -843,6 +843,27 @@ IT'S SHOWTIME
 
 Try `build/arnie resolve examples/modules.arn` to see a call cross files. Read each file row to map its number to a path. File numbers and byte offsets start at zero. A local becomes visible after its initializer. Moving the print outside the branch in the first example makes message unknown. The command can print partial rows before an error, so always check its exit status.
 
+## Compare a guarded read
+
+Save this program as `examples/checked.arn` or use the copy in the repository.
+
+```text
+WHAT THE HELL ARE YOU Fault
+    Empty
+
+LEARN IT WELL read() (int, Fault?)
+    TAKE IT BACK 42, NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE answer, err = read()
+    WHAT IF THIS IS A DREAM err == NO CHANCE
+        TALK TO THE HAND answer
+```
+
+Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/arnie run examples/checked.arn` to print 42. Move the print one indentation level left and run typecheck again. The print now also runs on the error path, so E010 points at answer. Compare the code, start and end with `build/arnie check examples/checked.arn --json`.
+
+The comparison pass reads a single file and checks scalar functions and simple enum matches. Expression analysis stops after 128 recursive steps. Use the bootstrap check for all build decisions. Some valid programs are rejected and some invalid ones can pass. See [comparison limits](./spec.html#comparison-check).
+
 ## Current limits
 
 Resolve retains source and tokens for up to 128 files and inherits parser depth limits. It reports the first name error. It shows inferred locals as `inferred` and omits member dispatch, implicit receivers and built-in definitions. It does not validate arity, type compatibility or control flow. Use `check` before building.

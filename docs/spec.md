@@ -40,6 +40,31 @@ This syntax pass follows the bootstrap profile with the [documented limits](./gu
 
 The listing includes interpolation expressions. It excludes individual field and variant symbols, method dispatch, built-ins and implicit self. Member and type checks remain with the bootstrap. There is no requirement to have an entry for name inspection. Stop at the first name error or a failed syntax pass (up to 16 parser diagnostics). Exit 1 on source errors and 2 on usage or input failure. Discard partial output on failure.
 
+## Comparison check
+
+`arnie typecheck FILE` runs the experimental Arnie checker on a parsed file. Success is silent with status 0. On the first semantic error return 1 and write one LF-terminated JSON object to stderr, for example `{"code":"E010","start":255,"end":260}`. Compare those fields to the primary diagnostic from `arnie check FILE --json`. Offsets count original bytes from zero, end exclusive. Scanning and parsing keep their existing text diagnostics. Usage and input failures return 2.
+
+Compare direct scalar calls, parameter types, ordinary returns, print effects, direct optional tests and guarded results, continuing branches and enum arm coverage. Use `check` as the authority. The comparison pass does not perform complete name resolution, declaration validation, import traversal, constant or test checking, builtin typing, member dispatch, interpolation analysis or collection checks. It may accept an unchecked member or reject a valid program. Qualified expressions use their leading name. Payload constructors, pattern arity, compound assignments, mutable proofs across loops, error reassignment, multi-result tail calls, operator precedence and nested optional expressions are incomplete. It limits recursive expression checks to 128 steps.
+
+In 0.18.0 the bootstrap accepted all 40 top-level example files. The Arnie pass accepted 26. The remaining primary errors are listed below. Reproduce with `for f in examples/*.arn; do echo "$f"; build/arnie check "$f" && build/arnie typecheck "$f"; done`. Host calls, collection literals, record and interface declarations, qualified imports and conversion results account for these differences.
+
+| Example | Code | Byte range | Source |
+|---|---|---|---|
+| arguments | E007 | [40,50) | `ioArgument` |
+| bytes | E010 | [280,289) | `NO CHANCE` |
+| declarations | E010 | [55,66) | `batch.first` |
+| deletion | E007 | [39,40) | `{` |
+| floats | E010 | [219,228) | `NO CHANCE` |
+| growth | E007 | [43,44) | `[` |
+| interfaces | E007 | [57,71) | `WHAT'S IN THIS` |
+| lists | E007 | [76,77) | `[` |
+| maps | E007 | [38,39) | `{` |
+| parallel | E010 | [64,78) | `maths.twice(8)` |
+| records | E007 | [140,146) | `Ticket` |
+| stream | E007 | [96,104) | `ioReader` |
+| strings | E007 | [151,156) | `Label` |
+| tree | E007 | [191,195) | `Node` |
+
 ## 2. Programs and scopes
 
 The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data, argument slots, result lists, binding targets, optional flow facts and coverage tables for active matches. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`), generated C bytes (`emitted_bytes`, always zero for checks), static enum matches (`match_dispatches`) and their total explicit arms (`match_branches`, including nested matches and excluding generated defaults). Failure retains the default text diagnostic with this flag.
