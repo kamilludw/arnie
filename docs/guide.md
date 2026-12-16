@@ -154,8 +154,28 @@ The bootstrap covers immutable records, typed functions, explicit returns, effec
 
 Modules, multiple results, higher-order functions, enums, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
 
+## Referring to later declarations
+
+Run `./build/arnie run examples/declarations.arn`. The function can use a type declared later in the file. The constructor lists the last field first. The result is 10 because field names determine which values the function reads.
+
+```text
+LEARN IT WELL total(batch: Batch) int
+    TAKE IT BACK batch.first + batch.last
+
+WHAT'S IN THIS Batch
+    first: int
+    second: int
+    third: int
+    fourth: int
+    last: int
+
+IT'S SHOWTIME
+    STAY HERE batch = Batch(last = 8, first = 2, second = 3, third = 4, fourth = 5)
+    TALK TO THE HAND total(batch)
+```
+
 ## Current limits
 
 Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
-Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, records to 512, fields to 64 per record, functions to 512, parameters to 64 per function, active bindings (including parameters) to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data and argument slots. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.

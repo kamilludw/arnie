@@ -20,6 +20,7 @@ make
 ./build/arnie run examples/hello.arn
 ./build/arnie run examples/functions.arn
 ./build/arnie run examples/records.arn
+./build/arnie run examples/declarations.arn
 ./build/arnie fmt examples/functions.arn --check
 ./build/arnie check examples/countdown.arn --json
 ./build/arnie check examples/scopes.arn --stats
@@ -28,7 +29,7 @@ make
 make test
 ```
 
-Checking skips C generation. Add `--stats` to print local name probes and emitted bytes as JSON on success.
+Declaration tables grow on demand within a shared 64 MiB budget. Checking skips C generation. Add `--stats` to print local name probes and emitted bytes as JSON on success.
 
 Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
 

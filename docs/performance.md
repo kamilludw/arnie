@@ -52,6 +52,23 @@ The paired 4,000-binding check on Darwin arm64 with Apple Clang 21.0.0 and `-O2`
 
 The harness validated the outputs and reported no timing warnings. Both versions emitted 1,213 bytes of C for the native workload. This single run includes process startup and checks valid input. It does not measure the cost of rendering an error.
 
+## 0.3.3 declaration storage
+
+On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, the paired benchmark reported no timing warnings. Checking 4,000 bindings took a median 2.8737 ms before and 2.8585 ms after. Both compilers emitted 1,213 C bytes for the native workload.
+
+For the larger checks, write `tools.bench.names(n)` to a file and run each compiler with `check FILE`. Warm each once, then alternate order over nine rounds. Time each command including startup, with a fresh Python helper per invocation to collect child peak RSS. The table shows the largest RSS across those rounds. Success required empty output on both streams and exit zero. For the two larger inputs 0.3.2 stopped at local 4,097 with E008 and exit one. Those timings measure rejection and cannot establish a speedup.
+
+| Bindings | Version | Result | Samples (ms) | Median (ms) | Peak RSS (bytes) |
+|---:|---|---|---|---:|---:|
+| 1000 | 0.3.2 | OK | 1.9741, 2.1992, 2.5501, 2.4692, 2.3497, 2.3651, 2.091, 2.473, 2.4019 | 2.3651 | 1654784 |
+| 1000 | 0.3.3 | OK | 2.1944, 2.3533, 2.1646, 2.1079, 2.1587, 2.2585, 2.4251, 2.4221, 2.3329 | 2.2585 | 1736704 |
+| 10000 | 0.3.2 | E008 | 3.5744, 3.6739, 3.482, 3.4126, 3.6159, 3.5019, 3.4939, 3.4264, 3.549 | 3.5019 | 2015232 |
+| 10000 | 0.3.3 | OK | 5.2909, 5.65, 5.2233, 5.3144, 5.482, 5.5733, 5.4544, 5.5563, 5.4765 | 5.4765 | 4685824 |
+| 50000 | 0.3.2 | E008 | 7.7644, 7.8233, 7.7743, 7.5609, 8.1688, 8.0522, 8.119, 7.7275, 7.9073 | 7.8233 | 2015232 |
+| 50000 | 0.3.3 | OK | 20.2538, 19.1385, 19.085, 18.7239, 18.7251, 19.0459, 18.9695, 19.0847, 19.3532 | 19.0847 | 12566528 |
+
+The measurements cover simple names read in declaration order on one host. They exclude native compilation and do not predict memory for other declaration mixes.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.

@@ -16,7 +16,11 @@ The bootstrap is a host-native C17 program. It reads one source file, validates 
 
 ## Local lookup and check mode
 
-The declaration stack holds up to 4,096 active locals and parameters. An 8,192-entry index uses FNV-1a over name bytes. Each entry points to the newest declaration in that bucket. A one-based stack index links each declaration to the previous one, with zero marking the end. Compare full names to resolve collisions. Push a local after checking its initializer. Pop in reverse order to restore bucket heads and retain the order of unused-name diagnostics. A bucket of colliding names can still require a linear search.
+Tables for functions, records, fields, parameters and active bindings double from four slots. The compiler charges allocated capacity, including spare slots, indexes, caller edges, the effect queue and temporary argument arrays, against 64 MiB. Before multiplying, it checks that the new count fits the available bytes divided by element size. Each compilation runs in a separate process. Scratch arrays are released after use.
+
+Each name index uses FNV-1a over name bytes and two buckets per slot. Growth rebuilds chains in declaration order. Declarations retain their positions across reallocations. Function bodies are checked only after the function and record arrays have stopped growing. Parameter duplicate checks use a temporary index per signature.
+
+For locals, each bucket tracks a stack. Each entry points to the newest declaration in that bucket. A one-based stack index links each declaration to the previous one, with zero marking the end. Compare full names to resolve collisions. Push a local after checking its initializer. Pop in reverse order to restore bucket heads and retain the order of unused-name diagnostics. A bucket of colliding names can still require a linear search.
 
 All C writes pass through the emitter. In check mode the driver leaves the output stream unset and the emitter returns before formatting. Other modes count bytes written by the formatter. The same semantic passes run in either case.
 
@@ -28,7 +32,7 @@ The second scan records typed signatures and emits C prototypes. The final pass 
 
 Calls evaluate their arguments into slots before invocation. A direct returned self-call snapshots its arguments before rebinding the parameter slots, then jumps to the start of the body. This keeps swaps correct even with host optimisations disabled.
 
-A pure body cannot use output or call an effectful signature. To find redundant annotations, the compiler starts with functions containing output and walks caller edges to a fixed point. A cycle of calls without an effect does not justify DO IT.
+A pure body cannot use output or call an effectful signature. To find redundant annotations, the compiler starts with functions containing output and walks sparse lists of caller IDs stored on effectful callees to a fixed point. A cycle of calls without an effect does not justify DO IT.
 
 ## Formatting
 

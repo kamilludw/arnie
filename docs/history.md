@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.3.3 · Scalable declaration storage
+
+Functions, records, fields, parameters and locals now share a 64 MiB storage budget with lookup indexes and call data. Programs beyond the old count limits can compile without syntax changes. Tools matching the old count diagnostics should handle E008 with `declaration storage exhausted`. Physical line and nesting limits still apply.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate` before tagging and `make bench BASELINE=/absolute/path/to/0.3.2/arnie`. See [measurements](https://kludw.github.io/arnie/performance.html) for large inputs.
+
 ## 0.3.2 · Deterministic diagnostics and source spans
 
 The checker keeps the existing JSON keys and uses version 2 for success and failure. Clients that check the version or match whole text diagnostics must account for the new version, more precise positions and optional notes. The first error can include a declaration location, type details and a suggestion. Some syntax errors have zero-width ranges. Language syntax and evaluation are unchanged.

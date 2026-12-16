@@ -16,7 +16,7 @@ Match [keyword phrases](./keywords.html) at token boundaries with exactly one AS
 
 ## 2. Programs and scopes
 
-The bootstrap permits 4,096 simultaneously active locals and parameters. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`) and generated C bytes (`emitted_bytes`, always zero for checks). Failure retains the default text diagnostic with this flag.
+The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data and argument slots. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records or fields. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`) and generated C bytes (`emitted_bytes`, always zero for checks). Failure retains the default text diagnostic with this flag.
 
 An executable has exactly one top-level IT'S SHOWTIME suite. It is effectful and falls through with status zero. Explicit exit takes an integer in 0 through 255. A library has no entry. A directory is a module. Imports precede declarations, name a module explicitly and cannot form cycles or execute code. References to imported symbols use the module name. Public declarations start with TURN IT ON and require a preceding documentation comment. Definitions are private by default.
 
