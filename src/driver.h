@@ -280,6 +280,14 @@ int64_t driverIr(void) {
 #endif
 
 int main(int argc, char **argv) {
+    if (argc == 2 && !strcmp(argv[1], "--build-info")) {
+#ifdef ARNIE_TOKENS
+        puts("driver=arnie scanner=arnie checker=c emitter=c");
+#else
+        puts("driver=c scanner=c checker=c emitter=c");
+#endif
+        return fflush(stdout) || ferror(stdout) ? 2 : 0;
+    }
 #ifdef ARNIE_TOKENS
     command_args = argv;
     command_count = argc;
