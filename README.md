@@ -41,6 +41,8 @@ Declaration tables grow on demand within a shared 64 MiB budget. Checking skips 
 
 Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
 
+Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. Pass a second compiler path to compare another build. See the [guide](docs/guide.md#compare-the-two-checkers) for replay instructions.
+
 Try `build/arnie typecheck examples/checked.arn` for an independent [Arnie semantic pass](src/syntax/checker.arn). It compares single-file scalar calls, branches, effects and enum matches. Keep using `check` for builds. See the [comparison limits and example discrepancies](docs/spec.md#comparison-check).
 
 Use `build/arnie resolve examples/resolution.arn` to list declarations and follow references to their source bytes. The [resolver written in Arnie](src/syntax/resolver.arn) also follows imports. Use `check` for type and member validation.

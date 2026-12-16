@@ -921,3 +921,19 @@ build/arnie context examples/modules.arn --bytes 64
 ```
 
 The program prints 42. Describe lists nextNumber with an int parameter and result. The third command finds the private plus helper. The last returns an empty array with truncated set to true. Increase the budget before treating an empty result as evidence that a declaration is absent.
+
+## Compare the two checkers
+
+The call case in examples/conformance.arn prints 42.
+
+```text
+LEARN IT WELL twice(n: int) int
+    TAKE IT BACK n * 2
+
+IT'S SHOWTIME
+    TALK TO THE HAND twice(21)
+```
+
+Run `build/arnie conformance > build/report.json` with Python 3 and cc available. Inspect the report even if the command exits 1. Each difference lists the reference value first, then the candidate, with the complete source and any generator seed. Keep the JSON to replay a failure. Save the decoded source as a .arn file and rerun the reported phase. For a check difference compare `build/arnie check FILE --json` with `build/arnie typecheck FILE`.
+
+To compare another build, pass its executable as the last argument. It must implement typecheck, fmt and run. Both paths currently share the bootstrap formatter and native backend in a single build. Agreement on these eleven single-file cases does not establish full language coverage.

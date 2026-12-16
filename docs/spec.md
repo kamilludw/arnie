@@ -40,6 +40,14 @@ This syntax pass follows the bootstrap profile with the [documented limits](./gu
 
 The listing includes interpolation expressions. It excludes individual field and variant symbols, method dispatch, built-ins and implicit self. Member and type checks remain with the bootstrap. There is no requirement to have an entry for name inspection. Stop at the first name error or a failed syntax pass (up to 16 parser diagnostics). Exit 1 on source errors and 2 on usage or input failure. Discard partial output on failure.
 
+## Differential conformance
+
+`arnie conformance [COMPILER]` compares this driver's bootstrap check with the chosen driver's typecheck. The candidate defaults to this driver. For successful checks the bootstrap JSON success record counts as silence. For failures compare primary code and half-open byte span, retaining unrecognized diagnostics as stderr. For each reference-accepted case also compare `fmt FILE --stdout` and `run FILE`. Compare status and both streams separately in every phase.
+
+Stdout is JSON with a case count and ordered divergences. Each record names the case and phase and includes the source, generator seed (null for curated cases), and changed fields as reference/candidate pairs. Status 0 means agreement and 1 means differences. Usage errors, missing tools, a 30-second child timeout, signals and child statuses 2 or 128 and above abort with status 2.
+
+The corpus pins calls, an incorrect annotation, runtime overflow, a guarded read outside its branch, a valid optional proof, a pure function calling an effectful one and an incomplete enum match. Seeds 17, 31, 41 and 53 generate arithmetic expressions, the last with a boolean operand. This profile excludes modules and full diagnostic text comparison between checkers. Both formatter and runtime remain bootstrap operations in this release.
+
 ## Comparison check
 
 `arnie typecheck FILE` runs the experimental Arnie checker on a parsed file. Success is silent with status 0. On the first semantic error return 1 and write one LF-terminated JSON object to stderr, for example `{"code":"E010","start":255,"end":260}`. Compare those fields to the primary diagnostic from `arnie check FILE --json`. Offsets count original bytes from zero, end exclusive. Scanning and parsing keep their existing text diagnostics. Usage and input failures return 2.

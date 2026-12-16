@@ -3,6 +3,7 @@
    Uppercase phrases in quotes are single tokens. *)
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)
 
+(* The conformance corpus uses ordinary source files. Seeds belong to the driver. *)
 (* Formatter previews from stdin validate the same unit as file previews. *)
 (* Cache and worker options belong to the build driver. Cached and clean units share this grammar. *)
 

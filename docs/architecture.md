@@ -155,3 +155,7 @@ The driver passes one path and the typecheck mode to the embedded Arnie program.
 The expression walk splits at top-level operators and argument boundaries. Blocks pass maps by value. A binding can record a base type, a proof, a pending obligation or a link to the error that guards it. At a join, keep equal facts and drop obligations only when both continuing paths checked the error. A terminating arm contributes no facts. Each function must end control flow. Propagate print effects through direct calls until no further functions become reachable, so a recursive cycle alone cannot justify DO IT.
 
 Each join scans the incoming environment. Splitting an expression can rescan its token range, and a long chain of callers can require repeated passes. This implementation prioritizes a small comparison corpus. The bootstrap remains responsible for validation and emission.
+
+## Differential harness
+
+Make embeds src/conformance.py as bytes in the linked driver. The conformance command replaces the driver process with Python 3 in isolated mode. It resolves both executables before switching to a temporary directory and restores the same source before each observation. A fixed list and integer arithmetic keep the corpus independent of random library versions. Each child gets 30 seconds. The reference uses check with JSON output and the candidate uses typecheck. Only reference-accepted programs proceed to formatter preview and native execution. These phases still use the C implementation on both sides unless another executable supplies replacements.
