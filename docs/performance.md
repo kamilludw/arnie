@@ -737,3 +737,23 @@ On Darwin arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/p
 Time Python subprocess.run with captured streams using perf_counter_ns on `build/arnie ir examples/ownership.arn`. Require success, empty stderr and an identical 849-byte dump each time. After one warmup the samples in milliseconds were 2.1977, 2.0309, 1.9364, 1.8142, 1.7159, 1.7836, 1.8394, 1.6918 and 1.8028. Median 1.8142 ms. The previous release lacks this command. One run of `/usr/bin/time -p python3 tests/ir.py build/arnie` took 0.54 s. Measurements include process startup and concurrent work on one host. This small graph cannot predict large-input cost.
 
 One timed `make sanitize` took 46.53 s. The following `make verify` took 31.30 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt executable matched the benchmark binary byte for byte.
+
+## 0.19.1 · Verified IR optimisation
+
+On Darwin arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/path/to/0.19.0/arnie` at 52ec449 validated output and reported no timing warnings. The compiler grew from 500,856 to 501,272 bytes. Both emitted 8,204 C bytes, produced a 33,432-byte executable and reached 2,408,448 peak resident bytes checking 4,000 names. Nine alternating rounds measured the unchanged bootstrap paths.
+
+| Workload | 0.19.0 median (ms) | 0.19.1 median (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.7678 | 3.6394 |
+| Format check 4,000 | 9.1581 | 9.1914 |
+| Native build | 38.1558 | 39.8857 |
+| Integer recurrence | 10.4026 | 10.3793 |
+
+Time Python subprocess.run with captured streams and perf_counter_ns on `build/arnie ir examples/optimized.arn` and `build/arnie ir-opt examples/optimized.arn`. Require success, empty stderr and stable output for each command. After one warmup, reverse order each round. The samples in milliseconds include startup and concurrent verification. Their overlap on one small file gives no evidence of a speedup.
+
+- ir, 546 bytes, median 1.6171 — 1.6171, 1.6943, 1.5902, 1.8386, 1.5405, 1.4919, 1.5137, 1.8195, 2.4096
+- ir-opt, 364 bytes, median 1.5849 — 1.7195, 1.5599, 1.6911, 1.5849, 1.579, 1.538, 1.5611, 1.5878, 2.1411
+
+One run of `/usr/bin/time -p sh tests/milestones/0.19.1.sh "$PWD/build/arnie"` took 0.11 s. The test executes both dumps with a single-block stack model. The block shrank from 31 to 21 instructions including return. Both printed ab before the discarded addition overflowed, matching native execution. Retains and releases before the trap fell from three each to one each. Substituting a value one below the maximum in both dumps also printed zero and released the final owner. These are model counts for one string allocation. Native execution still uses the bootstrap.
+
+One timed run of `make sanitize` took 47.98 s. The following `make verify` took 33.02 s including rebuild. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy.
