@@ -44,3 +44,38 @@ grep 'live=0 live_bytes=0' "$tmp/log"
 sed 's/    LEARN IT WELL label/    DO IT LEARN IT WELL label/g' "$f" > "$tmp/bad.arn"
 if "$a" check "$tmp/bad.arn" 2>"$tmp/log"; then exit 1; fi
 grep -q E018 "$tmp/log"
+
+# Interface copies own the active union member across reassignment.
+cat > "$f" <<'ARN'
+TRUST ME Named
+    LEARN IT WELL label() string
+
+WHAT'S IN THIS User
+    text: string
+
+YOU ARE JOHN CONNOR Named for User
+    LEARN IT WELL label() string
+        TAKE IT BACK self.text
+
+LEARN IT WELL makeUser() Named
+    TAKE IT BACK User(text = string.concat("a", "b"))
+
+IT'S SHOWTIME
+    LIQUID METAL first: Named = User(text = "initial")
+    first = makeUser()
+    STAY HERE second = first
+    first = User(text = "new")
+    TALK TO THE HAND second.label()
+    TALK TO THE HAND first.label()
+ARN
+"$a" emit-c "$f" > "$tmp/owned.c"
+cc -std=c17 -fsanitize=address,undefined -DARNIE_ARC_STATS "$tmp/owned.c" -o "$tmp/owned"
+"$tmp/owned" > "$tmp/out" 2>"$tmp/log"
+printf 'ab\nnew\n' | diff - "$tmp/out"
+grep 'live=0 live_bytes=0' "$tmp/log"
+for literal in '[second]' '{"a": second}'; do
+    cp "$f" "$tmp/bad.arn"
+    echo "    STAY HERE _ = $literal" >> "$tmp/bad.arn"
+    if "$a" check "$tmp/bad.arn" 2>"$tmp/log"; then exit 1; fi
+    grep -q E010 "$tmp/log"
+done
