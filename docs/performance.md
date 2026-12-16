@@ -572,3 +572,24 @@ Run `python3 tests/cache_pair.py /absolute/path/to/0.14.0/arnie build/arnie`. Ea
 | signature | 0.14.0 | 37.0034, 37.7943, 36.9547, 37.4126, 37.008, 37.6288, 37.5883, 37.3628, 37.1095 | 37.3628 |
 
 The milestone script checks that the warm build has zero body misses, the private edit has one and the signature edit has two. It also compares against clean builds and truncates entries to check recovery. The warm median fell by 0.2067 ms and the cold median rose by 0.7311 ms. The small differences overlap run-to-run variation. These three-file builds include process startup and a full native compile, with uncontrolled OS caching. They do not establish a speedup.
+
+## 0.14.2 · Bounded parallel builds
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/path/to/0.14.1/arnie` validated output with no timing warnings. Both compilers emitted 8,204 bytes of C. Nine-round medians in milliseconds moved from 3.2140 to 3.3154 for checking 4,000 bindings, 8.6760 to 8.7031 for formatting, 35.5574 to 35.3538 for a native build and 9.8152 to 9.7773 for execution.
+
+Run `python3 tests/jobs_pair.py /absolute/path/to/0.14.1/arnie build/arnie`. The entry imports a chain of 16 libraries or all 16 directly. Each library contains 500 discarded additions. Each build starts without a binary or module cache. Require empty build streams and run each executable separately to check for 16 and empty stderr. Reverse order each round after one warmup. Throughput is the reciprocal of median elapsed time. RSS is the largest wait4 ru_maxrss in each series, including native compiler accounting on this host. It cannot show simultaneous aggregate worker memory.
+
+| Graph | Compiler / jobs | Samples (ms) | Median (ms) | Builds/s | Peak RSS (bytes) |
+|---|---|---|---:|---:|---:|
+| chain | 0.14.1 | 69.497, 71.1445, 69.5439, 70.5715, 69.6393, 70.0308, 71.3637, 68.5349, 70.3058 | 70.0308 | 14.28 | 67616768 |
+| chain | 0.14.2 / 1 | 69.4038, 69.1891, 69.7865, 69.4524, 69.3041, 69.4612, 68.6114, 68.8735, 68.8762 | 69.3041 | 14.43 | 65617920 |
+| chain | 0.14.2 / 2 | 77.9709, 78.0615, 78.0995, 78.162, 78.6, 78.3148, 78.3811, 78.6137, 78.0105 | 78.162 | 12.79 | 65650688 |
+| chain | 0.14.2 / 4 | 75.8183, 76.1582, 77.1125, 77.3402, 76.4996, 76.395, 76.3833, 76.279, 76.89 | 76.395 | 13.09 | 65634304 |
+| wide | 0.14.1 | 69.8143, 72.404, 68.9414, 68.6509, 69.4069, 69.8063, 70.0711, 68.9864, 68.9985 | 69.4069 | 14.41 | 67534848 |
+| wide | 0.14.2 / 1 | 69.1211, 68.4646, 68.5997, 71.0697, 69.7322, 68.461, 69.183, 68.8039, 67.999 | 68.8039 | 14.53 | 65683456 |
+| wide | 0.14.2 / 2 | 78.2435, 77.3319, 77.4944, 77.736, 79.0747, 78.0201, 77.7054, 79.4865, 78.1968 | 78.0201 | 12.82 | 65634304 |
+| wide | 0.14.2 / 4 | 75.3756, 75.5949, 76.0511, 74.903, 76.0796, 75.5104, 75.9038, 76.7555, 76.0823 | 75.9038 | 13.17 | 65683456 |
+
+Four jobs took 7.09 ms longer on the chain and 7.10 ms longer on the wide graph than one candidate job. These small bodies provide little work to offset process startup and temporary files. Shared discovery and the final C compilation are serial. OS caches were uncontrolled. The results support keeping serial mode as the default.
+
+At d7c51e7, one timed `make sanitize` took 32.69 s. The subsequent `make verify` including rebuild took 23.25 s. Both passed the shell suite and 43 Python tests. The existing interpolation probe warned about redefining memcpy.
