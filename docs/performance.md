@@ -879,3 +879,5 @@ For the optional cost, time `build/arnie build examples/manifest.arn -o build/de
 | 0.22.1 with --manifest | 106.3381, 105.24, 104.1068, 103.2401, 103.8966, 104.5793, 103.5901, 103.6984, 103.2366 | 103.8966 |
 
 One optimized run of `/usr/bin/time -p sh tests/milestones/0.22.1.sh "$PWD/build/arnie"` took 0.54 s. It compared generated C, program output, source diagnostics and manifest data in two directories. Each executable digest was checked independently. A deliberately stale imported input hash failed verification.
+
+One timed make sanitize took 66.27 s and the subsequent make verify including rebuild took 45.33 s. Both passed the shell suite and 43 Python tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the measured executable byte for byte.
