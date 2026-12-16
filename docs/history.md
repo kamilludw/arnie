@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.0 · Mixed compiler fixed point
+
+Run `make self-check` in a checkout containing the 0.22.1 commit. The generated driver can emit its own C. The default build and language remain compatible. Each stage retains the C host for checking and emission. Run `build/arnie run examples/fixed.arn` for a simple equality example. The paired 4,000-binding check medians were 3.3074 ms before and 3.2349 ms after, with no benchmark warnings. See [measurements and test costs](./performance.html).
+
 ## 0.22.1 · Reproducible build manifests
 
 Run `build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json` and repeat with `--verify-manifest build/demo.json` in place of the flag and redirection. These optional checks need Python 3 and a local cc with version and target queries. Existing builds and syntax remain compatible. Native executable hashes can differ across toolchains. See [measurements and test costs](./performance.html).

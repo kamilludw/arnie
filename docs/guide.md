@@ -1069,3 +1069,15 @@ IT'S SHOWTIME
 Run `build/arnie run examples/parity.arn` to print Answer: 42. Remove the spaces around the multiplication sign and try `build/arnie fmt examples/parity.arn --stdout`. The preview restores the spacing and preserves the comment.
 
 After make, run `build/arnie parity build/bootstrap examples/parity.arn src/scanner.arn`. Expect two inputs and zero differences. Supply a trusted reference executable and regular source files. The comparison uses Python 3, leaves the files alone and checks both successful and rejected inputs. It compares generated C, diagnostics and formatting. Use the test suite for native execution and commands that write files. To preview the compiler's own private driver use `build/arnie fmt-driver src/driver.arn`.
+
+## Checking a fixed point
+
+An equality check prints AFFIRMATIVE when both sides have the same value.
+
+```text
+IT'S SHOWTIME
+    STAY HERE value = 42
+    TALK TO THE HAND value == value
+```
+
+Run `build/arnie run examples/fixed.arn`. To check the compiler itself, run `make self-check` from a Git checkout with the 0.22.1 commit available. This uses Python 3, Make, tar and the host C17 toolchain. It compares generated C and diagnostics, then runs verify twice. The C host still checks and emits full programs, so both stages can share a bug.
