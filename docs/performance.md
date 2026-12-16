@@ -881,3 +881,25 @@ For the optional cost, time `build/arnie build examples/manifest.arn -o build/de
 One optimized run of `/usr/bin/time -p sh tests/milestones/0.22.1.sh "$PWD/build/arnie"` took 0.54 s. It compared generated C, program output, source diagnostics and manifest data in two directories. Each executable digest was checked independently. A deliberately stale imported input hash failed verification.
 
 One timed make sanitize took 66.27 s and the subsequent make verify including rebuild took 45.33 s. Both passed the shell suite and 43 Python tests. The existing interpolation probe warned about redefining memcpy. The rebuilt compiler matched the measured executable byte for byte.
+
+## 0.23.0 · Mixed compiler fixed point
+
+On Darwin arm64 with Apple Clang 21.0.0 and -O2, `make bench BASELINE=/absolute/path/to/0.22.1/arnie` with compiler sources at 55ec09c validated all outputs with no warnings. Compiler size grew from 558,168 to 558,200 bytes. Both emitted 8,204 bytes of C for the recurrence and produced 33,432-byte executables. Large check peak RSS was 2,441,216 bytes for both compilers.
+
+| Workload | 0.22.1 median ms | 0.23.0 median ms |
+|---|---:|---:|
+| Check 4,000 | 3.3074 | 3.2349 |
+| Format check 4,000 | 9.8729 | 9.9036 |
+| Native build | 34.9732 | 35.6848 |
+| Integer recurrence | 9.8337 | 9.7348 |
+
+The nine alternating samples include process startup and measure the default build. These small differences on one machine do not establish a speedup. The 4,000-binding check samples in milliseconds were as follows.
+
+- 0.22.1 — 3.1983, 3.039, 3.1815, 3.3366, 3.3444, 3.2272, 3.3311, 3.3074, 3.327
+- 0.23.0 — 3.4745, 3.394, 3.0807, 3.2349, 3.3708, 3.2318, 3.4753, 3.1248, 3.09
+
+One optimized run of `/usr/bin/time -p sh tests/milestones/0.23.0.sh "$PWD/build/arnie"` took 0.24 s. It checked both translations against the local bootstrap and rejected the driver under ordinary emission. The previous release cannot translate its own driver with driver-c.
+
+At 4c5abbd, `/usr/bin/time -p make self-check` took 93.79 s including the full shell suite and 44 Python tests on each of stages 2 and 3. All 53 artifacts agreed, comprising 49 examples, two normalised diagnostics and both compiler units. The scanner translation was 455,592 bytes (SHA-256 b602008e0120004caa11ff2e0e40133b770fa57957ed87c6ff77724ab841bb98) and the driver was 48,129 bytes (96932a2d4aa9643423d4b1ee53514ab56ca0e2fde4fc786212574d214b60e64f). The comparator test rejected changed and missing artifacts. The shared C checker and emitter limit what these results establish.
+
+One timed make sanitize took 68.17 s. The subsequent make verify took 43.67 s including rebuild. Both passed the shell suite and 44 Python tests. These timings include concurrent work. The interpolation probe retained its existing memcpy macro warning. The rebuilt executable matched the benchmark SHA-256.
