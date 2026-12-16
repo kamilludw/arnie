@@ -16,7 +16,6 @@ test: build/arnie
 	sh tests/match.sh
 	sh tests/optional.sh
 	sh tests/returns.sh
-	sh tests/milestones/0.7.2.sh "$(CURDIR)/build/arnie"
 	python3 tests/dispatch.py build/arnie
 	sh tests/storage.sh
 

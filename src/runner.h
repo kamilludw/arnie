@@ -37,7 +37,13 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
         }
         fputs(",\"output\":\"",stdout);
     } else {
-        printf("%s %s\n",passed ? "PASS" : "FAIL",test_names[i]);
+        fputs(passed ? "PASS " : "FAIL ",stdout);
+        for (const char *p=test_names[i]; *p; p++) {
+            if (*p == '\n') fputs("\\n",stdout);
+            else if (*p == '\r') fputs("\\r",stdout);
+            else escaped(stdout,*p);
+        }
+        putchar('\n');
         if (at.line) printf("%s:%d:%d: ",path,at.line,at.column);
         if (!passed) puts(message);
     }
