@@ -15,3 +15,5 @@ Arnie takes inspiration from [ArnoldC](https://github.com/lhartikk/ArnoldC). It 
 ## Language reference
 
 [Getting started](./guide.html) · [Specification](./spec.html) · [EBNF grammar](./grammar.ebnf) · [Compiler architecture](./architecture.html)
+
+[Roadmap and self-hosting](./roadmap.html)
