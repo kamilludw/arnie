@@ -44,7 +44,7 @@ A pure body cannot use output or call an effectful signature. To find redundant 
 
 ## Formatting
 
-The formatter retains quoted strings and comments while normalising whitespace between tokens. An indentation stack resolves relative widths. All output goes into a candidate stream. The checker rewinds that temporary stream for each pass without creating a C output file. Preview reads the original once, so a pipe works without seeking or copying the input. Only check-for-changes and replacement compare the validated candidate with the original. A failed check leaves the original unchanged.
+The formatter retains literal text and comments while normalising whitespace between tokens, recursively formatting interpolated expressions. An indentation stack resolves relative widths. All output goes into a candidate stream. The checker rewinds that temporary stream for each pass without creating a C output file. Preview reads the original once, so a pipe works without seeking or copying the input. Only check-for-changes and replacement compare the validated candidate with the original. A failed check leaves the original unchanged.
 
 ## Target pipeline
 

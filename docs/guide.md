@@ -479,7 +479,7 @@ Expect `ab` twice on stdout. The stderr summary should show one allocation, zero
 
 ARC reporting covers heap strings on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
 
-Keep interpolation on one line. Test and benchmark titles accept only literal text and escapes. The formatter preserves spacing inside quoted text, including expressions. Many parts increase native stack use.
+Keep interpolation on one line. Test and benchmark titles accept only literal text and escapes. The formatter preserves literal bytes and normalises spacing inside interpolation expressions. Many parts increase native stack use.
 
 Every concatenation copies both inputs. Repeatedly appending to a growing string can take quadratic time. Heap allocation failure or a size overflow terminates the program. Strings expose no pointers or manual memory management.
 

@@ -43,7 +43,7 @@ implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
                  function, { function }, DEDENT ;
 (* COME OVER AND FIND OUT allows NO FEAR with a bool.
    LET'S KICK SOME ICE requires a pure block returning int. *)
-test        = ( "COME OVER AND FIND OUT" | "LET'S KICK SOME ICE" ), string, block ;
+test        = ( "COME OVER AND FIND OUT" | "LET'S KICK SOME ICE" ), title, block ;
 block       = NL, INDENT, statement, { statement }, DEDENT ;
 statement   = simple, NL | branch | loop | match | parallel ;
 simple      = binding | assignment | callStatement
@@ -89,7 +89,8 @@ entries     = expr, ":", expr, { ",", expr, ":", expr } ;
 name        = ? ASCII letter followed by zero or more ASCII letters, digits or underscores ? ;
 integer     = ? one or more decimal digits ? ;
 float       = ? decimal digits, a dot and decimal digits ? ;
-string      = '"', { stringPart | "{", expression, "}" }, '"' ;
+title       = '"', { stringPart }, '"' ;
+string      = '"', { stringPart | "{", expr, "}" }, '"' ;
 stringPart  = ? one UTF-8 character except quote, backslash, braces or newline, or one escape from spec section 3 ? ;
 NL          = ? logical newline ? ;
 INDENT      = ? push one indentation level ? ;

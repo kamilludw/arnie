@@ -20,6 +20,7 @@ test: build/arnie
 	sh tests/returns.sh
 	sh tests/arc.sh
 	sh tests/accounting.sh
+	sh tests/interpolation.sh
 	python3 tests/dispatch.py build/arnie
 	sh tests/storage.sh
 

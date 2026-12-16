@@ -11,10 +11,12 @@ static bool starts_fields(const char *p) {
     return p[0] == '=' && p[1] != '=';
 }
 
-static void format_tokens(FILE *dst, bool variant_line) {
+static void format_tokens(FILE *dst, bool variant_line, int nesting) {
     TokenKind prev = FIRST;
     for (;;) {
         while (*cur == ' ' || *cur == '\t') cur++;
+        if (nesting && *cur == '}') return;
+        if (nesting && (!*cur || *cur == '#')) fail(6,"unterminated interpolation");
         if (!*cur) break;
         if (*cur == '#') {
             if (prev != FIRST) fputs("  ",dst);
@@ -27,22 +29,23 @@ static void format_tokens(FILE *dst, bool variant_line) {
         bool tight = prev == FIRST || prev == OPEN || prev == PREFIX;
         TokenKind kind = SYMBOL;
         if (c == '"') {
-            // Each interpolation can itself contain quoted strings.
-            int braces = 0;
-            bool quoted_part = true;
-            while (*cur) {
+            if (!tight) fputc(' ',dst);
+            while (*cur && *cur != '"') {
                 if (*cur == '\\' && cur[1]) cur++;
-                else if (quoted_part && *cur == '{') { braces++; quoted_part = false; }
-                else if (!quoted_part && *cur == '}') { braces--; quoted_part = true; }
-                else if (*cur == '"') {
-                    if (!braces) break;
-                    quoted_part = !quoted_part;
+                else if (*cur == '{') {
+                    if (nesting >= 128) fail(8,"expression nesting exceeds bootstrap limit");
+                    cur++;
+                    fwrite(start,1,(size_t)(cur-start),dst);
+                    format_tokens(dst,false,nesting+1);
+                    start = cur; // Include the closing brace in the next literal slice.
                 }
                 cur++;
             }
             if (!*cur) fail(6,"unterminated string");
             cur++;
-            kind = OPERAND;
+            fwrite(start,1,(size_t)(cur-start),dst);
+            prev = OPERAND;
+            continue;
         } else if (word(c)) {
             while (word(*cur) || *cur == '\'') cur++;
             if (islower((unsigned char)c) || c == '_') kind = IDENT;
@@ -113,7 +116,7 @@ static void format_source(FILE *dst) {
         if (any && (blank || (!d && !top_comment))) fputc('\n',dst);
         for (int j=0; j<d; j++) fputs("    ",dst);
         if (!comment) variants[d] = d ? header(cur,match_words) : header(cur,enumeration);
-        format_tokens(dst,d && variants[d-1]);
+        format_tokens(dst,d && variants[d-1],0);
         any = true;
         top_comment = comment && !d;
         blank = false;
