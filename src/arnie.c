@@ -1103,8 +1103,7 @@ static void bodies(void) {
             if (bench || in_test) {
                 if (output) emit("static %s test%d(void){\n",bench ? "int64_t" : "int",test_index++);
             }
-            else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n"
-                                    "#ifdef SIGPIPE\nsignal(SIGPIPE,SIG_IGN);\n#endif\n");
+            else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n");
             else emit("int main(void){\n");
             next_line();
             if (!suite(1,NULL) && bench)
