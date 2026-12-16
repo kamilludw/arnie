@@ -30,6 +30,17 @@ Read build/performance.json. The local Mac release check attaches its measured J
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.3.1 local lookup measurement
+
+On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, the paired 4,000-binding check produced these elapsed times in milliseconds. Each row lists its nine samples in collection order. Execution order alternated between rounds.
+
+| Compiler | Samples (ms) | Median (ms) |
+|---|---|---:|
+| 0.3.0 | 24.6085, 22.7609, 22.5605, 23.3898, 23.7040, 24.9419, 23.1593, 24.4610, 25.8779 | 23.7040 |
+| 0.3.1 | 3.0863, 3.0057, 2.8852, 2.6815, 3.6614, 3.2828, 3.4792, 3.1285, 3.9670 | 3.1285 |
+
+The median fell 86.8%. Doubling from 2,000 names (2.0962 ms) took 1.49× as long. A separate `--stats` check counted 5,784 comparisons (1.446 per binding) and zero emitted bytes. The harness validated output, reported no timing warnings and measured 1,213 generated C bytes for the native workload with either compiler. The measurement includes startup and combines both checker changes on one host. Different name distributions can produce longer collision chains.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.

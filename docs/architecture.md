@@ -14,6 +14,12 @@ The bootstrap is a host-native C17 program. It reads one source file, validates 
 4. **Lowering.** Emit checked operations into a temporary C translation unit. Sequence intermediate values explicitly and place branch bodies inside braces. Encode string bytes independently of host escapes. Only release generated C after checking succeeds.
 5. **Execution.** The driver invokes cc with an argument vector. Temporary files belong to one invocation. Build and run share the same front end as check.
 
+## Local lookup and check mode
+
+The declaration stack holds up to 4,096 active locals and parameters. An 8,192-entry index uses FNV-1a over name bytes. Each entry points to the newest declaration in that bucket. A one-based stack index links each declaration to the previous one, with zero marking the end. Compare full names to resolve collisions. Push a local after checking its initializer. Pop in reverse order to restore bucket heads and retain the order of unused-name diagnostics. A bucket of colliding names can still require a linear search.
+
+All C writes pass through the emitter. In check mode the driver leaves the output stream unset and the emitter returns before formatting. Other modes count bytes written by the formatter. The same semantic passes run in either case.
+
 ## Function checking
 
 A first scan collects scalar field layouts and emits numbered C structs before any signatures. Each declared record receives a distinct type index. Construction stores initializer results in temporary slots in source order, then emits a C aggregate in declaration order. Field access uses numeric member names. Ordinary C assignments, calls and returns preserve value semantics. String fields refer to immutable literals with static lifetime.

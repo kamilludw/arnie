@@ -34,6 +34,7 @@ simple      = binding | assignment | callStatement
             | "ABORT MISSION" | "GO ON" | "YOU'RE FIRED", name
             | "TALK TO THE HAND", expr | "HASTA LA VISTA, BABY", expr
             | "NO FEAR", expr ;
+(* A named local becomes visible after its initializer until the enclosing DEDENT. *)
 binding     = ( "STAY HERE" | "LIQUID METAL" ), target, { ",", target }, "=", expr ;
 target      = name, [ ":", type ] | "_" ;
 assignment  = name, ( "=" | "+=" | "-=" | "*=" | "/=" ), expr ;

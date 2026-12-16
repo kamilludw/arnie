@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.3.1 · Indexed locals and emission-free checks
+
+Local lookup now uses a scoped index. Checking skips C generation and temporary output files. Source syntax, diagnostic order, the 4,096 active binding limit and existing JSON diagnostics are unchanged. Use `./build/arnie check examples/scopes.arn --stats` for counters on successful checks.
+
+Run `make verify`, `python3 tools/release.py --gate` before tagging and `make bench BASELINE=/absolute/path/to/0.3.0/arnie`. See [performance evidence](./performance.html) for samples and limits.
+
 ## 0.3.0 · Immutable structs
 
 Arnie now targets macOS ARM64 only. Declare records with `WHAT'S IN THIS`, construct them with named fields in any order and read fields with a dot. Functions accept and return records by value. Existing scalar programs keep their behavior. The bootstrap allows 512 records with up to 64 int, bool or string fields each. Field mutation, nested records, methods and whole-record comparisons or output are unsupported.

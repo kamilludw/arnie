@@ -36,7 +36,22 @@ Run these from the repository root.
 make test
 ```
 
-Check writes a success object to stdout or the first diagnostic to stderr. Locations are one-based byte columns. Exit status 1 indicates invalid source and 2 indicates a driver failure. Build defaults to a.out. Run builds a temporary executable, executes it, then removes it.
+Check is silent on success by default. With `--json` it writes a success object to stdout or the first diagnostic to stderr. Locations are one-based byte columns. Exit status 1 indicates invalid source and 2 indicates a driver failure. Build defaults to a.out. Run builds a temporary executable, executes it, then removes it.
+
+## Inspect local scope
+
+Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block can read `price`. Its own `discount` disappears when the block ends.
+
+```text
+IT'S SHOWTIME
+    STAY HERE price = 12
+    WHAT IF THIS IS A DREAM price > 10
+        STAY HERE discount = 2
+        TALK TO THE HAND price - discount
+    TALK TO THE HAND price
+```
+
+Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0}`. Each probe compares a local or parameter name during lookup, including duplicate checks. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
 
 ## Functions and effects
 
@@ -121,4 +136,4 @@ Modules, multiple results, higher-order functions, enums, interfaces, decimal an
 
 ## Current limits
 
-Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, records to 512, fields to 64 per record, functions to 512, parameters to 64 per function, active bindings to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, records to 512, fields to 64 per record, functions to 512, parameters to 64 per function, active bindings (including parameters) to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.

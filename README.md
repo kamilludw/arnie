@@ -22,10 +22,13 @@ make
 ./build/arnie run examples/records.arn
 ./build/arnie fmt examples/functions.arn --check
 ./build/arnie check examples/countdown.arn --json
+./build/arnie check examples/scopes.arn --stats
 ./build/arnie build examples/countdown.arn -o build/countdown
 ./build/countdown
 make test
 ```
+
+Checking skips C generation. Add `--stats` to print local name probes and emitted bytes as JSON on success.
 
 ## Status
 
