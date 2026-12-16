@@ -667,3 +667,18 @@ For parse measurements use the CRLF fixture from tests/parser.py with 1,000 and 
 | 128 suites | 0.16.1 | 0 | 1.7755, 1.8679, 1.837, 1.7756, 1.8587, 1.9522, 1.7581, 1.6471, 1.9377 | 1.837 | 2179072 |
 
 Stopping after 16 errors avoids most parsing and diagnostic output on these malformed files. The scanner still stores every significant token, so peak memory grows with input size. Timings include startup, pipe traffic and concurrent verification on one host. They cannot establish a general speedup on valid files.
+
+## 0.17.0 name resolution
+
+On Darwin arm64 with Apple Clang 21.0.0, one run of `/usr/bin/time -p make sanitize` took 51.80 s. The following `/usr/bin/time -p make verify` including rebuild took 29.19 s. The compiler sources at 68ad662 were built with VERSION set to 0.17.0. The optimized rebuild matched the measured compiler SHA-256.
+
+`make bench BASELINE=/path/to/0.16.1/arnie` validated outputs and reported no timing warnings. The compiler grew from 267,368 to 352,968 bytes. Both emitted 8,204 bytes of C and a 33,432-byte executable. Checking 4,000 bindings used 2,408,448 and 2,392,064 peak resident bytes respectively. These nine-round medians in milliseconds include startup.
+
+| Workload | 0.16.1 | 0.17.0 |
+|---|---:|---:|
+| Check 4,000 | 3.3693 | 3.4245 |
+| Format check 4,000 | 8.8803 | 8.8723 |
+| Native build | 37.2275 | 37.3447 |
+| Integer recurrence | 10.1670 | 10.1721 |
+
+The paired workloads exercise the bootstrap. To measure the new pass separately, time `build/arnie resolve FILE` using Python subprocess.run with capture_output and perf_counter_ns. Warm up once and require exit zero, identical stdout and empty stderr across nine further runs per input. The medians were 1.8325 ms for examples/resolution.arn (17 rows), 1.7670 ms for examples/modules.arn (16 rows) and 4.7420 ms for src/scanner.arn including syntax dependencies (2,227 rows). The last nine timings were 4.7243, 4.9097, 4.6982, 4.6103, 4.7551, 4.6717, 4.7420, 5.2167 and 5.0648 ms. These samples include concurrent verification on one host. The previous release has no resolve command.
