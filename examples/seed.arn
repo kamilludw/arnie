@@ -1,0 +1,4 @@
+IT'S SHOWTIME
+    STAY HERE seed = "Arnie"
+    STAY HERE rebuilt = string.concat("Ar", "nie")
+    TALK TO THE HAND seed == rebuilt

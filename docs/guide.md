@@ -1097,3 +1097,14 @@ IT'S SHOWTIME
 Run `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. The terminal shows a JSON profile of the two compiler passes. Compile the saved file with `cc -std=c17 build/profile.c -o build/profile` and run `build/profile` to print 42. The numbers in the example are illustrative.
 
 Run `make self-profile` from a full Git checkout to measure the compiler sources. Open build/self-profile.json to see individual samples, including the imported syntax files in the scanner profile. The frozen bootstrap supplies the reference results. Each process reports a high-water mark, so adding the two phase RSS values would count some memory twice.
+
+## Compare the seed
+
+```text
+IT'S SHOWTIME
+    STAY HERE seed = "Arnie"
+    STAY HERE rebuilt = string.concat("Ar", "nie")
+    TALK TO THE HAND seed == rebuilt
+```
+
+Run `build/arnie run examples/seed.arn` to print AFFIRMATIVE. For the compiler itself, run `make seed-check` to compare the generated files byte for byte. The check needs Python 3, Make, cc, awk and ordinary POSIX tools. Use `build/arnie --build-info` to see which components still use C. The Arnie backend cannot compile the multi-file scanner, so the default remains mixed. See [offline regeneration and recovery](./architecture.html#offline-seed-and-recovery).

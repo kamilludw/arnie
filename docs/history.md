@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.24.0 · Offline seed candidate (blocked)
+
+Run `make seed-check` on macOS ARM64 and `build/arnie --build-info` after make. Try `build/arnie run examples/seed.arn`. The default and source syntax remain unchanged. The generated scanner and driver still link the handwritten checker and emitter. `make readiness` fails on the scanner imports. This candidate cannot ship as a self-hosted default. See [measurements and test costs](./performance.html).
+
 ## 0.23.1 · Self-build profiling
 
 Run `make self-profile` in a full checkout to compare both compiler translations and two rejected inputs against the frozen bootstrap. Try `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. Profiles cover serial translation and the declaration storage allocator. Syntax and default compiler selection remain unchanged. See [raw results and test costs](./performance.html).

@@ -213,3 +213,21 @@ The check compares both generated units with fresh output from the resulting com
 The host brackets collect and the body pass including import checks. The clock excludes opening the root, writing the runtime preamble, final flushing, publishing C and running cc. The allocator counts successful resize calls during each interval. getrusage samples process RSS at each boundary. Serial mode keeps all of this work in one process. The host reads file sizes from the open descriptors before closing imports.
 
 The self-profile target builds the same frozen bootstrap as self-check. It runs both executables on the current scanner and driver sources and two fixed errors. It compares exit status and both streams byte for byte on every timed round. Separate candidate invocations instrument the passes and must reproduce the reference C. The reference predates instrumentation. Both paths share the C checker and emitter design. This comparison leaves the default generator unchanged.
+
+## Offline seed and recovery
+
+The seed contains the generated scanner (with syntax imports) and private driver. The generator was the optimized 0.23.1 build/arnie from revision 8cacbce2b75a9288e4135fb4f8c3fa0bb4046d29, using the compiler sources and runtime at that same revision. Target macOS ARM64 with Apple Clang, C17 and binary64. The seed still needs src/native.h, src/arnie.c and its embedded runtime includes. Its SHA-256 manifest detects drift in the two translation units. It cannot authenticate a checkout or detect a shared compiler bug.
+
+To regenerate, use a clean checkout of that revision with Make, a POSIX shell, awk, Python 3, cc and shasum on PATH. Run the following and compare all three files in seed with the candidate. The normal seed check never rewrites these files.
+
+```sh
+make
+mkdir seed
+build/arnie emit-c src/scanner.arn > seed/scanner.c
+build/arnie driver-c src/driver.arn > seed/driver.c
+(cd seed && shasum -a 256 driver.c scanner.c > SHA256SUMS)
+```
+
+Run `make seed-check` from a fresh candidate source archive without Git, network access or installed Arnie. Python creates three temporary source trees. Only the first receives the seed. Make verifies the copied manifest before compiling the two translations. The second uses that executable as generator. The third uses only the locally compiled stage zero. The check confirms that only recovery builds build/bootstrap. Each executable must reproduce the two C units used to build it. All three must agree on those units, top-level example C and two normalized diagnostics. Use separate clean trees when changing GENERATOR because make does not track changes to flag values.
+
+The default still builds stage zero. All three paths link the C checker and emitter. The separate `make readiness` probe requires the Arnie IR backend to emit both compiler roots. Today the scanner imports fail first. A passing probe would still require reviewing private driver support, removing normal dependencies on the handwritten compiler and repeating the roadmap gates. The current milestone regression pins the mixed component report, so it cannot certify a future independent compiler.

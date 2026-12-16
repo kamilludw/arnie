@@ -276,3 +276,7 @@ The 0.22.0 stage-zero contract is the subset exercised by src/scanner.arn, src/s
 `emit-c FILE --profile` and `driver-c FILE --profile` accept a single trailing flag with no other options. Standard output retains the generated C. Source failures keep their normal diagnostic. After successful checking, standard error receives one JSON object with files, source_bytes and phases. Input counts and byte sizes cover the opened regular files, including imports. Use stable files for the duration of translation.
 
 The collect and bodies objects each report elapsed_ns from the monotonic clock, allocations (successful nonzero requests to the declaration storage allocator), requested_bytes (full requested capacities including resizes) and peak_rss_bytes (process high-water mark through that phase on macOS). Counts exclude allocations outside this allocator. The 64 MiB live capacity limit remains in force even when cumulative requests exceed it.
+
+## Bootstrap identity
+
+With no other arguments, `arnie --build-info` writes one LF-terminated line to standard output. The mixed compiler reports `driver=arnie scanner=arnie checker=c emitter=c`. Stage zero reports `driver=c scanner=c checker=c emitter=c`. These fields describe the generated components and the checker and emitter used for full native builds. They do not assert that the compiler is self-hosted.

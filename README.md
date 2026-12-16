@@ -13,6 +13,8 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 ## Build from source
 
+Run `make seed-check` with Python 3 for an offline [seed rebuild and recovery drill](docs/architecture.md#offline-seed-and-recovery). The default build still requires the handwritten checker and emitter. `make readiness` exposes the outstanding scanner import limitation.
+
 **Supported target: macOS ARM64 (Apple silicon).** Install the Xcode Command Line Tools for Make and Apple Clang. The native driver uses `cc` from PATH.
 
 ```sh
