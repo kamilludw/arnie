@@ -248,3 +248,9 @@ The pass does not support imports, aggregates, optional values, multiple targets
 The host compiler must support the runtime's overflow builtins and binary64 requirements. The command does not change emit-c, build or run.
 
 The emitter may select runtime helpers by operation and print directly from an adjacent slot read. These decisions do not change source evaluation order, arithmetic traps or reference accounting. The selection covers the whole verified file, including uncalled functions. It does not perform call graph pruning. Generated C sizes and temporary names are implementation details.
+
+## Native driver
+
+`run FILE [-- ARG...]` accepts zero or more arguments after a literal double dash. Without it, FILE must be last. The driver passes the argument bytes unchanged as separate entries following the executable name. The ordinary ioArgument encoding rules apply. Neither compiler options nor shell syntax are interpreted after the delimiter.
+
+Check and emit-c require no external compiler. Build and run send generated C to cc on standard input with -std=c17 and -O2. A source rejection returns 1. Invalid usage, compiler failures and driver errors return 2. Run propagates the program exit status or 128 plus its terminating signal. Cleanup failures after a successful run return 2. An earlier child failure takes precedence.

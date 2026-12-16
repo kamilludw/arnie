@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.21.0 · Native driver in Arnie
+
+Run `build/arnie run examples/driver.arn -- "Ada Lovelace"` to print Hello, Ada Lovelace! Existing invocations still work. Use the new delimiter before any program arguments. Arnie orchestrates check, emit-c, build and run. They retain the bootstrap checker and emitter and require a POSIX host with cc for native compilation. Reproduce process failures and cleanup checks with `python3 tests/driver.py build/arnie`. See [paired measurements and test costs](./performance.html) for the comparison with 0.20.1.
+
 ## 0.20.1 · Generated C quality
 
 Run `build/arnie emit-ir examples/direct.arn` to see a scalar print read its slot directly. The emitter selects runtime helpers from verified operations. Syntax, default builds and the single-file scalar limit are unchanged. Run `python3 tests/quality.py /path/to/0.20.0/arnie build/arnie` for five paired comparisons with handwritten C at -O0 and -O2. Records use emit-c. See [measurements](./performance.html) for results and test costs.

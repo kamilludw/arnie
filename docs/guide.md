@@ -665,7 +665,7 @@ IT'S SHOWTIME
 
 Use `ioRead(path)` just like `ioArgument(0)`. Bind the bytes and error together, then check the error against NO CHANCE before using the bytes. Inside the success branch, `STAY HERE failure = ioWrite(destination, data)` creates or replaces a file. Check failure before reporting success. Use `ioStderr(bytes.encode("copy failed"))` for diagnostics and `ioStatus(1)` to request failure at normal exit. These calls require DO IT inside functions.
 
-The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. The run command supplies no arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
+The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
 
 ## Streaming a file
 
@@ -1016,3 +1016,21 @@ build/direct
 ```
 
 The program prints 42. Find printf in build/direct.c. Its argument reads the local directly. This translation needs no checked arithmetic helper. For size and operation counts, run `python3 tests/quality.py /path/to/0.20.0/arnie build/arnie`. The JSON includes nine run times at each optimization level. The record case uses emit-c because the verified graph currently accepts only scalars.
+
+
+## Passing arguments through run
+
+Save this as `examples/driver.arn` or use the included copy.
+
+```text
+IT'S SHOWTIME
+    STAY HERE name, error = ioArgument(0)
+    WHAT IF THIS IS A DREAM error == NO CHANCE
+        TALK TO THE HAND "Hello, {name}!"
+    I GUESS NOT
+        TALK TO THE HAND "Hello, traveller!"
+```
+
+Run `build/arnie run examples/driver.arn -- "Ada Lovelace"` for Hello, Ada Lovelace! The shell quotes keep the two words together. Run without the delimiter and name for Hello, traveller! Everything after the delimiter goes to the program, including empty strings and words beginning with a dash.
+
+The driver still uses the bootstrap checker and C emitter. Build and run require cc on PATH. Run uses a private directory under /tmp and removes the executable and directory after the child stops. Interrupting the driver itself can leave files behind.

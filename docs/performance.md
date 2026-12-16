@@ -816,3 +816,23 @@ All four IR outputs shrank before host optimization. Executable sizes were uncha
 `make bench BASELINE=/absolute/path/to/0.20.0/arnie` with compiler sources at ba92f29 and VERSION set to 0.20.1 validated all outputs with no timing warnings. The nine-round bootstrap medians in milliseconds were 3.2876 / 3.1977 for checking 4,000 names, 8.5836 / 8.5397 for formatting, 35.2739 / 35.2925 for native build and 9.6579 / 9.6687 for execution. Large check peak RSS was 2,424,832 / 2,392,064 bytes. Compiler size rose from 536,104 to 553,240 bytes. Both produced 8,204 C bytes and a 33,432-byte executable for the recurrence.
 
 One timed `make sanitize` took 51.87 s and the subsequent `make verify` including rebuild took 37.60 s. Both passed the shell suite and 43 unit tests. The existing interpolation probe warned about redefining memcpy. The rebuilt binary matched the measured compiler byte for byte. One run of `sh tests/milestones/0.20.1.sh "$PWD/build/arnie"` took 0.30 s.
+
+## 0.21.0 · Native driver in Arnie
+
+On Darwin arm64 with Apple Clang 21.0.0 at -O2, `make bench BASELINE=/absolute/path/to/0.20.1/arnie` validated output and reported no timing warnings. Compiler sources at 454ea42 with VERSION set to 0.21.0 grew the executable from 553,240 to 554,328 bytes. Peak RSS checking 4,000 bindings rose from 2,408,448 to 2,424,832 bytes. Both emitted 8,204 C bytes and a 33,432-byte native executable.
+
+| Workload | 0.20.1 median (ms) | 0.21.0 median (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3451 | 3.3591 |
+| Format check 4,000 bindings | 8.6169 | 8.6880 |
+| Native build | 35.6172 | 35.4283 |
+| Integer recurrence | 10.1792 | 9.7673 |
+
+Native build samples in milliseconds after warmup, alternating compiler order.
+
+- 0.20.1 — 35.6172, 35.1378, 35.8253, 35.7834, 36.5522, 35.3415, 35.8371, 35.1043, 35.3420
+- 0.21.0 — 36.4919, 35.4283, 35.4254, 35.9487, 35.8398, 34.9873, 35.1830, 35.7970, 35.3818
+
+The native build includes cc and process startup. The recurrence runs the built program directly, so it excludes argument forwarding. The first runtime sample was high for both versions (20.6544 and 14.5325 ms). These measurements on one host do not establish a speedup.
+
+One optimized run of `/usr/bin/time -p sh tests/milestones/0.21.0.sh "$PWD/build/arnie"` took 0.20 s. It compares direct execution with run through the driver in a directory with spaces. The previous release rejects the delimiter.

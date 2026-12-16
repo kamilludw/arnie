@@ -179,3 +179,9 @@ src/syntax/emitter.arn assigns numbered function and slot names. Each operand de
 This experimental path still scans source prefixes for locations and copies strings while quoting literals. Large inputs may incur quadratic work. Runtime helpers are included even when unused.
 
 At build time src/embed.awk turns marked sections of the shared runtime headers into ordered feature and source pairs. Ordinary embeds skip the markers. The IR driver supplies the pairs in process. A scan across all verified functions selects dependencies before printing any bodies. For example, float output and concatenation both require Part. The base contains the binary64 assertion, String layout and conditional statistics report. A slot read immediately followed by print passes the slot directly to the printer. No call, release or control transfer can intervene.
+
+## Native command driver
+
+Make uses the bootstrap-only driver-c mode to compile src/driver.arn with the private zero-argument host calls listed in src/native.h. The linked entry arnie_driver receives the original argument vector after shared option parsing. It validates the run delimiter, opens inputs through the host, selects checking or C generation, requests the corresponding output and sequences linking, execution and cleanup. Ordinary sources have no access to these calls. The compiler source needs this special mode to resolve them.
+
+The host keeps the source graph, options, raw path bytes and generated C stream. It still checks and emits the full language. The process adapter in src/driver.h supplies an argument vector to cc, redirects only the compiler's standard input and waits for the specific child, retrying interrupted waits. The program inherits standard input and receives the original argument suffix. The bootstrap, test and benchmark paths share these process operations. This stage does not establish self-compilation.
