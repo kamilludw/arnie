@@ -13,7 +13,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 ## Build from source
 
-Use Make, awk and a recent Clang or GCC with C17 and checked arithmetic builtins. The native driver uses `cc` from PATH.
+**Supported target: macOS ARM64 (Apple silicon).** Install the Xcode Command Line Tools for Make and Apple Clang. The native driver uses `cc` from PATH.
 
 ```sh
 make
@@ -36,7 +36,7 @@ The [specification](docs/spec.md) and [EBNF](docs/grammar.ebnf) cover the wider 
 
 ## Development
 
-Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ for regression tests, compiler checks, golden example output and documentation tests. Use `make sanitize` for a clean build with memory and undefined-behaviour instrumentation. CI also replays the milestone test against the previous release.
+Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ for regression tests, compiler checks, golden example output and documentation tests. Use `make sanitize` for a clean build with memory and undefined-behaviour instrumentation. The [Mac release checks](docs/mac-checks.md) replay the milestone test against the previous release.
 
 [Roadmap and self-hosting](docs/roadmap.md)
 

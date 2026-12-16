@@ -21,3 +21,5 @@ Arnie takes inspiration from [ArnoldC](https://github.com/lhartikk/ArnoldC). It 
 [Performance and correctness](./performance.html)
 
 [Production roadmap and Go references](./production.html)
+
+[Mac release checks](./mac-checks.html)

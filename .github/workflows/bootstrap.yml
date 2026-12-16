@@ -1,97 +1,23 @@
-name: Bootstrap
+name: Public PR · macOS ARM64
 on:
-  push:
-    branches: [main, 'milestone/**', 'engineering/performance']
   pull_request:
-  workflow_dispatch:
 permissions:
   contents: read
 jobs:
   test:
-    strategy:
-      fail-fast: false
-      matrix:
-        os: [ubuntu-latest, ubuntu-24.04-arm, macos-15]
-    runs-on: ${{ matrix.os }}
-    timeout-minutes: 12
+    runs-on: macos-15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+          fetch-depth: 0
+      - run: make sanitize
       - run: make verify
-
-  sanitize:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - run: make sanitize CC=clang
-
-  replay:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    outputs:
-      version: ${{ steps.gate.outputs.version }}
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - id: gate
-        run: |
-          make
-          python3 tools/release.py --gate
-          echo "version=$(cat VERSION)" >> "$GITHUB_OUTPUT"
-
-  performance:
-    runs-on: ubuntu-latest
-    timeout-minutes: 12
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-          persist-credentials: false
-      - name: Compare the candidate and last tagged compiler on the same runner
-        run: |
-          set -euo pipefail
-          tag=$(git tag --merged HEAD --list 'v[0-9]*' --sort=-version:refname | sed -n '1p')
-          test -n "$tag"
-          mkdir -p "$RUNNER_TEMP/reference"
-          git archive "$tag" | tar -x -C "$RUNNER_TEMP/reference"
-          make -C "$RUNNER_TEMP/reference"
-          echo "Baseline $tag" >> "$GITHUB_STEP_SUMMARY"
-          make bench BASELINE="$RUNNER_TEMP/reference/build/arnie" | tee -a "$GITHUB_STEP_SUMMARY"
+      - run: python3 tools/release.py --gate
+      - run: make bench
       - uses: actions/upload-artifact@v4
         with:
-          name: performance-${{ github.sha }}
+          name: pr-performance-${{ github.sha }}
           path: build/performance.json
           if-no-files-found: error
-
-  release:
-    needs: [test, sanitize, replay, performance]
-    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    concurrency: arnie-release
-    timeout-minutes: 5
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - name: Publish a new source release once
-        env:
-          GH_TOKEN: ${{ github.token }}
-          VERSION: ${{ needs.replay.outputs.version }}
-        run: |
-          set -eu
-          tag="v$VERSION"
-          if gh release view "$tag" >/dev/null 2>&1; then
-            echo "$tag already published"
-            exit 0
-          fi
-          test "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" = "$GITHUB_SHA"
-          python3 tools/release.py --notes "$VERSION" > "$RUNNER_TEMP/notes.md"
-          gh release create "$tag" --target "$GITHUB_SHA" --title "Arnie $tag" --notes-file "$RUNNER_TEMP/notes.md"

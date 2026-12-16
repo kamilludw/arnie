@@ -3,7 +3,7 @@ title: Getting started
 ---
 # Run your first program
 
-Use macOS or Linux with Git, Make, awk and a recent GCC or Clang available as cc. No package manager or external C libraries are needed.
+Use an Apple silicon Mac with Git, Make, awk and Apple Clang from Xcode Command Line Tools. No package manager or external C libraries are needed.
 
 ```sh
 git clone https://github.com/kludw/arnie.git

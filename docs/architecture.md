@@ -38,4 +38,4 @@ Run ownership analysis after type checking. Insert retains at shared uses and re
 
 ## Verification
 
-Compile accepted examples, compare stdout and process status, and check exact rejection codes for invalid programs. Exercise arithmetic boundaries with both constant and variable operands. Keep compilation and execution failures distinguishable. Target macOS arm64 and Linux arm64 and x86-64 first.
+Compile accepted examples, compare stdout and process status, and check exact rejection codes for invalid programs. Exercise arithmetic boundaries with both constant and variable operands. Keep compilation and execution failures distinguishable. Arnie targets macOS on Apple silicon (ARM64) only.

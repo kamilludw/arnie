@@ -23,7 +23,7 @@ Go's [library catalogue](https://pkg.go.dev/std) provides a checklist for common
 | 0.61–0.70 | A local HTTP service with typed configuration, TLS, transactions, pooling, graceful shutdown and measured tail latency. |
 | 0.71–0.79 | A multi-module project that builds offline, documents its public API and supports safe editor refactoring. |
 | 0.80–0.85 | Test replay and shrinking, coverage, controlled time, profiling, execution traces and resilient caches. |
-| 0.86–0.92 | Native distribution on all targets, restricted C bindings, a 10,000-module workload, sustained service tests and application comparisons with Go and C. |
+| 0.86–0.92 | Native distribution on Apple silicon, restricted C bindings, a 10,000-module workload, sustained service tests and application comparisons with Go and C. |
 | 0.93–0.99 | Compatibility reports, migration tools, verified packages, an independent conformance suite and two release candidates. |
 | 1.0.0 | An explicit maintainer decision after clean builds, upgrades, rollback drills and a published support policy. |
 

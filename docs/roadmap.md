@@ -34,13 +34,13 @@ Require **identical generated C from stage 2 and stage 3** for the compiler itse
 
 ## 0.24.0 · Switch the default
 
-Require the full matrix on Linux x86-64, Linux ARM64 and macOS ARM64. Exercise allocation checks, sanitizers and the complete historical regression suite. Record compiler build time, peak memory, binary size and runtime on fixed fixtures. Investigate unexplained regressions before switching.
+Require the complete macOS ARM64 suite. Exercise allocation checks, sanitizers and the complete historical regression suite. Record compiler build time, peak memory, binary size and runtime on fixed fixtures. Investigate unexplained regressions before switching.
 
 Check in a reproducible C translation of the Arnie compiler as a **seed**. Record its generating revision, compiler version, target assumptions, regeneration command and checksums. A clean offline checkout must build the seed using ordinary host tools, compile the current Arnie sources and verify the result. The old handwritten compiler remains available for recovery. Normal fixes and features now go into Arnie.
 
 ## 0.25.0 · Rehearse rollback
 
-Ship a second consecutive self-hosted release. Build independently from the prior compiler and from the generated seed. Verify the fixed point and full matrix again. Run a recovery exercise in a disposable checkout using the final known-good fallback tag. Preserve a report with exact revisions, commands, hashes, timing and results for both releases.
+Ship a second consecutive self-hosted release. Build independently from the prior compiler and from the generated seed. Verify the fixed point and full macOS suite again. Run a recovery exercise in a disposable checkout using the final known-good fallback tag. Preserve a report with exact revisions, commands, hashes, timing and results for both releases.
 
 ## 0.26.0 · Retirement decision
 

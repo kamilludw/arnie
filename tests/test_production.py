@@ -18,4 +18,4 @@ class Production(unittest.TestCase):
         self.assertIn('production.html',Path('docs/index.md').read_text())
 
     def test_pinned_macos(self):
-        self.assertIn('macos-15]',Path('.github/workflows/bootstrap.yml').read_text())
+        self.assertIn('runs-on: macos-15',Path('.github/workflows/bootstrap.yml').read_text())

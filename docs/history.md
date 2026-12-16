@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.3.0 · Immutable structs
 
-Declare records with `WHAT'S IN THIS`, construct them with named fields in any order and read fields with a dot. Functions accept and return records by value. Existing scalar programs keep their behavior. The bootstrap allows 512 records with up to 64 int, bool or string fields each. Field mutation, nested records, methods and whole-record comparisons or output are unsupported.
+Arnie now targets macOS ARM64 only. Declare records with `WHAT'S IN THIS`, construct them with named fields in any order and read fields with a dot. Functions accept and return records by value. Existing scalar programs keep their behavior. The bootstrap allows 512 records with up to 64 int, bool or string fields each. Field mutation, nested records, methods and whole-record comparisons or output are unsupported.
 
 Run `make verify` and `./build/arnie run examples/records.arn`. Replay the round-trip regression against 0.2.0 with `python3 tools/release.py --gate` on the candidate commit before tagging.
 

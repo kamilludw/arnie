@@ -16,7 +16,7 @@ make bench
 make bench BASELINE=/absolute/path/to/previous/arnie
 ```
 
-Read build/performance.json. The CI performance job uploads that file for each run. It builds a tagged reference and the candidate on one host. The report includes compiler hashes, OS and architecture, C toolchain, individual samples, medians, median absolute deviations (MAD), executable sizes and generated C bytes. Peak RSS comes from a separate child process per measured command. RSS includes process startup and platform accounting overhead.
+Read build/performance.json. The local Mac release check attaches its measured JSON to the GitHub release. It builds a tagged reference and the candidate on one host. The report includes compiler hashes, OS and architecture, C toolchain, individual samples, medians, median absolute deviations (MAD), executable sizes and generated C bytes. Peak RSS comes from a separate child process per measured command. RSS includes process startup and platform accounting overhead.
 
 ### Workloads and initial review budgets
 
@@ -28,7 +28,7 @@ Read build/performance.json. The CI performance job uploads that file for each r
 | Run a 3,000,000-step integer recurrence | Include process startup. Require the exact independent Python answer and empty stderr. Avoid overflow and floating-point ambiguity. |
 | Memory | Record peak resident bytes for the large check and native execution. Investigate a repeatable rise over 15% with at least 1 MiB absolute growth. |
 
-The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory in hosted CI. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
+The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
 ## What is still missing
 

@@ -39,7 +39,8 @@ class Reporting(unittest.TestCase):
         workflow=Path('.github/workflows/bootstrap.yml').read_text()
         self.assertIn('make bench',workflow)
         self.assertIn('upload-artifact',workflow)
-        self.assertIn('performance',workflow.split('  release:')[-1].split('runs-on:')[0])
+        import macos
+        self.assertIn('performance',macos.STEPS)
 
     def test_queue(self):
         import re

@@ -113,7 +113,7 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.83.0](0.83.0.md) | Profiling | 0.82.0 |
 | [0.84.0](0.84.0.md) | Execution tracing | 0.83.0 |
 | [0.85.0](0.85.0.md) | Build cache resilience | 0.84.0 |
-| [0.86.0](0.86.0.md) | Cross compilation | 0.85.0 |
+| [0.86.0](0.86.0.md) | Apple silicon deployment | 0.85.0 |
 | [0.87.0](0.87.0.md) | Restricted native bindings | 0.86.0 |
 | [0.88.0](0.88.0.md) | Portable runtime contract | 0.87.0 |
 | [0.89.0](0.89.0.md) | Optimised release builds | 0.88.0 |
@@ -135,6 +135,6 @@ See [the migration plan](../docs/roadmap.md) for the compiler transition. Versio
 
 ## Promotion
 
-Use one branch named milestone/X.Y.Z. Test-only red commits and implementation commits travel together in one push. The CI release gate reads history, so preserve commits. A successful branch build allows a fast-forward of the same revision to main. Main rechecks before publishing the source release from that commit. An existing release is never replaced. If publication fails, inspect the failure and retry the main workflow on the same commit. Never queue another version while release or documentation checks are outstanding.
+Use one branch named milestone/X.Y.Z. Test-only red commits and implementation commits travel together in one push. The CI release gate reads history, so preserve commits. A successful branch build allows a fast-forward of the same revision to main. The local coordinator verifies GitHub commit statuses and the exact main SHA before publishing. An existing release is never replaced. If publication fails, inspect the failure and retry the local checks on the same commit. Never queue another version while release or documentation checks are outstanding.
 
-Local work depends on the Mac being awake and Codex available. GitHub continues running submitted jobs independently. A fresh agent resumes from Git files and test evidence if a run is interrupted. End the queue after the last approved brief. Do not add speculative work.
+Local work depends on the Mac being awake and Codex available. GitHub hosts public PR checks and Pages. A fresh agent resumes from Git files and test evidence if a run is interrupted. End the queue after the last approved brief. Do not add speculative work.
