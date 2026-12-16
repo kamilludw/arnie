@@ -26,6 +26,34 @@ static Function *lookup(const char *s) {
     return i < 0 ? NULL : &functions[i];
 }
 
+// User functions take precedence. Host calls reuse argument and result checks.
+static Function *callable(const char *s) {
+    Function *user = lookup(s);
+    if (user || !io_error) return user;
+    static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
+    static Type argument[2] = {STR}, read_file[2] = {BYTES};
+    static Function host[] = {
+        {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
+        {.name="ioWrite",.arity=2,.params=file},
+        {.name="ioStdout",.arity=1,.params=file+1},
+        {.name="ioStderr",.arity=1,.params=file+1},
+        {.name="ioStatus",.arity=1,.params=index,.result=VOID}
+    };
+    for (size_t i=0; i<sizeof host/sizeof *host; i++) {
+        Function *f = &host[i];
+        if (strcmp(s,f->name)) continue;
+        f->id = -1;
+        f->effect = true;
+        if (f->results) {
+            f->results[1] = wrapped(io_error);
+            f->result = f->results[0];
+        } else if (f->result != VOID) f->result = wrapped(io_error);
+        return f;
+    }
+    return NULL;
+}
+
 static bool interface_type(Type t) {
     return t >= RECORD && t < LIST && records[t-RECORD].interface;
 }
@@ -240,7 +268,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
                NULL,NULL,"Add a name or _ for each result.");
     if (f->effect) require_effect(col);
-    if (current && f->effect && interface_type(receiver.type)) current->uses_io = true;
+    if (current && f->effect && (f->id < 0 || interface_type(receiver.type))) current->uses_io = true;
     else if (current && f->effect) {
         if (f->caller_count == f->caller_capacity)
             f->callers = grow(f->callers,&f->caller_capacity,sizeof *f->callers);
@@ -281,10 +309,12 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     Value v = {.type=f->result};
     if (!statement) {
         v.id = ++temp;
-        if (targets) emit("Results%d v%d = ",f->id,v.id);
+        if (targets && f->id < 0) emit("IoResult v%d = ",v.id);
+        else if (targets) emit("Results%d v%d = ",f->id,v.id);
         else emit("%s v%d = ",ctype_name(v.type),v.id);
     }
-    emit("fn%d(",f->id);
+    if (f->id < 0) emit("%s(",f->name);
+    else emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
     emit(");\n");
     resize(args,n,0,sizeof(int));
@@ -293,7 +323,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
 }
 
 static Value call(const char *s, char *start, bool statement, int targets) {
-    return invoke(lookup(s),s,start,statement,targets,(Value){0});
+    return invoke(callable(s),s,start,statement,targets,(Value){0});
 }
 
 static Value method_call(Type contract, Value receiver, char *start, char *s, bool statement) {

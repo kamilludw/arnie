@@ -657,7 +657,7 @@ static void destructure(bool mut, Parameter first) {
     name(s);
     if (!take("(")) fail(21,"expected a multi-result call");
     Value bundle = call(s,start,false,n);
-    Function *f = lookup(s);
+    Function *f = callable(s);
     Type last = wrapped(f->results[n-1]);
     bool fallible = last >= RECORD && records[last-RECORD].enumeration;
     int base = count;
@@ -1103,6 +1103,8 @@ static void bodies(void) {
             if (bench || in_test) {
                 if (output) emit("static %s test%d(void){\n",bench ? "int64_t" : "int",test_index++);
             }
+            else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n"
+                                    "#ifdef SIGPIPE\nsignal(SIGPIPE,SIG_IGN);\n#endif\n");
             else emit("int main(void){\n");
             next_line();
             if (!suite(1,NULL) && bench)
@@ -1111,7 +1113,9 @@ static void bodies(void) {
             if (!bench && !in_test && has_lists)
                 emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","
                      "list_copied_bytes,list_capacity_changes,10);\n#endif\n");
-            if (!bench && !in_test) emit("#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\n");
+            if (!bench && !in_test && io_error)
+                emit("#ifdef ARNIE_ARC_STATS\nif(arc_report())return 1;\n#endif\nreturn ioExit;\n");
+            else if (!bench && !in_test) emit("#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\n");
             emit("return 0;\n}\n");
             in_test = false;
             output = saved;

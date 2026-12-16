@@ -16,6 +16,23 @@ static Record *records;
 static int record_capacity;
 static Index record_names;
 static int record_count;
+static Type io_error;
+static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write"};
+
+static void add_io_error(void) {
+    has_optional = true;
+    io_error = RECORD + record_count;
+    if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);
+    Record *r = &records[record_count];
+    *r = (Record){.name="IoError",.ctype="IoError",.wrapper="OptIoError",
+                  .optional="IoError?",.enumeration=true};
+    for (size_t i=0; i<sizeof io_variants/sizeof *io_variants; i++) {
+        if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
+        strcpy(r->fields[r->size].name,io_variants[i]);
+        insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
+    }
+    insert_name(&record_names,records,sizeof *records,record_count++);
+}
 
 static const char *type_name(Type t) {
     if (t >= LIST) {
@@ -167,7 +184,7 @@ static void layout_enum(Record *r) {
 static void print_layouts(void) {
     for (int i=0; i<record_count; i++) {
         Record *r = &records[i];
-        if (!r->enumeration) continue;
+        if (!r->enumeration || RECORD+i == io_error) continue;
         Layout l = r->layout;
         printf("%s size=%zu align=%zu tag=%zu payload=%zu offset=%zu\n",
                r->name,l.size,l.align,l.tag,l.payload,l.offset);
@@ -278,15 +295,19 @@ static void order_records(void) {
 
 static bool has_interfaces;
 static void collect_records(void) {
+    bool host = false;
     next_line();
     while (level >= 0) {
+        if (!host && (strstr(cur,"IoError") || strstr(cur,"ioArgument") || strstr(cur,"ioRead") ||
+            strstr(cur,"ioWrite") || strstr(cur,"ioStdout") || strstr(cur,"ioStderr") ||
+            strstr(cur,"ioStatus"))) host = true;
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
         if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);
         spaces();
         char *start = cur;
-        if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
+        if (take("AFFIRMATIVE") || take("NEGATIVE") || take("IoError")) fail(4,"reserved name");
         int previous = record_index();
         if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,enumeration || records[previous].enumeration ? "duplicate type" : "duplicate record");
         Record *r = &records[record_count];
@@ -299,9 +320,11 @@ static void collect_records(void) {
         snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
         next_line();
     }
+    int declared = record_count;
+    if (host) add_io_error();
     rewind_records();
     next_line();
-    for (int index=0; index<record_count; index++) {
+    for (int index=0; index<declared; index++) {
         Record *r = &records[index];
         bool enumeration = r->enumeration;
         while (row < r->decl.line) next_line();
@@ -358,6 +381,14 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
+    if (host) {
+        Record *r = &records[io_error-RECORD];
+        for (int i=0; i<r->size; i++)
+            emit("static const OptIoError io%sError = {1,{%d}};\n",r->fields[i].name,i);
+        emit("%s",
+#include "../build/io.inc"
+        );
+    }
     rewind_records();
 }
 
