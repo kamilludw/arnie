@@ -102,6 +102,21 @@ The paired command `make bench BASELINE=/absolute/path/to/0.3.4/arnie` validated
 | Native build | 35.3931 | 35.6127 |
 | Run integer recurrence | 10.2774 | 10.3648 |
 
+## 0.4.1 enum layout
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 and `-O2`, `/usr/bin/time -p make verify` took 4.75 seconds wall time in one run with the compiler already built at 4b836ea.
+
+Emit `examples/layout.arn` with each compiler and measure `sizeof(Enum0)`, `sizeof(Enum1)` and `sizeof(((Enum1*)0)->data.a3)` in that C translation unit. Light shrank from 8 to 1 byte. Reply remained 24 bytes because Pair still sets the union size. Its Flags member shrank from 16 to 2 bytes. Both programs printed AFFIRMATIVE twice. The milestone test also checks offsets and alignment against C17 on this host. These sizes are private implementation details.
+
+The paired benchmark validated output and reported no warnings. Both versions emitted 1,213 bytes of C for the native workload. The 4,000-binding checks took the following times including startup.
+
+| Compiler | Samples (ms) | Median (ms) |
+|---|---|---:|
+| 0.4.0 | 2.5852, 2.734, 2.9029, 2.8357, 2.6643, 2.6895, 2.711, 2.977, 2.865 | 2.734 |
+| 0.4.1 | 3.0611, 2.638, 2.651, 2.4959, 2.6787, 2.675, 2.6879, 2.7693, 2.9274 | 2.6787 |
+
+These timings cover programs without enums and cannot establish a speedup for enum operations.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
