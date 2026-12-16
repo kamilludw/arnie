@@ -329,6 +329,19 @@ The old loop copies the growing prefix and a terminator each time. The builder c
 | 0.8.1 | 3.2288, 3.1181, 3.0170, 3.0247, 2.9410, 3.1427, 3.1431, 3.1768, 3.2883 | 3.1427 |
 | 0.8.2 | 3.0525, 3.1008, 2.9687, 3.2576, 2.7666, 2.9575, 2.9454, 2.8546, 3.1003 | 2.9687 |
 
+## 0.9.0 · Bytes and UTF-8
+
+On Darwin arm64 with Apple Clang 21.0.0 at a2a2d7e, one run of `/usr/bin/time -p make sanitize` took 17.85 seconds. The subsequent `/usr/bin/time -p make verify` took 14.42 seconds including rebuild. Both passed 33 Python tests and the shell suite. The existing interpolation probe triggers a Clang warning when replacing Apple's memcpy macro.
+
+Run `sh tests/bytes.sh` for a generated program compiled with ASan, UBSan and ARC counters. It printed an embedded zero followed by é, 🦋 and x, then reported zero live objects and bytes on completion. It also checks malformed encodings, decimal boundaries, slice evaluation order and runtime errors. The JSON runner test checks the failing call's exact byte range and output from the next case.
+
+At 86ae2c3, `make bench BASELINE=/path/to/0.8.2/arnie` validated all outputs and reported no timing warnings. Both compilers used `-O2`. Peak RSS for 4,000 bindings remained 2,310,144 bytes. Native build medians were 33.9226 and 34.3626 ms. Emitting the new runtime increased generated C from 4,051 to 7,241 bytes while both native executables occupied 33,432 bytes. These alternating timings include startup on one host. The integer workload does not measure UTF-8 throughput.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.8.2 | 2.9159, 3.1176, 3.1501, 2.9996, 3.0725, 3.2668, 3.0939, 3.1757, 2.9380 | 3.0939 |
+| 0.9.0 | 3.0690, 3.3297, 3.1173, 3.2557, 3.1450, 2.9514, 3.2398, 3.1016, 3.3238 | 3.1450 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
