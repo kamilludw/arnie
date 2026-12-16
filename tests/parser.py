@@ -1,0 +1,48 @@
+"""Exercise the standalone syntax pass separately from bootstrap checking."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def parse(path, status=0):
+    result = subprocess.run([sys.argv[1], 'parse', path], capture_output=True, timeout=10)
+    assert result.returncode == status, (path, result.stderr)
+    if not status:
+        assert not result.stderr
+    return result
+
+
+for path in [*Path('examples').rglob('*.arn'), Path('src/scanner.arn'), Path('src/syntax/parser.arn')]:
+    data = path.read_bytes()
+    result = parse(path)
+    assert result.stdout == parse(path).stdout
+    stack = []
+    for i, row in enumerate(result.stdout.splitlines()):
+        index, kind, start, end, first = row.split()
+        assert int(index) == i and 0 <= int(start) <= int(end) <= len(data)
+        cursor = i
+        while cursor > int(first):
+            cursor, lo, hi = stack.pop()
+            assert int(start) <= lo <= hi <= int(end)
+        assert cursor == int(first)
+        stack.append((cursor, int(start), int(end)))
+    assert stack == [(0, 0, len(data))] and kind == b'module'
+
+with tempfile.TemporaryDirectory() as tmp:
+    source = Path(tmp) / 'input.arn'
+    for bad in ['IT\'S SHOWTIME\nTALK TO THE HAND 1', 'REPEAT\n    GO ON',
+                'LEARN IT WELL f(x int) int\n    TAKE IT BACK x',
+                'WHAT\'S IN THIS R\n    TALK TO THE HAND 1',
+                "IT'S SHOWTIME\n    I GUESS NOT\n        GO ON",
+                "IT'S SHOWTIME\n    TALK TO THE HAND 1 < 2 < 3",
+                "IT'S SHOWTIME\n    TALK TO THE HAND (1]"]:
+        source.write_text(bad)
+        assert b'at byte' in parse(source, 1).stderr
+    source.write_bytes("# é\r\nIT'S SHOWTIME\r\n    TALK TO THE HAND +\r\n    TALK TO THE HAND 4".encode())
+    result = parse(source, 1)
+    assert result.stderr == b'expected expression at byte %d\n' % source.read_bytes().index(b'+')
+    assert b' print ' in result.stdout
+    source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 1 - 2 - 3")
+    assert [r.split()[1] for r in parse(source).stdout.splitlines()] == [
+        b'INT', b'INT', b'-', b'INT', b'-', b'print', b'entry', b'module']
