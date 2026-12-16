@@ -1,0 +1,21 @@
+#!/bin/sh
+set -u
+a=$1
+d=$(mktemp -d) || exit 2
+trap 'rm -rf "$d"' EXIT
+for unit in scanner driver; do
+    mode=emit-c
+    [ "$unit" != driver ] || mode=driver-c
+    build/bootstrap "$mode" "src/$unit.arn" > "$d/ref.c" || exit 2
+    status=0
+    "$a" "$mode" "src/$unit.arn" > "$d/out.c" 2>"$d/log" || status=$?
+    if [ "$mode" = driver-c ] && [ "$status" = 2 ] && grep -q '^usage: arnie ' "$d/log"; then
+        echo 'RED: released compiler cannot emit its own driver with driver-c'
+        exit 1
+    fi
+    [ "$status" = 0 ] && [ ! -s "$d/log" ] && [ -s "$d/out.c" ] &&
+        cmp "$d/ref.c" "$d/out.c" || exit 2
+done
+status=0
+"$a" emit-c src/driver.arn > "$d/out.c" 2>"$d/log" || status=$?
+[ "$status" = 1 ] && [ ! -s "$d/out.c" ] && grep -q 'driver' "$d/log" || exit 2
