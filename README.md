@@ -54,6 +54,8 @@ Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--
 
 Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable records with named fields, typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, float, bool, immutable strings with automatic reference counting, [interpolation](examples/interpolation.arn) and [string.concat](examples/strings.arn), local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 
+Run `./build/arnie run examples/maps.arn` to resolve a symbol and traverse an updated string-keyed map in insertion order.
+
 Run `./build/arnie run examples/lists.arn` to append a token, iterate a slice and read the original list length.
 
 Run `./build/arnie run examples/growth.arn` to build 100,000 integers and keep a snapshot. See [list storage counters](docs/guide.md#list-storage-counters) to measure copies.

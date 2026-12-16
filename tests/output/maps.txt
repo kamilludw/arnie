@@ -1,0 +1,4 @@
+0
+AFFIRMATIVE
+start 4
+end 12

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.11.0 · Maps and symbol lookup
+
+Existing programs remain compatible. String-keyed maps hold one scalar or record type. Lookup returns an optional, including the newly supported optional record. Updating an existing key copies the entries and preserves their order. Deletion and nested collections remain unsupported.
+
+Run `sh tests/milestones/0.11.0.sh "$PWD/build/arnie"`, `sh tests/maps.sh`, `make sanitize`, `make verify` and `python3 tools/release.py --gate`. The generated C test checked 1,000 lookups under sanitizers and ended with zero live strings. The paired 4,000-binding check median rose from 3.0738 to 3.1732 ms with no warnings. See [measurements](./performance.html) for costs and limits.
+
 ## 0.10.1 · Unique list storage reuse
 
 Existing source remains compatible. Growing an unshared list can reuse its element storage. Shared appends now copy the visible prefix even with spare capacity. Compile generated C with `-DARNIE_LIST_STATS` to count explicit copies and capacity changes. The counters exclude allocator moves.

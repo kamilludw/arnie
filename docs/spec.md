@@ -42,7 +42,7 @@ Top-level names are resolved before function bodies. No overloading or shadowing
 | T? | A T or NO CHANCE |
 | [T], {K: V}, {T} | Homogeneous list, insertion-ordered map, insertion-ordered set |
 
-In the bootstrap, one `?` is permitted on int, float, bool, string, bytes or a declared enum in parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
+In the bootstrap, one `?` is permitted on int, float, bool, string, bytes or a declared record or enum in parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
 
 The pure expression `string.concat(left, right)` evaluates exactly two string arguments once each, left to right. Its result contains their UTF-8 bytes in order, without normalisation. Empty inputs are valid. Comparison uses content. Neither operand changes.
 
@@ -76,6 +76,10 @@ Float literals require decimal digits on each side of the point and allow no exp
 Printing and the pure call `string.fromFloat(x)` use C-locale `%.17g` for finite values, preserving negative zero as `-0`. Special values print as `inf`, `-inf` or `nan`. Output can include an exponent or omit the decimal point.
 
 Collections have value semantics. Infer the element type from homogeneous contents or an annotation. Empty literals need a type context. A missing map key produces an optional. Replacing a map entry preserves its position. Iteration follows insertion order, including for sets. Indices start at zero. Ranges and slices exclude the upper endpoint. Out-of-bounds access traps. Text has no integer subscript. Use explicit byte or character operations.
+
+The bootstrap accepts `{string: T}` for a non-optional scalar or record T. Map literals evaluate each key then its value once in source order. Require string keys and exactly matching value types. Infer from the first pair. An empty `{}` requires map context from an annotation, assignment, parameter or return. Keys compare by exact UTF-8 bytes. Duplicate keys use the last value at the first position.
+
+Pure `map.put(m, key, value)` evaluates arguments once from left to right and returns an updated map. A new key goes last. Pure `map.length(m)` counts distinct keys as an int. Evaluate the map then the string key for `m[key]`. Return T? with the stored value or `NO CHANCE`. A loop traverses one snapshot, binding either the value alone or the key and value as immutable locals. Whole maps cannot be printed or compared.
 
 The bootstrap accepts `[T]` for a non-optional scalar, record or enum T. List elements evaluate once from left to right and must have the same type. For `[]`, supply a list context through a declaration, assignment, parameter or return type. Pure `list.length(xs)` returns an int. Pure `list.append(xs, x)` returns the original sequence followed by one element of exactly the element type. Old values remain unchanged.
 

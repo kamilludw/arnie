@@ -291,7 +291,7 @@ IT'S SHOWTIME
     TALK TO THE HAND score(NO CHANCE)
 ```
 
-Use `int?`, `bool?`, `string?` or an optional enum in local annotations, parameters and results. An empty string and NEGATIVE are present values. Give a bare absence a type, as in `STAY HERE name: string? = NO CHANCE`. A guard such as `name != NO CHANCE` lets the true branch read the string. After assignment, check again.
+Use an optional scalar, record or enum in local annotations, parameters and results. An empty string and NEGATIVE are present values. Give a bare absence a type, as in `STAY HERE name: string? = NO CHANCE`. A guard such as `name != NO CHANCE` lets the true branch read the string. After assignment, check again.
 
 ### Rechecking after a branch
 
@@ -534,6 +534,24 @@ IT'S SHOWTIME
 
 Start an empty list with `LIQUID METAL tokens: [Token] = []`. Assign the result of `list.append` back to tokens to keep the new list. Use `REPEAT token in tokens` when you only need the item. The loop reads one snapshot, even if you replace tokens inside the loop. Check that each index is nonnegative and smaller than the length. Both slice bounds are required. Equal bounds give an empty list.
 
+## Maps and symbol lookup
+
+Run `./build/arnie run examples/maps.arn`. A symbol at address zero is present. Only the missing name compares equal to `NO CHANCE`. The updated map still prints start before end.
+
+```text
+IT'S SHOWTIME
+    STAY HERE symbols = {"start": 0, "end": 12}
+    STAY HERE updated = map.put(symbols, "start", 4)
+    STAY HERE address = symbols["start"]
+    WHAT IF THIS IS A DREAM address != NO CHANCE
+        TALK TO THE HAND address
+    TALK TO THE HAND symbols["missing"] == NO CHANCE
+    REPEAT name, offset in updated
+        TALK TO THE HAND "{name} {offset}"
+```
+
+Start empty with `LIQUID METAL symbols: {string: int} = {}`. Assign the result of `map.put` to keep the update. Use `map.length(symbols)` to count distinct keys. A single loop binding receives the value. For record values, bind the lookup and check presence before reading a field.
+
 ## List storage counters
 
 Run `./build/arnie run examples/growth.arn`. The loop grows a single list. Keeping old makes the final append copy its 100,000 integers. The sum stays 4999950000 and only the new list ends in -1.
@@ -563,6 +581,8 @@ cc -std=c17 -O2 -DARNIE_LIST_STATS build/growth.c -o build/growth
 Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts explicit copies of existing slots, including slices, and each nonempty buffer allocation or growth. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
 
 ## Current limits
+
+Map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, nested, put in fields or used as optional types. Replacement and shared updates copy all entries. Deletion is unavailable. Length is bounded by signed int and available storage.
 
 Lists hold one scalar, record or enum type. Nested lists, optional elements, list fields, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 
