@@ -93,3 +93,30 @@ for depth in range(2, 124):
 print("    "*124+"TALK TO THE HAND opt")
 PY
 "$a" check sparse.arn
+
+grep -Fxq 'paths.arn:12:17: reassignment invalidated optional proof here' err
+reject 'bad.arn:4:9: loop invalidated optional proof here' '    WHAT IF THIS IS A DREAM n != NO CHANCE\n        REPEAT\n            TALK TO THE HAND n'
+reject 'bad.arn:4:9: loop invalidated optional proof here' '    WHAT IF THIS IS A DREAM n != NO CHANCE\n        REPEAT NEGATIVE\n            ABORT MISSION\n        TALK TO THE HAND n'
+cat > early.arn <<'ARN'
+LEARN IT WELL choose(stop: bool) int
+    LIQUID METAL n: int? = 1
+    WHAT IF THIS IS A DREAM n == NO CHANCE
+        TAKE IT BACK 0
+    WHAT IF THIS IS A DREAM stop
+        n = NO CHANCE
+        TAKE IT BACK 2
+    WHAT IF THIS IS A DREAM stop
+        n += 1
+    TAKE IT BACK n
+
+IT'S SHOWTIME
+    TALK TO THE HAND choose(NEGATIVE)
+ARN
+if "$a" check early.arn --json 2>err; then exit 1; fi
+python3 - <<'PY'
+import json
+d = json.load(open("err"))
+start = open("early.arn", "rb").read().index(b"n +=")
+assert d["code"] == "E010" and d["line"] == 10
+assert d["related"] == [dict(line=9, column=9, start=start, end=start+1)], d
+PY
