@@ -82,6 +82,20 @@ int main(int argc, char **argv) {
     bool check = argc>=3 && !strcmp(argv[1],"check");
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
+    bool show = argc>=3 && !strcmp(argv[1],"emit-c");
+    bool report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
+                       !strcmp(argv[argc-3],"--jobs");
+    if (report_jobs) argc--;
+    if ((build || show) && argc>=5 && !strcmp(argv[argc-2],"--jobs")) {
+        const char *n = argv[argc-1];
+        jobs = 0;
+        while (*n >= '0' && *n <= '9' && jobs <= MAX_JOBS) jobs = jobs*10 + (*n++ - '0');
+        if (*n || !jobs || jobs > MAX_JOBS) {
+            fprintf(stderr,"--jobs expects 1 through %d\n",MAX_JOBS);
+            return 2;
+        }
+        argc -= 2;
+    }
     explain = argc == 5 && !strcmp(argv[1],"explain") && !strcmp(argv[3],"--cache");
     if (explain || (build && (argc == 5 || argc == 7) &&
         (!strcmp(argv[argc-2],"--cache") || !strcmp(argv[argc-2],"--rebuild")))) {
@@ -91,14 +105,13 @@ int main(int argc, char **argv) {
         argc -= 2;
     }
     bool layout = argc==3 && !strcmp(argv[1],"layout");
-    bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     testing = argc>=3 && !strcmp(argv[1],"test");
     benchmarking = argc>=3 && !strcmp(argv[1],"bench");
     json = (check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
     if (!(explain || benchmarking || testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] | explain FILE --cache DIR | layout FILE | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
+        fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] | explain FILE --cache DIR | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
@@ -117,6 +130,7 @@ int main(int argc, char **argv) {
         if (!output) { perror("tmpfile"); return 2; }
     }
     compile();
+    if (report_jobs) fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs);
     fclose(source);
     int rc=0;
     if (explain) {

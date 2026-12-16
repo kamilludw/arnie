@@ -147,6 +147,7 @@ static void name(char *);
 static bool take(const char *);
 #include "modules.h"
 
+static int worker_module = -1;
 static const char *cache_dir;
 static void cache_declaration(void);
 
@@ -200,7 +201,8 @@ static void next_line(void) {
         }
         cur = NULL;
         if (ferror(source)) { perror(path); exit(2); }
-        if (input+1 == input_count) break;
+        if (input+1 == input_count ||
+            (worker_module >= 0 && inputs[input+1].module != worker_module)) break;
         select_input(input+1);
         doc = false;
     }
@@ -1146,10 +1148,22 @@ static bool suite(int indent, Loop *loop_exit) {
 }
 #include "cache.h"
 
-static void bodies(void) {
+static void emit_bodies(void) {
     int index = 0, test_index = 0, active = -1;
+    if (worker_module >= 0) {
+        int first = 0;
+        while (inputs[first].module != worker_module) first++;
+        row = inputs[first].base;
+        select_input(first);
+        while (index < function_count && functions[index].decl.line <= row) index++;
+    }
     next_line();
+    int previous = -1;
     while (level >= 0) {
+        if (module != previous) {
+            temp = 0;
+            previous = module;
+        }
         if (cache_dir && active != module) {
             if (active >= 0) entries[active].end = ftell(output);
             active = module;
@@ -1214,6 +1228,16 @@ static void bodies(void) {
         }
     }
     if (active >= 0 && (entries[active].end = ftell(output)) < 0) cache_error();
+}
+
+#include "jobs.h"
+
+static void bodies(void) {
+    if (jobs > 1 && module_count > 1) parallel_bodies();
+    else {
+        peak_jobs = 1;
+        emit_bodies();
+    }
     validate_effects();
     if (testing || benchmarking) {
         emit("int main(int argc,char **argv){if(argc!=2)return 2;switch(atoi(argv[1])){\n");
