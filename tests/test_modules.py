@@ -130,3 +130,12 @@ TURN IT ON LEARN IT WELL pair() (int, int)
         error = self.reject("type")
         self.assertTrue(error["related"][0]["file"].endswith("maths/a.arn"))
         self.assertEqual(error["related"][0]["line"], 2)
+
+    def test_no_entry_continuation(self):
+        for prefix in ["", "# hidden\n", "I HAVE DETAILED FILES maths\n"]:
+            self.a.write_text(prefix + "    TALK TO THE HAND 99\n" + LIB)
+            if prefix.startswith("I"):
+                (self.root / "other").mkdir()
+                (self.root / "other/x.arn").write_text(PLUS)
+                self.a.write_text(self.a.read_text().replace("FILES maths", "FILES other"))
+            self.reject("indentation")
