@@ -1,0 +1,302 @@
+[
+  {
+    "role": "Entry point",
+    "status": "selected",
+    "keyword": "IT'S SHOWTIME",
+    "source": {
+      "name": "The Running Man",
+      "year": 1987,
+      "url": "https://en.wikiquote.org/wiki/The_Running_Man_%281987_film%29"
+    }
+  },
+  {
+    "role": "Import",
+    "status": "selected",
+    "keyword": "I HAVE DETAILED FILES",
+    "source": {
+      "name": "Terminator 2",
+      "year": 1991,
+      "url": "https://en.wikiquote.org/wiki/T2"
+    }
+  },
+  {
+    "role": "Public",
+    "status": "selected",
+    "keyword": "TURN IT ON",
+    "source": {
+      "name": "Total Recall",
+      "year": 1990,
+      "url": "https://en.wikiquote.org/wiki/Total_Recall"
+    }
+  },
+  {
+    "role": "Function",
+    "status": "selected",
+    "keyword": "LEARN IT WELL",
+    "source": {
+      "name": "Batman & Robin",
+      "year": 1997,
+      "url": "https://en.wikiquote.org/wiki/Batman_%26_Robin_(film)"
+    }
+  },
+  {
+    "role": "Effect",
+    "status": "selected",
+    "keyword": "DO IT",
+    "source": {
+      "name": "Commando",
+      "year": 1985,
+      "url": "https://en.wikiquote.org/wiki/Commando_%281985_film%29"
+    }
+  },
+  {
+    "role": "Return",
+    "status": "selected",
+    "keyword": "TAKE IT BACK",
+    "source": {
+      "name": "Kindergarten Cop",
+      "year": 1990,
+      "url": "https://en.wikiquote.org/wiki/Kindergarten_Cop"
+    }
+  },
+  {
+    "role": "Immutable binding",
+    "status": "selected",
+    "keyword": "STAY HERE",
+    "source": {
+      "name": "Terminator 2",
+      "year": 1991,
+      "url": "https://en.wikiquote.org/wiki/T2"
+    }
+  },
+  {
+    "role": "Mutable binding",
+    "status": "selected",
+    "keyword": "LIQUID METAL",
+    "source": {
+      "name": "Terminator 2",
+      "year": 1991,
+      "url": "https://en.wikiquote.org/wiki/T2"
+    }
+  },
+  {
+    "role": "Constant",
+    "status": "selected",
+    "keyword": "JUDGMENT DAY IS INEVITABLE",
+    "source": {
+      "name": "Terminator 3",
+      "year": 2003,
+      "url": "https://en.wikiquote.org/wiki/Terminator_3:_Rise_of_the_Machines"
+    }
+  },
+  {
+    "role": "True",
+    "status": "selected",
+    "keyword": "AFFIRMATIVE",
+    "source": {
+      "name": "Terminator 2",
+      "year": 1991,
+      "url": "https://en.wikiquote.org/wiki/T2"
+    }
+  },
+  {
+    "role": "False",
+    "status": "selected",
+    "keyword": "NEGATIVE",
+    "source": {
+      "name": "Terminator 2",
+      "year": 1991,
+      "url": "https://en.wikiquote.org/wiki/T2"
+    }
+  },
+  {
+    "role": "None",
+    "status": "selected",
+    "keyword": "NO CHANCE",
+    "source": {
+      "name": "Commando",
+      "year": 1985,
+      "url": "https://en.wikiquote.org/wiki/Commando_%281985_film%29"
+    }
+  },
+  {
+    "role": "If",
+    "status": "selected",
+    "keyword": "WHAT IF THIS IS A DREAM",
+    "source": {
+      "name": "Total Recall",
+      "year": 1990,
+      "url": "https://en.wikiquote.org/wiki/Total_Recall"
+    }
+  },
+  {
+    "role": "Else",
+    "status": "selected",
+    "keyword": "I GUESS NOT",
+    "source": {
+      "name": "Total Recall",
+      "year": 1990,
+      "url": "https://en.wikiquote.org/wiki/Total_Recall"
+    }
+  },
+  {
+    "role": "Match",
+    "status": "selected",
+    "keyword": "HOW DO I LOOK",
+    "source": {
+      "name": "Kindergarten Cop",
+      "year": 1990,
+      "url": "https://en.wikiquote.org/wiki/Kindergarten_Cop"
+    }
+  },
+  {
+    "role": "Loop",
+    "status": "selected",
+    "keyword": "REPEAT",
+    "source": {
+      "name": "Commando",
+      "year": 1985,
+      "url": "https://en.wikiquote.org/wiki/Commando_%281985_film%29"
+    }
+  },
+  {
+    "role": "Break",
+    "status": "selected",
+    "keyword": "ABORT MISSION",
+    "source": {
+      "name": "The Running Man",
+      "year": 1987,
+      "url": "https://en.wikiquote.org/wiki/The_Running_Man_%281987_film%29"
+    }
+  },
+  {
+    "role": "Continue",
+    "status": "selected",
+    "keyword": "GO ON",
+    "source": {
+      "name": "Batman & Robin",
+      "year": 1997,
+      "url": "https://en.wikiquote.org/wiki/Batman_%26_Robin_(film)"
+    }
+  },
+  {
+    "role": "Struct",
+    "status": "selected",
+    "keyword": "WHAT'S IN THIS",
+    "source": {
+      "name": "Commando",
+      "year": 1985,
+      "url": "https://en.wikiquote.org/wiki/Commando_%281985_film%29"
+    }
+  },
+  {
+    "role": "Enum",
+    "status": "selected",
+    "keyword": "WHAT THE HELL ARE YOU",
+    "source": {
+      "name": "Predator",
+      "year": 1987,
+      "url": "https://en.wikiquote.org/wiki/Predator"
+    }
+  },
+  {
+    "role": "Interface",
+    "status": "selected",
+    "keyword": "TRUST ME",
+    "source": {
+      "name": "Terminator 2",
+      "year": 1991,
+      "url": "https://en.wikiquote.org/wiki/T2"
+    }
+  },
+  {
+    "role": "Implement",
+    "status": "selected",
+    "keyword": "YOU ARE JOHN CONNOR",
+    "source": {
+      "name": "Terminator 3",
+      "year": 2003,
+      "url": "https://en.wikiquote.org/wiki/Terminator_3:_Rise_of_the_Machines"
+    }
+  },
+  {
+    "role": "Parallel",
+    "status": "selected",
+    "keyword": "HE HAD TO SPLIT",
+    "source": {
+      "name": "The Running Man",
+      "year": 1987,
+      "url": "https://en.wikiquote.org/wiki/The_Running_Man_%281987_film%29"
+    }
+  },
+  {
+    "role": "Cancel",
+    "status": "selected",
+    "keyword": "YOU'RE FIRED",
+    "source": {
+      "name": "True Lies",
+      "year": 1994,
+      "url": "https://en.wikiquote.org/wiki/True_Lies"
+    }
+  },
+  {
+    "role": "Print",
+    "status": "selected",
+    "keyword": "TALK TO THE HAND",
+    "source": {
+      "name": "Terminator 3",
+      "year": 2003,
+      "url": "https://www.imdb.com/title/tt0181852/characters/nm0000216/"
+    }
+  },
+  {
+    "role": "Input",
+    "status": "selected",
+    "keyword": "GIVE ME THE GODDAMN PAGE",
+    "source": {
+      "name": "True Lies",
+      "year": 1994,
+      "url": "https://en.wikiquote.org/wiki/True_Lies"
+    }
+  },
+  {
+    "role": "Exit",
+    "status": "selected",
+    "keyword": "HASTA LA VISTA, BABY",
+    "source": {
+      "name": "Terminator 2",
+      "year": 1991,
+      "url": "https://en.wikiquote.org/wiki/T2"
+    }
+  },
+  {
+    "role": "Test",
+    "status": "selected",
+    "keyword": "COME OVER AND FIND OUT",
+    "source": {
+      "name": "Commando",
+      "year": 1985,
+      "url": "https://en.wikiquote.org/wiki/Commando_%281985_film%29"
+    }
+  },
+  {
+    "role": "Assert",
+    "status": "selected",
+    "keyword": "NO FEAR",
+    "source": {
+      "name": "Kindergarten Cop",
+      "year": 1990,
+      "url": "https://en.wikiquote.org/wiki/Kindergarten_Cop"
+    }
+  },
+  {
+    "role": "Benchmark",
+    "status": "selected",
+    "keyword": "LET'S KICK SOME ICE",
+    "source": {
+      "name": "Batman & Robin",
+      "year": 1997,
+      "url": "https://en.wikiquote.org/wiki/Batman_%26_Robin_(film)"
+    }
+  }
+]
