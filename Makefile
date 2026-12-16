@@ -2,12 +2,12 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn
+build/arnie: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn
 	build/bootstrap emit-c src/scanner.arn > build/scanner.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
 	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o -o $@
 
-build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn
+build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn
 	build/bootstrap build src/scanner.arn -o $@
 
 build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/format.h src/embed.awk
@@ -36,6 +36,9 @@ test: build/arnie
 	python3 tests/parser.py build/arnie
 	sh tests/milestones/0.17.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/resolve.py build/arnie
+	sh tests/milestones/0.18.0.sh "$(CURDIR)/build/arnie"
+	python3 tests/checker.py build/arnie
+	build/arnie fmt src/syntax/checker.arn --check
 	build/arnie fmt src/syntax/resolver.arn --check
 	build/arnie fmt src/syntax/parser.arn --check
 	build/arnie fmt src/scanner.arn --check

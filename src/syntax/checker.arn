@@ -1,0 +1,404 @@
+WHAT'S IN THIS Context
+    u: Unit
+    declarations: {string: int}
+    result: int
+    effects: bool
+
+DO IT LEARN IT WELL problem(u: Unit, i: int, end: int, code: string) int
+    STAY HERE _ = ioStderr(bytes.encode("\{\"code\":\"{code}\",\"start\":{u.tokens[i].start},\"end\":{u.tokens[end - 1].end}\}\n"))
+    TAKE IT BACK -1
+
+LEARN IT WELL lookup(m: {string: string}, ident: string) string
+    STAY HERE item = m[ident]
+    WHAT IF THIS IS A DREAM item != NO CHANCE
+        TAKE IT BACK item
+    TAKE IT BACK ""
+
+# Find a separator outside nested calls and collection literals.
+LEARN IT WELL boundary(u: Unit, start: int, end: int, wanted: string) int
+    LIQUID METAL i = start
+    LIQUID METAL depth = 0
+    REPEAT i < end
+        STAY HERE k = tokenKind(u, i)
+        WHAT IF THIS IS A DREAM depth == 0 && k == wanted
+            TAKE IT BACK i
+        WHAT IF THIS IS A DREAM k == "(" || k == "[" || k == "\{"
+            depth += 1
+        WHAT IF THIS IS A DREAM k == ")" || k == "]" || k == "\}"
+            depth -= 1
+        i += 1
+    TAKE IT BACK end
+
+LEARN IT WELL compatible(actual: string, expectedType: string) bool
+    TAKE IT BACK expectedType == "" || actual == expectedType || expectedType == "{actual}?" || actual == "NO CHANCE"
+
+LEARN IT WELL proof(u: Unit, start: int, end: int, initial: {string: string}, yes: bool) {string: string}
+    WHAT IF THIS IS A DREAM tokenKind(u, start) == "!"
+        TAKE IT BACK proof(u, start + 1, end, initial, !yes)
+    WHAT IF THIS IS A DREAM tokenKind(u, start) == "(" && tokenKind(u, end - 1) == ")"
+        TAKE IT BACK proof(u, start + 1, end - 1, initial, yes)
+    STAY HERE op = tokenKind(u, start + 1)
+    WHAT IF THIS IS A DREAM end - start != 3 || (op != "==" && op != "!=")
+        TAKE IT BACK initial
+    LIQUID METAL ident = ""
+    WHAT IF THIS IS A DREAM tokenKind(u, start) == "NO CHANCE"
+        ident = lexeme(u, start + 2)
+    WHAT IF THIS IS A DREAM tokenKind(u, start + 2) == "NO CHANCE"
+        ident = lexeme(u, start)
+    WHAT IF THIS IS A DREAM ident == ""
+        TAKE IT BACK initial
+    STAY HERE checked = map.delete(initial, "pending {ident}")
+    WHAT IF THIS IS A DREAM (op == "==") == yes
+        TAKE IT BACK map.put(checked, "fact {ident}", "absent")
+    TAKE IT BACK map.put(checked, "fact {ident}", "present")
+
+DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
+    STAY HERE u = c.u
+    WHAT IF THIS IS A DREAM i >= end || depth > 128
+        STAY HERE _ = problem(u, i, i + 1, "E008")
+        TAKE IT BACK ""
+    STAY HERE k = tokenKind(u, i)
+    STAY HERE ident = lexeme(u, i)
+    STAY HERE operators = ["||", "&&", "==", "!=", "<", ">", "<=", ">=", "+", "-", "*", "/", "%"]
+    REPEAT op in operators
+        STAY HERE split = boundary(u, i, end, op)
+        WHAT IF THIS IS A DREAM split > i && split < end
+            STAY HERE logic = op == "||" || op == "&&"
+            STAY HERE compare = op == "==" || op == "!="
+            LIQUID METAL expectedLeft = ""
+            WHAT IF THIS IS A DREAM logic
+                expectedLeft = "bool"
+            WHAT IF THIS IS A DREAM compare && tokenKind(u, split + 1) == "NO CHANCE"
+                expectedLeft = "optional"
+            STAY HERE left = infer(c, env, i, split, expectedLeft, depth + 1)
+            WHAT IF THIS IS A DREAM left == ""
+                TAKE IT BACK ""
+            LIQUID METAL rightEnv = env
+            WHAT IF THIS IS A DREAM logic
+                rightEnv = proof(u, i, split, env, op == "&&")
+            STAY HERE right = infer(c, rightEnv, split + 1, end, left, depth + 1)
+            WHAT IF THIS IS A DREAM right == ""
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM (logic && left != "bool") || (left != "NO CHANCE" && !compatible(right, left))
+                STAY HERE _ = problem(u, split + 1, end, "E010")
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM op == "+" || op == "-" || op == "*" || op == "/" || op == "%"
+                TAKE IT BACK left
+            TAKE IT BACK "bool"
+    WHAT IF THIS IS A DREAM k == "("
+        TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
+    WHAT IF THIS IS A DREAM k == "-" || k == "!"
+        TAKE IT BACK infer(c, env, i + 1, end, want, depth + 1)
+    WHAT IF THIS IS A DREAM k == "INT"
+        TAKE IT BACK "int"
+    WHAT IF THIS IS A DREAM k == "FLOAT"
+        TAKE IT BACK "float"
+    WHAT IF THIS IS A DREAM k == "STRING"
+        TAKE IT BACK "string"
+    WHAT IF THIS IS A DREAM k == "AFFIRMATIVE" || k == "NEGATIVE"
+        TAKE IT BACK "bool"
+    WHAT IF THIS IS A DREAM k == "NO CHANCE"
+        TAKE IT BACK k
+    WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "."
+        TAKE IT BACK ident
+    WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
+        STAY HERE fn = c.declarations[ident]
+        WHAT IF THIS IS A DREAM fn == NO CHANCE
+            STAY HERE _ = problem(u, i, i + 1, "E007")
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM !c.effects && tokenKind(u, fn - 2) == "DO IT"
+            STAY HERE _ = problem(u, i, i + 1, "E018")
+            TAKE IT BACK ""
+        LIQUID METAL param = fn + 2
+        STAY HERE close = boundary(u, param, lineEnd(u, fn), ")")
+        LIQUID METAL arg = i + 2
+        REPEAT arg < end - 1 && param < close
+            STAY HERE stop = boundary(u, arg, end - 1, ",")
+            STAY HERE next = boundary(u, param, close, ",")
+            STAY HERE required = compact(u, param + 2, next)
+            STAY HERE actual = infer(c, env, arg, stop, required, depth + 1)
+            WHAT IF THIS IS A DREAM actual == ""
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM !compatible(actual, required)
+                STAY HERE _ = problem(u, arg, stop, "E010")
+                TAKE IT BACK ""
+            arg = stop + 1
+            param = next + 1
+        WHAT IF THIS IS A DREAM arg < end - 1 || param < close
+            STAY HERE _ = problem(u, i, i + 1, "E021")
+            TAKE IT BACK ""
+        TAKE IT BACK compact(u, close + 1, lineEnd(u, fn))
+    STAY HERE guard = lookup(env, "guard {ident}")
+    WHAT IF THIS IS A DREAM guard != "" && lookup(env, "fact {guard}") != "absent"
+        STAY HERE _ = problem(u, i, i + 1, "E010")
+        TAKE IT BACK ""
+    STAY HERE t = lookup(env, ident)
+    WHAT IF THIS IS A DREAM t == ""
+        STAY HERE _ = problem(u, i, i + 1, "E007")
+        TAKE IT BACK ""
+    STAY HERE base = lookup(env, "base {ident}")
+    WHAT IF THIS IS A DREAM base != "" && want != t && want != "optional" && want != "NO CHANCE"
+        WHAT IF THIS IS A DREAM lookup(env, "fact {ident}") != "present"
+            STAY HERE _ = problem(u, i, i + 1, "E010")
+            TAKE IT BACK ""
+        TAKE IT BACK base
+    TAKE IT BACK t
+
+LEARN IT WELL install(env: {string: string}, ident: string, t: string) {string: string}
+    LIQUID METAL result = map.put(env, ident, t)
+    STAY HERE data = bytes.encode(t)
+    STAY HERE n = bytes.length(data)
+    WHAT IF THIS IS A DREAM n > 0 && bytes.at(data, n - 1) == 63
+        STAY HERE base = string.decode(bytes.slice(data, 0, n - 1))
+        WHAT IF THIS IS A DREAM base != NO CHANCE
+            result = map.put(result, "base {ident}", base)
+    TAKE IT BACK result
+
+# A checked error removes an obligation. Retain it if either edge still owes it.
+LEARN IT WELL mergeFacts(initial: {string: string}, left: {string: string}, right: {string: string}) {string: string}
+    LIQUID METAL result = initial
+    REPEAT key, prior in initial
+        STAY HERE _ = prior
+        STAY HERE a = lookup(left, "fact {key}")
+        STAY HERE b = lookup(right, "fact {key}")
+        result = map.delete(result, "fact {key}")
+        WHAT IF THIS IS A DREAM a == b && a != ""
+            result = map.put(result, "fact {key}", a)
+        WHAT IF THIS IS A DREAM left[key] == NO CHANCE && right[key] == NO CHANCE
+            result = map.delete(result, key)
+    TAKE IT BACK result
+
+DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, end: int) ({string: string}, int)
+    STAY HERE u = c.u
+    STAY HERE eq = boundary(u, i, end, "=")
+    STAY HERE actual = infer(c, initial, eq + 1, end, "", 0)
+    WHAT IF THIS IS A DREAM actual == ""
+        TAKE IT BACK initial, -1
+    LIQUID METAL env = initial
+    LIQUID METAL pos = i
+    LIQUID METAL output = 0
+    LIQUID METAL limit = 0
+    LIQUID METAL guard = ""
+    STAY HERE fn = c.declarations[lexeme(u, eq + 1)]
+    WHAT IF THIS IS A DREAM fn != NO CHANCE
+        limit = lineEnd(u, fn) - 1
+        STAY HERE first = boundary(u, fn + 2, limit, ")") + 1
+        WHAT IF THIS IS A DREAM tokenKind(u, first) == "("
+            output = first + 1
+            WHAT IF THIS IS A DREAM tokenKind(u, limit - 1) == "?" && c.declarations["enum {lexeme(u, limit - 2)}"] != NO CHANCE
+                LIQUID METAL last = i
+                REPEAT boundary(u, last, eq, ",") < eq
+                    last = boundary(u, last, eq, ",") + 1
+                guard = lexeme(u, last)
+    REPEAT pos < eq
+        STAY HERE ident = lexeme(u, pos)
+        STAY HERE stop = boundary(u, pos, eq, ",")
+        LIQUID METAL t = actual
+        WHAT IF THIS IS A DREAM output > 0
+            STAY HERE comma = boundary(u, output, limit, ",")
+            WHAT IF THIS IS A DREAM (comma == limit) != (stop == eq) || output >= limit
+                TAKE IT BACK initial, problem(u, eq + 1, end, "E021")
+            t = compact(u, output, comma)
+            output = comma + 1
+        WHAT IF THIS IS A DREAM stop > pos + 1
+            STAY HERE annotation = compact(u, pos + 2, stop)
+            WHAT IF THIS IS A DREAM !compatible(t, annotation)
+                TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
+            t = annotation
+        WHAT IF THIS IS A DREAM ident != "_"
+            env = install(env, ident, t)
+            WHAT IF THIS IS A DREAM guard == "_"
+                TAKE IT BACK initial, problem(u, eq + 1, end, "E020")
+            WHAT IF THIS IS A DREAM guard == ident
+                env = map.put(env, "pending {ident}", ident)
+            WHAT IF THIS IS A DREAM guard != "" && guard != ident
+                env = map.put(env, "guard {ident}", guard)
+        pos = stop + 1
+    TAKE IT BACK env, 0
+
+DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int) (int, bool, {string: string})
+    STAY HERE u = c.u
+    LIQUID METAL env = initial
+    LIQUID METAL i = start
+    LIQUID METAL stopped = NEGATIVE
+    REPEAT tokenKind(u, i) != "DEDENT" && tokenKind(u, i) != "EOF"
+        STAY HERE end = lineEnd(u, i)
+        STAY HERE k = tokenKind(u, i)
+        WHAT IF THIS IS A DREAM stopped
+            TAKE IT BACK problem(u, i, end, "E015"), stopped, env
+        WHAT IF THIS IS A DREAM k == "WHAT IF THIS IS A DREAM" || k == "REPEAT"
+            WHAT IF THIS IS A DREAM i + 1 < end
+                STAY HERE cond = infer(c, env, i + 1, end, "bool", 0)
+                WHAT IF THIS IS A DREAM cond == ""
+                    TAKE IT BACK -1, stopped, env
+                WHAT IF THIS IS A DREAM cond != "bool"
+                    TAKE IT BACK problem(u, i + 1, end, "E010"), stopped, env
+            STAY HERE next, done, left = block(c, proof(u, i + 1, end, env, AFFIRMATIVE), end + 2)
+            WHAT IF THIS IS A DREAM next < 0
+                TAKE IT BACK -1, stopped, env
+            WHAT IF THIS IS A DREAM k == "REPEAT"
+                stopped = i + 1 == end && boundary(u, end, next, "ABORT MISSION") == next
+                i = next
+                GO ON
+            LIQUID METAL right = proof(u, i + 1, end, env, NEGATIVE)
+            i = next
+            LIQUID METAL other = NEGATIVE
+            WHAT IF THIS IS A DREAM tokenKind(u, i) == "I GUESS NOT"
+                STAY HERE after, exits, facts = block(c, right, i + 3)
+                WHAT IF THIS IS A DREAM after < 0
+                    TAKE IT BACK -1, stopped, env
+                right = facts
+                other = exits
+                i = after
+            stopped = done && other
+            WHAT IF THIS IS A DREAM done
+                env = right
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM other
+                    env = left
+                I GUESS NOT
+                    env = mergeFacts(env, left, right)
+            GO ON
+        WHAT IF THIS IS A DREAM k == "HOW DO I LOOK"
+            STAY HERE t = infer(c, env, i + 1, end, "", 0)
+            WHAT IF THIS IS A DREAM t == ""
+                TAKE IT BACK -1, stopped, env
+            LIQUID METAL seen: {string: int} = {}
+            LIQUID METAL arm = end + 2
+            stopped = AFFIRMATIVE
+            LIQUID METAL joined = env
+            REPEAT tokenKind(u, arm) != "DEDENT"
+                STAY HERE variant = lexeme(u, arm)
+                STAY HERE def = c.declarations["{t}.{variant}"]
+                WHAT IF THIS IS A DREAM def == NO CHANCE
+                    TAKE IT BACK problem(u, arm, arm + 1, "E024"), stopped, env
+                WHAT IF THIS IS A DREAM seen[variant] != NO CHANCE
+                    TAKE IT BACK problem(u, arm, arm + 1, "E024"), stopped, env
+                seen = map.put(seen, variant, arm)
+                STAY HERE finish = lineEnd(u, arm)
+                LIQUID METAL local = env
+                LIQUID METAL arg = arm + 2
+                LIQUID METAL field = def + 2
+                REPEAT arg < finish - 1 && field < lineEnd(u, def) - 1
+                    local = install(local, lexeme(u, arg), lexeme(u, field))
+                    arg = boundary(u, arg, finish, ",") + 1
+                    field += 2
+                STAY HERE next, done, facts = block(c, local, finish + 2)
+                WHAT IF THIS IS A DREAM next < 0
+                    TAKE IT BACK -1, stopped, env
+                WHAT IF THIS IS A DREAM !done
+                    WHAT IF THIS IS A DREAM stopped
+                        joined = facts
+                    I GUESS NOT
+                        joined = mergeFacts(env, joined, facts)
+                    stopped = NEGATIVE
+                arm = next
+            STAY HERE count = c.declarations["enum {t}"]
+            WHAT IF THIS IS A DREAM count == NO CHANCE || map.length(seen) != count
+                TAKE IT BACK problem(u, i + 1, end, "E024"), stopped, env
+            env = mergeFacts(env, joined, joined)
+            i = arm + 1
+            GO ON
+        WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
+            STAY HERE updated, status = bindValues(c, env, i + 1, end)
+            WHAT IF THIS IS A DREAM status < 0
+                TAKE IT BACK -1, stopped, env
+            env = updated
+            i = end + 1
+            GO ON
+        WHAT IF THIS IS A DREAM k == "TAKE IT BACK"
+            stopped = AFFIRMATIVE
+            LIQUID METAL pos = i + 1
+            LIQUID METAL result = c.result
+            STAY HERE limit = lineEnd(u, result)
+            WHAT IF THIS IS A DREAM tokenKind(u, result) == "("
+                result += 1
+            REPEAT pos < end
+                STAY HERE stop = boundary(u, pos, end, ",")
+                STAY HERE comma = boundary(u, result, limit, ",")
+                STAY HERE required = compact(u, result, boundary(u, result, comma, ")"))
+                STAY HERE actual = infer(c, env, pos, stop, required, 0)
+                WHAT IF THIS IS A DREAM actual == ""
+                    TAKE IT BACK -1, stopped, env
+                WHAT IF THIS IS A DREAM !compatible(actual, required)
+                    TAKE IT BACK problem(u, pos, stop, "E022"), stopped, env
+                result = comma + 1
+                pos = stop + 1
+            i = end + 1
+            GO ON
+        WHAT IF THIS IS A DREAM k == "GO ON" || k == "ABORT MISSION"
+            stopped = AFFIRMATIVE
+            i = end + 1
+            GO ON
+        LIQUID METAL pos = i
+        LIQUID METAL want = ""
+        STAY HERE ident = lexeme(u, i)
+        WHAT IF THIS IS A DREAM k == "TALK TO THE HAND"
+            WHAT IF THIS IS A DREAM !c.effects
+                TAKE IT BACK problem(u, i, i + 1, "E018"), stopped, env
+            pos += 1
+        WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "="
+            want = lookup(env, ident)
+            pos += 2
+        STAY HERE actual = infer(c, env, pos, end, want, 0)
+        WHAT IF THIS IS A DREAM actual == ""
+            TAKE IT BACK -1, stopped, env
+        WHAT IF THIS IS A DREAM !compatible(actual, want)
+            TAKE IT BACK problem(u, pos, end, "E010"), stopped, env
+        WHAT IF THIS IS A DREAM want != ""
+            env = map.delete(env, "fact {ident}")
+        i = end + 1
+    TAKE IT BACK i + 1, stopped, mergeFacts(initial, env, env)
+
+## Compare semantic checks on a parsed file.
+TURN IT ON DO IT LEARN IT WELL typecheck(u: Unit) int
+    LIQUID METAL declarations: {string: int} = {}
+    LIQUID METAL bodies: [int] = []
+    REPEAT i, t in u.tokens
+        WHAT IF THIS IS A DREAM t.tag == "LEARN IT WELL"
+            declarations = map.put(declarations, lexeme(u, i + 1), i + 1)
+            bodies = list.append(bodies, i)
+        WHAT IF THIS IS A DREAM t.tag == "IT'S SHOWTIME"
+            bodies = list.append(bodies, i)
+        WHAT IF THIS IS A DREAM t.tag == "WHAT THE HELL ARE YOU"
+            STAY HERE ident = lexeme(u, i + 1)
+            LIQUID METAL j = lineEnd(u, i) + 2
+            LIQUID METAL count = 0
+            REPEAT tokenKind(u, j) != "DEDENT"
+                declarations = map.put(declarations, "{ident}.{lexeme(u, j)}", j)
+                count += 1
+                j = lineEnd(u, j) + 1
+            declarations = map.put(declarations, "enum {ident}", count)
+    REPEAT i in bodies
+        STAY HERE main = tokenKind(u, i) == "IT'S SHOWTIME"
+        STAY HERE effects = main || tokenKind(u, i - 1) == "DO IT"
+        LIQUID METAL env: {string: string} = {}
+        STAY HERE end = lineEnd(u, i)
+        LIQUID METAL result = i
+        WHAT IF THIS IS A DREAM !main
+            LIQUID METAL param = i + 3
+            STAY HERE close = boundary(u, param, end, ")")
+            REPEAT param < close
+                STAY HERE next = boundary(u, param, close, ",")
+                env = install(env, lexeme(u, param), compact(u, param + 2, next))
+                param = next + 1
+            result = close + 1
+        STAY HERE c = Context(u = u, declarations = declarations, result = result, effects = effects)
+        STAY HERE next, done, _ = block(c, env, end + 2)
+        WHAT IF THIS IS A DREAM next < 0
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM !main && !done
+            STAY HERE _ = problem(u, i + 1, i + 2, "E022")
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM !main && effects
+            LIQUID METAL used = NEGATIVE
+            LIQUID METAL j = end + 2
+            REPEAT j < next
+                STAY HERE callee = declarations[lexeme(u, j)]
+                WHAT IF THIS IS A DREAM tokenKind(u, j) == "TALK TO THE HAND" || (callee != NO CHANCE && tokenKind(u, callee - 2) == "DO IT")
+                    used = AFFIRMATIVE
+                j += 1
+            WHAT IF THIS IS A DREAM !used
+                STAY HERE _ = problem(u, i + 1, i + 2, "E023")
+                TAKE IT BACK 1
+    TAKE IT BACK 0
