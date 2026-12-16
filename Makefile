@@ -41,6 +41,7 @@ test: build/arnie
 	python3 tests/checker.py build/arnie
 	sh tests/milestones/0.19.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/ir.py build/arnie
+	sh tests/milestones/0.19.1.sh "$(CURDIR)/build/arnie"
 	build/arnie fmt src/syntax/ir.arn --check
 	build/arnie fmt src/syntax/verify.arn --check
 	python3 tests/conformance.py build/arnie

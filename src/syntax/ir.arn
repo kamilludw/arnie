@@ -252,8 +252,49 @@ WHAT'S IN THIS Graph
     params: string
     code: [Instruction]
 
+# Walk backwards over one complete postfix expression. A block boundary,
+# checked operation or call stops the rewrite even when the result is dead.
+LEARN IT WELL deadStart(code: [Instruction], stop: int, first: int) int
+    LIQUID METAL needed = 1
+    LIQUID METAL i = stop
+    REPEAT i > first
+        i -= 1
+        STAY HERE row = code[i]
+        WHAT IF THIS IS A DREAM row.op == "const" || row.op == "load" || row.op == "retain"
+            needed -= 1
+            WHAT IF THIS IS A DREAM needed == 0
+                TAKE IT BACK i
+            GO ON
+        WHAT IF THIS IS A DREAM row.op == "binary" && row.push == " bool"
+            needed += 1
+            GO ON
+        WHAT IF THIS IS A DREAM row.op != "unary" || row.name != "!"
+            ABORT MISSION
+    TAKE IT BACK stop + 1
+
+# Copy surviving runs once. Verification guarantees release-old is followed
+# by a matching store and the retained slot has the same managed type.
+LEARN IT WELL optimize(code: [Instruction]) [Instruction]
+    LIQUID METAL kept: [Instruction] = []
+    LIQUID METAL first = 0
+    REPEAT i, row in code
+        LIQUID METAL start = i + 1
+        WHAT IF THIS IS A DREAM row.op == "discard"
+            start = deadStart(code, i, first)
+        WHAT IF THIS IS A DREAM row.op == "store" && i >= first + 2 && code[i - 1].op == "release-old" && code[i - 2].op == "retain" && code[i - 2].name == row.name
+            start = i - 2
+        WHAT IF THIS IS A DREAM start <= i
+            REPEAT first < start
+                kept = list.append(kept, code[first])
+                first += 1
+            first = i + 1
+    REPEAT first < list.length(code)
+        kept = list.append(kept, code[first])
+        first += 1
+    TAKE IT BACK kept
+
 ## Lower only after bootstrap validation. Buffer all graphs until verified.
-TURN IT ON DO IT LEARN IT WELL lower(u: Unit) int
+TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool) int
     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     LIQUID METAL bodies: [int] = []
     LIQUID METAL depth = 0
@@ -320,6 +361,10 @@ TURN IT ON DO IT LEARN IT WELL lower(u: Unit) int
             expectedType = ""
         WHAT IF THIS IS A DREAM !verified(code, expectedType, params)
             TAKE IT BACK reject(u, i, "invalid IR")
+        WHAT IF THIS IS A DREAM optimized
+            code = optimize(code)
+            WHAT IF THIS IS A DREAM !verified(code, expectedType, params)
+                TAKE IT BACK reject(u, i, "invalid optimized IR")
         graphs = list.append(graphs, Graph(fn = fn, result = result, params = params, code = code))
     REPEAT g in graphs
         TALK TO THE HAND "function {g.fn} ({g.params}) -> {g.result}"
