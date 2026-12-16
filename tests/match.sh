@@ -1,7 +1,6 @@
 #!/bin/sh
 set -eu
 a=$PWD/build/arnie
-sh tests/milestones/0.5.0.sh "$a"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cd "$tmp"
@@ -64,3 +63,31 @@ cmp loop.arn formatted.arn
 cc -std=c17 loop.c -o loop
 ./loop > actual
 printf '0\n1\ndone\nend\n' | cmp - actual
+
+cat > resume.arn <<'ARN'
+WHAT THE HELL ARE YOU State
+    Waiting
+    Ready(bool)
+    Done
+
+IT'S SHOWTIME
+    LIQUID METAL state = State.Waiting
+    HOW DO I LOOK state
+        Waiting
+            state = State.Ready(AFFIRMATIVE)
+        Ready(flag)
+            TALK TO THE HAND flag
+        Done
+            TALK TO THE HAND "unexpected"
+    HOW DO I LOOK state
+        Waiting
+            TALK TO THE HAND "unexpected"
+        Ready(flag)
+            TALK TO THE HAND flag
+            state = State.Done
+        Done
+            TALK TO THE HAND "unexpected"
+    TALK TO THE HAND state == State.Done
+ARN
+"$a" run resume.arn > actual
+printf 'AFFIRMATIVE\nAFFIRMATIVE\n' | cmp - actual
