@@ -302,12 +302,18 @@ int main(int argc, char **argv) {
     if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
 #endif
 #ifdef ARNIE_TOKENS
-    if (build && argc>=5 && !strcmp(argv[argc-2],"--verify-manifest")) {
+    // Build options take one operand each, except the trailing job stats flag.
+    int next = 3;
+    if (build) {
+        while (next+1 < argc && (!strcmp(argv[next],"-o") || !strcmp(argv[next],"--cache") ||
+               !strcmp(argv[next],"--rebuild") || !strcmp(argv[next],"--jobs"))) next+=2;
+        if (next < argc && !strcmp(argv[next],"--stats")) next++;
+    }
+    if (build && argc==next+2 && !strcmp(argv[next],"--verify-manifest")) {
         expected_manifest=argv[argc-1];
         if (!*expected_manifest) return driverUsage();
         argc-=2;
-    } else if (build && argc>=4 && !strcmp(argv[argc-1],"--manifest") &&
-               strcmp(argv[argc-2],"-o")) {
+    } else if (build && argc==next+1 && !strcmp(argv[next],"--manifest")) {
         manifest=true;
         argc--;
     }
