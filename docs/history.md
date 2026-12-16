@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.5.1 · Single match dispatch
+
+Each exhaustive enum match now uses one C switch. Syntax, evaluation order and the shared 64 MiB declaration limit are unchanged. Consumers of `check --stats` should accept two additional integer fields, `match_dispatches` and `match_branches`. They count static sites and arms, independent of execution frequency. Native code selection still depends on the host C compiler.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate`, `make bench BASELINE=/path/to/previous/arnie` and `python3 tests/dispatch.py /path/to/previous/arnie build/arnie` with 0.5.0 as the reference.
+
 ## 0.5.0 · Exhaustive matching
 
 Use `HOW DO I LOOK` to select an enum variant once and bind or discard its scalar payloads. Existing programs remain valid. Every match requires one arm per variant, so adding a variant requires updating its matches. Coverage tables share the 64 MiB declaration budget. Guards, wildcard arms and nested patterns remain unsupported.

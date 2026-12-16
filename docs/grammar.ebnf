@@ -49,6 +49,7 @@ callStatement = postfix ; (* final operation must be a call returning void *)
 branch      = "WHAT IF THIS IS A DREAM", expr, block, [ "I GUESS NOT", block ] ;
 loop        = "REPEAT", [ iteration | expr ], block ;
 iteration   = name, [ ",", name ], "in", expr ;
+(* One dispatch per match, one branch per arm. *)
 match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, DEDENT ;
 (* Exactly one arm per variant. Targets bind immutable payloads or discard with "_". *)
 arm         = recordName, [ "(", target, { ",", target }, ")" ], block ;

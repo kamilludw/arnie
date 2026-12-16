@@ -122,6 +122,32 @@ IT'S SHOWTIME
 
 Give each variant exactly one arm, in any order. The compiler checks coverage even for a known value. Names like `count` are immutable and visible only inside their arm. You can write `count: int` to check the declared payload type. Use a separate underscore for each unused payload.
 
+### Count match arms
+
+Run `./build/arnie run examples/dispatch.arn`. The single line `read` shows the function ran once. Only the selected arm prints its value, 42.
+
+```text
+WHAT THE HELL ARE YOU Signal
+    Idle
+    Ready(int)
+    Done
+
+DO IT LEARN IT WELL readSignal() Signal
+    TALK TO THE HAND "read"
+    TAKE IT BACK Signal.Ready(42)
+
+IT'S SHOWTIME
+    HOW DO I LOOK readSignal()
+        Done
+            TALK TO THE HAND "done"
+        Ready(value)
+            TALK TO THE HAND value
+        Idle
+            TALK TO THE HAND "idle"
+```
+
+Use `./build/arnie check examples/dispatch.arn --stats` to see one dispatch and three branches. The counts include all arms even when the program runs only one.
+
 ### Inspect enum storage
 
 Run `./build/arnie layout examples/layout.arn` to inspect this program without running it.
