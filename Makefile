@@ -107,3 +107,7 @@ bench: build/arnie
 .PHONY: self-check
 self-check:
 	python3 -B tools/selfcheck.py
+
+.PHONY: self-profile
+self-profile: build/arnie
+	python3 -B -m tools.selfprofile
