@@ -48,7 +48,7 @@ static void format_tokens(FILE *dst, bool variant_line) {
         } else if (c == '(') {
             if (prev == IDENT || (prev == UPPER && starts_fields(cur))) tight = true;
             kind = OPEN;
-        } else if (c == ')' || c == ',' || c == ':') {
+        } else if (c == ')' || c == ',' || c == ':' || c == '?') {
             tight = true;
             if (c == ')') kind = CLOSE;
         } else if ((*cur == '=' && strchr("+-*/=<>!",c)) ||

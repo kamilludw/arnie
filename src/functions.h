@@ -25,8 +25,13 @@ static Function *lookup(const char *s) {
 
 static Type parse_type(bool result) {
     Type t = scalar_type();
-    if (t != VOID) return t;
-    if (capital()) return record_type();
+    if (t == VOID && capital()) t = record_type();
+    if (t != VOID) {
+        if (!take("?")) return t;
+        if (take("?") || (t >= RECORD && !records[t-RECORD].enumeration))
+            fail(17,"only scalar and enum types may be optional");
+        return wrapped(t);
+    }
     if (result && take("void")) return VOID;
     fail(17,result ? "declare an explicit result type (int, bool, string or void)"
                    : "expected int, bool or string");
@@ -39,7 +44,7 @@ static void prototype(Function *f, bool definition) {
         Parameter *p = &f->params[i];
         emit("%s%s",i ? "," : "",ctype_name(p->type));
         if (definition) {
-            push_local(p->name,(Local){.v={p->type,++temp,false,0,p->decl}});
+            push_local(p->name,(Local){.v={p->type,++temp,false,0,p->decl,0}});
             emit(" v%d",temp);
         }
     }
@@ -143,7 +148,7 @@ static Value call(const char *s, char *start, bool statement) {
     if (!take(")")) {
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
-            Value arg = expr(1);
+            Value arg = contextual(expr(1),f->params[n].type);
             if (arg.type != f->params[n].type)
                 mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
             args[n++] = arg.id;
@@ -189,7 +194,7 @@ static void return_statement(void) {
     tail_start = cur;
     while (*tail_start == '(' || *tail_start == ' ') tail_start++;
     tail_jump = false;
-    Value v = expr(1);
+    Value v = contextual(expr(1),current->result);
     tail_start = NULL;
     if (v.type != current->result) mismatch(22,v,current->result,current->decl,"return type does not match function signature");
     if (!tail_jump) emit("return v%d;\n",v.id);

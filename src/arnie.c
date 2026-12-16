@@ -16,7 +16,7 @@ static const char *path;
 static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
-static bool json;
+static bool json, has_optional;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -142,6 +142,7 @@ static void next_line(void) {
         while (*cur == ' ') cur++;
         if (!*cur || *cur == '#') continue;
         if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
+        if (strchr(cur,'?')) has_optional = true;
         level = (int)(cur-line)/4;
         return;
     }
@@ -179,9 +180,11 @@ static void name(char *buf) {
 }
 
 typedef int Type;
-enum { INT, BOOL, STR, VOID, RECORD };
-typedef struct { Type type; int id; bool known; int64_t value; Span at; } Value;
-typedef struct { char name[64]; Value v; bool mut, read; } Local;
+// Optional T is encoded as -1-T. void? is reserved for untyped absence.
+enum { INT, BOOL, STR, VOID, RECORD, ABSENT = -1-VOID };
+static Type wrapped(Type t) { return -1-t; }
+typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
+typedef struct { char name[64]; Value v; bool mut, read, present; } Local;
 #include "storage.h"
 static Local *locals;
 static int count, local_capacity;
@@ -205,6 +208,7 @@ static Local *find(const char *s) {
     return i < 0 ? NULL : &locals[i];
 }
 static const char *type_name(Type t);
+static const char *ctype_name(Type t);
 static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char *msg) {
     report(code,v.at,decl,msg,type_name(t),type_name(v.type),"Use a value of the expected type.");
 }
@@ -213,12 +217,35 @@ static void expect(Value v, Type t) {
     if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : "expected int");
 }
 static Value number(int64_t x, Type t) {
-    Value v = { t, ++temp, true, x,none };
+    Value v = { t, ++temp, true, x,none,0 };
     if (x == INT64_MIN) emit("int64_t v%d = INT64_MIN;\n", v.id);
     else emit("int64_t v%d = %" PRId64 "LL;\n", v.id, x);
     return v;
 }
+// An optional reference carries its one-based local slot. Direct comparisons
+// reuse the signed slot to mark which branch proves presence.
+static Value read_value(Value v) {
+    if (v.type >= 0) return v;
+    if (v.type == ABSENT) diagnostic(10,v.at,none,"NO CHANCE requires an optional type");
+    if (!v.fact || !locals[v.fact-1].present)
+        diagnostic(10,v.at,v.fact ? locals[v.fact-1].v.at : none,"check against NO CHANCE before reading an optional");
+    Value out = {.type=wrapped(v.type),.id=++temp,.at=v.at};
+    emit("%s v%d = v%d.value;\n",ctype_name(out.type),out.id,v.id);
+    return out;
+}
+
+static Value contextual(Value v, Type t) {
+    if (t >= 0) return read_value(v);
+    if (v.type != ABSENT && v.type != wrapped(t)) return v;
+    Value out = {.type=t,.id=++temp,.at=v.at};
+    if (v.type == ABSENT) emit("%s v%d = {0};\n",ctype_name(t),out.id);
+    else emit("%s v%d = {1,v%d};\n",ctype_name(t),out.id,v.id);
+    return out;
+}
+
 static Value arithmetic(Value a, char op, Value b) {
+    a = read_value(a);
+    b = read_value(b);
     expect(a, INT);
     expect(b, INT);
     if ((op == '/' || op == '%') && b.known && !b.value) fail(12, "division by zero");
@@ -227,7 +254,7 @@ static Value arithmetic(Value a, char op, Value b) {
         if (checked(op, a.value, b.value, &x)) fail(11, "integer overflow");
         return number(x, INT);
     }
-    Value v = { INT, ++temp, false, 0,none };
+    Value v = { INT, ++temp, false, 0,none,0 };
     emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,row);
     return v;
 }
@@ -242,14 +269,15 @@ static Value atom(void) {
         if (!take(")")) fail(5, "missing closing parenthesis");
         return v;
     }
+    if (take("NO CHANCE")) return (Value){.type=ABSENT};
     if (take("AFFIRMATIVE")) return number(1, BOOL);
     if (take("NEGATIVE")) return number(0, BOOL);
     if (take("!")) {
-        Value v = expr(6);
+        Value v = read_value(expr(6));
         expect(v, BOOL);
         int id = ++temp;
         emit("int64_t v%d = !v%d;\n", id, v.id);
-        return (Value){BOOL,id,v.known,!v.value,none};
+        return (Value){BOOL,id,v.known,!v.value,none,-v.fact};
     }
     bool minus = take("-");
     spaces();
@@ -265,7 +293,7 @@ static Value atom(void) {
         return arithmetic(number(0, INT), '-', a);
     }
     if (take("\"")) {
-        Value v = {STR,++temp,false,0,none};
+        Value v = {STR,++temp,false,0,none,0};
         emit("const char *v%d = \"", v.id);
         while (*cur && *cur != '"') {
             unsigned char c = *cur++;
@@ -292,7 +320,9 @@ static Value atom(void) {
     Local *l = find(s);
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
     l->read = true;
-    return l->v;
+    Value v = l->v;
+    v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
+    return v;
 }
 
 static Value expr(int min) {
@@ -316,17 +346,33 @@ static Value expr(int min) {
         const char *op = ops[i];
         cur += strlen(op);
         if (prec[i] < 3) {
+            a = read_value(a);
             expect(a,BOOL);
             int id = ++temp;
             emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,i ? "" : "!",id);
-            Value b = expr(prec[i]+1);
+            int proof = i ? a.fact : -a.fact;
+            bool saved = proof > 0 && locals[proof-1].present;
+            if (proof > 0) locals[proof-1].present = true;
+            Value b = read_value(expr(prec[i]+1));
+            if (proof > 0) locals[proof-1].present = saved;
             expect(b,BOOL);
             emit("v%d = v%d; }\n",id,b.id);
-            a = (Value){BOOL,id,false,0,none};
+            a = (Value){BOOL,id,false,0,none,0};
         } else if (prec[i] == 3) {
             if (compared) fail(10,"comparisons cannot chain");
             compared = true;
             Value b = expr(4);
+            if (a.type == ABSENT || b.type == ABSENT) {
+                Value ref = a.type == ABSENT ? b : a;
+                if (i > 3 || ref.type >= 0 || ref.type == ABSENT)
+                    diagnostic(10,ref.at,none,"compare NO CHANCE with an optional using == or !=");
+                int id = ++temp;
+                emit("int64_t v%d = %sv%d.present;\n",id,i == 2 ? "!" : "",ref.id);
+                a = (Value){.type=BOOL,.id=id,.fact=i == 2 ? -ref.fact : ref.fact};
+                continue;
+            }
+            a = read_value(a);
+            b = read_value(b);
             if (i > 3 && a.type != INT) mismatch(10,a,INT,none,"incompatible comparison");
             if (a.type >= RECORD && !records[a.type-RECORD].enumeration) fail(10,"incompatible comparison");
             if (a.type != b.type) mismatch(10,b,a.type,none,"incompatible comparison");
@@ -335,7 +381,7 @@ static Value expr(int min) {
                 emit("int64_t v%d = %sequal%s(v%d,v%d);\n",id,*op == '!' ? "!" : "",ctype_name(a.type),a.id,b.id);
             else if (a.type == STR) emit("int64_t v%d = strcmp(v%d,v%d)%s0;\n",id,a.id,b.id,op);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
-            a = (Value){BOOL,id,false,0,none};
+            a = (Value){BOOL,id,false,0,none,0};
         } else {
             Value b = expr(prec[i]+1);
             a = arithmetic(a,*op,b);
@@ -357,6 +403,7 @@ static void binding(bool mut) {
     if (!mut && take("_")) {
         if (!take("=")) fail(3,"expected '=' after discard");
         Value v = expr(1);
+        if (v.type == ABSENT) read_value(v);
         emit("(void)v%d;\n",v.id);
         return;
     }
@@ -364,11 +411,13 @@ static void binding(bool mut) {
     name(s);
     Span decl = expression(start);
     check_name(s,decl);
-    int annotation = -1;
+    Type annotation = VOID;
     if (take(":")) annotation = parse_type(false);
     if (!take("=")) fail(3,"binding needs an initializer");
     Value v = expr(1);
-    if (annotation >= 0 && (int)v.type != annotation) mismatch(10,v,annotation,decl,"initializer does not match type");
+    if (annotation != VOID) v = contextual(v,annotation);
+    else if (v.type == ABSENT) read_value(v);
+    if (annotation != VOID && v.type != annotation) mismatch(10,v,annotation,decl,"initializer does not match type");
     int id = ++temp;
     emit("%s v%d = v%d;\n",ctype_name(v.type),id,v.id);
     v.id = id;
@@ -399,9 +448,12 @@ static void assign(void) {
     if (op) {
         l->read = true;
         Value lhs = l->v;
+        if (lhs.type < 0) lhs.fact = (int)(l-locals)+1;
         lhs.at = span(start,strlen(s));
         v = arithmetic(lhs,op,v);
     }
+    v = contextual(v,l->v.type);
+    l->present = false;
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
@@ -436,8 +488,34 @@ static void pattern(Value subject, Field *f, int index) {
 
 static bool suite(int indent, int *loop_exit);
 
+// Each branch starts from the same entry facts. Intersect only paths
+// reaching the join. Store positions, since a nested binding may grow locals.
+typedef struct { bool entry, joined; } Fact;
+
+static Fact *fork_facts(void) {
+    Fact *facts = resize(NULL,0,count,sizeof *facts);
+    for (int i=0; i<count; i++) facts[i] = (Fact){locals[i].present,true};
+    return facts;
+}
+
+static void finish_path(Fact *facts, bool stopped) {
+    for (int i=0; i<count; i++) {
+        if (!stopped) facts[i].joined &= locals[i].present;
+        locals[i].present = facts[i].entry;
+    }
+}
+
+static void join_facts(Fact *facts) {
+    for (int i=0; i<count; i++) locals[i].present = facts[i].joined;
+    resize(facts,count,0,sizeof *facts);
+}
+
+static void forget_mutable(void) {
+    for (int i=0; i<count; i++) if (locals[i].mut) locals[i].present = false;
+}
+
 static bool match(int indent, int *loop_exit) {
-    Value subject = expr(1);
+    Value subject = read_value(expr(1));
     if (subject.type < RECORD || !records[subject.type-RECORD].enumeration)
         diagnostic(10,subject.at,none,"expected an enum");
     Record *r = &records[subject.type-RECORD];
@@ -445,6 +523,7 @@ static bool match(int indent, int *loop_exit) {
     end();
     if (level != indent) fail(2,"expected an indented match arm");
     bool stopped = true;
+    Fact *facts = fork_facts();
     match_dispatches++;
     emit("switch (v%d.tag) {\n",subject.id);
     while (level == indent) {
@@ -460,15 +539,18 @@ static bool match(int indent, int *loop_exit) {
         int base = count;
         pattern(subject,&r->fields[index],index);
         end();
-        if (!suite(indent+1,loop_exit)) {
+        bool exits = suite(indent+1,loop_exit);
+        if (!exits) {
             stopped = false;
             emit("break;\n");
         }
         leave_scope(base);
+        finish_path(facts,exits);
         emit("}\n");
     }
     for (int i=0; i<r->size; i++)
         if (!seen[i].line) diagnostic(24,subject.at,r->fields[i].decl,"missing match arm");
+    join_facts(facts);
     resize(seen,r->size,0,sizeof *seen);
     emit("default: abort();\n}\n");
     return stopped;
@@ -483,18 +565,26 @@ static bool suite(int indent, int *loop_exit) {
         if (level != indent) fail(2,"unexpected indentation");
         if (stopped) diagnostic(15,span(cur,strlen(cur)),none,"unreachable statement");
         if (take("WHAT IF THIS IS A DREAM")) {
-            Value cond = expr(1);
+            Value cond = read_value(expr(1));
             expect(cond,BOOL);
             emit("if (v%d) {\n",cond.id);
             end();
+            Fact *facts = fork_facts();
+            if (cond.fact > 0) locals[cond.fact-1].present = true;
             bool left = suite(indent+1,loop_exit);
+            finish_path(facts,left);
+            if (cond.fact < 0) locals[-cond.fact-1].present = true;
+            bool right = false;
             emit("}\n");
             if (level == indent && take("I GUESS NOT")) {
                 emit("else {\n");
                 end();
-                stopped = suite(indent+1,loop_exit) && left;
+                right = suite(indent+1,loop_exit);
                 emit("}\n");
             }
+            finish_path(facts,right);
+            join_facts(facts);
+            stopped = left && right;
             continue;
         }
         if (take("HOW DO I LOOK")) {
@@ -503,15 +593,20 @@ static bool suite(int indent, int *loop_exit) {
         }
         if (take("REPEAT")) {
             emit("for (;;) {\n");
+            forget_mutable();
+            Fact *facts = fork_facts();
             bool conditional = more();
             int exits = 0;
             if (conditional) {
-                Value cond = expr(1);
+                Value cond = read_value(expr(1));
                 expect(cond,BOOL);
+                if (cond.fact > 0) locals[cond.fact-1].present = true;
                 emit("if (!v%d) break;\n",cond.id);
             }
             end();
             suite(indent+1,&exits);
+            finish_path(facts,true);
+            resize(facts,count,0,sizeof *facts);
             stopped = !conditional && !exits;
             emit("}\n");
             if (exits) emit("exit%d: ;\n",exits);
@@ -525,7 +620,7 @@ static bool suite(int indent, int *loop_exit) {
         else if (take("TALK TO THE HAND")) {
             require_effect(indent*4+1);
             if (current) current->uses_io = true;
-            Value v = expr(1);
+            Value v = read_value(expr(1));
             if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
             if (v.type == STR) emit("puts(v%d);\n",v.id);

@@ -3,7 +3,7 @@
 typedef struct { char name[64]; Type type; Span decl; Type *payload; int arity; } Field;
 typedef struct { size_t size, align, tag, payload, offset; } Layout;
 typedef struct {
-    char name[64], ctype[24];
+    char name[64], ctype[24], optional[65], wrapper[32];
     Layout layout;
     Span decl;
     int size, capacity;
@@ -18,10 +18,14 @@ static int record_count;
 
 static const char *type_name(Type t) {
     static const char *names[] = {"int","bool","string","void"};
+    static const char *options[] = {"int?","bool?","string?","NO CHANCE"};
+    if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].optional : options[wrapped(t)];
     return t >= RECORD ? records[t-RECORD].name : names[t];
 }
 
 static const char *ctype_name(Type t) {
+    static const char *options[] = {"OptInt","OptBool","OptString"};
+    if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].wrapper : options[wrapped(t)];
     if (t >= RECORD) return records[t-RECORD].ctype;
     return t == VOID ? "void" : t == STR ? "const char *" : "int64_t";
 }
@@ -194,6 +198,18 @@ static void collect_records(void) {
         emit("} %s;\n",r->ctype);
         if (enumeration) enum_equality(r);
     }
+    if (has_optional) {
+        for (Type t=INT; t<RECORD+record_count; t++) {
+            if (t == VOID) continue;
+            if (t >= RECORD) {
+                Record *r = &records[t-RECORD];
+                if (!r->enumeration) continue;
+                snprintf(r->optional,sizeof r->optional,"%s?",r->name);
+                snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
+            }
+            emit("typedef struct { int present; %s value; } %s;\n",ctype_name(t),ctype_name(wrapped(t)));
+        }
+    }
     if (fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
     row = 0;
     next_start = 0;
@@ -217,7 +233,7 @@ static Value construct_enum(Type t, Record *r) {
     emit("%s v%d = {.tag=%d};\n",r->ctype,out.id,index);
     for (int i=0; i<f->arity; i++) {
         if ((i && !take(",")) || take(")")) fail(24,"wrong variant arity");
-        Value v = expr(1);
+        Value v = read_value(expr(1));
         if (v.type != f->payload[i]) mismatch(10,v,f->payload[i],f->decl,"payload type mismatch");
         emit("v%d.data.a%d.p%d = v%d;\n",out.id,index,i,v.id);
     }
@@ -241,7 +257,7 @@ static Value construct(void) {
             int i = field_index(r,s);
             if (i < 0) fail(24,"unknown field");
             if (args[i]) fail(24,"duplicate field");
-            Value v = expr(1);
+            Value v = read_value(expr(1));
             if (v.type != r->fields[i].type) mismatch(10,v,r->fields[i].type,r->fields[i].decl,"field type mismatch");
             args[i] = v.id;
         } while (take(","));
