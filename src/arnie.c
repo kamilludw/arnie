@@ -16,7 +16,7 @@ static const char *path;
 static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
-static bool json, has_optional;
+static bool testing, in_test, json, has_optional;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -29,18 +29,21 @@ static void emit(const char *fmt, ...) {
     emitted_bytes += (uint64_t)n;
 }
 
-static void quote(const char *p) {
-    fputc('"', stderr);
-    for (; *p; p++) {
-        unsigned char c = *p;
-        if (c < 32) fprintf(stderr, "\\u%04x", c);
-        else {
-            if (c == '"' || c == '\\') fputc('\\', stderr);
-            fputc(c, stderr);
-        }
+static void escaped(FILE *out, unsigned char c) {
+    if (c < 32) fprintf(out,"\\u%04x",c);
+    else {
+        if (c == '"' || c == '\\') fputc('\\',out);
+        fputc(c,out);
     }
-    fputc('"', stderr);
 }
+
+static void quoted(FILE *out, const char *p) {
+    fputc('"',out);
+    while (*p) escaped(out,*p++);
+    fputc('"',out);
+}
+
+static void quote(const char *p) { quoted(stderr,p); }
 
 typedef struct { int line, column; size_t start, end; } Span;
 static size_t line_start, next_start;
@@ -313,12 +316,35 @@ static Value arithmetic(Value a, char op, Value b) {
         return number(x, INT);
     }
     Value v = { INT, ++temp, false, 0,none,0 };
+    if (testing) {
+        Span at = expression(line+level*4);
+        emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
+    }
     emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,row);
     return v;
 }
 
 static Value expr(int min);
 #include "records.h"
+static void literal(char *dst) {
+    while (*cur && *cur != '"') {
+        unsigned char c = *cur++;
+        if (c == '{' || c == '}') fail(6, "interpolation is not implemented yet");
+        if (c == '\\') {
+            c = *cur++;
+            if (c == 'n') c = '\n';
+            else if (c == 't') c = '\t';
+            else if (c == 'r') c = '\r';
+            else if (!c || !strchr("\"\\{}",c)) fail(6, "invalid string escape");
+        }
+        if (dst) *dst++ = (char)c;
+        else emit("\\%03o", (unsigned)c);
+    }
+    if (!*cur) fail(6, "unterminated string");
+    cur++;
+    if (dst) *dst = 0;
+}
+
 #include "functions.h"
 
 static Value atom(void) {
@@ -353,20 +379,7 @@ static Value atom(void) {
     if (take("\"")) {
         Value v = {STR,++temp,false,0,none,0};
         emit("const char *v%d = \"", v.id);
-        while (*cur && *cur != '"') {
-            unsigned char c = *cur++;
-            if (c == '{' || c == '}') fail(6, "interpolation is not implemented yet");
-            if (c == '\\') {
-                c = *cur++;
-                if (c == 'n') c = '\n';
-                else if (c == 't') c = '\t';
-                else if (c == 'r') c = '\r';
-                else if (!c || !strchr("\"\\{}",c)) fail(6, "invalid string escape");
-            }
-            emit("\\%03o", (unsigned)c);
-        }
-        if (!*cur) fail(6, "unterminated string");
-        cur++;
+        literal(NULL);
         emit("\";\n");
         return v;
     }
@@ -779,6 +792,14 @@ static bool suite(int indent, Loop *loop_exit) {
             stopped = true;
         } else if (take("STAY HERE")) binding(false);
         else if (take("LIQUID METAL")) binding(true);
+        else if (take("NO FEAR")) {
+            if (!in_test) fail(3,"NO FEAR requires a test block");
+            Value v = read_value(expr(1));
+            expect(v,BOOL);
+            Span at = v.at;
+            emit("if (!v%d) {location(%d,%zu,%zu); failure(%d,0);}\n",
+                 v.id,at.column,at.start,at.end,at.line);
+        }
         else if (take("TALK TO THE HAND")) {
             require_effect(indent*4+1);
             if (current) current->uses_io = true;
@@ -808,17 +829,23 @@ static bool suite(int indent, Loop *loop_exit) {
     return stopped;
 }
 static void bodies(void) {
-    int index = 0;
+    int index = 0, test_index = 0;
     next_line();
     while (level >= 0) {
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         witness_count = 0;
-        if (row == entry_line) {
+        if (row == entry_line || take("COME OVER AND FIND OUT")) {
             current = NULL;
-            emit("int main(void){\n");
+            in_test = row != entry_line;
+            FILE *saved = output;
+            if (in_test != testing) output = NULL;
+            if (in_test) emit("static int test%d(void){\n",test_index++);
+            else emit("int main(void){\n");
             next_line();
             suite(1,NULL);
             emit("return 0;\n}\n");
+            in_test = false;
+            output = saved;
         } else {
             if (index >= function_count || functions[index].decl.line != row) fail(3,"unexpected declaration");
             current = &functions[index++];
@@ -835,5 +862,10 @@ static void bodies(void) {
         }
     }
     validate_effects();
+    if (testing) {
+        emit("int main(int argc,char **argv){if(argc!=2)return 2;switch(atoi(argv[1])){\n");
+        for (int i=0; i<test_count; i++) emit("case %d:return test%d();\n",i,i);
+        emit("default:return 2;}}\n");
+    }
 }
 #include "driver.h"

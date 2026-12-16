@@ -7,11 +7,20 @@ static void compile(void) {
 #include "../build/runtime.inc"
     );
     emit("%s","#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
+    );
+    if (testing) emit("%s",
+          "static int column; static size_t start,end;\n"
+          "static void location(int c,size_t a,size_t b){column=c;start=a;end=b;}\n"
+          "static void failure(int line,int kind){fprintf(stderr,\"%d %d %zu %zu %d\\n\","
+          "line,column,start,end,kind);exit(1);}\n");
+    emit("%s",
           "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
           "  int64_t out; int err=checked(op,a,b,&out);\n"
-          "  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"
-          "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n"
-          "  return out;\n}\n");
+    );
+    if (testing) emit("  if(err) failure(line,err);\n");
+    else emit("%s","  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"
+          "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n");
+    emit("  return out;\n}\n");
     collect();
     bodies();
     if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
@@ -40,6 +49,7 @@ static int native(const char *dest, bool run) {
     return WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
 }
 
+#include "runner.h"
 #include "format.h"
 
 int main(int argc, char **argv) {
@@ -52,11 +62,12 @@ int main(int argc, char **argv) {
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool layout = argc==3 && !strcmp(argv[1],"layout");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
-    json = check && argc==4 && !strcmp(argv[3],"--json");
+    testing = argc>=3 && !strcmp(argv[1],"test");
+    json = (check || testing) && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | run FILE | build FILE [-o PATH] | layout FILE | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
+    if (!(testing || check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
+        fputs("usage: arnie check FILE [--json|--stats] | test FILE [--json] | run FILE | build FILE [-o PATH] | layout FILE | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
@@ -86,11 +97,12 @@ int main(int argc, char **argv) {
         int c;
         while ((c=fgetc(output))!=EOF) putchar(c);
         if (ferror(output) || fflush(stdout)) rc=2;
-    } else if (run) {
+    } else if (run || testing) {
         char dir[]="/tmp/arnie-XXXXXX", dest[64];
         if (!mkdtemp(dir)) { perror("mkdtemp"); return 2; }
         snprintf(dest,sizeof dest,"%s/program",dir);
-        rc=native(dest,true);
+        rc=native(dest,run);
+        if (!rc && testing) rc=run_tests(dest);
         unlink(dest);
         rmdir(dir);
     } else {
