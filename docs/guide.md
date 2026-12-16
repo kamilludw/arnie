@@ -293,10 +293,32 @@ IT'S SHOWTIME
 
 Use `int?`, `bool?`, `string?` or an optional enum in local annotations, parameters and results. An empty string and NEGATIVE are present values. Give a bare absence a type, as in `STAY HERE name: string? = NO CHANCE`. A guard such as `name != NO CHANCE` lets the true branch read the string. After assignment, check again.
 
+### Rechecking after a branch
+
+Run `./build/arnie run examples/flow.arn`. The first call prints 42 and the second prints 0. Only the path past the first return has a proven value. The reset branch can clear that value.
+
+```text
+LEARN IT WELL adjust(reset: bool) int
+    LIQUID METAL n: int? = 42
+    WHAT IF THIS IS A DREAM n == NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM reset
+        n = NO CHANCE
+    WHAT IF THIS IS A DREAM n == NO CHANCE
+        TAKE IT BACK 0
+    TAKE IT BACK n
+
+IT'S SHOWTIME
+    TALK TO THE HAND adjust(NEGATIVE)
+    TALK TO THE HAND adjust(AFFIRMATIVE)
+```
+
+Remove lines 7 and 8 to see E010 on the final return. The note points to the reassignment on line 6, column 9. Recheck after the branches meet, even when only one branch changed the value.
+
 ## Current limits
 
 Optionals cannot nest or appear in record fields or enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
 
-Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
+Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
 Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.

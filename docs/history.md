@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.6.1 · Optional flow diagnostics
+
+E010 now identifies an assignment or loop that cleared a presence check on one continuing path. JSON v2 keeps the same shape. A related span may point to the invalidation instead of a declaration. Syntax and accepted flow rules are unchanged. Source locations and larger snapshots consume part of the existing 64 MiB budget.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate`, `./build/arnie run examples/flow.arn` and `make bench BASELINE=/path/to/0.6.0/arnie`. See [performance](performance.md) for the 1,000-branch check.
+
 ## 0.6.0 · Optional values
 
 Existing programs retain their syntax. Local annotations and function signatures accept optional scalars and enums. Compare with NO CHANCE before a read. Reassignment invalidates a guard. Nested optionals, optional fields and optional payloads remain unsupported. Branch snapshots share the 64 MiB declaration budget.

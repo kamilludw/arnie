@@ -42,7 +42,7 @@ Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declar
 
 ## Status
 
-Use `T?` for a scalar or enum that may be absent. Check against `NO CHANCE` before reading its value. See [optional values](docs/guide.md#optional-values).
+Use `T?` for a scalar or enum that may be absent. Check against `NO CHANCE` before reading its value. If a branch invalidates a check, E010 points to the assignment or loop. Try [flow.arn](examples/flow.arn) and see [optional values](docs/guide.md#optional-values).
 
 Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable records with named fields, typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, bool, string literals, local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 
