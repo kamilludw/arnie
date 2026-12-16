@@ -65,7 +65,7 @@ static void prototype(Function *f, bool definition) {
         Parameter *p = &f->params[i];
         emit("%s%s",i ? "," : "",ctype_name(p->type));
         if (definition) {
-            push_local(p->name,(Local){.v={p->type,++temp,false,0,p->decl,0}});
+            push_local(p->name,(Local){.read=f->contract && !i,.v={p->type,++temp,false,0,p->decl,0}});
             emit(" v%d",temp);
         }
     }
