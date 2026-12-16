@@ -550,6 +550,19 @@ IT'S SHOWTIME
         TALK TO THE HAND "{name} {offset}"
 ```
 
+Run `./build/arnie run examples/deletion.arn`. Assign the returned map to keep a deletion. Removing a missing key leaves the map unchanged. Reinserting start places it after end. The original still has two entries.
+
+```text
+IT'S SHOWTIME
+    STAY HERE original = {"start": 0, "end": 12}
+    LIQUID METAL symbols = map.delete(original, "start")
+    TALK TO THE HAND symbols["start"] == NO CHANCE
+    symbols = map.put(symbols, "start", 4)
+    REPEAT name, address in symbols
+        TALK TO THE HAND "{name} {address}"
+    TALK TO THE HAND map.length(original)
+```
+
 Start empty with `LIQUID METAL symbols: {string: int} = {}`. Assign the result of `map.put` to keep the update. Use `map.length(symbols)` to count distinct keys. A single loop binding receives the value. For record values, bind the lookup and check presence before reading a field.
 
 ## List storage counters
@@ -582,7 +595,7 @@ Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts exp
 
 ## Current limits
 
-Map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, nested, put in fields or used as optional types. Replacement and shared updates copy all entries. Deletion is unavailable. Length is bounded by signed int and available storage.
+Map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, nested, put in fields or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
 
 Lists hold one scalar, record or enum type. Nested lists, optional elements, list fields, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 

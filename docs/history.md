@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.11.1 · Map growth and deletion
+
+Existing programs remain compatible. `map.delete` preserves the order of surviving entries and leaves aliases intact. Reinsertion appends. Removing a present key rebuilds the remaining entries and retains table capacity until the last entry is removed. Generated C supports optional growth and probe counters.
+
+Run `sh tests/milestones/0.11.1.sh "$PWD/build/arnie"`, `python3 tests/map_cycles.py build/arnie`, `make sanitize`, `make verify` and `python3 tools/release.py --gate`. See [measurements](./performance.html) for samples and limitations.
+
 ## 0.11.0 · Maps and symbol lookup
 
 Existing programs remain compatible. String-keyed maps hold one scalar or record type. Lookup returns an optional, including the newly supported optional record. Updating an existing key copies the entries and preserves their order. Deletion and nested collections remain unsupported.

@@ -80,6 +80,10 @@ Each input pass counts raw line lengths before stripping line endings. A span st
 
 Generated C keeps keys and fixed-width values in insertion order. A power-of-two index holds one-based positions with zero for empty buckets. Linear probing compares complete string bytes and keeps load at or below half. Collisions can make a lookup linear. Growth rebuilds the index. Replacement and shared insertion copy the visible entries and retain their managed contents. A unique append can reuse capacity because each map carries its visible prefix length. Lookup ignores positions beyond that prefix. A loop retains its input until exit.
 
+Deletion first probes for a visible entry. A miss retains the original table. Removing the sole entry returns an empty map. Otherwise two contiguous copies skip the removed position. Reindexing the survivors closes probe chains without tombstones. Each surviving key and managed value receives one retain. The new table keeps the source capacity. A successful deletion typically costs linear work and extra space proportional to capacity. Clustering can make rebuilding quadratic in the number of entries.
+
+Compile generated C with `-DARNIE_MAP_STATS` to report counters on stderr at exit after the first allocation. Growth counts initial tables and increases in capacity. Probes count each inspected bucket including the final bucket, across lookups, updates and reindexing. The maximum covers one bucket search.
+
 The table owns each key and value through the last reference. Lookup borrows from the input until statement cleanup and uses the existing optional proof machinery. String ARC counters exclude the table itself.
 
 ## Native tests
