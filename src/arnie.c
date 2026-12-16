@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 static bool json;
-static uint64_t name_probes, emitted_bytes;
+static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
     if (!output) return;
@@ -434,9 +434,9 @@ static void pattern(Value subject, Field *f, int index) {
     if (args && !take(")")) fail(24,"wrong binding count or missing ')'");
 }
 
-static bool suite(int indent, bool *has_break);
+static bool suite(int indent, int *loop_exit);
 
-static bool match(int indent, bool *has_break) {
+static bool match(int indent, int *loop_exit) {
     Value subject = expr(1);
     if (subject.type < RECORD || !records[subject.type-RECORD].enumeration)
         diagnostic(10,subject.at,none,"expected an enum");
@@ -444,9 +444,9 @@ static bool match(int indent, bool *has_break) {
     Span *seen = resize(NULL,0,r->size,sizeof *seen);
     end();
     if (level != indent) fail(2,"expected an indented match arm");
-    int remaining = r->size, join = ++temp;
-    bool stopped = true, need_join = false;
-    // Flat tests keep large enums shallow and leave C break targeting REPEAT.
+    bool stopped = true;
+    match_dispatches++;
+    emit("switch (v%d.tag) {\n",subject.id);
     while (level == indent) {
         char key[64], *start = cur;
         pascal(key);
@@ -455,18 +455,14 @@ static bool match(int indent, bool *has_break) {
         if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
         if (seen[index].line) diagnostic(9,arm,seen[index],"duplicate match arm");
         seen[index] = arm;
-        if (--remaining) emit("if (v%d.tag == %d) ",subject.id,index);
-        else if (r->size == 1) emit("(void)v%d;\n",subject.id);
-        emit("{\n");
+        match_branches++;
+        emit("case %d: {\n",index);
         int base = count;
         pattern(subject,&r->fields[index],index);
         end();
-        if (!suite(indent+1,has_break)) {
+        if (!suite(indent+1,loop_exit)) {
             stopped = false;
-            if (remaining) {
-                emit("goto join%d;\n",join);
-                need_join = true;
-            }
+            emit("break;\n");
         }
         leave_scope(base);
         emit("}\n");
@@ -474,11 +470,11 @@ static bool match(int indent, bool *has_break) {
     for (int i=0; i<r->size; i++)
         if (!seen[i].line) diagnostic(24,subject.at,r->fields[i].decl,"missing match arm");
     resize(seen,r->size,0,sizeof *seen);
-    if (need_join) emit("join%d: ;\n",join);
+    emit("default: abort();\n}\n");
     return stopped;
 }
 
-static bool suite(int indent, bool *has_break) {
+static bool suite(int indent, int *loop_exit) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
     int start = count;
@@ -491,23 +487,24 @@ static bool suite(int indent, bool *has_break) {
             expect(cond,BOOL);
             emit("if (v%d) {\n",cond.id);
             end();
-            bool left = suite(indent+1,has_break);
+            bool left = suite(indent+1,loop_exit);
             emit("}\n");
             if (level == indent && take("I GUESS NOT")) {
                 emit("else {\n");
                 end();
-                stopped = suite(indent+1,has_break) && left;
+                stopped = suite(indent+1,loop_exit) && left;
                 emit("}\n");
             }
             continue;
         }
         if (take("HOW DO I LOOK")) {
-            stopped = match(indent+1,has_break);
+            stopped = match(indent+1,loop_exit);
             continue;
         }
         if (take("REPEAT")) {
             emit("for (;;) {\n");
-            bool conditional = more(), exits = false;
+            bool conditional = more();
+            int exits = 0;
             if (conditional) {
                 Value cond = expr(1);
                 expect(cond,BOOL);
@@ -517,6 +514,7 @@ static bool suite(int indent, bool *has_break) {
             suite(indent+1,&exits);
             stopped = !conditional && !exits;
             emit("}\n");
+            if (exits) emit("exit%d: ;\n",exits);
             continue;
         }
         if (take("TAKE IT BACK")) {
@@ -534,12 +532,13 @@ static bool suite(int indent, bool *has_break) {
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
         } else if (take("ABORT MISSION")) {
-            if (!has_break) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
-            *has_break = true;
-            emit("break;\n");
+            if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
+            // A switch can intervene between the statement and REPEAT.
+            if (!*loop_exit) *loop_exit = ++temp;
+            emit("goto exit%d;\n",*loop_exit);
             stopped = true;
         } else if (take("GO ON")) {
-            if (!has_break) diagnostic(16,expression(cur-strlen("GO ON")),none,"GO ON requires REPEAT");
+            if (!loop_exit) diagnostic(16,expression(cur-strlen("GO ON")),none,"GO ON requires REPEAT");
             emit("continue;\n");
             stopped = true;
         } else if (islower((unsigned char)*cur)) assign();

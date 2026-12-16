@@ -77,8 +77,9 @@ int main(int argc, char **argv) {
         print_layouts();
         if (fflush(stdout) || ferror(stdout)) rc=2;
     } else if (check) {
-        if (stats) printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64 "}\n",
-                          name_probes,emitted_bytes);
+        if (stats) printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64
+                          ",\"match_dispatches\":%" PRIu64 ",\"match_branches\":%" PRIu64 "}\n",
+                          name_probes,emitted_bytes,match_dispatches,match_branches);
         if (json) puts("{\"version\":2,\"errors\":[]}");
     } else if (show) {
         rewind(output);
