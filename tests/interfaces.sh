@@ -109,3 +109,33 @@ printf '1\n3\n' | diff - "$tmp/out"
 sed 's/self.count + 1/0/' "$f" > "$tmp/constant.arn"
 "$a" run "$tmp/constant.arn" > "$tmp/out"
 printf '1\n0\n' | diff - "$tmp/out"
+
+cat > "$f" <<'ARN'
+TRUST ME Left
+    LEARN IT WELL pick() int
+
+TRUST ME Right
+    LEARN IT WELL pick() int
+
+WHAT'S IN THIS Pair
+    x: int
+    y: int
+
+YOU ARE JOHN CONNOR Left for Pair
+    LEARN IT WELL pick() int
+        TAKE IT BACK self.x
+
+YOU ARE JOHN CONNOR Right for Pair
+    LEARN IT WELL pick() int
+        TAKE IT BACK self.y
+
+IT'S SHOWTIME
+    STAY HERE pair = Pair(x = 3, y = 4)
+    TALK TO THE HAND Left.pick(pair)
+    TALK TO THE HAND Right.pick(pair)
+ARN
+"$a" run "$f" > "$tmp/out"
+printf '3\n4\n' | diff - "$tmp/out"
+echo '    TALK TO THE HAND pair.pick()' >> "$f"
+if "$a" check "$f" 2>"$tmp/log"; then exit 1; fi
+grep -q 'ambiguous method' "$tmp/log"

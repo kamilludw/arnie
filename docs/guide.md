@@ -284,7 +284,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, lists, string-keyed maps, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, higher-order functions, nested patterns, interfaces, decimal arithmetic, sets, concurrency and the standard library are planned work.
+Modules, higher-order functions, nested patterns, decimal arithmetic, sets, concurrency and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -623,7 +623,37 @@ cc -std=c17 -O2 -DARNIE_LIST_STATS build/growth.c -o build/growth
 
 Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts explicit copies of existing slots, including slices, and each nonempty buffer allocation or growth. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
 
+## Call a method through an interface
+
+Declare the operations with TRUST ME. Use YOU ARE JOHN CONNOR to supply each operation for a concrete type. The compiler checks the parameter types in order, result and DO IT marker. Parameter names may differ. Inside a method, self is the immutable receiver. A method may ignore it.
+
+```text
+TRUST ME Reader
+    LEARN IT WELL read(offset: int) int
+
+WHAT'S IN THIS Meter
+    value: int
+
+YOU ARE JOHN CONNOR Reader for Meter
+    LEARN IT WELL read(n: int) int
+        TAKE IT BACK self.value + n
+
+LEARN IT WELL measure(source: Reader) int
+    TAKE IT BACK source.read(2)
+
+IT'S SHOWTIME
+    STAY HERE meter = Meter(value = 40)
+    TALK TO THE HAND meter.read(2)
+    TALK TO THE HAND Reader.read(meter, 2)
+    TALK TO THE HAND measure(meter)
+```
+
+All three lines print 42. The first call picks the method by receiver type. The second names Reader explicitly, which also resolves ambiguity if two interfaces define read. Both compile to a direct call. The third passes a Meter into a function that accepts any explicit Reader implementation.
+
 ## Current limits
+
+Interfaces accept records and enums as receivers. Use interface values in locals, parameters and results. Record fields, optional wrappers and collections require concrete types. Methods return one value or void. For a void call use a receiver name or a qualified call. An interface value reserves space for its largest implementation in the file, so large receivers can increase stack use.
+
 
 Map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
 

@@ -30,7 +30,7 @@ base        = "int" | "float" | "string" | "bool" | "bytes" | path
             | [ "DO IT" ], "(", [ type, { ",", type } ], ")", "=>", result ;
 constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
 (* List lengths depend on available declaration storage. *)
-(* Bootstrap fields accept the same types as parameters.
+(* Bootstrap fields accept all parameter types except interfaces.
    Reject cycles even through optionals and collection elements. Named arguments construct records only. *)
 recordName  = ? PascalCase ASCII identifier with no underscores ? ;
 record      = "WHAT'S IN THIS", recordName, NL, INDENT, field, NL, { field, NL }, DEDENT ;
@@ -39,7 +39,10 @@ record      = "WHAT'S IN THIS", recordName, NL, INDENT, field, NL, { field, NL }
    uses the same grammar and requires no source annotations. *)
 enumeration = "WHAT THE HELL ARE YOU", recordName, NL, INDENT, variant, { variant }, DEDENT ;
 variant     = recordName, [ "(", type, { ",", type }, ")" ], NL ;
-interface   = "TRUST ME", name, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;
+(* Bootstrap interface names are PascalCase. Methods omit implicit self,
+   use one result or void and must match effects exactly. Call as
+   receiver.method(args) or Interface.method(receiver, args). *)
+interface   = "TRUST ME", recordName, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;
 implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
                  function, { function }, DEDENT ;
 (* COME OVER AND FIND OUT allows NO FEAR with a bool.
@@ -98,7 +101,7 @@ builtin     = listCall | mapCall
             | "bytes", ".", "slice", "(", expr, ",", expr, ",", expr, ")"
             | "float", ".", "fromInt", "(", expr, ")"
             | "int", ".", ("parse" | "fromFloat"), "(", expr, ")" ;
-atom        = builtin
+atom        = "self" | builtin
             | integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
             | "[", [ expressions ], "]" | "{", [ entries | expressions ], "}" ;

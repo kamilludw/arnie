@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.12.1 · Explicit interface dispatch
+
+Existing programs remain compatible. TRUST ME declares a contract and YOU ARE JOHN CONNOR implements it for a record or enum. Concrete calls resolve statically. Interface values use tagged copies and cannot be fields, optionals or collection elements. Methods support one result or void.
+
+Run `./build/arnie run examples/interfaces.arn`, `sh tests/interfaces.sh`, `make sanitize`, `make verify` and `python3 tools/release.py --gate`. See [paired timings and suite costs](./performance.html).
+
 ## 0.12.0 · Nested data and compiler records
 
 Existing programs remain compatible. Records now accept parameter types, including later records, enums, lists, maps and optionals. Recursive ownership is rejected. Use checked list indices for trees and guard named optional projections. Large by-value layouts remain subject to host limits.

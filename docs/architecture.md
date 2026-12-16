@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It reads one source file, validates it, and emits C17 for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Explicit interface dispatch
+
+When a file contains TRUST ME, collect interface names and explicit receiver pairs after concrete layouts. Emit a tagged union per interface. Collect signatures before checking bodies, including an implicit immutable first parameter for each implementation. Validate the full method set before generating dispatch functions. Known receivers use the concrete function directly. An interface parameter uses a switch on the stored tag to call the same function with the active union member. The union lives by value. ARC visits only the active receiver and uses the existing call and scope cleanup rules. Lookups scan implementation blocks, so dispatch generation and validation can cost more with many implementations.
+
 ## List storage and traversal
 
 The compiler encodes a list type as a fixed offset above its element type. When the source contains a left bracket, it emits a C17 list runtime and a dispatcher for string, byte, record and enum ownership. A List pairs a visible length with a shared reference-counted buffer. Each initialized slot owns its element. Subscripts copy the slot into a borrowed temporary. The containing expression keeps its owners until statement cleanup.
