@@ -77,3 +77,36 @@ reject 'initializer does not match type' "WHAT'S IN THIS Other
 
 IT'S SHOWTIME
     STAY HERE b: Box = Other(x = 2)"
+
+# Short acronym types and ordinary grouped output both format canonically.
+cat > "$file" <<'ARN'
+WHAT'S IN THIS ID
+    n: int
+
+IT'S SHOWTIME
+    TALK TO THE HAND (ID(n = 1).n + 2)
+ARN
+"$a" fmt "$file" --check
+
+# Check storage boundaries before indexing either table.
+{
+    echo "WHAT'S IN THIS Limit"
+    i=1
+    while [ "$i" -le 64 ]; do echo "    f$i: int"; i=$((i+1)); done
+    i=2
+    while [ "$i" -le 512 ]; do
+        echo "WHAT'S IN THIS R$i"
+        echo '    n: int'
+        i=$((i+1))
+    done
+    echo "IT'S SHOWTIME"
+    echo '    TALK TO THE HAND R512(n = 1).n'
+} > "$file"
+"$a" check "$file"
+echo "WHAT'S IN THIS Extra" >> "$file"
+if "$a" check "$file" 2>"$tmp/error"; then exit 1; fi
+grep -q 'too many records' "$tmp/error"
+head -n 65 "$file" > "$tmp/fields.arn"
+echo '    extra: int' >> "$tmp/fields.arn"
+if "$a" check "$tmp/fields.arn" 2>"$tmp/error"; then exit 1; fi
+grep -q 'too many fields' "$tmp/error"
