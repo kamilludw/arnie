@@ -50,12 +50,13 @@ int main(int argc, char **argv) {
     bool check = argc>=3 && !strcmp(argv[1],"check");
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
+    bool layout = argc==3 && !strcmp(argv[1],"layout");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     json = check && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(check || run || build || show || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json|--stats] | run FILE | build FILE [-o PATH] | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
+    if (!(check || run || build || show || layout || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
+        fputs("usage: arnie check FILE [--json|--stats] | run FILE | build FILE [-o PATH] | layout FILE | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
@@ -65,14 +66,17 @@ int main(int argc, char **argv) {
     } else source=fopen(path,"rb");
     if (!source) { perror(path); return 2; }
     if (fmt) return format_file(dry,preview);
-    if (!check) {
+    if (!check && !layout) {
         output=tmpfile();
         if (!output) { perror("tmpfile"); return 2; }
     }
     compile();
     fclose(source);
     int rc=0;
-    if (check) {
+    if (layout) {
+        print_layouts();
+        if (fflush(stdout) || ferror(stdout)) rc=2;
+    } else if (check) {
         if (stats) printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64 "}\n",
                           name_probes,emitted_bytes);
         if (json) puts("{\"version\":2,\"errors\":[]}");

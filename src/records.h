@@ -1,8 +1,10 @@
 // Records and enums share a nominal type index. Each member is either
 // a scalar field or a variant with zero or more positional scalar types.
 typedef struct { char name[64]; Type type; Span decl; Type *payload; int arity; } Field;
+typedef struct { size_t size, align, tag, payload, offset; } Layout;
 typedef struct {
     char name[64], ctype[24];
+    Layout layout;
     Span decl;
     int size, capacity;
     bool enumeration;
@@ -61,19 +63,70 @@ static Type scalar_type(void) {
     return VOID;
 }
 
-static void variant(Field *f, int index) {
+static void variant(Field *f) {
     if (!take("(")) return;
     int capacity = 0;
-    emit("struct {\n");
     do {
         Type t = scalar_type();
         if (t == VOID) fail(17,"expected scalar payload type (int, bool or string)");
         if (f->arity == capacity) f->payload = grow(f->payload,&capacity,sizeof(Type));
-        f->payload[f->arity] = t;
-        emit("%s p%d;\n",ctype_name(t),f->arity++);
+        f->payload[f->arity++] = t;
     } while (take(","));
     if (!take(")")) fail(5,"expected ')' after payload types");
-    emit("} a%d;\n",index);
+}
+
+// Append a naturally aligned field. A zero width rounds the aggregate size.
+static size_t layout_end(size_t offset, size_t align, size_t width, Span at) {
+    size_t pad = (align - offset % align) % align;
+    if (pad > SIZE_MAX-offset || width > SIZE_MAX-offset-pad)
+        diagnostic(8,at,none,"enum layout overflow");
+    return offset + pad + width;
+}
+
+typedef struct { const char *name; size_t size, align; } Scalar;
+#define SCALAR(t) (Scalar){#t,sizeof(t),_Alignof(t)}
+
+static void layout_enum(Record *r) {
+    Scalar tag = r->size <= 256 ? SCALAR(uint8_t) :
+                 r->size <= 65536 ? SCALAR(uint16_t) : SCALAR(uint32_t);
+    emit("%s tag;\n",tag.name);
+    size_t payload = 0, align = 1;
+    for (int i=0; i<r->size; i++) {
+        Field *f = &r->fields[i];
+        if (!f->arity) continue;
+        if (!payload) emit("union {\n");
+        emit("struct {\n");
+        size_t end = 0, member_align = 1;
+        for (int j=0; j<f->arity; j++) {
+            Type t = f->payload[j];
+            Scalar field = t == BOOL ? SCALAR(uint8_t) :
+                           t == STR ? SCALAR(const char *) : SCALAR(int64_t);
+            end = layout_end(end,field.align,field.size,f->decl);
+            if (field.align > member_align) member_align = field.align;
+            emit("%s p%d;\n",field.name,j);
+        }
+        emit("} a%d;\n",i);
+        end = layout_end(end,member_align,0,f->decl);
+        if (end > payload) payload = end;
+        if (member_align > align) align = member_align;
+    }
+    if (payload) emit("} data;\n");
+    payload = layout_end(payload,align,0,r->decl);
+    size_t offset = layout_end(tag.size,align,0,r->decl);
+    size_t end = layout_end(offset,align,payload,r->decl);
+    if (tag.align > align) align = tag.align;
+    r->layout = (Layout){layout_end(end,align,0,r->decl),align,tag.size,payload,offset};
+}
+#undef SCALAR
+
+static void print_layouts(void) {
+    for (int i=0; i<record_count; i++) {
+        Record *r = &records[i];
+        if (!r->enumeration) continue;
+        Layout l = r->layout;
+        printf("%s size=%zu align=%zu tag=%zu payload=%zu offset=%zu\n",
+               r->name,l.size,l.align,l.tag,l.payload,l.offset);
+    }
 }
 
 static void enum_equality(Record *r) {
@@ -113,7 +166,6 @@ static void collect_records(void) {
         end();
         if (level != 1) fail(2,enumeration ? "expected an indented variant" : "expected an indented field");
         emit("typedef struct {\n");
-        if (enumeration) emit("int tag; union { int unused;\n");
         while (level > 0) {
             if (level != 1) fail(2,enumeration ? "unexpected indentation in enum" : "unexpected indentation in record");
             if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
@@ -127,7 +179,7 @@ static void collect_records(void) {
             int prior = field_index(r,f->name);
             if (prior >= 0) diagnostic(9,f->decl,r->fields[prior].decl,enumeration ? "duplicate variant" : "duplicate field");
             if (enumeration) {
-                variant(f,r->size);
+                variant(f);
                 if (more()) fail(5,"unexpected text after variant");
             } else {
                 if (!take(":")) fail(17,"expected ':' after field name");
@@ -138,7 +190,7 @@ static void collect_records(void) {
             insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
             next_line();
         }
-        if (enumeration) emit("} data;\n");
+        if (enumeration) layout_enum(r);
         emit("} %s;\n",r->ctype);
         if (enumeration) enum_equality(r);
     }
