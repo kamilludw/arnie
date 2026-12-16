@@ -14,6 +14,8 @@ typedef struct {
 static void worker(Job job) {
     if (dup2(fileno(job.errors),STDERR_FILENO)<0) _exit(2);
     worker_module = job.id;
+    // Earlier batches have already returned their edges to the parent.
+    for (int i=0; i<function_count; i++) functions[i].caller_count = 0;
     output = job.body;
     emit_bodies();
     long bytes = ftell(output);
