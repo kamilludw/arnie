@@ -320,7 +320,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     else emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
     emit(");\n");
-    if (writes) emit("#ifdef SIGPIPE\nif(handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,v.id);
+    if (writes) emit("#ifdef SIGPIPE\nif(!v%d.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,v.id,v.id);
     resize(args,n,0,sizeof(int));
     if (!targets) temporary(v);
     return v;
