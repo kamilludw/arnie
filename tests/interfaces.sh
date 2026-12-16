@@ -40,7 +40,7 @@ ARN
 cc -std=c17 -fsanitize=address,undefined -DARNIE_ARC_STATS "$tmp/check.c" -o "$tmp/check"
 "$tmp/check" > "$tmp/out" 2>"$tmp/log"
 printf '1\nab\n1\nab!\n1\nab\n' | diff - "$tmp/out"
-grep 'live_objects=0 live_bytes=0' "$tmp/log"
+grep 'live=0 live_bytes=0' "$tmp/log"
 sed 's/    LEARN IT WELL label/    DO IT LEARN IT WELL label/g' "$f" > "$tmp/bad.arn"
 if "$a" check "$tmp/bad.arn" 2>"$tmp/log"; then exit 1; fi
 grep -q E018 "$tmp/log"
