@@ -40,3 +40,9 @@ ARN
 "$a" fmt "$tmp/loop.arn" --check
 reject 'reserved name' '    AFFIRMATIVE(int)' A.X
 reject 'reserved name' '    NEGATIVE' A.X
+# Formatting a noncanonical header must produce canonical variants immediately.
+sed 's/WHAT THE/WHAT  THE/' examples/enums.arn > "$tmp/spaced.arn"
+"$a" fmt - --stdout < "$tmp/spaced.arn" > "$tmp/first.arn"
+"$a" fmt "$tmp/first.arn" --stdout > "$tmp/second.arn"
+diff -u "$tmp/first.arn" "$tmp/second.arn"
+cmp examples/enums.arn "$tmp/first.arn"
