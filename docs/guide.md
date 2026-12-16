@@ -721,7 +721,7 @@ Use a private cache directory you control. Entries contain source and generated 
 
 The first explanation reports two misses. The executable prints 12. The second explanation reports hits for root and maths. The entry uses the maths directory below.
 
-```text
+```arnie
 I HAVE DETAILED FILES maths
 
 IT'S SHOWTIME
