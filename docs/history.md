@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.7.1 · Checked error provenance
+
+An unsafe result read now identifies its guarding error and producing call. JSON v2 clients should accept two related locations in that order. E020 on an unchecked or illegally discarded error relates the producing call. Syntax and positional discard rules are unchanged. Call spans share the 64 MiB declaration budget.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate`, `./build/arnie run examples/provenance.arn` and `make bench BASELINE=/path/to/0.7.0/arnie`.
+
 ## 0.7.0 · Multiple results and checked error pairs
 
 Existing single-result signatures remain valid. Return two or more typed values in order and bind every position explicitly. A final optional enum guards all preceding results. Check the original error before reading them or return the error. Discarding every position is valid. Lists share the 64 MiB declaration budget and cannot be stored as tuples.
