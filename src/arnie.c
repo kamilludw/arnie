@@ -304,7 +304,7 @@ static Value contextual(Value v, Type t) {
     return out;
 }
 
-static Value arithmetic(Value a, char op, Value b) {
+static Value arithmetic(Value a, char op, Value b, const char *start) {
     a = read_value(a);
     b = read_value(b);
     expect(a, INT);
@@ -317,7 +317,7 @@ static Value arithmetic(Value a, char op, Value b) {
     }
     Value v = { INT, ++temp, false, 0,none,0 };
     if (testing) {
-        Span at = expression(line+level*4);
+        Span at = expression(start);
         emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
     }
     emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,row);
@@ -363,6 +363,7 @@ static Value atom(void) {
         emit("int64_t v%d = !v%d;\n", id, v.id);
         return (Value){BOOL,id,v.known,!v.value,none,-v.fact};
     }
+    char *prefix = cur;
     bool minus = take("-");
     spaces();
     if (isdigit((unsigned char)*cur)) {
@@ -374,7 +375,7 @@ static Value atom(void) {
     }
     if (minus) {
         Value a = expr(6);
-        return arithmetic(number(0, INT), '-', a);
+        return arithmetic(number(0, INT), '-', a, prefix);
     }
     if (take("\"")) {
         Value v = {STR,++temp,false,0,none,0};
@@ -467,7 +468,7 @@ static Value expr(int min) {
             a = (Value){BOOL,id,false,0,none,0};
         } else {
             Value b = expr(prec[i]+1);
-            a = arithmetic(a,*op,b);
+            a = arithmetic(a,*op,b,start);
         }
     }
     depth--;
@@ -587,7 +588,7 @@ static void assign(void) {
         Value lhs = l->v;
         if (lhs.type < 0) lhs.fact = (int)(l-locals)+1;
         lhs.at = span(start,strlen(s));
-        v = arithmetic(lhs,op,v);
+        v = arithmetic(lhs,op,v,start);
     }
     v = contextual(v,l->v.type);
     require_checked(l);
