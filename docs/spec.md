@@ -1,0 +1,70 @@
+---
+title: Language specification
+section: REFERENCE
+---
+# Arnie 0.1 draft
+
+This document defines the intended language. The [bootstrap profile](./guide.html) lists the subset available today. The [EBNF grammar](./grammar.ebnf) defines syntax. The rules here decide which syntactically valid programs are well typed. A program that violates a static rule must be rejected before execution.
+
+## 1. Source and layout
+
+Source is UTF-8 in files ending in `.arn`. An ASCII hash outside strings starts a comment ending at the physical newline. Blank and comment-only lines do not change indentation. LF and CRLF are equivalent. Insert a final newline at EOF if absent.
+
+A suite starts exactly four spaces deeper than its header. Tabs are forbidden as indentation. Emit one INDENT on entry and one DEDENT per exited level, including at EOF. Reject a jump over a level or an empty suite. Inside paired delimiters, physical newlines are whitespace. A line beginning with a member-access dot continues the preceding expression. No semicolons or trailing block colons.
+
+Match [keyword phrases](./keywords.html) at token boundaries with exactly one ASCII space between words. Preserve case and punctuation. No alias spellings. Lowercase primitive names, void, self, in and for are reserved. Use lowerCamelCase for locals, fields and functions, PascalCase for types and variants, lowercase for modules and UPPER_SNAKE_CASE for constants. A lone underscore discards a binding and cannot be read.
+
+## 2. Programs and scopes
+
+An executable has exactly one top-level IT'S SHOWTIME suite. It is effectful and falls through with status zero. Explicit exit takes an integer in 0 through 255. A library has no entry. A directory is a module. Imports precede declarations, name a module explicitly and cannot form cycles or execute code. References to imported symbols use the module name. Public declarations start with TURN IT ON and require a preceding documentation comment. Definitions are private by default.
+
+Top-level names are resolved before function bodies. No overloading or shadowing. Local scope starts after the initializer and ends at the enclosing DEDENT. Reject duplicate declarations, unused bindings and imports, unread parameters and unreachable statements. A write alone does not count as reading a binding. Compound assignment reads the previous value. STAY HERE binds an immutable value. LIQUID METAL permits local reassignment with the same type. Constants must be computed at compile time. Mutable globals are forbidden.
+
+## 3. Values and expressions
+
+| Type | Contract |
+|---|---|
+| int | Signed 64-bit, no wraparound |
+| float | IEEE 754 binary64, round to nearest, ties to even |
+| bool | Exactly AFFIRMATIVE or NEGATIVE |
+| string | Immutable valid UTF-8, length in Unicode code points |
+| bytes | Immutable sequence of octets |
+| T? | A T or NO CHANCE |
+| [T], {K: V}, {T} | Homogeneous list, insertion-ordered map, insertion-ordered set |
+
+There are no implicit numeric conversions or user-defined generic types. Decimal integers are base ten. Permit the magnitude 2^63 only under direct unary minus. String escapes are backslash, double quote, n, r, t and escaped braces, each preceded by a backslash. Unescaped braces enclose an expression evaluated once at that point. No implicit Unicode normalisation.
+
+Operands and arguments evaluate left to right. Binary arithmetic is left associative. The grammar orders precedence from range through logical OR, AND, comparison, sum, product, unary and postfix. Comparisons cannot chain. Logical operators require bool and short-circuit. Equality requires compatible types. Ordering is numeric. Arithmetic requires identical numeric types. Remainder is integer only. Integer division truncates toward zero and the remainder has the dividend's sign. Integer division or remainder by zero, minimum integer divided by minus one, and signed overflow are errors. Reject provable constant faults. Otherwise stop with a source diagnostic. Float arithmetic follows IEEE 754.
+
+Collections have value semantics. Infer the element type from homogeneous contents or an annotation. Empty literals need a type context. A missing map key produces an optional. Replacing a map entry preserves its position. Iteration follows insertion order, including for sets. Indices start at zero. Ranges and slices exclude the upper endpoint. Out-of-bounds access traps. Text has no integer subscript. Use explicit byte or character operations.
+
+## 4. Functions and data
+
+Signatures specify every input and result, including void. Calls are positional. No defaults, implicit returns or variadic arguments. All reachable function paths must return explicitly or terminate. Direct tail self-calls must run in constant stack space. Closures capture immutable values. Pure functions may use local mutation but cannot perform I/O, access time, invoke effectful code or mutate external state. DO IT marks an effectful signature. Entry and test suites allow effects.
+
+Construct records using each named field exactly once. Enum variants may have positional payloads. A match must cover every variant exactly once, without fallthrough. Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
+
+## 5. Control and failure
+
+Conditions must be bool. REPEAT without a header runs until interrupted. With a condition, test it before every iteration. With in, evaluate the collection once and bind the item or index and item per iteration. Map iteration with two bindings yields key and value. GO ON starts the next iteration and ABORT MISSION leaves the innermost loop. Neither is legal outside a loop.
+
+A fallible operation returns a final optional error alongside its results. The error type is a declared error enum. Each result must be bound or explicitly discarded. Access a success-only result only on paths proving the error absent. A join keeps only facts true on all incoming paths. A non-empty error must be handled or returned. Discarding the error while retaining a success-only result is invalid. Discarding all outputs is explicit and valid.
+
+```text
+STAY HERE data, err = fs.read(path)
+WHAT IF THIS IS A DREAM err != NO CHANCE
+    TAKE IT BACK err
+TALK TO THE HAND data
+```
+
+A parallel suite launches independent calls, then joins all children before the following statement. Bindings become visible after the join. Children cannot share mutable locals or consume sibling results. A failed child never implicitly cancels siblings. No detached tasks.
+
+## 6. Runtime and tooling
+
+Heap storage uses automatic reference counting. The language must prevent ownership cycles. An implementation may reuse storage when no observer can see a mutation. Resource cleanup that can fail must surface the failure separately from memory reclamation.
+
+Use arnie.toml, arnie.lock, src/, tests/ and build/ for packages. One canonical formatter must preserve comments and meaning and be idempotent. Diagnostics carry a stable code and source location. Human and JSON renderings describe the same error. Complexity findings start as advice.
+
+## 7. Unresolved contracts
+
+Before stabilisation, define the error-enum marker, cancellation handles and their lifetimes, checked resource cleanup, C binding restrictions and the cycle-prevention analysis. The full grammar reserves their vocabulary. No runtime guarantees for these features are claimed by the bootstrap.

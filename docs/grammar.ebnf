@@ -1,0 +1,65 @@
+(* Arnie 0.1 draft. ISO-style EBNF. See spec for lexical tokens and constraints.
+   Comma concatenates. Braces repeat, brackets denote optional syntax.
+   Uppercase phrases in quotes are single tokens. *)
+unit        = { import }, { declaration } ;
+import      = "I HAVE DETAILED FILES", path, NL ;
+path        = name, { ".", name } ;
+declaration = "IT'S SHOWTIME", block
+            | [ "TURN IT ON" ], ( function | constant | record | enumeration | interface )
+            | implementation | test ;
+function    = signature, block ;
+signature   = [ "DO IT" ], "LEARN IT WELL", name, "(", [ params ], ")", result ;
+params      = field, { ",", field } ;
+field       = name, ":", type ;
+result      = "void" | type | "(", type, ",", type, { ",", type }, ")" ;
+type        = base, [ "?" ] ;
+base        = "int" | "float" | "string" | "bool" | "bytes" | path
+            | "[", type, "]" | "{", type, [ ":", type ], "}"
+            | [ "DO IT" ], "(", [ type, { ",", type } ], ")", "=>", result ;
+constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
+record      = "WHAT'S IN THIS", name, NL, INDENT, field, NL, { field, NL }, DEDENT ;
+enumeration = "WHAT THE HELL ARE YOU", name, NL, INDENT, variant, { variant }, DEDENT ;
+variant     = name, [ "(", type, { ",", type }, ")" ], NL ;
+interface   = "TRUST ME", name, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;
+implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
+                 function, { function }, DEDENT ;
+test        = ( "COME OVER AND FIND OUT" | "LET'S KICK SOME ICE" ), string, block ;
+block       = NL, INDENT, statement, { statement }, DEDENT ;
+statement   = simple, NL | branch | loop | match | parallel ;
+simple      = binding | assignment | callStatement
+            | "TAKE IT BACK", [ expressions ]
+            | "ABORT MISSION" | "GO ON" | "YOU'RE FIRED", name
+            | "TALK TO THE HAND", expr | "HASTA LA VISTA, BABY", expr
+            | "NO FEAR", expr ;
+binding     = ( "STAY HERE" | "LIQUID METAL" ), target, { ",", target }, "=", expr ;
+target      = name, [ ":", type ] | "_" ;
+assignment  = name, ( "=" | "+=" | "-=" | "*=" | "/=" ), expr ;
+callStatement = postfix ; (* final operation must be a call returning void *)
+branch      = "WHAT IF THIS IS A DREAM", expr, block, [ "I GUESS NOT", block ] ;
+loop        = "REPEAT", [ iteration | expr ], block ;
+iteration   = name, [ ",", name ], "in", expr ;
+match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, DEDENT ;
+arm         = name, [ "(", target, { ",", target }, ")" ], block ;
+parallel    = "HE HAD TO SPLIT", NL, INDENT, binding, NL, { binding, NL }, DEDENT ;
+expressions = expr, { ",", expr } ;
+expr        = lambda | disjunction, [ "..", disjunction ] ;
+lambda      = [ "DO IT" ], "(", [ params ], ")", result, "=>", expr ;
+disjunction = conjunction, { "||", conjunction } ;
+conjunction = compare, { "&&", compare } ;
+compare     = sum, [ ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), sum ] ;
+sum         = product, { ( "+" | "-" ), product } ;
+product     = unary, { ( "*" | "/" | "%" ), unary } ;
+unary       = ( "!" | "-" ), unary | postfix ;
+postfix     = atom, { ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
+fields      = name, "=", expr, { ",", name, "=", expr } ;
+atom        = integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
+            | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
+            | "[", [ expressions ], "]" | "{", [ entries | expressions ], "}" ;
+entries     = expr, ":", expr, { ",", expr, ":", expr } ;
+name        = ? ASCII letter followed by zero or more ASCII letters, digits or underscores ? ;
+integer     = ? one or more decimal digits ? ;
+float       = ? decimal digits, a dot and decimal digits ? ;
+string      = ? double-quoted UTF-8 with escapes and interpolation as specified in spec ? ;
+NL          = ? logical newline ? ;
+INDENT      = ? push one indentation level ? ;
+DEDENT      = ? pop one indentation level ? ;
