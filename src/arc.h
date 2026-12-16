@@ -36,6 +36,7 @@ static void drop_temporaries(int base) {
 }
 
 static void unwind(void) {
+    if (has_streams) emit("ioCleanup(ioMark);\n");
     drop_temporaries(0);
     drop_locals(0);
 }

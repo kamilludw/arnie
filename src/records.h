@@ -17,6 +17,7 @@ static int record_capacity;
 static Index record_names;
 static int record_count;
 static Type io_error;
+static bool has_streams;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write"};
 
 static void add_io_error(void) {
@@ -296,22 +297,28 @@ static void order_records(void) {
 static bool has_interfaces;
 // All host names share a lowercase o at byte two. Only compare suffixes
 // at possible prefixes, including inside interpolation expressions.
-static bool mentions_host(const char *s) {
+static void detect_host(const char *s, bool *host) {
     for (const char *p=s; (p=strchr(p,'o')); ++p) {
         if (p == s) continue;
-        if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) return true;
-        if (p[-1] == 'i' && (!strncmp(p+1,"Argument",8) || !strncmp(p+1,"Read",4) ||
+        if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
+        if (p[-1] != 'i') continue;
+        if (!strncmp(p+1,"Reader",6) || !strncmp(p+1,"Writer",6) ||
+            !strncmp(p+1,"ReadChunk",9) || !strncmp(p+1,"WriteChunk",10) ||
+            !strncmp(p+1,"Close",5)) {
+            *host = has_streams = true;
+            return;
+        }
+        if (!strncmp(p+1,"Argument",8) || !strncmp(p+1,"Read",4) ||
             !strncmp(p+1,"Write",5) || !strncmp(p+1,"Stdout",6) ||
-            !strncmp(p+1,"Stderr",6) || !strncmp(p+1,"Status",6))) return true;
+            !strncmp(p+1,"Stderr",6) || !strncmp(p+1,"Status",6)) *host = true;
     }
-    return false;
 }
 
 static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!host && mentions_host(cur)) host = true;
+        if (!has_streams) detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -398,6 +405,9 @@ static void collect_records(void) {
             emit("static const OptIoError io%sError = {1,{%d}};\n",r->fields[i].name,i);
         emit("%s",
 #include "../build/io.inc"
+        );
+        if (has_streams) emit("%s",
+#include "../build/streams.inc"
         );
     }
     rewind_records();

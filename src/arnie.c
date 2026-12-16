@@ -1105,9 +1105,11 @@ static void bodies(void) {
             }
             else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n");
             else emit("int main(void){\n");
+            if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             next_line();
             if (!suite(1,NULL) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
+            if (has_streams) emit("ioCleanup(ioMark);\n");
             current = NULL;
             if (!bench && !in_test && has_lists)
                 emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","
@@ -1124,6 +1126,7 @@ static void bodies(void) {
             prototype(current,true);
             emit(" {\n");
             for (int i=0; i<count; i++) ownership(locals[i].v,true);
+            if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             emit("restart: ;\n");
             next_line();
             if (!suite(current->contract ? 2 : 1,NULL))

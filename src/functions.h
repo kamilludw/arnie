@@ -31,10 +31,17 @@ static Function *callable(const char *s) {
     Function *user = lookup(s);
     if (user || !io_error) return user;
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
+    static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
+    static Type handle[2] = {INT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};
     static Function host[] = {
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
+        {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioReadChunk",.arity=2,.params=chunk,.results=read_file,.result_count=2},
+        {.name="ioWriteChunk",.arity=2,.params=send},
+        {.name="ioClose",.arity=1,.params=index},
         {.name="ioWrite",.arity=2,.params=file},
         {.name="ioStdout",.arity=1,.params=file+1},
         {.name="ioStderr",.arity=1,.params=file+1},
@@ -312,7 +319,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
         v.id = ++temp;
-        if (targets && f->id < 0) emit("IoResult v%d = ",v.id);
+        if (targets && f->id < 0) emit("%s v%d = ",v.type == INT ? "IoHandle" : "IoResult",v.id);
         else if (targets) emit("Results%d v%d = ",f->id,v.id);
         else emit("%s v%d = ",ctype_name(v.type),v.id);
     }
