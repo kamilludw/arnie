@@ -16,7 +16,9 @@ The bootstrap is a host-native C17 program. It reads one source file, validates 
 
 ## Function checking
 
-Pass one records typed signatures and emits C prototypes. Pass two rewinds the source, binds immutable parameters and checks each suite against its result type. A suite stops after a return, a loop transfer or a branch whose two arms stop. A conditional loop may run zero times. An unconditional loop can fall through only if a break targets that loop.
+A first scan collects scalar field layouts and emits numbered C structs before any signatures. Each declared record receives a distinct type index. Construction stores initializer results in temporary slots in source order, then emits a C aggregate in declaration order. Field access uses numeric member names. Ordinary C assignments, calls and returns preserve value semantics. String fields refer to immutable literals with static lifetime.
+
+The second scan records typed signatures and emits C prototypes. The final pass rewinds the source, binds immutable parameters and checks each suite against its result type. A suite stops after a return, a loop transfer or a branch whose two arms stop. A conditional loop may run zero times. An unconditional loop can fall through only if a break targets that loop.
 
 Calls evaluate their arguments into slots before invocation. A direct returned self-call snapshots its arguments before rebinding the parameter slots, then jumps to the start of the body. This keeps swaps correct even with host optimisations disabled.
 
@@ -32,7 +34,7 @@ Separate parsing from analysis before introducing multiple modules. Retain comme
 
 Lower typed expressions to basic blocks with explicit control-flow edges. At each join intersect proven optional and error facts. Reject a read of a guarded result unless every predecessor established success. Lower direct tail recursion to parallel parameter moves and a back edge.
 
-Run ownership analysis after type checking. Insert retains at shared uses and releases at last use, including early exits. Prove acyclic ownership before accepting captured or native references. Profile aggregate copies before adding uniqueness-based storage reuse. The scalar bootstrap has no managed heap.
+Run ownership analysis after type checking. Insert retains at shared uses and releases at last use, including early exits. Prove acyclic ownership before accepting captured or native references. Profile aggregate copies before adding uniqueness-based storage reuse. The bootstrap has no managed heap.
 
 ## Verification
 

@@ -42,7 +42,11 @@ Collections have value semantics. Infer the element type from homogeneous conten
 
 Signatures specify every input and result, including void. Parameters are immutable. An underscore parameter consumes one typed argument without binding a name. Calls are positional. No defaults, implicit returns or variadic arguments. All reachable function paths must return explicitly or terminate. A returned direct call to the same function must run in constant stack space. Parentheses surrounding the call preserve tail position. A void function uses bare TAKE IT BACK. Closures capture immutable values. Pure functions may use local mutation but cannot perform I/O, access time, invoke effectful code or mutate external state. DO IT marks an effectful signature. Entry and test suites allow effects. Reject a redundant DO IT when the compiler can prove there is no reachable effect.
 
-Construct records using each named field exactly once. Enum variants may have positional payloads. A match must cover every variant exactly once, without fallthrough. Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
+Records are nominal types. Two declarations with identical fields define distinct types. Resolve record names before function signatures. Construct records using each named field exactly once, evaluating initializers in written order. A dot selects a field of a local or temporary value. Bindings, arguments and results copy records by value. Fields are immutable.
+
+The bootstrap permits only int, bool and string fields. It rejects nested or recursive storage, methods, whole-record arithmetic, comparison and output.
+
+Enum variants may have positional payloads. A match must cover every variant exactly once, without fallthrough. Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
 
 ## 5. Control and failure
 

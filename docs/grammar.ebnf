@@ -18,7 +18,9 @@ base        = "int" | "float" | "string" | "bool" | "bytes" | path
             | "[", type, "]" | "{", type, [ ":", type ], "}"
             | [ "DO IT" ], "(", [ type, { ",", type } ], ")", "=>", result ;
 constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
-record      = "WHAT'S IN THIS", name, NL, INDENT, field, NL, { field, NL }, DEDENT ;
+(* Bootstrap fields are scalar. Named arguments construct records only. *)
+recordName  = ? PascalCase ASCII identifier with no underscores ? ;
+record      = "WHAT'S IN THIS", recordName, NL, INDENT, field, NL, { field, NL }, DEDENT ;
 enumeration = "WHAT THE HELL ARE YOU", name, NL, INDENT, variant, { variant }, DEDENT ;
 variant     = name, [ "(", type, { ",", type }, ")" ], NL ;
 interface   = "TRUST ME", name, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;

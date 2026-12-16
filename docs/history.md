@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.3.0 · Immutable structs
+
+Declare records with `WHAT'S IN THIS`, construct them with named fields in any order and read fields with a dot. Functions accept and return records by value. Existing scalar programs keep their behavior. The bootstrap allows 512 records with up to 64 int, bool or string fields each. Field mutation, nested records, methods and whole-record comparisons or output are unsupported.
+
+Run `make verify` and `./build/arnie run examples/records.arn`. Replay the round-trip regression against 0.2.0 with `python3 tools/release.py --gate` on the candidate commit before tagging.
+
 ## 0.2.0 · Functions and formatting
 
 Typed single-result functions, explicit returns, effect checking, direct tail recursion and a single-file formatter. Try `make && ./build/arnie run examples/functions.arn`. The formatter checks the entire program before replacing a file. Multiple results and user-defined types remain unavailable.

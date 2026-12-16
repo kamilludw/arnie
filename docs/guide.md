@@ -59,10 +59,33 @@ IT'S SHOWTIME
 
 Run `./build/arnie run examples/functions.arn`. The last line prints 5050. The recursive call replaces the current parameters and restarts the function without growing the stack.
 
-- Declare each parameter type and one return type. The current compiler accepts int, string, bool and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
+- Declare each parameter type and one return type. The current compiler accepts int, string, bool, record types and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
 - Write `TAKE IT BACK value` for a result or bare `TAKE IT BACK` for void. Both arms of a conditional must return if execution would otherwise reach the end of a function.
 - Call a void function as a statement. Bind a returned value, use it in an expression or explicitly discard it with `STAY HERE _ = call()`.
 - A function can call a later declaration. Arguments evaluate in source order. Only direct self-calls in returned expressions get guaranteed constant-stack execution. Ordinary and mutual recursion can exhaust the host stack.
+
+## Immutable records
+
+Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and an int, bool or string type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
+
+```text
+WHAT'S IN THIS Ticket
+    seat: int
+    zone: string
+    valid: bool
+
+LEARN IT WELL move(ticket: Ticket, seat: int) Ticket
+    TAKE IT BACK Ticket(zone = ticket.zone, valid = ticket.valid, seat = seat)
+
+IT'S SHOWTIME
+    STAY HERE original = Ticket(seat = 7, zone = "North", valid = AFFIRMATIVE)
+    STAY HERE updated = move(original, 12)
+    TALK TO THE HAND updated.zone
+    TALK TO THE HAND original.seat
+    TALK TO THE HAND updated.seat
+```
+
+Run `./build/arnie run examples/records.arn`. It prints North, 7 and 12 on separate lines. The function returns a new ticket and the original keeps its seat. You can reassign a whole `LIQUID METAL` binding to another value of the same record type. Individual fields stay immutable. Select a field with a dot before printing or comparing it.
 
 ## Format a file
 
@@ -81,20 +104,21 @@ The formatter accepts one regular file. It maps consistent space indentation to 
 | Code | Meaning |
 |---|---|
 | E014 | Unused local or parameter |
-| E017 | Missing signature type or parameter list |
+| E017 | Missing signature type or parameter list, unknown record or unsupported field type |
 | E018 | Pure function attempted an effect |
 | E019 | Unknown function |
 | E020 | Discarded result or void call used as a value |
 | E021 | Wrong argument count |
 | E022 | Missing, misplaced or incorrectly typed return |
 | E023 | Redundant DO IT declaration |
+| E024 | Invalid named construction, unknown field or unsupported method |
 
 ## Bootstrap profile
 
-The bootstrap covers typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
+The bootstrap covers immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, multiple results, higher-order functions, user types, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
+Modules, multiple results, higher-order functions, enums, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
 
 ## Current limits
 
-Write one statement per line, four spaces per level, with ASCII local names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, functions to 512, parameters to 64 per function, active bindings to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline, records to 512, fields to 64 per record, functions to 512, parameters to 64 per function, active bindings to 4,096 and expression and block nesting to 128 levels. It does not yet implement multiline expressions or all planned pedantic checks.
