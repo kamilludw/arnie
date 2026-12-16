@@ -225,7 +225,7 @@ static void return_statement(void) {
         if (tail_jump) return;
         v = contextual(v,t);
         if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
-        if (t < 0 && v.fact && locals[v.fact-1].error && i == n-1)
+        if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
         if (current->result_count) emit("result%d.r%d = v%d;\n",result,i,v.id);
         else emit("return v%d;\n",v.id);

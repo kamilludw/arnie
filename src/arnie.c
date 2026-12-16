@@ -62,7 +62,7 @@ static void coordinates(Span at) {
             at.line,at.column,at.start,at.end);
 }
 
-static _Noreturn void report_at(const char *label, int code, Span at, Span related, const char *msg,
+static _Noreturn void report_at(const char *label, Span producer, int code, Span at, Span related, const char *msg,
                              const char *expected, const char *received, const char *hint) {
     if (json) {
         fprintf(stderr, "{\"version\":2,\"code\":\"E%03d\",\"file\":", code);
@@ -77,6 +77,12 @@ static _Noreturn void report_at(const char *label, int code, Span at, Span relat
             coordinates(related);
             fputc('}',stderr);
         }
+        if (producer.line) {
+            if (related.line) fputc(',',stderr);
+            fputc('{',stderr);
+            coordinates(producer);
+            fputc('}',stderr);
+        }
         fputs("],\"expected\":",stderr);
         if (expected) quote(expected); else fputs("null",stderr);
         fputs(",\"received\":",stderr);
@@ -88,6 +94,7 @@ static _Noreturn void report_at(const char *label, int code, Span at, Span relat
         fprintf(stderr,"%s:%d:%d: E%03d: %s\n",path,at.line,at.column,code,msg);
         if (expected) fprintf(stderr,"expected %s, received %s\n",expected,received);
         if (related.line) fprintf(stderr,"%s:%d:%d: %s\n",path,related.line,related.column,label);
+        if (producer.line) fprintf(stderr,"%s:%d:%d: produced here\n",path,producer.line,producer.column);
         if (hint) fprintf(stderr,"help: %s\n",hint);
     }
     exit(1);
@@ -95,7 +102,7 @@ static _Noreturn void report_at(const char *label, int code, Span at, Span relat
 
 static _Noreturn void report(int code, Span at, Span related, const char *msg,
                              const char *expected, const char *received, const char *hint) {
-    report_at("declared here",code,at,related,msg,expected,received,hint);
+    report_at("declared here",none,code,at,related,msg,expected,received,hint);
 }
 
 static _Noreturn void diagnostic(int code, Span at, Span related, const char *msg) {
@@ -197,12 +204,12 @@ enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
 static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
 static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
 typedef struct { Span at; bool loop; } Witness;
-typedef struct { char name[64]; Value v; Flow flow; bool mut, read, error; int previous_optional, guard; } Local;
+typedef struct { char name[64]; Value v; Flow flow; bool mut, read; int previous_optional, guard, error_origin; } Local;
 #include "storage.h"
 static Witness *witnesses;
 static int witness_count, witness_capacity;
 
-static Flow lost_proof(Span at, bool loop) {
+static Flow save_witness(Span at, bool loop) {
     if (witness_count == witness_capacity)
         witnesses = grow(witnesses,&witness_capacity,sizeof *witnesses);
     witnesses[witness_count++] = (Witness){at,loop};
@@ -210,6 +217,14 @@ static Flow lost_proof(Span at, bool loop) {
 }
 
 static Local *locals;
+
+static void check_result(const Local *l, Span use, const char *msg) {
+    if (!l->guard) return;
+    const Local *error = &locals[l->guard-1];
+    if (error->flow != CLEAR)
+        report_at("error bound here",witnesses[error->error_origin-1].at,10,use,error->v.at,msg,NULL,NULL,NULL);
+}
+
 static int count, local_capacity;
 static Index local_names;
 // Intrusive stack of optional slots, stable across local table growth.
@@ -268,7 +283,7 @@ static Value read_value(Value v) {
             Witness w = witnesses[l->flow-1];
             const char *label = w.loop ? "loop invalidated optional proof here"
                                                       : "reassignment invalidated optional proof here";
-            report_at(label,10,v.at,w.at,msg,NULL,NULL,NULL);
+            report_at(label,none,10,v.at,w.at,msg,NULL,NULL,NULL);
         }
         diagnostic(10,v.at,l ? l->v.at : none,msg);
     }
@@ -362,8 +377,7 @@ static Value atom(void) {
     if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
-    if (l->guard && locals[l->guard-1].flow != CLEAR)
-        diagnostic(10,span(start,strlen(s)),locals[l->guard-1].v.at,"check that the error is NO CHANCE before reading a result");
+    check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
     v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
@@ -378,7 +392,7 @@ static void prove(int fact) {
     if (replaced(l->flow))
         l->flow = fact > 0 ? NEW_PRESENT : REPLACED;
     else if (fact > 0) l->flow = PRESENT;
-    else if (l->error) l->flow = CLEAR;
+    else if (l->error_origin) l->flow = CLEAR;
 }
 
 static Value expr(int min) {
@@ -487,7 +501,8 @@ static void destructure(bool mut, Parameter first) {
         bool error = fallible && i == n-1;
         if (t.name[0] == '_') {
             if (error && count != base)
-                diagnostic(20,t.decl,f->decl,"cannot discard the error while retaining results");
+                report_at(NULL,expression(start),20,t.decl,none,
+                          "cannot discard the error while retaining results",NULL,NULL,NULL);
             continue;
         }
         check_name(t.name,t.decl);
@@ -495,7 +510,7 @@ static void destructure(bool mut, Parameter first) {
         if (t.type != VOID && t.type != v.type) mismatch(10,v,t.type,f->decl,"result type does not match target");
         emit("%s v%d = v%d.r%d;\n",ctype_name(v.type),v.id,bundle.id,i);
         if (error) for (int j=base; j<count; j++) locals[j].guard = count+1;
-        push_local(t.name,(Local){.v=v,.mut=mut,.error=error});
+        push_local(t.name,(Local){.v=v,.mut=mut,.error_origin=error ? save_witness(expression(start),false) : 0});
     }
     if (count == base) emit("(void)v%d;\n",bundle.id);
     resize(targets,capacity,0,sizeof *targets);
@@ -529,8 +544,9 @@ static void binding(bool mut) {
 }
 
 static void require_checked(Local *l) {
-    if (l->error && unchecked(l->flow))
-        diagnostic(20,l->v.at,none,"unchecked error. Test against NO CHANCE or return it");
+    if (l->error_origin && unchecked(l->flow))
+        report_at(NULL,witnesses[l->error_origin-1].at,20,l->v.at,none,
+                  "unchecked error. Test against NO CHANCE or return it",NULL,NULL,NULL);
 }
 
 static void assign(void) {
@@ -553,8 +569,7 @@ static void assign(void) {
     cur++;
     Value v = expr(1);
     if (op) {
-        if (l->guard && locals[l->guard-1].flow != CLEAR)
-            diagnostic(10,span(start,strlen(s)),locals[l->guard-1].v.at,"unchecked result");
+        check_result(l,span(start,strlen(s)),"unchecked result");
         l->read = true;
         Value lhs = l->v;
         if (lhs.type < 0) lhs.fact = (int)(l-locals)+1;
@@ -563,8 +578,8 @@ static void assign(void) {
     }
     v = contextual(v,l->v.type);
     require_checked(l);
-    if (l->error) l->flow = REPLACED;
-    else if (l->flow == PRESENT) l->flow = lost_proof(span(start,strlen(s)),false);
+    if (l->error_origin) l->flow = REPLACED;
+    else if (l->flow == PRESENT) l->flow = save_witness(span(start,strlen(s)),false);
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
@@ -627,7 +642,7 @@ static void finish_path(Fact *facts, bool stopped) {
         Flow *joined = &facts[n].joined;
         if (!stopped && *joined != path) {
             if (*joined == NO_PATH) *joined = path;
-            else if (locals[i].error) {
+            else if (locals[i].error_origin) {
                 // Any unchecked path keeps the obligation. Any replacement
                 // breaks the link to the original success values.
                 bool pending = unchecked(path) || unchecked(*joined);
@@ -650,11 +665,11 @@ static void join_facts(Fact *facts) {
 static void forget_mutable(Span loop) {
     Flow loss = UNKNOWN;
     for (int i=last_optional; i>=0; i=locals[i].previous_optional) {
-        if (locals[i].mut && locals[i].error) {
+        if (locals[i].mut && locals[i].error_origin) {
             require_checked(&locals[i]);
             locals[i].flow = REPLACED;
         } else if (locals[i].mut && locals[i].flow == PRESENT) {
-            if (!loss) loss = lost_proof(loop,true);
+            if (!loss) loss = save_witness(loop,true);
             locals[i].flow = loss;
         }
     }
