@@ -385,6 +385,19 @@ Run `python3 -B tests/list_growth.py /path/to/0.10.0/arnie build/arnie`. Both va
 
 Growth used 17 capacity changes. The shared append used spare capacity in 0.10.0. It now costs one extra allocation and 800,000 copied bytes. Repeated shared appends can therefore be more expensive. Counts exclude any moves inside realloc. Timings include process startup on one host and trend downward in both runs, so these medians cannot establish a speedup.
 
+## 0.11.0 · Maps and symbol lookup
+
+On Darwin 27.3.0 arm64 with Apple Clang 21.0.0, one run of `/usr/bin/time -p make sanitize` at 9e17203 took 21.53 seconds. The following `/usr/bin/time -p make verify` took 16.61 seconds including rebuild. Both passed the shell suite and 33 Python tests. Clang warned about the existing interpolation probe redefining memcpy.
+
+Run `sh tests/maps.sh` for generated C built with AddressSanitizer and UndefinedBehaviorSanitizer. The test checked 1,000 lookups after growth and an aliased insertion, stable traversal across a replacement and reassignment, and retrieval of a managed string from a temporary map using an embedded NUL key. ARC reported zero live strings and bytes. Counters exclude the table allocations.
+
+At b07bf2e, `make bench BASELINE=/path/to/0.10.1/arnie` validated all outputs without timing warnings. Both compilers used `-O2`, reached 2,326,528 peak resident bytes checking 4,000 bindings and emitted 8,204 C bytes for the integer workload. Native build medians went from 36.1747 to 35.9993 ms. These alternating samples include startup on one host. The paired workloads do not use maps and cannot measure lookup cost.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.10.1 | 3.2292, 3.2119, 3.0136, 3.269, 2.9394, 2.9983, 3.1895, 3.0738, 2.9789 | 3.0738 |
+| 0.11.0 | 3.3258, 3.1732, 3.1572, 3.3888, 3.1571, 3.2643, 3.0759, 3.2225, 3.1555 | 3.1732 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
