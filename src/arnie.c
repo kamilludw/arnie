@@ -189,9 +189,22 @@ typedef int Type;
 enum { INT, BOOL, STR, VOID, RECORD, ABSENT = -1-VOID };
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
-typedef struct { enum { UNKNOWN, PRESENT, REASSIGNED, LOOP } state; Span origin; } Flow;
+// A positive flow is a one-based witness index, shared by nested snapshots.
+typedef int Flow;
+enum { PRESENT = -1, UNKNOWN = 0 };
+typedef struct { Span at; bool loop; } Witness;
 typedef struct { char name[64]; Value v; Flow flow; bool mut, read; int previous_optional; } Local;
 #include "storage.h"
+static Witness *witnesses;
+static int witness_count, witness_capacity;
+
+static Flow lost_proof(Span at, bool loop) {
+    if (witness_count == witness_capacity)
+        witnesses = grow(witnesses,&witness_capacity,sizeof *witnesses);
+    witnesses[witness_count++] = (Witness){at,loop};
+    return witness_count;
+}
+
 static Local *locals;
 static int count, local_capacity;
 static Index local_names;
@@ -245,12 +258,13 @@ static Value read_value(Value v) {
     if (v.type >= 0) return v;
     if (v.type == ABSENT) diagnostic(10,v.at,none,"NO CHANCE requires an optional type");
     Local *l = v.fact ? &locals[v.fact-1] : NULL;
-    if (!l || l->flow.state != PRESENT) {
+    if (!l || l->flow != PRESENT) {
         const char *msg = "check against NO CHANCE before reading an optional";
-        if (l && l->flow.origin.line) {
-            const char *label = l->flow.state == LOOP ? "loop invalidated optional proof here"
+        if (l && l->flow > UNKNOWN) {
+            Witness w = witnesses[l->flow-1];
+            const char *label = w.loop ? "loop invalidated optional proof here"
                                                       : "reassignment invalidated optional proof here";
-            report_at(label,10,v.at,l->flow.origin,msg,NULL,NULL,NULL);
+            report_at(label,10,v.at,w.at,msg,NULL,NULL,NULL);
         }
         diagnostic(10,v.at,l ? l->v.at : none,msg);
     }
@@ -376,8 +390,8 @@ static Value expr(int min) {
             int id = ++temp;
             emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,i ? "" : "!",id);
             int proof = i ? a.fact : -a.fact;
-            Flow saved = proof > 0 ? locals[proof-1].flow : (Flow){0};
-            if (proof > 0) locals[proof-1].flow = (Flow){.state=PRESENT};
+            Flow saved = proof > 0 ? locals[proof-1].flow : UNKNOWN;
+            if (proof > 0) locals[proof-1].flow = PRESENT;
             Value b = read_value(expr(prec[i]+1));
             if (proof > 0) locals[proof-1].flow = saved;
             expect(b,BOOL);
@@ -478,7 +492,7 @@ static void assign(void) {
         v = arithmetic(lhs,op,v);
     }
     v = contextual(v,l->v.type);
-    if (l->flow.state == PRESENT) l->flow = (Flow){REASSIGNED,span(start,strlen(s))};
+    if (l->flow == PRESENT) l->flow = lost_proof(span(start,strlen(s)),false);
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
@@ -521,7 +535,7 @@ static Fact *fork_facts(void) {
     Fact *facts = resize(NULL,0,optional_count,sizeof *facts);
     int n = 0;
     for (int i=last_optional; i>=0; i=locals[i].previous_optional)
-        facts[n++] = (Fact){locals[i].flow,{.state=PRESENT}};
+        facts[n++] = (Fact){locals[i].flow,PRESENT};
     return facts;
 }
 
@@ -531,7 +545,7 @@ static void finish_path(Fact *facts, bool stopped) {
         // Keep the first continuing witness, preferring a concrete loss over unknown.
         Flow path = locals[i].flow;
         Flow *joined = &facts[n].joined;
-        if (!stopped && path.state != PRESENT && !joined->origin.line)
+        if (!stopped && path != PRESENT && *joined <= UNKNOWN)
             *joined = path;
         locals[i].flow = facts[n++].entry;
     }
@@ -545,9 +559,13 @@ static void join_facts(Fact *facts) {
 }
 
 static void forget_mutable(Span loop) {
-    for (int i=last_optional; i>=0; i=locals[i].previous_optional)
-        if (locals[i].mut && locals[i].flow.state == PRESENT)
-            locals[i].flow = (Flow){LOOP,loop};
+    Flow loss = UNKNOWN;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional) {
+        if (locals[i].mut && locals[i].flow == PRESENT) {
+            if (!loss) loss = lost_proof(loop,true);
+            locals[i].flow = loss;
+        }
+    }
 }
 
 static bool match(int indent, int *loop_exit) {
@@ -606,10 +624,10 @@ static bool suite(int indent, int *loop_exit) {
             emit("if (v%d) {\n",cond.id);
             end();
             Fact *facts = fork_facts();
-            if (cond.fact > 0) locals[cond.fact-1].flow = (Flow){.state=PRESENT};
+            if (cond.fact > 0) locals[cond.fact-1].flow = PRESENT;
             bool left = suite(indent+1,loop_exit);
             finish_path(facts,left);
-            if (cond.fact < 0) locals[-cond.fact-1].flow = (Flow){.state=PRESENT};
+            if (cond.fact < 0) locals[-cond.fact-1].flow = PRESENT;
             bool right = false;
             emit("}\n");
             if (level == indent && take("I GUESS NOT")) {
@@ -636,7 +654,7 @@ static bool suite(int indent, int *loop_exit) {
             if (conditional) {
                 Value cond = read_value(expr(1));
                 expect(cond,BOOL);
-                if (cond.fact > 0) locals[cond.fact-1].flow = (Flow){.state=PRESENT};
+                if (cond.fact > 0) locals[cond.fact-1].flow = PRESENT;
                 emit("if (!v%d) break;\n",cond.id);
             }
             end();
@@ -684,6 +702,7 @@ static void bodies(void) {
     next_line();
     while (level >= 0) {
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
+        witness_count = 0;
         if (row == entry_line) {
             current = NULL;
             emit("int main(void){\n");
