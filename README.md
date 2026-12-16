@@ -102,6 +102,8 @@ The [specification](docs/spec.md) and [EBNF](docs/grammar.ebnf) cover the wider 
 
 ## Development
 
+Run `make self-check` in a full Git checkout to reproduce the [mixed compiler fixed point](docs/architecture.md#mixed-compiler-fixed-point). It builds from the frozen 0.22.1 bootstrap and runs the suite on stages 2 and 3. The C checker and emitter remain part of each stage.
+
 Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ for regression tests, compiler checks, golden example output and documentation tests. Use `make sanitize` for a clean build with memory and undefined-behaviour instrumentation. The [Mac release checks](docs/mac-checks.md) replay the milestone test against the previous release.
 
 [Roadmap and self-hosting](docs/roadmap.md)

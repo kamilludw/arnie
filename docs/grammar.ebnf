@@ -7,7 +7,7 @@
 (* Runtime helper selection and direct slot printing introduce no source productions. *)
 
 (* The conformance corpus uses ordinary source files. Seeds belong to the driver. *)
-(* The 0.22.0 compiler subset is frozen in spec.md. parity and fmt-driver
+(* The 0.22.0 compiler subset is frozen in spec.md. parity, driver-c and fmt-driver
    are driver commands and add no source productions. *)
 (* Formatter previews from stdin validate the same unit as file previews. *)
 (* Manifest, cache and worker options belong to the build driver. Cached and clean units share this grammar. *)
