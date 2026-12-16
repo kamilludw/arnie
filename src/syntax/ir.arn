@@ -247,6 +247,7 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
     TAKE IT BACK code, i + 1, closed
 
 WHAT'S IN THIS Graph
+    main: bool
     fn: string
     result: string
     params: string
@@ -365,7 +366,7 @@ TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool, emitting: bool) i
             code = optimize(code)
             WHAT IF THIS IS A DREAM !verified(code, expectedType, params)
                 TAKE IT BACK reject(u, i, "invalid optimized IR")
-        graphs = list.append(graphs, Graph(fn = fn, result = result, params = params, code = code))
+        graphs = list.append(graphs, Graph(main = tokenKind(u, i) == "IT'S SHOWTIME", fn = fn, result = result, params = params, code = code))
     WHAT IF THIS IS A DREAM emitting
         TAKE IT BACK emitProgram(graphs)
     REPEAT g in graphs

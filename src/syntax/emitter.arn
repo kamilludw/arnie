@@ -304,12 +304,12 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph]) int
     TALK TO THE HAND "return out;\}"
     LIQUID METAL functions = {"string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
     REPEAT i, g in graphs
-        WHAT IF THIS IS A DREAM i + 1 < list.length(graphs)
+        WHAT IF THIS IS A DREAM !g.main
             STAY HERE symbol = "fn{i}"
             functions = map.put(functions, g.fn, symbol)
             TALK TO THE HAND "{cSignature(g, symbol)};"
-    REPEAT i, g in graphs
-        STAY HERE main = i + 1 == list.length(graphs)
+    REPEAT g in graphs
+        STAY HERE main = g.main
         WHAT IF THIS IS A DREAM main
             TALK TO THE HAND "int main(void)\{"
         I GUESS NOT
