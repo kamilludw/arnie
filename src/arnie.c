@@ -516,10 +516,17 @@ static Value atom(Type context) {
     if (take("bytes")) return builtin(BYTES,prefix);
     if (take("float")) return builtin(FLOAT,prefix);
     if (take("int")) return builtin(INT,prefix);
-    if (capital()) return construct();
+    if (capital()) {
+        char *save = cur;
+        Type t = record_type();
+        if (interface_type(t)) return qualified(t,false);
+        cur = save;
+        return construct();
+    }
     char *start = cur;
     char s[64];
-    name(s);
+    if (current && current->contract && take("self")) strcpy(s,"self");
+    else name(s);
     if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
@@ -551,7 +558,11 @@ static Value expected_expr(int min, Type context) {
         if (cur[0] != '.' || cur[1] == '.') break;
         cur++;
         a.at = span(start,(size_t)(cur-start-1));
-        a = read_field(read_value(a));
+        a = read_value(a);
+        spaces();
+        char *member = cur, s[64];
+        name(s);
+        a = take("(") ? method_call(0,a,member,s,false) : read_field(a,s);
     }
     bool compared = false;
     static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};
@@ -711,13 +722,23 @@ static void require_checked(Local *l) {
 static void assign(void) {
     char *start = cur;
     char s[64];
-    name(s);
+    if (current && current->contract && take("self")) strcpy(s,"self");
+    else name(s);
     Local *l = find(s);
     if (take("(")) { call(s,start,true,0); return; }
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
     if (take(".")) {
+        spaces();
+        char *member = cur;
         name(s);
-        if (take("(")) fail(24,"record methods are unsupported");
+        if (take("(")) {
+            check_result(l,expression(start),"unchecked result");
+            l->read = true;
+            Value v = l->v;
+            v.fact = (int)(l-locals)+1;
+            method_call(0,read_value(v),member,s,true);
+            return;
+        }
         fail(13,"record fields are immutable");
     }
     if (!l->mut) diagnostic(13,span(start,strlen(s)),l->v.at,"immutable binding, declare with LIQUID METAL to reassign");
@@ -1050,6 +1071,11 @@ static bool suite(int indent, Loop *loop_exit) {
             emit("continue;\n");
             stopped = true;
         } else if (islower((unsigned char)*cur)) assign();
+        else if (has_interfaces && capital()) {
+            Type t = record_type();
+            if (!interface_type(t)) fail(3,"expected interface");
+            qualified(t,true);
+        }
         else fail(3,"unknown or unsupported statement");
         drop_temporaries(0);
         end();
@@ -1063,6 +1089,8 @@ static void bodies(void) {
     next_line();
     while (level >= 0) {
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
+        if (take("TRUST ME")) { skip_record(); continue; }
+        if (take("YOU ARE JOHN CONNOR")) { next_line(); continue; }
         witness_count = 0;
         bool bench = take("LET'S KICK SOME ICE");
         if (bench || row == entry_line || take("COME OVER AND FIND OUT")) {
@@ -1094,7 +1122,7 @@ static void bodies(void) {
             for (int i=0; i<count; i++) ownership(locals[i].v,true);
             emit("restart: ;\n");
             next_line();
-            if (!suite(1,NULL))
+            if (!suite(current->contract ? 2 : 1,NULL))
                 diagnostic(22,current->decl,none,"function can reach its end. Add TAKE IT BACK on every path");
             while (count) {
                 Local *p = pop_local();

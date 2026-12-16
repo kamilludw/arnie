@@ -4,6 +4,8 @@ typedef struct {
     char name[64];
     Span decl;
     int arity, id;
+    Type contract;
+    char method[64];
     bool effect, uses_io;
     int *callers, caller_count, caller_capacity;
     Type result, *results;
@@ -24,12 +26,17 @@ static Function *lookup(const char *s) {
     return i < 0 ? NULL : &functions[i];
 }
 
+static bool interface_type(Type t) {
+    return t >= RECORD && t < LIST && records[t-RECORD].interface;
+}
+
 static Type parse_type(bool result) {
     bool map = take("{");
     if (map && (!take("string") || !take(":"))) fail(17,"expected string map key type");
     bool list = !map && take("[");
     Type t = scalar_type();
     if (t == VOID && capital()) t = record_type();
+    if (interface_type(t) && (list || map || take("?"))) fail(17,"expected a concrete element type");
     if (map) {
         if (t == VOID || (t >= RECORD && records[t-RECORD].enumeration) || !take("}") || take("?"))
             fail(17,"expected {string: T} with scalar or record values");
@@ -65,22 +72,52 @@ static void prototype(Function *f, bool definition) {
     emit(")");
 }
 
-static void signature(void) {
-    if (function_count == function_capacity) functions = grow(functions,&function_capacity,sizeof *functions);
-    Function *f = &functions[function_count];
+typedef struct {
+    Type contract, receiver;
+    Span decl;
+    Function *requirements;
+    int size, capacity;
+    int first;
+} Implementation;
+static Implementation *blocks;
+static int block_count, block_capacity;
+
+static void signature(Implementation *block) {
+    bool abstract = block && block->contract == block->receiver;
+    Function *f;
+    if (abstract) {
+        if (block->size == block->capacity)
+            block->requirements = grow(block->requirements,&block->capacity,sizeof *f);
+        f = &block->requirements[block->size++];
+    } else {
+        if (function_count == function_capacity) functions = grow(functions,&function_capacity,sizeof *functions);
+        f = &functions[function_count];
+        f->id = function_count++;
+    }
     f->effect = take("DO IT");
     if (!take("LEARN IT WELL")) fail(3,"expected LEARN IT WELL or IT'S SHOWTIME");
     spaces();
     char *start = cur;
-    name(f->name);
+    name(block ? f->method : f->name);
     f->decl = expression(start);
-    Function *prior = lookup(f->name);
-    if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
-    insert_name(&function_names,functions,sizeof *functions,function_count);
-    f->id = function_count++;
+    if (block) {
+        f->contract = block->contract;
+        f->params = grow(NULL,&f->capacity,sizeof *f->params);
+        f->params[f->arity++] = (Parameter){"self",block->receiver,f->decl};
+        for (int i=0; i<block->size-abstract; i++) {
+            Function *prior = abstract ? &block->requirements[i] : &functions[block->first+i];
+            if (!strcmp(f->method,prior->method)) diagnostic(9,f->decl,prior->decl,"duplicate method");
+        }
+        if (!abstract) block->size++;
+    } else {
+        Function *prior = lookup(f->name);
+        if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
+    }
+    if (!abstract) insert_name(&function_names,functions,sizeof *functions,f->id);
     if (!take("(")) fail(17,"expected parameter list");
     if (!take(")")) {
         Index names = {0};
+        if (block) insert_name(&names,f->params,sizeof *f->params,0);
         do {
             if (f->arity == f->capacity) f->params = grow(f->params,&f->capacity,sizeof *f->params);
             Parameter *p = &f->params[f->arity];
@@ -101,6 +138,7 @@ static void signature(void) {
         if (!take(")")) fail(5,"expected ')' after parameters");
     }
     if (take("(")) {
+        if (block) fail(17,"methods require a single result or void");
         emit("typedef struct {\n");
         do {
             if (f->result_count == f->result_capacity)
@@ -113,9 +151,12 @@ static void signature(void) {
         emit("} Results%d;\n",f->id);
         f->result = f->results[0];
     } else f->result = parse_type(true);
+    if (abstract) { f->uses_io = f->effect; return; }
     prototype(f,false);
     emit(";\n");
 }
+
+#include "interfaces.h"
 
 static bool has_cases;
 static char **test_names;
@@ -123,10 +164,29 @@ static int test_count, test_capacity;
 
 static void collect(void) {
     collect_records();
+    if (has_interfaces) collect_interfaces();
+    int block = 0;
     next_line();
     while (level >= 0) {
         if (level) fail(2,"unexpected top-level indentation");
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
+        if (take("TRUST ME") || take("YOU ARE JOHN CONNOR")) {
+            if (block >= block_count) fail(17,"unknown interface");
+            Implementation *b = &blocks[block++];
+            b->first = function_count;
+            next_line();
+            if (level != 1) fail(2,"expected method signature");
+            while (level > 0) {
+                if (level != 1) fail(2,"unexpected method indentation");
+                signature(b);
+                end();
+                if (b->receiver != b->contract) {
+                    if (level != 2) fail(2,"expected method body");
+                    while (level > 1) next_line();
+                }
+            }
+            continue;
+        }
         bool bench = take("LET'S KICK SOME ICE");
         if (!bench && take("IT'S SHOWTIME")) {
             if (entry_line) fail(9,"duplicate entry point");
@@ -139,11 +199,12 @@ static void collect(void) {
             char *title = resize(NULL,0,(int)strlen(cur)+1,1);
             literal(title);
             if (bench == benchmarking) test_names[test_count++] = title;
-        } else signature();
+        } else signature(NULL);
         end();
         if (level != 1) fail(2,"expected an indented block");
         while (level > 0) next_line();
     }
+    validate_interfaces();
     if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
     if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");
     if (!entry_line && !testing && !benchmarking && (!has_cases || output)) fail(3,"expected IT'S SHOWTIME");
@@ -170,8 +231,7 @@ static bool closes_return(void) {
     return !*p || *p == '#';
 }
 
-static Value call(const char *s, char *start, bool statement, int targets) {
-    Function *f = lookup(s);
+static Value invoke(Function *f, const char *s, char *start, bool statement, int targets, Value receiver) {
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
@@ -180,7 +240,8 @@ static Value call(const char *s, char *start, bool statement, int targets) {
         report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
                NULL,NULL,"Add a name or _ for each result.");
     if (f->effect) require_effect(col);
-    if (current && f->effect) {
+    if (current && f->effect && interface_type(receiver.type)) current->uses_io = true;
+    else if (current && f->effect) {
         if (f->caller_count == f->caller_capacity)
             f->callers = grow(f->callers,&f->caller_capacity,sizeof *f->callers);
         f->callers[f->caller_count++] = current->id;
@@ -190,10 +251,11 @@ static Value call(const char *s, char *start, bool statement, int targets) {
     if (!statement && f->result == VOID)
         diagnostic(20,use,f->decl,"void call cannot be used as a value");
     int *args = resize(NULL,0,f->arity,sizeof(int)), n = 0;
+    if (f->contract) args[n++] = receiver.id;
     if (!take(")")) {
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
-            Value arg = contextual(expected_expr(1,f->params[n].type),f->params[n].type);
+            Value arg = convert_interface(contextual(expected_expr(1,f->params[n].type),f->params[n].type),f->params[n].type);
             if (arg.type != f->params[n].type)
                 mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
             args[n++] = arg.id;
@@ -228,6 +290,29 @@ static Value call(const char *s, char *start, bool statement, int targets) {
     resize(args,n,0,sizeof(int));
     if (!targets) temporary(v);
     return v;
+}
+
+static Value call(const char *s, char *start, bool statement, int targets) {
+    return invoke(lookup(s),s,start,statement,targets,(Value){0});
+}
+
+static Value method_call(Type contract, Value receiver, char *start, char *s, bool statement) {
+    Function *f = method(contract,receiver.type,s);
+    if (!f) fail(24,"methods require an explicit implementation");
+    return invoke(f,s,start,statement,0,receiver);
+}
+
+static Value qualified(Type contract, bool statement) {
+    if (!take(".")) fail(24,"expected interface method");
+    spaces();
+    char *start = cur, s[64];
+    name(s);
+    if (!take("(")) fail(5,"expected receiver");
+    Value receiver = read_value(expr(1));
+    if (!take(",")) {
+        if (*cur != ')') fail(5,"expected comma or ')'");
+    } else if (!more() || *cur == ')') fail(5,"expected argument");
+    return method_call(contract,receiver,start,s,statement);
 }
 
 static void return_statement(void) {

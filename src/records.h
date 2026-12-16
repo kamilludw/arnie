@@ -7,7 +7,7 @@ typedef struct {
     Layout layout;
     Span decl;
     int size, capacity;
-    bool enumeration, managed, active, emitted;
+    bool interface, enumeration, managed, active, emitted;
     int next_field;
     Field *fields;
     Index names;
@@ -276,9 +276,11 @@ static void order_records(void) {
     resize(stack,record_count,0,sizeof *stack);
 }
 
+static bool has_interfaces;
 static void collect_records(void) {
     next_line();
     while (level >= 0) {
+        if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
         if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);
@@ -419,12 +421,10 @@ static Value construct(void) {
     return out;
 }
 
-static Value read_field(Value v) {
+static Value read_field(Value v, const char *s) {
     if (v.type < RECORD || v.type >= LIST || records[v.type-RECORD].enumeration) fail(10,"field access requires a record");
     Record *r = &records[v.type-RECORD];
-    char s[64];
-    name(s);
-    if (take("(")) fail(24,"record methods are unsupported");
+
     int i = field_index(r,s);
     if (i < 0) fail(24,"unknown field");
     Value out = {.type=r->fields[i].type,.id=++temp};
