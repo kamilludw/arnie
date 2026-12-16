@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE total = float.fromInt(7)
+    STAY HERE share: float = total / 2.0
+    TALK TO THE HAND "Each share is {share}"
+    STAY HERE whole = int.fromFloat(share)
+    WHAT IF THIS IS A DREAM whole != NO CHANCE
+        TALK TO THE HAND whole

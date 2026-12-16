@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.9.1 · Checked binary64 arithmetic
+
+Existing programs remain compatible. Use decimal float literals, arithmetic and explicit conversions. An invalid float-to-int conversion returns NO CHANCE. Integer overflow checks remain in force. Float literals omit exponents and remainder requires integers.
+
+Run `sh tests/milestones/0.9.1.sh "$PWD/build/arnie"`, `sh tests/floats.sh`, `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.9.0/arnie`. See [measurements](./performance.html) for samples and limits.
+
 ## 0.9.0 · Bytes and UTF-8
 
 Existing source remains compatible. Encode text, index and slice immutable bytes, check decoded text and parse signed decimal integers. Embedded zeros survive printing and interpolation. Slices copy, invalid bounds stop execution and malformed UTF-8 yields NO CHANCE. The private ARC header now stores a length.

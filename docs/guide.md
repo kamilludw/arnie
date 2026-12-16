@@ -97,7 +97,7 @@ IT'S SHOWTIME
     TALK TO THE HAND order == Delivery.Sent("North", 3)
 ```
 
-Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, bool, string or bytes. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
+Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, float, bool, string or bytes. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
 
 ### Match a delivery
 
@@ -172,7 +172,7 @@ On macOS ARM64, Light needs a one-byte tag. Reply uses 24 bytes. Its tag takes o
 
 ## Immutable records
 
-Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and an int, bool, string or bytes type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
+Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and an int, float, bool, string or bytes type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
 
 ```text
 WHAT'S IN THIS Ticket
@@ -252,9 +252,9 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 ## Bootstrap profile
 
-The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, bytes, immutable strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
+The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage and the standard library are planned work.
+Modules, higher-order functions, nested patterns, interfaces, decimal arithmetic, collections, concurrency, managed storage and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -445,7 +445,7 @@ IT'S SHOWTIME
 ```
 {% endraw %}
 
-Use `\{` and `\}` for literal braces. Each expression runs once from left to right. Use string, int or bool expressions, including calls. Empty strings add no bytes. A single interpolation allocates one result even with many parts. Nested calls and interpolations can allocate their own results.
+Use `\{` and `\}` for literal braces. Each expression runs once from left to right. Use string, int, float or bool expressions, including calls. Empty strings add no bytes. A single interpolation allocates one result even with many parts. Nested calls and interpolations can allocate their own results.
 
 ## Read UTF-8 by byte offset
 
@@ -516,3 +516,19 @@ Optionals cannot nest or appear in record fields or enum payloads. Check a named
 Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
 Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, result lists, binding targets, producing call spans, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
+
+## Splitting a total
+
+Run `./build/arnie run examples/floats.arn`. The two shares are 3.5 each. Converting one share to an integer drops its fractional part and prints 3. Check the result first because infinity, NaN and out-of-range values produce `NO CHANCE`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE total = float.fromInt(7)
+    STAY HERE share: float = total / 2.0
+    TALK TO THE HAND "Each share is {share}"
+    STAY HERE whole = int.fromFloat(share)
+    WHAT IF THIS IS A DREAM whole != NO CHANCE
+        TALK TO THE HAND whole
+```
+
+Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.

@@ -82,11 +82,12 @@ fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* ARC accounting is selected when compiling emitted C. The allocation
    range covers an allocating call through the closing parenthesis. *)
 builtin     = ("string" | "bytes"), ".", "concat", "(", expr, ",", expr, ")"
-            | "string", ".", ("length" | "decode" | "fromInt"), "(", expr, ")"
+            | "string", ".", ("length" | "decode" | "fromInt" | "fromFloat"), "(", expr, ")"
             | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"
             | "bytes", ".", "at", "(", expr, ",", expr, ")"
             | "bytes", ".", "slice", "(", expr, ",", expr, ",", expr, ")"
-            | "int", ".", "parse", "(", expr, ")" ;
+            | "float", ".", "fromInt", "(", expr, ")"
+            | "int", ".", ("parse" | "fromFloat"), "(", expr, ")" ;
 atom        = builtin
             | integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
