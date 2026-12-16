@@ -396,7 +396,9 @@ static Value atom(void) {
         expect(b,STR);
         if (!take(")")) fail(21,"expected ')' after two string.concat arguments");
         Value v = {.type=STR,.id=++temp};
-        emit("String *v%d = concat(v%d,v%d);\n",v.id,a.id,b.id);
+        Span site = expression(prefix);
+        emit("String *v%d = concat(v%d,v%d,%d,%d,%zu,%zu);\n",
+             v.id,a.id,b.id,site.line,site.column,site.start,site.end);
         temporary(v);
         return v;
     }
@@ -897,6 +899,7 @@ static void bodies(void) {
             if (!suite(1,NULL) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             current = NULL;
+            if (!bench && !in_test) emit("#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\n");
             emit("return 0;\n}\n");
             in_test = false;
             output = saved;
