@@ -1,6 +1,7 @@
 """Check the native driver at the process boundary."""
 import os
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -32,6 +33,10 @@ with tempfile.TemporaryDirectory(prefix="driver test ") as directory:
     assert result.stdout == b"\n--jobs\n" and not result.stderr
     assert invoke("run", source, "extra", code=2).stderr.startswith(b"usage:")
     assert invoke("run", "missing", "extra", code=2).stderr.startswith(b"usage:")
+    # Keep sanitizer symbolization available while excluding the real cc.
+    for tool in ("atos", "llvm-symbolizer"):
+        if location := shutil.which(tool):
+            (root / tool).symlink_to(location)
     assert invoke("run", source, path=directory, code=2).stderr.startswith(b"cc:")
     assert not invoke("check", source, path=directory).stdout
     assert b"int main(" in invoke("emit-c", source, path=directory).stdout
