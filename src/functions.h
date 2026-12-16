@@ -25,8 +25,13 @@ static Function *lookup(const char *s) {
 }
 
 static Type parse_type(bool result) {
+    bool list = take("[");
     Type t = scalar_type();
     if (t == VOID && capital()) t = record_type();
+    if (list) {
+        if (t == VOID || !take("]") || take("?")) fail(17,"expected [T] with scalar, record or enum elements");
+        return LIST+t;
+    }
     if (t != VOID) {
         if (!take("?")) return t;
         if (take("?") || (t >= RECORD && !records[t-RECORD].enumeration))
@@ -181,7 +186,7 @@ static Value call(const char *s, char *start, bool statement, int targets) {
     if (!take(")")) {
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
-            Value arg = contextual(expr(1),f->params[n].type);
+            Value arg = contextual(expected_expr(1,f->params[n].type),f->params[n].type);
             if (arg.type != f->params[n].type)
                 mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
             args[n++] = arg.id;
@@ -240,7 +245,7 @@ static void return_statement(void) {
     for (int i=0; i<n; i++) {
         if ((i && !take(",")) || !more()) fail(22,"too few return values");
         Type t = current->result_count ? current->results[i] : current->result;
-        Value v = expr(1);
+        Value v = expected_expr(1,t);
         tail_start = NULL;
         if (tail_jump) return;
         v = contextual(v,t);

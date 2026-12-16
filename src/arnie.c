@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool benchmarking, testing, in_test, json, has_optional;
+static bool benchmarking, testing, in_test, json, has_optional, has_lists;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -145,6 +145,7 @@ static void next_line(void) {
         while (*cur == ' ') cur++;
         if (!*cur || *cur == '#') continue;
         if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
+        if (strchr(cur,'[')) has_lists = true;
         if (strchr(cur,'?')) has_optional = true;
         level = (int)(cur-line)/4;
         return;
@@ -184,7 +185,7 @@ static void name(char *buf) {
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
-enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, ABSENT = -1-VOID };
+enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, ABSENT = -1-VOID };
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
@@ -320,7 +321,8 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
     return v;
 }
 
-static Value expr(int min);
+static Value expected_expr(int min, Type context);
+static Value expr(int min) { return expected_expr(min,VOID); }
 #include "records.h"
 static size_t literal(char *dst) {
     size_t length = 0;
@@ -442,9 +444,12 @@ static Value builtin(Type scope, const char *start) {
     return v;
 }
 
-static Value atom(void) {
+#include "list_expr.h"
+
+static Value atom(Type context) {
+    if (take("[")) return list_literal(context);
     if (take("(")) {
-        Value v = expr(1);
+        Value v = expected_expr(1,context);
         if (!take(")")) fail(5, "missing closing parenthesis");
         return v;
     }
@@ -463,7 +468,7 @@ static Value atom(void) {
     spaces();
     if (isdigit((unsigned char)*cur)) {
         char *dot = cur + strspn(cur,"0123456789");
-        if (*dot == '.') {
+        if (*dot == '.' && dot[1] != '.') {
             char *end = dot + 1 + strspn(dot+1,"0123456789");
             if (end == dot+1) fail(5,"expected digits after decimal point");
             double x = strtod(cur,&cur);
@@ -489,6 +494,8 @@ static Value atom(void) {
         return arithmetic(number(0, INT), '-', a, prefix);
     }
     if (take("\"")) return string_expression(prefix);
+    if (take("list") && take(".") && !find("list")) return list_builtin(context);
+    cur = prefix;
     if (take("string")) return builtin(STR,prefix);
     if (take("bytes")) return builtin(BYTES,prefix);
     if (take("float")) return builtin(FLOAT,prefix);
@@ -518,12 +525,15 @@ static void prove(int fact) {
     else if (l->error_origin) l->flow = CLEAR;
 }
 
-static Value expr(int min) {
+static Value expected_expr(int min, Type context) {
     if (++depth > 128) fail(8, "expression nesting exceeds bootstrap limit");
     spaces();
     char *start = cur;
-    Value a = atom();
-    while (take(".")) {
+    Value a = atom(context);
+    for (;;) {
+        if (take("[")) { a = subscript(a,start); continue; }
+        if (cur[0] != '.' || cur[1] == '.') break;
+        cur++;
         a.at = span(start,(size_t)(cur-start-1));
         a = read_field(a);
     }
@@ -569,6 +579,7 @@ static Value expr(int min) {
             a = read_value(a);
             b = read_value(b);
             if (i > 3 && a.type != INT && a.type != FLOAT) mismatch(10,a,INT,none,"incompatible comparison");
+            if (a.type >= LIST) fail(10,"incompatible comparison");
             if (a.type >= RECORD && !records[a.type-RECORD].enumeration) fail(10,"incompatible comparison");
             if (a.type != b.type) mismatch(10,b,a.type,none,"incompatible comparison");
             int id = ++temp;
@@ -661,7 +672,7 @@ static void binding(bool mut) {
     Span decl = t.decl;
     check_name(s,decl);
     Type annotation = t.type;
-    Value v = expr(1);
+    Value v = expected_expr(1,annotation);
     if (annotation != VOID) v = contextual(v,annotation);
     else if (v.type == ABSENT) read_value(v);
     if (annotation != VOID && v.type != annotation) mismatch(10,v,annotation,decl,"initializer does not match type");
@@ -698,7 +709,7 @@ static void assign(void) {
     if (*cur && strchr("+-*/",*cur)) op = *cur++;
     if (*cur != '=' || cur[1] == '=') fail(3,"expected assignment");
     cur++;
-    Value v = expr(1);
+    Value v = expected_expr(1,l->v.type);
     if (op) {
         check_result(l,span(start,strlen(s)),"unchecked result");
         l->read = true;
@@ -811,7 +822,7 @@ static void forget_mutable(Span loop) {
 
 static bool match(int indent, Loop *loop_exit) {
     Value subject = read_value(expr(1));
-    if (subject.type < RECORD || !records[subject.type-RECORD].enumeration)
+    if (subject.type < RECORD || subject.type >= LIST || !records[subject.type-RECORD].enumeration)
         diagnostic(10,subject.at,none,"expected an enum");
     Record *r = &records[subject.type-RECORD];
     Span *seen = resize(NULL,0,r->size,sizeof *seen);
@@ -865,6 +876,50 @@ static bool match(int indent, Loop *loop_exit) {
     return stopped;
 }
 
+// Look ahead without consuming the first name of a boolean condition.
+static bool iteration_header(void) {
+    char *p = cur;
+    if (!islower((unsigned char)*p)) return false;
+    while (word(*p)) p++;
+    p += strspn(p," ");
+    return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
+}
+
+static void iteration_binding(Parameter p, Value v) {
+    check_name(p.name,p.decl);
+    v.at = p.decl;
+    ownership(v,true);
+    push_local(p.name,(Local){.v=v});
+}
+
+static void iteration(int indent) {
+    Parameter first = target(), item = first;
+    bool pair = take(",");
+    if (pair) item = target();
+    if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
+        fail(3,"expected name or index, name followed by in");
+    Value input = read_value(expr(1));
+    if (input.type < LIST) diagnostic(10,input.at,none,"iteration requires a list");
+    int base = count;
+    Value snapshot = {.type=input.type,.id=++temp};
+    emit("List v%d = v%d;\n",snapshot.id,input.id);
+    ownership(snapshot,true);
+    push_local("_",(Local){.v=snapshot,.read=true});
+    drop_temporaries(0);
+    Loop exits = {.base=count};
+    Value index = {.type=INT,.id=++temp};
+    emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
+    if (pair) iteration_binding(first,index);
+    iteration_binding(item,list_item(snapshot,index.id));
+    end();
+    if (!suite(indent+1,&exits)) drop_locals(exits.base);
+    leave_scope(exits.base);
+    emit("}\n");
+    if (exits.label) emit("exit%d: ;\n",exits.label);
+    drop_locals(base);
+    leave_scope(base);
+}
+
 static bool suite(int indent, Loop *loop_exit) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
@@ -902,10 +957,16 @@ static bool suite(int indent, Loop *loop_exit) {
             continue;
         }
         if (take("REPEAT")) {
-            emit("for (;;) {\n");
             forget_mutable(expression(cur-strlen("REPEAT")));
             Fact *facts = fork_facts();
             bool conditional = more();
+            if (conditional && iteration_header()) {
+                iteration(indent);
+                finish_path(facts,true);
+                resize(facts,optional_count,0,sizeof *facts);
+                continue;
+            }
+            emit("for (;;) {\n");
             Loop exits = {.base=count};
             if (conditional) {
                 Value cond = read_value(expr(1));
@@ -941,6 +1002,7 @@ static bool suite(int indent, Loop *loop_exit) {
             require_effect(indent*4+1);
             if (current) current->uses_io = true;
             Value v = read_value(expr(1));
+            if (v.type >= LIST) fail(10,"cannot print a list");
             if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
             if (v.type == BYTES) fail(10,"decode bytes before printing");

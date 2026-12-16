@@ -17,6 +17,13 @@ static Index record_names;
 static int record_count;
 
 static const char *type_name(Type t) {
+    if (t >= LIST) {
+        static char names[2][68];
+        static int slot;
+        char *name = names[slot ^= 1];
+        snprintf(name,68,"[%s]",type_name(t-LIST));
+        return name;
+    }
     static const char *names[] = {"int","bool","string","bytes","float","void"};
     static const char *options[] = {"int?","bool?","string?","bytes?","float?","NO CHANCE"};
     if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].optional : options[wrapped(t)];
@@ -24,6 +31,7 @@ static const char *type_name(Type t) {
 }
 
 static const char *ctype_name(Type t) {
+    if (t >= LIST) return "List";
     static const char *options[] = {"OptInt","OptBool","OptString","OptBytes","OptFloat"};
     if (t < 0) return wrapped(t) >= RECORD ? records[wrapped(t)-RECORD].wrapper : options[wrapped(t)];
     if (t >= RECORD) return records[t-RECORD].ctype;
@@ -219,6 +227,17 @@ static void collect_records(void) {
             emit("}\n");
         }
     }
+    if (has_lists) {
+        emit("static void element_arc(int type,void *item,int retain){switch(type){\n");
+        emit("case %d: case %d: arc(*(String **)item,retain); break;\n",STR,BYTES);
+        for (int i=0; i<record_count; i++)
+            if (records[i].managed)
+                emit("case %d: arc%s(*(%s *)item,retain); break;\n",RECORD+i,records[i].ctype,records[i].ctype);
+        emit("}}\n");
+        emit("%s",
+#include "../build/lists.inc"
+        );
+    }
     // decode and parse can infer optionals even without a ? annotation.
     for (Type t=INT; t<RECORD+record_count; t++) {
         if (t == VOID || (!has_optional && t != INT && t != STR)) continue;
@@ -298,7 +317,7 @@ static Value construct(void) {
 }
 
 static Value read_field(Value v) {
-    if (v.type < RECORD || records[v.type-RECORD].enumeration) fail(10,"field access requires a record");
+    if (v.type < RECORD || v.type >= LIST || records[v.type-RECORD].enumeration) fail(10,"field access requires a record");
     Record *r = &records[v.type-RECORD];
     char s[64];
     name(s);

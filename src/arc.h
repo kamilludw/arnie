@@ -2,7 +2,7 @@
 // until the statement ends. Calls and interpolation introduce new owners.
 static bool managed(Type t) {
     if (t < 0) t = wrapped(t);
-    return buffer_type(t) || (t >= RECORD && records[t-RECORD].managed);
+    return t >= LIST || buffer_type(t) || (t >= RECORD && records[t-RECORD].managed);
 }
 
 static void ownership(Value v, bool retain) {

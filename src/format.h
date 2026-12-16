@@ -57,12 +57,15 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
         } else if (c == '.') {
             tight = true;
             kind = PREFIX;
+        } else if (c == '[') {
+            if (prev == IDENT || prev == CLOSE) tight = true;
+            kind = OPEN;
         } else if (c == '(') {
             if (prev == IDENT || (prev == UPPER && starts_fields(cur))) tight = true;
             kind = OPEN;
-        } else if (c == ')' || c == ',' || c == ':' || c == '?') {
+        } else if (c == ')' || c == ']' || c == ',' || c == ':' || c == '?') {
             tight = true;
-            if (c == ')') kind = CLOSE;
+            if (c == ')' || c == ']') kind = CLOSE;
         } else if ((*cur == '=' && strchr("+-*/=<>!",c)) ||
                    ((c == '&' || c == '|') && *cur == c)) {
             cur++;

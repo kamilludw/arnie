@@ -1,0 +1,51 @@
+// Generated runtime. Values carry their own visible prefix length.
+// Each initialized element belongs to exactly one backing allocation.
+typedef struct {
+    size_t refs, used, capacity, width;
+    int type;
+    unsigned char *items;
+} Storage;
+typedef struct { Storage *store; int64_t length; } List;
+
+static void arcList(List a, int retain) {
+    Storage *s = a.store;
+    if (!s) return;
+    if (retain) {
+        if (s->refs == SIZE_MAX) abort();
+        ++s->refs;
+    } else if (!--s->refs) {
+        while (s->used) element_arc(s->type,s->items + --s->used*s->width,0);
+        free(s->items);
+        free(s);
+    }
+}
+
+static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t width, int type) {
+    if (!capacity) return (List){0};
+    if (capacity > SIZE_MAX/width) abort();
+    Storage *s = malloc(sizeof *s);
+    if (!s) abort();
+    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,malloc(capacity*width)};
+    if (!s->items) abort();
+    if (s->used) memcpy(s->items,a.store->items + lo*width,s->used*width);
+    for (size_t i=0; i<s->used; ++i) element_arc(type,s->items+i*width,1);
+    return (List){s,hi-lo};
+}
+
+static List list_append(List a, void *item, size_t width, int type) {
+    if (a.length == INT64_MAX || (uint64_t)a.length >= SIZE_MAX/width) abort();
+    size_t n = (size_t)a.length;
+    Storage *s = a.store;
+    // Only write a fresh slot. Branching from a shorter prefix must copy.
+    if (s && n == s->used && n < s->capacity) arcList(a,1);
+    else {
+        size_t capacity = n < SIZE_MAX/width/2 ? 2*n+1 : n+1;
+        a = list_copy(a,0,a.length,capacity,width,type);
+        s = a.store;
+    }
+    memcpy(s->items+n*width,item,width);
+    element_arc(type,item,1);
+    ++s->used;
+    ++a.length;
+    return a;
+}
