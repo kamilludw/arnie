@@ -55,3 +55,12 @@ LEARN IT WELL down(x: int) int
         path.write_text(bad.rstrip() + "\n")
         run("check", path, 1)
         run("resolve", path, 1)
+    path.write_text(forward + entry + "STAY HERE first = 1\n    TALK TO THE HAND first\n")
+    run("check", path, 1)
+    run("resolve", path, 1)
+
+for path in [*sorted(Path("examples").glob("*.arn")), Path("src/scanner.arn")]:
+    run("check", path)
+    run("resolve", path)
+
+assert run("resolve", "examples/interpolation.arn").count(b" score 0:56") == 2
