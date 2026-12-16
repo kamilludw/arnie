@@ -1,0 +1,17 @@
+WHAT THE HELL ARE YOU Problem
+    Missing
+
+LEARN IT WELL fetch(ok: bool) (int, Problem?)
+    WHAT IF THIS IS A DREAM ok
+        TAKE IT BACK 42, NO CHANCE
+    TAKE IT BACK 0, Problem.Missing
+
+LEARN IT WELL answer(ok: bool) int
+    STAY HERE data, err = fetch(ok)
+    WHAT IF THIS IS A DREAM err != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK data
+
+IT'S SHOWTIME
+    TALK TO THE HAND answer(AFFIRMATIVE)
+    TALK TO THE HAND answer(NEGATIVE)

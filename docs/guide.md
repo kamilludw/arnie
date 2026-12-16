@@ -74,7 +74,7 @@ IT'S SHOWTIME
 
 Run `./build/arnie run examples/functions.arn`. The last line prints 5050. The recursive call replaces the current parameters and restarts the function without growing the stack.
 
-- Declare each parameter type and one return type. The current compiler accepts int, string, bool, records, enums and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
+- Declare each parameter type and every result type. The current compiler accepts int, string, bool, records, enums and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
 - Write `TAKE IT BACK value` for a result or bare `TAKE IT BACK` for void. Both arms of a conditional must return if execution would otherwise reach the end of a function.
 - Call a void function as a statement. Bind a returned value, use it in an expression or explicitly discard it with `STAY HERE _ = call()`.
 - A function can call a later declaration. Arguments evaluate in source order. Only direct self-calls in returned expressions get guaranteed constant-stack execution. Ordinary and mutual recursion can exhaust the host stack.
@@ -244,8 +244,8 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 | E017 | Missing signature type or parameter list, unknown type or unsupported field or payload type |
 | E018 | Pure function attempted an effect |
 | E019 | Unknown function |
-| E020 | Discarded result or void call used as a value |
-| E021 | Wrong argument count |
+| E020 | Unused result, unchecked error or void call used as a value |
+| E021 | Wrong argument or result target count |
 | E022 | Missing, misplaced or incorrectly typed return |
 | E023 | Redundant DO IT declaration |
 | E024 | Invalid variant or named construction, unknown field or unsupported method |
@@ -254,7 +254,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, multiple results, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage, interpolation and the standard library are planned work.
+Modules, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage, interpolation and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -315,10 +315,38 @@ IT'S SHOWTIME
 
 Remove lines 7 and 8 to see E010 on the final return. The note points to the reassignment on line 6, column 9. Recheck after the branches meet, even when only one branch changed the value.
 
+## Multiple results
+
+Run `./build/arnie run examples/returns.arn`. The first call prints 42. In the second call, the early return produces -1 before the program can read the placeholder zero.
+
+```text
+WHAT THE HELL ARE YOU Problem
+    Missing
+
+LEARN IT WELL fetch(ok: bool) (int, Problem?)
+    WHAT IF THIS IS A DREAM ok
+        TAKE IT BACK 42, NO CHANCE
+    TAKE IT BACK 0, Problem.Missing
+
+LEARN IT WELL answer(ok: bool) int
+    STAY HERE data, err = fetch(ok)
+    WHAT IF THIS IS A DREAM err != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK data
+
+IT'S SHOWTIME
+    TALK TO THE HAND answer(AFFIRMATIVE)
+    TALK TO THE HAND answer(NEGATIVE)
+```
+
+Return one expression per position, evaluated from left to right. Bind one name or `_` per position. For example, `STAY HERE _, _ = fetch(ok)` discards both results. To keep just the error, write `STAY HERE _, err = fetch(ok)` and test or return it.
+
+The bootstrap treats any final optional enum in a list of two or more results as an error. Keep it whenever you keep a preceding value. Test the original error directly against `NO CHANCE`. A copied error or a stored comparison cannot establish success. A check on only one branch cannot protect a read after the branches rejoin.
+
 ## Current limits
 
 Optionals cannot nest or appear in record fields or enum payloads. Check a named value directly. A saved boolean does not prove presence. Recheck mutable values inside loops and after leaving them.
 
 Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
-Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, result lists, binding targets, optional flow facts and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.

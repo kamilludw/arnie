@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.7.0 · Multiple results and checked error pairs
+
+Existing single-result signatures remain valid. Return two or more typed values in order and bind every position explicitly. A final optional enum guards all preceding results. Check the original error before reading them or return the error. Discarding every position is valid. Lists share the 64 MiB declaration budget and cannot be stored as tuples.
+
+Run `make sanitize`, `make verify`, `python3 tools/release.py --gate`, `./build/arnie run examples/returns.arn` and `make bench BASELINE=/path/to/0.6.1/arnie`.
+
 ## 0.6.1 · Optional flow diagnostics
 
 E010 now identifies an assignment or loop that cleared a presence check on one continuing path. JSON v2 keeps the same shape. A related span may point to the invalidation instead of a declaration. Syntax and accepted flow rules are unchanged. Source locations and larger snapshots consume part of the existing 64 MiB budget.

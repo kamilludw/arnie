@@ -15,6 +15,9 @@ signature   = [ "DO IT" ], "LEARN IT WELL", name, "(", [ params ], ")", result ;
 params      = parameter, { ",", parameter } ;
 parameter   = ( name | "_" ), ":", type ;
 field       = name, ":", type ;
+(* Bootstrap multiple results require matching return expressions or a direct
+   recursive tail call. A final optional enum guards all earlier results. *)
+
 result      = "void" | type | "(", type, ",", type, { ",", type }, ")" ;
 (* Bootstrap ? applies once to int, bool, string or an enum in local
    annotations and function signatures. NO CHANCE needs optional context
@@ -46,6 +49,8 @@ simple      = binding | assignment | callStatement
             | "TALK TO THE HAND", expr | "HASTA LA VISTA, BABY", expr
             | "NO FEAR", expr ;
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
+(* Multiple targets require a direct call, one target per declared result. *)
+
 binding     = ( "STAY HERE" | "LIQUID METAL" ), target, { ",", target }, "=", expr ;
 target      = name, [ ":", type ] | "_" ;
 assignment  = name, ( "=" | "+=" | "-=" | "*=" | "/=" ), expr ;
