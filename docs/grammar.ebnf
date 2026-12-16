@@ -4,7 +4,7 @@
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)
 
 (* Formatter previews from stdin validate the same unit as file previews. *)
-(* Cache options belong to the build driver. Cached and clean units share this grammar. *)
+(* Cache and worker options belong to the build driver. Cached and clean units share this grammar. *)
 
 unit        = { import }, { declaration } ;
 (* Bootstrap imports bind the last component of a root-relative directory.

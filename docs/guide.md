@@ -732,6 +732,25 @@ Change the addition in examples/maths/add.arn to multiplication. Only maths shou
 
 A hit saves body checking and C emission. Discovery, signatures and the final native compile still run. The explain command inspects declarations and entries without populating the cache or validating changed bodies.
 
+## Parallel builds
+
+Save this entry beside the examples/maths directory as examples/parallel.arn.
+
+```arnie
+I HAVE DETAILED FILES maths
+
+IT'S SHOWTIME
+    TALK TO THE HAND maths.twice(8) + maths.twice(5)
+```
+
+```sh
+./build/arnie build examples/parallel.arn -o build/demo --jobs 2 --stats
+./build/demo
+./build/arnie emit-c examples/parallel.arn --jobs 2 >build/demo.c
+```
+
+The compiler reports two outstanding jobs on stderr. The program prints 26. Use --jobs 1 or omit the option to build serially. Place --jobs after any cache option. Small builds can take longer with extra workers.
+
 ## Modules and imports
 
 Run this example from the repository root.
@@ -762,6 +781,8 @@ TURN IT ON LEARN IT WELL twice(n: int) int
 Pass a directory to check, build, run or emit-c to include all its regular .arn files. Pass a single entry file to keep unrelated programs in its directory out of the build. Put imports first in each file. For a nested directory like tools/maths use `I HAVE DETAILED FILES tools.maths` and refer to `maths.twice`. Paths always start in the root directory of the build.
 
 ## Current limits
+
+Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and uses two temporary files. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.
 
 A build opens at most 128 source files. Keep imported paths lowercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
 

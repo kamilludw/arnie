@@ -53,6 +53,8 @@ Run `./build/arnie bench examples/benchmark.arn --json` for native batch timings
 
 Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--json` for ordered results, captured output and failure locations. See [the guide](docs/guide.md) for assertions.
 
+Build [an entry and its library](examples/parallel.arn) together with `./build/arnie build examples/parallel.arn -o build/demo --jobs 2`. Omit --jobs for serial compilation.
+
 Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory.
 
 Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/maths/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.14.2 · Bounded parallel builds
+
+Append `--jobs 2` to build or emit-c to compile module bodies concurrently. Existing commands stay serial. Choose 1 through 32 workers. Module-local temporary numbering can change generated C relative to 0.14.1. Each worker needs additional memory and temporary storage.
+
+Run `make sanitize`, `make verify`, `make bench BASELINE=/absolute/path/to/0.14.1/arnie`, `python3 tests/jobs_pair.py /absolute/path/to/0.14.1/arnie build/arnie` and `python3 tools/release.py --gate`. See [measurements and limits](./performance.html).
+
 ## 0.14.1 · Incremental module cache
 
 Build with `--cache DIR` to reuse checked module bodies or `--rebuild DIR` to refresh them. Inspect the plan with `./build/arnie explain examples/cached.arn --cache build/cache`. Existing commands remain clean. Use only a private trusted directory. Global declarations and native compilation still run on every build.

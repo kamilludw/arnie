@@ -12,6 +12,12 @@ The first declaration pass builds a queue of open inputs. Each new directory app
 
 The checker uses a monotonically increasing row across files and resets byte offsets for each input. The file table maps declaration rows to owning modules and diagnostic rows to local lines. Hash lookup filters matching declarations by owner. Calls through imports require public visibility and then use the ordinary effect, argument and ownership checks. Generated function and type IDs follow collection order. Runtime traps still use compilation-wide row numbers.
 
+## Bounded body workers
+
+After collecting signatures, fork batches of up to N uncached modules. Even a chain can check bodies concurrently because each call uses an existing signature. Each worker starts at the module’s original row and stops at its last file. Temporary IDs restart for each module in both modes. Each worker writes C and import and effect facts to one temporary file and diagnostics to another.
+
+Wait for every process in a batch in discovery order. Report errors through the first failing module, merge successful batches in order, then propagate effects and check unused imports centrally before cache publication. The final cc command remains serial. A slow module delays the next batch.
+
 ## Checked body cache
 
 Discovery records the ordered graph declarations including record fields and method signatures. Each module key adds the compiler version, host OS and machine, C flags, runtime feature switches, file boundaries, line bases and source bytes. The shared declarations cover all dependency interfaces. Even a private signature change can renumber generated symbols, so this implementation conservatively keys every module on the full declaration set.
