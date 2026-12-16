@@ -1,24 +1,26 @@
 // Collect all signatures before checking bodies, including forward and recursive calls.
-enum { MAX_ARGS = 64, MAX_FUNCS = 512 };
 typedef struct { char name[64]; Type type; Span decl; } Parameter;
 typedef struct {
     char name[64];
     Span decl;
     int arity, id;
-    bool effect, uses_io, calls[MAX_FUNCS];
+    bool effect, uses_io;
+    int *callers, caller_count, caller_capacity;
     Type result;
-    Parameter params[MAX_ARGS];
+    Parameter *params;
+    int capacity;
 } Function;
 
-static Function functions[MAX_FUNCS], *current;
+static Function *functions, *current;
+static int function_capacity;
+static Index function_names;
 static int function_count, entry_line;
 static char *tail_start;
 static bool tail_jump;
 
 static Function *lookup(const char *s) {
-    for (int i=0; i<function_count; ++i)
-        if (!strcmp(functions[i].name,s)) return &functions[i];
-    return NULL;
+    int i = resolve(&function_names,functions,sizeof *functions,s,NULL);
+    return i < 0 ? NULL : &functions[i];
 }
 
 static Type parse_type(bool result) {
@@ -45,7 +47,7 @@ static void prototype(Function *f, bool definition) {
 }
 
 static void signature(void) {
-    if (function_count == MAX_FUNCS) fail(8,"too many functions");
+    if (function_count == function_capacity) functions = grow(functions,&function_capacity,sizeof *functions);
     Function *f = &functions[function_count];
     f->effect = take("DO IT");
     if (!take("LEARN IT WELL")) fail(3,"expected LEARN IT WELL or IT'S SHOWTIME");
@@ -55,24 +57,28 @@ static void signature(void) {
     f->decl = expression(start);
     Function *prior = lookup(f->name);
     if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
+    insert_name(&function_names,functions,sizeof *functions,function_count);
     f->id = function_count++;
     if (!take("(")) fail(17,"expected parameter list");
     if (!take(")")) {
+        Index names = {0};
         do {
-            if (f->arity == MAX_ARGS) fail(8,"too many parameters");
+            if (f->arity == f->capacity) f->params = grow(f->params,&f->capacity,sizeof *f->params);
             Parameter *p = &f->params[f->arity];
             spaces();
             start = cur;
             if (take("_")) strcpy(p->name,"_");
             else name(p->name);
             p->decl = expression(start);
-            for (int j=0; j<f->arity; j++)
-                if (p->name[0] != '_' && !strcmp(f->params[j].name,p->name))
-                    diagnostic(9,p->decl,f->params[j].decl,"duplicate parameter");
+            int j = resolve(&names,f->params,sizeof *f->params,p->name,NULL);
+            if (j >= 0 && p->name[0] != '_')
+                diagnostic(9,p->decl,f->params[j].decl,"duplicate parameter");
+            insert_name(&names,f->params,sizeof *f->params,f->arity);
             if (!take(":")) fail(17,"parameter requires an explicit type");
             p->type = parse_type(false);
             f->arity++;
         } while (take(","));
+        release_index(&names);
         if (!take(")")) fail(5,"expected ')' after parameters");
     }
     f->result = parse_type(true);
@@ -124,12 +130,16 @@ static Value call(const char *s, char *start, bool statement) {
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
     if (f->effect) require_effect(col);
-    if (current) current->calls[f->id] = true;
+    if (current && f->effect) {
+        if (f->caller_count == f->caller_capacity)
+            f->callers = grow(f->callers,&f->caller_capacity,sizeof *f->callers);
+        f->callers[f->caller_count++] = current->id;
+    }
     if (statement && f->result != VOID)
         diagnostic(20,use,f->decl,"unused result. Bind it or discard it with STAY HERE _ =");
     if (!statement && f->result == VOID)
         diagnostic(20,use,f->decl,"void call cannot be used as a value");
-    int args[MAX_ARGS], n = 0;
+    int *args = resize(NULL,0,f->arity,sizeof(int)), n = 0;
     if (!take(")")) {
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
@@ -148,6 +158,7 @@ static Value call(const char *s, char *start, bool statement) {
             emit("%s v%d = v%d;\n",ctype_name(f->params[i].type),++temp,args[i]);
         for (int i=0; i<n; i++) emit("v%d = v%d;\n",locals[i].v.id,first+i);
         emit("goto restart;\n");
+        resize(args,n,0,sizeof(int));
         tail_jump = true;
         return (Value){.type=f->result};
     }
@@ -159,6 +170,7 @@ static Value call(const char *s, char *start, bool statement) {
     emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
     emit(");\n");
+    resize(args,n,0,sizeof(int));
     return v;
 }
 
@@ -185,18 +197,21 @@ static void return_statement(void) {
 
 // Propagate actual effects through the call graph, including recursive cycles.
 static void validate_effects(void) {
-    int queue[MAX_FUNCS], end_index = 0;
+    int *queue = resize(NULL,0,function_count,sizeof(int)), end_index = 0;
     for (int i=0; i<function_count; i++)
         if (functions[i].uses_io) queue[end_index++] = i;
     for (int j=0; j<end_index; j++) {
-        for (int i=0; i<function_count; i++) {
+        Function *callee = &functions[queue[j]];
+        for (int k=0; k<callee->caller_count; k++) {
+            int i = callee->callers[k];
             Function *f = &functions[i];
-            if (!f->uses_io && f->calls[queue[j]]) {
+            if (!f->uses_io) {
                 f->uses_io = true;
                 queue[end_index++] = i;
             }
         }
     }
+    resize(queue,function_count,0,sizeof(int));
     for (int i=0; i<function_count; i++)
         if (functions[i].effect && !functions[i].uses_io)
             diagnostic(23,functions[i].decl,none,"unnecessary DO IT. No effect is reachable from this function");

@@ -1,13 +1,15 @@
 // A record type is its table index plus RECORD. Fields have scalar types only.
-enum { MAX_RECORDS = 512, MAX_FIELDS = 64 };
 typedef struct { char name[64]; Type type; Span decl; } Field;
 typedef struct {
     char name[64], ctype[24];
     Span decl;
-    int size;
-    Field fields[MAX_FIELDS];
+    int size, capacity;
+    Field *fields;
+    Index names;
 } Record;
-static Record records[MAX_RECORDS];
+static Record *records;
+static int record_capacity;
+static Index record_names;
 static int record_count;
 
 static const char *type_name(Type t) {
@@ -30,10 +32,9 @@ static int record_index(void) {
         if (*cur == '_' || cur-start >= 63) fail(4,"expected a PascalCase name of at most 63 bytes");
         cur++;
     }
-    size_t n = (size_t)(cur-start);
-    for (int i=0; i<record_count; i++)
-        if (strlen(records[i].name)==n && !strncmp(start,records[i].name,n)) return i;
-    return -1;
+    char key[64] = {0};
+    memcpy(key,start,(size_t)(cur-start));
+    return resolve(&record_names,records,sizeof *records,key,NULL);
 }
 
 static Type record_type(void) {
@@ -43,9 +44,7 @@ static Type record_type(void) {
 }
 
 static int field_index(Record *r, const char *s) {
-    for (int i=0; i<r->size; i++)
-        if (!strcmp(r->fields[i].name,s)) return i;
-    return -1;
+    return resolve(&r->names,r->fields,sizeof *r->fields,s,NULL);
 }
 
 static Type scalar_type(void) {
@@ -59,7 +58,7 @@ static void collect_records(void) {
     next_line();
     while (level >= 0) {
         if (level || !take("WHAT'S IN THIS")) { next_line(); continue; }
-        if (record_count == MAX_RECORDS) fail(8,"too many records");
+        if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);
         spaces();
         char *start = cur;
         if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
@@ -68,13 +67,14 @@ static void collect_records(void) {
         Record *r = &records[record_count];
         r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));
+        insert_name(&record_names,records,sizeof *records,record_count);
         snprintf(r->ctype,sizeof r->ctype,"Record%d",record_count++);
         end();
         if (level != 1) fail(2,"expected an indented field");
         emit("typedef struct {\n");
         while (level > 0) {
             if (level != 1) fail(2,"unexpected indentation in record");
-            if (r->size == MAX_FIELDS) fail(8,"too many fields");
+            if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
             Field *f = &r->fields[r->size];
             start = cur;
             name(f->name);
@@ -84,6 +84,7 @@ static void collect_records(void) {
             if (!take(":")) fail(17,"expected ':' after field name");
             f->type = scalar_type();
             if (f->type == VOID || more()) fail(17,"unsupported field type. Use int, bool or string");
+            insert_name(&r->names,r->fields,sizeof *r->fields,r->size);
             emit("%s f%d;\n",ctype_name(f->type),r->size++);
             next_line();
         }
@@ -102,7 +103,7 @@ static Value construct(void) {
     Type t = record_type();
     Record *r = &records[t-RECORD];
     if (!take("(")) fail(5,"expected '(' after record name");
-    int args[MAX_FIELDS] = {0};
+    int *args = resize(NULL,0,r->size,sizeof(int));
     if (!take(")")) {
         do {
             char s[64];
@@ -126,6 +127,7 @@ static Value construct(void) {
         emit("%sv%d",i ? "," : "",args[i]);
     }
     emit("};\n");
+    resize(args,r->size,0,sizeof(int));
     return out;
 }
 

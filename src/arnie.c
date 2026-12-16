@@ -181,38 +181,28 @@ static void name(char *buf) {
 typedef int Type;
 enum { INT, BOOL, STR, VOID, RECORD };
 typedef struct { Type type; int id; bool known; int64_t value; Span at; } Value;
-typedef struct { char name[64]; Value v; int previous; bool mut, read; } Local;
-static Local locals[4096];
-static int count;
-// Bucket heads and links are one-based indices into the declaration stack.
-static int heads[8192];
-
-static unsigned bucket(const char *s) {
-    uint32_t h = 2166136261u;
-    while (*s) h = (h ^ (unsigned char)*s++) * 16777619u;
-    return h % 8192;
-}
+typedef struct { char name[64]; Value v; bool mut, read; } Local;
+#include "storage.h"
+static Local *locals;
+static int count, local_capacity;
+static Index local_names;
 
 static void push_local(const char *s, Local l) {
-    unsigned b = bucket(s);
+    if (count == local_capacity) locals = grow(locals,&local_capacity,sizeof *locals);
     strcpy(l.name,s);
-    l.previous = heads[b];
-    locals[count++] = l;
-    heads[b] = count;
+    locals[count] = l;
+    insert_name(&local_names,locals,sizeof *locals,count++);
 }
 
 static Local *pop_local(void) {
     Local *l = &locals[--count];
-    heads[bucket(l->name)] = l->previous;
+    local_names.heads[bucket(l->name,local_names.capacity)] = local_names.links[count];
     return l;
 }
 
 static Local *find(const char *s) {
-    for (int i=heads[bucket(s)]; i; i=locals[i-1].previous) {
-        name_probes++;
-        if (!strcmp(s,locals[i-1].name)) return &locals[i-1];
-    }
-    return NULL;
+    int i = resolve(&local_names,locals,sizeof *locals,s,&name_probes);
+    return i < 0 ? NULL : &locals[i];
 }
 static const char *type_name(Type t);
 static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char *msg) {
@@ -368,7 +358,6 @@ static void binding(bool mut) {
     Local *prior = find(s);
     Function *fn = lookup(s);
     if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
-    if (count == 4096) fail(8,"too many active locals");
     int annotation = -1;
     if (take(":")) annotation = parse_type(false);
     if (!take("=")) fail(3,"binding needs an initializer");
