@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.14.0 · Modules and imports
+
+Build one entry with explicit directory imports. Document exports with a nonempty ## comment above TURN IT ON. Existing file operands still select a single root file. A directory selects all regular .arn siblings. Imports resolve from the root, with a limit of 128 files per build. Runtime traps use compilation-wide line numbers.
+
+Run `./build/arnie run examples/modules.arn` for 42. On Darwin arm64 this three-file build took a median 39.0104 ms over nine runs after warmup. The paired single-file benchmark reported no warnings. Sanitizer and verification took 27.19 s and 20.31 s.
+
+Reproduce with `make sanitize`, `make verify`, `make bench BASELINE=/absolute/path/to/0.13.1/arnie` and `python3 tools/release.py --gate`. See [measurements and limits](./performance.html).
+
 ## 0.13.1 · Buffered file streams
 
 Read and write binary files in chunks and check ioClose before reporting success. Existing whole-file calls and IoError variants are unchanged. Stream handles expire on function return. Writers truncate on open and failures can leave partial output.

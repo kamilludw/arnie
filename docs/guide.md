@@ -284,7 +284,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, lists, string-keyed maps, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, higher-order functions, nested patterns, decimal arithmetic, sets, concurrency and the standard library are planned work.
+Higher-order functions, nested patterns, decimal arithmetic, sets, concurrency and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -707,7 +707,39 @@ IT'S SHOWTIME
             ioStatus(copy(source, destination))
 ```
 
+## Modules and imports
+
+Run this example from the repository root.
+
+```sh
+./build/arnie check examples/maths
+./build/arnie build examples/modules.arn -o build/modules
+./build/modules
+```
+
+The program prints 42. [The entry file](https://github.com/kludw/arnie/blob/main/examples/modules.arn) imports the maths directory and calls its public function.
+
+```arnie
+I HAVE DETAILED FILES maths
+
+IT'S SHOWTIME
+    TALK TO THE HAND maths.twice(21)
+```
+
+In examples/maths/double.arn the comment documents the exported function. Its helper lives in examples/maths/add.arn. Removing TURN IT ON makes twice private. Calling maths.plus from the entry fails because plus belongs to the library.
+
+```arnie
+## Double an integer using checked addition.
+TURN IT ON LEARN IT WELL twice(n: int) int
+    TAKE IT BACK plus(n, n)
+```
+
+Pass a directory to check, build, run or emit-c to include all its regular .arn files. Pass a single entry file to keep unrelated programs in its directory out of the build. Put imports first in each file. For a nested directory like tools/maths use `I HAVE DETAILED FILES tools.maths` and refer to `maths.twice`. Paths always start in the root directory of the build.
+
 ## Current limits
+
+A build opens at most 128 source files. Keep imported paths lowercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
+
 
 Request 0 through 65,536 bytes per read. A zero request consumes nothing. Keep only the current chunk to bound memory. Integer handles expire on explicit close or return from the opening function, including a tail call. Loop iterations share that lifetime, so close each file within the loop. Automatic cleanup cannot report close failures. Host file descriptor limits apply.
 

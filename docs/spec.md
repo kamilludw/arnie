@@ -28,6 +28,10 @@ One operation calls the block once. Discard two warmup batches, then time nine b
 
 An executable has exactly one top-level IT'S SHOWTIME suite. It is effectful and falls through with status zero. Explicit exit takes an integer in 0 through 255. A library has no entry. A directory is a module. Imports precede declarations, name a module explicitly and cannot form cycles or execute code. References to imported symbols use the module name. Public declarations start with TURN IT ON and require a preceding documentation comment. Definitions are private by default.
 
+In the bootstrap a file operand selects only that root file. A directory operand selects all regular .arn files directly inside it. Each import names a nonempty directory relative to that root, even inside dependencies. Dot-separated components use lowercase letters and optional trailing digits or further lowercase letters, obey the 63-byte name bound and exclude reserved names, list and map. The last component binds the qualifier throughout the importing module. Declare it once, before declarations in its file. Cycles, ambiguous or unused imports and imported entries are errors.
+
+A nonempty top-level `##` comment must immediately precede TURN IT ON. Functions, records, enums and interfaces can be public. Use qualified names for external types, constructors and calls. Resolve unqualified names locally to the module. Libraries with a public declaration can be checked without an entry. Build and run require exactly one entry. Imported test and benchmark bodies are checked but never scheduled by the root runners.
+
 Top-level names are resolved before function bodies. No overloading or shadowing. Local scope starts after the initializer and ends at the enclosing DEDENT. Reject duplicate declarations, unused bindings and imports, unread parameters and unreachable statements. A write alone does not count as reading a binding. Compound assignment reads the previous value. STAY HERE binds an immutable value. LIQUID METAL permits local reassignment with the same type. Constants must be computed at compile time. Mutable globals are forbidden.
 
 ## 3. Values and expressions

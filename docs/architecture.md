@@ -4,7 +4,13 @@ section: INTERNALS
 ---
 # Compiler architecture
 
-The bootstrap is a host-native C17 program. It reads one source file, validates it, and emits C17 for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
+The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
+
+## Directory modules
+
+The first declaration pass builds a queue of open inputs. Each new directory appends its files in bytewise filename order. Import discovery follows source order, reuses directories by dotted path and updates transitive reachability to reject cycles. The loader checks indentation at each file boundary so a suite cannot continue in a sibling. Later passes rewind the same streams in the same order. Keep inputs unchanged during compilation.
+
+The checker uses a monotonically increasing row across files and resets byte offsets for each input. The file table maps declaration rows to owning modules and diagnostic rows to local lines. Hash lookup filters matching declarations by owner. Calls through imports require public visibility and then use the ordinary effect, argument and ownership checks. Generated function and type IDs follow collection order. Runtime traps still use compilation-wide row numbers.
 
 ## Explicit interface dispatch
 
@@ -60,7 +66,7 @@ The formatter retains literal text and comments while normalising whitespace bet
 
 ## Target pipeline
 
-Separate parsing from analysis before introducing multiple modules. Retain comments and original byte spans in the syntax tree for the formatter. Intern declarations into a module index shared by the editor, documentation generator and context command.
+A future front end can separate parsing from analysis. Retain comments and original byte spans in the syntax tree for the formatter. Intern declarations into a module index shared by the editor, documentation generator and context command.
 
 Lower typed expressions to basic blocks with explicit control-flow edges. At each join intersect proven optional and error facts. Reject a read of a guarded result unless every predecessor established success. Lower direct tail recursion to parallel parameter moves and a back edge.
 

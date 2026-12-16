@@ -524,3 +524,30 @@ The 64 MiB whole-file copy peaked above 131 MiB. Streaming stayed below 2 MiB at
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
+
+## 0.14.0 · Module builds
+
+On Darwin arm64 with Apple Clang 21.0.0 at dd5800b, one run of `/usr/bin/time -p make sanitize` took 27.19 s and the following `/usr/bin/time -p make verify` including rebuild took 20.31 s. Both passed 42 Python tests plus the shell suite.
+
+Pair against 0.13.1 with `make bench BASELINE=/absolute/path/to/0.13.1/arnie`. Nine alternating rounds at `-O2` validated outputs with no warnings. Medians include startup.
+
+| Single-file task (ms) | 0.13.1 | 0.14.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.2302 | 3.3670 |
+| Format check 4,000 bindings | 8.5738 | 8.5349 |
+| Native build | 36.2433 | 36.8099 |
+| Integer recurrence | 10.3143 | 10.2693 |
+
+Check samples in milliseconds, baseline first.
+
+- 0.13.1 — 3.4140, 3.2346, 3.2302, 3.1981, 3.2048, 3.3036, 3.1363, 3.3053, 3.0513
+- 0.14.0 — 3.3705, 3.2323, 3.3942, 3.3492, 3.3670, 3.4395, 3.4156, 3.2791, 3.2530
+
+Compiler bytes rose from 156,072 to 173,448. Peak RSS in bytes rose from 2,342,912 to 2,375,680 for checking and from 1,458,176 to 1,474,560 for native execution. Generated C stayed at 8,204 bytes and the native executable at 33,432 bytes.
+
+Time ten separate Python subprocess calls per command with perf_counter_ns and captured streams. Require exit zero and empty output. After each build, separately run build/modules and require 42 with a newline and empty stderr. The first invocation and subsequent nine samples in milliseconds were as follows.
+
+- `build/arnie check examples/modules.arn` first 2.6200, then 2.1053, 1.8157, 1.7932, 1.8372, 1.7354, 1.8621, 1.8195, 1.8255, 1.8242. Median after warmup 1.8242.
+- `build/arnie build examples/modules.arn -o build/modules` first 38.2873, then 50.3580, 39.2313, 37.6929, 37.5117, 39.0104, 39.4600, 39.6349, 38.1842, 37.5243. Median after warmup 39.0104.
+
+Every invocation reads all three files. The OS cache was uncontrolled. This small example cannot predict large graph costs. Version 0.13.1 rejects the import so there is no paired module timing.
