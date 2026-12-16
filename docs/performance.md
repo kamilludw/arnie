@@ -234,6 +234,19 @@ At 02af206, `make bench BASELINE=/path/to/0.6.1/arnie` validated all outputs wit
 | Native build | 33.9488 | 33.4645 |
 | Integer recurrence | 9.7912 | 9.8628 |
 
+## 0.7.1 checked error locations
+
+On Darwin arm64 with Apple Clang 21.0.0, one run at 18c7614 took 11.82 s for `/usr/bin/time -p make sanitize` and 7.87 s for the subsequent `/usr/bin/time -p make verify` including rebuild. The suite includes the CRLF location table and two-call native example.
+
+At 25e1786, `make bench BASELINE=/path/to/0.7.0/arnie` validated outputs without warnings. Both compilers used `-O2` and emitted 1,213 C bytes and a 33,432-byte executable. Peak RSS checking 4,000 bindings went from 2,260,992 to 2,293,760 bytes. Nine alternating samples per version include process startup. These valid programs do not exercise error reporting. The results on one host cannot establish a speedup.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.7.0 | 2.9101, 3.1255, 2.9068, 3.1862, 3.1476, 3.1018, 3.152, 3.4773, 3.3365 | 3.1476 |
+| 0.7.1 | 2.9974, 2.9097, 2.9670, 2.9417, 2.9129, 2.8755, 3.2443, 3.1934, 3.2281 | 2.9670 |
+
+Format check medians were 8.5485 and 8.4603 ms, native build 33.6764 and 33.3923 ms, and integer recurrence 9.6536 and 9.7349 ms, respectively.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
