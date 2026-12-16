@@ -1,0 +1,251 @@
+LEARN IT WELL peek(data: bytes, i: int) int
+    WHAT IF THIS IS A DREAM i >= bytes.length(data)
+        TAKE IT BACK -1
+    TAKE IT BACK bytes.at(data, i)
+
+LEARN IT WELL digit(c: int) bool
+    TAKE IT BACK c >= 48 && c <= 57
+
+LEARN IT WELL letter(c: int) bool
+    TAKE IT BACK (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+
+LEARN IT WELL part(c: int) bool
+    TAKE IT BACK letter(c) || digit(c) || c == 95
+
+LEARN IT WELL matches(data: bytes, start: int, word: bytes) bool
+    LIQUID METAL j = 0
+    REPEAT j < bytes.length(word)
+        WHAT IF THIS IS A DREAM peek(data, start + j) != bytes.at(word, j)
+            TAKE IT BACK NEGATIVE
+        j += 1
+    TAKE IT BACK !part(peek(data, start + j))
+
+LEARN IT WELL keyword(data: bytes, start: int, words: [bytes]) int
+    REPEAT word in words
+        WHAT IF THIS IS A DREAM matches(data, start, word)
+            TAKE IT BACK start + bytes.length(word)
+    TAKE IT BACK start
+
+LEARN IT WELL inside(c: int, set: bytes) bool
+    LIQUID METAL i = 0
+    REPEAT i < bytes.length(set)
+        WHAT IF THIS IS A DREAM bytes.at(set, i) == c
+            TAKE IT BACK AFFIRMATIVE
+        i += 1
+    TAKE IT BACK NEGATIVE
+
+# Keep interpolations within the string span, including nested strings.
+LEARN IT WELL quoted(data: bytes, start: int, depth: int) (int, string)
+    WHAT IF THIS IS A DREAM depth > 128
+        TAKE IT BACK start, "depth"
+    LIQUID METAL i = start + 1
+    LIQUID METAL braces = 0
+    REPEAT i < bytes.length(data)
+        STAY HERE c = bytes.at(data, i)
+        WHAT IF THIS IS A DREAM c == 10 || c == 13
+            TAKE IT BACK start, "string"
+        WHAT IF THIS IS A DREAM c == 92
+            i += 1
+            WHAT IF THIS IS A DREAM !inside(peek(data, i), bytes.encode("\\\"nrt\{\}"))
+                TAKE IT BACK start, "escape"
+            i += 1
+            GO ON
+        WHAT IF THIS IS A DREAM c == 34
+            WHAT IF THIS IS A DREAM braces == 0
+                TAKE IT BACK i + 1, ""
+            STAY HERE next, problem = quoted(data, i, depth + 1)
+            WHAT IF THIS IS A DREAM problem != ""
+                TAKE IT BACK start, problem
+            i = next
+            GO ON
+        WHAT IF THIS IS A DREAM c == 123
+            braces += 1
+        WHAT IF THIS IS A DREAM c == 125
+            WHAT IF THIS IS A DREAM braces == 0
+                TAKE IT BACK start, "brace"
+            braces -= 1
+        i += 1
+    TAKE IT BACK start, "string"
+
+LEARN IT WELL spaces(data: bytes, start: int) int
+    LIQUID METAL i = start
+    REPEAT peek(data, i) == 32
+        i += 1
+    TAKE IT BACK i
+
+LEARN IT WELL dot(data: bytes, start: int) bool
+    STAY HERE i = spaces(data, start)
+    TAKE IT BACK peek(data, i) == 46 && peek(data, i + 1) != 46
+
+DO IT LEARN IT WELL token(kind: string, start: int, end: int) void
+    TALK TO THE HAND "{kind} {start} {end}"
+    TAKE IT BACK
+
+DO IT LEARN IT WELL fail(problem: string, pos: int) int
+    STAY HERE _ = ioStderr(bytes.encode("{problem} at byte {pos}\n"))
+    TAKE IT BACK 1
+
+DO IT LEARN IT WELL scan(data: bytes) int
+    WHAT IF THIS IS A DREAM string.decode(data) == NO CHANCE
+        TAKE IT BACK fail("utf8", 0)
+    STAY HERE size = bytes.length(data)
+    LIQUID METAL i = 0
+    REPEAT i < size
+        WHAT IF THIS IS A DREAM bytes.at(data, i) == 0
+            TAKE IT BACK fail("nul", 0)
+        i += 1
+    LIQUID METAL words: [bytes] = []
+    words = list.append(words, bytes.encode("IT'S SHOWTIME"))
+    words = list.append(words, bytes.encode("I HAVE DETAILED FILES"))
+    words = list.append(words, bytes.encode("TURN IT ON"))
+    words = list.append(words, bytes.encode("LEARN IT WELL"))
+    words = list.append(words, bytes.encode("DO IT"))
+    words = list.append(words, bytes.encode("TAKE IT BACK"))
+    words = list.append(words, bytes.encode("STAY HERE"))
+    words = list.append(words, bytes.encode("LIQUID METAL"))
+    words = list.append(words, bytes.encode("JUDGMENT DAY IS INEVITABLE"))
+    words = list.append(words, bytes.encode("AFFIRMATIVE"))
+    words = list.append(words, bytes.encode("NEGATIVE"))
+    words = list.append(words, bytes.encode("NO CHANCE"))
+    words = list.append(words, bytes.encode("WHAT IF THIS IS A DREAM"))
+    words = list.append(words, bytes.encode("I GUESS NOT"))
+    words = list.append(words, bytes.encode("HOW DO I LOOK"))
+    words = list.append(words, bytes.encode("REPEAT"))
+    words = list.append(words, bytes.encode("ABORT MISSION"))
+    words = list.append(words, bytes.encode("GO ON"))
+    words = list.append(words, bytes.encode("WHAT'S IN THIS"))
+    words = list.append(words, bytes.encode("WHAT THE HELL ARE YOU"))
+    words = list.append(words, bytes.encode("TRUST ME"))
+    words = list.append(words, bytes.encode("YOU ARE JOHN CONNOR"))
+    words = list.append(words, bytes.encode("HE HAD TO SPLIT"))
+    words = list.append(words, bytes.encode("YOU'RE FIRED"))
+    words = list.append(words, bytes.encode("TALK TO THE HAND"))
+    words = list.append(words, bytes.encode("GIVE ME THE GODDAMN PAGE"))
+    words = list.append(words, bytes.encode("HASTA LA VISTA, BABY"))
+    words = list.append(words, bytes.encode("COME OVER AND FIND OUT"))
+    words = list.append(words, bytes.encode("NO FEAR"))
+    words = list.append(words, bytes.encode("LET'S KICK SOME ICE"))
+    words = list.append(words, bytes.encode("int"))
+    words = list.append(words, bytes.encode("float"))
+    words = list.append(words, bytes.encode("bool"))
+    words = list.append(words, bytes.encode("string"))
+    words = list.append(words, bytes.encode("bytes"))
+    words = list.append(words, bytes.encode("void"))
+    words = list.append(words, bytes.encode("self"))
+    words = list.append(words, bytes.encode("in"))
+    words = list.append(words, bytes.encode("for"))
+    LIQUID METAL level = 0
+    LIQUID METAL fresh = AFFIRMATIVE
+    LIQUID METAL width = 0
+    LIQUID METAL stack: [int] = []
+    LIQUID METAL opening = 0
+    i = 0
+    REPEAT i < size
+        STAY HERE start = i
+        STAY HERE c = bytes.at(data, i)
+        WHAT IF THIS IS A DREAM c == 32
+            i = spaces(data, i)
+            WHAT IF THIS IS A DREAM fresh
+                width = i - start
+            token("SPACE", start, i)
+            GO ON
+        WHAT IF THIS IS A DREAM c == 9
+            TAKE IT BACK fail("indent", i)
+        WHAT IF THIS IS A DREAM c == 35
+            REPEAT i < size && peek(data, i) != 10 && peek(data, i) != 13
+                i += 1
+            token("COMMENT", start, i)
+            GO ON
+        WHAT IF THIS IS A DREAM c == 10 || c == 13
+            WHAT IF THIS IS A DREAM c == 13
+                WHAT IF THIS IS A DREAM peek(data, i + 1) != 10
+                    TAKE IT BACK fail("newline", i)
+                i += 1
+            i += 1
+            WHAT IF THIS IS A DREAM fresh || list.length(stack) > 0 || dot(data, i)
+                token("BREAK", start, i)
+            I GUESS NOT
+                token("NL", start, i)
+                fresh = AFFIRMATIVE
+            width = 0
+            GO ON
+        WHAT IF THIS IS A DREAM fresh
+            WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4
+                TAKE IT BACK fail("indent", start - width)
+            WHAT IF THIS IS A DREAM width > level
+                token("INDENT", i, i)
+                level += 4
+            REPEAT width < level
+                token("DEDENT", i, i)
+                level -= 4
+            fresh = NEGATIVE
+        WHAT IF THIS IS A DREAM letter(c)
+            i = keyword(data, start, words)
+            WHAT IF THIS IS A DREAM i > start
+                token("KEYWORD", start, i)
+            I GUESS NOT
+                REPEAT part(peek(data, i))
+                    i += 1
+                token("NAME", start, i)
+            GO ON
+        WHAT IF THIS IS A DREAM digit(c)
+            REPEAT digit(peek(data, i))
+                i += 1
+            WHAT IF THIS IS A DREAM peek(data, i) == 46 && digit(peek(data, i + 1))
+                i += 1
+                REPEAT digit(peek(data, i))
+                    i += 1
+                token("FLOAT", start, i)
+            I GUESS NOT
+                token("INT", start, i)
+            GO ON
+        WHAT IF THIS IS A DREAM c == 34
+            STAY HERE end, problem = quoted(data, start, 1)
+            WHAT IF THIS IS A DREAM problem != ""
+                TAKE IT BACK fail(problem, start)
+            i = end
+            token("STRING", start, i)
+            GO ON
+        STAY HERE next = peek(data, i + 1)
+        STAY HERE count = list.length(stack)
+        WHAT IF THIS IS A DREAM inside(c, bytes.encode("([\{"))
+            WHAT IF THIS IS A DREAM count == 0
+                opening = i
+            WHAT IF THIS IS A DREAM count >= 128
+                TAKE IT BACK fail("depth", i)
+            stack = list.append(stack, c)
+        WHAT IF THIS IS A DREAM inside(c, bytes.encode(")]\}"))
+            WHAT IF THIS IS A DREAM count == 0
+                TAKE IT BACK fail("delimiter", i)
+            STAY HERE last = stack[count - 1]
+            WHAT IF THIS IS A DREAM (c == 41 && last != 40) || (c != 41 && last != c - 2)
+                TAKE IT BACK fail("delimiter", opening)
+            stack = stack[0..count - 1]
+        WHAT IF THIS IS A DREAM (next == 61 && inside(c, bytes.encode("+-*/!=<>"))) || (c == 61 && next == 62) || (c == next && inside(c, bytes.encode(".&|")))
+            i += 2
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM !inside(c, bytes.encode("()[]\{\}.,:?_+-*/%!=<>"))
+                TAKE IT BACK fail("character", i)
+            i += 1
+        token("OP", start, i)
+    WHAT IF THIS IS A DREAM list.length(stack) > 0
+        TAKE IT BACK fail("delimiter", opening)
+    WHAT IF THIS IS A DREAM !fresh
+        token("NL", size, size)
+    REPEAT level > 0
+        token("DEDENT", size, size)
+        level -= 4
+    token("EOF", size, size)
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE path, missing = ioArgument(0)
+    WHAT IF THIS IS A DREAM missing != NO CHANCE
+        ioStatus(2)
+    I GUESS NOT
+        STAY HERE data, problem = ioRead(path)
+        WHAT IF THIS IS A DREAM problem != NO CHANCE
+            STAY HERE _ = ioStderr(bytes.encode("cannot read source\n"))
+            ioStatus(2)
+        I GUESS NOT
+            ioStatus(scan(data))

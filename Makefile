@@ -2,7 +2,15 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/format.h src/embed.awk
+build/arnie: build/bootstrap src/scanner.arn
+	build/bootstrap emit-c src/scanner.arn > build/scanner.c
+	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
+	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o -o $@
+
+build/scanner: build/bootstrap src/scanner.arn
+	build/bootstrap build src/scanner.arn -o $@
+
+build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/format.h src/embed.awk
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	awk -f src/embed.awk src/streams.h > build/streams.inc
@@ -21,6 +29,9 @@ test: build/arnie
 	sh tests/milestones/0.14.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.14.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.14.3.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.15.0.sh "$(CURDIR)/build/arnie"
+	python3 tests/scanner.py build/arnie
+	build/arnie fmt src/scanner.arn --check
 	sh tests/functions.sh
 	sh tests/format.sh
 	sh tests/records.sh
@@ -42,7 +53,7 @@ test: build/arnie
 	sh tests/storage.sh
 
 clean:
-	rm -f build/arnie
+	rm -f build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
 
 .PHONY: verify sanitize
 verify: test
