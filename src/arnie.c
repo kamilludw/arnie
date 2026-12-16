@@ -462,12 +462,12 @@ static bool suite(int indent, bool *has_break) {
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
         } else if (take("ABORT MISSION")) {
-            if (!has_break) diagnostic(16,expression(cur-13),none,"ABORT MISSION requires REPEAT");
+            if (!has_break) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
             *has_break = true;
             emit("break;\n");
             stopped = true;
         } else if (take("GO ON")) {
-            if (!has_break) diagnostic(16,expression(cur-5),none,"GO ON requires REPEAT");
+            if (!has_break) diagnostic(16,expression(cur-strlen("GO ON")),none,"GO ON requires REPEAT");
             emit("continue;\n");
             stopped = true;
         } else if (islower((unsigned char)*cur)) assign();

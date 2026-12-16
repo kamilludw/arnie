@@ -163,13 +163,17 @@ static Value call(const char *s, char *start, bool statement) {
 }
 
 static void return_statement(void) {
-    if (!current) fail(22,"TAKE IT BACK requires a function");
+    Span keyword = expression(cur-strlen("TAKE IT BACK"));
+    if (!current) report(22,keyword,none,"TAKE IT BACK requires a function",
+                         NULL,NULL,"Move TAKE IT BACK inside a function.");
     if (current->result == VOID) {
-        if (more()) fail(22,"void function requires bare TAKE IT BACK");
+        if (more()) report(22,keyword,current->decl,"void function requires bare TAKE IT BACK",
+                           NULL,NULL,"Remove the return value.");
         emit("return;\n");
         return;
     }
-    if (!more()) fail(22,"expected a return value");
+    if (!more()) report(22,keyword,current->decl,"expected a return value",
+                        type_name(current->result),"void","Return a value of the declared type.");
     tail_start = cur;
     while (*tail_start == '(' || *tail_start == ' ') tail_start++;
     tail_jump = false;
