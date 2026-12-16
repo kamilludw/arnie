@@ -43,6 +43,12 @@ LEARN IT WELL down(x: int) int
     assert rows == run("resolve", root)
     assert rows.count(b" down 0:") == 2 and rows.count(b" z 0:") == 2
     for bad in [entry + "STAY HERE z = 0",
+                entry + 'TALK TO THE HAND "{missing}"',
+                forward.replace("first()", "first(first: int)").replace("down(4)", "down(first)") + entry + "TALK TO THE HAND first(4)",
+                "I HAVE DETAILED FILES lib\n" + entry + "STAY HERE lib = lib.identity(1)\n    TALK TO THE HAND lib",
+                entry + "TALK TO THE HAND ioRead",
+                entry + "TALK TO THE HAND list",
+                forward + entry + "TALK TO THE HAND down",
                 entry + "STAY HERE z = z",
                 entry + "LIQUID METAL z = 0\n    z = 1",
                 entry + "STAY HERE z = 0\n    " + branch.replace("first()", "z"),
