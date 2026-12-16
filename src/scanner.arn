@@ -1,3 +1,5 @@
+I HAVE DETAILED FILES syntax
+
 LEARN IT WELL peek(data: bytes, i: int) int
     WHAT IF THIS IS A DREAM i >= bytes.length(data)
         TAKE IT BACK -1
@@ -79,15 +81,18 @@ LEARN IT WELL dot(data: bytes, start: int) bool
     STAY HERE i = spaces(data, start)
     TAKE IT BACK peek(data, i) == 46 && peek(data, i + 1) != 46
 
-DO IT LEARN IT WELL token(kind: string, start: int, end: int) void
-    TALK TO THE HAND "{kind} {start} {end}"
-    TAKE IT BACK
+LEARN IT WELL spelling(data: bytes, start: int, end: int) string
+    STAY HERE text = string.decode(bytes.slice(data, start, end))
+    WHAT IF THIS IS A DREAM text != NO CHANCE
+        TAKE IT BACK text
+    TAKE IT BACK ""
 
 DO IT LEARN IT WELL fail(problem: string, pos: int) int
     STAY HERE _ = ioStderr(bytes.encode("{problem} at byte {pos}\n"))
     TAKE IT BACK 1
 
-DO IT LEARN IT WELL scan(data: bytes) int
+DO IT LEARN IT WELL scan(data: bytes, parsing: bool) int
+    LIQUID METAL tokens: [syntax.Token] = []
     WHAT IF THIS IS A DREAM string.decode(data) == NO CHANCE
         TAKE IT BACK fail("utf8", 0)
     STAY HERE size = bytes.length(data)
@@ -150,14 +155,16 @@ DO IT LEARN IT WELL scan(data: bytes) int
             i = spaces(data, i)
             WHAT IF THIS IS A DREAM fresh
                 width = i - start
-            token("SPACE", start, i)
+            WHAT IF THIS IS A DREAM !parsing
+                TALK TO THE HAND "SPACE {start} {i}"
             GO ON
         WHAT IF THIS IS A DREAM c == 9
             TAKE IT BACK fail("indent", i)
         WHAT IF THIS IS A DREAM c == 35
             REPEAT i < size && peek(data, i) != 10 && peek(data, i) != 13
                 i += 1
-            token("COMMENT", start, i)
+            WHAT IF THIS IS A DREAM !parsing
+                TALK TO THE HAND "COMMENT {start} {i}"
             GO ON
         WHAT IF THIS IS A DREAM c == 10 || c == 13
             WHAT IF THIS IS A DREAM c == 13
@@ -166,9 +173,13 @@ DO IT LEARN IT WELL scan(data: bytes) int
                 i += 1
             i += 1
             WHAT IF THIS IS A DREAM fresh || list.length(stack) > 0 || dot(data, i)
-                token("BREAK", start, i)
+                WHAT IF THIS IS A DREAM !parsing
+                    TALK TO THE HAND "BREAK {start} {i}"
             I GUESS NOT
-                token("NL", start, i)
+                WHAT IF THIS IS A DREAM parsing
+                    tokens = list.append(tokens, syntax.Token(tag = "NL", start = start, end = i))
+                I GUESS NOT
+                    TALK TO THE HAND "NL {start} {i}"
                 fresh = AFFIRMATIVE
             width = 0
             GO ON
@@ -176,21 +187,33 @@ DO IT LEARN IT WELL scan(data: bytes) int
             WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4 || (first && width > 0)
                 TAKE IT BACK fail("indent", start - width)
             WHAT IF THIS IS A DREAM width > level
-                token("INDENT", i, i)
+                WHAT IF THIS IS A DREAM parsing
+                    tokens = list.append(tokens, syntax.Token(tag = "INDENT", start = i, end = i))
+                I GUESS NOT
+                    TALK TO THE HAND "INDENT {i} {i}"
                 level += 4
             REPEAT width < level
-                token("DEDENT", i, i)
+                WHAT IF THIS IS A DREAM parsing
+                    tokens = list.append(tokens, syntax.Token(tag = "DEDENT", start = i, end = i))
+                I GUESS NOT
+                    TALK TO THE HAND "DEDENT {i} {i}"
                 level -= 4
             first = NEGATIVE
             fresh = NEGATIVE
         WHAT IF THIS IS A DREAM letter(c)
             i = keyword(data, start, words)
             WHAT IF THIS IS A DREAM i > start
-                token("KEYWORD", start, i)
+                WHAT IF THIS IS A DREAM parsing
+                    tokens = list.append(tokens, syntax.Token(tag = spelling(data, start, i), start = start, end = i))
+                I GUESS NOT
+                    TALK TO THE HAND "KEYWORD {start} {i}"
             I GUESS NOT
                 REPEAT part(peek(data, i))
                     i += 1
-                token("NAME", start, i)
+                WHAT IF THIS IS A DREAM parsing
+                    tokens = list.append(tokens, syntax.Token(tag = "NAME", start = start, end = i))
+                I GUESS NOT
+                    TALK TO THE HAND "NAME {start} {i}"
             GO ON
         WHAT IF THIS IS A DREAM digit(c)
             REPEAT digit(peek(data, i))
@@ -199,16 +222,25 @@ DO IT LEARN IT WELL scan(data: bytes) int
                 i += 1
                 REPEAT digit(peek(data, i))
                     i += 1
-                token("FLOAT", start, i)
+                WHAT IF THIS IS A DREAM parsing
+                    tokens = list.append(tokens, syntax.Token(tag = "FLOAT", start = start, end = i))
+                I GUESS NOT
+                    TALK TO THE HAND "FLOAT {start} {i}"
             I GUESS NOT
-                token("INT", start, i)
+                WHAT IF THIS IS A DREAM parsing
+                    tokens = list.append(tokens, syntax.Token(tag = "INT", start = start, end = i))
+                I GUESS NOT
+                    TALK TO THE HAND "INT {start} {i}"
             GO ON
         WHAT IF THIS IS A DREAM c == 34
             STAY HERE end, problem = quoted(data, start, 1)
             WHAT IF THIS IS A DREAM problem != ""
                 TAKE IT BACK fail(problem, start)
             i = end
-            token("STRING", start, i)
+            WHAT IF THIS IS A DREAM parsing
+                tokens = list.append(tokens, syntax.Token(tag = "STRING", start = start, end = i))
+            I GUESS NOT
+                TALK TO THE HAND "STRING {start} {i}"
             GO ON
         STAY HERE next = peek(data, i + 1)
         STAY HERE count = list.length(stack)
@@ -231,15 +263,29 @@ DO IT LEARN IT WELL scan(data: bytes) int
             WHAT IF THIS IS A DREAM !inside(c, bytes.encode("()[]\{\}.,:?_+-*/%!=<>"))
                 TAKE IT BACK fail("character", i)
             i += 1
-        token("OP", start, i)
+        WHAT IF THIS IS A DREAM parsing
+            tokens = list.append(tokens, syntax.Token(tag = spelling(data, start, i), start = start, end = i))
+        I GUESS NOT
+            TALK TO THE HAND "OP {start} {i}"
     WHAT IF THIS IS A DREAM list.length(stack) > 0
         TAKE IT BACK fail("delimiter", opening)
     WHAT IF THIS IS A DREAM !fresh
-        token("NL", size, size)
+        WHAT IF THIS IS A DREAM parsing
+            tokens = list.append(tokens, syntax.Token(tag = "NL", start = size, end = size))
+        I GUESS NOT
+            TALK TO THE HAND "NL {size} {size}"
     REPEAT level > 0
-        token("DEDENT", size, size)
+        WHAT IF THIS IS A DREAM parsing
+            tokens = list.append(tokens, syntax.Token(tag = "DEDENT", start = size, end = size))
+        I GUESS NOT
+            TALK TO THE HAND "DEDENT {size} {size}"
         level -= 4
-    token("EOF", size, size)
+    WHAT IF THIS IS A DREAM parsing
+        tokens = list.append(tokens, syntax.Token(tag = "EOF", start = size, end = size))
+    I GUESS NOT
+        TALK TO THE HAND "EOF {size} {size}"
+    WHAT IF THIS IS A DREAM parsing
+        TAKE IT BACK syntax.parse(tokens)
     TAKE IT BACK 0
 
 IT'S SHOWTIME
@@ -252,4 +298,8 @@ IT'S SHOWTIME
             STAY HERE _ = ioStderr(bytes.encode("cannot read source\n"))
             ioStatus(2)
         I GUESS NOT
-            ioStatus(scan(data))
+            STAY HERE mode, absent = ioArgument(1)
+            WHAT IF THIS IS A DREAM absent == NO CHANCE
+                ioStatus(scan(data, mode == "parse"))
+            I GUESS NOT
+                ioStatus(scan(data, NEGATIVE))

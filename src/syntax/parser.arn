@@ -1,0 +1,369 @@
+## Significant token with a half-open original byte span.
+TURN IT ON WHAT'S IN THIS Token
+    tag: string
+    start: int
+    end: int
+
+WHAT'S IN THIS Cursor
+    tokens: [Token]
+    pos: int
+    count: int
+    problem: string
+    failed: bool
+
+LEARN IT WELL look(p: Cursor, ahead: int) string
+    WHAT IF THIS IS A DREAM p.problem != "" || p.pos + ahead >= list.length(p.tokens)
+        TAKE IT BACK ""
+    TAKE IT BACK p.tokens[p.pos + ahead].tag
+
+LEARN IT WELL tag(p: Cursor) string
+    TAKE IT BACK look(p, 0)
+
+LEARN IT WELL advance(p: Cursor) Cursor
+    WHAT IF THIS IS A DREAM p.problem != "" || tag(p) == "EOF"
+        TAKE IT BACK p
+    TAKE IT BACK Cursor(tokens = p.tokens, pos = p.pos + 1, count = p.count, problem = "", failed = p.failed)
+
+LEARN IT WELL expected(p: Cursor, what: string) Cursor
+    WHAT IF THIS IS A DREAM p.problem != ""
+        TAKE IT BACK p
+    TAKE IT BACK Cursor(tokens = p.tokens, pos = p.pos, count = p.count, problem = what, failed = AFFIRMATIVE)
+
+LEARN IT WELL need(p: Cursor, wanted: string) Cursor
+    WHAT IF THIS IS A DREAM tag(p) != wanted
+        TAKE IT BACK expected(p, wanted)
+    TAKE IT BACK advance(p)
+
+# Postorder makes every subtree a contiguous range of node indices.
+DO IT LEARN IT WELL node(start: Cursor, p: Cursor, kind: string) Cursor
+    WHAT IF THIS IS A DREAM p.problem != ""
+        TAKE IT BACK p
+    STAY HERE lo = start.tokens[start.pos].start
+    STAY HERE hi = p.tokens[p.pos - 1].end
+    TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
+    TAKE IT BACK Cursor(tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", failed = p.failed)
+
+DO IT LEARN IT WELL name(p: Cursor) Cursor
+    TAKE IT BACK node(p, need(p, "NAME"), "NAME")
+
+LEARN IT WELL primitive(k: string) bool
+    TAKE IT BACK k == "int" || k == "string" || k == "bytes" || k == "float" || k == "bool"
+
+LEARN IT WELL rank(op: string) int
+    WHAT IF THIS IS A DREAM op == ".."
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM op == "||"
+        TAKE IT BACK 2
+    WHAT IF THIS IS A DREAM op == "&&"
+        TAKE IT BACK 3
+    WHAT IF THIS IS A DREAM op == "==" || op == "!=" || op == "<" || op == ">" || op == "<=" || op == ">="
+        TAKE IT BACK 4
+    WHAT IF THIS IS A DREAM op == "+" || op == "-"
+        TAKE IT BACK 5
+    WHAT IF THIS IS A DREAM op == "*" || op == "/" || op == "%"
+        TAKE IT BACK 6
+    TAKE IT BACK 0
+
+DO IT LEARN IT WELL items(start: Cursor, close: string, depth: int) Cursor
+    LIQUID METAL p = advance(start)
+    WHAT IF THIS IS A DREAM tag(p) == close
+        TAKE IT BACK advance(p)
+    STAY HERE named = close == ")" && tag(p) == "NAME" && look(p, 1) == "="
+    LIQUID METAL pairs = NEGATIVE
+    REPEAT
+        STAY HERE before = p
+        WHAT IF THIS IS A DREAM named
+            p = need(name(p), "=")
+        p = expr(p, 1, depth + 1)
+        WHAT IF THIS IS A DREAM close == "\}" && before.pos == start.pos + 1
+            pairs = tag(p) == ":"
+        WHAT IF THIS IS A DREAM pairs
+            p = expr(need(p, ":"), 1, depth + 1)
+            p = node(before, p, "pair")
+        WHAT IF THIS IS A DREAM named
+            p = node(before, p, "field")
+        WHAT IF THIS IS A DREAM tag(p) != ","
+            ABORT MISSION
+        p = advance(p)
+    TAKE IT BACK need(p, close)
+
+DO IT LEARN IT WELL atom(start: Cursor, depth: int) Cursor
+    STAY HERE k = tag(start)
+    LIQUID METAL p = advance(start)
+    WHAT IF THIS IS A DREAM k == "("
+        p = expr(p, 1, depth + 1)
+        TAKE IT BACK node(start, need(p, ")"), "group")
+    WHAT IF THIS IS A DREAM k == "["
+        TAKE IT BACK node(start, items(start, "]", depth), "list")
+    WHAT IF THIS IS A DREAM k == "\{"
+        TAKE IT BACK node(start, items(start, "\}", depth), "map")
+    WHAT IF THIS IS A DREAM k == "NAME" || k == "INT" || k == "FLOAT" || k == "STRING" || k == "self" || k == "AFFIRMATIVE" || k == "NEGATIVE"
+        TAKE IT BACK node(start, p, k)
+    WHAT IF THIS IS A DREAM k == "NO CHANCE"
+        TAKE IT BACK node(start, p, "none")
+    WHAT IF THIS IS A DREAM primitive(k) && tag(p) == "."
+        TAKE IT BACK node(start, p, k)
+    WHAT IF THIS IS A DREAM k == "GIVE ME THE GODDAMN PAGE"
+        TAKE IT BACK node(start, need(need(p, "("), ")"), "input")
+    TAKE IT BACK expected(start, "expression")
+
+DO IT LEARN IT WELL expr(start: Cursor, minimum: int, depth: int) Cursor
+    WHAT IF THIS IS A DREAM depth > 256
+        TAKE IT BACK expected(start, "shallower expression")
+    STAY HERE k = tag(start)
+    LIQUID METAL p = start
+    WHAT IF THIS IS A DREAM k == "-" || k == "!"
+        p = expr(advance(p), 7, depth + 1)
+        p = node(start, p, "unary{k}")
+    I GUESS NOT
+        p = atom(start, depth)
+        REPEAT
+            WHAT IF THIS IS A DREAM tag(p) == "."
+                p = name(advance(p))
+                p = node(start, p, "member")
+                GO ON
+            WHAT IF THIS IS A DREAM tag(p) == "("
+                p = items(p, ")", depth)
+                p = node(start, p, "call")
+                GO ON
+            WHAT IF THIS IS A DREAM tag(p) == "["
+                p = expr(advance(p), 1, depth + 1)
+                p = node(start, need(p, "]"), "index")
+                GO ON
+            ABORT MISSION
+    LIQUID METAL previous = 0
+    REPEAT rank(tag(p)) >= minimum
+        STAY HERE op = tag(p)
+        STAY HERE power = rank(op)
+        WHAT IF THIS IS A DREAM power == previous && (power == 1 || power == 4)
+            TAKE IT BACK expected(p, "non-chained operator")
+        p = expr(advance(p), power + 1, depth + 1)
+        p = node(start, p, op)
+        previous = power
+    TAKE IT BACK p
+
+DO IT LEARN IT WELL path(start: Cursor) Cursor
+    LIQUID METAL p = name(start)
+    REPEAT tag(p) == "."
+        p = name(advance(p))
+    TAKE IT BACK p
+
+DO IT LEARN IT WELL typeRef(start: Cursor) Cursor
+    LIQUID METAL p = start
+    STAY HERE k = tag(p)
+    WHAT IF THIS IS A DREAM k == "[" || k == "\{"
+        p = typeRef(advance(p))
+        WHAT IF THIS IS A DREAM k == "["
+            p = need(p, "]")
+        I GUESS NOT
+            p = typeRef(need(p, ":"))
+            p = need(p, "\}")
+    I GUESS NOT
+        WHAT IF THIS IS A DREAM primitive(k)
+            p = advance(p)
+        I GUESS NOT
+            p = path(p)
+    WHAT IF THIS IS A DREAM tag(p) == "?"
+        p = advance(p)
+    TAKE IT BACK node(start, p, "type")
+
+DO IT LEARN IT WELL target(start: Cursor, required: bool) Cursor
+    LIQUID METAL p = start
+    WHAT IF THIS IS A DREAM tag(p) == "_"
+        p = advance(p)
+    I GUESS NOT
+        p = name(p)
+    WHAT IF THIS IS A DREAM required || (tag(start) != "_" && tag(p) == ":")
+        p = typeRef(need(p, ":"))
+    TAKE IT BACK node(start, p, "target")
+
+DO IT LEARN IT WELL targets(start: Cursor, required: bool) Cursor
+    LIQUID METAL p = target(start, required)
+    REPEAT tag(p) == ","
+        p = target(advance(p), required)
+    TAKE IT BACK p
+
+DO IT LEARN IT WELL types(start: Cursor, multiple: bool) Cursor
+    LIQUID METAL p = typeRef(advance(start))
+    WHAT IF THIS IS A DREAM multiple
+        p = typeRef(need(p, ","))
+    REPEAT tag(p) == ","
+        p = typeRef(advance(p))
+    TAKE IT BACK need(p, ")")
+
+DO IT LEARN IT WELL signature(start: Cursor) Cursor
+    LIQUID METAL p = start
+    WHAT IF THIS IS A DREAM tag(p) == "DO IT"
+        p = advance(p)
+    p = name(need(p, "LEARN IT WELL"))
+    p = need(p, "(")
+    WHAT IF THIS IS A DREAM tag(p) != ")"
+        p = targets(p, AFFIRMATIVE)
+    p = need(p, ")")
+    WHAT IF THIS IS A DREAM tag(p) == "void"
+        TAKE IT BACK advance(p)
+    WHAT IF THIS IS A DREAM tag(p) == "("
+        TAKE IT BACK types(p, AFFIRMATIVE)
+    TAKE IT BACK typeRef(p)
+
+DO IT LEARN IT WELL value(p: Cursor) Cursor
+    TAKE IT BACK expr(p, 1, 0)
+
+DO IT LEARN IT WELL simple(start: Cursor) Cursor
+    STAY HERE k = tag(start)
+    LIQUID METAL p = advance(start)
+    WHAT IF THIS IS A DREAM k == "TALK TO THE HAND"
+        TAKE IT BACK node(start, value(p), "print")
+    WHAT IF THIS IS A DREAM k == "HASTA LA VISTA, BABY"
+        TAKE IT BACK node(start, value(p), "exit")
+    WHAT IF THIS IS A DREAM k == "NO FEAR"
+        TAKE IT BACK node(start, value(p), "assert")
+    WHAT IF THIS IS A DREAM k == "GO ON"
+        TAKE IT BACK node(start, p, "continue")
+    WHAT IF THIS IS A DREAM k == "ABORT MISSION"
+        TAKE IT BACK node(start, p, "break")
+    WHAT IF THIS IS A DREAM k == "YOU'RE FIRED"
+        TAKE IT BACK node(start, name(p), "drop")
+    WHAT IF THIS IS A DREAM k == "TAKE IT BACK"
+        WHAT IF THIS IS A DREAM tag(p) != "NL"
+            p = value(p)
+            REPEAT tag(p) == ","
+                p = value(advance(p))
+        TAKE IT BACK node(start, p, "return")
+    WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
+        p = targets(p, NEGATIVE)
+        p = value(need(p, "="))
+        WHAT IF THIS IS A DREAM k == "STAY HERE"
+            TAKE IT BACK node(start, p, "bind")
+        TAKE IT BACK node(start, p, "mutable")
+    STAY HERE op = tag(p)
+    WHAT IF THIS IS A DREAM k == "NAME" && (op == "=" || op == "+=" || op == "-=" || op == "*=" || op == "/=")
+        p = name(start)
+        TAKE IT BACK node(start, value(advance(p)), op)
+    WHAT IF THIS IS A DREAM k == "NAME" || k == "self"
+        p = expr(start, 7, 0)
+        WHAT IF THIS IS A DREAM p.tokens[p.pos - 1].tag == ")"
+            TAKE IT BACK node(start, p, "invoke")
+    TAKE IT BACK expected(start, "statement")
+
+DO IT LEARN IT WELL statement(start: Cursor, depth: int) Cursor
+    STAY HERE k = tag(start)
+    LIQUID METAL p = advance(start)
+    WHAT IF THIS IS A DREAM k == "WHAT IF THIS IS A DREAM"
+        p = suite(value(p), "body", depth)
+        WHAT IF THIS IS A DREAM tag(p) == "I GUESS NOT"
+            STAY HERE other = p
+            p = suite(advance(p), "body", depth)
+            p = node(other, p, "otherwise")
+        TAKE IT BACK node(start, p, "branch")
+    WHAT IF THIS IS A DREAM k == "HOW DO I LOOK"
+        TAKE IT BACK node(start, suite(value(p), "arms", depth), "match")
+    WHAT IF THIS IS A DREAM k == "HE HAD TO SPLIT"
+        TAKE IT BACK node(start, suite(p, "bindings", depth), "parallel")
+    WHAT IF THIS IS A DREAM k == "REPEAT"
+        WHAT IF THIS IS A DREAM tag(p) == "NAME" && (look(p, 1) == "in" || look(p, 1) == ",")
+            p = name(p)
+            WHAT IF THIS IS A DREAM tag(p) == ","
+                p = name(advance(p))
+            p = value(need(p, "in"))
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM tag(p) != "NL"
+                p = value(p)
+        TAKE IT BACK node(start, suite(p, "body", depth), "loop")
+    TAKE IT BACK need(simple(start), "NL")
+
+DO IT LEARN IT WELL member(start: Cursor, context: string, depth: int) Cursor
+    LIQUID METAL p = start
+    WHAT IF THIS IS A DREAM context == "body"
+        TAKE IT BACK statement(p, depth)
+    WHAT IF THIS IS A DREAM context == "bindings"
+        WHAT IF THIS IS A DREAM tag(p) != "STAY HERE" && tag(p) != "LIQUID METAL"
+            TAKE IT BACK expected(p, "binding")
+        TAKE IT BACK need(simple(p), "NL")
+    WHAT IF THIS IS A DREAM context == "methods"
+        TAKE IT BACK need(node(start, signature(p), "method"), "NL")
+    WHAT IF THIS IS A DREAM context == "functions"
+        p = suite(signature(p), "body", depth)
+        TAKE IT BACK node(start, p, "function")
+    p = name(p)
+    WHAT IF THIS IS A DREAM context == "fields"
+        p = typeRef(need(p, ":"))
+        TAKE IT BACK need(node(start, p, "field"), "NL")
+    WHAT IF THIS IS A DREAM context == "variants"
+        WHAT IF THIS IS A DREAM tag(p) == "("
+            p = types(p, NEGATIVE)
+        TAKE IT BACK need(node(start, p, "variant"), "NL")
+    WHAT IF THIS IS A DREAM tag(p) == "("
+        p = targets(advance(p), NEGATIVE)
+        p = need(p, ")")
+    TAKE IT BACK node(start, suite(p, "body", depth), "arm")
+
+# Resume after the damaged logical line. Keep a closing dedent for its owner.
+DO IT LEARN IT WELL recover(p: Cursor) Cursor
+    WHAT IF THIS IS A DREAM p.problem == ""
+        TAKE IT BACK p
+    STAY HERE offset = p.tokens[p.pos].start
+    STAY HERE _ = ioStderr(bytes.encode("expected {p.problem} at byte {offset}\n"))
+    LIQUID METAL q = Cursor(tokens = p.tokens, pos = p.pos, count = p.count, problem = "", failed = AFFIRMATIVE)
+    REPEAT tag(q) != "EOF" && tag(q) != "DEDENT" && tag(q) != "NL"
+        q = advance(q)
+    WHAT IF THIS IS A DREAM tag(q) == "NL"
+        q = advance(q)
+    TAKE IT BACK q
+
+DO IT LEARN IT WELL suite(start: Cursor, context: string, depth: int) Cursor
+    WHAT IF THIS IS A DREAM depth >= 128
+        TAKE IT BACK expected(start, "shallower block")
+    LIQUID METAL p = need(need(start, "NL"), "INDENT")
+    REPEAT p.problem == "" && tag(p) != "DEDENT" && tag(p) != "EOF"
+        p = recover(member(p, context, depth + 1))
+    TAKE IT BACK need(p, "DEDENT")
+
+DO IT LEARN IT WELL declaration(start: Cursor) Cursor
+    LIQUID METAL p = advance(start)
+    STAY HERE first = tag(start)
+    WHAT IF THIS IS A DREAM first == "IT'S SHOWTIME"
+        TAKE IT BACK node(start, suite(p, "body", 0), "entry")
+    WHAT IF THIS IS A DREAM first == "COME OVER AND FIND OUT" || first == "LET'S KICK SOME ICE"
+        p = suite(need(p, "STRING"), "body", 0)
+        WHAT IF THIS IS A DREAM first == "COME OVER AND FIND OUT"
+            TAKE IT BACK node(start, p, "test")
+        TAKE IT BACK node(start, p, "benchmark")
+    WHAT IF THIS IS A DREAM first == "YOU ARE JOHN CONNOR"
+        p = path(p)
+        p = path(need(p, "for"))
+        TAKE IT BACK node(start, suite(p, "functions", 0), "implementation")
+    WHAT IF THIS IS A DREAM first != "TURN IT ON"
+        p = start
+    STAY HERE k = tag(p)
+    WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "DO IT"
+        p = suite(signature(p), "body", 0)
+        TAKE IT BACK node(start, p, "function")
+    WHAT IF THIS IS A DREAM k == "JUDGMENT DAY IS INEVITABLE"
+        p = name(advance(p))
+        p = value(need(p, "="))
+        TAKE IT BACK need(node(start, p, "constant"), "NL")
+    WHAT IF THIS IS A DREAM k == "WHAT'S IN THIS"
+        TAKE IT BACK node(start, suite(name(advance(p)), "fields", 0), "record")
+    WHAT IF THIS IS A DREAM k == "WHAT THE HELL ARE YOU"
+        TAKE IT BACK node(start, suite(name(advance(p)), "variants", 0), "enum")
+    WHAT IF THIS IS A DREAM k == "TRUST ME"
+        TAKE IT BACK node(start, suite(name(advance(p)), "methods", 0), "interface")
+    TAKE IT BACK expected(p, "declaration")
+
+## Print indexed syntax rows for one file ending in an EOF token.
+TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token]) int
+    LIQUID METAL p = Cursor(tokens = tokens, pos = 0, count = 0, problem = "", failed = NEGATIVE)
+    REPEAT tag(p) == "I HAVE DETAILED FILES"
+        STAY HERE start = p
+        p = path(advance(p))
+        p = recover(need(node(start, p, "import"), "NL"))
+    REPEAT tag(p) != "EOF"
+        p = recover(declaration(p))
+        WHAT IF THIS IS A DREAM tag(p) == "DEDENT"
+            p = recover(expected(advance(p), "top-level declaration"))
+    WHAT IF THIS IS A DREAM p.failed
+        TAKE IT BACK 1
+    STAY HERE size = tokens[p.pos].end
+    TALK TO THE HAND "{p.count} module 0 {size} 0"
+    TAKE IT BACK 0
