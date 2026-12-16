@@ -39,7 +39,8 @@ with tempfile.TemporaryDirectory() as d:
         code = subprocess.run([exe, mode, p], capture_output=True, check=True)
         assert not code.stderr
         binary = p.with_suffix("")
-        subprocess.run(["cc", "-std=c17", level, "-DARNIE_ARC_STATS", "-x", "c",
+        flags = ["-Werror=unused-function"] if mode == "emit-ir" else []
+        subprocess.run(["cc", "-std=c17", level, "-DARNIE_ARC_STATS", *flags, "-x", "c",
                         "-", "-o", binary], input=code.stdout, check=True)
         r = subprocess.run([binary], capture_output=True, timeout=5)
         assert r.returncode in (0, 1)
