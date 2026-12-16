@@ -65,3 +65,14 @@ IT'S SHOWTIME
         self.assertEqual(case["output"], "1234567\n" * 10000)
         self.assertEqual(case["message"], "integer overflow")
         self.assertEqual(case["line"], 6)
+        self.assertEqual(self.file.read_bytes()[case["start"]:case["end"]],
+                         b"n + 9223372036854775807")
+
+    def test_trap_range(self):
+        for expr in ["1 / n == 1", "10 + (1 / n) == 1"]:
+            self.file.write_text('COME OVER AND FIND OUT "trap"\n'
+                                 '    LIQUID METAL n = 0\n'
+                                 f'    NO FEAR {expr}\n')
+            self.invoke("fmt", "--check")
+            case = json.loads(self.invoke("test", "--json", status=1))["tests"][0]
+            self.assertEqual(self.file.read_bytes()[case["start"]:case["end"]], b"1 / n")
