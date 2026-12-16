@@ -191,9 +191,9 @@ static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
-enum { PRESENT = -1, UNKNOWN = 0 };
+enum { PRESENT = -1, UNKNOWN = 0, CLEAR = -2, CHECKED = -3, REPLACED = -4, NEW_PRESENT = -5, NO_PATH = -6 };
 typedef struct { Span at; bool loop; } Witness;
-typedef struct { char name[64]; Value v; Flow flow; bool mut, read; int previous_optional; } Local;
+typedef struct { char name[64]; Value v; Flow flow; bool mut, read, error; int previous_optional, guard; } Local;
 #include "storage.h"
 static Witness *witnesses;
 static int witness_count, witness_capacity;
@@ -258,7 +258,7 @@ static Value read_value(Value v) {
     if (v.type >= 0) return v;
     if (v.type == ABSENT) diagnostic(10,v.at,none,"NO CHANCE requires an optional type");
     Local *l = v.fact ? &locals[v.fact-1] : NULL;
-    if (!l || l->flow != PRESENT) {
+    if (!l || (l->flow != PRESENT && l->flow != NEW_PRESENT)) {
         const char *msg = "check against NO CHANCE before reading an optional";
         if (l && l->flow > UNKNOWN) {
             Witness w = witnesses[l->flow-1];
@@ -355,13 +355,26 @@ static Value atom(void) {
     char *start = cur;
     char s[64];
     name(s);
-    if (take("(")) return call(s,start,false);
+    if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
+    if (l->guard && locals[l->guard-1].flow != CLEAR)
+        diagnostic(10,span(start,strlen(s)),locals[l->guard-1].v.at,"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
     v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
     return v;
+}
+
+// Only the original error can establish success. Rechecking a replacement
+// may prove its own presence but cannot unlock the other results.
+static void prove(int fact) {
+    if (!fact) return;
+    Local *l = &locals[abs(fact)-1];
+    if (l->flow == REPLACED || l->flow == NEW_PRESENT)
+        l->flow = fact > 0 ? NEW_PRESENT : REPLACED;
+    else if (fact > 0) l->flow = PRESENT;
+    else if (l->error) l->flow = CLEAR;
 }
 
 static Value expr(int min) {
@@ -390,10 +403,10 @@ static Value expr(int min) {
             int id = ++temp;
             emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,i ? "" : "!",id);
             int proof = i ? a.fact : -a.fact;
-            Flow saved = proof > 0 ? locals[proof-1].flow : UNKNOWN;
-            if (proof > 0) locals[proof-1].flow = PRESENT;
+            Flow saved = proof ? locals[abs(proof)-1].flow : UNKNOWN;
+            prove(proof);
             Value b = read_value(expr(prec[i]+1));
-            if (proof > 0) locals[proof-1].flow = saved;
+            if (proof) locals[abs(proof)-1].flow = saved;
             expect(b,BOOL);
             emit("v%d = v%d; }\n",id,b.id);
             a = (Value){BOOL,id,false,0,none,0};
@@ -436,23 +449,69 @@ static void check_name(const char *s, Span decl) {
     if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
 }
 
-static void binding(bool mut) {
-    char s[64];
+static Parameter target(void) {
     spaces();
-    if (!mut && take("_")) {
-        if (!take("=")) fail(3,"expected '=' after discard");
+    char *start = cur;
+    Parameter t = {.type=VOID};
+    if (take("_")) strcpy(t.name,"_");
+    else name(t.name);
+    t.decl = expression(start);
+    if (t.name[0] != '_' && take(":")) t.type = parse_type(false);
+    return t;
+}
+
+static void destructure(bool mut, Parameter first) {
+    int capacity = 0, n = 1;
+    Parameter *targets = grow(NULL,&capacity,sizeof *targets);
+    targets[0] = first;
+    do {
+        if (n == capacity) targets = grow(targets,&capacity,sizeof *targets);
+        targets[n++] = target();
+    } while (take(","));
+    if (!take("=")) fail(3,"binding needs an initializer");
+    spaces();
+    char *start = cur;
+    char s[64];
+    name(s);
+    if (!take("(")) fail(21,"expected a multi-result call");
+    Value bundle = call(s,start,false,n);
+    Function *f = lookup(s);
+    bool fallible = wrapped(f->results[n-1]) >= RECORD;
+    int base = count;
+    for (int i=0; i<n; i++) {
+        Parameter t = targets[i];
+        bool error = fallible && i == n-1;
+        if (t.name[0] == '_') {
+            if (error && count != base)
+                diagnostic(20,t.decl,f->decl,"cannot discard the error while retaining results");
+            continue;
+        }
+        check_name(t.name,t.decl);
+        Value v = {.type=f->results[i],.id=++temp,.at=t.decl};
+        if (t.type != VOID && t.type != v.type) mismatch(10,v,t.type,f->decl,"result type does not match target");
+        emit("%s v%d = v%d.r%d;\n",ctype_name(v.type),v.id,bundle.id,i);
+        if (error) for (int j=base; j<count; j++) locals[j].guard = count+1;
+        push_local(t.name,(Local){.v=v,.mut=mut,.error=error});
+    }
+    if (count == base) emit("(void)v%d;\n",bundle.id);
+    resize(targets,capacity,0,sizeof *targets);
+}
+
+static void binding(bool mut) {
+    Parameter t = target();
+    if (take(",")) { destructure(mut,t); return; }
+    if (!take("=")) fail(3,"binding needs an initializer");
+    if (t.name[0] == '_') {
+        if (mut) fail(4,"expected a lowerCamelCase name");
         Value v = expr(1);
         if (v.type == ABSENT) read_value(v);
         emit("(void)v%d;\n",v.id);
         return;
     }
-    char *start = cur;
-    name(s);
-    Span decl = expression(start);
+    const char *s = t.name;
+    Span decl = t.decl;
     check_name(s,decl);
-    Type annotation = VOID;
-    if (take(":")) annotation = parse_type(false);
-    if (!take("=")) fail(3,"binding needs an initializer");
+    Type annotation = t.type;
     Value v = expr(1);
     if (annotation != VOID) v = contextual(v,annotation);
     else if (v.type == ABSENT) read_value(v);
@@ -465,12 +524,17 @@ static void binding(bool mut) {
     push_local(s,(Local){.v=v,.mut=mut});
 }
 
+static void require_checked(Local *l) {
+    if (l->error && l->flow == UNKNOWN)
+        diagnostic(20,l->v.at,none,"unchecked error. Test against NO CHANCE or return it");
+}
+
 static void assign(void) {
     char *start = cur;
     char s[64];
     name(s);
     Local *l = find(s);
-    if (take("(")) { call(s,start,true); return; }
+    if (take("(")) { call(s,start,true,0); return; }
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
     if (take(".")) {
         name(s);
@@ -485,6 +549,8 @@ static void assign(void) {
     cur++;
     Value v = expr(1);
     if (op) {
+        if (l->guard && locals[l->guard-1].flow != CLEAR)
+            diagnostic(10,span(start,strlen(s)),locals[l->guard-1].v.at,"unchecked result");
         l->read = true;
         Value lhs = l->v;
         if (lhs.type < 0) lhs.fact = (int)(l-locals)+1;
@@ -492,7 +558,9 @@ static void assign(void) {
         v = arithmetic(lhs,op,v);
     }
     v = contextual(v,l->v.type);
-    if (l->flow == PRESENT) l->flow = lost_proof(span(start,strlen(s)),false);
+    require_checked(l);
+    if (l->error) l->flow = REPLACED;
+    else if (l->flow == PRESENT) l->flow = lost_proof(span(start,strlen(s)),false);
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
@@ -500,6 +568,7 @@ static void assign(void) {
 static void leave_scope(int start) {
     while (count > start) {
         Local *l = pop_local();
+        require_checked(l);
         if (!l->read) diagnostic(14,l->v.at,none,"unused local");
     }
 }
@@ -535,7 +604,7 @@ static Fact *fork_facts(void) {
     Fact *facts = resize(NULL,0,optional_count,sizeof *facts);
     int n = 0;
     for (int i=last_optional; i>=0; i=locals[i].previous_optional)
-        facts[n++] = (Fact){locals[i].flow,PRESENT};
+        facts[n++] = (Fact){locals[i].flow,NO_PATH};
     return facts;
 }
 
@@ -545,8 +614,15 @@ static void finish_path(Fact *facts, bool stopped) {
         // Keep the first continuing witness, preferring a concrete loss over unknown.
         Flow path = locals[i].flow;
         Flow *joined = &facts[n].joined;
-        if (!stopped && path != PRESENT && *joined <= UNKNOWN)
-            *joined = path;
+        if (!stopped && *joined != path) {
+            if (*joined == NO_PATH) *joined = path;
+            else if (locals[i].error) {
+                if (path == UNKNOWN || *joined == UNKNOWN) *joined = UNKNOWN;
+                else if (path == REPLACED || *joined == REPLACED || path == NEW_PRESENT || *joined == NEW_PRESENT)
+                    *joined = REPLACED;
+                else *joined = CHECKED;
+            } else if (path != PRESENT && *joined <= UNKNOWN) *joined = path;
+        }
         locals[i].flow = facts[n++].entry;
     }
 }
@@ -561,7 +637,10 @@ static void join_facts(Fact *facts) {
 static void forget_mutable(Span loop) {
     Flow loss = UNKNOWN;
     for (int i=last_optional; i>=0; i=locals[i].previous_optional) {
-        if (locals[i].mut && locals[i].flow == PRESENT) {
+        if (locals[i].mut && locals[i].error) {
+            require_checked(&locals[i]);
+            locals[i].flow = REPLACED;
+        } else if (locals[i].mut && locals[i].flow == PRESENT) {
             if (!loss) loss = lost_proof(loop,true);
             locals[i].flow = loss;
         }
@@ -624,10 +703,10 @@ static bool suite(int indent, int *loop_exit) {
             emit("if (v%d) {\n",cond.id);
             end();
             Fact *facts = fork_facts();
-            if (cond.fact > 0) locals[cond.fact-1].flow = PRESENT;
+            prove(cond.fact);
             bool left = suite(indent+1,loop_exit);
             finish_path(facts,left);
-            if (cond.fact < 0) locals[-cond.fact-1].flow = PRESENT;
+            prove(-cond.fact);
             bool right = false;
             emit("}\n");
             if (level == indent && take("I GUESS NOT")) {
@@ -654,7 +733,7 @@ static bool suite(int indent, int *loop_exit) {
             if (conditional) {
                 Value cond = read_value(expr(1));
                 expect(cond,BOOL);
-                if (cond.fact > 0) locals[cond.fact-1].flow = PRESENT;
+                prove(cond.fact);
                 emit("if (!v%d) break;\n",cond.id);
             }
             end();
@@ -668,6 +747,8 @@ static bool suite(int indent, int *loop_exit) {
         }
         if (take("TAKE IT BACK")) {
             return_statement();
+            for (int i=last_optional; i>=0; i=locals[i].previous_optional)
+                require_checked(&locals[i]);
             stopped = true;
         } else if (take("STAY HERE")) binding(false);
         else if (take("LIQUID METAL")) binding(true);

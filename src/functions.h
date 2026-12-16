@@ -6,7 +6,8 @@ typedef struct {
     int arity, id;
     bool effect, uses_io;
     int *callers, caller_count, caller_capacity;
-    Type result;
+    Type result, *results;
+    int result_count, result_capacity;
     Parameter *params;
     int capacity;
 } Function;
@@ -38,7 +39,8 @@ static Type parse_type(bool result) {
 }
 
 static void prototype(Function *f, bool definition) {
-    emit("static %s fn%d(",ctype_name(f->result),f->id);
+    if (f->result_count) emit("static Results%d fn%d(",f->id,f->id);
+    else emit("static %s fn%d(",ctype_name(f->result),f->id);
     if (!f->arity) emit("void");
     for (int i=0; i<f->arity; i++) {
         Parameter *p = &f->params[i];
@@ -86,7 +88,19 @@ static void signature(void) {
         release_index(&names);
         if (!take(")")) fail(5,"expected ')' after parameters");
     }
-    f->result = parse_type(true);
+    if (take("(")) {
+        emit("typedef struct {\n");
+        do {
+            if (f->result_count == f->result_capacity)
+                f->results = grow(f->results,&f->result_capacity,sizeof *f->results);
+            Type t = parse_type(false);
+            emit("%s r%d;\n",ctype_name(t),f->result_count);
+            f->results[f->result_count++] = t;
+        } while (take(","));
+        if (f->result_count < 2 || !take(")")) fail(17,"expected two or more result types and ')'");
+        emit("} Results%d;\n",f->id);
+        f->result = f->results[0];
+    } else f->result = parse_type(true);
     prototype(f,false);
     emit(";\n");
 }
@@ -129,11 +143,13 @@ static bool closes_return(void) {
     return !*p || *p == '#';
 }
 
-static Value call(const char *s, char *start, bool statement) {
+static Value call(const char *s, char *start, bool statement, int targets) {
     Function *f = lookup(s);
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
+    if (!statement && targets != f->result_count && !(f == current && start == tail_start && f->result_count))
+        diagnostic(21,use,f->decl,"bind exactly one target per result");
     if (f->effect) require_effect(col);
     if (current && f->effect) {
         if (f->caller_count == f->caller_capacity)
@@ -167,10 +183,12 @@ static Value call(const char *s, char *start, bool statement) {
         tail_jump = true;
         return (Value){.type=f->result};
     }
+    if (targets != f->result_count) diagnostic(21,use,f->decl,"expected a direct multi-result call");
     Value v = {.type=f->result};
     if (!statement) {
         v.id = ++temp;
-        emit("%s v%d = ",ctype_name(v.type),v.id);
+        if (targets) emit("Results%d v%d = ",f->id,v.id);
+        else emit("%s v%d = ",ctype_name(v.type),v.id);
     }
     emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
@@ -194,10 +212,24 @@ static void return_statement(void) {
     tail_start = cur;
     while (*tail_start == '(' || *tail_start == ' ') tail_start++;
     tail_jump = false;
-    Value v = contextual(expr(1),current->result);
-    tail_start = NULL;
-    if (v.type != current->result) mismatch(22,v,current->result,current->decl,"return type does not match function signature");
-    if (!tail_jump) emit("return v%d;\n",v.id);
+    if (current->result_count) emit("Results%d result%d;\n",current->id,++temp);
+    int result = temp;
+    int n = current->result_count ? current->result_count : 1;
+    for (int i=0; i<n; i++) {
+        if ((i && !take(",")) || !more()) fail(22,"too few return values");
+        Type t = current->result_count ? current->results[i] : current->result;
+        Value v = expr(1);
+        tail_start = NULL;
+        if (tail_jump) return;
+        v = contextual(v,t);
+        if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
+        if (t < 0 && v.fact && locals[v.fact-1].error && i == n-1)
+            locals[v.fact-1].flow = CHECKED;
+        if (current->result_count) emit("result%d.r%d = v%d;\n",result,i,v.id);
+        else emit("return v%d;\n",v.id);
+    }
+    if (take(",")) fail(22,"too many return values");
+    if (current->result_count) emit("return result%d;\n",result);
 }
 
 // Propagate actual effects through the call graph, including recursive cycles.
