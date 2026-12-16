@@ -288,6 +288,26 @@ At 7571425, `make bench BASELINE=/path/to/0.7.3/arnie` validated all outputs wit
 
 The compiler grew from 105,224 to 121,912 bytes. Emitting the string runtime even for the integer workload increased generated C from 1,213 to 2,094 bytes. Both optimized executables occupied 33,432 bytes. Native build medians were 35.4032 and 35.6332 ms. Peak checker RSS remained 2,293,760 bytes. These workloads do not measure string throughput. The allocation counts cover short strings on one host.
 
+## 0.8.1 ARC accounting
+
+On Darwin arm64 with Apple Clang 21.0.0, one run at 8cfc651 took 19.21 s for `/usr/bin/time -p make sanitize` and 10.08 s for the following `/usr/bin/time -p make verify` including rebuild. Both passed 32 Python tests. The sanitized generated C in `sh tests/accounting.sh` removed the oldest of three strings and reported both remaining source ranges with 68 and 69 bytes, 137 total.
+
+At e7043f4, `make bench BASELINE=/path/to/0.8.0/arnie` validated output with no warnings. Both compilers used `-O2`. Generated integer workload C grew from 2,094 to 3,775 bytes including conditional instrumentation. Both executables occupied 33,432 bytes. Peak checker RSS rose from 2,293,760 to 2,310,144 bytes. Native build medians were 32.8174 and 32.8074 ms.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.8.0 | 2.8102, 2.9678, 2.8236, 2.8661, 2.8215, 2.7447, 2.8796, 2.8088, 2.9750 | 2.8236 |
+| 0.8.1 | 2.8597, 2.9253, 2.9750, 2.9489, 2.8659, 2.8960, 2.9405, 2.6392, 2.9673 | 2.9253 |
+
+Compile the guide's accounting example at `-O2` with and without `-DARNIE_ARC_STATS`. Warm each once and alternate order for nine Python subprocess rounds capturing both streams. Both printed ab twice. Only the instrumented program reported one allocation, 20,006 retains, 20,007 releases and zero live objects or bytes. The milestone script also checks zero allocations across 10,000 scalar iterations.
+
+| Mode | Samples (ms) | Median (ms) |
+|---|---|---:|
+| Plain | 3.1751, 1.9676, 2.0755, 1.8510, 1.8170, 1.9352, 1.7137, 1.5392, 1.5769 | 1.8510 |
+| Instrumented | 2.8842, 2.3786, 2.2400, 2.0245, 1.6819, 1.7747, 1.5995, 1.6042, 1.4066 | 1.7747 |
+
+The samples include startup and vary substantially on this one host. This tiny workload cannot establish a speedup or predict overhead for many simultaneous strings.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
