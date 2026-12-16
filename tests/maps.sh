@@ -74,3 +74,35 @@ reject E010 'TALK TO THE HAND {"a": 0}["a"]'
 reject E010 'STAY HERE m = map.put({"a": 1}, "b", NEGATIVE)'
 reject E010 'STAY HERE m = list.length({"a": 1})'
 reject E005 'STAY HERE m = {"a" 1}'
+reject E010 'STAY HERE m = map.delete(1, "a")'
+reject E010 'STAY HERE m = map.delete({"a": 1}, 2)'
+reject E021 'STAY HERE m = map.delete({"a": 1})'
+reject E021 'STAY HERE m = map.delete({"a": 1}, "a", 2)'
+cat >delete.arn <<'ARN'
+WHAT'S IN THIS Token
+    text: string
+
+DO IT LEARN IT WELL mark(s: string) string
+    TALK TO THE HAND s
+    TAKE IT BACK string.concat("", s)
+
+IT'S SHOWTIME
+    LIQUID METAL m: {string: Token} = map.delete({}, "")
+    TALK TO THE HAND map.length(m)
+    m = map.delete({"a": Token(text = mark("first")), "i": Token(text = mark("middle")), "q": Token(text = mark("last"))}, mark("a"))
+    STAY HERE alias = m
+    m = map.delete(m, "q")
+    REPEAT k, v in m
+        m = map.delete(m, k)
+        TALK TO THE HAND v.text
+    TALK TO THE HAND map.length(m)
+    REPEAT key, item in alias
+        TALK TO THE HAND "{key} {item.text}"
+ARN
+"$a" fmt delete.arn --stdout >formatted.arn
+"$a" fmt formatted.arn --check
+"$a" emit-c formatted.arn >program.c
+cc -std=c17 -DARNIE_ARC_STATS -fsanitize=address,undefined -fno-sanitize-recover=all program.c -o program
+./program >out 2>err
+grep -q ' live=0 live_bytes=0 ' err
+printf '%s\n' 0 first middle last a middle 0 'i middle' 'q last' | cmp - out

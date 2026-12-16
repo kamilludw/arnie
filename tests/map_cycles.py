@@ -48,5 +48,5 @@ def check(compiler, n, root):
 
 
 with tempfile.TemporaryDirectory() as directory:
-    for size in (1000, 10000, 100000):
+    for size in ((1000,) if "--small" in sys.argv else (1000, 10000, 100000)):
         check(sys.argv[1], size, Path(directory))

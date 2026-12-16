@@ -29,6 +29,7 @@ test: build/arnie
 	sh tests/floats.sh
 	sh tests/lists.sh
 	sh tests/maps.sh
+	python3 tests/map_cycles.py build/arnie --small
 	python3 tests/dispatch.py build/arnie
 	sh tests/storage.sh
 
