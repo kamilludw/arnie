@@ -33,3 +33,10 @@ reject 'STAY HERE _ = ioRead("x")' E021
 reject 'ioStatus()' E021
 reject 'STAY HERE data, _ = ioRead("x")' E020
 reject 'ioStderr(bytes.encode("x"))' E020
+# Merely mentioning a host name must not change SIGPIPE handling for ordinary output.
+printf "IT'S SHOWTIME\n    TALK TO THE HAND \"ioArgument\"\n" > "$f"
+"$a" emit-c "$f" > "$d/out.c"
+if grep -q 'signal(SIGPIPE' "$d/out.c"; then
+    echo 'unexpected signal handler in ordinary program' >&2
+    exit 1
+fi
