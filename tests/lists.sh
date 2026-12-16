@@ -75,3 +75,26 @@ ARN
 "$a" fmt names.arn --check
 "$a" run names.arn >out
 printf '1\n1\n' | cmp - out
+cat >tail.arn <<'ARN'
+LEARN IT WELL grow(xs: [int], n: int) [int]
+    WHAT IF THIS IS A DREAM n == 0
+        TAKE IT BACK xs
+    TAKE IT BACK grow(list.append(xs, n), n - 1)
+
+IT'S SHOWTIME
+    STAY HERE xs = grow([], 100000)
+    TALK TO THE HAND xs[99999]
+    TALK TO THE HAND xs[0]
+ARN
+"$a" fmt tail.arn --check
+"$a" emit-c tail.arn >tail.c
+grep -q 'goto restart' tail.c
+cc -std=c17 -fsanitize=address,undefined -fno-sanitize-recover=all tail.c -o tail
+./tail >out
+printf '1\n100000\n' | cmp - out
+cat >bounds.arn <<'ARN'
+COME OVER AND FIND OUT "bounds"
+    STAY HERE _ = [7][1]
+ARN
+"$a" test bounds.arn --json >out && exit 1
+grep -Fq '"message":"list range out of bounds","line":2,"column":19,"start":50,"end":56' out
