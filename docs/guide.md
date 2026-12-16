@@ -97,7 +97,30 @@ IT'S SHOWTIME
     TALK TO THE HAND order == Delivery.Sent("North", 3)
 ```
 
-Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, bool or string. Only values of the same enum can be compared. The bootstrap supports equality and inequality. It cannot yet match variants, extract payloads or print an enum directly.
+Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, bool or string. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
+
+### Match a delivery
+
+Run `./build/arnie run examples/match.arn` to print 0 and 3. The first arm handles pending deliveries. The second ignores the destination with `_` and names the parcel count.
+
+```text
+WHAT THE HELL ARE YOU Delivery
+    Pending
+    Sent(string, int)
+
+LEARN IT WELL parcels(order: Delivery) int
+    HOW DO I LOOK order
+        Pending
+            TAKE IT BACK 0
+        Sent(_, count)
+            TAKE IT BACK count
+
+IT'S SHOWTIME
+    TALK TO THE HAND parcels(Delivery.Pending)
+    TALK TO THE HAND parcels(Delivery.Sent("London", 3))
+```
+
+Give each variant exactly one arm, in any order. The compiler checks coverage even for a known value. Names like `count` are immutable and visible only inside their arm. You can write `count: int` to check the declared payload type. Use a separate underscore for each unused payload.
 
 ### Inspect enum storage
 
@@ -205,7 +228,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, literal strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, multiple results, higher-order functions, pattern matching, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
+Modules, multiple results, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, optional results, concurrency, managed storage, interpolation and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -231,4 +254,4 @@ IT'S SHOWTIME
 
 Diagnostics stop at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
-Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data and argument slots. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.
+Write one statement per line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data argument slots and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Host C tools can impose additional limits on native builds. It does not yet implement multiline expressions or all planned pedantic checks.

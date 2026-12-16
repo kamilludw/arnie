@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.5.0 · Exhaustive matching
+
+Use `HOW DO I LOOK` to select an enum variant once and bind or discard its scalar payloads. Existing programs remain valid. Every match requires one arm per variant, so adding a variant requires updating its matches. Coverage tables share the 64 MiB declaration budget. Guards, wildcard arms and nested patterns remain unsupported.
+
+Run `make sanitize`, `make verify`, `./build/arnie run examples/match.arn`, `python3 tools/release.py --gate` and `make bench BASELINE=/absolute/path/to/0.4.1/arnie`.
+
 ## 0.4.1 · Compact variant layout
 
 Inspect enum storage with `./build/arnie layout examples/layout.arn`. Unit-only enums omit the payload union. Other variants share space with compact boolean fields. Source syntax and equality are unchanged. The private C representation depends on the host. Layout overflow reports E008 and declarations retain the shared 64 MiB limit.

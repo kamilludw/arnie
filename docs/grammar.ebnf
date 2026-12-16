@@ -50,7 +50,8 @@ branch      = "WHAT IF THIS IS A DREAM", expr, block, [ "I GUESS NOT", block ] ;
 loop        = "REPEAT", [ iteration | expr ], block ;
 iteration   = name, [ ",", name ], "in", expr ;
 match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, DEDENT ;
-arm         = name, [ "(", target, { ",", target }, ")" ], block ;
+(* Exactly one arm per variant. Targets bind immutable payloads or discard with "_". *)
+arm         = recordName, [ "(", target, { ",", target }, ")" ], block ;
 parallel    = "HE HAD TO SPLIT", NL, INDENT, binding, NL, { binding, NL }, DEDENT ;
 expressions = expr, { ",", expr } ;
 expr        = lambda | disjunction, [ "..", disjunction ] ;

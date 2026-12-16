@@ -1,0 +1,14 @@
+WHAT THE HELL ARE YOU Delivery
+    Pending
+    Sent(string, int)
+
+LEARN IT WELL parcels(order: Delivery) int
+    HOW DO I LOOK order
+        Pending
+            TAKE IT BACK 0
+        Sent(_, count)
+            TAKE IT BACK count
+
+IT'S SHOWTIME
+    TALK TO THE HAND parcels(Delivery.Pending)
+    TALK TO THE HAND parcels(Delivery.Sent("London", 3))

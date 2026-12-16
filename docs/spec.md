@@ -52,7 +52,9 @@ Enums share the nominal type namespace with records. Declare at least one distin
 
 `arnie layout FILE` validates the whole file and reports enums in declaration order, one per line. Each line gives the name followed by byte counts for total size (`size`), required alignment (`align`), tag width (`tag`), shared union size (`payload`) and payload start (`offset`). For unit-only enums the payload size is zero and the offset equals the tag width. Files without enums produce no output. Errors suppress the report. Layout arithmetic exceeding the host size_t range produces E008. These host-specific details are internal and may change between compiler versions.
 
-Pattern matching is planned. A match must cover every variant exactly once, without fallthrough. Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
+`HOW DO I LOOK` evaluates one enum expression once. List every variant exactly once by its unqualified name. A unit arm takes no parentheses. For other arms supply one target per positional payload. Use `_` to discard one payload or bind an immutable name, optionally annotated with its exact type. Names follow local use and shadowing rules and expire at the end of the arm. Arms may reuse names from sibling arms. Only the selected block executes, without fallthrough. The match ends control flow only when every arm does. Loop transfers target the enclosing loop.
+
+Interface implementations name both interface and concrete type. Required signatures must match exactly. An implementation receives its immutable receiver as self. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
 
 ## 5. Control and failure
 
