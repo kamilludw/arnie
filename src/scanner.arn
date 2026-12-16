@@ -362,10 +362,12 @@ DO IT LEARN IT WELL command() int
         STAY HERE _ = ioStderr(bytes.encode("cannot read source\n"))
         TAKE IT BACK 2
     WHAT IF THIS IS A DREAM absent == NO CHANCE
-        WHAT IF THIS IS A DREAM mode == "parse" || mode == "typecheck"
+        WHAT IF THIS IS A DREAM mode == "ir" || mode == "parse" || mode == "typecheck"
             STAY HERE tokens, result = scan(data, AFFIRMATIVE)
             WHAT IF THIS IS A DREAM result != 0
                 TAKE IT BACK result
+            WHAT IF THIS IS A DREAM mode == "ir"
+                TAKE IT BACK syntax.lower(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0))
             WHAT IF THIS IS A DREAM mode == "typecheck"
                 WHAT IF THIS IS A DREAM syntax.parse(tokens, NEGATIVE) != 0
                     TAKE IT BACK 1

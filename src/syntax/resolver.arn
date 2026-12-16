@@ -137,16 +137,16 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}) ({string: in
                 STAY HERE s = lexeme(u, j)
                 STAY HERE loc = location(u, j)
                 WHAT IF THIS IS A DREAM targetsOpen && (prev == "(" || prev == "," || j == i + 1)
-                    LIQUID METAL label = "local"
+                    LIQUID METAL fieldLabel = "local"
                     LIQUID METAL declared = "inferred"
                     WHAT IF THIS IS A DREAM fn
-                        label = "param"
+                        fieldLabel = "param"
                     WHAT IF THIS IS A DREAM next == ":"
                         LIQUID METAL stop = j + 2
                         REPEAT stop < end && tokenKind(u, stop) != "," && tokenKind(u, stop) != ")" && tokenKind(u, stop) != "="
                             stop += 1
                         declared = compact(u, j + 2, stop)
-                    TALK TO THE HAND "{label} {loc} {s} {declared}"
+                    TALK TO THE HAND "{fieldLabel} {loc} {s} {declared}"
                     WHAT IF THIS IS A DREAM context != "interface"
                         LIQUID METAL scope = depth
                         WHAT IF THIS IS A DREAM !bind
@@ -205,21 +205,21 @@ TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
                 depth += 1
             WHAT IF THIS IS A DREAM k == "DEDENT"
                 depth -= 1
-            STAY HERE label = declarationKind(k)
-            WHAT IF THIS IS A DREAM depth != 0 || label == ""
+            STAY HERE fieldLabel = declarationKind(k)
+            WHAT IF THIS IS A DREAM depth != 0 || fieldLabel == ""
                 GO ON
             STAY HERE effect = tokenKind(u, i - 1) == "DO IT"
             STAY HERE public = tokenKind(u, i - 1) == "TURN IT ON" || (effect && tokenKind(u, i - 2) == "TURN IT ON")
             LIQUID METAL j = i + 1
             LIQUID METAL module = ""
-            LIQUID METAL declared = label
-            WHAT IF THIS IS A DREAM label == "import"
+            LIQUID METAL declared = fieldLabel
+            WHAT IF THIS IS A DREAM fieldLabel == "import"
                 module = lexeme(u, j)
                 REPEAT tokenKind(u, j + 1) == "."
                     j += 2
                     module = "{module}/{lexeme(u, j)}"
                 declared = module
-            WHAT IF THIS IS A DREAM label == "function"
+            WHAT IF THIS IS A DREAM fieldLabel == "function"
                 declared = compact(u, j + 1, lineEnd(u, j))
                 WHAT IF THIS IS A DREAM effect
                     declared = "effect{declared}"
@@ -228,10 +228,10 @@ TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
             STAY HERE loc = location(u, j)
             WHAT IF THIS IS A DREAM globals[key] != NO CHANCE
                 TAKE IT BACK reject(u, j, "duplicate definition")
-            globals = map.put(globals, key, Symbol(location = loc, exported = public, module = module, callable = label == "function"))
-            WHAT IF THIS IS A DREAM label == "import"
+            globals = map.put(globals, key, Symbol(location = loc, exported = public, module = module, callable = fieldLabel == "function"))
+            WHAT IF THIS IS A DREAM fieldLabel == "import"
                 unused = map.put(unused, key, loc)
-            TALK TO THE HAND "{label} {loc} {s} {declared}"
+            TALK TO THE HAND "{fieldLabel} {loc} {s} {declared}"
     REPEAT u in units
         STAY HERE used, result = resolveBody(u, globals)
         WHAT IF THIS IS A DREAM result != 0

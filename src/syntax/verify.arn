@@ -1,0 +1,126 @@
+# Operand signatures are space-prefixed sequences of scalar type names.
+WHAT'S IN THIS Instruction
+    op: string
+    name: string
+    pop: string
+    push: string
+    yes: int
+    no: int
+
+LEARN IT WELL instruction(op: string, ident: string, pop: string, push: string) Instruction
+    TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, yes = -1, no = -1)
+
+LEARN IT WELL edge(op: string, yes: int, no: int) Instruction
+    TAKE IT BACK Instruction(op = op, name = "", pop = "", push = "", yes = yes, no = no)
+
+LEARN IT WELL label(id: int) Instruction
+    TAKE IT BACK edge("block", id, id)
+
+LEARN IT WELL managed(t: string) bool
+    TAKE IT BACK t == " string" || t == " bytes"
+
+LEARN IT WELL removeSuffix(text: string, suffix: string) string
+    STAY HERE data = bytes.encode(text)
+    STAY HERE size = bytes.length(data)
+    STAY HERE split = size - bytes.length(bytes.encode(suffix))
+    WHAT IF THIS IS A DREAM split >= 0 && bytes.slice(data, split, size) == bytes.encode(suffix)
+        STAY HERE prefix = string.decode(bytes.slice(data, 0, split))
+        WHAT IF THIS IS A DREAM prefix != NO CHANCE
+            TAKE IT BACK prefix
+    TAKE IT BACK "!"
+
+# Forward layout guarantees that every block is introduced by at least one
+# predecessor. Back edges must reproduce its complete entry state.
+LEARN IT WELL verified(code: [Instruction], result: string, params: string) bool
+    LIQUID METAL states: {string: string} = {"0": ""}
+    LIQUID METAL stacks: {string: string} = {"0": ""}
+    LIQUID METAL seen: {string: bool} = {}
+    LIQUID METAL slots = ""
+    LIQUID METAL stack = ""
+    LIQUID METAL closed = AFFIRMATIVE
+    LIQUID METAL pending = params
+    REPEAT row in code
+        STAY HERE op = row.op
+        WHAT IF THIS IS A DREAM op == "block"
+            STAY HERE locals = states["{row.yes}"]
+            STAY HERE values = stacks["{row.yes}"]
+            WHAT IF THIS IS A DREAM !closed || locals == NO CHANCE || values == NO CHANCE || seen["{row.yes}"] != NO CHANCE
+                TAKE IT BACK NEGATIVE
+            slots = getState(states, "{row.yes}")
+            stack = getState(stacks, "{row.yes}")
+            seen = map.put(seen, "{row.yes}", AFFIRMATIVE)
+            closed = NEGATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM closed
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM op == "jump" || op == "branch"
+            WHAT IF THIS IS A DREAM op == "branch"
+                stack = removeSuffix(stack, " bool")
+            WHAT IF THIS IS A DREAM stack == "!" || (op == "jump" && row.yes != row.no)
+                TAKE IT BACK NEGATIVE
+            REPEAT dest in [row.yes, row.no]
+                STAY HERE locals = states["{dest}"]
+                STAY HERE values = stacks["{dest}"]
+                WHAT IF THIS IS A DREAM locals != NO CHANCE && getState(states, "{dest}") != slots
+                    TAKE IT BACK NEGATIVE
+                WHAT IF THIS IS A DREAM values != NO CHANCE && getState(stacks, "{dest}") != stack
+                    TAKE IT BACK NEGATIVE
+                states = map.put(states, "{dest}", slots)
+                stacks = map.put(stacks, "{dest}", stack)
+            closed = AFFIRMATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM op == "release" || op == "end"
+            WHAT IF THIS IS A DREAM managed(row.pop) != (op == "release")
+                TAKE IT BACK NEGATIVE
+            slots = removeSuffix(slots, " {row.name}{row.pop}")
+            WHAT IF THIS IS A DREAM slots == "!"
+                TAKE IT BACK NEGATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM op == "param" || op == "bind"
+            WHAT IF THIS IS A DREAM op == "param"
+                pending = removeSuffix(pending, row.push)
+            I GUESS NOT
+                stack = removeSuffix(stack, row.push)
+            WHAT IF THIS IS A DREAM pending == "!" || stack == "!"
+                TAKE IT BACK NEGATIVE
+            slots = "{slots} {row.name}{row.push}"
+            GO ON
+        WHAT IF THIS IS A DREAM op == "return" || op == "tail"
+            WHAT IF THIS IS A DREAM slots != "" || (op == "return" && stack != result) || (op == "tail" && stack != params)
+                TAKE IT BACK NEGATIVE
+            closed = AFFIRMATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM op == "load" || op == "retain" || op == "store"
+            LIQUID METAL t = row.push
+            WHAT IF THIS IS A DREAM op == "store"
+                t = row.pop
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM managed(t) != (op == "retain")
+                    TAKE IT BACK NEGATIVE
+            WHAT IF THIS IS A DREAM !hasSlot("{slots} ", " {row.name}{t} ")
+                TAKE IT BACK NEGATIVE
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
+                TAKE IT BACK NEGATIVE
+        stack = removeSuffix(stack, row.pop)
+        WHAT IF THIS IS A DREAM stack == "!"
+            TAKE IT BACK NEGATIVE
+        stack = "{stack}{row.push}"
+    TAKE IT BACK closed && pending == "" && map.length(seen) == map.length(states)
+
+LEARN IT WELL hasSlot(text: string, part: string) bool
+    STAY HERE data = bytes.encode(text)
+    STAY HERE needle = bytes.encode(part)
+    STAY HERE n = bytes.length(needle)
+    LIQUID METAL i = 0
+    REPEAT i + n <= bytes.length(data)
+        WHAT IF THIS IS A DREAM bytes.slice(data, i, i + n) == needle
+            TAKE IT BACK AFFIRMATIVE
+        i += 1
+    TAKE IT BACK NEGATIVE
+
+LEARN IT WELL getState(table: {string: string}, key: string) string
+    STAY HERE item = table[key]
+    WHAT IF THIS IS A DREAM item != NO CHANCE
+        TAKE IT BACK item
+    TAKE IT BACK ""
