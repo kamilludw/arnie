@@ -76,3 +76,26 @@ IT'S SHOWTIME
             self.invoke("fmt", "--check")
             case = json.loads(self.invoke("test", "--json", status=1))["tests"][0]
             self.assertEqual(self.file.read_bytes()[case["start"]:case["end"]], b"1 / n")
+
+    def test_mixed_benchmarks(self):
+        self.file.write_text("""LET'S KICK SOME ICE "bad"
+    LIQUID METAL zero = 0
+    TAKE IT BACK 1 / zero
+
+COME OVER AND FIND OUT "only test"
+    NO FEAR AFFIRMATIVE
+
+LET'S KICK SOME ICE "ok"
+    TAKE IT BACK -9223372036854775808
+""")
+        report = json.loads(self.invoke("bench", "--json", status=1))
+        self.assertEqual((report["failed"], report["passed"]), (1, 1))
+        bad, good = report["benchmarks"]
+        self.assertEqual((bad["name"], good["name"]), ("bad", "ok"))
+        self.assertFalse(bad["passed"])
+        self.assertEqual(bad["message"], "division by zero")
+        self.assertEqual((bad["line"], bad["column"]), (3, 18))
+        self.assertEqual(self.file.read_bytes()[bad["start"]:bad["end"]], b"1 / zero")
+        self.assertEqual(good["checksum"], -(2**63))
+        self.assertEqual(len(good["samples_ns"]), 9)
+        self.assertEqual(self.invoke("test"), "PASS only test\n1 passed, 0 failed\n")
