@@ -1,3 +1,4 @@
+// IR: base
 // Shared with generated C. Keep checked arithmetic identical in both stages.
 #include <stdint.h>
 #include <float.h>
@@ -6,6 +7,7 @@ _Static_assert(FLT_RADIX == 2 && DBL_MANT_DIG == 53 && DBL_MAX_EXP == 1024 &&
                DBL_MIN_EXP == -1021 && sizeof(double) == 8, "binary64 required");
 #pragma STDC FP_CONTRACT OFF
 
+// IR: calc
 static int checked(char op, int64_t a, int64_t b, int64_t *out) {
     switch (op) {
         case '+': return __builtin_add_overflow(a, b, out);
@@ -19,6 +21,7 @@ static int checked(char op, int64_t a, int64_t b, int64_t *out) {
     }
 }
 
+// IR: -
 #include <stddef.h>
 static int64_t utf8_length(const unsigned char *p, size_t n) {
     int64_t count = 0;

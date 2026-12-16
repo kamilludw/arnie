@@ -180,13 +180,12 @@ int main(int argc, char **argv) {
     if (ir) {
 #ifdef ARNIE_TOKENS
         if (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir"))
-            return arnie_tokens(6,(char *[]){argv[0],argv[2],argv[1],
-#include "../build/runtime.inc"
-                ,
-#include "../build/strings.inc"
-                ,
-#include "../build/bytes.inc"
-                ,NULL});
+        {
+            char *args[] = {argv[0],argv[2],argv[1],
+#include "../build/ir.inc"
+                ,NULL};
+            return arnie_tokens((int)(sizeof args / sizeof *args)-1,args);
+        }
         if (!folder && input_count == 1)
             return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
 #endif

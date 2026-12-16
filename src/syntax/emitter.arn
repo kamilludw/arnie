@@ -171,6 +171,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
     LIQUID METAL temps: {string: string} = {}
     LIQUID METAL height = 0
     LIQUID METAL declared = 0
+    LIQUID METAL direct = ""
     LIQUID METAL releases = ""
     REPEAT i, row in g.code
         STAY HERE op = row.op
@@ -237,9 +238,15 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
         WHAT IF THIS IS A DREAM op == "const"
             cConstant(row, i, dest)
         WHAT IF THIS IS A DREAM op == "retain" || op == "load"
-            TALK TO THE HAND "{dest} = {slot};"
+            WHAT IF THIS IS A DREAM g.code[i + 1].op == "print"
+                direct = slot
+            I GUESS NOT
+                TALK TO THE HAND "{dest} = {slot};"
         WHAT IF THIS IS A DREAM op == "print"
-            printValue(row.pop, cOperand(base, row.pop))
+            WHAT IF THIS IS A DREAM direct == ""
+                direct = cOperand(base, row.pop)
+            printValue(row.pop, direct)
+            direct = ""
         WHAT IF THIS IS A DREAM op == "binary" || op == "unary"
             cOperation(row, base, g.code[i - 1].op == "const" && hasSlot(g.code[i - 1].name, "9223372036854775808"))
         WHAT IF THIS IS A DREAM op == "call"
@@ -281,27 +288,47 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
     TAKE IT BACK
 
 DO IT LEARN IT WELL emitProgram(graphs: [Graph]) int
-    STAY HERE runtime, a = ioArgument(2)
-    WHAT IF THIS IS A DREAM a != NO CHANCE
-        TAKE IT BACK 2
-    STAY HERE strings, b = ioArgument(3)
-    WHAT IF THIS IS A DREAM b != NO CHANCE
-        TAKE IT BACK 2
-    STAY HERE binary, c = ioArgument(4)
-    WHAT IF THIS IS A DREAM c != NO CHANCE
-        TAKE IT BACK 2
-    TALK TO THE HAND runtime
+    LIQUID METAL needs = {"base": 1}
+    REPEAT g in graphs
+        REPEAT row in g.code
+            WHAT IF THIS IS A DREAM row.op == "binary" || row.op == "unary"
+                WHAT IF THIS IS A DREAM row.push == " int"
+                    needs = map.put(needs, "calc", 1)
+                WHAT IF THIS IS A DREAM row.pop == " string string" || row.pop == " bytes bytes"
+                    needs = map.put(needs, "same", 1)
+            WHAT IF THIS IS A DREAM row.op == "print" && row.pop == " float"
+                needs = map.put(needs, "part", 1)
+                needs = map.put(needs, "float", 1)
+            WHAT IF THIS IS A DREAM row.op == "call"
+                WHAT IF THIS IS A DREAM row.name == "string.concat"
+                    needs = map.put(needs, "part", 1)
+                    needs = map.put(needs, "concat", 1)
+                WHAT IF THIS IS A DREAM row.name == "bytes.encode"
+                    needs = map.put(needs, "encode", 1)
+                WHAT IF THIS IS A DREAM row.name == "bytes.length"
+                    needs = map.put(needs, "length", 1)
+            WHAT IF THIS IS A DREAM managed(row.push) && (row.op == "call" || row.op == "param" || row.op == "bind")
+                needs = map.put(needs, "arc", 1)
+            WHAT IF THIS IS A DREAM row.op == "return" && managed(" {g.result}")
+                needs = map.put(needs, "arc", 1)
     TALK TO THE HAND "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>"
-    TALK TO THE HAND strings
-    TALK TO THE HAND "typedef struct \{ int present; int64_t value; \} OptInt;"
-    TALK TO THE HAND "typedef struct \{ int present; String *value; \} OptString;"
-    TALK TO THE HAND "static void bounds(int line)\{fprintf(stderr,\"line %d: byte range out of bounds\\n\",line); exit(1);\}"
-    TALK TO THE HAND binary
+    LIQUID METAL index = 2
+    REPEAT AFFIRMATIVE
+        STAY HERE feature, done = ioArgument(index)
+        WHAT IF THIS IS A DREAM done != NO CHANCE
+            ABORT MISSION
+        STAY HERE fragment, missing = ioArgument(index + 1)
+        WHAT IF THIS IS A DREAM missing != NO CHANCE
+            TAKE IT BACK 2
+        WHAT IF THIS IS A DREAM needs[feature] != NO CHANCE
+            TALK TO THE HAND fragment
+        index += 2
     TALK TO THE HAND "typedef union \{ int64_t i; double f; String *p; \} Cell;"
-    TALK TO THE HAND "static int64_t calc(char op,int64_t a,int64_t b,int line)\{"
-    TALK TO THE HAND "int64_t out; int err=checked(op,a,b,&out);"
-    TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
-    TALK TO THE HAND "return out;\}"
+    WHAT IF THIS IS A DREAM needs["calc"] != NO CHANCE
+        TALK TO THE HAND "static int64_t calc(char op,int64_t a,int64_t b,int line)\{"
+        TALK TO THE HAND "int64_t out; int err=checked(op,a,b,&out);"
+        TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
+        TALK TO THE HAND "return out;\}"
     LIQUID METAL functions = {"string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
     REPEAT i, g in graphs
         WHAT IF THIS IS A DREAM !g.main

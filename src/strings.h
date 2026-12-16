@@ -1,3 +1,4 @@
+// IR: base
 // Embedded in generated C. A zero count denotes immortal static storage.
 typedef struct String String;
 struct String {
@@ -30,6 +31,7 @@ static int arc_report(void) {
 }
 #endif
 
+// IR: arc
 static void arc(String *s, int retain) {
     if (!s->refs) return;
 #ifdef ARNIE_ARC_STATS
@@ -56,18 +58,24 @@ static void arc(String *s, int retain) {
     }
 }
 
+// IR: part
 typedef struct { const char *bytes; size_t length; } Part;
+// IR: concat
 static Part view(String *s) { return (Part){s->bytes,s->length}; }
+// IR: float
 static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
+// IR: -
 static Part decimal(char *buf, int64_t n) {
     int len = snprintf(buf,21,"%lld",(long long)n);
     if (len < 0 || len >= 21) abort();
     return (Part){buf,(size_t)len};
 }
+// IR: same
 static int same(String *a, String *b) {
     return a->length == b->length && !memcmp(a->bytes,b->bytes,a->length);
 }
 
+// IR: concat
 #ifdef ARNIE_ARC_STATS
 static String *build_string(const Part *parts, size_t count,
                             int line, int column, size_t start, size_t end) {

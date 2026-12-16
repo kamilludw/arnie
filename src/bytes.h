@@ -1,9 +1,12 @@
+// IR: encode
 // Encoding and valid decoding share immutable storage with the caller.
 static String *encode(String *s) {
     arc(s,1);
     return s;
 }
+// IR: length
 static int64_t byte_length(String *s) { return (int64_t)s->length; }
+// IR: -
 static int64_t codepoints(String *s) {
     return utf8_length((const unsigned char *)s->bytes,s->length);
 }
@@ -35,6 +38,7 @@ static String *from_int(int64_t n, SITE) {
     return build_string(&part,1,line,column,start,end);
 }
 // Compiler and native programs retain the C startup locale.
+// IR: float
 static Part float_part(char *buf, double x) {
     if (isnan(x)) return text_part("nan");
     if (isinf(x)) return text_part(x < 0 ? "-inf" : "inf");
@@ -42,6 +46,7 @@ static Part float_part(char *buf, double x) {
     if (n < 0 || n >= 32) abort();
     return (Part){buf,(size_t)n};
 }
+// IR: -
 static String *from_float(double x, SITE) {
     char buf[32];
     Part part = float_part(buf,x);

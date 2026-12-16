@@ -19,6 +19,7 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	awk -f src/embed.awk src/map_stats.h > build/map_stats.inc
 	awk -f src/embed.awk src/maps.h > build/maps.inc
 	awk -f src/embed.awk src/lists.h > build/lists.inc
+	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h > build/ir.inc
 	awk -f src/embed.awk src/runtime.h > build/runtime.inc
 	awk -f src/embed.awk src/bytes.h > build/bytes.inc
 	awk -f src/embed.awk src/strings.h > build/strings.inc
@@ -42,6 +43,7 @@ test: build/arnie
 	sh tests/milestones/0.19.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/ir.py build/arnie
 	sh tests/milestones/0.20.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.20.1.sh "$(CURDIR)/build/arnie"
 	python3 tests/emitter.py build/arnie
 	build/arnie fmt src/syntax/emitter.arn --check
 	sh tests/milestones/0.19.1.sh "$(CURDIR)/build/arnie"
