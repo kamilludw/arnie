@@ -3,18 +3,18 @@
 #include <unistd.h>
 
 static void compile(void) {
-    fputs(
+    emit("%s",
 #include "../build/runtime.inc"
-    ,output);
-    fputs("#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
+    );
+    emit("%s","#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
           "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
           "  int64_t out; int err=checked(op,a,b,&out);\n"
           "  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"
           "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n"
-          "  return out;\n}\n",output);
+          "  return out;\n}\n");
     collect();
     bodies();
-    if (fflush(output) || ferror(output)) { perror("generated C"); exit(2); }
+    if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
     free(line);
 }
 
@@ -52,21 +52,26 @@ int main(int argc, char **argv) {
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     json = check && argc==4 && !strcmp(argv[3],"--json");
+    bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
-    if (!(check || run || build || show || fmt) || (argc!=3 && !named && !json && !dry && !preview)) {
-        fputs("usage: arnie check FILE [--json] | run FILE | build FILE [-o PATH] | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
+    if (!(check || run || build || show || fmt) || (argc!=3 && !named && !stats && !json && !dry && !preview)) {
+        fputs("usage: arnie check FILE [--json|--stats] | run FILE | build FILE [-o PATH] | emit-c FILE | fmt FILE [--check|--stdout]\n",stderr);
         return 2;
     }
     path=argv[before ? 3 : 2];
     source=fopen(path,"rb");
     if (!source) { perror(path); return 2; }
-    output=tmpfile();
-    if (!output) { perror("tmpfile"); return 2; }
+    if (!check) {
+        output=tmpfile();
+        if (!output) { perror("tmpfile"); return 2; }
+    }
     if (fmt) return format_file(dry,preview);
     compile();
     fclose(source);
     int rc=0;
     if (check) {
+        if (stats) printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64 "}\n",
+                          name_probes,emitted_bytes);
         if (json) puts("{\"version\":1,\"errors\":[]}");
     } else if (show) {
         rewind(output);
@@ -90,6 +95,6 @@ int main(int argc, char **argv) {
         }
         rc=native(dest,false);
     }
-    fclose(output);
+    if (output) fclose(output);
     return rc;
 }

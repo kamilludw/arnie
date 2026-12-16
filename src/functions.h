@@ -36,9 +36,7 @@ static void prototype(Function *f, bool definition) {
         Parameter *p = &f->params[i];
         emit("%s%s",i ? "," : "",ctype_name(p->type));
         if (definition) {
-            Local *l = &locals[count++];
-            *l = (Local){.v={p->type,++temp,false,0},.ln=f->ln,.col=p->col};
-            strcpy(l->name,p->name);
+            push_local(p->name,(Local){.v={p->type,++temp,false,0},.ln=f->ln,.col=p->col});
             emit(" v%d",temp);
         }
     }

@@ -5,6 +5,7 @@
 #include <errno.h>
 #include <inttypes.h>
 #include <stdbool.h>
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -16,7 +17,17 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 static bool json;
-#define emit(...) fprintf(output, __VA_ARGS__)
+static uint64_t name_probes, emitted_bytes;
+
+static void emit(const char *fmt, ...) {
+    if (!output) return;
+    va_list args;
+    va_start(args,fmt);
+    int n = vfprintf(output,fmt,args);
+    va_end(args);
+    if (n < 0) { perror("generated C"); exit(2); }
+    emitted_bytes += (uint64_t)n;
+}
 
 static void quote(const char *p) {
     fputc('"', stderr);
@@ -110,11 +121,37 @@ static void name(char *buf) {
 typedef int Type;
 enum { INT, BOOL, STR, VOID, RECORD };
 typedef struct { Type type; int id; bool known; int64_t value; } Value;
-typedef struct { char name[64]; Value v; int ln, col; bool mut, read; } Local;
+typedef struct { char name[64]; Value v; int ln, col, previous; bool mut, read; } Local;
 static Local locals[4096];
 static int count;
+// Bucket heads and links are one-based indices into the declaration stack.
+static int heads[8192];
+
+static unsigned bucket(const char *s) {
+    uint32_t h = 2166136261u;
+    while (*s) h = (h ^ (unsigned char)*s++) * 16777619u;
+    return h % 8192;
+}
+
+static void push_local(const char *s, Local l) {
+    unsigned b = bucket(s);
+    strcpy(l.name,s);
+    l.previous = heads[b];
+    locals[count++] = l;
+    heads[b] = count;
+}
+
+static Local *pop_local(void) {
+    Local *l = &locals[--count];
+    heads[bucket(l->name)] = l->previous;
+    return l;
+}
+
 static Local *find(const char *s) {
-    for (int i=count-1; i>=0; i--) if (!strcmp(s, locals[i].name)) return &locals[i];
+    for (int i=heads[bucket(s)]; i; i=locals[i-1].previous) {
+        name_probes++;
+        if (!strcmp(s,locals[i-1].name)) return &locals[i-1];
+    }
     return NULL;
 }
 static void expect(Value v, Type t) {
@@ -265,9 +302,7 @@ static void binding(bool mut) {
     emit("%s v%d = v%d;\n",ctype_name(v.type),id,v.id);
     v.id = id;
     if (mut) v.known = false;
-    Local *l = &locals[count++];
-    *l = (Local){.v=v,.mut=mut,.ln=row,.col=col};
-    strcpy(l->name,s);
+    push_local(s,(Local){.v=v,.mut=mut,.ln=row,.col=col});
 }
 
 static void assign(void) {
@@ -361,7 +396,7 @@ static bool suite(int indent, bool *has_break) {
         end();
     }
     while (count > start) {
-        Local *l = &locals[--count];
+        Local *l = pop_local();
         if (!l->read) diagnostic(14,l->ln,l->col,"unused local");
     }
     return stopped;
@@ -386,7 +421,7 @@ static void bodies(void) {
             if (!suite(1,NULL))
                 diagnostic(22,current->ln,1,"function can reach its end. Add TAKE IT BACK on every path");
             while (count) {
-                Local *p = &locals[--count];
+                Local *p = pop_local();
                 if (!p->read && p->name[0] != '_') diagnostic(14,p->ln,p->col,"unused parameter. Use _ to ignore it explicitly");
             }
             emit("}\n");
