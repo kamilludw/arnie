@@ -12,6 +12,14 @@ The first declaration pass builds a queue of open inputs. Each new directory app
 
 The checker uses a monotonically increasing row across files and resets byte offsets for each input. The file table maps declaration rows to owning modules and diagnostic rows to local lines. Hash lookup filters matching declarations by owner. Calls through imports require public visibility and then use the ordinary effect, argument and ownership checks. Generated function and type IDs follow collection order. Runtime traps still use compilation-wide row numbers.
 
+## Checked body cache
+
+Discovery records the ordered graph declarations including record fields and method signatures. Each module key adds the compiler version, host OS and machine, C flags, runtime feature switches, file boundaries, line bases and source bytes. The shared declarations cover all dependency interfaces. Even a private signature change can renumber generated symbols, so this implementation conservatively keys every module on the full declaration set.
+
+A 64-bit FNV-1a index selects a candidate. Compare key bytes and verify body length and checksum before reusing C. Cached functions already proved their declared effects and import usage. The import DAG prevents circular proof across modules. Recheck every miss, then publish only after effect and import validation. Close a unique temporary file before renaming it within the directory. Incomplete temporary files are ignored. This protects against interruption and accidental damage. Anyone able to write cache entries could supply C, so use trusted storage.
+
+The native compiler always receives a single translation unit. Cache disk use grows with distinct keys and repeats graph metadata per entry. Compilation still opens up to 128 input files plus temporary streams.
+
 ## Explicit interface dispatch
 
 When a file contains TRUST ME, collect interface names and explicit receiver pairs after concrete layouts. Emit a tagged union per interface. Collect signatures before checking bodies, including an implicit immutable first parameter for each implementation. Validate the full method set before generating dispatch functions. Known receivers use the concrete function directly. An interface parameter uses a switch on the stored tag to call the same function with the active union member. The union lives by value. ARC visits only the active receiver and uses the existing call and scope cleanup rules. Lookups scan implementation blocks, so dispatch generation and validation can cost more with many implementations.

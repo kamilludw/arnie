@@ -53,6 +53,8 @@ Run `./build/arnie bench examples/benchmark.arn --json` for native batch timings
 
 Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--json` for ordered results, captured output and failure locations. See [the guide](docs/guide.md) for assertions.
 
+Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory.
+
 Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/maths/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).
 
 Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable [nested records and indexed trees](examples/tree.arn), [explicit interface dispatch](examples/interfaces.arn), typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, float, bool, immutable strings with automatic reference counting, [interpolation](examples/interpolation.arn) and [string.concat](examples/strings.arn), local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.

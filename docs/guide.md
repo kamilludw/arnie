@@ -707,6 +707,31 @@ IT'S SHOWTIME
             ioStatus(copy(source, destination))
 ```
 
+## Incremental builds
+
+Use a private cache directory you control. Entries contain source and generated C. From the repository root try this sequence with a fresh directory.
+
+```sh
+./build/arnie explain examples/cached.arn --cache build/cache
+./build/arnie build examples/cached.arn -o build/demo --cache build/cache
+./build/demo
+./build/arnie explain examples/cached.arn --cache build/cache
+./build/arnie build examples/cached.arn -o build/demo --rebuild build/cache
+```
+
+The first explanation reports two misses. The executable prints 12. The second explanation reports hits for root and maths. The entry uses the maths directory below.
+
+```text
+I HAVE DETAILED FILES maths
+
+IT'S SHOWTIME
+    TALK TO THE HAND maths.twice(6)
+```
+
+Change the addition in examples/maths/add.arn to multiplication. Only maths should miss, and rebuilding with --cache prints 36 when you run the new program. Restore the addition afterward. Use --rebuild to ignore existing entries and refresh the current graph. Omit both options for a clean build. You can remove the dedicated cache directory between builds to reclaim space. There is no automatic eviction.
+
+A hit saves body checking and C emission. Discovery, signatures and the final native compile still run. The explain command inspects declarations and entries without populating the cache or validating changed bodies.
+
 ## Modules and imports
 
 Run this example from the repository root.

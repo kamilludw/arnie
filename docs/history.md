@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.14.1 · Incremental module cache
+
+Build with `--cache DIR` to reuse checked module bodies or `--rebuild DIR` to refresh them. Inspect the plan with `./build/arnie explain examples/cached.arn --cache build/cache`. Existing commands remain clean. Use only a private trusted directory. Global declarations and native compilation still run on every build.
+
+Reproduce with `make sanitize`, `make verify`, `make bench BASELINE=/absolute/path/to/0.14.0/arnie`, `python3 tests/cache_pair.py /absolute/path/to/0.14.0/arnie build/arnie` and `python3 tools/release.py --gate`. See [measurements and limits](./performance.html).
+
 ## 0.14.0 · Modules and imports
 
 Build one entry with explicit directory imports. Document exports with a nonempty ## comment above TURN IT ON. Existing file operands still select a single root file. A directory selects all regular .arn siblings. Imports resolve from the root, with a limit of 128 files per build. Runtime traps use compilation-wide line numbers.
