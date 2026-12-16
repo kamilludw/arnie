@@ -55,5 +55,6 @@ printf 'a\nbé\nouter\ninner\ninner\nouter\nb\n' | cmp - err
 for pair in '10|"x", 1' '10|NEGATIVE, ""' '21|"x"' '21|"x", "", ""'; do
     printf "%s\n" "IT'S SHOWTIME" "    STAY HERE _ = string.concat(${pair#*|})" >bad.arn
     if "$a" check bad.arn 2>err; then exit 1; fi
-    grep -q "E0${pair%%|}:" err
+    grep -q "E0${pair%%|*}:" err
+    if [ "${pair%%|*}" = 10 ]; then grep -q "E010: expected string" err; fi
 done
