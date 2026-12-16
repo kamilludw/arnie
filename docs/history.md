@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.24.0 · Offline seed candidate (blocked)
 
-Run `make seed-check` on macOS ARM64 and `build/arnie --build-info` after make. Try `build/arnie run examples/seed.arn`. The default and source syntax remain unchanged. The generated scanner and driver still link the handwritten checker and emitter. `make readiness` fails on the scanner imports. This candidate cannot ship as a self-hosted default. See [measurements and test costs](./performance.html).
+Run `make seed-check` on macOS ARM64 and `build/arnie --build-info` after make. Try `build/arnie run examples/seed.arn`. The default and source syntax remain unchanged. The generated scanner and driver still link the handwritten checker and emitter. `make readiness` fails on the scanner imports. This candidate cannot ship as a self-hosted default. The offline drill matched 55 artifacts in 8.32 s. Paired benchmarks raised no timing warnings. See [measurements and test costs](./performance.html).
 
 ## 0.23.1 · Self-build profiling
 

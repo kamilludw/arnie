@@ -922,3 +922,21 @@ Scanner translation fell 0.2576 ms and driver translation rose 0.0437 ms. Both p
 One run of `make sanitize` took 66.92 s. The following `make verify` took 46.85 s including rebuild. Both passed the shell checks and 45 Python tests. The interpolation probe retained its existing memcpy redefinition warning. The rebuilt compiler matched the measured executable byte for byte.
 
 An additional Python subprocess loop over the 50 top-level examples/*.arn files took 0.27 s. Compare the frozen bootstrap's emit-c stdout with the candidate's emit-c stdout using --profile, require successful exits, parse each profile and check that source_bytes covers at least the entry file size. All 50 translations matched.
+
+## 0.24.0 · Offline seed candidate
+
+The [offline drill](./architecture.html#offline-seed-and-recovery) ran from an unpacked Git archive of 5fa70d9, with PATH set to /usr/bin:/bin on Darwin 27.3.0 arm64, Apple Clang 21.0.0 and -O2. The archive contained no built compiler or Git metadata. `/usr/bin/time -l make seed-check` took 8.32 s with maximum RSS 165,101,568 bytes. All three builds agreed on 55 artifacts including both compiler translations (455,592 and 48,129 bytes). Changing one byte in the driver seed failed checksum validation.
+
+For individual measurements run `make clean` before timing each `/usr/bin/time -l make -s GENERATOR=...`. Copy the first build/arnie to ../seed-compiler before cleaning. These single build samples overlapped other tests and cannot establish a speedup.
+
+| Generator | Wall seconds | Maximum RSS in bytes | Compiler bytes |
+|---|---:|---:|---:|
+| seed | 2.20 | 164,020,224 | 558,696 |
+| ../seed-compiler | 2.22 | 163,807,232 | 558,696 |
+| build/bootstrap | 2.77 | 161,595,392 | 558,696 |
+
+`make readiness` exited 2 with “ir requires one source file”. Separately, `build/arnie emit-ir src/driver.arn` exited 1 with E019 at 21:19 on driverMark. The C implementation remains necessary for both translations.
+
+`make bench BASELINE=/absolute/path/to/0.23.1/arnie` validated the outputs with no timing warnings. [Nine alternating samples](./seed-bench.json) gave medians in ms for baseline and candidate of 3.3638 and 3.4182 for checking 4,000 names, 9.7805 and 10.0352 for formatting, 36.0454 and 36.1889 for native build and 9.6710 and 9.6932 for execution. Both compilers occupied 558,696 bytes, emitted 8,204 C bytes and produced a 33,432-byte executable. Large check peak RSS was 2,457,600 bytes for both. Runtime peak RSS changed from 1,458,176 to 1,474,560 bytes.
+
+Using /usr/bin/time -l, `make sanitize` took 75.08 s with maximum RSS 254,148,608 bytes. The subsequent `make verify` took 47.14 s and 163,659,776 bytes. Both passed including 45 unit tests. The optimized milestone script alone took 0.07 s. These checks exercise the mixed compiler and do not satisfy the independent backend gate.
