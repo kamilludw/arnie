@@ -40,3 +40,25 @@ if grep -q 'signal(SIGPIPE' "$d/out.c"; then
     echo 'unexpected signal handler in ordinary program' >&2
     exit 1
 fi
+cat > "$f" <<'ARN'
+IT'S SHOWTIME
+    STAY HERE err = ioStdout(bytes.encode("hello"))
+    WHAT IF THIS IS A DREAM err != NO CHANCE
+        WHAT IF THIS IS A DREAM err == IoError.Write
+            ioStatus(7)
+ARN
+"$a" build "$f" -o "$d/pipe"
+python3 - "$d/pipe" <<'PY'
+import os, subprocess, sys
+r, w = os.pipe()
+os.close(r)
+assert subprocess.run([sys.argv[1]], stdout=w).returncode == 7
+os.close(w)
+PY
+sed -n '/^DO IT LEARN/,/^ARN$/p' tests/milestones/0.13.0.sh | sed '$d' > "$f"
+"$a" emit-c "$f" > "$d/out.c"
+cc -std=c17 -DARNIE_ARC_STATS "$d/out.c" -o "$d/native"
+dd if=/dev/zero of="$d/input" bs=8192 count=4 2>/dev/null
+"$d/native" "$d/input" "$d/output" > "$d/log" 2>"$d/stats"
+cmp "$d/input" "$d/output"
+grep -q ' live=0 live_bytes=0 ' "$d/stats"
