@@ -260,6 +260,19 @@ At d8cd306, `make bench BASELINE=/path/to/0.7.1/arnie` validated all outputs wit
 
 Time `build/arnie test examples/testing.arn --json` using Python subprocess with captured output after one warmup. Require exit zero, empty stderr, both named cases passing in order and only the second printing checking zero followed by LF. At 4036b54 nine runs took 72.4160, 70.1642, 67.5055, 71.5952, 68.8488, 69.7547, 70.9885, 71.7948 and 70.1966 ms (median 70.1966). These measurements include compilation and two child processes on one host. Version 0.7.1 lacks a test command. The paired checker workload has no tests and cannot predict suite scaling.
 
+## 0.7.3 native benchmarks
+
+On Darwin arm64 with Apple Clang 21.0.0 at 065bd7c, one run of `/usr/bin/time -p make sanitize` took 12.60 seconds and the following `/usr/bin/time -p make verify` took 9.15 seconds including rebuild. Both passed all 32 Python tests including mixed-suite isolation.
+
+At 16e1939, `make bench BASELINE=/path/to/0.7.2/arnie` validated outputs and reported no warnings. Both compilers used `-O2`, emitted 1,213 C bytes for the integer workload and reached 2,293,760 peak resident bytes checking 4,000 bindings. The nine alternating rounds include startup.
+
+| Compiler | Check 4,000 bindings (ms) | Median (ms) |
+|---|---|---:|
+| 0.7.2 | 2.9492, 2.8092, 3.0033, 2.9677, 3.0219, 2.9629, 2.8297, 3.1191, 2.7578 | 2.9629 |
+| 0.7.3 | 2.7703, 3.0153, 2.9992, 3.0166, 2.8710, 3.0541, 3.0087, 2.8753, 2.9124 | 2.9992 |
+
+Run `build/arnie bench examples/benchmark.arn --json`. After two warmup batches the nine samples in nanoseconds were 33000, 33000, 32000, 33000, 33000, 32000, 33000, 33000, 33000. The median was 33000 ns per 64 calls and MAD was zero. The last checksum was 499500 across 576 measured operations. The regression script checks this sum and recomputes median and MAD in Python. These timings exclude compilation and startup. Clock granularity can hide variation. Version 0.7.2 lacks the bench command and the paired checker workload cannot measure benchmark overhead.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
