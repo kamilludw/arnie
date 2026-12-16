@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.9.0 · Bytes and UTF-8
+
+Existing source remains compatible. Encode text, index and slice immutable bytes, check decoded text and parse signed decimal integers. Embedded zeros survive printing and interpolation. Slices copy, invalid bounds stop execution and malformed UTF-8 yields NO CHANCE. The private ARC header now stores a length.
+
+On Darwin arm64 the paired 4,000-binding median went from 3.0939 to 3.1450 ms without timing warnings. The integer workload grew from 4,051 to 7,241 generated C bytes. See [measurements](./performance.html) for samples and limits.
+
+Run `sh tests/milestones/0.9.0.sh "$PWD/build/arnie"`, `sh tests/bytes.sh`, `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.8.2/arnie`.
+
 ## 0.8.2 · String interpolation
 
 Embed string, int and bool expressions in braces. Existing literals and escaped braces remain compatible. Parts run in source order and share one checked result allocation. Interpolation is single-line and excludes test and benchmark names. See [performance](./performance.html) for allocation and copy counts.

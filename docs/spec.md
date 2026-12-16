@@ -42,11 +42,28 @@ Top-level names are resolved before function bodies. No overloading or shadowing
 | T? | A T or NO CHANCE |
 | [T], {K: V}, {T} | Homogeneous list, insertion-ordered map, insertion-ordered set |
 
-In the bootstrap, one `?` is permitted on int, bool, string or a declared enum in parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
+In the bootstrap, one `?` is permitted on int, bool, string, bytes or a declared enum in parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
 
 The pure expression `string.concat(left, right)` evaluates exactly two string arguments once each, left to right. Its result contains their UTF-8 bytes in order, without normalisation. Empty inputs are valid. Comparison uses content. Neither operand changes.
 
-Compile emitted C with `-DARNIE_ARC_STATS` to enable ARC reporting. Normal entry completion writes a summary to stderr with heap string allocations, live objects, live bytes, retains and releases. Live bytes include instrumented headers and terminating zeros. Initial ownership counts as allocation only. Releases include the final decrement. Literals contribute nothing. Each surviving object adds a preceding leak line with its allocating call's one-based line and byte column, zero-based half-open byte range in the input, remaining references and allocated bytes. Any survivors cause exit status 1. Accounting is disabled by default.
+The following pure calls evaluate arguments once from left to right. Bytes support content equality and inequality, including embedded zeros. Decode before printing or interpolating. No operation normalises text.
+
+| Call | Result |
+|---|---|
+| `bytes.encode(s)` | UTF-8 bytes of string s |
+| `string.decode(b)` | string? containing the decoded bytes, or NO CHANCE for malformed, truncated, overlong, surrogate or out-of-range input |
+| `string.length(s)` | int count of Unicode code points, including U+0000 |
+| `bytes.length(b)` | int count of octets |
+| `bytes.at(b, i)` | int from 0 through 255 at zero-based int index i |
+| `bytes.slice(b, lo, hi)` | bytes in the half-open interval from lo to hi, allowing empty slices and split UTF-8 sequences |
+| `bytes.fromInt(n)` | one octet with int value n |
+| `bytes.concat(a, b)` | bytes of a followed by bytes of b |
+| `string.fromInt(n)` | signed decimal string in interpolation format |
+| `int.parse(s)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
+
+Require `0 <= i < bytes.length(b)`, `0 <= lo <= hi <= bytes.length(b)` and `0 <= n <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
+
+Compile emitted C with `-DARNIE_ARC_STATS` to enable ARC reporting. Normal entry completion writes a summary to stderr with heap string and bytes allocations, live objects, live bytes, retains and releases. Live bytes include instrumented headers and terminating zeros. Initial ownership counts as allocation only. Releases include the final decrement. Literals contribute nothing. Each surviving object adds a preceding leak line with its allocating call's one-based line and byte column, zero-based half-open byte range in the input, remaining references and allocated bytes. Any survivors cause exit status 1. Accounting is disabled by default.
 
 Literals live forever. Each concatenation allocates a new immutable string. Copies share storage through automatic reference counting, including present optionals, record fields and active enum payloads. Assignment secures the replacement before releasing the previous value. Scope exits release bindings in reverse order, including returns, direct tail jumps, breaks and continues. Returned values survive cleanup. The bootstrap aborts on allocation failure or size or reference count overflow. Runtime storage is separate from the declaration budget.
 
@@ -64,9 +81,9 @@ A parenthesized result list declares two or more non-void types. Return exactly 
 
 Records are nominal types. Two declarations with identical fields define distinct types. Resolve record names before function signatures. Construct records using each named field exactly once, evaluating initializers in written order. A dot selects a field of a local or temporary value. Bindings, arguments and results copy records by value. Fields are immutable.
 
-The bootstrap permits only int, bool and string fields. It rejects nested or recursive storage, methods, whole-record arithmetic, comparison and output.
+The bootstrap permits only int, bool, string and bytes fields. It rejects nested or recursive storage, methods, whole-record arithmetic, comparison and output.
 
-Enums share the nominal type namespace with records. Declare at least one distinct PascalCase variant per enum. Variant names are local to the enum. Write `Type.Variant` for a unit value and `Type.Variant(value)` for one payload. Multiple positional payloads require comma-separated values of exactly the declared types, evaluated once from left to right. The bootstrap accepts int, bool and string payloads. Bindings, arguments and results copy enum values. Equality requires the same enum type and compares the variant and all its active payloads, comparing strings by content. Inequality negates equality. Ordering, field selection and direct output are invalid.
+Enums share the nominal type namespace with records. Declare at least one distinct PascalCase variant per enum. Variant names are local to the enum. Write `Type.Variant` for a unit value and `Type.Variant(value)` for one payload. Multiple positional payloads require comma-separated values of exactly the declared types, evaluated once from left to right. The bootstrap accepts int, bool, string and bytes payloads. Bindings, arguments and results copy enum values. Equality requires the same enum type and compares the variant and all its active payloads, comparing strings by content. Inequality negates equality. Ordering, field selection and direct output are invalid.
 
 `arnie layout FILE` validates the whole file and reports enums in declaration order, one per line. Each line gives the name followed by byte counts for total size (`size`), required alignment (`align`), tag width (`tag`), shared union size (`payload`) and payload start (`offset`). For unit-only enums the payload size is zero and the offset equals the tag width. Files without enums produce no output. Errors suppress the report. Layout arithmetic exceeding the host size_t range produces E008. These host-specific details are internal and may change between compiler versions.
 

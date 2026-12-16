@@ -80,8 +80,14 @@ unary       = ( "!" | "-" ), unary | postfix ;
 postfix     = atom, { ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
 fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* ARC accounting is selected when compiling emitted C. The allocation
-   range covers string.concat through the closing parenthesis. *)
-atom        = "string", ".", "concat", "(", expr, ",", expr, ")"
+   range covers an allocating call through the closing parenthesis. *)
+builtin     = ("string" | "bytes"), ".", "concat", "(", expr, ",", expr, ")"
+            | "string", ".", ("length" | "decode" | "fromInt"), "(", expr, ")"
+            | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"
+            | "bytes", ".", "at", "(", expr, ",", expr, ")"
+            | "bytes", ".", "slice", "(", expr, ",", expr, ",", expr, ")"
+            | "int", ".", "parse", "(", expr, ")" ;
+atom        = builtin
             | integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
             | "[", [ expressions ], "]" | "{", [ entries | expressions ], "}" ;

@@ -97,7 +97,7 @@ IT'S SHOWTIME
     TALK TO THE HAND order == Delivery.Sent("North", 3)
 ```
 
-Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, bool or string. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
+Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, bool, string or bytes. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
 
 ### Match a delivery
 
@@ -172,7 +172,7 @@ On macOS ARM64, Light needs a one-byte tag. Reply uses 24 bytes. Its tag takes o
 
 ## Immutable records
 
-Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and an int, bool or string type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
+Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and an int, bool, string or bytes type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
 
 ```text
 WHAT'S IN THIS Ticket
@@ -252,7 +252,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 ## Bootstrap profile
 
-The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, immutable strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
+The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, bytes, immutable strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
 Modules, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage and the standard library are planned work.
 
@@ -447,6 +447,28 @@ IT'S SHOWTIME
 
 Use `\{` and `\}` for literal braces. Each expression runs once from left to right. Use string, int or bool expressions, including calls. Empty strings add no bytes. A single interpolation allocates one result even with many parts. Nested calls and interpolations can allocate their own results.
 
+## Read UTF-8 by byte offset
+
+Run `./build/arnie run examples/bytes.arn`. The source comment occupies 19 bytes and contains 11 code points. The five bytes starting at offset 2 spell café. Changing the exclusive end from 7 to 6 cuts through é, so decoding returns `NO CHANCE` and the program skips that print.
+
+```text
+IT'S SHOWTIME
+    STAY HERE source = "# café 東京 🦋"
+    STAY HERE data = bytes.encode(source)
+    TALK TO THE HAND bytes.length(data)
+    TALK TO THE HAND string.length(source)
+    STAY HERE word = string.decode(bytes.slice(data, 2, 7))
+    WHAT IF THIS IS A DREAM word != NO CHANCE
+        TALK TO THE HAND word
+    STAY HERE n = int.parse("-42")
+    WHAT IF THIS IS A DREAM n != NO CHANCE
+        TALK TO THE HAND string.fromInt(n)
+```
+
+Use `bytes.at(data, 0)` to read the first octet as an int. Build binary data with `bytes.concat` and `bytes.fromInt`, including zero. An index outside the data, a reversed or out-of-range slice, or an octet outside 0 through 255 stops execution with `byte range out of bounds`. Check the length before indexing.
+
+`int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
+
 ## Check string lifetimes
 
 The [accounting example](https://github.com/kludw/arnie/blob/main/examples/accounting.arn) passes a boxed string through 10,000 tail jumps and returns the payload early. Both prints use the same allocation.
@@ -479,7 +501,9 @@ Expect `ab` twice on stdout. The stderr summary should show one allocation, zero
 
 ## Current limits
 
-ARC reporting covers heap strings on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
+Slices copy their bytes. Code-point counts and decoding scan the input. No normalisation or grapheme segmentation is applied. Raw zeros are allowed in values and forbidden in source files.
+
+ARC reporting covers heap strings and bytes on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
 
 Keep interpolation on one line. Test and benchmark titles accept only literal text and escapes. The formatter preserves literal bytes and normalises spacing inside interpolation expressions. Many parts increase native stack use.
 
