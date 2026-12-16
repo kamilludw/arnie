@@ -13,3 +13,21 @@ static int checked(char op, int64_t a, int64_t b, int64_t *out) {
             return 0;
     }
 }
+
+#include <stddef.h>
+static int64_t utf8_length(const unsigned char *p, size_t n) {
+    int64_t count = 0;
+    const unsigned char *end = p+n;
+    while (p < end) {
+        ++count;
+        unsigned char first = *p++;
+        if (first < 128) continue;
+        if (p == end || first < 0xc2 || first > 0xf4 ||
+            (first == 0xe0 && *p < 0xa0) || (first == 0xed && *p >= 0xa0) ||
+            (first == 0xf0 && *p < 0x90) || (first == 0xf4 && *p >= 0x90))
+            return -1;
+        int rest = first < 0xe0 ? 1 : first < 0xf0 ? 2 : 3;
+        while (rest--) if (p == end || (*p++ & 0xc0) != 0x80) return -1;
+    }
+    return count;
+}

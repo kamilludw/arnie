@@ -131,19 +131,6 @@ static _Noreturn void fail(int code, const char *msg) {
     diagnostic(code,at,none,msg);
 }
 
-static void validate_utf8(const unsigned char *p) {
-    while (*p) {
-        unsigned char first = *p++;
-        if (first < 128) continue;
-        if (first < 0xc2 || first > 0xf4 ||
-            (first == 0xe0 && *p < 0xa0) || (first == 0xed && *p >= 0xa0) ||
-            (first == 0xf0 && *p < 0x90) || (first == 0xf4 && *p >= 0x90))
-            fail(1,"invalid UTF-8");
-        int rest = first < 0xe0 ? 1 : first < 0xf0 ? 2 : 3;
-        while (rest--) if ((*p++ & 0xc0) != 0x80) fail(1,"invalid UTF-8");
-    }
-}
-
 static void next_line(void) {
     ssize_t len;
     while ((len = getline(&line, &cap, source)) >= 0) {
@@ -154,7 +141,7 @@ static void next_line(void) {
         if (len > 65536 || memchr(line, 0, len)) fail(1, "oversized line or NUL byte");
         if (len && line[len-1] == '\n') line[--len] = 0;
         if (len && line[len-1] == '\r') line[--len] = 0;
-        validate_utf8((unsigned char *)line);
+        if (utf8_length((unsigned char *)line,(size_t)len) < 0) fail(1,"invalid UTF-8");
         while (*cur == ' ') cur++;
         if (!*cur || *cur == '#') continue;
         if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
@@ -197,7 +184,8 @@ static void name(char *buf) {
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
-enum { INT, BOOL, STR, VOID, RECORD, ABSENT = -1-VOID };
+enum { INT, BOOL, STR, BYTES, VOID, RECORD, ABSENT = -1-VOID };
+static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
@@ -267,7 +255,7 @@ static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char 
 }
 
 static void expect(Value v, Type t) {
-    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : t == STR ? "expected string" : "expected int");
+    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : t == STR ? "expected string" : t == BYTES ? "expected bytes" : "expected int");
 }
 static Value number(int64_t x, Type t) {
     Value v = { t, ++temp, true, x,none,0 };
@@ -327,9 +315,10 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
 
 static Value expr(int min);
 #include "records.h"
-static void literal(char *dst) {
+static size_t literal(char *dst) {
+    size_t length = 0;
     while (*cur && *cur != '"') {
-        if (*cur == '{' && !dst) return;
+        if (*cur == '{' && !dst) return length;
         if (*cur == '{' || *cur == '}') fail(6, "unexpected string brace");
         unsigned char c = *cur++;
         if (c == '\\') {
@@ -339,11 +328,13 @@ static void literal(char *dst) {
             else if (c == 'r') c = '\r';
             else if (!c || !strchr("\"\\{}",c)) fail(6, "invalid string escape");
         }
+        length++;
         if (dst) *dst++ = (char)c;
         else emit("\\%03o", (unsigned)c);
     }
     if (!*cur) fail(6, "unterminated string");
     if (dst) { cur++; *dst = 0; }
+    return length;
 }
 
 #include "arc.h"
@@ -358,8 +349,8 @@ static Value string_expression(const char *start) {
         if (*cur != '{') {
             v = (Value){.type=STR,.id=++temp};
             emit("static String literal%d = {0,\"",v.id);
-            literal(NULL);
-            emit("\"}; String *v%d = &literal%d;\n",v.id,v.id);
+            size_t n = literal(NULL);
+            emit("\",%zu}; String *v%d = &literal%d;\n",n,v.id,v.id);
             if (!count && *cur == '"') { cur++; return v; }
         } else {
             cur++;
@@ -372,25 +363,71 @@ static Value string_expression(const char *start) {
                 diagnostic(10,v.at,none,"expected string, bool or int in interpolation");
         }
         int id = ++temp;
-        if (v.type == STR) emit("const char *part%d = v%d->bytes;\n",id,v.id);
+        if (v.type == STR) emit("Part part%d = view(v%d);\n",id,v.id);
         else if (v.type == BOOL)
-            emit("const char *part%d = v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\";\n",id,v.id);
+            emit("Part part%d = text_part(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",id,v.id);
         else
-            emit("char part%d[21]; if (snprintf(part%d,21,\"%%lld\",(long long)v%d)<0) abort();\n",
-                 id,id,v.id);
+            emit("char tmp%d[21]; Part part%d = decimal(tmp%d,v%d);\n",id,id,id,v.id);
         if (count == capacity) parts = grow(parts,&capacity,sizeof *parts);
         parts[count++] = id;
         if (*cur == '"') { cur++; break; }
     }
     Value result = {.type=STR,.id=++temp};
     Span site = expression(start);
-    emit("const char *parts%d[] = {",result.id);
+    emit("Part parts%d[] = {",result.id);
     for (int i=0; i<count; ++i) emit("part%d,",parts[i]);
     resize(parts,capacity,0,sizeof *parts);
     emit("}; String *v%d = build_string(parts%d,%d,%d,%d,%zu,%zu);\n",
          result.id,result.id,count,site.line,site.column,site.start,site.end);
     temporary(result);
     return result;
+}
+
+// All operands become temporaries before the generated runtime call.
+static Value builtin(Type scope, const char *start) {
+    typedef struct {
+        Type scope;
+        const char *name, *runtime;
+        Type result, args[3];
+        int arity;
+        bool checked, allocates;
+    } Builtin;
+    static const Builtin calls[] = {
+        {STR,"concat","concat",STR,{STR,STR},2,false,true},
+        {STR,"length","codepoints",INT,{STR},1,false,false},
+        {STR,"decode","decode",-1-STR,{BYTES},1,false,false},
+        {STR,"fromInt","from_int",STR,{INT},1,false,true},
+        {INT,"parse","parse_int",-1-INT,{STR},1,false,false},
+        {BYTES,"encode","encode",BYTES,{STR},1,false,false},
+        {BYTES,"length","byte_length",INT,{BYTES},1,false,false},
+        {BYTES,"concat","concat",BYTES,{BYTES,BYTES},2,false,true},
+        {BYTES,"fromInt","octet",BYTES,{INT},1,true,true},
+        {BYTES,"at","at_byte",INT,{BYTES,INT},2,true,false},
+        {BYTES,"slice","slice",BYTES,{BYTES,INT,INT},3,true,true}
+    };
+    if (!take(".")) fail(4,"expected a built-in operation");
+    const Builtin *op = NULL;
+    for (size_t i=0; i<sizeof calls/sizeof *calls; ++i)
+        if (calls[i].scope == scope && take(calls[i].name)) { op = &calls[i]; break; }
+    if (!op || !take("(")) fail(4,"expected a built-in call");
+    Value args[3];
+    for (int i=0; i<op->arity; ++i) {
+        if ((i && !take(",")) || take(")")) fail(21,"missing built-in argument");
+        args[i] = read_value(expr(1));
+        expect(args[i],op->args[i]);
+    }
+    if (!take(")")) fail(21,"expected ')' after built-in arguments");
+    Value v = {.type=op->result,.id=++temp};
+    Span site = expression(start);
+    if (op->checked && (testing || benchmarking))
+        emit("location(%d,%zu,%zu);\n",site.column,site.start,site.end);
+    emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,op->runtime);
+    for (int i=0; i<op->arity; ++i) emit("%sv%d",i ? "," : "",args[i].id);
+    if (op->checked) emit(",%d",site.line);
+    if (op->allocates) emit(",%d,%d,%zu,%zu",site.line,site.column,site.start,site.end);
+    emit(");\n");
+    temporary(v);
+    return v;
 }
 
 static Value atom(void) {
@@ -424,22 +461,9 @@ static Value atom(void) {
         return arithmetic(number(0, INT), '-', a, prefix);
     }
     if (take("\"")) return string_expression(prefix);
-    if (take("string")) {
-        if (!take(".") || !take("concat") || !take("(")) fail(4,"expected string.concat(");
-        if (take(")")) fail(21,"string.concat needs two arguments");
-        Value a = read_value(expr(1));
-        expect(a,STR);
-        if (!take(",") || take(")")) fail(21,"string.concat needs two arguments");
-        Value b = read_value(expr(1));
-        expect(b,STR);
-        if (!take(")")) fail(21,"expected ')' after two string.concat arguments");
-        Value v = {.type=STR,.id=++temp};
-        Span site = expression(prefix);
-        emit("String *v%d = concat(v%d,v%d,%d,%d,%zu,%zu);\n",
-             v.id,a.id,b.id,site.line,site.column,site.start,site.end);
-        temporary(v);
-        return v;
-    }
+    if (take("string")) return builtin(STR,prefix);
+    if (take("bytes")) return builtin(BYTES,prefix);
+    if (take("int")) return builtin(INT,prefix);
     if (capital()) return construct();
     char *start = cur;
     char s[64];
@@ -521,7 +545,7 @@ static Value expr(int min) {
             int id = ++temp;
             if (a.type >= RECORD)
                 emit("int64_t v%d = %sequal%s(v%d,v%d);\n",id,*op == '!' ? "!" : "",ctype_name(a.type),a.id,b.id);
-            else if (a.type == STR) emit("int64_t v%d = strcmp(v%d->bytes,v%d->bytes)%s0;\n",id,a.id,b.id,op);
+            else if (buffer_type(a.type)) emit("int64_t v%d = %ssame(v%d,v%d);\n",id,*op == '!' ? "!" : "",a.id,b.id);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
             a = (Value){BOOL,id,false,0,none,0};
         } else {
@@ -890,7 +914,8 @@ static bool suite(int indent, Loop *loop_exit) {
             Value v = read_value(expr(1));
             if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
-            if (v.type == STR) emit("puts(v%d->bytes);\n",v.id);
+            if (v.type == BYTES) fail(10,"decode bytes before printing");
+            if (v.type == STR) emit("fwrite(v%d->bytes,1,v%d->length,stdout); putchar(10);\n",v.id,v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
         } else if (take("ABORT MISSION")) {

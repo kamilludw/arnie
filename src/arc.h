@@ -2,7 +2,7 @@
 // until the statement ends. Calls and interpolation introduce new owners.
 static bool managed(Type t) {
     if (t < 0) t = wrapped(t);
-    return t == STR || (t >= RECORD && records[t-RECORD].managed);
+    return buffer_type(t) || (t >= RECORD && records[t-RECORD].managed);
 }
 
 static void ownership(Value v, bool retain) {
@@ -14,7 +14,7 @@ static void ownership(Value v, bool retain) {
         t = wrapped(t);
         field = ".value";
     }
-    emit("arc%s(v%d%s,%d);\n",t == STR ? "" : ctype_name(t),v.id,field,retain);
+    emit("arc%s(v%d%s,%d);\n",buffer_type(t) ? "" : ctype_name(t),v.id,field,retain);
 }
 
 static void drop_locals(int base) {

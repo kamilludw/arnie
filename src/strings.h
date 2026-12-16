@@ -3,6 +3,7 @@ typedef struct String String;
 struct String {
     size_t refs;
     const char *bytes;
+    size_t length;
 #ifdef ARNIE_ARC_STATS
     String *prev, *next;
     size_t size, start, end;
@@ -55,30 +56,44 @@ static void arc(String *s, int retain) {
     }
 }
 
+typedef struct { const char *bytes; size_t length; } Part;
+static Part view(String *s) { return (Part){s->bytes,s->length}; }
+static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
+static Part decimal(char *buf, int64_t n) {
+    int len = snprintf(buf,21,"%lld",(long long)n);
+    if (len < 0 || len >= 21) abort();
+    return (Part){buf,(size_t)len};
+}
+static int same(String *a, String *b) {
+    return a->length == b->length && !memcmp(a->bytes,b->bytes,a->length);
+}
+
 #ifdef ARNIE_ARC_STATS
-static String *build_string(const char **parts, size_t count,
+static String *build_string(const Part *parts, size_t count,
                             int line, int column, size_t start, size_t end) {
 #else
 #define build_string(parts,count,...) join_strings(parts,count)
-static String *join_strings(const char **parts, size_t count) {
+static String *join_strings(const Part *parts, size_t count) {
 #endif
-    size_t size = sizeof(String) + 1;
+    size_t length = 0;
     for (size_t i=0; i<count; ++i) {
-        size_t n = strlen(parts[i]);
-        if (n > SIZE_MAX - size) abort();
-        size += n;
+        size_t n = parts[i].length;
+        if (n > SIZE_MAX - length || n > INT64_MAX - length) abort();
+        length += n;
     }
+    if (length > SIZE_MAX - sizeof(String) - 1) abort();
+    size_t size = sizeof(String) + length + 1;
     String *s = malloc(size);
     if (!s) abort();
     char *p = (char *)(s+1);
     size_t offset = 0;
     for (size_t i=0; i<count; ++i) {
-        size_t n = strlen(parts[i]);
-        memcpy(p+offset,parts[i],n);
+        size_t n = parts[i].length;
+        memcpy(p+offset,parts[i].bytes,n);
         offset += n;
     }
     p[offset] = 0;
-    *s = (String){.refs=1,.bytes=p};
+    *s = (String){.refs=1,.bytes=p,.length=offset};
 #ifdef ARNIE_ARC_STATS
     s->line = line;
     s->column = column;
@@ -97,4 +112,4 @@ static String *join_strings(const char **parts, size_t count) {
     return s;
 }
 
-#define concat(a,b,...) build_string(((const char *[]){(a)->bytes,(b)->bytes}),2,__VA_ARGS__)
+#define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)

@@ -31,6 +31,10 @@ static void compile(void) {
     emit("%s",
 #include "../build/strings.inc"
     );
+    emit("static void bounds(int line){");
+    if (testing || benchmarking) emit("failure(line,3);");
+    else emit("fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
+    emit("}\n");
     collect();
     bodies();
     if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
