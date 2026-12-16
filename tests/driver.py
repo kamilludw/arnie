@@ -31,6 +31,7 @@ with tempfile.TemporaryDirectory(prefix="driver test ") as directory:
     result = invoke("run", source, "--", "", "--jobs", code=37)
     assert result.stdout == b"\n--jobs\n" and not result.stderr
     assert invoke("run", source, "extra", code=2).stderr.startswith(b"usage:")
+    assert invoke("run", "missing", "extra", code=2).stderr.startswith(b"usage:")
     assert invoke("run", source, path=directory, code=2).stderr.startswith(b"cc:")
     assert not invoke("check", source, path=directory).stdout
     assert b"int main(" in invoke("emit-c", source, path=directory).stdout
