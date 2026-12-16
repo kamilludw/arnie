@@ -1082,3 +1082,18 @@ IT'S SHOWTIME
 ```
 
 Run `build/arnie run examples/fixed.arn`. To check the compiler itself, run `make self-check` from a Git checkout with the 0.22.1 commit available. This uses Python 3, Make, tar and the host C17 toolchain. It compares generated C and diagnostics, then runs verify twice. The C host still checks and emits full programs, so both stages can share a bug.
+
+## Profiling a translation
+
+Use this small sum in examples/profile.arn to separate compiler output from program output.
+
+```text
+IT'S SHOWTIME
+    STAY HERE declarations = 17
+    STAY HERE bodies = 25
+    TALK TO THE HAND declarations + bodies
+```
+
+Run `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. The terminal shows a JSON profile of the two compiler passes. Compile the saved file with `cc -std=c17 build/profile.c -o build/profile` and run `build/profile` to print 42. The numbers in the example are illustrative.
+
+Run `make self-profile` from a full Git checkout to measure the compiler sources. Open build/self-profile.json to see individual samples, including the imported syntax files in the scanner profile. The frozen bootstrap supplies the reference results. Each process reports a high-water mark, so adding the two phase RSS values would count some memory twice.

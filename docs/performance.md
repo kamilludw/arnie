@@ -903,3 +903,18 @@ One optimized run of `/usr/bin/time -p sh tests/milestones/0.23.0.sh "$PWD/build
 At 4c5abbd, `/usr/bin/time -p make self-check` took 93.79 s including the full shell suite and 44 Python tests on each of stages 2 and 3. All 53 artifacts agreed, comprising 49 examples, two normalised diagnostics and both compiler units. The scanner translation was 455,592 bytes (SHA-256 b602008e0120004caa11ff2e0e40133b770fa57957ed87c6ff77724ab841bb98) and the driver was 48,129 bytes (96932a2d4aa9643423d4b1ee53514ab56ca0e2fde4fc786212574d214b60e64f). The comparator test rejected changed and missing artifacts. The shared C checker and emitter limit what these results establish.
 
 One timed make sanitize took 68.17 s. The subsequent make verify took 43.67 s including rebuild. Both passed the shell suite and 44 Python tests. These timings include concurrent work. The interpolation probe retained its existing memcpy macro warning. The rebuilt executable matched the benchmark SHA-256.
+
+## 0.23.1 · Self-build profiles
+
+Run `make self-profile` in a full checkout. The [raw measurements](./self-profile.json) include compiler hashes, individual samples, phase counters and output digests. On Darwin 27.3.0 arm64 with Apple Clang 21.0.0 at -O2, the command took 1.44 s including building the frozen 0.22.1 C bootstrap. After a warmup, nine alternating rounds compared that executable with the mixed 0.23.1 compiler on identical inputs. Exit codes, C and diagnostics matched. Medians include process startup and output capture. RSS comes from a separate invocation per successful translation.
+
+| Input | Bootstrap ms | Mixed ms | Bootstrap RSS bytes | Mixed RSS bytes |
+|---|---:|---:|---:|---:|
+| Scanner and syntax imports | 13.6797 | 13.4221 | 1,998,848 | 2,048,000 |
+| Driver | 2.9953 | 3.0390 | 1,785,856 | 1,835,008 |
+| Unknown name E007 | 1.8662 | 1.8395 | | |
+| Type mismatch E010 | 1.7113 | 1.7847 | | |
+
+Scanner translation fell 0.2576 ms and driver translation rose 0.0437 ms. Both peaks rose 48 KiB. Neither change reaches the review thresholds. Separate profiled runs counted 390 collection and 1,166 body allocation requests for 110,032 bytes across seven scanner inputs. The 12,226-byte driver had 64 and 171 requests respectively. These counts cover the shared declaration allocator. The frozen compiler lacks per-phase counters. Concurrent work, shared C passes and two small translation units limit conclusions about parity. These measurements exclude native linking and do not justify changing defaults.
+
+`make bench BASELINE=/absolute/path/to/0.23.0/arnie` validated all outputs without timing warnings. Nine-round medians in ms before and after were 3.4708 and 3.5126 for checking 4,000 names, 10.7076 and 10.7284 for formatting, 37.6453 and 37.3578 for native build and 10.2360 and 10.2286 for execution. Large check peak RSS rose from 2,441,216 to 2,457,600 bytes. Compiler size rose from 558,200 to 558,696 bytes. Both generated 8,204 C bytes. One optimized run of `sh tests/milestones/0.23.1.sh "$PWD/build/arnie"` took 0.08 s.

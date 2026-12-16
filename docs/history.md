@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.1 · Self-build profiling
+
+Run `make self-profile` in a full checkout to compare both compiler translations and two rejected inputs against the frozen bootstrap. Try `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. Profiles cover serial translation and the declaration storage allocator. Syntax and default compiler selection remain unchanged. See [raw results and test costs](./performance.html).
+
 ## 0.23.0 · Mixed compiler fixed point
 
 Run `make self-check` in a checkout containing the 0.22.1 commit. The generated driver can emit its own C. The default build and language remain compatible. Each stage retains the C host for checking and emission. Run `build/arnie run examples/fixed.arn` for a simple equality example. The paired 4,000-binding check medians were 3.3074 ms before and 3.2349 ms after, with no benchmark warnings. See [measurements and test costs](./performance.html).

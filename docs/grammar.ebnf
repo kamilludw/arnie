@@ -2,6 +2,7 @@
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
 (* The run command separates program arguments with -- outside the source grammar. *)
+(* The --profile flag on serial emit-c and driver-c adds no source productions. *)
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)
 (* ir, ir-opt and emit-ir consume ordinary validated source. Block labels and ownership operations occur only in the dump. *)
 (* Runtime helper selection and direct slot printing introduce no source productions. *)

@@ -270,3 +270,9 @@ The 0.22.0 stage-zero contract is the subset exercised by src/scanner.arn, src/s
 `driver-c FILE` emits C for the compiler driver with private host declarations enabled. It accepts one file operand. The resulting unit requires the host declarations and implementation to link. Ordinary emit-c and check keep rejecting private calls.
 
 `make self-check` uses a single snapshot of tracked working files. Stages 2 and 3 must emit identical C for the scanner (including syntax imports), driver and top-level examples. Each stage must reproduce the compiler C used to build it. For two rejected programs compare the complete JSON diagnostic after sorting object keys and serialising with the same whitespace. File names are relative and identical. Any difference or failing verify run fails the command. Native executable bytes are outside the comparison.
+
+## Serial translation profile
+
+`emit-c FILE --profile` and `driver-c FILE --profile` accept a single trailing flag with no other options. Standard output retains the generated C. Source failures keep their normal diagnostic. After successful checking, standard error receives one JSON object with files, source_bytes and phases. Input counts and byte sizes cover the opened regular files, including imports. Use stable files for the duration of translation.
+
+The collect and bodies objects each report elapsed_ns from the monotonic clock, allocations (successful nonzero requests to the declaration storage allocator), requested_bytes (full requested capacities including resizes) and peak_rss_bytes (process high-water mark through that phase on macOS). Counts exclude allocations outside this allocator. The 64 MiB live capacity limit remains in force even when cumulative requests exceed it.
