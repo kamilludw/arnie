@@ -81,6 +81,11 @@ static _Noreturn void report_at(const char *label, Span producer, int code, Span
         fputs(",\"related\":[",stderr);
         if (related.line) {
             fputc('{',stderr);
+            if (filename(related.line) != filename(at.line)) {
+                fputs("\"file\":",stderr);
+                quote(filename(related.line));
+                fputc(',',stderr);
+            }
             coordinates(related);
             fputc('}',stderr);
         }
@@ -146,50 +151,53 @@ static void next_line(void) {
     bool doc = false;
     exported = false;
     for (;;) {
-    ssize_t len;
-    while ((len = getline(&line, &cap, source)) >= 0) {
-        line_start = next_start;
-        next_start += (size_t)len;
-        row++;
-        cur = line;
-        if (len > 65536 || memchr(line, 0, len)) fail(1, "oversized line or NUL byte");
-        if (len && line[len-1] == '\n') line[--len] = 0;
-        if (len && line[len-1] == '\r') line[--len] = 0;
-        if (utf8_length((unsigned char *)line,(size_t)len) < 0) fail(1,"invalid UTF-8");
-        while (*cur == ' ') cur++;
-        if (!*cur || *cur == '#') {
-            doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
-            continue;
+        ssize_t len;
+        while ((len = getline(&line, &cap, source)) >= 0) {
+            line_start = next_start;
+            next_start += (size_t)len;
+            row++;
+            cur = line;
+            if (len > 65536 || memchr(line, 0, len)) fail(1, "oversized line or NUL byte");
+            if (len && line[len-1] == '\n') line[--len] = 0;
+            if (len && line[len-1] == '\r') line[--len] = 0;
+            if (utf8_length((unsigned char *)line,(size_t)len) < 0) fail(1,"invalid UTF-8");
+            while (*cur == ' ') cur++;
+            if (!*cur || *cur == '#') {
+                doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
+                continue;
+            }
+            if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
+            if (strchr(cur,'[')) has_lists = true;
+            if (strchr(cur,'{')) has_maps = has_optional = true;
+            if (strchr(cur,'?')) has_optional = true;
+            level = (int)(cur-line)/4;
+            if (!level && take("I HAVE DETAILED FILES")) {
+                if (discovering) add_import();
+                doc = false;
+                continue;
+            }
+            if (discovering) {
+                if (level && !inputs[input].declarations) fail(2,"unexpected top-level indentation");
+                inputs[input].declarations = true;
+            }
+            if (!level && take("TURN IT ON")) {
+                if (!doc) fail(3,"public declaration requires a preceding ## documentation comment");
+                exported = true;
+                if (!module) library = true;
+                spaces();
+                char *start = cur;
+                if (!(take("LEARN IT WELL") || take("DO IT") || take("WHAT'S IN THIS") ||
+                      take("WHAT THE HELL ARE YOU") || take("TRUST ME")))
+                    fail(3,"expected public function or type");
+                cur = start;
+            }
+            return;
         }
-        if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-        if (strchr(cur,'[')) has_lists = true;
-        if (strchr(cur,'{')) has_maps = has_optional = true;
-        if (strchr(cur,'?')) has_optional = true;
-        level = (int)(cur-line)/4;
-        if (!level && take("I HAVE DETAILED FILES")) {
-            if (discovering) add_import();
-            doc = false;
-            continue;
-        }
-        if (discovering && !level) inputs[input].declarations = true;
-        if (!level && take("TURN IT ON")) {
-            if (!doc) fail(3,"public declaration requires a preceding ## documentation comment");
-            exported = true;
-            if (!module) library = true;
-            spaces();
-            char *start = cur;
-            if (!(take("LEARN IT WELL") || take("DO IT") || take("WHAT'S IN THIS") ||
-                  take("WHAT THE HELL ARE YOU") || take("TRUST ME")))
-                fail(3,"expected public function or type");
-            cur = start;
-        }
-        return;
-    }
-    cur = NULL;
-    if (ferror(source)) { perror(path); exit(2); }
-    if (input+1 == input_count) break;
-    select_input(input+1);
-    doc = false;
+        cur = NULL;
+        if (ferror(source)) { perror(path); exit(2); }
+        if (input+1 == input_count) break;
+        select_input(input+1);
+        doc = false;
     }
     level = -1;
 }
@@ -1145,7 +1153,7 @@ static void bodies(void) {
             current = bench ? &workload : NULL;
             in_test = !bench && row != entry_line;
             FILE *saved = output;
-            if (in_test != testing || bench != benchmarking) output = NULL;
+            if (module || in_test != testing || bench != benchmarking) output = NULL;
             if (bench || in_test) {
                 if (output) emit("static %s test%d(void){\n",bench ? "int64_t" : "int",test_index++);
             }

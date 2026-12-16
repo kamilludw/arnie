@@ -234,13 +234,13 @@ static void collect(void) {
             if (entry_line) fail(9,"duplicate entry point");
             entry_line = row;
         } else if (bench || take("COME OVER AND FIND OUT")) {
-            has_cases = true;
+            if (!module) has_cases = true;
             if (!take("\"")) fail(3,bench ? "expected a quoted benchmark name" : "expected a quoted test name");
             if (test_count == test_capacity)
                 test_names = grow(test_names,&test_capacity,sizeof *test_names);
             char *title = resize(NULL,0,(int)strlen(cur)+1,1);
             literal(title);
-            if (bench == benchmarking) test_names[test_count++] = title;
+            if (!module && bench == benchmarking) test_names[test_count++] = title;
         } else signature(NULL);
         end();
         if (level != 1) fail(2,"expected an indented block");
