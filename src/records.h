@@ -236,7 +236,9 @@ static void collect_records(void) {
             if (records[i].managed)
                 emit("case %d: arc%s(*(%s *)item,retain); break;\n",RECORD+i,records[i].ctype,records[i].ctype);
         emit("}}\n");
-        if (has_maps) emit("%s",
+        if (has_maps) emit("%s%s",
+#include "../build/map_stats.inc"
+        ,
 #include "../build/maps.inc"
         );
         if (has_lists) emit("%s",

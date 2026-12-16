@@ -33,6 +33,7 @@ static size_t map_bucket(Table *s, String *key) {
     for (size_t i=0; i<key->length; ++i) hash = hash*33 + (unsigned char)key->bytes[i];
     size_t b = hash & mask;
     while (s->slots[b] && !same(s->keys[s->slots[b]-1],key)) b = (b+1) & mask;
+    map_probe(((b-hash) & mask)+1);
     return b;
 }
 
@@ -48,22 +49,38 @@ static int map_get(Map m, String *key, void *out) {
     return pos != 0;
 }
 
-static Map map_copy(Map m, size_t capacity, size_t width, int type) {
+static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type) {
     if (capacity > SIZE_MAX/width || capacity > SIZE_MAX/sizeof(String *) ||
         capacity > SIZE_MAX/sizeof(size_t)/2) abort();
+    if (!m.store || capacity > m.store->capacity) map_growth();
     Table *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Table){1,(size_t)m.length,capacity,width,type,malloc(capacity*sizeof(String *)),
+    size_t count = (size_t)m.length - (skip != 0);
+    *s = (Table){1,count,capacity,width,type,malloc(capacity*sizeof(String *)),
                  malloc(capacity*width),calloc(2*capacity,sizeof(size_t))};
     if (!s->keys || !s->items || !s->slots) abort();
-    if (s->used) memcpy(s->items,m.store->items,s->used*width);
+    size_t prefix = skip ? skip-1 : count;
+    if (prefix) memcpy(s->items,m.store->items,prefix*width);
+    if (prefix < count)
+        memcpy(s->items+prefix*width,m.store->items+skip*width,(count-prefix)*width);
     for (size_t i=0; i<s->used; ++i) {
-        String *key = s->keys[i] = m.store->keys[i];
+        String *key = s->keys[i] = m.store->keys[i+(i>=prefix)];
         arc(key,1);
         element_arc(type,s->items+i*width,1);
         s->slots[map_bucket(s,key)] = i+1;
     }
-    return (Map){s,m.length};
+    return (Map){s,(int64_t)count};
+}
+
+static Map map_delete(Map m, String *key) {
+    size_t pos = map_find(m,key);
+    if (!pos) {
+        arcMap(m,1);
+        return m;
+    }
+    if (m.length == 1) return (Map){0};
+    Table *s = m.store;
+    return map_copy(m,pos,s->capacity,s->width,s->type);
 }
 
 static Map map_put(Map m, String *key, void *item, size_t width, int type) {
@@ -79,7 +96,7 @@ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
             if (capacity > SIZE_MAX/2) abort();
             capacity *= 2;
         }
-        m = map_copy(m,capacity,width,type);
+        m = map_copy(m,0,capacity,width,type);
         s = m.store;
     }
     if (pos) {

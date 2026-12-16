@@ -33,16 +33,21 @@ static Value map_literal(Type context) {
     return m;
 }
 
-static Value map_builtin(Type context, bool put) {
-    Value m = read_value(expected_expr(1,put ? context : VOID));
+static Value map_builtin(Type context, bool put, bool del) {
+    Value m = read_value(expected_expr(1,put || del ? context : VOID));
     if (m.type < MAP) diagnostic(10,m.at,none,"expected a map");
     Value result;
-    if (put) {
+    if (put || del) {
         if (!take(",")) fail(21,"expected key after map");
         Value key = read_value(expr(1));
         expect(key,STR);
-        if (!take(",")) fail(21,"expected value after map key");
-        result = map_insert(m,key,read_value(expr(1)));
+        if (del) {
+            result = (Value){.type=m.type,.id=++temp};
+            emit("Map v%d = map_delete(v%d,v%d);\n",result.id,m.id,key.id);
+        } else {
+            if (!take(",")) fail(21,"expected value after map key");
+            result = map_insert(m,key,read_value(expr(1)));
+        }
         temporary(result);
     } else {
         result = (Value){.type=INT,.id=++temp};
