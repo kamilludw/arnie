@@ -79,6 +79,8 @@ unary       = ( "!" | "-" ), unary | postfix ;
    and supply positional expressions only for non-unit variants. *)
 postfix     = atom, { ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
 fields      = name, "=", expr, { ",", name, "=", expr } ;
+(* ARC accounting is selected when compiling emitted C. The allocation
+   range covers string.concat through the closing parenthesis. *)
 atom        = "string", ".", "concat", "(", expr, ",", expr, ")"
             | integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"

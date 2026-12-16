@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.8.1 · ARC accounting and lifetime checks
+
+Compile emitted C with `-DARNIE_ARC_STATS` to report heap string traffic and locate survivors by allocation range. Existing Arnie programs remain compatible. Reports require normal entry completion and increase header size. See [performance](./performance.html) for paired samples.
+
+Run `sh tests/milestones/0.8.1.sh "$PWD/build/arnie"`, `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.8.0/arnie`.
+
 ## 0.8.0 · Owned strings and automatic reference counting
 
 Use `string.concat` to join two strings without changing either input. Existing source remains compatible. Generated C uses private string headers. Each join copies both inputs and allocation failure aborts. Three instrumented runs made 3,003 allocations with zero live after each run. See [performance](./performance.html) for paired results.

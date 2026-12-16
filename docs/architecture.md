@@ -54,6 +54,8 @@ Lower typed expressions to basic blocks with explicit control-flow edges. At eac
 
 Generated C uses a pointer to a string header with a count and byte pointer. Static headers use count zero. Concatenation allocates a single block for header and terminated bytes. A final release frees the block. Counts are single-threaded. The runtime exposes allocation and live counts to C tests.
 
+The emitter passes the call span to concat. Plain preprocessing drops the coordinates, counters and list links. Embedded harnesses that rename main retain the original allocation and live counts. With ARNIE_ARC_STATS each heap header links into a doubly linked list for constant-time removal on final release. Normal entry cleanup precedes a traversal of survivors. Totals use process-local size_t counters and can wrap after SIZE_MAX events.
+
 During lowering, locals and parameters own references. Projections borrow through the statement. The emitter tracks temporary owners from calls and concatenations within the declaration budget and drains them after use, inside conditional edges for short-circuit operands. Record and enum helpers visit string fields and active payloads. A hidden match binding preserves the subject across mutations. Return values and tail arguments acquire references before cleanup. The tail jump skips parameter acquisition on reentry.
 
 ## Verification

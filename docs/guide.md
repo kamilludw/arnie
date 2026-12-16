@@ -432,7 +432,39 @@ IT'S SHOWTIME
 
 Pass exactly two strings to `string.concat`. The compiler manages their lifetimes automatically.
 
+## Check string lifetimes
+
+The [accounting example](https://github.com/kludw/arnie/blob/main/examples/accounting.arn) passes a boxed string through 10,000 tail jumps and returns the payload early. Both prints use the same allocation.
+
+```text
+WHAT THE HELL ARE YOU Box
+    Full(string)
+
+LEARN IT WELL unwrap(n: int, box: Box) string
+    STAY HERE copy = box
+    WHAT IF THIS IS A DREAM n == 0
+        HOW DO I LOOK copy
+            Full(value)
+                TAKE IT BACK value
+    TAKE IT BACK unwrap(n - 1, copy)
+
+IT'S SHOWTIME
+    STAY HERE shared = string.concat("a", "b")
+    TALK TO THE HAND unwrap(10000, Box.Full(shared))
+    TALK TO THE HAND shared
+```
+
+```sh
+./build/arnie emit-c examples/accounting.arn >build/accounting.c
+cc -std=c17 -DARNIE_ARC_STATS build/accounting.c -o build/accounting
+./build/accounting
+```
+
+Expect `ab` twice on stdout. The stderr summary should show one allocation, zero live objects and zero live bytes. Each allocation starts with one reference, so releases should equal retains plus allocations when every string has been freed. A leak line identifies the original call by line, byte column and byte range. Omit the define to disable accounting.
+
 ## Current limits
+
+ARC reporting covers heap strings on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
 
 Every concatenation copies both inputs. Repeatedly appending to a growing string can take quadratic time. Heap allocation failure or a size overflow terminates the program. Strings expose no pointers or manual memory management.
 
