@@ -254,7 +254,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, bool, immutable strings, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Modules, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage, interpolation and the standard library are planned work.
+Modules, higher-order functions, nested patterns, interfaces, decimal and floating-point operations, collections, concurrency, managed storage and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -432,6 +432,19 @@ IT'S SHOWTIME
 
 Pass exactly two strings to `string.concat`. The compiler manages their lifetimes automatically.
 
+## Interpolate values
+
+Run `./build/arnie run examples/interpolation.arn` to print `{Zoë} scored 10. Ready? AFFIRMATIVE`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE name = "Zoë"
+    STAY HERE score = 9
+    TALK TO THE HAND "\{{name}\} scored {score + 1}. Ready? {score > 0}"
+```
+
+Use `\{` and `\}` for literal braces. Each expression runs once from left to right. Use string, int or bool expressions, including calls. Empty strings add no bytes. A single interpolation allocates one result even with many parts. Nested calls and interpolations can allocate their own results.
+
 ## Check string lifetimes
 
 The [accounting example](https://github.com/kludw/arnie/blob/main/examples/accounting.arn) passes a boxed string through 10,000 tail jumps and returns the payload early. Both prints use the same allocation.
@@ -465,6 +478,8 @@ Expect `ab` twice on stdout. The stderr summary should show one allocation, zero
 ## Current limits
 
 ARC reporting covers heap strings on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
+
+Keep interpolation on one line. Test and benchmark titles accept only literal text and escapes. The formatter preserves spacing inside quoted text, including expressions. Many parts increase native stack use.
 
 Every concatenation copies both inputs. Repeatedly appending to a growing string can take quadratic time. Heap allocation failure or a size overflow terminates the program. Strings expose no pointers or manual memory management.
 

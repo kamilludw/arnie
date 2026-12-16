@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.8.2 · String interpolation
+
+Embed string, int and bool expressions in braces. Existing literals and escaped braces remain compatible. Parts run in source order and share one checked result allocation. Interpolation is single-line and excludes test and benchmark names. See [performance](./performance.html) for allocation and copy counts.
+
+Run `sh tests/milestones/0.8.2.sh "$PWD/build/arnie"`, `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.8.1/arnie`.
+
 ## 0.8.1 · ARC accounting and lifetime checks
 
 Compile emitted C with `-DARNIE_ARC_STATS` to report heap string traffic and locate survivors by allocation range. Existing Arnie programs remain compatible. Reports require normal entry completion and increase header size. See [performance](./performance.html) for paired samples.

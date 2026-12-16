@@ -52,7 +52,7 @@ Run `./build/arnie bench examples/benchmark.arn --json` for native batch timings
 
 Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--json` for ordered results, captured output and failure locations. See [the guide](docs/guide.md) for assertions.
 
-Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable records with named fields, typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, bool, immutable strings with automatic reference counting and [string.concat](examples/strings.arn), local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
+Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable records with named fields, typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, bool, immutable strings with automatic reference counting, [interpolation](examples/interpolation.arn) and [string.concat](examples/strings.arn), local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 
 To check [shared string lifetimes](examples/accounting.arn), compile emitted C with `-DARNIE_ARC_STATS`. The [guide](docs/guide.md#check-string-lifetimes) shows how to read allocation counts and leak locations.
 
