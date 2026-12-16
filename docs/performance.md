@@ -117,6 +117,19 @@ The paired benchmark validated output and reported no warnings. Both versions em
 
 These timings cover programs without enums and cannot establish a speedup for enum operations.
 
+## 0.5.0 exhaustive matching
+
+On Darwin arm64 with Apple Clang 21.0.0, one run of `/usr/bin/time -p make sanitize` took 7.45 seconds and the following `/usr/bin/time -p make verify` took 5.35 seconds including the rebuild. Revision 0798912 checks both unit and payload arms, malformed matches, control flow, scope and formatting.
+
+The paired benchmark against 0.4.1 validated all outputs and reported no warnings. Both compilers emitted 1,213 C bytes for the native workload and used 2,129,920 peak resident bytes checking 4,000 bindings. Medians include startup over nine alternating rounds with `-O2`. These workloads contain no matches and cannot estimate dispatch cost.
+
+| Workload | 0.4.1 median (ms) | 0.5.0 median (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 2.9519 | 2.9365 |
+| Format check 4,000 bindings | 8.1600 | 8.2979 |
+| Native build | 35.1496 | 34.9295 |
+| Run integer recurrence | 10.1820 | 10.1582 |
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
