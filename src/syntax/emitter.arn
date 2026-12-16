@@ -121,6 +121,9 @@ LEARN IT WELL callArgs(sequence: string, base: int) string
         i += 1
     TAKE IT BACK args
 
+LEARN IT WELL minimumLiteral(g: Graph, i: int) bool
+    TAKE IT BACK g.code[i].op == "unary" && g.code[i - 1].op == "const" && hasSlot(g.code[i - 1].name, "9223372036854775808")
+
 DO IT LEARN IT WELL cOperation(row: Instruction, base: int, minimum: bool) void
     STAY HERE op = row.name
     STAY HERE dest = cOperand(base, row.push)
@@ -248,7 +251,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
             printValue(row.pop, direct)
             direct = ""
         WHAT IF THIS IS A DREAM op == "binary" || op == "unary"
-            cOperation(row, base, g.code[i - 1].op == "const" && hasSlot(g.code[i - 1].name, "9223372036854775808"))
+            cOperation(row, base, minimumLiteral(g, i))
         WHAT IF THIS IS A DREAM op == "call"
             LIQUID METAL prefix = ""
             WHAT IF THIS IS A DREAM row.push != ""
@@ -290,9 +293,9 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
 DO IT LEARN IT WELL emitProgram(graphs: [Graph]) int
     LIQUID METAL needs = {"base": 1}
     REPEAT g in graphs
-        REPEAT row in g.code
+        REPEAT i, row in g.code
             WHAT IF THIS IS A DREAM row.op == "binary" || row.op == "unary"
-                WHAT IF THIS IS A DREAM row.push == " int"
+                WHAT IF THIS IS A DREAM row.push == " int" && !minimumLiteral(g, i)
                     needs = map.put(needs, "calc", 1)
                 WHAT IF THIS IS A DREAM row.pop == " string string" || row.pop == " bytes bytes"
                     needs = map.put(needs, "same", 1)
