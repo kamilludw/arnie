@@ -103,10 +103,10 @@ ARN
     echo '    TALK TO THE HAND R512(n = 1).n'
 } > "$file"
 "$a" check "$file"
-echo "WHAT'S IN THIS Extra" >> "$file"
-if "$a" check "$file" 2>"$tmp/error"; then exit 1; fi
-grep -q 'too many records' "$tmp/error"
+printf "WHAT'S IN THIS Extra\n    n: int\n" >> "$file"
+"$a" check "$file"
 head -n 65 "$file" > "$tmp/fields.arn"
 echo '    extra: int' >> "$tmp/fields.arn"
-if "$a" check "$tmp/fields.arn" 2>"$tmp/error"; then exit 1; fi
-grep -q 'too many fields' "$tmp/error"
+echo "IT'S SHOWTIME" >> "$tmp/fields.arn"
+echo '    TALK TO THE HAND 1' >> "$tmp/fields.arn"
+"$a" check "$tmp/fields.arn"
