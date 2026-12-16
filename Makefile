@@ -19,6 +19,7 @@ test: build/arnie
 	sh tests/optional.sh
 	sh tests/returns.sh
 	sh tests/arc.sh
+	sh tests/accounting.sh
 	python3 tests/dispatch.py build/arnie
 	sh tests/storage.sh
 
