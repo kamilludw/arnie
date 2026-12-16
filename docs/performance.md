@@ -463,6 +463,25 @@ At 179a9af, `make bench BASELINE=/path/to/0.12.0/arnie` validated outputs with n
 | runtime | 0.12.0 | 11.6962, 10.3516, 9.7278, 10.1876, 9.9931, 10.1235, 10.1435, 10.108, 9.944 | 10.1235 |
 | runtime | 0.12.1 | 10.9845, 10.5078, 10.5245, 9.9636, 9.8127, 10.1808, 10.0878, 10.0845, 10.0945 | 10.0945 |
 
+## 0.13.0 · File and command-line I/O
+
+On Darwin arm64 with Apple Clang 21.0.0 at bc7cd96, one run of `/usr/bin/time -p make sanitize` took 23.70 s. The subsequent `/usr/bin/time -p make verify` took 17.50 s including rebuild. The suite checks a closed pipe, exact-block reads, binary and empty files, missing input, bad paths, write failure, ARC and diagnostics.
+
+`make bench BASELINE=/absolute/path/to/0.12.1/arnie` validated outputs without timing warnings. At -O2 the compiler grew from 155,688 to 155,992 bytes. Peak RSS checking 4,000 bindings remained 2,342,912 bytes. Both emitted 8,204 C bytes and 33,432 executable bytes for the integer workload. That workload performs no file transfers. The paired samples include startup.
+
+| Workload | Version | Samples (ms) | Median (ms) |
+|---|---|---|---:|
+| check_4000 | 0.12.1 | 3.1837, 3.8451, 4.649, 3.5975, 3.5156, 3.478, 3.3615, 3.2556, 3.4442 | 3.478 |
+| check_4000 | 0.13.0 | 3.6636, 3.6805, 4.3155, 4.0567, 4.0935, 4.1272, 3.8163, 3.814, 3.8383 | 3.8383 |
+| format_4000 | 0.12.1 | 8.435, 8.1701, 8.544, 8.6934, 8.7674, 8.7494, 8.8681, 9.0535, 8.6651 | 8.6934 |
+| format_4000 | 0.13.0 | 9.0525, 8.8438, 8.729, 9.1097, 8.6322, 8.773, 9.2054, 9.0945, 9.3455 | 9.0525 |
+| native_build | 0.12.1 | 36.6155, 36.7572, 35.407, 37.5106, 36.7092, 37.048, 37.7101, 37.5063, 38.5814 | 37.048 |
+| native_build | 0.13.0 | 35.0519, 36.7806, 35.4803, 35.8013, 36.3679, 37.0552, 39.0289, 38.241, 37.6389 | 36.7806 |
+| runtime | 0.12.1 | 11.8544, 10.159, 10.334, 10.157, 9.9692, 10.1945, 9.8897, 10.1768, 10.0924 | 10.159 |
+| runtime | 0.13.0 | 11.2012, 10.6495, 10.0067, 10.1494, 10.16, 9.9105, 10.1505, 10.1338, 10.1627 | 10.1505 |
+
+For a candidate-only measurement, build the Arnie program in tests/milestones/0.13.0.sh. In a temporary directory write bytes 0 through 255 repeated 4,096 times as a 1 MiB source. Remove the destination before each copy. Time Python subprocess.run with captured output using perf_counter_ns, then require exit zero, exact stdout `ok`, empty stderr and byte equality. After one warmup the nine elapsed times in ms were 2.2254, 2.4094, 2.0174, 1.8520, 1.8827, 1.7272, 1.7659, 1.8162 and 1.7023. Median 1.8520 ms includes process launch and warm filesystem caches. No fsync or cold disk access was measured.
+
 ## What is still missing
 
 These microbenchmarks do not predict application throughput. Add a fixture to each new subsystem before optimising it. Measure ownership and allocation traffic, cold and warm module builds, I/O, parallel scaling and whole-compiler rebuilds as those features ship. The [milestone queue](https://github.com/kludw/arnie/tree/main/milestones) lists the checks and their prerequisites. Compiler correctness, source locations, evaluation order, overflow traps and explicit errors remain mandatory under optimisation.
