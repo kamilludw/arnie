@@ -17,6 +17,12 @@ LEARN IT WELL findToken(m: {string: Token}) Token?
     TAKE IT BACK m["a"]
 
 IT'S SHOWTIME
+    STAY HERE nul = string.decode(bytes.fromInt(0))
+    WHAT IF THIS IS A DREAM nul != NO CHANCE
+        STAY HERE key = string.concat(nul, "x")
+        STAY HERE result = {"": "empty", nul: "short", key: string.concat("o", "k")}[string.concat(nul, "x")]
+        WHAT IF THIS IS A DREAM result != NO CHANCE
+            TALK TO THE HAND result
     LIQUID METAL m={"a":Token(text=mark("one")),"i":Token(text=mark("two")),"a":Token(text=mark("three"))}
     STAY HERE old = m
     m = map.put(m, mark("i"), Token(text = mark("four")))
@@ -52,7 +58,7 @@ ARN
 cc -std=c17 -DARNIE_ARC_STATS -fsanitize=address,undefined -fno-sanitize-recover=all program.c -o program
 ./program >out 2>err
 grep -q ' live=0 live_bytes=0 ' err
-printf '%s\n' one two three i four 2 'a three' 'i four' three three two AFFIRMATIVE AFFIRMATIVE 1 | cmp - out
+printf '%s\n' ok one two three i four 2 'a three' 'i four' three three two AFFIRMATIVE AFFIRMATIVE 1 | cmp - out
 reject() {
     printf "IT'S SHOWTIME\n    %s\n" "$2" >bad.arn
     if "$a" check bad.arn 2>err; then exit 1; fi
