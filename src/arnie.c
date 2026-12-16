@@ -191,7 +191,11 @@ static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
-enum { PRESENT = -1, UNKNOWN = 0, CLEAR = -2, CHECKED = -3, REPLACED = -4, NEW_PRESENT = -5, NO_PATH = -6 };
+enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
+       REPLACED = -4, NEW_PRESENT = -5, NO_PATH = -6, MAYBE_REPLACED = -7 };
+
+static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
+static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
 typedef struct { Span at; bool loop; } Witness;
 typedef struct { char name[64]; Value v; Flow flow; bool mut, read, error; int previous_optional, guard; } Local;
 #include "storage.h"
@@ -371,7 +375,7 @@ static Value atom(void) {
 static void prove(int fact) {
     if (!fact) return;
     Local *l = &locals[abs(fact)-1];
-    if (l->flow == REPLACED || l->flow == NEW_PRESENT)
+    if (replaced(l->flow))
         l->flow = fact > 0 ? NEW_PRESENT : REPLACED;
     else if (fact > 0) l->flow = PRESENT;
     else if (l->error) l->flow = CLEAR;
@@ -525,7 +529,7 @@ static void binding(bool mut) {
 }
 
 static void require_checked(Local *l) {
-    if (l->error && l->flow == UNKNOWN)
+    if (l->error && unchecked(l->flow))
         diagnostic(20,l->v.at,none,"unchecked error. Test against NO CHANCE or return it");
 }
 
@@ -624,10 +628,12 @@ static void finish_path(Fact *facts, bool stopped) {
         if (!stopped && *joined != path) {
             if (*joined == NO_PATH) *joined = path;
             else if (locals[i].error) {
-                if (path == UNKNOWN || *joined == UNKNOWN) *joined = UNKNOWN;
-                else if (path == REPLACED || *joined == REPLACED || path == NEW_PRESENT || *joined == NEW_PRESENT)
-                    *joined = REPLACED;
-                else *joined = CHECKED;
+                // Any unchecked path keeps the obligation. Any replacement
+                // breaks the link to the original success values.
+                bool pending = unchecked(path) || unchecked(*joined);
+                if (replaced(path) || replaced(*joined))
+                    *joined = pending ? MAYBE_REPLACED : REPLACED;
+                else *joined = pending ? UNKNOWN : CHECKED;
             } else if (path != PRESENT && *joined <= UNKNOWN) *joined = path;
         }
         locals[i].flow = facts[n++].entry;
