@@ -79,6 +79,20 @@ int64_t driverUsage(void) {
     return 2;
 }
 
+static bool folder;
+
+int64_t driverOpen(void) {
+    struct stat root;
+    folder = !stat(path,&root) && S_ISDIR(root.st_mode);
+    if (folder) start_inputs(true);
+    else {
+        source=fopen(path,"rb");
+        if (!source) { perror(path); return 2; }
+        start_inputs(false);
+    }
+    return 0;
+}
+
 int64_t driverCheck(void) {
     compile();
     if (report_jobs) fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs);
@@ -222,16 +236,22 @@ int main(int argc, char **argv) {
 #ifndef ARNIE_TOKENS
     if (run && argc>3 && strcmp(argv[3],"--")) return driverUsage();
 #endif
-    struct stat root;
-    bool folder = !fmt && !stat(path,&root) && S_ISDIR(root.st_mode);
-    if (folder) start_inputs(true);
-    else if (preview && !strcmp(path,"-")) {
-        path = "<stdin>";
-        source = stdin;
-    } else source=fopen(path,"rb");
-    if (!source) { perror(path); return 2; }
-    if (fmt) return format_file(dry,preview);
-    if (!folder) start_inputs(false);
+#ifdef ARNIE_TOKENS
+    if ((check && !ir) || show || build || run) {
+        int status=arnie_driver(argc,argv);
+        if (output && fclose(output) && !status) status=2;
+        return status;
+    }
+#endif
+    if (fmt) {
+        if (preview && !strcmp(path,"-")) {
+            path = "<stdin>";
+            source = stdin;
+        } else source=fopen(path,"rb");
+        if (!source) { perror(path); return 2; }
+        return format_file(dry,preview);
+    }
+    if (driverOpen()) return 2;
     if (resolve) {
 #ifdef ARNIE_TOKENS
         // Reuse the host directory walker, without checking declarations or bodies.
@@ -249,13 +269,6 @@ int main(int argc, char **argv) {
         return 2;
 #endif
     }
-#ifdef ARNIE_TOKENS
-    if ((check && !ir) || show || build || run) {
-        int status=arnie_driver(argc,argv);
-        if (output && fclose(output) && !status) status=2;
-        return status;
-    }
-#endif
     if (inspect || check || layout) driverCheck();
     else if (driverGenerate()) return 2;
     if (ir) {

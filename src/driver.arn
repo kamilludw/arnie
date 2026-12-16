@@ -14,14 +14,6 @@ DO IT LEARN IT WELL command() int
     STAY HERE action, missing = ioArgument(0)
     WHAT IF THIS IS A DREAM missing != NO CHANCE
         TAKE IT BACK 2
-    WHAT IF THIS IS A DREAM action == "check"
-        STAY HERE flag, absent = ioArgument(2)
-        STAY HERE result = driverCheck()
-        WHAT IF THIS IS A DREAM absent != NO CHANCE
-            TAKE IT BACK result
-        WHAT IF THIS IS A DREAM flag == "--stats"
-            TAKE IT BACK driverStats()
-        TAKE IT BACK driverJson()
     WHAT IF THIS IS A DREAM action == "run"
         STAY HERE delimiter, absent = ioArgument(2)
         WHAT IF THIS IS A DREAM absent != NO CHANCE
@@ -30,6 +22,17 @@ DO IT LEARN IT WELL command() int
         I GUESS NOT
             WHAT IF THIS IS A DREAM delimiter != "--"
                 TAKE IT BACK driverUsage()
+    STAY HERE opened = driverOpen()
+    WHAT IF THIS IS A DREAM opened != 0
+        TAKE IT BACK opened
+    WHAT IF THIS IS A DREAM action == "check"
+        STAY HERE flag, absent = ioArgument(2)
+        STAY HERE result = driverCheck()
+        WHAT IF THIS IS A DREAM absent != NO CHANCE
+            TAKE IT BACK result
+        WHAT IF THIS IS A DREAM flag == "--stats"
+            TAKE IT BACK driverStats()
+        TAKE IT BACK driverJson()
     STAY HERE generated = driverGenerate()
     WHAT IF THIS IS A DREAM generated != 0
         TAKE IT BACK generated
