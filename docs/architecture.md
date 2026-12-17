@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Compiler component identity
+
+The C entry point handles `--build-info` before dispatch. Make sets `ARNIE_TOKENS` when linking the generated driver and scanner together. Stage zero omits both. Both configurations use the C checker and emitter for ordinary native builds. The report describes these linked components, excluding experimental commands such as `typecheck` and `emit-ir`. It requires no source, subprocess or build directory.
+
 ## Build manifests
 
 The native link operation reuses the checked module list and rewinds the same temporary C stream passed to cc. After linking, the host launches the embedded src/manifest.py with isolated Python 3 and that stream as stdin. Verification skips the linker and hashes the existing executable. The helper streams hashes in 64 KiB blocks and converts the recorded input names to root-relative paths. Ordinary builds skip the helper. Stage zero retains its existing private call interface.

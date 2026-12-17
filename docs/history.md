@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.2 · Compiler component identity
+
+Run `make`, then compare `build/arnie --build-info` and `build/bootstrap --build-info`. The new command reports the four component languages for each executable. It accepts no operands and leaves syntax and build defaults unchanged. It omits experimental passes and toolchain details. Run `python3 -B -m unittest discover -s tests -p test_identity.py` to check both builds and output failure.
+
 ## 0.23.1 · Self-build profiling
 
 Run `make self-profile` in a full checkout to compare both compiler translations and two rejected inputs against the frozen bootstrap. Try `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. Profiles cover serial translation and the declaration storage allocator. Syntax and default compiler selection remain unchanged. See [raw results and test costs](./performance.html).

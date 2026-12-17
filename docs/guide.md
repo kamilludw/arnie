@@ -1097,3 +1097,26 @@ IT'S SHOWTIME
 Run `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. The terminal shows a JSON profile of the two compiler passes. Compile the saved file with `cc -std=c17 build/profile.c -o build/profile` and run `build/profile` to print 42. The numbers in the example are illustrative.
 
 Run `make self-profile` from a full Git checkout to measure the compiler sources. Open build/self-profile.json to see individual samples, including the imported syntax files in the scanner profile. The frozen bootstrap supplies the reference results. Each process reports a high-water mark, so adding the two phase RSS values would count some memory twice.
+
+## Identify the compiler components
+
+Run these commands after `make`. The first executable uses Arnie for its driver and scanner and C for checking and emission. The bootstrap reports `c` for all four.
+
+```sh
+build/arnie --build-info
+build/bootstrap --build-info
+build/arnie run examples/identity.arn -- "$(build/arnie --build-info)"
+```
+
+The quotes pass the entire report to this program as one argument.
+
+```text
+IT'S SHOWTIME
+    STAY HERE report, error = ioArgument(0)
+    WHAT IF THIS IS A DREAM error == NO CHANCE
+        TALK TO THE HAND report
+    I GUESS NOT
+        TALK TO THE HAND "Pass the output of arnie --build-info"
+```
+
+The first and third commands both print `driver=arnie scanner=arnie checker=c emitter=c`. The query identifies components only. For compiler versions and hashes, use a build manifest.

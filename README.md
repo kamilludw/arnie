@@ -17,6 +17,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 ```sh
 make
+./build/arnie --build-info
 ./build/arnie run examples/hello.arn
 ./build/arnie run examples/driver.arn -- "Ada Lovelace"
 ./build/arnie run examples/functions.arn
@@ -38,6 +39,8 @@ make
 ./build/countdown
 make test
 ```
+
+Use `build/arnie --build-info` to identify the driver, scanner, checker and emitter. Compare with `build/bootstrap --build-info` for the all-C build. See the [example](docs/guide.md#identify-the-compiler-components).
 
 Declaration tables grow on demand within a shared 64 MiB budget. Checking skips C generation. Add `--stats` to print local name probes and emitted bytes as JSON on success.
 

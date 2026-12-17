@@ -922,3 +922,9 @@ Scanner translation fell 0.2576 ms and driver translation rose 0.0437 ms. Both p
 One run of `make sanitize` took 66.92 s. The following `make verify` took 46.85 s including rebuild. Both passed the shell checks and 45 Python tests. The interpolation probe retained its existing memcpy redefinition warning. The rebuilt compiler matched the measured executable byte for byte.
 
 An additional Python subprocess loop over the 50 top-level examples/*.arn files took 0.27 s. Compare the frozen bootstrap's emit-c stdout with the candidate's emit-c stdout using --profile, require successful exits, parse each profile and check that source_bytes covers at least the entry file size. All 50 translations matched.
+
+## 0.23.2 · Component identity
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/absolute/path/to/0.23.1/arnie` validated outputs without timing warnings. Nine-round medians in ms before and after were 3.2955 and 3.3389 for checking 4,000 names, 9.8901 and 9.8857 for formatting, 36.0879 and 35.4783 for native build and 9.6976 and 9.6209 for execution. Both compilers generated 8,204 C bytes and reached 2,457,600 bytes peak RSS on the large check. These workloads measure existing operations. They exclude the new identity query.
+
+One run of `sh tests/milestones/0.23.2.sh "$PWD/build/arnie"` took 0.06 s on the optimized compiler. The shell suite and 47 Python tests passed under `make sanitize` (72.37 s) and the subsequent `make verify` (45.74 s including rebuild). The existing probe warning about memcpy redefinition remains. The rebuilt compiler matched the measured binary byte for byte.

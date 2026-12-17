@@ -6,6 +6,10 @@ section: REFERENCE
 
 This document defines the intended language. The [bootstrap profile](./guide.html) lists the subset available today. The [EBNF grammar](./grammar.ebnf) defines syntax. The rules here decide which syntactically valid programs are well typed. A program that violates a static rule must be rejected before execution.
 
+## Compiler identity
+
+`arnie --build-info` takes no operands. Success returns 0 with empty stderr and a single LF-terminated ASCII line on stdout. Each field has the form `name=value`. Names in order are `driver`, `scanner`, `checker` and `emitter`. Values are `arnie` or `c`. Separate fields with one space. Extra operands yield usage on stderr, empty stdout and status 2. A detected output failure returns 2.
+
 ## 1. Source and layout
 
 Source is UTF-8 in files ending in `.arn`. An ASCII hash outside strings starts a comment ending at the physical newline. Blank and comment-only lines do not change indentation. LF and CRLF are equivalent. Insert a final newline at EOF if absent.
