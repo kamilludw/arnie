@@ -86,6 +86,9 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
                 STAY HERE stop = boundary(u, j, limit, ",")
                 result = "{result} {resultType(u, j, stop, table)}"
                 j = stop + 1
+            WHAT IF THIS IS A DREAM table["host {fn}"] != NO CHANCE
+                table = map.delete(table, "host {fn}")
+                table = map.delete(table, "effect {fn}")
             table = map.put(table, fn, result)
             table = map.put(table, "args {fn}", args)
             table = map.put(table, "fn {location(u, i)}", fn)
