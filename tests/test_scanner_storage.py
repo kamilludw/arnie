@@ -62,3 +62,13 @@ int main(int argc, char **argv) {
                 offset += len(token)
             expected += [f"NL {offset} {offset+2}", f"EOF {offset+2} {offset+2}"]
             self.assertEqual(actual.splitlines(), expected)
+
+    def test_identifier_slices(self):
+        n = 256
+        bindings = "".join(f"    STAY HERE amount{i} = {i}\r\n" for i in range(n))
+        reads = "".join(f"    STAY HERE _ = amount{i}\r\n" for i in range(n))
+        count = self.counts(bindings + reads)
+        with self.subTest("checking"):
+            self.assertLess(count["syntax.projectBodies"] - count["syntax.project"], 9*n)
+        with self.subTest("layout"):
+            self.assertLess(count["finished"] - count["syntax.projectBodies"], 5*n)
