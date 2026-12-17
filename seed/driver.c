@@ -76,6 +76,23 @@ static int arc_report(void) {
 }
 #endif
 
+// A renamed entry point can report exported calls and successful storage
+// requests to its embedding host. Ordinary programs have no observer.
+#ifdef main
+#define ARNIE_OBSERVER_NAME_(n) n ## _observe
+#define ARNIE_OBSERVER_NAME(n) ARNIE_OBSERVER_NAME_(n)
+#define ARNIE_OBSERVER ARNIE_OBSERVER_NAME(main)
+void (*ARNIE_OBSERVER)(const char *,size_t) = NULL;
+#define ARNIE_ENTER(fn) do { if (ARNIE_OBSERVER) ARNIE_OBSERVER(fn,0); } while (0)
+static inline void *arnie_request(void *p,size_t n) {
+    if (p && n && ARNIE_OBSERVER) ARNIE_OBSERVER(NULL,n);
+    return p;
+}
+#else
+#define ARNIE_ENTER(fn) ((void)0)
+#define arnie_request(p,n) (p)
+#endif
+
 
 static void arc(String *s, int retain) {
     if (!s->refs) return;
@@ -136,7 +153,7 @@ static String *join_strings(const Part *parts, size_t count) {
     }
     if (length > SIZE_MAX - sizeof(String) - 1) abort();
     size_t size = sizeof(String) + length + 1;
-    String *s = malloc(size);
+    String *s = arnie_request(malloc(size),size);
     if (!s) abort();
     char *p = (char *)(s+1);
     size_t offset = 0;
@@ -222,9 +239,9 @@ static void arcList(List a, int retain) {
 static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t width, int type) {
     if (!capacity) return (List){0};
     if (capacity > SIZE_MAX/width) abort();
-    Storage *s = malloc(sizeof *s);
+    Storage *s = arnie_request(malloc(sizeof *s),sizeof *s);
     if (!s) abort();
-    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,malloc(capacity*width)};
+    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,arnie_request(malloc(capacity*width),capacity*width)};
     if (!s->items) abort();
 #ifdef ARNIE_LIST_STATS
     ++list_capacity_changes;
@@ -243,7 +260,7 @@ static List list_append(List a, void *item, size_t width, int type) {
     // A sole remaining shorter prefix can still have initialized slots after it.
     if (s && s->refs == 1 && n == s->used) {
         if (n == s->capacity) {
-            unsigned char *items = realloc(s->items,capacity*width);
+            unsigned char *items = arnie_request(realloc(s->items,capacity*width),capacity*width);
             if (!items) abort();
             s->items = items;
             s->capacity = capacity;
@@ -336,13 +353,14 @@ static IoResult ioRead(String *path) {
     FILE *file = fopen(path->bytes,"rb");
     if (!file) return (IoResult){&ioEmpty,ioOpenError};
     size_t used = 0, capacity = 8192;
-    char *buffer = malloc(capacity);
+    char *buffer = arnie_request(malloc(capacity),capacity);
     if (!buffer) abort();
     for (;;) {
         used += fread(buffer+used,1,capacity-used,file);
         if (used < capacity) break;
         if (capacity > SIZE_MAX/2) abort();
-        buffer = realloc(buffer,capacity *= 2);
+        capacity *= 2;
+        buffer = arnie_request(realloc(buffer,capacity),capacity);
         if (!buffer) abort();
     }
     int failed = ferror(file) || !feof(file);
@@ -383,7 +401,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (ioSerial == INT64_MAX) return (IoHandle){0,ioOpenError};
     FILE *file = fopen(path->bytes,writing ? "wb" : "rb");
     if (!file) return (IoHandle){0,ioOpenError};
-    Stream *s = malloc(sizeof *s);
+    Stream *s = arnie_request(malloc(sizeof *s),sizeof *s);
     if (!s) abort();
     *s = (Stream){streams,file,++ioSerial,writing,0};
     streams = s;
