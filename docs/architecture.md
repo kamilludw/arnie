@@ -10,6 +10,12 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. Only the generated objects and src/default.c enter either link. The latter embeds the exportable independent host, so a new link needs no recursive copy. Change the compiler in src/*.arn and src/syntax/*.arn. A seed refresh requires new reviewed provenance and matching translations.
 
+## Project diagnostics
+
+The independent host selects the output format before project checking. Arnie carries the style, file path and original bytes in each unit. The scanner passes the start offset of each interpolated fragment through recursive scans. The project checker keeps the unit list so it can locate a parameter in the declaring file. On failure, src/syntax/diagnostics.arn computes byte columns from the original source and renders a human message or a version 2 JSON object. The host forwards the object without interpreting language constructs.
+
+The formatter, test and benchmark runners, private driver checks and rebuild path retain their compact diagnostics. An unfinished call can be diagnosed before project resolution using declarations visible in the partial token stream. This can miss declarations in another file. Some resolver errors still lack detailed location information. Compare individual cases with `python3 -B -m unittest discover -s tests -p test_check_v2.py` after building both compilers.
+
 ## Formatting and publication
 
 The independent host stages the Arnie formatter's output in a temporary stream and validates it with the project checker. For stdin previews the host maps the first byte position or diagnostic span to a line and column in the candidate. The original file's directory anchors import discovery for regular files. The two host implementations share src/format_write.h for filesystem operations. A changed, validated file is written beside the original, given its permission bits and renamed after a device, inode, size and modification-time check. This check cannot exclude every concurrent edit. An unchanged file keeps its inode.

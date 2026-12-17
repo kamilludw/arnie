@@ -44,7 +44,7 @@ cmp seed/driver.c build/driver.regenerated
 python3 tools/seed.py
 ```
 
-To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. For historical commands such as `check --json`, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
+To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. For historical commands such as `check --stats`, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
 
 ## Look up a price
 
@@ -379,7 +379,7 @@ sed 's/, 2)/, NEGATIVE)/' examples/diagnostics.arn > build/wrong.arn
 ./build/arnie check build/wrong.arn --json
 ```
 
-E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 spell `NEGATIVE`. In JSON, `start` is 120 and `end` is 128. The checker expected `int` and received `bool`. The related location identifies `count` on line 1. Pass an integer to fix the call.
+E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 spell `NEGATIVE`. In JSON, `start` is 120 and `end` is 128. The checker expected `int` and received `bool`. The related location identifies `count` on line 1. In version 2 JSON, a parameter declared in an imported module also has a `file` field in its related location. Try saving the copy with CRLF line endings. Each preceding line adds a byte to the offsets while the line and column stay the same. Pass an integer to fix the call.
 
 | Code | Meaning |
 |---|---|

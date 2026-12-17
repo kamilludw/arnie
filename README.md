@@ -56,7 +56,7 @@ Use `build/arnie --build-info` to identify the driver, scanner, checker and emit
 
 Declaration tables grow on demand within a shared 64 MiB budget. Checking skips C generation. Add `--stats` to print local name probes and emitted bytes as JSON on success.
 
-Use `build/arnie check FILE --json` for compact project diagnostics and `build/mixed check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
+Use `build/arnie check FILE --json` for version 2 diagnostics with UTF-8 byte ranges. Argument mismatches include type details, the parameter location and a suggestion. Other errors can still differ from `build/mixed`. Try the [diagnostic example](docs/guide.md#diagnostics).
 
 Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. Pass a second compiler path to compare another build. See the [guide](docs/guide.md#compare-the-two-checkers) for replay instructions. Run `build/arnie parity build/bootstrap examples/parity.arn` after `make fallback` to see the generated C difference. A difference returns status 1.
 
