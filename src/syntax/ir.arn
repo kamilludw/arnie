@@ -33,9 +33,9 @@ LEARN IT WELL splitExpr(u: Unit, begin: int, end: int) int
     LIQUID METAL split = end
     REPEAT i < end
         STAY HERE k = tokenKind(u, i)
-        WHAT IF THIS IS A DREAM k == "(" || k == "["
+        WHAT IF THIS IS A DREAM k == "(" || k == "[" || k == "\{"
             depth += 1
-        WHAT IF THIS IS A DREAM k == ")" || k == "]"
+        WHAT IF THIS IS A DREAM k == ")" || k == "]" || k == "\}"
             depth -= 1
         STAY HERE strength = rank(k)
         STAY HERE previous = tokenKind(u, i - 1)
@@ -123,6 +123,26 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         WHAT IF THIS IS A DREAM rank(op) == 4
             t = " bool"
         TAKE IT BACK list.append(right, located(u, split, split, "binary", op, "{a}{b}", t)), t
+    WHAT IF THIS IS A DREAM k == "\{" && tokenKind(u, end - 1) == "\}"
+        LIQUID METAL code = input
+        LIQUID METAL pos = begin + 1
+        LIQUID METAL mapItem = removeSuffix(context, "[:]")
+        WHAT IF THIS IS A DREAM pos == end - 1
+            TAKE IT BACK list.append(code, instruction("map", mapItem, "", context)), context
+        REPEAT pos < end - 1
+            STAY HERE stop = boundary(u, pos, end - 1, ",")
+            STAY HERE colon = boundary(u, pos, stop, ":")
+            STAY HERE keys, key = lowerExpr(f, env, pos, colon, code, NEGATIVE, depth + 1)
+            STAY HERE next, actual = lowerExpr(f, env, colon + 1, stop, keys, NEGATIVE, depth + 1)
+            WHAT IF THIS IS A DREAM key != " string" || actual == "!"
+                TAKE IT BACK input, "!"
+            WHAT IF THIS IS A DREAM pos == begin + 1
+                mapItem = actual
+                code = list.append(next, instruction("map", mapItem, " string{mapItem}", "{mapItem}[:]"))
+            I GUESS NOT
+                code = list.append(next, instruction("map.put", mapItem, "{mapItem}[:] string{actual}", "{mapItem}[:]"))
+            pos = stop + 1
+        TAKE IT BACK code, "{mapItem}[:]"
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == "]" && k != "-" && k != "!"
         LIQUID METAL bracket = end - 2
         LIQUID METAL level = 1
@@ -156,6 +176,9 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         STAY HERE element = removeSuffix(sequence, "[]")
         STAY HERE dots = boundary(u, bracket + 1, end - 1, "..")
         STAY HERE lowerCode, lo = lowerExpr(f, env, bracket + 1, dots, base, NEGATIVE, depth + 1)
+        STAY HERE mapItem = removeSuffix(sequence, "[:]")
+        WHAT IF THIS IS A DREAM mapItem != "!" && lo == " string" && dots == end - 1
+            TAKE IT BACK list.append(lowerCode, instruction("map.get", mapItem, "{sequence} string", "{mapItem}?")), "{mapItem}?"
         WHAT IF THIS IS A DREAM element == "!" || lo != " int"
             TAKE IT BACK input, "!"
         WHAT IF THIS IS A DREAM dots == end - 1
@@ -224,6 +247,12 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
             TAKE IT BACK list.append(code, instruction("record", fields, args, " {recordType}")), " {recordType}"
         WHAT IF THIS IS A DREAM variant
             TAKE IT BACK list.append(code, instruction("variant", lexeme(u, open - 1), args, " {enumType}")), " {enumType}"
+        WHAT IF THIS IS A DREAM ident == "map.length" || ident == "map.put" || ident == "map.delete"
+            STAY HERE table = parts(args)[0]
+            LIQUID METAL result = table
+            WHAT IF THIS IS A DREAM ident == "map.length"
+                result = " int"
+            TAKE IT BACK list.append(code, instruction(ident, removeSuffix(table, "[:]"), args, result)), result
         WHAT IF THIS IS A DREAM ident == "list.length"
             TAKE IT BACK list.append(code, instruction("length", removeSuffix(args, "[]"), args, " int")), " int"
         WHAT IF THIS IS A DREAM ident == "list.append"
@@ -257,7 +286,15 @@ LEARN IT WELL lowerIteration(f: Frame, start: int, end: int, initial: {string: s
     STAY HERE u = f.u
     STAY HERE marker = boundary(u, start, end, "in")
     STAY HERE source, sequence = lowerExpr(f, initial, marker + 1, end, input, NEGATIVE, 0)
-    STAY HERE element = removeSuffix(sequence, "[]")
+    LIQUID METAL element = removeSuffix(sequence, "[]")
+    LIQUID METAL lengthOp = "length"
+    LIQUID METAL itemOp = "index"
+    LIQUID METAL indexType = " int"
+    WHAT IF THIS IS A DREAM element == "!"
+        element = removeSuffix(sequence, "[:]")
+        lengthOp = "map.length"
+        itemOp = "map.value"
+        indexType = " string"
     WHAT IF THIS IS A DREAM element == "!"
         TAKE IT BACK input, -1
     STAY HERE owner = "_list{id}"
@@ -272,21 +309,25 @@ LEARN IT WELL lowerIteration(f: Frame, start: int, end: int, initial: {string: s
     code = list.append(code, label(id))
     code = list.append(code, readSlot(cursor, " int"))
     code = list.append(code, readSlot(owner, sequence))
-    code = list.append(code, instruction("length", element, sequence, " int"))
+    code = list.append(code, instruction(lengthOp, element, sequence, " int"))
     code = list.append(code, instruction("binary", "<", " int int", " bool"))
     code = list.append(code, edge("branch", id + 1, id + 2))
     code = list.append(code, label(id + 1))
     LIQUID METAL env = initial
     WHAT IF THIS IS A DREAM marker == start + 4
         STAY HERE index = lexeme(u, start + 1)
+        WHAT IF THIS IS A DREAM indexType == " string"
+            code = list.append(code, readSlot(owner, sequence))
         code = list.append(code, readSlot(cursor, " int"))
-        code = list.append(code, instruction("bind", index, "", " int"))
-        env = map.put(env, index, " int")
-        locals = list.append(locals, Slot(ident = index, t = " int"))
+        WHAT IF THIS IS A DREAM indexType == " string"
+            code = list.append(code, instruction("map.key", element, "{sequence} int", indexType))
+        code = list.append(code, instruction("bind", index, "", indexType))
+        env = map.put(env, index, indexType)
+        locals = list.append(locals, Slot(ident = index, t = indexType))
     STAY HERE item = lexeme(u, marker - 1)
     code = list.append(code, readSlot(owner, sequence))
     code = list.append(code, readSlot(cursor, " int"))
-    code = list.append(code, located(u, start, start, "index", element, "{sequence} int", element))
+    code = list.append(code, located(u, start, start, itemOp, element, "{sequence} int", element))
     code = list.append(code, instruction("bind", item, "", element))
     env = map.put(env, item, element)
     locals = list.append(locals, Slot(ident = item, t = element))
@@ -602,6 +643,8 @@ LEARN IT WELL nominal(u: Unit, start: int, end: int, table: {string: string}) st
     TAKE IT BACK "!"
 
 LEARN IT WELL resultType(u: Unit, start: int, end: int, table: {string: string}) string
+    WHAT IF THIS IS A DREAM tokenKind(u, start) == "\{" && tokenKind(u, start + 1) == "string" && tokenKind(u, start + 2) == ":" && tokenKind(u, end - 1) == "\}"
+        TAKE IT BACK "{nominal(u, start + 3, end - 1, table)}[:]"
     WHAT IF THIS IS A DREAM tokenKind(u, start) == "[" && tokenKind(u, end - 1) == "]"
         TAKE IT BACK "{nominal(u, start + 1, end - 1, table)}[]"
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == "?"
@@ -792,6 +835,14 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
         LIQUID METAL expectedType = " {result}"
         WHAT IF THIS IS A DREAM result == "void"
             expectedType = ""
+        # A lookup can introduce an optional without an explicit ? token.
+        REPEAT row in code
+            WHAT IF THIS IS A DREAM publicIr && row.op == "map.get" && !valueType(signatures, row.push)
+                signatures = map.put(signatures, "@layouts", "{lookup(signatures, "@layouts")}{row.push}")
+                signatures = map.put(signatures, "kind{row.push}", "record")
+                signatures = map.put(signatures, "names{row.push}", " value present")
+                signatures = map.put(signatures, "member{row.push} value", row.name)
+                signatures = map.put(signatures, "member{row.push} present", " bool")
         WHAT IF THIS IS A DREAM !verifiedTypes(code, expectedType, params, signatures)
             TAKE IT BACK reject(u, i, "invalid IR")
         WHAT IF THIS IS A DREAM optimized

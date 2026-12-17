@@ -32,6 +32,8 @@ LEARN IT WELL cIdent(t: string) string
     TAKE IT BACK out
 
 LEARN IT WELL arcCall(t: string, arg: string, mode: string) string
+    WHAT IF THIS IS A DREAM removeSuffix(t, "[:]") != "!"
+        TAKE IT BACK "arcMap({arg},{mode});"
     WHAT IF THIS IS A DREAM removeSuffix(t, "[]") != "!"
         TAKE IT BACK "arcList({arg},{mode});"
     WHAT IF THIS IS A DREAM aggregate(t)
@@ -41,6 +43,8 @@ LEARN IT WELL arcCall(t: string, arg: string, mode: string) string
     TAKE IT BACK ""
 
 LEARN IT WELL cType(t: string) string
+    WHAT IF THIS IS A DREAM removeSuffix(t, "[:]") != "!"
+        TAKE IT BACK "Map"
     WHAT IF THIS IS A DREAM removeSuffix(t, "[]") != "!"
         TAKE IT BACK "List"
     WHAT IF THIS IS A DREAM aggregate(t)
@@ -54,6 +58,8 @@ LEARN IT WELL cType(t: string) string
     TAKE IT BACK "int64_t"
 
 LEARN IT WELL cOperand(n: int, t: string) string
+    WHAT IF THIS IS A DREAM removeSuffix(t, "[:]") != "!"
+        TAKE IT BACK "s{n}.map"
     WHAT IF THIS IS A DREAM removeSuffix(t, "[]") != "!"
         TAKE IT BACK "s{n}.list"
     WHAT IF THIS IS A DREAM aggregate(t)
@@ -254,7 +260,7 @@ DO IT LEARN IT WELL emitLayouts(layouts: {string: string}) string
             WHAT IF THIS IS A DREAM lookup(layouts, "kind{t}") == "record"
                 REPEAT field in parts(lookup(layouts, "names{t}"))
                     STAY HERE arg = lookup(layouts, "member{t}{field}")
-                    WHAT IF THIS IS A DREAM aggregate(arg) && removeSuffix(arg, "[]") == "!" && done[arg] == NO CHANCE
+                    WHAT IF THIS IS A DREAM aggregate(arg) && removeSuffix(arg, "[]") == "!" && removeSuffix(arg, "[:]") == "!" && done[arg] == NO CHANCE
                         ready = NEGATIVE
             WHAT IF THIS IS A DREAM ready
                 emitLayout(t, layouts)
@@ -291,6 +297,40 @@ DO IT LEARN IT WELL emitAggregate(row: Instruction, base: int, layouts: {string:
             key = cIdent(fields[j])
         args = "{args}.{key}={cOperand(base + j, arg)},"
     TALK TO THE HAND "{dest} = ({cType(row.push)})\{{args}\};"
+    TAKE IT BACK
+
+DO IT LEARN IT WELL emitMap(row: Instruction, base: int) void
+    STAY HERE t = row.name
+    STAY HERE dest = cOperand(base, row.push)
+    STAY HERE source = "s{base}.map"
+    STAY HERE key = "s{base + 1}.p"
+    STAY HERE index = "s{base + 1}.i"
+    STAY HERE info = "sizeof({cType(t)}),tag{cIdent(t)}"
+    WHAT IF THIS IS A DREAM row.op == "map"
+        WHAT IF THIS IS A DREAM row.pop == ""
+            TALK TO THE HAND "{dest} = (Map)\{0\};"
+        I GUESS NOT
+            TALK TO THE HAND "{dest} = map_put((Map)\{0\},s{base}.p,&{cOperand(base + 1, t)},{info});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.op == "map.put"
+        TALK TO THE HAND "{dest} = map_put({source},{key},&{cOperand(base + 2, t)},{info});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.op == "map.delete"
+        TALK TO THE HAND "{dest} = map_delete({source},{key});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.op == "map.length"
+        TALK TO THE HAND "{dest} = {source}.length;"
+        TAKE IT BACK
+    # Stage the optional before overwriting the source cell.
+    WHAT IF THIS IS A DREAM row.op == "map.get"
+        TALK TO THE HAND "\{ {cType(row.push)} found = \{0\}; found.Apresent = map_get({source},{key},&found.Avalue); {dest} = found; \}"
+    I GUESS NOT
+        TALK TO THE HAND "if ({index} < 0 || {index} >= {source}.length) abort();"
+        WHAT IF THIS IS A DREAM row.op == "map.key"
+            TALK TO THE HAND "{dest} = {source}.store->keys[{index}];"
+        I GUESS NOT
+            TALK TO THE HAND "{dest} = (({cType(t)} *){source}.store->items)[{index}];"
+    TALK TO THE HAND arcCall(row.push, dest, "1")
     TAKE IT BACK
 
 # A subscript borrows its source until the projected value is secured.
@@ -443,6 +483,8 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             WHAT IF THIS IS A DREAM ident == "string.concat"
                 args = "{args},{row.site}"
             TALK TO THE HAND "{prefix}{lookup(functions, ident)}({args});"
+        WHAT IF THIS IS A DREAM mapOp(op)
+            emitMap(row, base)
         WHAT IF THIS IS A DREAM listOp(op)
             emitList(row, base)
         STAY HERE construction = op == "record" || op == "variant" || op == "field"
@@ -459,7 +501,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                 TALK TO THE HAND tmp
                 temps = map.put(temps, "{j}", "")
             j += 1
-        WHAT IF THIS IS A DREAM (op == "call" || construction || listOp(op)) && managed(row.push)
+        WHAT IF THIS IS A DREAM (op == "call" || construction || mapOp(op) || listOp(op)) && managed(row.push)
             TALK TO THE HAND "{cType(row.push)} tmp{i} = {dest};"
             temps = map.put(temps, "{base}", arcCall(row.push, "tmp{i}", "0"))
         WHAT IF THIS IS A DREAM op == "tail"
@@ -485,6 +527,8 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
     LIQUID METAL tags: {string: int} = {}
     REPEAT t in parts(lookup(layouts, "@layouts"))
         REPEAT field in parts(lookup(layouts, "names{t}"))
+            WHAT IF THIS IS A DREAM removeSuffix(lookup(layouts, "member{t}{field}"), "[:]") != "!"
+                needs = map.put(needs, "maps", 1)
             WHAT IF THIS IS A DREAM removeSuffix(lookup(layouts, "member{t}{field}"), "[]") != "!"
                 needs = map.put(needs, "lists", 1)
     WHAT IF THIS IS A DREAM lookup(layouts, "@layouts") != ""
@@ -495,7 +539,11 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
             WHAT IF THIS IS A DREAM removeSuffix(row.push, "[]") != "!" || listOp(row.op)
                 needs = map.put(needs, "lists", 1)
                 needs = map.put(needs, "arc", 1)
-            WHAT IF THIS IS A DREAM listOp(row.op) && tags[row.name] == NO CHANCE
+            WHAT IF THIS IS A DREAM removeSuffix(row.push, "[:]") != "!" || mapOp(row.op)
+                needs = map.put(needs, "maps", 1)
+                needs = map.put(needs, "same", 1)
+                needs = map.put(needs, "arc", 1)
+            WHAT IF THIS IS A DREAM (mapOp(row.op) || listOp(row.op)) && tags[row.name] == NO CHANCE
                 tags = map.put(tags, row.name, map.length(tags))
             WHAT IF THIS IS A DREAM row.op == "binary" || row.op == "unary"
                 WHAT IF THIS IS A DREAM row.push == " int" && !minimumLiteral(g, i)
@@ -518,6 +566,8 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
             WHAT IF THIS IS A DREAM row.op == "return" && managed(" {g.result}")
                 needs = map.put(needs, "arc", 1)
     TALK TO THE HAND "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>"
+    WHAT IF THIS IS A DREAM needs["lists"] != NO CHANCE || needs["maps"] != NO CHANCE
+        TALK TO THE HAND "static void element_arc(int,void *,int);"
     LIQUID METAL index = runtime
     REPEAT AFFIRMATIVE
         STAY HERE feature, done = ioArgument(index)
@@ -527,13 +577,14 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
         WHAT IF THIS IS A DREAM missing != NO CHANCE
             TAKE IT BACK 2
         WHAT IF THIS IS A DREAM needs[feature] != NO CHANCE
-            WHAT IF THIS IS A DREAM feature == "lists"
-                TALK TO THE HAND "static void element_arc(int,void *,int);"
             TALK TO THE HAND fragment
         index += 2
     LIQUID METAL cells = emitLayouts(layouts)
     WHAT IF THIS IS A DREAM needs["lists"] != NO CHANCE
         cells = "{cells}List list;"
+    WHAT IF THIS IS A DREAM needs["maps"] != NO CHANCE
+        cells = "{cells}Map map;"
+    WHAT IF THIS IS A DREAM needs["lists"] != NO CHANCE || needs["maps"] != NO CHANCE
         REPEAT t, n in tags
             TALK TO THE HAND "enum \{ tag{cIdent(t)} = {n} \};"
         TALK TO THE HAND "static void element_arc(int type,void *item,int mode)\{switch(type)\{"

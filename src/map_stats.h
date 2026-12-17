@@ -1,3 +1,4 @@
+// IR: maps
 #ifdef ARNIE_MAP_STATS
 static size_t growths, probes, max_probe;
 static void map_report(void) {

@@ -52,6 +52,9 @@ LEARN IT WELL scalar(t: string) bool
     TAKE IT BACK t == " int" || t == " float" || t == " bool" || t == " string" || t == " bytes"
 
 LEARN IT WELL valueType(layouts: {string: string}, t: string) bool
+    STAY HERE mapItem = removeSuffix(t, "[:]")
+    WHAT IF THIS IS A DREAM mapItem != "!"
+        TAKE IT BACK removeSuffix(mapItem, "?") == "!" && (scalar(mapItem) || getState(layouts, "kind{mapItem}") == "record")
     STAY HERE element = removeSuffix(t, "[]")
     WHAT IF THIS IS A DREAM element != "!"
         TAKE IT BACK removeSuffix(element, "?") == "!" && (scalar(element) || layouts["kind{element}"] != NO CHANCE)
@@ -59,6 +62,9 @@ LEARN IT WELL valueType(layouts: {string: string}, t: string) bool
 
 LEARN IT WELL listOp(op: string) bool
     TAKE IT BACK op == "list" || op == "append" || op == "length" || op == "index" || op == "slice"
+
+LEARN IT WELL mapOp(op: string) bool
+    TAKE IT BACK op == "map" || op == "map.put" || op == "map.delete" || op == "map.length" || op == "map.get" || op == "map.key" || op == "map.value"
 
 LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: string}) bool
     STAY HERE op = row.op
@@ -69,6 +75,23 @@ LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: str
         TAKE IT BACK a == "" && b == "" && row.yes >= 0 && row.no >= 0 && (op == "branch" || row.yes == row.no)
     WHAT IF THIS IS A DREAM row.yes != -1 || row.no != -1
         TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM mapOp(op)
+        STAY HERE table = "{ident}[:]"
+        WHAT IF THIS IS A DREAM !valueType(layouts, table)
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM op == "map"
+            TAKE IT BACK (a == "" || a == " string{ident}") && b == table
+        WHAT IF THIS IS A DREAM op == "map.put"
+            TAKE IT BACK a == "{table} string{ident}" && b == table
+        WHAT IF THIS IS A DREAM op == "map.delete"
+            TAKE IT BACK a == "{table} string" && b == table
+        WHAT IF THIS IS A DREAM op == "map.length"
+            TAKE IT BACK a == table && b == " int"
+        WHAT IF THIS IS A DREAM op == "map.get"
+            TAKE IT BACK a == "{table} string" && b == "{ident}?" && valueType(layouts, b)
+        WHAT IF THIS IS A DREAM op == "map.key"
+            TAKE IT BACK a == "{table} int" && b == " string"
+        TAKE IT BACK a == "{table} int" && b == ident
     WHAT IF THIS IS A DREAM listOp(op)
         STAY HERE sequence = "{ident}[]"
         WHAT IF THIS IS A DREAM !valueType(layouts, sequence)
@@ -238,7 +261,7 @@ LEARN IT WELL verifiedTypes(code: [Instruction], result: string, params: string,
             WHAT IF THIS IS A DREAM !hasSlot("{slots} ", " {row.name}{t} ")
                 TAKE IT BACK NEGATIVE
         I GUESS NOT
-            WHAT IF THIS IS A DREAM !listOp(op) && op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
+            WHAT IF THIS IS A DREAM !mapOp(op) && !listOp(op) && op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
                 TAKE IT BACK NEGATIVE
         stack = removeSuffix(stack, row.pop)
         WHAT IF THIS IS A DREAM stack == "!"

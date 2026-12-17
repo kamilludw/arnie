@@ -1,3 +1,4 @@
+// IR: maps
 // Dense insertion order is independent of the linear-probing index.
 // Zero denotes a free bucket. Other entries are one-based dense positions.
 typedef struct {
