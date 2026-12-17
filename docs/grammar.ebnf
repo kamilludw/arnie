@@ -42,7 +42,7 @@
 (* typecheck shares the parse grammar. Its single-file semantic checks use
    signature, result, parameter, block and match productions without syntax changes. *)
 
-(* Migration preview and isolated tools/target.py compiler only.
+(* Migration preview and isolated tools/target.py and tools/target_c.py compilers.
    Both normal compiler paths retain their existing grammar.
    proposedName = upper, { upper | digit | "_", (upper | digit) } ;
    upper is ASCII A through Z. Exclude reserved tokens and enforce 63 bytes.

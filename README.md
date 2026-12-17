@@ -31,6 +31,8 @@ To [check private driver calls](docs/guide.md#check-private-driver-calls), run `
 
 To [rebuild the uppercase compiler from its own sources](docs/guide.md#rebuild-the-uppercase-compiler), use `python3 -B tools/target.py --self-host --choices tools/target/scanner-names.json -o build/uppercase` after `make`. Choose a new output directory.
 
+Build the [isolated uppercase C fallback](docs/guide.md#recover-the-uppercase-compiler) with `python3 -B tools/target_c.py -o build/uppercase-c`. It compiles handwritten C without reading a generated seed. Run `build/uppercase-c run tools/target/restore.arn` to print `42`.
+
 Inspect [member references and private driver calls](docs/guide.md#inspect-member-references) with `python3 tools/naming.py preview examples/memberlinks.arn --members` or `python3 tools/naming.py check src/driver.arn --driver`.
 
 Run `build/arnie run examples/guarded.arn` to [use two results after checking one error](docs/guide.md#use-two-checked-results).

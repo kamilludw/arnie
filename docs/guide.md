@@ -400,6 +400,44 @@ build/uppercase/arnie run tools/target/selfround.arn
 
 Both comparisons should be silent. The final program prints `42`. Public `check` still reports E019 on the driver at `driverMark`. This build runs in isolation. Keep using the default compiler for existing projects and the supported recovery procedure for the checked-in seeds.
 
+## Recover the uppercase compiler
+
+Run `build/arnie run examples/restore.arn` to print `42`. The entry constructs a record and calls a function declared later in the file.
+
+```text
+WHAT'S IN THIS SavedValue
+    amount: int
+
+IT'S SHOWTIME
+    STAY HERE saved = SavedValue(amount = 41)
+    TALK TO THE HAND restoreValue(saved)
+
+LEARN IT WELL restoreValue(input: SavedValue) int
+    TAKE IT BACK input.amount + 1
+```
+
+For the uppercase version, build a separate handwritten C compiler. Use Python 3, Make, awk, `patch` and a C17 compiler. Create the output directory first and choose fresh executable names.
+
+```sh
+mkdir -p build
+python3 -B tools/target_c.py -o build/uppercase-c
+build/uppercase-c --build-info
+build/uppercase-c check tools/target/restore.arn
+build/uppercase-c run tools/target/restore.arn
+```
+
+The four components report `c`. The program prints `42`. This build uses a temporary copy of the handwritten compiler. It requires neither generated seed nor an existing Arnie executable.
+
+To recover a self-hosted binary, keep a trusted copy of `scanner.arn`, `driver.arn` and the complete uppercase `SYNTAX` directory from the preceding section. Recovery compiles and runs these sources. Use only a tree you trust.
+
+```sh
+python3 -B tools/target_c.py --recover build/uppercase -o build/recovered-uppercase
+build/recovered-uppercase --build-info
+build/recovered-uppercase run tools/target/modules
+```
+
+All four components now report `arnie`. The module program prints `42`. The builder regenerates both translations twice and compares their bytes before publishing the executable. It ignores any executable and C translations in the supplied source directory. If the uppercase source snapshot is missing, staging it again still requires the original compiler. The normal `make fallback` and `make seed-check` procedures stay unchanged.
+
 ## Inspect member references
 
 Run `build/arnie run examples/memberlinks.arn`. The program prints `3 2`. The first expression reads a record field. The second calls the list library.

@@ -78,6 +78,10 @@ The isolated compiler also accepts `check-driver FILE` and `driver-c FILE`. Only
 
 The explicit builder mode `tools/target.py --self-host --choices FILE -o DIRECTORY` requires a new directory and reviewed choices for the temporary grammar tree. Reject unresolved collisions and stale choices. The staged compiler must accept the scanner through the public checker, accept the driver through the private checker and reproduce the exact bytes of both initial C translations from its own uppercase sources. Compare each root separately. The output directory contains the staged sources, both translations and the linked compiler. The default grammar and seed recovery procedure remain unchanged.
 
+The opt-in `tools/target_c.py` build uses the proposed spelling for user identifiers, including nominal types, record fields and imported names. In expression position, a declared nominal type selects construction or interface dispatch. An imported qualifier selects the owning module before the member is resolved. An unknown call reports E019. Host spellings are permitted only in their call contexts. Private calls require `check-driver` or `driver-c` for checking or translation. Directory components must match actual entry names exactly.
+
+With `--recover DIRECTORY`, use the trusted uppercase scanner, driver and syntax module as source inputs. Build a handwritten first compiler, translate and link the two roots, then require two successive self-hosted C translations of each root to agree byte for byte. Output must be a new path. No default compiler, installed seed or original project file is replaced.
+
 ## Name listing
 
 `arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.

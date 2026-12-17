@@ -40,6 +40,14 @@ The host uses the existing inventory order and 128-file limit. Before descending
 
 The Arnie pass validates the original tokens and repeats validation after interpolation expansion. Resolution separately validates bindings and nominal members so a built-in type spelling cannot serve as a declaration. Call checking uses indexed declaration kinds and receiver types. The input never goes through a rename pass. Run `python3 -B -m unittest discover -s tests -p 'test_target*.py'` after building both compilers.
 
+## Uppercase fallback recovery
+
+The optional `tools/target_c.py` copies the Makefile, version, handwritten compiler and runtime headers into temporary storage. The private build applies `tools/target/fallback.patch` there and embeds the keyword table from `docs/keywords.json`. Its C name reader checks spelling and original spans. The nominal lookup examines declarations and imports without consuming input or marking imports used. Ordinary calls continue through the signature and host checks. The C formatter distinguishes keyword phrases from names before applying spacing rules.
+
+Recovery also needs the independent POSIX host, its embedded comparison and manifest scripts, and a trusted uppercase source tree. The handwritten compiler emits C for the scanner and driver. Link those objects against the independent host with the same exact directory inventory used by the isolated Arnie builder. The first linked compiler emits another pair of C translations. Link that pair and repeat. Require the two Arnie generations to match separately for each root. The initial handwritten output differs in representation.
+
+Run `python3 -B -m unittest discover -s tests -p test_target_c.py` to exercise a stripped checkout. The test keeps the uppercase roots outside the checkout and compares recovered translations with the independently staged reference. The uppercase sources remain experimental. Recovery requires their availability before loss of the staging compiler.
+
 ## Token storage
 
 The scanner reuses literal strings for keyword and operator tags. It tests the complete keyword boundary and handles two-byte operators first. Tokens still store byte offsets into the original source. The project checker selects its expression path before decoding a name and passes the same spelling to the checked-result guard. Layout discovery skips spelling and lookup for names outside the `io` and `Io` prefixes. It still checks for the exact name `IoError` or a public host signature. If a host with another prefix is added to `builtinSignatures`, extend this filter in `collectLayouts` too.
