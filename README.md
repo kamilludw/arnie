@@ -23,6 +23,8 @@ Run `python3 tools/naming.py preview examples/naming.arn` for a [read-only namin
 
 Review [explicit declaration choices](docs/guide.md#resolve-naming-collisions) with `python3 tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json`. The planner never loads a choice file automatically.
 
+Try the [isolated uppercase compiler](docs/guide.md#try-the-uppercase-compiler) with `python3 tools/target.py -o build/target-arnie` after `make`. Run `build/target-arnie check tools/target/read_id.arn` for the single-file example. The normal compiler still runs `examples/dispatchkind.arn`.
+
 Inspect [member references and private driver calls](docs/guide.md#inspect-member-references) with `python3 tools/naming.py preview examples/memberlinks.arn --members` or `python3 tools/naming.py check src/driver.arn --driver`.
 
 Run `build/arnie run examples/guarded.arn` to [use two results after checking one error](docs/guide.md#use-two-checked-results).

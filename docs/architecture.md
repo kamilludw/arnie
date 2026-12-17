@@ -24,6 +24,10 @@ The planner verifies each choice against the bytes of the resolved unit and inde
 
 With `--choices tools/scanner-names.json` the scanner preview covers ten source files. Six record types use `CHECK_CONTEXT`, `IR_SLOT`, `FUNCTION_BODY`, `PARSE_CURSOR`, `GLOBAL_SYMBOL` and `LOCAL_BINDING`. Two functions use `COMPUTE_ENUM_LAYOUT` and `MAKE_INSTRUCTION`. The loop target and boolean use `CURRENT_TOKEN` and `IS_LOOP`, keeping the exported type `Token` and keyword `REPEAT` separate. The review file is tied to the original source digests and requires fresh review after changes to any listed file.
 
+The optional builder `tools/target.py` copies the scanner and syntax modules into a temporary directory. It adds `tools/target/names.arn` and applies `tools/target/compiler.patch` there with zero fuzz. Recheck this patch whenever the scanner changes. The existing independent compiler translates the temporary tree. The C17 host in `tools/target/main.c` exposes only public single-file checking and verified C emission.
+
+The Arnie pass validates the original tokens and repeats validation after interpolation expansion. Resolution separately validates bindings and nominal members so a built-in type spelling cannot serve as a declaration. Call checking uses indexed declaration kinds and receiver types. The input never goes through a rename pass. Run `python3 -B -m unittest discover -s tests -p test_target_grammar.py` after building both compilers.
+
 ## Token storage
 
 The scanner reuses literal strings for keyword and operator tags. It tests the complete keyword boundary and handles two-byte operators first. Tokens still store byte offsets into the original source. The project checker selects its expression path before decoding a name and passes the same spelling to the checked-result guard. Layout discovery skips spelling and lookup for names outside the `io` and `Io` prefixes. It still checks for the exact name `IoError` or a public host signature. If a host with another prefix is added to `builtinSignatures`, extend this filter in `collectLayouts` too.

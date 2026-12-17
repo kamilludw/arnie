@@ -256,6 +256,36 @@ python3 -B -m unittest discover -s tests -p test_naming_roots.py
 
 The test stages both proposed trees in temporary directories, requires an empty second preview with the same options and checks that the original source hashes stayed unchanged. It does not enable or compile the new grammar.
 
+## Try the uppercase compiler
+
+Run `build/arnie run examples/dispatchkind.arn` with the default compiler. It prints `42`. The record constructor uses a field label. The function takes the record as its argument.
+
+```text
+WHAT'S IN THIS ParcelInfo
+    parcelId: int
+
+LEARN IT WELL fetch(item: ParcelInfo) int
+    TAKE IT BACK item.parcelId
+
+IT'S SHOWTIME
+    STAY HERE package = ParcelInfo(parcelId = 42)
+    TALK TO THE HAND fetch(package)
+```
+
+After `make`, use Python 3, `patch` and a C17 compiler to build a separate executable. Choose a fresh output path. The builder refuses to overwrite a file.
+
+```sh
+python3 tools/target.py -o build/target-arnie
+build/target-arnie check tools/target/read_id.arn
+build/target-arnie emit-c tools/target/read_id.arn > build/read_id.c
+cc -std=c17 build/read_id.c -o build/read_id
+build/read_id
+```
+
+Checking succeeds silently. The program prints `42`. Open `tools/target/read_id.arn` to compare `USER(USER_ID = 42)` with `READ_ID(CURRENT_USER)`. Both names use uppercase letters. The declared record supplies the fields and the function signature supplies the argument type.
+
+This experiment reads one file and reports JSON diagnostics on standard error. It leaves your file unchanged. Use the migration preview for existing projects. Imports, private driver compilation, formatting and seed rebuilds remain outside the experiment.
+
 ## Inspect member references
 
 Run `build/arnie run examples/memberlinks.arn`. The program prints `3 2`. The first expression reads a record field. The second calls the list library.
