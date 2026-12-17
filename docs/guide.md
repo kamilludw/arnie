@@ -50,7 +50,7 @@ cmp seed/driver.c build/driver.regenerated
 python3 tools/seed.py
 ```
 
-To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. For historical commands such as `layout`, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
+To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. To run examples with interface implementations, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
 
 ## Look up a price
 
@@ -311,6 +311,15 @@ IT'S SHOWTIME
 ```
 
 On macOS ARM64, Light needs a one-byte tag. Reply uses 24 bytes. Its tag takes one byte and seven bytes of padding place the shared payload at offset 8. Pair needs 16 bytes because its integer follows a padded boolean. Text and Flags reuse that space. Run the example with `./build/arnie run examples/layout.arn` to see both comparisons print AFFIRMATIVE.
+
+You can also inspect an enum with only boolean payload fields.
+
+```sh
+build/arnie layout examples/flags.arn
+build/arnie run examples/flags.arn
+```
+
+The layout line is `Switches size=4 align=1 tag=1 payload=3 offset=1`. The tag selects Off or Panel. Three one-byte fields follow it. The match in `middle` reads the second field and the program prints AFFIRMATIVE. A layout query checks every body before printing any results.
 
 ## Indexed expression trees
 

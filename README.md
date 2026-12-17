@@ -19,7 +19,7 @@ Run `make independent-check` for the [independent fixed point and offline rebuil
 
 This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
 
-**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Older examples below that use interfaces or layout require `build/mixed`. Run `build/arnie` without operands for independent usage. Check a file with `--stats` to count local name comparisons and [static enum branches](docs/guide.md#count-nested-matches).
+**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Running examples with interface implementations still requires `build/mixed`. Both translated compilers report enum sizes with `layout`. Run `build/arnie` without operands for independent usage. Check a file with `--stats` to count local name comparisons and [static enum branches](docs/guide.md#count-nested-matches).
 
 ```sh
 make
@@ -40,7 +40,7 @@ make build/mixed
 ./build/arnie run examples/optional.arn
 ./build/arnie run examples/dispatch.arn
 ./build/mixed check examples/dispatch.arn --stats
-./build/mixed layout examples/layout.arn
+./build/arnie layout examples/layout.arn
 ./build/arnie run examples/declarations.arn
 ./build/arnie conformance
 ./build/arnie fmt examples/functions.arn --check
