@@ -542,12 +542,13 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             cOperation(row, base, minimumLiteral(g, i))
         WHAT IF THIS IS A DREAM op == "join"
             emitJoin(row, base, dest)
+        STAY HERE allocation = op == "call" && allocationSite(ident)
         WHAT IF THIS IS A DREAM op == "call"
             LIQUID METAL prefix = ""
             WHAT IF THIS IS A DREAM row.push != ""
                 prefix = "{dest} = "
             LIQUID METAL args = callArgs(row.pop, base)
-            WHAT IF THIS IS A DREAM allocationSite(ident) || ident == "bytes.at"
+            WHAT IF THIS IS A DREAM allocation || ident == "bytes.at"
                 args = "{args},{row.site}"
             STAY HERE method = layouts["implementsMethod {ident}"] != NO CHANCE
             WHAT IF THIS IS A DREAM method
@@ -584,7 +585,12 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                     TALK TO THE HAND "{wrapper} result{i} = {call};"
                     TALK TO THE HAND "{dest} = ({cType(row.push)})\{.Avalue=result{i}.value,.Apresent=result{i}.present\};"
                 I GUESS NOT
-                    TALK TO THE HAND "{prefix}{call};"
+                    WHAT IF THIS IS A DREAM allocation
+                        # The owner survives reuse of the operand cell.
+                        TALK TO THE HAND "String *v{i} = {call};"
+                        TALK TO THE HAND "{dest} = v{i};"
+                    I GUESS NOT
+                        TALK TO THE HAND "{prefix}{call};"
             WHAT IF THIS IS A DREAM method
                 TALK TO THE HAND "\}"
         WHAT IF THIS IS A DREAM mapOp(op)
@@ -606,8 +612,11 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                 temps = map.put(temps, "{j}", "")
             j += 1
         WHAT IF THIS IS A DREAM (op == "call" || op == "join" || construction || mapOp(op) || listOp(op)) && managed(row.push)
-            TALK TO THE HAND "{cType(row.push)} tmp{i} = {dest};"
-            temps = map.put(temps, "{base}", arcCall(row.push, "tmp{i}", "0"))
+            LIQUID METAL owner = "v{i}"
+            WHAT IF THIS IS A DREAM !allocation
+                owner = "tmp{i}"
+                TALK TO THE HAND "{cType(row.push)} {owner} = {dest};"
+            temps = map.put(temps, "{base}", arcCall(row.push, owner, "0"))
         WHAT IF THIS IS A DREAM io && (op == "tail" || op == "return")
             TALK TO THE HAND "ioCleanup(mark);"
         WHAT IF THIS IS A DREAM op == "tail"
