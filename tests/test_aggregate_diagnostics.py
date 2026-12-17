@@ -67,3 +67,9 @@ class AggregateDiagnostics(unittest.TestCase):
         for i in range(1, 62):
             source += f"WHAT'S IN THIS R{i}\n    left: R{i-1}\n    right: R{i-1}\n"
         self.diagnostic(source + ENTRY + "TALK TO THE HAND 1\n")
+
+    def test_member_sites(self):
+        with self.subTest("unknown method"):
+            self.diagnostic(RECORD + ENTRY + "STAY HERE v = Value(item = 3)\n    TALK TO THE HAND v.item()\n")
+        with self.subTest("immutable payload"):
+            self.diagnostic(ENUM + ENTRY + "HOW DO I LOOK Event.Clear\n        Set(n)\n            n = 2\n")
