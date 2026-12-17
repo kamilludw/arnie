@@ -150,8 +150,7 @@ DO IT LEARN IT WELL optionalRead(u: Unit, i: int, fact: string) int
             noteLabel = "loop invalidated optional proof here"
     TAKE IT BACK reportNotes(u, u.tokens[i].start, u.tokens[i].end, "E010", "check against NO CHANCE before reading an optional", "", "", u, related, noteLabel, -1, "")
 
-DO IT LEARN IT WELL resultRead(u: Unit, env: {string: string}, i: int, message: string) int
-    STAY HERE ident = lexeme(u, i)
+DO IT LEARN IT WELL resultRead(u: Unit, env: {string: string}, i: int, ident: string, message: string) int
     STAY HERE guard = lookup(env, "guard {ident}")
     WHAT IF THIS IS A DREAM guard == "" || lookup(env, "fact {guard}") == "absent"
         TAKE IT BACK 0

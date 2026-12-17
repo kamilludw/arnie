@@ -474,7 +474,7 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
     WHAT IF THIS IS A DREAM k == "NO CHANCE"
         TAKE IT BACK k
     STAY HERE ident = lexeme(u, i)
-    WHAT IF THIS IS A DREAM resultRead(u, env, i, "check that the error is NO CHANCE before reading a result") < 0
+    WHAT IF THIS IS A DREAM resultRead(u, env, i, ident, "check that the error is NO CHANCE before reading a result") < 0
         TAKE IT BACK ""
     STAY HERE t = lookup(env, ident)
     WHAT IF THIS IS A DREAM t == ""

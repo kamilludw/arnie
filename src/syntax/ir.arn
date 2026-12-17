@@ -785,7 +785,8 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
     WHAT IF THIS IS A DREAM publicIr
         REPEAT u in units
             REPEAT i, tok in u.tokens
-                WHAT IF THIS IS A DREAM tok.tag == "NAME"
+                # All public host calls start with io. Check IoError too.
+                WHAT IF THIS IS A DREAM tok.tag == "NAME" && tok.end - tok.start >= 2 && bytes.at(u.data, tok.start + 1) == 111 && (bytes.at(u.data, tok.start) == 105 || bytes.at(u.data, tok.start) == 73)
                     STAY HERE word = lexeme(u, i)
                     WHAT IF THIS IS A DREAM word == "IoError" || table["@host.{word}"] != NO CHANCE
                         all = " IoError IoError? __argument __data __handle"

@@ -158,10 +158,10 @@ DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, w
     WHAT IF THIS IS A DREAM i >= end || depth > 128
         STAY HERE _ = problem(u, i, i + 1, "E008")
         TAKE IT BACK ""
-    STAY HERE k = tokenKind(u, i)
-    STAY HERE ident = lexeme(u, i)
     WHAT IF THIS IS A DREAM map.length(c.table) > 0
         TAKE IT BACK projectExpr(c, env, i, end, want, depth)
+    STAY HERE k = tokenKind(u, i)
+    STAY HERE ident = lexeme(u, i)
     STAY HERE operators = ["||", "&&", "==", "!=", "<", ">", "<=", ">=", "+", "-", "*", "/", "%"]
     REPEAT op in operators
         STAY HERE split = boundary(u, i, end, op)
@@ -640,7 +640,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                 STAY HERE pending = int.parse(lookup(env, "pending {ident}"))
                 WHAT IF THIS IS A DREAM pending != NO CHANCE
                     TAKE IT BACK uncheckedError(u, pending), stopped, env
-                WHAT IF THIS IS A DREAM assignment != "=" && resultRead(u, env, i, "unchecked result") < 0
+                WHAT IF THIS IS A DREAM assignment != "=" && resultRead(u, env, i, ident, "unchecked result") < 0
                     TAKE IT BACK -1, stopped, env
                 WHAT IF THIS IS A DREAM assignment != "=" && nullable(want)
                     STAY HERE fact = lookup(env, "fact {ident}")
