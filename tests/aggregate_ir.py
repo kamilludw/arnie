@@ -101,3 +101,11 @@ IT'S SHOWTIME
     TALK TO THE HAND validShape(instruction("call", "missing", "", " E"), "", types)
 """)
     assert run(a, "run", main) == b"AFFIRMATIVE\n" + b"NEGATIVE\n" * 6
+
+    # The private checker does not validate layout cycles or uniqueness.
+    for decl in ["WHAT'S IN THIS Box\n    child: Box\n",
+                 "WHAT'S IN THIS Box\n    n: int\n" * 2,
+                 "WHAT THE HELL ARE YOU Status\n    Ok\n" * 2]:
+        main.write_text(decl + "\nIT'S SHOWTIME\n    TALK TO THE HAND 42\n")
+        p = subprocess.run([a, "driver-ir", main], capture_output=True, timeout=3)
+        assert p.returncode == 1 and not p.stdout and b"unsupported" in p.stderr, p
