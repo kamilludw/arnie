@@ -58,7 +58,7 @@ IT'S SHOWTIME
             continue
         c = root / "out.c"
         c.write_bytes(data)
-        run("cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run")
+        run("cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined", c, "-o", root / "run")
         assert run(root / "run") == b"ab\nAFFIRMATIVE\n"
 
     cases = [
@@ -90,7 +90,7 @@ IT'S SHOWTIME
         main.write_text(program)
         run(a, "check", main)
         c.write_bytes(run(a, "emit-ir", main))
-        run("cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run")
+        run("cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined", c, "-o", root / "run")
         assert run(root / "run") == b"AFFIRMATIVE\n"
     main.write_text(cases[1].replace("int?", "Box?"))
     assert run(a, "emit-ir", main, bad=True) == run(a, "check", main, bad=True)
