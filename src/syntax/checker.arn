@@ -653,6 +653,9 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
         STAY HERE actual = infer(c, env, pos, end, want, 0)
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK -1, stopped, env
+        WHAT IF THIS IS A DREAM independent && k == "TALK TO THE HAND" && actual == "bytes"
+            STAY HERE _ = listFailure(u, pos, end, "decode bytes before printing", "", "", AFFIRMATIVE)
+            TAKE IT BACK -1, stopped, env
         WHAT IF THIS IS A DREAM independent && k == "TALK TO THE HAND" && !scalar(" {actual}")
             STAY HERE category = lookup(c.table, "kind {actual}")
             WHAT IF THIS IS A DREAM category == "enum" || (category == "record" && !nullable(actual))

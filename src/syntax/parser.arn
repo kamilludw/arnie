@@ -160,6 +160,8 @@ DO IT LEARN IT WELL typeRef(start: Cursor) Cursor
             TAKE IT BACK expected(advance(p), "string map key type")
         p = typeRef(advance(p))
         WHAT IF THIS IS A DREAM k == "["
+            WHAT IF THIS IS A DREAM p.errors < 0 && p.pos > 0 && p.tokens[p.pos - 1].tag == "?"
+                TAKE IT BACK expected(p, "list element type")
             p = need(p, "]")
         I GUESS NOT
             p = typeRef(need(p, ":"))
@@ -253,6 +255,8 @@ DO IT LEARN IT WELL simple(start: Cursor) Cursor
         TAKE IT BACK node(start, value(advance(p)), op)
     WHAT IF THIS IS A DREAM k == "NAME" || k == "self"
         p = expr(start, 7, 0)
+        WHAT IF THIS IS A DREAM p.errors < 0 && tag(p) == "=" && p.pos >= 2 && p.tokens[p.pos - 2].tag == "."
+            TAKE IT BACK expected(p, "immutable field")
         WHAT IF THIS IS A DREAM p.tokens[p.pos - 1].tag == ")"
             TAKE IT BACK node(start, p, "invoke")
     TAKE IT BACK expected(start, "statement")
@@ -418,6 +422,23 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
     WHAT IF THIS IS A DREAM p.problem == ""
         TAKE IT BACK 0
     STAY HERE at = u.tokens[p.pos]
+    WHAT IF THIS IS A DREAM p.problem == "immutable field"
+        STAY HERE _ = detail(u, p.pos, p.pos, "E013", "record fields are immutable", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM p.problem == "list element type"
+        TAKE IT BACK afterToken(u, p.pos - 2, "E017", "expected [T] with scalar, record or enum elements")
+    WHAT IF THIS IS A DREAM p.problem == "INDENT" && tokenKind(u, p.pos - 3) == "WHAT'S IN THIS"
+        STAY HERE index = p.pos - 2
+        STAY HERE key = lexeme(u, index)
+        WHAT IF THIS IS A DREAM !pascalCase(key)
+            STAY HERE _ = detail(u, index, index, "E004", "expected a PascalCase name", "", "", -1)
+            TAKE IT BACK 1
+        REPEAT i, tok in u.tokens
+            WHAT IF THIS IS A DREAM i >= index - 1
+                ABORT MISSION
+            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" && lexeme(u, i + 1) == key
+                STAY HERE _ = detail(u, index, index + 1, "E009", "duplicate record", "", "", i + 1)
+                TAKE IT BACK 1
     WHAT IF THIS IS A DREAM p.problem == "scalar payload"
         TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
     WHAT IF THIS IS A DREAM p.problem == "variant name"
@@ -432,6 +453,9 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
         STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E005", "expected {p.problem}", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM p.problem == "NAME"
+        WHAT IF THIS IS A DREAM at.tag == "void" && tokenKind(u, p.pos - 1) == ":"
+            STAY HERE _ = detail(u, p.pos, p.pos, "E017", "expected int, float, bool, string or bytes", "", "", -1)
+            TAKE IT BACK 1
         WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
             TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
         STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
@@ -440,7 +464,7 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
         STAY HERE point = u.tokens[p.pos - 1].start
         STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected a lowerCamelCase name", "", "", -1)
         TAKE IT BACK 1
-    WHAT IF THIS IS A DREAM p.problem == "NL"
+    WHAT IF THIS IS A DREAM p.problem == "NL" && !(at.tag == "?" && tokenKind(u, p.pos - 1) == "?")
         STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E003", "unexpected text after statement", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM at.tag == "I HAVE DETAILED FILES"
@@ -456,7 +480,10 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
             point -= 1
             REPEAT point > 0 && bytes.at(u.data, point - 1) != 10
                 point -= 1
-        STAY HERE _ = renderDiagnostic(u, point, point, "E002", "expected an indented block", "", "", -1)
+        LIQUID METAL message = "expected an indented block"
+        WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 3) == "WHAT'S IN THIS"
+            message = "expected an indented field"
+        STAY HERE _ = renderDiagnostic(u, point, point, "E002", message, "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
         STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)

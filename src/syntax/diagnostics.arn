@@ -183,6 +183,14 @@ LEARN IT WELL priorBinding(u: Unit, i: int) int
             STAY HERE prev = tokenKind(u, j - 1)
             WHAT IF THIS IS A DREAM prev == "STAY HERE" || prev == "LIQUID METAL" || tokenKind(u, j + 1) == ":"
                 TAKE IT BACK j
+            WHAT IF THIS IS A DREAM prev == "(" || prev == ","
+                STAY HERE limit = lineEnd(u, j)
+                WHAT IF THIS IS A DREAM tokenKind(u, limit + 1) == "INDENT" && tokenKind(u, limit - 1) == ")"
+                    LIQUID METAL open = j - 1
+                    REPEAT open > 0 && tokenKind(u, open) != "(" && tokenKind(u, open) != "NL"
+                        open -= 1
+                    WHAT IF THIS IS A DREAM tokenKind(u, open - 1) == "NAME" && pascalCase(lexeme(u, open - 1))
+                        TAKE IT BACK j
             WHAT IF THIS IS A DREAM prev == ","
                 LIQUID METAL first = j - 2
                 REPEAT first > 0 && tokenKind(u, first) != "=" && tokenKind(u, first) != "NL"
@@ -213,6 +221,10 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
         REPEAT i, t in u.tokens
             WHAT IF THIS IS A DREAM t.start == offset && t.tag == "(" && tokenKind(u, i - 1) == "NAME" && tokenKind(u, i - 2) != "."
                 STAY HERE ident = lexeme(u, i - 1)
+                WHAT IF THIS IS A DREAM pascalCase(ident)
+                    STAY HERE point = u.tokens[list.length(u.tokens) - 1].end
+                    STAY HERE _ = renderDiagnostic(u, point, point, "E005", "expected ')' after fields", "", "", -1)
+                    TAKE IT BACK 1
                 LIQUID METAL known = builtin(ident, "(")
                 REPEAT j, other in u.tokens
                     WHAT IF THIS IS A DREAM other.tag == "LEARN IT WELL" && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident

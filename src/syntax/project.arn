@@ -543,7 +543,7 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
                 LIQUID METAL message = "methods require an explicit implementation"
                 WHAT IF THIS IS A DREAM fn == "!"
                     message = "ambiguous method"
-                STAY HERE _ = detail(u, open - 1, open, "E024", message, "", "", -1)
+                STAY HERE _ = afterToken(u, open, "E024", message)
                 TAKE IT BACK ""
     WHAT IF THIS IS A DREAM !c.effects && (table["effect {fn}"] != NO CHANCE || table["runtime {fn}"] != NO CHANCE)
         STAY HERE _ = detail(u, i, open + 1, "E018", "pure function cannot perform I/O or call an effectful function. Add DO IT before LEARN IT WELL", "", "", -1)
@@ -719,42 +719,11 @@ DO IT LEARN IT WELL checkImports(units: [Unit]) int
                     ABORT MISSION
     TAKE IT BACK 0
 
-LEARN IT WELL cycle(table: {string: string}, t: string, active: {string: int}) bool
-    WHAT IF THIS IS A DREAM active[t] != NO CHANCE
-        TAKE IT BACK AFFIRMATIVE
-    WHAT IF THIS IS A DREAM lookup(table, "kind {t}") != "record"
-        TAKE IT BACK NEGATIVE
-    STAY HERE next = map.put(active, t, 1)
-    REPEAT field in parts(lookup(table, "names {t}"))
-        LIQUID METAL child = unspace(lookup(table, "member {t}{field}"))
-        REPEAT suffix in ["?", "[]", "[:]"]
-            STAY HERE base = removeSuffix(child, suffix)
-            WHAT IF THIS IS A DREAM base != "!"
-                child = base
-        WHAT IF THIS IS A DREAM cycle(table, child, next)
-            TAKE IT BACK AFFIRMATIVE
-    TAKE IT BACK NEGATIVE
-
 DO IT LEARN IT WELL checkDeclarations(units: [Unit], table: {string: string}) int
+    WHAT IF THIS IS A DREAM recordStorage(units, table) != 0
+        TAKE IT BACK 1
     REPEAT u in units
         REPEAT i, tok in u.tokens
-            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
-                STAY HERE t = qualified(u, lexeme(u, i + 1))
-                WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, i + 1))
-                    TAKE IT BACK reject(u, i + 1, "expected PascalCase type")
-                LIQUID METAL seen: {string: int} = {}
-                REPEAT field in parts(lookup(table, "names {t}"))
-                    WHAT IF THIS IS A DREAM seen[field] != NO CHANCE
-                        TAKE IT BACK reject(u, i + 1, "E009 duplicate member")
-                    WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
-                        WHAT IF THIS IS A DREAM !pascalCase(unspace(field))
-                            TAKE IT BACK reject(u, i + 1, "expected PascalCase variant")
-                        REPEAT item in parts(lookup(table, "member {t}{field}"))
-                            WHAT IF THIS IS A DREAM !scalar(item)
-                                TAKE IT BACK reject(u, i + 1, "expected scalar payload")
-                    seen = map.put(seen, field, 1)
-                WHAT IF THIS IS A DREAM cycle(table, t, {})
-                    TAKE IT BACK reject(u, i + 1, "E017 recursive record")
             WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR"
                 STAY HERE end = lineEnd(u, i)
                 STAY HERE sep = boundary(u, i, end, "for")

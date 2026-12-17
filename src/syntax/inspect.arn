@@ -177,3 +177,103 @@ DO IT LEARN IT WELL layoutReport(units: [Unit], table: {string: string}) int
                 STAY HERE shape = enumLayout(t, parts(lookup(table, "names{t}")), table)
                 TALK TO THE HAND "{ident} size={shape.size} align={shape.alignment} tag={shape.tag} payload={shape.payload} offset={shape.offset}"
     TAKE IT BACK 0
+
+# Two unsigned 32-bit halves cover the target's full size_t range. One
+# additional high bit signals overflow. All alignments divide 2^32.
+WHAT'S IN THIS RecordSize
+    high: int
+    low: int
+    alignment: int
+
+LEARN IT WELL fixedSize(width: int, alignment: int) RecordSize
+    TAKE IT BACK RecordSize(high = 0, low = width, alignment = alignment)
+
+LEARN IT WELL appendSize(base: RecordSize, field: RecordSize) RecordSize
+    STAY HERE sum = alignedSize(base.low, field.alignment) + field.low
+    LIQUID METAL alignment = base.alignment
+    WHAT IF THIS IS A DREAM field.alignment > alignment
+        alignment = field.alignment
+    TAKE IT BACK RecordSize(high = base.high + field.high + sum / 4294967296, low = sum % 4294967296, alignment = alignment)
+
+WHAT'S IN THIS RecordVisit
+    owner: string
+    field: int
+    size: RecordSize
+
+# Follow ownership through collections as well as inline fields. Once a
+# record is complete every occurrence reuses its size, even in another unit.
+DO IT LEARN IT WELL recordStorage(units: [Unit], table: {string: string}) int
+    LIQUID METAL sites: {string: Body} = {}
+    LIQUID METAL complete: {string: RecordSize} = {}
+    REPEAT source in units
+        REPEAT index, tok in source.tokens
+            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
+                sites = map.put(sites, qualified(source, lexeme(source, index + 1)), Body(file = source.index, start = index + 1))
+            WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
+                STAY HERE ident = qualified(source, lexeme(source, index + 1))
+                STAY HERE shape = enumLayout(" {ident}", parts(lookup(table, "names {ident}")), table)
+                complete = map.put(complete, ident, fixedSize(shape.size, shape.alignment))
+    LIQUID METAL started: {string: int} = {}
+    REPEAT root, first in sites
+        WHAT IF THIS IS A DREAM complete[root] != NO CHANCE
+            GO ON
+        LIQUID METAL parents: [RecordVisit] = []
+        LIQUID METAL owner = root
+        LIQUID METAL field = first.start + 3
+        LIQUID METAL size = fixedSize(0, 1)
+        started = map.put(started, owner, 1)
+        REPEAT
+            STAY HERE site = sites[owner]
+            WHAT IF THIS IS A DREAM site == NO CHANCE
+                TAKE IT BACK 1
+            STAY HERE u = units[site.file]
+            WHAT IF THIS IS A DREAM tokenKind(u, field) == "DEDENT"
+                size = appendSize(size, fixedSize(0, size.alignment))
+                WHAT IF THIS IS A DREAM size.high >= 4294967296
+                    STAY HERE _ = detail(u, site.start, site.start + 1, "E008", "record layout overflow", "", "", -1)
+                    TAKE IT BACK 1
+                complete = map.put(complete, owner, size)
+                STAY HERE count = list.length(parents)
+                WHAT IF THIS IS A DREAM count == 0
+                    ABORT MISSION
+                STAY HERE parent = parents[count - 1]
+                parents = parents[0..count - 1]
+                owner = parent.owner
+                field = parent.field
+                size = parent.size
+                GO ON
+            STAY HERE t = unspace(lookup(table, "member {owner} {lexeme(u, field)}"))
+            LIQUID METAL child = t
+            REPEAT suffix in ["?", "[]", "[:]"]
+                STAY HERE base = removeSuffix(t, suffix)
+                WHAT IF THIS IS A DREAM base != "!"
+                    child = base
+                    ABORT MISSION
+            STAY HERE known = complete[child]
+            STAY HERE siteInfo = sites[child]
+            WHAT IF THIS IS A DREAM siteInfo != NO CHANCE
+                WHAT IF THIS IS A DREAM known == NO CHANCE
+                    WHAT IF THIS IS A DREAM started[child] != NO CHANCE
+                        STAY HERE _ = reportSite(u, u.tokens[field].start, u.tokens[field].end, "E017", "cyclic record ownership", "", "", units[siteInfo.file], siteInfo.start)
+                        TAKE IT BACK 1
+                    parents = list.append(parents, RecordVisit(owner = owner, field = field, size = size))
+                    owner = child
+                    field = siteInfo.start + 3
+                    size = fixedSize(0, 1)
+                    started = map.put(started, owner, 1)
+                    GO ON
+            LIQUID METAL width = fixedSize(8, 8)
+            WHAT IF THIS IS A DREAM known != NO CHANCE
+                width = known
+            WHAT IF THIS IS A DREAM nullable(t)
+                width = appendSize(fixedSize(4, 4), width)
+                width = appendSize(width, fixedSize(0, width.alignment))
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM t != child
+                    width = fixedSize(16, 8)
+            size = appendSize(size, width)
+            WHAT IF THIS IS A DREAM size.high >= 4294967296
+                STAY HERE _ = detail(u, field, field + 1, "E008", "record layout overflow", "", "", -1)
+                TAKE IT BACK 1
+            field = lineEnd(u, field) + 1
+    TAKE IT BACK 0

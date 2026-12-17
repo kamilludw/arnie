@@ -348,6 +348,9 @@ TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
 DO IT LEARN IT WELL checkHeaderTypes(u: Unit, start: int, globals: {string: Symbol}) int
     STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
     WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
+        WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, start + 1))
+            STAY HERE _ = detail(u, start + 1, start + 1, "E004", "expected a PascalCase name", "", "", -1)
+            TAKE IT BACK 1
         LIQUID METAL fields: {string: int} = {}
         LIQUID METAL j = start + 4
         REPEAT tokenKind(u, j) != "DEDENT"
@@ -355,6 +358,13 @@ DO IT LEARN IT WELL checkHeaderTypes(u: Unit, start: int, globals: {string: Symb
             WHAT IF THIS IS A DREAM enumeration && !pascalCase(key)
                 STAY HERE _ = detail(u, j, j, "E004", "expected a PascalCase name", "", "", -1)
                 TAKE IT BACK 1
+            WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
+                LIQUID METAL arg = j + 2
+                REPEAT arg < lineEnd(u, j) - 1
+                    WHAT IF THIS IS A DREAM !primitive(tokenKind(u, arg)) || (tokenKind(u, arg + 1) != "," && tokenKind(u, arg + 1) != ")")
+                        STAY HERE _ = detail(u, arg, arg, "E017", "expected scalar payload type (int, float, bool, string or bytes)", "", "", -1)
+                        TAKE IT BACK 1
+                    arg += 2
             STAY HERE prior = fields[key]
             WHAT IF THIS IS A DREAM prior != NO CHANCE
                 LIQUID METAL message = "duplicate field"
@@ -441,6 +451,8 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
                         message = "duplicate function name"
                     WHAT IF THIS IS A DREAM fieldLabel == "enum" || fieldLabel == "record"
                         message = "duplicate type"
+                        WHAT IF THIS IS A DREAM fieldLabel == "record" && tokenKind(units[prior.file], prior.token - 1) == "WHAT'S IN THIS"
+                            message = "duplicate record"
                     STAY HERE _ = reportSite(u, u.tokens[j].start, u.tokens[j].end, "E009", message, "", "", units[prior.file], prior.token)
                     TAKE IT BACK 1, -1, -1, stats
                 TAKE IT BACK reject(u, j, "duplicate definition"), -1, -1, stats
@@ -454,6 +466,12 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
             WHAT IF THIS IS A DREAM checkHeaderTypes(units[header.file], header.start, globals) != 0
                 TAKE IT BACK 1, -1, -1, stats
     WHAT IF THIS IS A DREAM needsEntry
+        REPEAT header in headers
+            WHAT IF THIS IS A DREAM tokenKind(units[header.file], header.start) == "WHAT'S IN THIS"
+                STAY HERE layouts = collectLayouts(units, {}, AFFIRMATIVE)
+                WHAT IF THIS IS A DREAM recordStorage(units, layouts) != 0
+                    TAKE IT BACK 1, -1, -1, stats
+                ABORT MISSION
         TAKE IT BACK missingEntry(units[0]), -1, -1, stats
     WHAT IF THIS IS A DREAM action == "cache-key"
         TAKE IT BACK 0, -1, -1, stats
