@@ -471,6 +471,18 @@ IT'S SHOWTIME
     TALK TO THE HAND total(batch)
 ```
 
+To see where the checker looks for a type, run the smaller [forward reference](https://github.com/kludw/arnie/blob/main/examples/forward.arn). Remove the declaration from a temporary copy and check it again.
+
+```sh
+build/arnie run examples/forward.arn
+sed '/^WHAT.*Box/,$d' examples/forward.arn >build/partial.arn
+build/arnie check build/partial.arn --json
+```
+
+The complete program prints 42. The last command fails with E017 immediately after `Box` in the function signature. Even though the copy also lacks an entry point, the checker reports the missing type first.
+
+Checking a private helper file on its own can produce E003 because the file has no entry, public declaration, test or benchmark. For example, `build/arnie check examples/maths/add.arn` reports a missing entry. Check `examples/modules.arn` to include both files from the imported maths module.
+
 ## Optional values
 
 Run `./build/arnie run examples/optional.arn`. The first call passes a present zero. The second passes an absent value and returns early. Output is 0 followed by -1.
