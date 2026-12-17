@@ -1220,6 +1220,21 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ## Self-hosted default candidate
 
+### Binding costs after the fix
+
+Run `python3 -B -m unittest discover -s tests -p test_binding_cost.py` after `make`. The test instruments a disposable C translation of the scanner to count elements copied by list slices, map deletion and map insertion. At d2aa9dd the 4,000-binding fixture copied 7,998,000 list items, 7,998,000 map entries on deletion and 8,006,635 entries on insertion. The first two counts equal the sum of all shrinking prefixes from 3,999 to zero. Each new project binding also copied the growing environment. At 952e5d7 the same counts were 0, 0 and 12,727. Total copies at 500, 1,000 and 2,000 bindings were 1,975, 3,511 and 6,583.
+
+To isolate each change, use three disposable copies of d2aa9dd. Apply only src/syntax/resolver.arn from a502f07 to the second and all three modified Arnie files to the third. Translate each scanner using v0.23.15 `scanner-ir src/scanner.arn` and compile the output with `cc -O2 -std=c17`. Run each executable with `check-arnie . FILE` on the same tools.bench.names fixture. After one warmup, measure nine runs with time.perf_counter, reversing the order each round and requiring success and empty streams. Median elapsed times in ms on Apple silicon included process startup.
+
+| Active names | Before | Resolver change only | Both changes |
+|---|---:|---:|---:|
+| 2,000 | 39.811 | 24.238 | 8.421 |
+| 4,000 | 168.324 | 86.072 | 15.491 |
+
+A fresh nine-pair `make bench BASELINE=/absolute/path/to/v0.23.15/build/arnie` validated the full default compiler. Median checks for 500 through 4,000 bindings took 3.734, 5.277, 8.987 and 16.360 ms against 1.832, 2.186, 2.518 and 3.388 ms. Final doubling was 1.820×. Formatting took 23.720 versus 10.246 ms. All five timing warnings remain. Peak RSS for the large check was 6,012,928 versus 2,473,984 bytes. Native build and runtime were 35.432 and 9.622 ms against 35.048 and 9.675 ms. The candidate executable measured 936,200 bytes. These results cover a flat scope. Repeatedly closing inner scopes still rebuilds the outer name index.
+
+### Initial measurements before the binding changes
+
 On macOS ARM64, compare v0.23.15 with 72fb049 using `/usr/bin/time -l make` in fresh Git archives. Three alternating pairs with default -O2 flags took 4.52, 4.50, 4.45 seconds for the previous build and 9.46, 8.95, 8.67 for the candidate. Median maximum resident sizes were 251,101,184 and 283,394,048 bytes respectively. Other tests ran concurrently during part of this sample. The candidate compiles both the seed and regenerated units. The two seed files total 1,525,027 bytes.
 
 Run `make bench BASELINE=/absolute/path/to/v0.23.15/build/arnie`. The validated nine-pair report gave these medians in milliseconds.

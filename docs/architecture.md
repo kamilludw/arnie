@@ -10,6 +10,10 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. Only the generated objects and src/default.c enter either link. The latter embeds the exportable independent host, so a new link needs no recursive copy. Change the compiler in src/*.arn and src/syntax/*.arn. A seed refresh requires new reviewed provenance and matching translations.
 
+## Binding lifetimes
+
+On dedent the resolver checks departing names from newest to oldest, preserving the first unused-binding diagnostic. It slices the surviving prefix once and rebuilds the local lookup table from those bindings. The project checker reads the existing environment when validating an initializer. It collects new names and optional-value metadata separately. The owning block applies the additions only after the whole declaration succeeds. This lets the runtime append to a uniquely owned map while preserving shared branch snapshots.
+
 ## Private driver calls
 
 The generated driver dispatches `driver-ir` directly to the scanner with runtime fragments supplied by the host. Arnie parses the file and builds the private signature table in `syntax/ir.arn`. It removes locally declared functions from that table before checking effects and arguments. The remaining names seed effect reachability, typed calls and C symbol lookup. Ordinary passes receive empty tables. The independent path skips the bootstrap checker. The ABI test reads both macros in `src/native.h` and links emitted C with typed stubs.

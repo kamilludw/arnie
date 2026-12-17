@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND stages[1] + stages[2]
 ```
 
-Run `make seed-check` to compare the translations and exercise recovery in an isolated directory. To regenerate the seed independently, build the exact revision recorded in seed/manifest.json in a separate directory. Set PREVIOUS to its absolute build/arnie path. From the candidate root run these commands.
+Run `make seed-check` to compare the translations and exercise recovery in an isolated directory. To regenerate the seed independently, build the generator at the `revision` recorded in seed/manifest.json in a separate directory. The candidate's Arnie inputs should match `source_revision` in that manifest. Set PREVIOUS to its absolute build/arnie path. From the candidate root run these commands.
 
 ```sh
 "$PREVIOUS" scanner-ir src/scanner.arn > build/scanner.regenerated

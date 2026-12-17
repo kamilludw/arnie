@@ -10,7 +10,7 @@ section: RELEASES
 
 **Blocked from release.** Plain `make` uses a pinned generated seed and an independent POSIX host. The default translates both compiler roots through verified IR. The grammar is unchanged. The candidate cannot yet lower interface implementations or match the former diagnostics, profiling and build services. Of 62 milestone scripts run directly against the default, 39 passed. The 0.23.0 comparison still requires byte identity with handwritten C output. Keep using 0.23.15 while compatibility work continues.
 
-Run `make seed-check` for the [offline rebuild and rollback](./guide.html#rebuild-the-default-from-the-seed), then `make sanitize` and `make verify` for the historical gates. Median clean builds rose from 4.50 to 8.95 seconds. Checking 4,000 bindings took 174.13 ms versus 3.64 ms. See the [measurements](./performance.html#self-hosted-default-candidate).
+Run `make seed-check` for the [offline rebuild and rollback](./guide.html#rebuild-the-default-from-the-seed), then `make sanitize` and `make verify` for the historical gates. Initial median clean builds rose from 4.50 to 8.95 seconds. Removing repeated copies of binding tables and lists reduced the 4,000-name check from 174.13 to 16.36 ms across two runs of the paired suite. The previous release took 3.39 ms in the second run. All five checker and formatting warnings remain. See the [measurements](./performance.html#self-hosted-default-candidate).
 
 ## 0.23.15 · Independent fixed point
 
