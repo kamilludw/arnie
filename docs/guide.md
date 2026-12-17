@@ -44,7 +44,7 @@ cmp seed/driver.c build/driver.regenerated
 python3 tools/seed.py
 ```
 
-To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. For historical commands such as `check --json` and in-place formatting, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
+To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. For historical commands such as `check --json`, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
 
 ## Look up a price
 
@@ -352,6 +352,8 @@ IT'S SHOWTIME
     STAY HERE seats = 7 + 5  # front and back
     TALK TO THE HAND seats
 ```
+
+Use `build/arnie fmt --check examples/preview.arn` to check a file without writing it. For an editable copy run `cp examples/preview.arn build/preview.arn`, then `build/arnie fmt build/preview.arn`. Formatting keeps the regular file's permission bits. Invalid input leaves the file unchanged. Avoid concurrent edits during formatting.
 
 Only preview treats `-` as standard input. Use `./-` to preview a file named `-`. Diagnostics label the stream `<stdin>`. A failed validation produces no preview. The formatter needs temporary space for the formatted candidate.
 

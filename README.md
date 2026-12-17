@@ -19,7 +19,7 @@ Run `make independent-check` for the [independent fixed point and offline rebuil
 
 This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
 
-**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Older examples below that use interfaces, diagnostics flags, layout, parity or stdin formatting require `build/mixed`.
+**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Older examples below that use interfaces, diagnostics flags, layout or parity require `build/mixed`.
 
 ```sh
 make
@@ -44,7 +44,7 @@ make build/mixed
 ./build/arnie run examples/declarations.arn
 ./build/mixed parity ./build/bootstrap examples/parity.arn src/scanner.arn
 ./build/arnie fmt examples/functions.arn --check
-./build/mixed fmt - --stdout < examples/preview.arn
+./build/arnie fmt - --stdout < examples/preview.arn
 ./build/mixed check examples/countdown.arn --json
 ./build/mixed check examples/scopes.arn --stats
 ./build/arnie build examples/countdown.arn -o build/countdown

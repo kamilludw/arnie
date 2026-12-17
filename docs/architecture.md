@@ -10,6 +10,10 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. Only the generated objects and src/default.c enter either link. The latter embeds the exportable independent host, so a new link needs no recursive copy. Change the compiler in src/*.arn and src/syntax/*.arn. A seed refresh requires new reviewed provenance and matching translations.
 
+## Formatting and publication
+
+The independent host stages the Arnie formatter's output in a temporary stream and validates it with the project checker. For stdin previews the host maps the first byte position or diagnostic span to a line and column in the candidate. The original file's directory anchors import discovery for regular files. The two host implementations share src/format_write.h for filesystem operations. A changed, validated file is written beside the original, given its permission bits and renamed after a device, inode, size and modification-time check. This check cannot exclude every concurrent edit. An unchanged file keeps its inode.
+
 ## Binding lifetimes
 
 On dedent the resolver checks departing names from newest to oldest, preserving the first unused-binding diagnostic. It slices the surviving prefix once and rebuilds the local lookup table from those bindings. The project checker reads the existing environment when validating an initializer. It collects new names and optional-value metadata separately. The owning block applies the additions only after the whole declaration succeeds. This lets the runtime append to a uniquely owned map while preserving shared branch snapshots.
