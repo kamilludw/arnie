@@ -79,6 +79,13 @@ TURN IT ON DO IT LEARN IT WELL show(a: string, b: string) void
     helper.write_text('LEARN IT WELL suffix(s: string) string\n    TAKE IT BACK "{s}"\n')
     assert b"build_string(((Part[])" in run("emit-ir", main)
     helper.write_text('LEARN IT WELL suffix(s: string) string\n    TAKE IT BACK "{s}{float.fromInt(1)}"\n')
+    c.write_bytes(run("emit-ir", main))
+    subprocess.run(["cc", "-std=c17", c, "-o", root / "run"], check=True)
+    assert subprocess.check_output([root / "run"]) == run("run", main) == b"b\na1\nb\n"
+    # A left-associated chain exceeds the verified expression depth limit.
+    helper.write_text('LEARN IT WELL suffix(s: string) string\n    STAY HERE n = '
+                      + ' + '.join(['1'] * 140) + '\n    TAKE IT BACK "{s}{n}"\n')
+    assert run("run", main) == b"b\na140\nb\n"
     run("emit-ir", main, b"helper.arn at byte 0: unsupported IR body")
     helper.write_text("LEARN IT WELL suffix(s: string) string\n    TAKE IT BACK s\n")
     for i in range(124):
