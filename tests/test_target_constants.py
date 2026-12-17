@@ -144,3 +144,12 @@ class ConstantNames(unittest.TestCase):
         member, = plan["members"]
         self.assertEqual((member["owner"], member["definition"]["name"]), ("Item", "orderId"))
         self.assertIn("ITEM(ORDER_ID = 42)", plan["files"]["main.arn"])
+
+    def test_private_preview_keeps_host_uses_separate(self):
+        self.src.write_text(CONST + "LIMIT = 1\n" + CONST + "SIZE = LIMIT\n" +
+                            "\nIT'S SHOWTIME\n    TALK TO THE HAND driverMark(1)\n")
+        self.assertFalse(self.preview("--constants", status=1)["files"])
+        plan = self.preview("--driver", "--constants")
+        self.assertEqual([r["target"] for r in plan["constants"]], ["LIMIT", "SIZE"])
+        self.assertEqual([len(r["uses"]) for r in plan["constants"]], [1, 0])
+        self.assertEqual(plan["files"], {})
