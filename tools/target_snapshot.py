@@ -65,6 +65,11 @@ def export(output, choices, overlay, stage):
     except (OSError, ValueError) as error:
         raise ValueError(f"invalid scanner choices: {error}") from error
     inventory(ROOT, manifest["export"])
+    # The scanner overlay selects syntax files by glob. Reject additional
+    # matches before touching the patch tool, even if their contents are empty.
+    for path in (ROOT / "src/syntax").glob("*.arn"):
+        if path.relative_to(ROOT).as_posix() not in manifest["export"]:
+            raise ValueError(f"unreviewed syntax source: {path}")
     inventory(ROOT, manifest["recovery"])
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
