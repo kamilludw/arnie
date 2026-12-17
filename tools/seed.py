@@ -12,8 +12,9 @@ seed = Path("seed")
 def manifest():
     data = {
         "generator": "0.23.15",
+        "translations": 2,
         "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
-        "source_revision": "6f1e5ea95f47eef069d45d981068673c6bd558a1",
+        "source_revision": "49f802ed31f94fc6f33bc69f0cc010d1666bcadc",
         "target": "macOS ARM64, C17, POSIX",
         "sha256": {name: hashlib.sha256((seed / name).read_bytes()).hexdigest()
                    for name in ("scanner.c", "driver.c")},
