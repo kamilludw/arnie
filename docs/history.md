@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.9 · Byte and string operations
+
+Public IR supports the string and bytes library, int.parse and nested interpolation. Each interpolation builds one result. Syntax, default builds and the private driver path are unchanged. File IO still requires the native path. Run `make` and `python3 tests/strings_ir.py build/arnie` to compare output, allocations and failures. See the [byte example](./guide.html#inspect-a-utf-8-byte) and [measurements](./performance.html).
+
 ## 0.23.8 · Maps and lookup
 
 Public IR commands now support string-keyed maps, optional lookup, insertion, deletion, length and ordered snapshot loops. Syntax and default builds are unchanged. Interpolation and nested map literals remain outside this subset. Run `make` and `python3 tests/maps_ir.py build/arnie` to compare growth and cleanup with native builds. See the [price example](./guide.html#look-up-a-price) and [measurements](./performance.html).

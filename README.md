@@ -50,6 +50,8 @@ Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. P
 
 Inspect [typed blocks](src/syntax/ir.arn) with `build/arnie ir examples/ownership.arn`. Follow the string references across an early return and a tail swap. Compare `build/arnie ir examples/optimized.arn` and `build/arnie ir-opt examples/optimized.arn` to see which discarded values can disappear safely. Both experimental commands also accept module graphs. Try `build/arnie ir examples/graph.arn` to follow a [qualified scalar call](docs/guide.md#lower-imported-functions).
 
+Try `build/arnie ir examples/octet.arn` to [inspect a UTF-8 byte](docs/guide.md#inspect-a-utf-8-byte). The join instruction combines literal text and computed values in source order.
+
 Inspect [map lookup](docs/guide.md#look-up-a-price) with `build/arnie ir examples/prices.arn`. The sale keeps the original key order.
 
 Inspect [list snapshot iteration](docs/guide.md#iterate-over-a-snapshot) with `build/arnie ir examples/snapshot.arn`. Appending to the source preserves the sequence being visited.

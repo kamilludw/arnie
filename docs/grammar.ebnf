@@ -150,6 +150,7 @@ name        = ? ASCII letter followed by zero or more ASCII letters, digits or u
 integer     = ? one or more decimal digits ? ;
 float       = ? decimal digits, a dot and decimal digits ? ;
 title       = '"', { stringPart }, '"' ;
+(* Public IR lowers interpolation expressions recursively within the IR subset. *)
 string      = '"', { stringPart | "{", expr, "}" }, '"' ;
 stringPart  = ? one UTF-8 character except quote, backslash, braces or newline, or one escape from spec section 3 ? ;
 NL          = ? logical newline ? ;

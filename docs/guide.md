@@ -1069,6 +1069,30 @@ Run `build/arnie run examples/ownership.arn` to print other and then ab. Each st
 
 The experimental dump covers functions across modules, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
 
+## Inspect a UTF-8 byte
+
+A butterfly takes four bytes in UTF-8. The first byte is 240. Slicing just that byte leaves an incomplete character, so decoding returns NO CHANCE.
+
+```text
+IT'S SHOWTIME
+    STAY HERE data = bytes.encode("🦋")
+    STAY HERE first = bytes.at(data, 0)
+    STAY HERE part = bytes.slice(data, 0, 1)
+    TALK TO THE HAND "First byte {first} of {bytes.length(data)}"
+    WHAT IF THIS IS A DREAM string.decode(part) == NO CHANCE
+        TALK TO THE HAND "Incomplete character"
+```
+
+```sh
+make
+build/arnie ir examples/octet.arn
+build/arnie emit-ir examples/octet.arn > build/octet.c
+cc -std=c17 -DARNIE_ARC_STATS build/octet.c -o build/octet
+build/octet
+```
+
+The program prints `First byte 240 of 4` and `Incomplete character`. Look for two allocations on stderr. The slice copies its bytes and the interpolation joins all five parts in one allocation. Encoding shares the literal. Keep interpolations on one line and use only expressions supported by [public IR](./spec.html#typed-ir).
+
 ## Compare the two IR dumps
 
 Run `build/arnie run examples/optimized.arn`. The program prints ab and then 42.
