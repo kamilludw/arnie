@@ -20,6 +20,12 @@ WHAT'S IN THIS Binding
     depth: int
     token: int
 
+# Only nonempty scopes need a frame. Both collections are shared unchanged
+# while the child suite is active.
+WHAT'S IN THIS BindingScope
+    live: [Binding]
+    locals: {string: Binding}
+
 LEARN IT WELL tokenKind(u: Unit, i: int) string
     WHAT IF THIS IS A DREAM i < 0 || i >= list.length(u.tokens)
         TAKE IT BACK ""
@@ -98,23 +104,34 @@ WHAT'S IN THIS ResolutionStats
 
 # Each bucket contains a dense prefix of bindings. Compare full names so
 # distinct identifiers with the same hash remain independently addressable.
-LEARN IT WELL probeLocal(locals: {string: Binding}, ident: string) (int?, string, int)
+LEARN IT WELL probeLocal(parents: [BindingScope], locals: {string: Binding}, ident: string) (int?, string, int)
     STAY HERE data = bytes.encode(ident)
     LIQUID METAL hash = 5381
     LIQUID METAL j = 0
     REPEAT j < bytes.length(data)
         hash = (hash * 33 + bytes.at(data, j)) % 4294967296
         j += 1
-    LIQUID METAL key = "{hash}"
+    STAY HERE firstKey = "{hash}"
     LIQUID METAL probes = 0
-    REPEAT
-        STAY HERE hit = locals[key]
-        WHAT IF THIS IS A DREAM hit == NO CHANCE
-            ABORT MISSION
-        probes += 1
-        WHAT IF THIS IS A DREAM hit.name == ident
-            TAKE IT BACK hit.token, key, probes
-        key = "{hash}/{probes}"
+    # Search outer buckets first to preserve declaration and collision order.
+    LIQUID METAL level = 0
+    LIQUID METAL key = firstKey
+    REPEAT level <= list.length(parents)
+        LIQUID METAL bucket = locals
+        WHAT IF THIS IS A DREAM level < list.length(parents)
+            bucket = parents[level].locals
+        key = firstKey
+        LIQUID METAL offset = 0
+        REPEAT
+            STAY HERE hit = bucket[key]
+            WHAT IF THIS IS A DREAM hit == NO CHANCE
+                ABORT MISSION
+            probes += 1
+            WHAT IF THIS IS A DREAM hit.name == ident
+                TAKE IT BACK hit.token, key, probes
+            offset += 1
+            key = "{hash}/{offset}"
+        level += 1
     TAKE IT BACK NO CHANCE, key, probes
 
 DO IT LEARN IT WELL validTarget(u: Unit, i: int) bool
@@ -137,6 +154,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
     LIQUID METAL dispatches = initial.dispatches
     LIQUID METAL branches = initial.branches
     LIQUID METAL unread = -1
+    LIQUID METAL parents: [BindingScope] = []
     LIQUID METAL live: [Binding] = []
     LIQUID METAL locals: {string: Binding} = {}
     LIQUID METAL reads: {string: int} = {}
@@ -155,23 +173,25 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
             i += 1
             REPEAT list.length(arms) > 0 && arms[list.length(arms) - 1] > depth
                 arms = arms[0..list.length(arms) - 1]
-            # Check the departing bindings in reverse order, then keep one prefix.
-            LIQUID METAL keep = list.length(live)
-            REPEAT keep > 0
-                STAY HERE last = live[keep - 1]
-                WHAT IF THIS IS A DREAM last.depth <= depth
-                    ABORT MISSION
-                WHAT IF THIS IS A DREAM unread < 0 && reads[location(u, last.token)] == NO CHANCE
-                    WHAT IF THIS IS A DREAM listing
-                        TAKE IT BACK imports, reject(u, last.token, "unused binding"), -1, initial
-                    unread = last.token
-                keep -= 1
-            WHAT IF THIS IS A DREAM keep < list.length(live)
-                live = live[0..keep]
-                locals = {}
-                REPEAT retained in live
-                    STAY HERE _, slot, _ = probeLocal(locals, retained.name)
-                    locals = map.put(locals, slot, retained)
+            # A loop or match arm publishes its targets before the INDENT.
+            # Scopes without declarations leave the current frame intact.
+            WHAT IF THIS IS A DREAM list.length(live) > 0 && live[0].depth > depth
+                LIQUID METAL remaining = list.length(live)
+                REPEAT remaining > 0 && unread < 0
+                    remaining -= 1
+                    STAY HERE last = live[remaining]
+                    WHAT IF THIS IS A DREAM reads[location(u, last.token)] == NO CHANCE
+                        WHAT IF THIS IS A DREAM listing
+                            TAKE IT BACK imports, reject(u, last.token, "unused binding"), -1, initial
+                        unread = last.token
+                STAY HERE count = list.length(parents)
+                WHAT IF THIS IS A DREAM count == 0
+                    live = []
+                    locals = {}
+                I GUESS NOT
+                    live = parents[count - 1].live
+                    locals = parents[count - 1].locals
+                    parents = parents[0..count - 1]
             GO ON
         STAY HERE end = lineEnd(u, i)
         WHAT IF THIS IS A DREAM tokenKind(u, i) == "TURN IT ON"
@@ -232,7 +252,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                         pending = list.append(pending, Binding(name = s, depth = scope, token = j))
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM prev != "." && !(next == "=" && j != i)
-                        STAY HERE local, _, compared = probeLocal(locals, s)
+                        STAY HERE local, _, compared = probeLocal(parents, locals, s)
                         probes += compared
                         WHAT IF THIS IS A DREAM local != NO CHANCE
                             WHAT IF THIS IS A DREAM listing
@@ -274,7 +294,11 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                                         TALK TO THE HAND "ref {location(u, j)} {memberName} {item.location}"
             j += 1
         REPEAT b in pending
-            STAY HERE previous, slot, compared = probeLocal(locals, b.name)
+            WHAT IF THIS IS A DREAM list.length(live) > 0 && live[0].depth < b.depth
+                parents = list.append(parents, BindingScope(live = live, locals = locals))
+                live = []
+                locals = {}
+            STAY HERE previous, slot, compared = probeLocal(parents, locals, b.name)
             probes += compared
             WHAT IF THIS IS A DREAM previous != NO CHANCE
                 WHAT IF THIS IS A DREAM u.style != 0
