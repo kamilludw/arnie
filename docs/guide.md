@@ -34,11 +34,17 @@ IT'S SHOWTIME
     TALK TO THE HAND stages[1] + stages[2]
 ```
 
-Run `make seed-check` to compare the translations and exercise recovery in an isolated directory. To regenerate the seed independently, build the generator at the `revision` recorded in seed/manifest.json in a separate directory. The candidate's Arnie inputs should match `source_revision` in that manifest. Set PREVIOUS to its absolute build/arnie path. From the candidate root run these commands.
+Run `make seed-check` to compare the translations and exercise recovery in an isolated directory. To regenerate the seed independently, build the generator at the `revision` recorded in seed/manifest.json in a separate directory. The candidate's Arnie inputs should match `source_revision` in that manifest. Set PREVIOUS to the absolute path of that generator's build/arnie. The manifest records two translations. The first compiles the new emitter using the previous release. Link that output to the independent host and use it for the second translation. This gives the seed the same tail-call labels that the current compiler emits. From the candidate root run these commands with a shell that stops on error.
 
 ```sh
-"$PREVIOUS" scanner-ir src/scanner.arn > build/scanner.regenerated
-"$PREVIOUS" driver-project-ir src/driver.arn > build/driver.regenerated
+make build/host.inc
+"$PREVIOUS" scanner-ir src/scanner.arn > build/first-scanner.c
+"$PREVIOUS" driver-project-ir src/driver.arn > build/first-driver.c
+cc -std=c17 -Dmain=arnie_tokens -c build/first-scanner.c -o build/first-scanner.o
+cc -std=c17 -include src/native.h -Dmain=arnie_driver -c build/first-driver.c -o build/first-driver.o
+cc -std=c17 src/default.c build/first-scanner.o build/first-driver.o -o build/first
+build/first emit-c src/scanner.arn > build/scanner.regenerated
+build/first driver-c src/driver.arn > build/driver.regenerated
 cmp seed/scanner.c build/scanner.regenerated
 cmp seed/driver.c build/driver.regenerated
 python3 tools/seed.py
@@ -508,6 +514,24 @@ IT'S SHOWTIME
 Return one expression per position, evaluated from left to right. Bind one name or `_` per position. For example, `STAY HERE _, _ = fetch(ok)` discards both results. To keep just the error, write `STAY HERE _, err = fetch(ok)` and test or return it.
 
 The bootstrap treats any final optional enum in a list of two or more results as an error. Keep it whenever you keep a preceding value. Test the original error directly against `NO CHANCE`. A copied error or a stored comparison cannot establish success. A check on only one branch cannot protect a read after the branches rejoin.
+
+### Returning several values from a recursive call
+
+Run `build/arnie run examples/tailpair.arn`. It prints `other` and then `ab`. The arguments swap 100,001 times. Parentheses around the recursive call preserve tail position, so each step reuses the same stack frame.
+
+```text
+LEARN IT WELL swap(n: int, left: string, right: string) (string, string)
+    WHAT IF THIS IS A DREAM n > 0
+        TAKE IT BACK (swap(n - 1, right, left))
+    TAKE IT BACK left, right
+
+IT'S SHOWTIME
+    STAY HERE first, second = swap(100001, string.concat("a", "b"), "other")
+    TALK TO THE HAND first
+    TALK TO THE HAND second
+```
+
+Only a direct call to the current function can supply the whole result list in a return. For a call to another function, bind the results first and return each position explicitly. If a path reaches the end of a function without returning or terminating, E022 points to the function name.
 
 ## Finding the right error
 
