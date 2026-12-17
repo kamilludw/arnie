@@ -1105,3 +1105,20 @@ For the opt-in path, time child processes with Python time.perf_counter, capturi
 One optimized run of `/usr/bin/time -p sh tests/milestones/0.23.11.sh "$PWD/build/arnie"` took 0.01 s and `/usr/bin/time -p python3 tests/project.py build/arnie` took 0.52 s. The Python suite compares all 60 top-level examples, both compiler roots, rejected sources, deterministic diagnostics and formatter round trips.
 
 With `/usr/bin/time -p`, make sanitize on a clean source archive took 91.50 s and make verify including the optimized rebuild took 60.77 s. These runs overlapped. Both passed the integration suite and 47 Python unit tests. The existing interpolation probe still reports memcpy macro redefinition warnings.
+
+## 0.23.12 scanner translation
+
+On Darwin arm64 with Apple Clang 21 and default optimization, `make bench BASELINE=/path/to/0.23.11/build/arnie` at db4ae25 validated output and reported no timing warnings. Nine paired samples gave the following medians.
+
+| Workload (ms) | 0.23.11 | 0.23.12 |
+|---|---:|---:|
+| Check 4,000 | 3.3554 | 3.3478 |
+| Format 4,000 | 9.8770 | 10.0361 |
+| Native build | 35.7354 | 35.8890 |
+| Runtime | 9.7101 | 9.7010 |
+
+Both generated 8,204 C bytes and 33,432 executable bytes. Check peak RSS was 2,473,984 bytes for both. Runtime peak RSS rose from 1,458,176 to 1,474,560 bytes.
+
+For the scanner itself, compare `0.23.11/build/arnie emit-c src/scanner.arn` with `build/arnie scanner-ir src/scanner.arn` on the same 0.23.12 sources. Time subprocesses with Python time.perf_counter_ns, capture both streams, warm up once and alternate order over nine samples. Require success, empty stderr and deterministic C for each compiler. Median translation time rose from 27.171 to 203.603 ms and generated C grew from 979,136 to 1,452,017 bytes. This includes project checking and emission. The new path also constructs and verifies IR.
+
+Compile each output with `cc -std=c17 -O2` and time the resulting scanners on src/scanner.arn with the same procedure. Both produced the same 92,693 token bytes. Medians were 3.070 and 2.879 ms respectively. Both series declined substantially during sampling, so these measurements do not establish a runtime improvement. Run `python3 tests/scanner_ir.py build/arnie` to compare spans and failures across the corpus.
