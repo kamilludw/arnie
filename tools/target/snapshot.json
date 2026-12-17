@@ -67,7 +67,7 @@
     "src/strings.h": "f5dc51736e7016912d1bb4b34513fad9610418ac8951bd9cad6b7efcd6743466",
     "src/usage.h": "79c9477cbba9d2e548dc5bee5ab829eff01f05b5fef53226ef79605a0849f9ab",
     "tools/target/exact.h": "8b4f1d35dec8c00a1d625c45f94d32429eaf333edff89cbe41094c1b9f3d2ab7",
-    "tools/target/fallback.patch": "5c40b2ca81f22581889ffc490b07ae835d14bdb0abf0bdce4959764c713ce8c9",
+    "tools/target/fallback.patch": "9065e1b021a4b53ba5b1167b0a6f20fdd17af86f84a8cb4055d79bde796296ae",
     "tools/target/fallback_calls.h": "f9668a3d84e63cc67eb0c8055e1a239d0590ccfc537f800753f9551b0502276b",
     "tools/target/fallback_names.h": "2a865ad1cc8d68455f28186e8fe6dc46876784d086f129675a2ef46e3810bca6",
     "tools/target/fallback_types.h": "8b6ae297479d2e47a88ddb6125325585a0b172b4da3a3fa87dc3a1afd9e093d5",

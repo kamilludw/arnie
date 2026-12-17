@@ -94,7 +94,10 @@
 +    else while (word(*p)) p++;
      p += strspn(p," ");
      return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
-@@ -1021,5 +1018,6 @@
+@@ -1019,7 +1016,9 @@
+ static void iteration(int indent) {
+     Parameter first = target(), item = first;
++    if (first.name[0] == '_') invalid_name(first.decl,true);
      bool pair = take(",");
      if (pair) item = target();
 -    if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
@@ -102,7 +105,7 @@
 +    if (first.type != VOID || item.type != VOID || !take("in"))
          fail(3,"expected name or index, name followed by in");
      Value input = read_value(expr(1));
-@@ -1157,10 +1155,10 @@
+@@ -1157,10 +1156,10 @@
              emit("continue;\n");
              stopped = true;
 -        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();
