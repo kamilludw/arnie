@@ -109,3 +109,17 @@ IT'S SHOWTIME
     def test_private_host_not_a_choice(self):
         self.source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND driverMark(1)\n")
         self.invoke([choice(self.source, "driverMark", "MARK")], "--driver", status=1)
+
+    def test_method_choices_are_atomic_across_contracts(self):
+        data = Path("examples/interfaces.arn").read_bytes().replace(b"meter", b"device")
+        self.source.write_bytes(data)
+        contract = choice(self.source, "read", "READ_AT")
+        implementation = choice(self.source, "read", "READ_AT", data.index(b"read(n"))
+        self.invoke([contract], status=1)
+        self.invoke([implementation], status=1)
+        self.invoke([contract, dict(implementation, target="FETCH_AT")], status=1)
+        result = self.invoke([contract, implementation])["files"][self.source.name]
+        self.assertEqual(result.count("READ_AT("), 5)
+        self.assertIn("READER.READ_AT(DEVICE, 2)", result)
+        self.assertIn("DEVICE.READ_AT(2)", result)
+        self.assertIn("SOURCE.READ_AT(2)", result)
