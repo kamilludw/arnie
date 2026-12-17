@@ -98,3 +98,19 @@ IT'S SHOWTIME
         path.write_text("WHAT'S IN THIS Box\n" + fields + "\nIT'S SHOWTIME\n    TALK TO THE HAND 1\n")
         compare(path, False)
         assert b"E017" in subprocess.run([compiler, "check-arnie", path], capture_output=True).stderr
+
+    for expr in ["[[1]]", "9223372036854775808", '"{bytes.encode("x")}"']:
+        path.write_text("IT'S SHOWTIME\n    STAY HERE _ = " + expr + "\n")
+        compare(path, False)
+    for variant in ["bad", "Bad(Flag)"]:
+        path.write_text("WHAT THE HELL ARE YOU Flag\n    " + variant +
+                        "\nIT'S SHOWTIME\n    TALK TO THE HAND 1\n")
+        compare(path, False)
+    for suite in ["interfaces", "lists"]:
+        source = Path("tests", suite + ".sh").read_text().split("<<'ARN'\n")[3].split("\nARN\n")[0]
+        path.write_text(source + "\n")
+        compare(path, True)
+        formatted = subprocess.check_output([compiler, "fmt", path, "--stdout"])
+        path.write_bytes(formatted)
+        compare(path, True)
+        assert formatted == subprocess.check_output([compiler, "fmt", path, "--stdout"])
