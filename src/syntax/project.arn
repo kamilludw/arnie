@@ -125,7 +125,10 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
         WHAT IF THIS IS A DREAM next < 0
             STAY HERE _ = ioStderr(bytes.encode("{u.path}\n"))
             TAKE IT BACK 1
-        WHAT IF THIS IS A DREAM !done && (k == "LEARN IT WELL" || k == "LET'S KICK SOME ICE")
+        WHAT IF THIS IS A DREAM !done && k == "LET'S KICK SOME ICE"
+            STAY HERE _ = problem(u, i, i + 1, "E022")
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM !done && k == "LEARN IT WELL"
             TAKE IT BACK reject(u, i + 1, "missing return")
     TAKE IT BACK projectEffects(units, bodies, table)
 

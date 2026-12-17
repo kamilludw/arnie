@@ -16,7 +16,6 @@ static const char *path;
 static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
-enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
@@ -30,23 +29,9 @@ static void emit(const char *fmt, ...) {
     emitted_bytes += (uint64_t)n;
 }
 
-static void escaped(FILE *out, unsigned char c) {
-    if (c < 32) fprintf(out,"\\u%04x",c);
-    else {
-        if (c == '"' || c == '\\') fputc('\\',out);
-        fputc(c,out);
-    }
-}
-
-static void quoted(FILE *out, const char *p) {
-    fputc('"',out);
-    while (*p) escaped(out,*p++);
-    fputc('"',out);
-}
-
+#include "report.h"
 static void quote(const char *p) { quoted(stderr,p); }
 
-typedef struct { int line, column; size_t start, end; } Span;
 static size_t line_start, next_start;
 static const Span none = {0};
 

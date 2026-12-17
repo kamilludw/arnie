@@ -476,7 +476,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
         STAY HERE ident = lexeme(u, i)
         WHAT IF THIS IS A DREAM independent && k == "NO FEAR"
             WHAT IF THIS IS A DREAM tokenKind(u, c.result) != "COME OVER AND FIND OUT"
-                TAKE IT BACK problem(u, i, i + 1, "E016"), stopped, env
+                TAKE IT BACK problem(u, i, i + 1, "E003"), stopped, env
             want = "bool"
             pos += 1
         WHAT IF THIS IS A DREAM independent && k == "HASTA LA VISTA, BABY"

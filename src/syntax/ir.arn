@@ -851,7 +851,7 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
         LIQUID METAL result = "void"
         WHAT IF THIS IS A DREAM tokenKind(u, i) == "COME OVER AND FIND OUT" || tokenKind(u, i) == "LET'S KICK SOME ICE"
             fn = "@case{list.length(graphs)}"
-            signatures = map.put(signatures, "case {fn}", "yes")
+            signatures = map.put(signatures, "case {fn}", lexeme(u, i + 1))
             WHAT IF THIS IS A DREAM action == "bench-ir"
                 result = "int"
         LIQUID METAL params = ""

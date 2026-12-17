@@ -4,6 +4,7 @@
 #include <ctype.h>
 #include <errno.h>
 #include <limits.h>
+#include <inttypes.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -41,9 +42,11 @@ static bool discovering;
 #include "inputs.h"
 #include "inventory.h"
 #include "process.h"
+#include "report.h"
+#include "case_host.h"
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE [--check|--stdout] | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
+    fputs("usage: arnie check FILE | bench FILE [--json] | test FILE [--json] | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE [--check|--stdout] | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
     return 2;
 }
 
@@ -79,6 +82,9 @@ static int translate(const char *action, bool capture) {
     pid_t child = fork();
     if (!child) {
         if (dup2(fileno(output),STDOUT_FILENO)<0) _exit(2);
+        if (benchmarking)
+            printf("#define _POSIX_C_SOURCE 200809L\nenum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",
+                   WARMUPS,SAMPLES,BATCH);
         int status = arnie_tokens(n,args);
         _exit(fflush(stdout) || ferror(stdout) ? 2 : status);
     }
@@ -93,7 +99,7 @@ int64_t driverLink(void) {
 }
 
 int64_t driverGenerate(void) { return translate("scanner-ir",true); }
-int64_t driverIr(void) { return translate(command_args[1],false); }
+int64_t driverIr(void) { return translate(command_args[1],testing || benchmarking); }
 int64_t driverResolve(void) {
     char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
     return arnie_tokens(graph_files(args,true),args);
@@ -101,6 +107,7 @@ int64_t driverResolve(void) {
 int64_t driverCheck(void) {
     bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
     char *args[3 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
+    if (testing || benchmarking) return case_check(graph_files(args,false),args);
     int result = arnie_tokens(graph_files(args,!dump),args);
     if (result && dump) exit(result);
     return result;
@@ -204,7 +211,6 @@ int64_t driverFormat(void) {
 // The translated driver references the whole ABI. Reject unavailable services.
 #define UNSUPPORTED(name) int64_t name(void) { return driverUsage(); }
 UNSUPPORTED(driverStats)
-UNSUPPORTED(driverCases)
 UNSUPPORTED(driverInspect)
 UNSUPPORTED(driverLayout)
 UNSUPPORTED(driverFlush)
@@ -252,8 +258,13 @@ int main(int argc, char **argv) {
     if (argc<3) return driverUsage();
     if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
     if (!strcmp(argv[1],"driver-c")) argv[1]="driver-project-ir";
+    if (!strcmp(argv[1],"test")) argv[1]="test-ir";
+    if (!strcmp(argv[1],"bench")) argv[1]="bench-ir";
     const char *action = argv[1];
-    bool valid = false;
+    testing = !strcmp(action,"test-ir");
+    benchmarking = !strcmp(action,"bench-ir");
+    json = (testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
+    bool valid = (testing || benchmarking) && (argc==3 || json);
     if (!strcmp(action,"run")) {
         arguments = argv + (argc==3 ? 2 : 3);
         valid = true;

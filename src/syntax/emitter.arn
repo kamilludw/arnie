@@ -759,7 +759,14 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
             TALK TO THE HAND "{cSignature(g, lookup(functions, g.fn))} \{"
         emitBody(g, functions, main, layouts)
     WHAT IF THIS IS A DREAM runner != ""
-        TALK TO THE HAND "int main(int argc,char **argv)\{if(argc!=2)return 2;switch(atoi(argv[1]))\{"
+        # A query with no index lists the selected names without running any case.
+        TALK TO THE HAND "int main(int argc,char **argv)\{if(argc==1)\{"
+        REPEAT g in graphs
+            STAY HERE title = layouts["case {g.fn}"]
+            WHAT IF THIS IS A DREAM title != NO CHANCE
+                STAY HERE encoded, size = cQuoted(title)
+                TALK TO THE HAND "if(fwrite(\"{encoded}\",1,{size + 1},stdout)!={size + 1})return 2;"
+        TALK TO THE HAND "return fflush(stdout)?2:0;\}if(argc!=2)return 2;switch(atoi(argv[1]))\{"
         LIQUID METAL n = 0
         REPEAT g in graphs
             WHAT IF THIS IS A DREAM layouts["case {g.fn}"] != NO CHANCE
