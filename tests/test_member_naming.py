@@ -85,3 +85,29 @@ IT'S SHOWTIME
         self.assertEqual(actual[text.index("read(2)")], text.index("read(offset"))
         self.assertEqual(actual[text.rindex("read(2)")], text.index("read(n"))
         self.assertEqual(actual[text.index("read(device")], text.index("read(offset"))
+
+    def test_owner_follows_projection_index_and_loop(self):
+        text = """WHAT'S IN THIS Item
+    value: int
+
+WHAT'S IN THIS Packet
+    value: int
+    child: Item
+    more: [Item]
+
+LEARN IT WELL total(box: Packet) int
+    STAY HERE next = box.child
+    LIQUID METAL sum = next.value + box.more[0].value
+    REPEAT elem in box.more
+        sum += elem.value
+    TAKE IT BACK sum + box.value
+
+IT'S SHOWTIME
+    STAY HERE entry = Item(value = 4)
+    TALK TO THE HAND total(Packet(value = 1, child = entry, more = [entry]))
+"""
+        evidence = self.plan(text, "--members")["members"]
+        projected = {r["use"]["start"]: r["owner"] for r in evidence}
+        for prefix in ("next.", "box.more[0].", "elem."):
+            self.assertEqual(projected[text.index(prefix + "value") + len(prefix)], "Item")
+        self.assertEqual(projected[text.index("box.value") + 4], "Packet")
