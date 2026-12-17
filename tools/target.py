@@ -1,4 +1,4 @@
-"""Build the opt-in single-file target compiler from a temporary Arnie tree."""
+"""Build the opt-in target compiler from a temporary Arnie tree."""
 import argparse
 from pathlib import Path
 import shutil
@@ -16,7 +16,8 @@ def build(output):
         syntax.mkdir()
         for path in (ROOT / "src/syntax").glob("*.arn"):
             shutil.copyfile(path, syntax / path.name)
-        shutil.copyfile(ROOT / "src/scanner.arn", work / "scanner.arn")
+        for name in ("scanner.arn", "inputs.h", "inventory.h"):
+            shutil.copyfile(ROOT / "src" / name, work / name)
         shutil.copyfile(OVERLAY / "names.arn", syntax / "names.arn")
         subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / "compiler.patch"],
                        cwd=work, check=True)

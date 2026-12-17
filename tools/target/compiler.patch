@@ -42,6 +42,21 @@
                          TAKE IT BACK imports, 1, -1, initial
                      LIQUID METAL fieldLabel = "local"
                      LIQUID METAL declared = "inferred"
+@@ -295,10 +294,10 @@
+                                     WHAT IF THIS IS A DREAM item == NO CHANCE
+                                         WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "("
+-                                            TAKE IT BACK imports, afterToken(u, j, "E019", "unknown module function"), -1, initial
+-                                        TAKE IT BACK imports, afterToken(u, j, "E007", "unknown module member"), -1, initial
++                                            TAKE IT BACK imports, memberError(u, j, "E019", "unknown module function"), -1, initial
++                                        TAKE IT BACK imports, memberError(u, j, "E007", "unknown module member"), -1, initial
+                                     WHAT IF THIS IS A DREAM !item.exported
+                                         WHAT IF THIS IS A DREAM item.callable
+-                                            TAKE IT BACK imports, afterToken(u, j, "E007", "private function"), -1, initial
+-                                        TAKE IT BACK imports, afterToken(u, j, "E007", "private name"), -1, initial
++                                            TAKE IT BACK imports, memberError(u, j, "E007", "private function"), -1, initial
++                                        TAKE IT BACK imports, memberError(u, j, "E007", "private name"), -1, initial
+                                     WHAT IF THIS IS A DREAM item.callable && tokenKind(u, j + 1) != "("
+                                         TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
 @@ -349,14 +348,11 @@
      STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
      WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
@@ -75,6 +90,28 @@
 +        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
          WHAT IF THIS IS A DREAM variant && result == ""
              WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
+@@ -681,13 +681,4 @@
+                 REPEAT j < lineEnd(u, i)
+                     STAY HERE part = lexeme(u, j)
+-                    STAY HERE data = bytes.encode(part)
+-                    WHAT IF THIS IS A DREAM part == "list" || part == "map" || bytes.length(data) > 63
+-                        TAKE IT BACK reject(u, j, "invalid module")
+-                    LIQUID METAL n = 0
+-                    REPEAT n < bytes.length(data)
+-                        STAY HERE ch = bytes.at(data, n)
+-                        WHAT IF THIS IS A DREAM (ch < 97 || ch > 122) && (n == 0 || ch < 48 || ch > 57)
+-                            TAKE IT BACK reject(u, j, "invalid module")
+-                        n += 1
+                     WHAT IF THIS IS A DREAM module != ""
+                         module = "{module}/"
+@@ -695,5 +686,6 @@
+                     j += 2
+                 WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
+-                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
++                    STAY HERE _ = renderDiagnostic(u, u.tokens[i + 1].start, u.tokens[j - 2].end, "E007", "cannot open imported module", "", "", -1)
++                    TAKE IT BACK 1
+                 sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = j - 2))
+                 deps = "{deps} {module}"
 --- a/syntax/diagnostics.arn
 +++ b/syntax/diagnostics.arn
 @@ -189,5 +189,5 @@
@@ -143,3 +180,16 @@
 +        STAY HERE _ = detail(u, i, i, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK ""
      WHAT IF THIS IS A DREAM i >= end || depth > 128
+--- a/inventory.h
++++ b/inventory.h
+@@ -21,8 +21,9 @@
+             for (;;) {
+                 p += strspn(p," ");
+-                size_t n = strspn(p,"abcdefghijklmnopqrstuvwxyz0123456789");
++                size_t n = strspn(p,"ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789");
+                 if (!n || n>63) break;
+                 char component[64] = {0};
+                 memcpy(component,p,n);
++                if (!exact_directory(dir,component)) break;
+                 dir = join(dir,component);
+                 p += n;

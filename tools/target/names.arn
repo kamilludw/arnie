@@ -39,13 +39,19 @@ LEARN IT WELL libraryUse(u: Unit, i: int) bool
 
 ## Validate names at original byte offsets, including nested interpolations.
 TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
+    LIQUID METAL importing = NEGATIVE
     REPEAT i, tok in u.tokens
+        WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
+            importing = AFFIRMATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM tok.tag == "NL"
+            importing = NEGATIVE
         STAY HERE prev = tokenKind(u, i - 1)
         STAY HERE declaring = prev == "STAY HERE" || prev == "LIQUID METAL" || prev == "WHAT'S IN THIS" || prev == "WHAT THE HELL ARE YOU" || prev == "LEARN IT WELL" || prev == "TRUST ME" || prev == "JUDGMENT DAY IS INEVITABLE"
         LIQUID METAL invalid = declaring && tok.tag != "NAME" && tok.tag != "_"
         LIQUID METAL last = tok.end
         WHAT IF THIS IS A DREAM tok.tag == "NAME" && !targetSpelling(lexeme(u, i))
-            invalid = declaring || !libraryUse(u, i)
+            invalid = declaring || importing || !libraryUse(u, i)
         WHAT IF THIS IS A DREAM tok.tag == "_" || tok.tag == "INT"
             REPEAT last < bytes.length(u.data)
                 STAY HERE c = bytes.at(u.data, last)
@@ -53,7 +59,13 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
                     ABORT MISSION
                 last += 1
                 invalid = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM importing && tok.tag != "NAME" && tok.tag != "."
+            invalid = AFFIRMATIVE
         WHAT IF THIS IS A DREAM invalid
             STAY HERE _ = reportNotes(u, tok.start, last, "E004", "expected an uppercase identifier", "", "", u, -1, "", -1, "Use uppercase ASCII groups separated by single underscores.")
             TAKE IT BACK 1
     TAKE IT BACK 0
+
+DO IT LEARN IT WELL memberError(u: Unit, i: int, code: string, message: string) int
+    STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, code, message, "", "", -1)
+    TAKE IT BACK 1
