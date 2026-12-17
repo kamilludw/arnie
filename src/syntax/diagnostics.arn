@@ -159,6 +159,8 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
     WHAT IF THIS IS A DREAM reason == "delimiter"
         code = "E005"
     LIQUID METAL message = reason
+    WHAT IF THIS IS A DREAM reason == "indent"
+        message = "indent with four spaces per level"
     STAY HERE texts = {"string": "unterminated string", "escape": "invalid string escape", "brace": "unexpected string brace", "empty": "expected interpolation expression", "interpolation": "expected '\}' after interpolation"}
     STAY HERE text = texts[reason]
     WHAT IF THIS IS A DREAM text != NO CHANCE

@@ -194,6 +194,8 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
             GO ON
         WHAT IF THIS IS A DREAM fresh
             WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4 || (first && width > 0)
+                WHAT IF THIS IS A DREAM style != 0 && width % 4 != 0
+                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", start)
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", start - width)
             WHAT IF THIS IS A DREAM width > level
                 WHAT IF THIS IS A DREAM parsing
