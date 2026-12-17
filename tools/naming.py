@@ -1,0 +1,325 @@
+"""Read-only SCREAMING_SNAKE_CASE migration for checked Arnie projects."""
+import argparse
+from collections import defaultdict
+from dataclasses import dataclass
+import json
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+ROOT = Path(__file__).resolve().parents[1]
+KEYWORDS = {row["keyword"] for row in json.loads((ROOT / "docs/keywords.json").read_text())}
+TARGET = re.compile(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*")
+HOST = set("ioArgument ioRead ioWrite ioStdout ioStderr ioStatus ioReader ioWriter "
+           "ioReadChunk ioWriteChunk ioClose".split())
+BUILTINS = {"bytes", "string", "float", "int", "list", "map", "IoError"}
+IO_VARIANTS = set("Argument Encoding Path Open Read Write".split())
+
+
+def violation(name):
+    if name in KEYWORDS:
+        return "reserved"
+    if len(name) > 63:
+        return "length"
+    if not TARGET.fullmatch(name):
+        return "syntax"
+
+
+def spelling(name):
+    # Preserve existing groups and split an acronym before a capitalized word.
+    name = re.sub(r"([A-Z])([A-Z][a-z])", r"\1_\2", name)
+    return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).upper()
+
+
+@dataclass(frozen=True)
+class Token:
+    kind: str
+    start: int
+    end: int
+    text: str
+
+
+def expressions(data, start):
+    """Yield outer interpolation ranges. Nested strings are scanned separately."""
+    i = start + 1
+    depth = 0
+    while i < len(data):
+        ch = data[i]
+        if ch == 92:
+            i += 2
+            continue
+        if ch == 34:
+            if not depth:
+                return i + 1
+            i = yield_from_quote(data, i)
+            continue
+        if ch == 123:
+            if not depth:
+                begin = i + 1
+            depth += 1
+        if ch == 125:
+            depth -= 1
+            if not depth:
+                yield begin, i
+        i += 1
+    raise ValueError("unterminated string")
+
+
+def yield_from_quote(data, start):
+    quote = expressions(data, start)
+    try:
+        while True:
+            next(quote)
+    except StopIteration as end:
+        return end.value
+
+
+def location(raw):
+    file_id, offset = raw.split(":")
+    return int(file_id), int(offset)
+
+
+class Project:
+    def __init__(self, source, compiler):
+        self.source = source.absolute()
+        self.root = self.source if source.is_dir() else self.source.parent
+        self.compiler = compiler
+        self.units = {}
+        self.links = {}
+        self.defs = {}
+        self.groups = defaultdict(list)
+        self.members = set()
+        self.issues = []
+        self.imports = {}
+        self.edits = defaultdict(dict)
+
+    def query(self, action, source):
+        result = subprocess.run([self.compiler, action, source], capture_output=True)
+        if result.returncode:
+            raise ValueError(result.stderr.decode(errors="replace").strip() or f"{action} failed")
+        return result.stdout.decode()
+
+    def resolve(self):
+        # A partial symbol listing is never evidence of a safe edit.
+        self.query("check", self.source)
+        for row in self.query("resolve", self.source).splitlines():
+            kind, loc, word, detail = row.split(" ", 3)
+            if kind == "file":
+                path = Path(detail)
+                rel = path.relative_to(self.root)
+                if ".." in rel.parts or path.resolve() != self.root.resolve() / rel:
+                    raise ValueError(f"unsafe project path {path}")
+                self.units[int(loc)] = (word, rel, path.read_bytes())
+            elif kind == "ref":
+                self.links[location(loc)] = (word, location(detail))
+            else:
+                self.defs[location(loc)] = (kind, word)
+        if not self.units:
+            raise ValueError("compiler provided no project graph")
+        for word, dest in self.links.values():
+            if dest not in self.defs or self.defs[dest][1] != word:
+                raise ValueError(f"unresolved reference to {word}")
+
+    def tokens(self, path, data, base=0):
+        for row in self.query("tokens", path).splitlines():
+            kind, start, end = row.split()
+            lo, hi = base + int(start), base + int(end)
+            if kind not in {"SPACE", "COMMENT", "BREAK"}:
+                yield Token(kind, lo, hi, data[lo:hi].decode())
+
+    def lines(self, path, data):
+        stack, line = [], []
+        for tok in self.tokens(path, data):
+            if tok.kind == "INDENT":
+                stack.append(header)
+            elif tok.kind == "DEDENT":
+                stack.pop()
+            elif tok.kind in {"NL", "EOF"}:
+                if line:
+                    yield tuple(stack), line
+                    header = line[0].start
+                    line = []
+            else:
+                line.append(tok)
+
+    def site(self, file_id, tok):
+        return dict(path=str(self.units[file_id][1]), start=tok.start, end=tok.end, name=tok.text)
+
+    def edit(self, f, tok):
+        self.edits[f][tok.start] = (tok.end, spelling(tok.text))
+
+    def declare(self, f, tok, namespace, scope):
+        site = self.site(f, tok)
+        target = spelling(tok.text)
+        problem = violation(target)
+        if problem:
+            self.issues.append(dict(code=problem, target=target, sites=[site]))
+        group = self.groups[namespace, target]
+        for other, prior in group:
+            length = min(len(scope), len(other))
+            if scope[:length] == other[:length]:
+                self.issues.append(dict(code="collision", target=target, sites=[prior, site]))
+        group.append((scope, site))
+        self.edit(f, tok)
+
+    def declarations(self, f, module, lines):
+        nodes = {}
+        for path, line in lines:
+            first = line[0].start
+            words = [t.text for t in line]
+            names = [t for t in line if t.kind == "NAME"]
+            nodes[first] = words
+            parent = nodes[path[-1]] if path else []
+            method = bool(path) and "LEARN IT WELL" in words
+            if method or "WHAT'S IN THIS" in parent or "WHAT THE HELL ARE YOU" in parent:
+                tok = names[0]
+                self.members.add(tok.text)
+                self.declare(f, tok, ("member", f, path[-1]), ())
+            if words[0] == "I HAVE DETAILED FILES":
+                directory = Path()
+                for tok in names:
+                    directory /= tok.text
+                    self.imports[directory] = self.site(f, tok)
+                    self.edit(f, tok)
+            for tok in names:
+                loc = (f, tok.start)
+                if loc not in self.defs:
+                    continue
+                kind, name = self.defs[loc]
+                if name != tok.text:
+                    raise ValueError(f"definition span mismatch for {name}")
+                scope = ()
+                if kind in {"param", "local"}:
+                    scope = (f,) + path
+                    if kind == "param" or words[0] == "REPEAT" or "HOW DO I LOOK" in parent:
+                        scope += (first,)
+                self.declare(f, tok, ("module", module), scope)
+
+    def uses(self, f, tokens, data, scratch):
+        for i, tok in enumerate(tokens):
+            if tok.kind == "STRING":
+                for start, end in expressions(data, tok.start):
+                    scratch.write_bytes(data[start:end])
+                    inner = list(self.tokens(scratch, data, start))
+                    self.uses(f, inner, data, scratch)
+            if tok.kind != "NAME" or tok.start in self.edits[f]:
+                continue
+            loc = (f, tok.start)
+            name = tok.text
+            if loc in self.links:
+                if self.links[loc][0] != name:
+                    raise ValueError(f"reference span mismatch for {name}")
+                self.edit(f, tok)
+                continue
+            prev = tokens[i-1].text if i else ""
+            following = tokens[i+1].text if i+1 < len(tokens) else ""
+            if prev == "." and i >= 2:
+                owner = tokens[i-2]
+                if owner.text in BUILTINS and (f, owner.start) not in self.links:
+                    continue
+            if (name in HOST and following == "(" and prev != ".") or name == "IoError":
+                continue
+            if name in {"list", "map"} and following == "." and prev != ".":
+                continue
+            if i == 0 and name in IO_VARIANTS:
+                if name not in self.members:
+                    continue
+                self.issues.append(dict(code="ambiguous-io-arm", sites=[self.site(f, tok)]))
+                continue
+            # The legacy resolver omits members, constructor labels, match arms
+            # and some type paths. Only use names declared in this checked graph.
+            if name in self.members or name in self.globals:
+                self.edit(f, tok)
+            else:
+                self.issues.append(dict(code="unsupported", sites=[self.site(f, tok)]))
+
+    def inspect(self):
+        self.resolve()
+        self.globals = {word for kind, word in self.defs.values() if kind not in {"param", "local"}}
+        all_lines = {}
+        for f, (module, path, data) in self.units.items():
+            lines = list(self.lines(self.root / path, data))
+            self.declarations(f, module, lines)
+            all_lines[f] = lines
+        with tempfile.TemporaryDirectory() as tmp:
+            for f, lines in all_lines.items():
+                for _, line in lines:
+                    self.uses(f, line, self.units[f][2], Path(tmp) / "expression.arn")
+        for f, start in (*self.defs, *self.links):
+            if start not in self.edits[f]:
+                raise ValueError(f"missing resolution site {f}:{start}")
+
+    def moves(self, against):
+        result = []
+        for source in sorted(self.imports, key=lambda p: (-len(p.parts), str(p))):
+            target = source.with_name(spelling(source.name))
+            existing = {p.name for p in (self.root / source.parent).iterdir()}
+            if source.name not in existing or target.name in existing - {source.name}:
+                self.issues.append(dict(code="directory", target=str(target), sites=[self.imports[source]]))
+                continue
+            if against and exact(against, Path(str(source).upper())):
+                continue
+            temp = ".arnie-move-" + source.name
+            while temp.casefold() in {name.casefold() for name in existing}:
+                temp += "-"
+            result.append({"from": str(source), "via": str(source.with_name(temp)), "to": str(target)})
+        return result
+
+    def preview(self, against):
+        self.inspect()
+        moves = self.moves(against)
+        files = {}
+        if not self.issues:
+            for f, (_, rel, data) in self.units.items():
+                dest = Path(str(rel.parent).upper()) / rel.name
+                pieces = []
+                pos = 0
+                for start, (end, name) in sorted(self.edits[f].items()):
+                    pieces.extend((data[pos:start], name.encode()))
+                    pos = end
+                new = b"".join(pieces) + data[pos:]
+                if against:
+                    if exact(against, dest) and (against / dest).read_bytes() == new:
+                        continue
+                elif data == new and dest == rel:
+                    continue
+                files[str(dest)] = new.decode()
+        return dict(issues=self.issues, files=files, moves=[] if self.issues else moves)
+
+
+def exact(root, path):
+    # exists() alone cannot distinguish a case-only move on a default Mac.
+    for part in path.parts:
+        if not root.is_dir() or part not in {p.name for p in root.iterdir()}:
+            return False
+        root /= part
+        if root.is_symlink():
+            return False
+    return True
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("action", choices=("name", "check", "preview"))
+    parser.add_argument("value")
+    parser.add_argument("--against", type=Path)
+    parser.add_argument("--compiler", type=Path, default=ROOT / "build/arnie")
+    args = parser.parse_args()
+    if args.action == "name":
+        code = violation(args.value)
+        print(json.dumps(dict(valid=not code, code=code)))
+        return int(bool(code))
+    try:
+        plan = Project(Path(args.value), args.compiler).preview(args.against)
+    except (ValueError, OSError) as error:
+        plan = dict(issues=[dict(code="project", message=str(error))], files={}, moves=[])
+    if args.action == "check":
+        plan = dict(issues=plan["issues"])
+    print(json.dumps(plan, indent=2, ensure_ascii=False))
+    return int(bool(plan["issues"]))
+
+
+if __name__ == "__main__":
+    sys.exit(main())
