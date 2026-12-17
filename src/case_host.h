@@ -51,7 +51,7 @@ int64_t driverCases(void) {
 
 // The project checker writes a compact span followed by a path. The parser
 // and resolver instead give a textual reason and a byte position.
-static int case_check(int argc, char **argv) {
+static int case_pass(int argc, char **argv) {
     if (!json) return arnie_tokens(argc,argv);
     FILE *errors = tmpfile();
     if (!errors) return 2;
@@ -66,8 +66,10 @@ static int case_check(int argc, char **argv) {
         else {
             line[strcspn(line,"\n")] = 0;
             char *at = strstr(line," at byte ");
-            const char *code = at && strstr(at,": unknown name ") ? "E007" : "E003";
-            fprintf(stderr,"{\"code\":\"%s\",\"message\":",code);
+            fputc('{',stderr);
+            if (at && strstr(at,": unknown name ")) fputs("\"code\":\"E007\",",stderr);
+            else if (at && !strncmp(line,"expected ",9)) fputs("\"code\":\"E003\",",stderr);
+            fputs("\"message\":",stderr);
             quoted(stderr,line);
             if (at) fprintf(stderr,",\"start\":%zu",(size_t)strtoull(at+9,NULL,10));
             fputs("}\n",stderr);

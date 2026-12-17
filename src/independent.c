@@ -85,7 +85,7 @@ static int translate(const char *action, bool capture) {
         if (benchmarking)
             printf("#define _POSIX_C_SOURCE 200809L\nenum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",
                    WARMUPS,SAMPLES,BATCH);
-        int status = arnie_tokens(n,args);
+        int status = case_pass(n,args);
         _exit(fflush(stdout) || ferror(stdout) ? 2 : status);
     }
     int status;
@@ -107,7 +107,7 @@ int64_t driverResolve(void) {
 int64_t driverCheck(void) {
     bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
     char *args[3 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
-    if (testing || benchmarking) return case_check(graph_files(args,false),args);
+    if (testing || benchmarking) return case_pass(graph_files(args,false),args);
     int result = arnie_tokens(graph_files(args,!dump),args);
     if (result && dump) exit(result);
     return result;
