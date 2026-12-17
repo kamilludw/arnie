@@ -59,6 +59,16 @@ class ProjectDiagnostics(unittest.TestCase):
                 self.api.write_text(source)
                 self.compare(code)
 
+    def test_inspection_diagnostics(self):
+        for source, problem in [(API.split("\n", 1)[1], b"documentation"),
+                                ("I HAVE DETAILED FILES maths\n" + API, b"cycle")]:
+            with self.subTest(problem=problem):
+                self.api.write_text(source)
+                compact = self.reject("check-arnie")
+                self.assertIn(b"at byte", compact)
+                self.assertIn(problem, compact)
+                self.assertIn(str(self.api).encode(), self.reject("check"))
+
     def test_missing_dependency(self):
         self.main.write_text(ENTRY.replace("maths", "absent").replace("\n", "\r\n"))
         self.compare("E007")
