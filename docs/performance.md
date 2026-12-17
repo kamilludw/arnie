@@ -1235,6 +1235,19 @@ Compile each seed with `cc -std=c17 -DARNIE_ARC_STATS seed/scanner.c -o build/me
 
 For the scanner project, pass `check-arnie . src/scanner.arn` followed by one `syntax PATH` pair per sorted `src/syntax/*.arn`. Allocations fell from 285,606 to 234,557. Run `python3 -B -m unittest discover -s tests -p test_guard_work.py` to check scaling, branch and loop invalidation, sibling scopes and diagnostic spans. Shared map updates and joins can still depend on the number of live bindings.
 
+At 6f5581d, warm up each optimized compiler once, then rotate their order across twelve rounds of `check FILE`. Require success and identical output streams. Median elapsed times in milliseconds include process startup. The mixed program is generated in the next section.
+
+| Input | 0.23.15 | 47d3f9f | Candidate |
+|---|---:|---:|---:|
+| 400 scalar updates | 1.77 | 6.31 | 2.49 |
+| 400 updates with a checked call | 1.76 | 6.68 | 2.73 |
+| 800 scalar updates | 2.12 | 18.71 | 3.57 |
+| 800 updates with a checked call | 2.02 | 19.44 | 4.00 |
+| Scanner project | 6.17 | 26.86 | 25.37 |
+| Mixed program | 2.19 | 5.69 | 5.68 |
+
+Run `make bench BASELINE=/absolute/path/to/older/arnie` three times per baseline, alternating baselines. Verify compiler hashes, revision and nine samples per task. The standard binding workload contains no assignments. Its median of three check medians at 4,000 bindings was 9.65 ms against 9.74 ms for 47d3f9f. Formatting took 16.86 ms against 16.98 ms. No warnings appeared against 47d3f9f. Paired with 0.23.15, checking took 9.65 ms against 3.45 ms and formatting took 16.65 ms against 10.25 ms. Each comparison with the release warned on checks at 1,000, 2,000 and 4,000 bindings and on formatting at 4,000.
+
 ### Token spellings and identifier reads
 
 Compare 33c331a with 7f4aae2 using the same files from 7f4aae2 on Darwin ARM64. Compile each seed scanner separately with `cc -std=c17 -O0 -DARNIE_ARC_STATS`. Pass `check-arnie . FILE`, appending one `syntax PATH` pair per sorted `src/syntax/*.arn` for the scanner project. The counters below cover strings and bytes. Each run finished with zero live objects in these counters.
