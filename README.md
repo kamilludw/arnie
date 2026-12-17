@@ -130,7 +130,7 @@ Run `build/arnie run examples/listFork.arn` to keep a three-element list while e
 
 Run `./build/arnie run examples/growth.arn` to build 100,000 integers and keep a snapshot. See [list storage counters](docs/guide.md#list-storage-counters) to measure copies.
 
-Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked conversion to an optional int. Integer arithmetic retains its overflow checks.
+Run `build/arnie run examples/rounding.arn` to see a [decimal tie](examples/rounding.arn) and the smallest signed integer. Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked conversion to an optional int. Integer arithmetic retains its overflow checks.
 
 Build `./build/arnie build examples/arguments.arn -o build/arguments` and run `./build/arguments café`. See [arguments and byte files](docs/guide.md#arguments-and-byte-files) for checked I/O and process status.
 

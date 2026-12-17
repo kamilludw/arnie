@@ -32,7 +32,7 @@ A compound assignment checks the old value before writing. For a proven optional
 
 When a C caller renames the entry point, the runtime exposes an optional observer specific to that entry point. The independent host installs it only in the serial translation worker for `--profile`. Successful runtime storage requests supply byte counts and exported Arnie calls supply names. Entry to `syntax.projectBodies` closes collection and resets the allocation counters. Both roots use the same scanner and the same boundary. A predecessor without observation support can still build the initial seed stage. A successful profiled translation requires the boundary to have been observed.
 
-The worker retains the input descriptors for source size accounting. It prints the report after checking the temporary output stream, leaving C bytes and normal error output unchanged. Cache format 6 invalidates bodies from before linked programs supported interface dispatch.
+The worker retains the input descriptors for source size accounting. It prints the report after checking the temporary output stream, leaving C bytes and normal error output unchanged. Cache format 7 invalidates older bodies that could emit rounded zero as an out-of-range C literal.
 
 ## Formatting and publication
 
@@ -140,7 +140,9 @@ Each name index uses FNV-1a over name bytes and two buckets per slot. Growth reb
 
 For locals, each bucket tracks a stack. Each entry points to the newest declaration in that bucket. A one-based stack index links each declaration to the previous one, with zero marking the end. Compare full names to resolve collisions. Push a local after checking its initializer. Pop in reverse order to restore bucket heads and retain the order of unused-name diagnostics. A bucket of colliding names can still require a linear search.
 
-The decimal scanner checks the literal grammar before accepting the end position from strtod. Hexadecimal C literals preserve binary64 bits. Generated C disables contraction so a product rounds before a subsequent sum. Compiler and program retain the initial C locale. Each float interpolation uses 32 bytes of stack scratch. Check the half-open conversion range before casting to int64_t to exclude NaN and the rounded upper bound.
+The independent Arnie checker compares decimal digits with two exact round-to-nearest boundaries. The upper midpoint, `2**1024 - 2**970`, has 309 integer digits. After leading zeros, any larger digit count overflows. Equal counts require a digit comparison. The midpoint is integral, so the fraction cannot rescue an overflowing value. The lower midpoint is `5**1075 / 10**1075`. Its first 323 fractional digits are zero. The emitter compares the remaining digits with the decimal expansion of `5**1075`, padding the shorter side with zeros. At or below this midpoint it emits `0.0` and leaves unary negation intact. Other finite decimal spellings rely on the target C compiler’s binary64 rounding.
+
+The compatibility compiler checks the literal grammar before accepting the end position from strtod. Hexadecimal C literals preserve binary64 bits. Generated C disables contraction so a product rounds before a subsequent sum. Compiler and program retain the initial C locale. Each float interpolation uses 32 bytes of stack scratch. Check the half-open conversion range before casting to int64_t to exclude NaN and the rounded upper bound.
 
 All C writes pass through the emitter. In check mode and during formatter validation the driver leaves the output stream unset and the emitter returns before formatting. Other modes count bytes written by the formatter. The same semantic passes run in either case.
 

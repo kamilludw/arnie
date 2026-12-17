@@ -779,6 +779,10 @@ IT'S SHOWTIME
         TALK TO THE HAND whole
 ```
 
+Run `build/arnie run examples/rounding.arn`. The first decimal falls exactly halfway between 1 and the next representable float. It rounds to 1. Increasing its last digit by one produces 1.0000000000000002. The final line prints the minimum integer, −9223372036854775808. Removing that minus sign makes the literal too large and `check` reports E011.
+
+The checker rejects a decimal that would round to infinity. A sufficiently small magnitude may round to zero. A negative sign still produces negative zero. These rules apply to the source literal. Runtime operations such as dividing a nonzero float by zero can produce infinity.
+
 Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.
 
 ## Lists and iteration
