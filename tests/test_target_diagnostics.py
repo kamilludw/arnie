@@ -75,3 +75,13 @@ class NameDiagnostics(unittest.TestCase):
                              '    TALK TO THE HAND "userId {AFFIRMATIVE_1}"\n')
         for app, flags in self.compilers:
             subprocess.run([app, "check", self.path, *flags], check=True, timeout=15)
+
+    def test_complete_reserved_phrases(self):
+        for word in ("GO ON", "STAY HERE", "IT'S SHOWTIME", "in", "for"):
+            for code in ("STAY HERE @ = 1", "TALK TO THE HAND @", 'TALK TO THE HAND "x {@}"'):
+                self.reject(SHOW + code + "\n", word)
+            self.reject("WHAT'S IN THIS ITEM\n    @: int" + END, word)
+        for code in ("WHAT'S IN THIS ITEM\n    @: int", "WHAT THE HELL ARE YOU ITEM\n    @",
+                     "LEARN IT WELL READ(@: int) int\n    TAKE IT BACK 1"):
+            self.reject(code + END, "IoError")
+        self.reject(SHOW + "REPEAT @ in [1]\n        TALK TO THE HAND 1\n", "_")
