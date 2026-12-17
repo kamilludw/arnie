@@ -214,9 +214,6 @@ LEARN IT WELL mergeFacts(initial: {string: string}, left: {string: string}, righ
 DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, end: int) ({string: string}, int)
     STAY HERE u = c.u
     STAY HERE eq = boundary(u, i, end, "=")
-    WHAT IF THIS IS A DREAM map.length(c.table) > 0
-        STAY HERE updated, status = projectBind(c, initial, i, eq, end)
-        TAKE IT BACK updated, status
     LIQUID METAL want = "optional"
     WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == ":"
         want = compact(u, i + 2, eq)
@@ -412,10 +409,18 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
             i = arm + 1
             GO ON
         WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
-            STAY HERE updated, status = bindValues(c, env, i + 1, end)
-            WHAT IF THIS IS A DREAM status < 0
-                TAKE IT BACK -1, stopped, env
-            env = updated
+            WHAT IF THIS IS A DREAM independent
+                STAY HERE eq = boundary(u, i + 1, end, "=")
+                STAY HERE additions, failed = projectBind(c, env, i + 1, eq, end)
+                WHAT IF THIS IS A DREAM failed < 0
+                    TAKE IT BACK -1, stopped, env
+                REPEAT key, added in additions
+                    env = map.put(env, key, added)
+            I GUESS NOT
+                STAY HERE updated, status = bindValues(c, env, i + 1, end)
+                WHAT IF THIS IS A DREAM status < 0
+                    TAKE IT BACK -1, stopped, env
+                env = updated
             i = end + 1
             GO ON
         WHAT IF THIS IS A DREAM k == "TAKE IT BACK"

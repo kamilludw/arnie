@@ -94,14 +94,20 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
             i += 1
             REPEAT list.length(arms) > 0 && arms[list.length(arms) - 1] > depth
                 arms = arms[0..list.length(arms) - 1]
-            REPEAT list.length(live) > 0
-                STAY HERE last = live[list.length(live) - 1]
+            # Check the departing bindings in reverse order, then keep one prefix.
+            LIQUID METAL keep = list.length(live)
+            REPEAT keep > 0
+                STAY HERE last = live[keep - 1]
                 WHAT IF THIS IS A DREAM last.depth <= depth
                     ABORT MISSION
                 WHAT IF THIS IS A DREAM reads[location(u, last.token)] == NO CHANCE
                     TAKE IT BACK imports, reject(u, last.token, "unused binding")
-                locals = map.delete(locals, last.name)
-                live = live[0..list.length(live) - 1]
+                keep -= 1
+            WHAT IF THIS IS A DREAM keep < list.length(live)
+                live = live[0..keep]
+                locals = {}
+                REPEAT retained in live
+                    locals = map.put(locals, retained.name, retained.token)
             GO ON
         STAY HERE end = lineEnd(u, i)
         WHAT IF THIS IS A DREAM tokenKind(u, i) == "TURN IT ON"

@@ -194,6 +194,7 @@ DO IT LEARN IT WELL mismatch(u: Unit, i: int, end: int, code: string) string
     STAY HERE _ = problem(u, i, end, code)
     TAKE IT BACK ""
 
+# Return only new entries. The caller owns the live environment.
 DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
     STAY HERE u = c.u
     LIQUID METAL want = "optional"
@@ -205,7 +206,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
     WHAT IF THIS IS A DREAM actual == "void" || (want == "optional" && actual == "NO CHANCE")
         TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
     STAY HERE outputs = parts(" {actual}")
-    LIQUID METAL env = initial
+    LIQUID METAL env: {string: string} = {}
     LIQUID METAL pos = i
     LIQUID METAL guard = ""
     STAY HERE last = removeSuffix(unspace(outputs[list.length(outputs) - 1]), "?")
