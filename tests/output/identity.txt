@@ -1,1 +1,1 @@
-Pass the output of arnie --build-info
+42

@@ -1,6 +1,9 @@
+WHAT'S IN THIS User
+    userId: int
+
+LEARN IT WELL readId(account: User) int
+    TAKE IT BACK account.userId
+
 IT'S SHOWTIME
-    STAY HERE report, error = ioArgument(0)
-    WHAT IF THIS IS A DREAM error == NO CHANCE
-        TALK TO THE HAND report
-    I GUESS NOT
-        TALK TO THE HAND "Pass the output of arnie --build-info"
+    STAY HERE currentUser = User(userId = 42)
+    TALK TO THE HAND readId(currentUser)
