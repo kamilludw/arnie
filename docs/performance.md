@@ -952,15 +952,17 @@ On the same host, one run of `/usr/bin/time -p make sanitize` took 67.75 seconds
 
 ## 0.23.5 · Record and enum lowering
 
-On Darwin arm64 with Apple Clang 21 and -O2, `make bench BASELINE=/path/to/0.23.4/arnie` validated output without timing warnings. Medians in milliseconds include startup over nine alternating samples after warmup.
+On Darwin arm64 with Apple Clang 21 and -O2, `make bench BASELINE=/path/to/0.23.4/arnie` validated output without timing warnings. Medians in milliseconds include startup on a shared host with concurrent tests over nine alternating samples after warmup.
 
 | Workload | 0.23.4 | 0.23.5 |
 |---|---:|---:|
-| Check 4,000 bindings | 3.2473 | 3.2870 |
-| Format check 4,000 bindings | 10.0887 | 10.0994 |
-| Native build | 35.2901 | 35.2722 |
-| Integer recurrence | 9.6357 | 9.7094 |
+| Check 4,000 bindings | 3.4542 | 3.4735 |
+| Format check 4,000 bindings | 10.4914 | 10.7123 |
+| Native build | 37.6378 | 37.9154 |
+| Integer recurrence | 10.3130 | 10.2846 |
 
-Compiler size rose from 577,000 to 631,192 bytes. Large check peak RSS rose from 2,457,600 to 2,473,984 bytes. Both generated 8,204 C bytes. These workloads cover ordinary builds. The previous emit-ir rejects the aggregate program, so these measurements cannot compare dispatch costs.
+Compiler size rose from 577,000 to 631,224 bytes. Large check peak RSS rose from 2,457,600 to 2,473,984 bytes. Both generated 8,204 C bytes. These workloads cover ordinary builds. The previous emit-ir rejects the aggregate program, so these measurements cannot compare dispatch costs.
 
-One optimized run timed with `/usr/bin/time -p` took 0.26 s for `sh tests/milestones/0.23.5.sh "$PWD/build/arnie"` and 0.92 s for `python3 tests/aggregate_ir.py build/arnie`. The latter includes malformed graphs, formatter checks, deterministic output, native compilation, execution and ARC checks for both backends.
+One optimized run timed with `/usr/bin/time -p` took 0.09 s for `sh tests/milestones/0.23.5.sh "$PWD/build/arnie"` and 0.46 s for `python3 tests/aggregate_ir.py build/arnie`. The latter includes malformed graphs, formatter checks, deterministic output, native compilation, execution and ARC checks for both backends.
+
+For the [envelope example](./guide.html#match-a-record-field), run the guide commands once with emit-ir and once with emit-c, measuring the C file with `wc -c`. The verified path emitted 5,577 bytes and recorded six retains and seven releases. The bootstrap path emitted 9,068 bytes and recorded three retains and four releases. Both printed hi! and 7, allocated one object and finished with zero live bytes. The extra ARC work reflects the cost of securing aggregate temporaries and projections before releasing their inputs.
