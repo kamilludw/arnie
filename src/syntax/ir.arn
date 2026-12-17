@@ -390,7 +390,8 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
         WHAT IF THIS IS A DREAM assign
             pos += 2
             WHAT IF THIS IS A DREAM tokenKind(u, i + 1) != "="
-                code = list.append(code, readSlot(lexeme(u, i), lookup(env, lexeme(u, i))))
+                STAY HERE loaded, _ = lowerExpr(f, env, i, i + 1, code, NEGATIVE, 0)
+                code = loaded
         WHAT IF THIS IS A DREAM k == "ABORT MISSION" || k == "GO ON"
             LIQUID METAL dest = loop
             WHAT IF THIS IS A DREAM k == "ABORT MISSION"
@@ -422,6 +423,8 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
                     GO ON
             WHAT IF THIS IS A DREAM assign
                 wanted = lookup(env, lexeme(u, i))
+                WHAT IF THIS IS A DREAM tokenKind(u, i + 1) != "=" && nullable(wanted)
+                    wanted = removeSuffix(wanted, "?")
             WHAT IF THIS IS A DREAM binding
                 wanted = "*"
                 WHAT IF THIS IS A DREAM tokenKind(u, i + 2) == ":" && boundary(u, i, pos, ",") == pos
@@ -530,6 +533,11 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
                     WHAT IF THIS IS A DREAM op != "="
                         STAY HERE ops = {"+=": "+", "-=": "-", "*=": "*", "/=": "/"}
                         code = list.append(code, checkedSite(f, i, end - 1, i + 1, "binary", lookup(ops, op), "{t}{t}", t))
+                        STAY HERE destination = lookup(env, lexeme(u, i))
+                        WHAT IF THIS IS A DREAM nullable(destination)
+                            code = list.append(code, instruction("const", "AFFIRMATIVE", "", " bool"))
+                            code = list.append(code, instruction("record", " value present", "{t} bool", destination))
+                            t = destination
                     WHAT IF THIS IS A DREAM managed(t)
                         code = list.append(code, instruction("release-old", lexeme(u, i), t, ""))
                     code = list.append(code, instruction("store", lexeme(u, i), t, ""))

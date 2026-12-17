@@ -529,6 +529,11 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                     TAKE IT BACK uncheckedError(u, pending), stopped, env
                 WHAT IF THIS IS A DREAM assignment != "=" && resultRead(u, env, i, "unchecked result") < 0
                     TAKE IT BACK -1, stopped, env
+                WHAT IF THIS IS A DREAM assignment != "=" && nullable(want)
+                    STAY HERE fact = lookup(env, "fact {ident}")
+                    WHAT IF THIS IS A DREAM fact != "present"
+                        TAKE IT BACK optionalRead(u, i, fact), stopped, env
+                    want = removeSuffix(want, "?")
                 WHAT IF THIS IS A DREAM assignment != "=" && want != "int" && want != "float"
                     TAKE IT BACK problem(u, i, i + 1, "E010"), stopped, env
             pos += 2
