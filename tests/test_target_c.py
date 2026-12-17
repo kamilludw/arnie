@@ -107,3 +107,38 @@ TURN IT ON LEARN IT WELL READ(VALUE: ITEM) int
                 self.assertIn(b"int main(", code)
                 self.assertEqual(code, self.invoke(emit, src))
         self.assertIn(b"E019", self.invoke("check", stage / "driver.arn", status=1))
+
+    def test_seedless_round_trip(self):
+        stage = self.root / "original"
+        subprocess.run(["python3", "-B", "tools/target.py", "--self-host", "--choices",
+                        "tools/target/scanner-names.json", "-o", stage], check=True, timeout=180)
+        sources = self.root / "uppercase only"
+        saved = {p.relative_to(stage): p.read_bytes() for p in stage.rglob("*.arn")}
+        for name, data in saved.items():
+            path = sources / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data)
+        checkout = self.root / "checkout"
+        for name in ("src/independent.c", "src/conformance.py", "src/manifest.py", "src/parity.py",
+                     "tools/target/inventory.patch"):
+            if Path(name).exists():
+                shutil.copyfile(name, checkout / name)
+        self.assertFalse((checkout / "seed").exists())
+        self.assertFalse((checkout / "build").exists())
+        self.assertFalse(list(checkout.rglob("*.arn")))
+        recovered = self.root / "recovered"
+        cmd = ["python3", "-B", "tools/target_c.py", "--recover", sources, "-o", recovered]
+        subprocess.run(cmd, cwd=checkout, check=True, timeout=180)
+        self.assertIn(b"driver=arnie scanner=arnie checker=arnie emitter=arnie",
+                      subprocess.check_output([recovered, "--build-info"]))
+        for stem, emit in [("scanner", "emit-c"), ("driver", "driver-c")]:
+            c = subprocess.check_output([recovered, emit, sources / (stem + ".arn")], timeout=90)
+            self.assertEqual(c, (stage / (stem + ".c")).read_bytes())
+        self.assertEqual(subprocess.check_output([recovered, "run", "tools/target/modules"]), b"42\n")
+        public = subprocess.run([recovered, "check", sources / "driver.arn", "--json"], capture_output=True)
+        self.assertEqual((public.returncode, json.loads(public.stderr)["code"]), (1, "E019"))
+        self.assertEqual(saved, {p.relative_to(sources): p.read_bytes() for p in sources.rglob("*") if p.is_file()})
+        self.assertFalse((checkout / "build").exists())
+        failed = subprocess.run(cmd, cwd=checkout, capture_output=True)
+        self.assertEqual(failed.returncode, 2)
+        self.assertIn(b"exist", failed.stderr)
