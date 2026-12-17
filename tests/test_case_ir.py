@@ -60,3 +60,12 @@ COME OVER AND FIND OUT "never run"
     NO FEAR AFFIRMATIVE
 ''')
                 self.assertEqual(self.command(cmd, 1)["code"], "E022")
+
+    def test_unsupported_lowering(self):
+        source = Path("examples/interfaces.arn").read_text()
+        self.main.write_text(source + '\nCOME OVER AND FIND OUT "blocked"\n    NO FEAR AFFIRMATIVE\n')
+        for cmd in ("test", "test-ir"):
+            with self.subTest(cmd=cmd):
+                error = self.command(cmd, 1)
+                self.assertIn("unsupported IR declaration", error["message"])
+                self.assertEqual(error["start"], source.index("YOU ARE JOHN CONNOR"))
