@@ -117,3 +117,13 @@ IT'S SHOWTIME
     WHAT IF THIS IS A DREAM current != NO CHANCE
         TALK TO THE HAND current
 """, b"1\nab\nold\nnew\n")
+
+    def test_result_owner_dropped_before_first_binding(self):
+        self.execute("""LEARN IT WELL pair() (string, string)
+    TAKE IT BACK string.concat("a", "b"), string.concat("c", "d")
+
+IT'S SHOWTIME
+    STAY HERE first, second = pair()
+    TALK TO THE HAND first
+    TALK TO THE HAND second
+""", b"ab\ncd\n")
