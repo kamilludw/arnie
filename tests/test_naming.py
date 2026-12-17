@@ -223,3 +223,21 @@ IT'S SHOWTIME
                             "    STAY HERE userId = 1\n    TALK TO THE HAND userId\n")
         issue, = self.cli("check", self.src, status=1)["issues"]
         self.assertEqual([s["name"] for s in issue["sites"]], ["USER_ID", "userId"])
+
+    def test_no_new_ambiguity_for_qualified_methods(self):
+        # Two explicitly qualified pick calls are already valid and continue
+        # to select the same interface after both methods become PICK.
+        self.src.write_text(Path("examples/selection.arn").read_text().replace("pair", "chosen"))
+        result = self.cli("preview", self.src)["files"]["main.arn"]
+        self.assertIn("FIRST.PICK(CHOSEN) + LAST.PICK(CHOSEN)", result)
+
+    def test_expired_binding_does_not_conflict(self):
+        self.src.write_text("""IT'S SHOWTIME
+    WHAT IF THIS IS A DREAM AFFIRMATIVE
+        STAY HERE userID = 1
+        TALK TO THE HAND userID
+    STAY HERE userId = 2
+    TALK TO THE HAND userId
+""")
+        result = self.cli("preview", self.src)["files"]["main.arn"]
+        self.assertEqual(result.count("STAY HERE USER_ID"), 2)
