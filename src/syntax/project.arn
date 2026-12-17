@@ -204,16 +204,22 @@ DO IT LEARN IT WELL projectEffects(units: [Unit], bodies: [Body], table: {string
     TAKE IT BACK 0
 
 LEARN IT WELL invalidate(initial: {string: string}, ident: string, site: int) {string: string}
+    # Only optional bindings can carry a presence proof or guard results.
+    WHAT IF THIS IS A DREAM initial["@optional"] == NO CHANCE || initial["base {ident}"] == NO CHANCE
+        TAKE IT BACK initial
     LIQUID METAL env = initial
     STAY HERE fact = lookup(initial, "fact {ident}")
     WHAT IF THIS IS A DREAM fact == "present"
         env = map.put(env, "fact {ident}", "{site}")
     WHAT IF THIS IS A DREAM fact == "absent"
         env = map.delete(env, "fact {ident}")
-    REPEAT key, prior in initial
-        STAY HERE _ = prior
-        WHAT IF THIS IS A DREAM lookup(initial, "guard {key}") == ident
-            env = map.put(env, "guard {key}", "@lost")
+    # Each part retains its leading space. A join may have lost the guard already.
+    STAY HERE guardedNames = initial["results {ident}"]
+    WHAT IF THIS IS A DREAM guardedNames != NO CHANCE
+        REPEAT guardedName in parts(guardedNames)
+            STAY HERE key = "guard{guardedName}"
+            WHAT IF THIS IS A DREAM lookup(initial, key) == ident
+                env = map.put(env, key, "@lost")
     TAKE IT BACK env
 
 DO IT LEARN IT WELL mismatch(u: Unit, i: int, end: int, code: string) string
@@ -259,6 +265,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
     LIQUID METAL env: {string: string} = {}
     LIQUID METAL pos = i
     LIQUID METAL guard = ""
+    LIQUID METAL guardedNames = ""
     LIQUID METAL tail = -1
     STAY HERE last = removeSuffix(unspace(outputs[list.length(outputs) - 1]), "?")
     WHAT IF THIS IS A DREAM list.length(outputs) > 1 && lookup(c.table, "kind {last}") == "enum"
@@ -288,9 +295,13 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
             WHAT IF THIS IS A DREAM guard != "" && guard != ident
                 env = map.put(env, "guard {ident}", guard)
                 env = map.put(env, "origin {ident}", "{tail}")
+                guardedNames = "{guardedNames} {ident}"
         pos = stop + 1
     WHAT IF THIS IS A DREAM pos < eq
         TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
+    # Keep the reverse index in the same scope as the bound names.
+    WHAT IF THIS IS A DREAM guardedNames != ""
+        env = map.put(env, "results {guard}", guardedNames)
     TAKE IT BACK env, 0
 
 DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: int, end: int, depth: int, strength: int) string
