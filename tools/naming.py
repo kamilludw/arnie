@@ -151,8 +151,13 @@ class Project:
             self.issues.append(dict(code=problem, target=target, sites=[site]))
         group = self.groups[namespace, target]
         for other, prior in group:
-            length = min(len(scope), len(other))
-            if scope[:length] == other[:length]:
+            # A checked source can already distinguish identical spellings
+            # (explicit interface dispatch). Only new aliases are conflicts.
+            if prior["name"] == tok.text:
+                continue
+            # Walk in lexical order. Earlier child scopes have expired by
+            # the time a binding in their parent appears. Globals span files.
+            if not scope or scope[:len(other)] == other:
                 self.issues.append(dict(code="collision", target=target, sites=[prior, site]))
         group.append((scope, site))
         self.edit(f, tok)
