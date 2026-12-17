@@ -296,17 +296,28 @@ DO IT LEARN IT WELL member(start: Cursor, context: string, depth: int) Cursor
     WHAT IF THIS IS A DREAM context == "functions"
         p = suite(signature(p), "body", depth)
         TAKE IT BACK node(start, p, "function")
+    WHAT IF THIS IS A DREAM p.errors < 0 && context == "variants" && (tag(p) == "AFFIRMATIVE" || tag(p) == "NEGATIVE")
+        TAKE IT BACK expected(p, "variant name")
     p = name(p)
     WHAT IF THIS IS A DREAM context == "fields"
         p = typeRef(need(p, ":"))
         TAKE IT BACK need(node(start, p, "field"), "NL")
     WHAT IF THIS IS A DREAM context == "variants"
         WHAT IF THIS IS A DREAM tag(p) == "("
+            WHAT IF THIS IS A DREAM p.errors < 0 && !primitive(look(p, 1))
+                TAKE IT BACK expected(advance(p), "scalar payload")
             p = types(p, NEGATIVE)
         TAKE IT BACK need(node(start, p, "variant"), "NL")
     WHAT IF THIS IS A DREAM tag(p) == "("
-        p = targets(advance(p), NEGATIVE)
+        WHAT IF THIS IS A DREAM p.errors < 0 && look(p, 1) == ")"
+            p = advance(p)
+        I GUESS NOT
+            p = targets(advance(p), NEGATIVE)
         p = need(p, ")")
+    # Preserve a final arm header for project checking. Its variant and
+    # bindings are checked before a missing suite is diagnosed.
+    WHAT IF THIS IS A DREAM p.errors < 0 && tag(p) == "NL" && look(p, 1) == "DEDENT"
+        TAKE IT BACK advance(p)
     TAKE IT BACK node(start, suite(p, "body", depth), "arm")
 
 # Skip a damaged header and its indented body, leaving sibling tokens intact.
@@ -407,6 +418,10 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
     WHAT IF THIS IS A DREAM p.problem == ""
         TAKE IT BACK 0
     STAY HERE at = u.tokens[p.pos]
+    WHAT IF THIS IS A DREAM p.problem == "scalar payload"
+        TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
+    WHAT IF THIS IS A DREAM p.problem == "variant name"
+        TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
     WHAT IF THIS IS A DREAM p.problem == "parameter type"
         TAKE IT BACK afterToken(u, p.pos - 1, "E017", "parameter requires an explicit type")
     WHAT IF THIS IS A DREAM p.problem == "result type"

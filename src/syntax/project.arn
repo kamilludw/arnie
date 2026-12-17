@@ -125,7 +125,10 @@ TURN IT ON DO IT LEARN IT WELL projectBodies(units: [Unit], bodies: [Body], tabl
                 env = install(env, lexeme(u, j), resultType(u, j + 2, stop, table))
                 j = stop + 1
         STAY HERE effects = k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || tokenKind(u, i - 1) == "DO IT"
-        STAY HERE c = Context(u = u, units = units, declarations = {}, result = result, effects = effects, hosts = hosts, table = table)
+        LIQUID METAL diagnostics: {string: int} = {}
+        WHAT IF THIS IS A DREAM u.index == fileIndex
+            diagnostics = map.put(diagnostics, "@unread", unread)
+        STAY HERE c = Context(u = u, units = units, declarations = diagnostics, result = result, effects = effects, hosts = hosts, table = table)
         STAY HERE next, done, _ = block(c, env, end + 2, 0)
         WHAT IF THIS IS A DREAM next < 0
             WHAT IF THIS IS A DREAM u.style == 0
@@ -348,8 +351,12 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM op == "==" || op == "!="
             WHAT IF THIS IS A DREAM (left == "NO CHANCE" && nullable(right)) || (right == "NO CHANCE" && nullable(left)) || (left == right && (scalar(" {left}") || lookup(c.table, "kind {left}") == "enum"))
                 TAKE IT BACK "bool"
-            WHAT IF THIS IS A DREAM removeSuffix(left, "[]") != "!"
+            WHAT IF THIS IS A DREAM lookup(c.table, "kind {left}") == "enum"
+                TAKE IT BACK listFailure(u, split + 1, end, "incompatible comparison", left, right, NEGATIVE)
+            WHAT IF THIS IS A DREAM lookup(c.table, "kind {left}") == "record" || removeSuffix(left, "[]") != "!"
                 TAKE IT BACK listFailure(u, i, end, "incompatible comparison", "", "", AFFIRMATIVE)
+        WHAT IF THIS IS A DREAM rank(op) == 4 && lookup(c.table, "kind {left}") == "enum"
+            TAKE IT BACK listFailure(u, i, split, "incompatible comparison", "int", left, NEGATIVE)
         WHAT IF THIS IS A DREAM logic && left == "bool" && right == left
             TAKE IT BACK "bool"
         WHAT IF THIS IS A DREAM !logic && left == right && (left == "int" || (left == "float" && op != "%"))
@@ -378,13 +385,18 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
             WHAT IF THIS IS A DREAM payload != NO CHANCE
                 WHAT IF THIS IS A DREAM payload == ""
                     TAKE IT BACK t
-            TAKE IT BACK mismatch(u, end - 1, end, "E024")
+                TAKE IT BACK shapeFailure(u, end - 1, "wrong variant arity")
+            TAKE IT BACK shapeFailure(u, end - 1, "unknown variant")
         STAY HERE receiver = infer(c, env, i, end - 2, "", depth + 1)
         WHAT IF THIS IS A DREAM receiver == ""
             TAKE IT BACK ""
         STAY HERE field = lookup(c.table, "member {receiver} {key}")
-        WHAT IF THIS IS A DREAM field == "" || lookup(c.table, "kind {receiver}") != "record"
-            TAKE IT BACK mismatch(u, end - 1, end, "E007")
+        WHAT IF THIS IS A DREAM nullable(receiver)
+            TAKE IT BACK listFailure(u, i, end - 2, "check against NO CHANCE before reading an optional", "", "", AFFIRMATIVE)
+        WHAT IF THIS IS A DREAM lookup(c.table, "kind {receiver}") != "record"
+            TAKE IT BACK listFailure(u, i, end, "field access requires a record", "", "", AFFIRMATIVE)
+        WHAT IF THIS IS A DREAM field == ""
+            TAKE IT BACK shapeFailure(u, end - 1, "unknown field")
         TAKE IT BACK unspace(field)
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == "]"
         LIQUID METAL open = end - 1
@@ -542,8 +554,16 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
     WHAT IF THIS IS A DREAM table["method {fn}"] != NO CHANCE && env[first] == NO CHANCE
         args = " {lookup(table, "method {fn}")}{args}"
     WHAT IF THIS IS A DREAM record
-        result = fn
-        args = lookup(table, "names {fn}")
+        TAKE IT BACK constructRecord(c, env, fn, open, end, depth)
+    LIQUID METAL variant = NEGATIVE
+    LIQUID METAL ownerType = ""
+    WHAT IF THIS IS A DREAM open >= i + 3
+        ownerType = nominal(u, i, open - 2, table)
+        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE && pascalCase(lexeme(u, open - 1))
+        WHAT IF THIS IS A DREAM variant && result == ""
+            WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
+                TAKE IT BACK shapeFailure(u, open, "unit variant takes no parentheses")
+            TAKE IT BACK shapeFailure(u, open - 1, "unknown variant")
     WHAT IF THIS IS A DREAM first == "list" || first == "map"
         STAY HERE stop = boundary(u, pos, end - 1, ",")
         LIQUID METAL context = ""
@@ -571,21 +591,18 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
             WHAT IF THIS IS A DREAM fn == "map.put"
                 args = " string {item}"
     WHAT IF THIS IS A DREAM result == ""
+        WHAT IF THIS IS A DREAM primitive(tokenKind(u, i))
+            STAY HERE _ = afterToken(u, i + 1, "E004", "expected a built-in call")
+            TAKE IT BACK ""
         TAKE IT BACK mismatch(u, i, open, "E019")
-    LIQUID METAL seen: {string: int} = {}
     REPEAT ordinal, param in parts(args)
         WHAT IF THIS IS A DREAM pos >= end - 1
+            WHAT IF THIS IS A DREAM variant
+                TAKE IT BACK shapeFailure(u, end - 1, "wrong variant arity")
             STAY HERE _ = detail(u, i, open, "E021", "too few arguments", "", "", -1)
             TAKE IT BACK ""
         STAY HERE stop = boundary(u, pos, end - 1, ",")
-        LIQUID METAL required = unspace(param)
-        WHAT IF THIS IS A DREAM record
-            STAY HERE key = lexeme(u, pos)
-            required = unspace(lookup(table, "member {fn} {key}"))
-            WHAT IF THIS IS A DREAM tokenKind(u, pos + 1) != "=" || required == "" || seen[key] != NO CHANCE
-                TAKE IT BACK mismatch(u, pos, pos + 1, "E010")
-            seen = map.put(seen, key, 1)
-            pos += 2
+        STAY HERE required = unspace(param)
         STAY HERE actual = infer(c, env, pos, stop, required, depth)
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK ""
@@ -593,6 +610,11 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
             WHAT IF THIS IS A DREAM ordinal == 0 && table["method {fn}"] != NO CHANCE && env[first] == NO CHANCE
                 STAY HERE _ = detail(u, pos, stop, "E024", "methods require an explicit implementation", "", "", -1)
                 TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM variant
+                STAY HERE _ = memberDiagnostic(c, pos, stop, ownerType, lexeme(u, open - 1), "E010", "payload type mismatch", required, actual)
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM primitive(tokenKind(u, i))
+                TAKE IT BACK listFailure(u, pos, stop, "expected {required}", required, actual, NEGATIVE)
             WHAT IF THIS IS A DREAM fn == "list.append"
                 TAKE IT BACK listFailure(u, pos, stop, "wrong element type", required, actual, NEGATIVE)
             WHAT IF THIS IS A DREAM u.style != 0
@@ -605,6 +627,8 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
             TAKE IT BACK ""
         pos = stop + 1
     WHAT IF THIS IS A DREAM pos < end - 1
+        WHAT IF THIS IS A DREAM variant
+            TAKE IT BACK shapeFailure(u, pos - 2, "wrong variant arity or missing ')'")
         STAY HERE _ = detail(u, i, open, "E021", "too many arguments", "", "", -1)
         TAKE IT BACK ""
     WHAT IF THIS IS A DREAM result == "void" && u.style != 0
@@ -834,3 +858,33 @@ DO IT LEARN IT WELL cacheDeclarations(units: [Unit], table: {string: string}) in
             WHAT IF THIS IS A DREAM depth == 0 || (depth == 1 && members)
                 TALK TO THE HAND "{tok.tag} {encodedText(lexeme(u, i))}"
     TAKE IT BACK 0
+
+# Validate supplied names in source order, including extra arguments, before
+# checking completeness. The expected field type also guides empty literals.
+DO IT LEARN IT WELL constructRecord(c: Context, env: {string: string}, t: string, open: int, end: int, depth: int) string
+    STAY HERE u = c.u
+    LIQUID METAL seen: {string: int} = {}
+    LIQUID METAL pos = open + 1
+    REPEAT pos < end - 1
+        WHAT IF THIS IS A DREAM tokenKind(u, pos) != "NAME" || tokenKind(u, pos + 1) != "="
+            STAY HERE _ = detail(u, pos, pos, "E024", "record requires named fields", "", "", -1)
+            TAKE IT BACK ""
+        STAY HERE key = lexeme(u, pos)
+        WHAT IF THIS IS A DREAM seen[key] != NO CHANCE
+            TAKE IT BACK shapeFailure(u, pos + 1, "duplicate field")
+        STAY HERE required = unspace(lookup(c.table, "member {t} {key}"))
+        WHAT IF THIS IS A DREAM required == ""
+            TAKE IT BACK shapeFailure(u, pos + 1, "unknown field")
+        seen = map.put(seen, key, pos)
+        pos += 2
+        STAY HERE stop = boundary(u, pos, end - 1, ",")
+        STAY HERE actual = infer(c, env, pos, stop, required, depth)
+        WHAT IF THIS IS A DREAM actual == ""
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM !compatible(actual, required) && c.table["implements {actual} {required}"] == NO CHANCE
+            STAY HERE _ = memberDiagnostic(c, pos, stop, t, key, "E010", "field type mismatch", required, actual)
+            TAKE IT BACK ""
+        pos = stop + 1
+    WHAT IF THIS IS A DREAM map.length(seen) != list.length(parts(lookup(c.table, "names {t}")))
+        TAKE IT BACK shapeFailure(u, end - 1, "missing field")
+    TAKE IT BACK t

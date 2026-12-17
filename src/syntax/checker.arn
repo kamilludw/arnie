@@ -467,14 +467,18 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
             STAY HERE t = infer(c, env, i + 1, end, "", 0)
             WHAT IF THIS IS A DREAM t == ""
                 TAKE IT BACK -1, stopped, env
+            WHAT IF THIS IS A DREAM independent && lookup(c.table, "kind {t}") != "enum"
+                STAY HERE _ = listFailure(u, i + 1, end, "expected an enum", "", "", NEGATIVE)
+                TAKE IT BACK -1, stopped, env
             LIQUID METAL seen: {string: int} = {}
             LIQUID METAL arm = end + 2
             stopped = AFFIRMATIVE
             LIQUID METAL joined = env
             REPEAT tokenKind(u, arm) != "DEDENT"
                 STAY HERE variant = lexeme(u, arm)
-                WHAT IF THIS IS A DREAM seen[variant] != NO CHANCE
-                    TAKE IT BACK problem(u, arm, arm + 1, "E009"), stopped, env
+                STAY HERE previous = seen[variant]
+                WHAT IF THIS IS A DREAM previous != NO CHANCE
+                    TAKE IT BACK detail(u, arm, arm + 1, "E009", "duplicate match arm", "", "", previous), stopped, env
                 seen = map.put(seen, variant, arm)
                 STAY HERE finish = lineEnd(u, arm)
                 LIQUID METAL local = env
@@ -482,17 +486,25 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                 WHAT IF THIS IS A DREAM independent
                     STAY HERE payload = c.table["member {t} {variant}"]
                     WHAT IF THIS IS A DREAM payload == NO CHANCE
-                        TAKE IT BACK problem(u, arm, arm + 1, "E024"), stopped, env
+                        TAKE IT BACK memberDiagnostic(c, arm, arm + 1, t, "", "E024", "unknown variant in match", "", ""), stopped, env
+                    WHAT IF THIS IS A DREAM payload == "" && finish > arm + 1
+                        STAY HERE _ = shapeFailure(u, arm + 1, "unit variant takes no parentheses")
+                        TAKE IT BACK -1, stopped, env
                     REPEAT field in parts(payload)
                         WHAT IF THIS IS A DREAM arg >= finish - 1
-                            TAKE IT BACK problem(u, arm, finish, "E021"), stopped, env
+                            LIQUID METAL point = finish - 1
+                            WHAT IF THIS IS A DREAM arg == finish && finish > arm + 3
+                                point -= 1
+                            STAY HERE _ = shapeFailure(u, point, "wrong binding count")
+                            TAKE IT BACK -1, stopped, env
                         STAY HERE comma = boundary(u, arg, finish - 1, ",")
                         WHAT IF THIS IS A DREAM comma > arg + 1 && field != " {compact(u, arg + 2, comma)}"
-                            TAKE IT BACK problem(u, arg, comma, "E010"), stopped, env
+                            TAKE IT BACK memberDiagnostic(c, arg, arg + 1, t, variant, "E010", "payload type mismatch", compact(u, arg + 2, comma), unspace(field)), stopped, env
                         local = install(local, lexeme(u, arg), unspace(field))
                         arg = comma + 1
                     WHAT IF THIS IS A DREAM arg < finish - 1
-                        TAKE IT BACK problem(u, arm, finish, "E021"), stopped, env
+                        STAY HERE _ = shapeFailure(u, arg - 2, "wrong binding count or missing ')'")
+                        TAKE IT BACK -1, stopped, env
                 I GUESS NOT
                     STAY HERE def = c.declarations["{t}.{variant}"]
                     WHAT IF THIS IS A DREAM def == NO CHANCE
@@ -502,6 +514,8 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                         local = install(local, lexeme(u, arg), lexeme(u, field))
                         arg = boundary(u, arg, finish, ",") + 1
                         field += 2
+                WHAT IF THIS IS A DREAM tokenKind(u, finish + 1) != "INDENT"
+                    TAKE IT BACK detail(u, finish + 1, finish + 1, "E002", "expected an indented block", "", "", -1), stopped, env
                 STAY HERE next, done, facts = block(c, local, finish + 2, loop)
                 WHAT IF THIS IS A DREAM next < 0
                     TAKE IT BACK -1, stopped, env
@@ -514,7 +528,16 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                 arm = next
             LIQUID METAL count = c.declarations["enum {t}"]
             WHAT IF THIS IS A DREAM independent
-                count = list.length(parts(lookup(c.table, "names {t}")))
+                STAY HERE names = parts(lookup(c.table, "names {t}"))
+                count = list.length(names)
+                WHAT IF THIS IS A DREAM map.length(seen) != list.length(names)
+                    STAY HERE unread = c.declarations["@unread"]
+                    WHAT IF THIS IS A DREAM unread != NO CHANCE
+                        WHAT IF THIS IS A DREAM unread > end && unread < arm
+                            TAKE IT BACK detail(u, unread, unread + 1, "E014", "unused local", "", "", -1), stopped, env
+                    REPEAT key in names
+                        WHAT IF THIS IS A DREAM seen[unspace(key)] == NO CHANCE
+                            TAKE IT BACK memberDiagnostic(c, i + 1, end, t, unspace(key), "E024", "missing match arm", "", ""), stopped, env
             WHAT IF THIS IS A DREAM count == NO CHANCE || map.length(seen) != count
                 TAKE IT BACK problem(u, i + 1, end, "E024"), stopped, env
             env = mergeFacts(env, joined, joined)
@@ -631,6 +654,13 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK -1, stopped, env
         WHAT IF THIS IS A DREAM independent && k == "TALK TO THE HAND" && !scalar(" {actual}")
+            STAY HERE category = lookup(c.table, "kind {actual}")
+            WHAT IF THIS IS A DREAM category == "enum" || (category == "record" && !nullable(actual))
+                LIQUID METAL message = "cannot print a record. Select a field"
+                WHAT IF THIS IS A DREAM category == "enum"
+                    message = "cannot print an enum"
+                STAY HERE _ = listFailure(u, pos, end, message, "", "", AFFIRMATIVE)
+                TAKE IT BACK -1, stopped, env
             TAKE IT BACK problem(u, pos, end, "E010"), stopped, env
         WHAT IF THIS IS A DREAM pos == i && (independent || tokenKind(u, i + 1) == "(") && actual != "void"
             WHAT IF THIS IS A DREAM independent && list.length(parts(" {actual}")) > 1

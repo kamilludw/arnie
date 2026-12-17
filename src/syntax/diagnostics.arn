@@ -274,3 +274,25 @@ DO IT LEARN IT WELL afterToken(u: Unit, i: int, code: string, message: string) i
     STAY HERE point = u.tokens[i].end
     STAY HERE _ = renderDiagnostic(u, point, point, code, message, "", "", -1)
     TAKE IT BACK 1
+
+# Resolve declaration spans only when reporting an error. A member lookup
+# uses the module-qualified owner and never borrows another type's field.
+DO IT LEARN IT WELL memberDiagnostic(c: Context, i: int, end: int, t: string, key: string, code: string, message: string, required: string, actual: string) int
+    STAY HERE u = c.u
+    WHAT IF THIS IS A DREAM u.style != 0
+        REPEAT origin in c.units
+            REPEAT j, tok in origin.tokens
+                WHAT IF THIS IS A DREAM (tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU") && qualified(origin, lexeme(origin, j + 1)) == t
+                    LIQUID METAL site = j + 1
+                    WHAT IF THIS IS A DREAM key != ""
+                        site = j + 4
+                        REPEAT tokenKind(origin, site) != "DEDENT" && lexeme(origin, site) != key
+                            site = lineEnd(origin, site) + 1
+                        WHAT IF THIS IS A DREAM tokenKind(origin, site) == "DEDENT"
+                            site = j + 1
+                    TAKE IT BACK reportSite(u, u.tokens[i].start, u.tokens[end - 1].end, code, message, required, actual, origin, site)
+    TAKE IT BACK detail(u, i, end, code, message, required, actual, -1)
+
+DO IT LEARN IT WELL shapeFailure(u: Unit, i: int, message: string) string
+    STAY HERE _ = afterToken(u, i, "E024", message)
+    TAKE IT BACK ""

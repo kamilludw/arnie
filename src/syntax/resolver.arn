@@ -43,6 +43,8 @@ LEARN IT WELL location(u: Unit, i: int) string
 
 DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
     WHAT IF THIS IS A DREAM u.style != 0 && reason == "unknown name"
+        WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "(" && pascalCase(lexeme(u, i))
+            TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
         WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
             STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E019", "unknown function", "", "", -1)
         I GUESS NOT
@@ -344,6 +346,26 @@ TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
 # Validate unqualified nominal types after indexing every declaration. Imported
 # paths are resolved with the alias and export checks in resolveBody.
 DO IT LEARN IT WELL checkHeaderTypes(u: Unit, start: int, globals: {string: Symbol}) int
+    STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
+    WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
+        LIQUID METAL fields: {string: int} = {}
+        LIQUID METAL j = start + 4
+        REPEAT tokenKind(u, j) != "DEDENT"
+            STAY HERE key = lexeme(u, j)
+            WHAT IF THIS IS A DREAM enumeration && !pascalCase(key)
+                STAY HERE _ = detail(u, j, j, "E004", "expected a PascalCase name", "", "", -1)
+                TAKE IT BACK 1
+            STAY HERE prior = fields[key]
+            WHAT IF THIS IS A DREAM prior != NO CHANCE
+                LIQUID METAL message = "duplicate field"
+                WHAT IF THIS IS A DREAM enumeration
+                    message = "duplicate variant"
+                STAY HERE _ = detail(u, j, j + 1, "E009", message, "", "", prior)
+                TAKE IT BACK 1
+            fields = map.put(fields, key, j)
+            j = lineEnd(u, j) + 1
+        WHAT IF THIS IS A DREAM enumeration
+            TAKE IT BACK 0
     LIQUID METAL stop = "NL"
     WHAT IF THIS IS A DREAM tokenKind(u, start) == "WHAT'S IN THIS"
         stop = "DEDENT"
@@ -388,7 +410,7 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
             WHAT IF THIS IS A DREAM needsEntry && depth == 0 && u.owner == "."
                 WHAT IF THIS IS A DREAM k == "IT'S SHOWTIME" || (!executable && (k == "TURN IT ON" || k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"))
                     needsEntry = NEGATIVE
-            WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "WHAT'S IN THIS"
+            WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "WHAT'S IN THIS" || k == "WHAT THE HELL ARE YOU"
                 headers = list.append(headers, Body(file = u.index, start = i))
             STAY HERE fieldLabel = declarationKind(k)
             WHAT IF THIS IS A DREAM depth != 0 || fieldLabel == ""
