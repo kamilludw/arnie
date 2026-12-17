@@ -629,7 +629,6 @@ return s0.i;
 }
 static int64_t fn5(int64_t v2,String * v1) {
 int64_t mark = ioSerial;
-arc(v1,1);
 block0: ;
 Cell s0;
 s0.p = v1;
@@ -661,7 +660,7 @@ s0.i = s0.i != s1.i;
 if (s0.i) goto block841; else goto block842;
 block841: ;
 s0.i = 0;
-arc(v5,0);arc(v1,0);
+arc(v5,0);
 ioCleanup(mark);
 return s0.i;
 block842: ;
@@ -674,7 +673,7 @@ v7 = s0.i;
 goto block796;
 block798: ;
 s0.i = 1;
-arc(v5,0);arc(v1,0);
+arc(v5,0);
 ioCleanup(mark);
 return s0.i;
 }
@@ -2132,7 +2131,6 @@ return s0.i;
 }
 static void fn11(String * v1) {
 int64_t mark = ioSerial;
-arc(v1,1);
 block0: ;
 Cell s0;
 s0.p = v1;
@@ -2148,7 +2146,6 @@ if(!s0.AIoError_63_.Apresent && saved4!=SIG_ERR)signal(SIGPIPE,saved4);
 arc(tmp3,0);
 AIoError_63_ tmp4 = s0.AIoError_63_;
 arcAIoError_63_(tmp4,0);
-arc(v1,0);
 ioCleanup(mark);
 return;
 }
