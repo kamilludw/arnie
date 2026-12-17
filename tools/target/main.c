@@ -76,5 +76,8 @@ int main(int argc, char **argv) {
         n += sizeof runtime / sizeof *runtime;
     }
     args[n] = NULL;
-    return target_scanner(n, args);
+    int result = target_scanner(n, args);
+    for (int i = folder ? 0 : 1; i < input_count; i++) free(inputs[i].file);
+    for (int i = folder ? 1 : 0; i < module_count; i++) free(modules[i].directory);
+    return result;
 }
