@@ -68,6 +68,8 @@ Read files and use streams in verified programs. Try `build/arnie test-ir exampl
 
 Generate standalone C from verified graphs with `build/arnie emit-ir examples/emitter.arn > build/message.c`. Compile it with `cc -std=c17 build/message.c -o build/message`. See the [emitter guide](docs/guide.md#compile-a-verified-graph).
 
+To translate the full compiler driver with the Arnie checker and verified IR, run `build/arnie driver-project-ir src/driver.arn > build/private.c`. See [linking both translated units](docs/guide.md#translate-the-driver). Normal builds retain the mixed host.
+
 Compiler contributors can use `build/arnie driver-ir FILE` to emit C for scalar code using the private host ABI. See the [link example](docs/guide.md#check-private-driver-calls).
 
 Inspect direct slot printing with `build/arnie emit-ir examples/direct.arn`. See [performance evidence](docs/performance.md) for generated C sizes and checked comparisons with handwritten C.

@@ -5,7 +5,7 @@
    Host I/O and numeric conversions use the ordinary call syntax. *)
 
 (* scanner-ir checks and lowers the same source grammar. Field selection binds before unary operators. *)
-(* driver-ir enables private function lookup with ordinary call syntax. *)
+(* driver-ir and driver-project-ir enable private function lookup with ordinary call syntax. *)
 
 (* --build-info is a standalone driver query outside the source grammar. *)
 (* The run command separates program arguments with -- outside the source grammar. *)

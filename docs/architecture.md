@@ -222,10 +222,16 @@ For test-ir and bench-ir, the C host validates source and collects titles. The A
 
 `tests/scanner_host.c` links just the generated scanner object and supplies runtime fragments. The test passes an explicit sorted syntax inventory and compares emitted C byte for byte with the driver output. It compiles the isolated result and checks token streams, error bytes and exit status against the existing scanner corpus.
 
+## Driver translation
+
+The generated driver sends driver-project-ir through the scanner-ir inventory path before driverCheck or driverGenerate can run. The project checker enables driverHosts and clears host effects for shadowing declarations. Full IR lowering uses the same private signatures alongside ordinary builtins. Graph definitions override host symbols during emission. The older scalar driver-ir retains its separate validation rules.
+
+tests/driver_project_ir.py links the IR-generated scanner with tests/scanner_host.c alone and requires byte-identical regeneration of both compiler roots. It then links the two IR-generated objects with the normal C host to exercise dispatch, formatting, diagnostics and native commands. These are separate checks so native host services cannot mask a missing translation.
+
 ## Remaining compiler work
 
 - The default build still uses the bootstrap to generate the first scanner. The experimental scanner translation depends on the C runtime and a file inventory supplied by the host.
-- `build/arnie emit-ir src/driver.arn` rejects private driver calls with E019. The private driver-ir command still checks a scalar subset. The full driver combines host calls with public I/O, multiple results and optional errors.
+- `build/arnie emit-ir src/driver.arn` rejects private driver calls with E019. The private driver-ir command still checks a scalar subset. The full driver requires driver-project-ir and host definitions at link time.
 - Source validation, module loading, case title collection, native linking and process isolation still depend on C. The runtime headers implement file access, stream management, storage and the benchmark clock. The experimental commands leave default generator selection unchanged.
 - Interfaces and implementations remain outside verified lowering. The graph limit is 128 input files and expression lowering allows 128 recursive steps.
 

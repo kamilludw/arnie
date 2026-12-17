@@ -1370,3 +1370,32 @@ build/arnie tokens examples/field.arn | cmp - build/field.tokens
 ```
 
 This path shares the [experimental checker limits](./spec.html#experimental-project-check). Normal builds still use the bootstrap.
+
+## Translate the driver
+
+The compiler driver reads a command with `ioArgument(0)`. Try the same pattern in `examples/choosecommand.arn`. With no argument the program prints `Choose a command`. Passing `check` prints `Running check`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE action, missing = ioArgument(0)
+    WHAT IF THIS IS A DREAM missing != NO CHANCE
+        TALK TO THE HAND "Choose a command"
+    I GUESS NOT
+        TALK TO THE HAND "Running {action}"
+```
+
+From the repository root, run the example and translate both compiler units. The host provides private functions declared in src/native.h. Use separate filenames to keep the default build intact.
+
+```sh
+make
+build/arnie run examples/choosecommand.arn -- check
+build/arnie driver-project-ir src/driver.arn > build/private.c
+build/arnie scanner-ir src/scanner.arn > build/public.c
+cc -std=c17 -include src/native.h -Dmain=arnie_driver -c build/private.c -o build/private.o
+cc -std=c17 -Dmain=arnie_tokens -c build/public.c -o build/public.o
+cc -std=c17 -DARNIE_TOKENS src/arnie.c build/private.o build/public.o -o build/linked
+build/linked run examples/choosecommand.arn -- check
+python3 tests/driver_project_ir.py build/arnie
+```
+
+The last command checks that the generated scanner can reproduce both C units without linking the bootstrap checker or emitter. The linked compiler still uses the mixed host for ordinary native commands. See the [remaining limits](./architecture.html#remaining-compiler-work).

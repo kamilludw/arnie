@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.13 · Driver translation
+
+Run `make` and `python3 tests/driver_project_ir.py build/arnie` to regenerate both compiler units with the translated scanner and exercise the linked driver. The opt-in `driver-project-ir` command enables private calls during project checking and verified lowering. Shadowing a private name no longer makes a pure function effectful in check-driver. The scalar driver-ir command, source syntax and normal build remain compatible. See the [link instructions](./guide.html#translate-the-driver), [remaining limits](./architecture.html#remaining-compiler-work) and [measurements](./performance.html).
+
 ## 0.23.12 · Scanner translation
 
 Run `make` and `python3 tests/scanner_ir.py build/arnie` to translate the scanner and its imports without linking the handwritten checker or emitter into the test host. The opt-in `scanner-ir` command uses the [experimental checker](./spec.html#experimental-project-check) and verified IR. Unary operators now apply to selected fields correctly. Source syntax, default builds and compiler identity are unchanged. See the [example](./guide.html#translate-the-scanner), [remaining limits](./architecture.html#remaining-compiler-work) and [measurements](./performance.html).
