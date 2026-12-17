@@ -32,7 +32,10 @@ def stage(work, dest, choices):
 
     # Choices are tied to the overlaid source bytes, including changed spans.
     scanner = Project(work / "scanner.arn", ROOT / "build/arnie", choices=choices)
-    driver = Project(ROOT / "src/driver.arn", ROOT / "build/arnie", driver=True)
+    shutil.copyfile(ROOT / "src/driver.arn", work / "driver.arn")
+    subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / "driver.patch"],
+                   cwd=work, check=True)
+    driver = Project(work / "driver.arn", ROOT / "build/arnie", driver=True)
     for project in (scanner, driver):
         plan = project.preview(None)
         if plan["issues"]:

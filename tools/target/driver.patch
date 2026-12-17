@@ -1,0 +1,54 @@
+--- a/driver.arn
++++ b/driver.arn
+@@ -36,13 +36,4 @@
+         i += 1
+     TAKE IT BACK AFFIRMATIVE
+-
+-DO IT LEARN IT WELL fields(start: int) bool
+-    LIQUID METAL i = spaces(start)
+-    WHAT IF THIS IS A DREAM !lower(driverPeek(i))
+-        TAKE IT BACK NEGATIVE
+-    REPEAT word(driverPeek(i))
+-        i += 1
+-    i = spaces(i)
+-    TAKE IT BACK driverPeek(i) == 61 && driverPeek(i + 1) != 61
+
+ DO IT LEARN IT WELL put(c: int) void
+@@ -71,5 +62,6 @@
+
+ DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
+-    STAY HERE signature = begins(start, "TURN ") || begins(start, "LEARN") || begins(start, "DO ")
++    STAY HERE commands = ["IT'S SHOWTIME", "I HAVE DETAILED FILES", "TURN IT ON", "LEARN IT WELL", "DO IT", "TAKE IT BACK", "STAY HERE", "LIQUID METAL", "JUDGMENT DAY IS INEVITABLE", "AFFIRMATIVE", "NEGATIVE", "NO CHANCE", "WHAT IF THIS IS A DREAM", "I GUESS NOT", "HOW DO I LOOK", "REPEAT", "ABORT MISSION", "GO ON", "WHAT'S IN THIS", "WHAT THE HELL ARE YOU", "TRUST ME", "YOU ARE JOHN CONNOR", "HE HAD TO SPLIT", "YOU'RE FIRED", "TALK TO THE HAND", "GIVE ME THE GODDAMN PAGE", "HASTA LA VISTA, BABY", "COME OVER AND FIND OUT", "NO FEAR", "LET'S KICK SOME ICE"]
++    STAY HERE signature = begins(start, "TURN IT ON ") || begins(start, "LEARN IT WELL ") || begins(start, "DO IT ")
+     LIQUID METAL prev = Boundary.First
+     LIQUID METAL braces = 0
+@@ -97,9 +89,18 @@
+                 end += 1
+             WHAT IF THIS IS A DREAM !(end - i == 2 && begins(i, "in"))
+-                kind = Boundary.Upper
+-                WHAT IF THIS IS A DREAM lower(c) || c == 95 || prev == Boundary.Prefix || (prev == Boundary.First && variant)
+-                    kind = Boundary.Name
+-                WHAT IF THIS IS A DREAM digit(c) || (end - i == 11 && begins(i, "AFFIRMATIVE")) || (end - i == 8 && begins(i, "NEGATIVE"))
++                kind = Boundary.Name
++                WHAT IF THIS IS A DREAM digit(c)
+                     kind = Boundary.Operand
++                # Consume whole keywords. An uppercase name may start with one.
++                WHAT IF THIS IS A DREAM c >= 65 && c <= 90 && prev != Boundary.Prefix && !(prev == Boundary.First && variant)
++                    REPEAT keyword in commands
++                        STAY HERE phrase = bytes.encode(keyword)
++                        STAY HERE after = i + bytes.length(phrase)
++                        WHAT IF THIS IS A DREAM bytes.at(phrase, 0) == c && !word(driverPeek(after)) && begins(i, keyword)
++                            end = after
++                            kind = Boundary.Upper
++                            WHAT IF THIS IS A DREAM keyword == "AFFIRMATIVE" || keyword == "NEGATIVE" || keyword == "NO CHANCE"
++                                kind = Boundary.Operand
++                            ABORT MISSION
+         WHAT IF THIS IS A DREAM c == 46
+             tight = AFFIRMATIVE
+@@ -114,5 +115,5 @@
+             kind = Boundary.Open
+         WHAT IF THIS IS A DREAM c == 40
+-            tight = tight || prev == Boundary.Name || (prev == Boundary.Upper && fields(end))
++            tight = tight || prev == Boundary.Name
+             kind = Boundary.Open
+         WHAT IF THIS IS A DREAM c == 41 || c == 93 || c == 125
