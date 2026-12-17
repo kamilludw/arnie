@@ -89,3 +89,74 @@ class Naming(unittest.TestCase):
         blocked = self.cli("preview", "examples/interfaces.arn", status=1)
         self.assertIn("METER", [i["target"] for i in blocked["issues"]])
         self.assertFalse(blocked["files"])
+
+    def test_interfaces_and_members(self):
+        self.src.write_text(Path("examples/interfaces.arn").read_text().replace("meter", "device"))
+        data = self.cli("preview", self.src)["files"]["main.arn"]
+        for text in ["LEARN IT WELL READ(OFFSET: int)", "READER for METER",
+                     "self.VALUE + N", "METER(VALUE = 40)", "DEVICE.READ(2)",
+                     "READER.READ(DEVICE, 2)", "SOURCE.READ(2)"]:
+            self.assertIn(text, data)
+        self.src.write_text(OLD.replace("userId: int", "userId: int\n    userID: int")
+                           .replace("userId = 42", "userId = 42, userID = 1"))
+        self.assertIn("USER_ID", [i["target"] for i in self.cli("check", self.src, status=1)["issues"]])
+
+    def test_variants_arms_and_guards(self):
+        out = self.cli("preview", "examples/match.arn")["files"]["match.arn"]
+        for text in ["DELIVERY.SENT(", "SENT(_, COUNT)", "TAKE IT BACK COUNT", "PENDING"]:
+            self.assertIn(text, out)
+        out = self.cli("preview", "examples/checkedpair.arn")["files"]["checkedpair.arn"]
+        for text in ["_, _ = PAIR(", "ERR != NO CHANCE", "PROBLEM.MISSING(TEXT)", "string.concat("]:
+            self.assertIn(text, out)
+
+    def test_loops_and_interpolation(self):
+        self.src.write_bytes(b"""# userId\r
+IT'S SHOWTIME\r
+    STAY HERE names = ["userId"]\r
+    REPEAT i, userId in names\r
+        TALK TO THE HAND "userId {i} {string.length(userId)} \\{userId\\} {userId}"\r
+    REPEAT i, userID in names\r
+        TALK TO THE HAND "nested {i} {string.concat("userId {userID}", userID)}"\r
+""")
+        out = self.cli("preview", self.src)["files"]["main.arn"]
+        self.assertIn('# userId\r\n', out)
+        self.assertEqual(out.count("REPEAT I, USER_ID in NAMES"), 2)
+        self.assertIn(r'userId {I} {string.length(USER_ID)} \{userId\} {USER_ID}', out)
+        self.assertIn('string.concat("userId {USER_ID}", USER_ID)', out)
+        arguments = self.cli("preview", "examples/arguments.arn")["files"]["arguments.arn"]
+        self.assertIn('ioStdout(bytes.encode("{WORD}', arguments)
+        self.assertIn('ioArgument(0)', arguments)
+
+    def test_nested_imports(self):
+        folder = self.root / "pkg" / "maths"
+        folder.mkdir(parents=True)
+        for name in ["add", "double"]:
+            (folder / f"{name}.arn").write_bytes(Path(f"examples/maths/{name}.arn").read_bytes())
+        self.src.write_text(Path("examples/cached.arn").read_text().replace("FILES maths", "FILES pkg.maths"))
+        plan = self.cli("preview", self.src)
+        self.assertIn("FILES PKG.MATHS", plan["files"]["main.arn"])
+        self.assertIn("MATHS.TWICE(6)", plan["files"]["main.arn"])
+        self.assertIn("PLUS(N, N)", plan["files"]["PKG/MATHS/double.arn"])
+        self.assertIn("PLUS(A: int", plan["files"]["PKG/MATHS/add.arn"])
+        self.assertEqual([m["from"] for m in plan["moves"]], ["pkg/maths", "pkg"])
+        for move in plan["moves"]:
+            self.assertNotEqual(move["via"].casefold(), move["from"].casefold())
+        migrated = self.root.parent / "migrated"
+        for name, data in plan["files"].items():
+            path = migrated / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(data.encode())
+        after = self.cli("preview", self.src, "--against", migrated)
+        self.assertEqual((after["moves"], after["files"]), ([], {}))
+
+    def test_fail_closed(self):
+        for bad in ["IT'S SHOWTIME\n    TALK TO THE HAND missing\n",
+                    "IT'S SHOWTIME\n    STAY HERE _ = FETCH(X)\n",
+                    "IT'S SHOWTIME\n    STAY HERE value = 1\n    TALK TO THE HAND _\n"]:
+            self.src.write_text(bad)
+            plan = self.cli("preview", self.src, status=1)
+            self.assertTrue(plan["issues"])
+            self.assertEqual(plan["files"], {})
+        long = "aB" * 30
+        self.src.write_text(f"IT'S SHOWTIME\n    STAY HERE {long} = 1\n    TALK TO THE HAND {long}\n")
+        self.assertIn("length", [i["code"] for i in self.cli("check", self.src, status=1)["issues"]])
