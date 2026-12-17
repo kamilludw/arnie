@@ -101,6 +101,8 @@ LEARN IT WELL contextual(f: Frame, env: {string: string}, begin: int, end: int, 
     STAY HERE code, t = rawExpr(f, env, begin, end, input, tail, depth, wanted)
     WHAT IF THIS IS A DREAM t == "!" || t == "tail" || wanted == "*" || t == wanted
         TAKE IT BACK code, t
+    WHAT IF THIS IS A DREAM lookup(f.signatures, "kind{wanted}") == "interface" && f.signatures["member{wanted}{t}"] != NO CHANCE
+        TAKE IT BACK list.append(code, instruction("pack", unspace(t), t, wanted)), wanted
     WHAT IF THIS IS A DREAM wanted == "{t}?"
         STAY HERE flag = instruction("const", "AFFIRMATIVE", "", " bool")
         TAKE IT BACK list.append(list.append(code, flag), instruction("record", " value present", "{t} bool", wanted)), wanted
@@ -280,6 +282,8 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
                 WHAT IF THIS IS A DREAM receiver == "!"
                     TAKE IT BACK input, "!"
                 ident = "{method}@{unspace(receiver)}"
+                WHAT IF THIS IS A DREAM receiver == " {owner}"
+                    ident = method
                 code = more
                 args = receiver
                 index = 1
@@ -333,6 +337,10 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         STAY HERE t = lookup(f.signatures, ident)
         WHAT IF THIS IS A DREAM t == "" || args != lookup(f.signatures, "args {ident}")
             TAKE IT BACK input, "!"
+        WHAT IF THIS IS A DREAM f.signatures["selected {ident}"] != NO CHANCE
+            WHAT IF THIS IS A DREAM t == " void"
+                TAKE IT BACK list.append(code, instruction("dispatch", ident, args, "")), ""
+            TAKE IT BACK list.append(code, instruction("dispatch", ident, args, t)), t
         WHAT IF THIS IS A DREAM t == " void"
             TAKE IT BACK list.append(code, instruction("call", ident, args, "")), ""
         TAKE IT BACK list.append(code, checkedSite(f, begin, end - 1, begin, "call", ident, args, t)), t
@@ -741,7 +749,7 @@ LEARN IT WELL indexImplementation(u: Unit, start: int, initial: {string: string}
     STAY HERE sep = boundary(u, start, end, "for")
     STAY HERE iface = nominal(u, start + 1, sep, initial)
     STAY HERE receiver = nominal(u, sep + 1, end, initial)
-    LIQUID METAL table = initial
+    LIQUID METAL table = map.put(initial, "receivers {iface}", "{lookup(initial, "receivers {iface}")} {receiver}")
     LIQUID METAL depth = 1
     LIQUID METAL i = end + 2
     REPEAT depth > 0 && i < list.length(u.tokens)
@@ -879,7 +887,26 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
         TAKE IT BACK 1
     TAKE IT BACK lowerProgram([u], "emit-ir", hosts, 2, NEGATIVE)
 
-# A value of interface type still requires a tagged runtime representation.
+# Assign one stable tag per implementation in discovery order. The type
+# of the payload is also the key used to find the concrete method body.
+LEARN IT WELL interfaceLayouts(units: [Unit], initial: {string: string}) {string: string}
+    LIQUID METAL table = initial
+    REPEAT u in units
+        REPEAT i, tok in u.tokens
+            WHAT IF THIS IS A DREAM tok.tag != "TRUST ME"
+                GO ON
+            STAY HERE iface = qualified(u, lexeme(u, i + 1))
+            STAY HERE receivers = lookup(table, "receivers {iface}")
+            WHAT IF THIS IS A DREAM receivers == ""
+                GO ON
+            table = map.put(table, "@layouts", "{lookup(table, "@layouts")} {iface}")
+            table = map.put(table, "kind {iface}", "interface")
+            table = map.put(table, "names {iface}", receivers)
+            REPEAT receiver in parts(receivers)
+                table = map.put(table, "member {iface}{receiver}", receiver)
+    TAKE IT BACK table
+
+# Native and case commands still reject interface-value signatures.
 DO IT LEARN IT WELL unsupportedInterface(units: [Unit], signatures: {string: string}, iface: string, source: Unit, site: int) int
     REPEAT u in units
         REPEAT i, tok in u.tokens
@@ -903,6 +930,9 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
     signatures = collectLayouts(units, signatures, publicIr)
     WHAT IF THIS IS A DREAM signatures["@unsupported"] != NO CHANCE
         TAKE IT BACK reject(units[0], 0, "unsupported IR field type")
+    STAY HERE dynamic = publicIr && !nativeBuild && !cases && map.length(hosts) == 0
+    WHAT IF THIS IS A DREAM dynamic
+        signatures = interfaceLayouts(units, signatures)
     LIQUID METAL bodies: [Body] = []
     REPEAT u in units
         LIQUID METAL depth = 0
@@ -952,23 +982,29 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                     signatures = map.put(signatures, "@layouts", "{lookup(signatures, "@layouts")} {t}")
                     signatures = map.put(signatures, "kind {t}", "record")
                     signatures = map.put(signatures, "names {t}", fields)
-                WHAT IF THIS IS A DREAM signatures["interface {t}"] != NO CHANCE
+                WHAT IF THIS IS A DREAM signatures["interface {t}"] != NO CHANCE && lookup(signatures, "kind {t}") != "interface"
                     TAKE IT BACK unsupportedInterface(units, signatures, t, u, i)
                 WHAT IF THIS IS A DREAM !valueType(signatures, " {t}") && t != "void"
                     TAKE IT BACK reject(u, i, "unsupported IR result")
                 LIQUID METAL params = ""
-                WHAT IF THIS IS A DREAM receiver != ""
-                    params = " {receiver}"
                 LIQUID METAL j = i + 3
                 REPEAT j < close
                     STAY HERE stop = boundary(u, j, close, ",")
                     STAY HERE arg = resultType(u, j + 2, stop, signatures)
-                    WHAT IF THIS IS A DREAM signatures["interface {arg}"] != NO CHANCE
+                    WHAT IF THIS IS A DREAM signatures["interface {arg}"] != NO CHANCE && lookup(signatures, "kind {arg}") != "interface"
                         TAKE IT BACK unsupportedInterface(units, signatures, arg, u, j)
                     WHAT IF THIS IS A DREAM !valueType(signatures, " {arg}")
                         TAKE IT BACK reject(u, j, "unsupported IR parameter")
                     params = "{params} {arg}"
                     j = stop + 1
+                WHAT IF THIS IS A DREAM receiver != ""
+                    WHAT IF THIS IS A DREAM dynamic
+                        STAY HERE method = lookup(signatures, "implementsMethod {ident}")
+                        STAY HERE iface = lookup(signatures, "selected {method}")
+                        signatures = map.put(signatures, "dispatch {method}", method)
+                        signatures = map.put(signatures, method, " {t}")
+                        signatures = map.put(signatures, "args {method}", " {iface}{params}")
+                    params = " {receiver}{params}"
                 signatures = map.put(signatures, ident, " {t}")
                 signatures = map.put(signatures, "args {ident}", params)
     LIQUID METAL graphs: [Graph] = []

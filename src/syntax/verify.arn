@@ -118,6 +118,8 @@ LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: str
             used = map.put(used, field, AFFIRMATIVE)
             args = "{args}{t}"
         TAKE IT BACK args == a
+    WHAT IF THIS IS A DREAM op == "pack"
+        TAKE IT BACK getState(layouts, "kind{b}") == "interface" && a == " {ident}" && getState(layouts, "member{b}{a}") == a && (getState(layouts, "kind{a}") == "record" || getState(layouts, "kind{a}") == "enum")
     WHAT IF THIS IS A DREAM op == "variant"
         TAKE IT BACK getState(layouts, "kind{b}") == "enum" && layouts["member{b} {ident}"] != NO CHANCE && getState(layouts, "member{b} {ident}") == a
     WHAT IF THIS IS A DREAM op == "field"
@@ -150,8 +152,25 @@ LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: str
             WHAT IF THIS IS A DREAM !scalar(t) || t == " bytes" || (i % 2 == 0 && t != " string")
                 TAKE IT BACK NEGATIVE
         TAKE IT BACK b == " string" && list.length(segments) >= 3 && list.length(segments) % 2 == 1
-    WHAT IF THIS IS A DREAM op == "call"
+    WHAT IF THIS IS A DREAM op == "call" || op == "dispatch"
         STAY HERE declared = getState(layouts, ident)
+        WHAT IF THIS IS A DREAM op == "dispatch"
+            STAY HERE iface = getState(layouts, "selected {ident}")
+            STAY HERE args = parts(a)
+            STAY HERE receivers = getState(layouts, "names {iface}")
+            WHAT IF THIS IS A DREAM getState(layouts, "kind {iface}") != "interface" || receivers == "" || list.length(args) == 0 || args[0] != " {iface}"
+                TAKE IT BACK NEGATIVE
+            LIQUID METAL rest = ""
+            REPEAT n, item in args
+                WHAT IF THIS IS A DREAM n != 0
+                    rest = "{rest}{item}"
+            REPEAT receiver in parts(receivers)
+                STAY HERE fn = "{ident}@{unspace(receiver)}"
+                WHAT IF THIS IS A DREAM getState(layouts, "implementsMethod {fn}") != ident || getState(layouts, "args {fn}") != "{receiver}{rest}" || getState(layouts, fn) != declared
+                    TAKE IT BACK NEGATIVE
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM layouts["selected {ident}"] != NO CHANCE
+                TAKE IT BACK NEGATIVE
         TAKE IT BACK layouts["args {ident}"] != NO CHANCE && getState(layouts, "args {ident}") == a && ((declared == " void" && b == "") || (declared == b && valueType(layouts, b)))
     WHAT IF THIS IS A DREAM op == "param" || op == "bind" || op == "load" || op == "retain"
         TAKE IT BACK a == "" && valueType(layouts, b) && ident != ""
@@ -269,7 +288,7 @@ LEARN IT WELL verifiedTypes(code: [Instruction], result: string, params: string,
             WHAT IF THIS IS A DREAM !hasSlot("{slots} ", " {row.name}{t} ")
                 TAKE IT BACK NEGATIVE
         I GUESS NOT
-            WHAT IF THIS IS A DREAM !mapOp(op) && !listOp(op) && op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "join" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "assert" && op != "discard"
+            WHAT IF THIS IS A DREAM !mapOp(op) && !listOp(op) && op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "join" && op != "const" && op != "call" && op != "pack" && op != "dispatch" && op != "binary" && op != "unary" && op != "print" && op != "assert" && op != "discard"
                 TAKE IT BACK NEGATIVE
         stack = removeSuffix(stack, row.pop)
         WHAT IF THIS IS A DREAM stack == "!"

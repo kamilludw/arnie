@@ -241,6 +241,16 @@ DO IT LEARN IT WELL emitLayout(t: string, layouts: {string: string}) void
             TALK TO THE HAND arcCall(lookup(layouts, "member{t}{field}"), "x.{cIdent(field)}", "mode")
         TALK TO THE HAND "\}"
         TAKE IT BACK
+    WHAT IF THIS IS A DREAM lookup(layouts, "kind{t}") == "interface"
+        TALK TO THE HAND "size_t tag; union \{"
+        REPEAT i, receiver in names
+            TALK TO THE HAND "{cType(receiver)} a{i};"
+        TALK TO THE HAND "\} data; \} {symbol};"
+        TALK TO THE HAND "static void arc{symbol}({symbol} x,int mode)\{switch(x.tag)\{"
+        REPEAT i, receiver in names
+            TALK TO THE HAND "case {i}: {arcCall(receiver, "x.data.a{i}", "mode")} break;"
+        TALK TO THE HAND "default:abort();\}\}"
+        TAKE IT BACK
     STAY HERE shape = enumLayout(t, names, layouts)
     TALK TO THE HAND "uint{shape.tag * 8}_t tag;"
     WHAT IF THIS IS A DREAM shape.payload != 0
@@ -288,7 +298,7 @@ DO IT LEARN IT WELL emitLayouts(layouts: {string: string}) string
             WHAT IF THIS IS A DREAM done[t] != NO CHANCE
                 GO ON
             LIQUID METAL ready = AFFIRMATIVE
-            WHAT IF THIS IS A DREAM lookup(layouts, "kind{t}") == "record"
+            WHAT IF THIS IS A DREAM lookup(layouts, "kind{t}") == "record" || lookup(layouts, "kind{t}") == "interface"
                 REPEAT field in parts(lookup(layouts, "names{t}"))
                     STAY HERE arg = lookup(layouts, "member{t}{field}")
                     WHAT IF THIS IS A DREAM aggregate(arg) && removeSuffix(arg, "[]") == "!" && removeSuffix(arg, "[:]") == "!" && done[arg] == NO CHANCE
@@ -312,6 +322,10 @@ DO IT LEARN IT WELL emitAggregate(row: Instruction, base: int, layouts: {string:
         WHAT IF THIS IS A DREAM row.name == "!="
             negate = "!"
         TALK TO THE HAND "{dest} = {negate}eq{cIdent(row.site)}({callArgs(row.pop, base)});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.op == "pack"
+        STAY HERE tagNumber = tagIndex(layouts, row.push, row.name)
+        TALK TO THE HAND "\{{cType(row.pop)} payload = {cOperand(base, row.pop)}; {dest} = ({cType(row.push)})\{.tag={tagNumber},.data.a{tagNumber}=payload\};\}"
         TAKE IT BACK
     WHAT IF THIS IS A DREAM row.op == "field"
         # Both operands share one union cell. Stage the field before
@@ -418,6 +432,25 @@ DO IT LEARN IT WELL emitJoin(row: Instruction, base: int, dest: string) void
         WHAT IF THIS IS A DREAM t == " bool"
             TALK TO THE HAND "text_part({operand}?\"AFFIRMATIVE\":\"NEGATIVE\"),"
     TALK TO THE HAND "\}),{list.length(segments)},{row.site});"
+    TAKE IT BACK
+
+# IR evaluation has already sequenced the receiver and arguments. Snapshot
+# the receiver before the selected body reuses its cell for the result.
+DO IT LEARN IT WELL emitDispatch(row: Instruction, base: int, functions: {string: string}, layouts: {string: string}) void
+    STAY HERE args = parts(row.pop)
+    STAY HERE iface = args[0]
+    LIQUID METAL rest = ""
+    REPEAT n, arg in args
+        WHAT IF THIS IS A DREAM n > 0
+            rest = "{rest},{cOperand(base + n, arg)}"
+    LIQUID METAL prefix = ""
+    WHAT IF THIS IS A DREAM row.push != ""
+        prefix = "{cOperand(base, row.push)} = "
+    TALK TO THE HAND "\{{cType(iface)} receiver = {cOperand(base, iface)}; switch(receiver.tag)\{"
+    REPEAT n, concrete in parts(lookup(layouts, "names{iface}"))
+        STAY HERE fn = lookup(functions, "{row.name}@{unspace(concrete)}")
+        TALK TO THE HAND "case {n}: {prefix}{fn}(receiver.data.a{n}{rest}); break;"
+    TALK TO THE HAND "default:abort();\}\}"
     TAKE IT BACK
 
 # Stack heights are static. Every forward edge fixes the height at its label,
@@ -542,6 +575,8 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             cOperation(row, base, minimumLiteral(g, i))
         WHAT IF THIS IS A DREAM op == "join"
             emitJoin(row, base, dest)
+        WHAT IF THIS IS A DREAM op == "dispatch"
+            emitDispatch(row, base, functions, layouts)
         STAY HERE allocation = op == "call" && allocationSite(ident)
         WHAT IF THIS IS A DREAM op == "call"
             LIQUID METAL prefix = ""
@@ -597,7 +632,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             emitMap(row, base)
         WHAT IF THIS IS A DREAM listOp(op)
             emitList(row, base, layouts["@runner"] != NO CHANCE)
-        STAY HERE construction = op == "record" || op == "variant" || op == "field"
+        STAY HERE construction = op == "record" || op == "variant" || op == "field" || op == "pack"
         WHAT IF THIS IS A DREAM construction || op == "equal"
             emitAggregate(row, base, layouts)
             WHAT IF THIS IS A DREAM managed(row.push)
@@ -611,7 +646,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                 TALK TO THE HAND tmp
                 temps = map.put(temps, "{j}", "")
             j += 1
-        WHAT IF THIS IS A DREAM (op == "call" || op == "join" || construction || mapOp(op) || listOp(op)) && managed(row.push)
+        WHAT IF THIS IS A DREAM (op == "call" || op == "dispatch" || op == "join" || construction || mapOp(op) || listOp(op)) && managed(row.push)
             LIQUID METAL owner = "v{i}"
             WHAT IF THIS IS A DREAM !allocation
                 owner = "tmp{i}"
