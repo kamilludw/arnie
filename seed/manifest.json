@@ -3,9 +3,9 @@
   "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
   "sha256": {
     "driver.c": "083a5efab9b5106840e354427c23504690d9bf2949f200022fc4508515ee29a5",
-    "scanner.c": "a8b15f8f2923fe2bde43ee21e42e50755db059ede64b2fbc20298c07c0008352"
+    "scanner.c": "36e40682b96d84ad41b284444ec6b0add73085508fec58b2cfc9ff00fdce56d0"
   },
-  "source_revision": "f05670edec6653ea9ad402e0a28cea8536694458",
+  "source_revision": "125ec8e578464216318a09a92f7ea7161f67b6d2",
   "target": "macOS ARM64, C17, POSIX",
   "translations": 2
 }
