@@ -422,7 +422,7 @@ DO IT LEARN IT WELL emitJoin(row: Instruction, base: int, dest: string) void
 
 # Stack heights are static. Every forward edge fixes the height at its label,
 # including a short circuit inside an argument list.
-DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, layouts: {string: string}) void
+DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, lists: bool, layouts: {string: string}) void
     STAY HERE io = layouts["kind IoError"] != NO CHANCE
     WHAT IF THIS IS A DREAM io
         TALK TO THE HAND "int64_t mark = ioSerial;"
@@ -605,6 +605,8 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             TALK TO THE HAND "goto restart;"
         WHAT IF THIS IS A DREAM op == "return"
             WHAT IF THIS IS A DREAM main
+                WHAT IF THIS IS A DREAM lists
+                    TALK TO THE HAND "#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%zu capacity_changes=%zu\\n\",list_copied_bytes,list_capacity_changes);\n#endif"
                 WHAT IF THIS IS A DREAM io
                     TALK TO THE HAND "#ifdef ARNIE_ARC_STATS\nif(arc_report()) return 1;\n#endif\nreturn ioExit;"
                 I GUESS NOT
@@ -782,7 +784,7 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
                 TALK TO THE HAND "int main(void)\{"
         I GUESS NOT
             TALK TO THE HAND "{cSignature(g, lookup(functions, g.fn))} \{"
-        emitBody(g, functions, main, layouts)
+        emitBody(g, functions, main, needs["lists"] != NO CHANCE, layouts)
     WHAT IF THIS IS A DREAM runner != ""
         # A query with no index lists the selected names without running any case.
         TALK TO THE HAND "int main(int argc,char **argv)\{if(argc==1)\{"

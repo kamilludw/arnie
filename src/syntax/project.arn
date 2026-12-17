@@ -227,6 +227,18 @@ DO IT LEARN IT WELL mismatch(u: Unit, i: int, end: int, code: string) string
     STAY HERE _ = problem(u, i, end, code)
     TAKE IT BACK ""
 
+# Some list errors describe a completed operation, others a specific operand.
+DO IT LEARN IT WELL listFailure(u: Unit, i: int, end: int, message: string, expectedType: string, actual: string, after: bool) string
+    WHAT IF THIS IS A DREAM expectedType == "" && u.style != 0
+        LIQUID METAL start = u.tokens[i].start
+        STAY HERE finish = u.tokens[end - 1].end
+        WHAT IF THIS IS A DREAM after
+            start = finish
+        STAY HERE _ = reportNotes(u, start, finish, "E010", message, "", "", u, -1, "", -1, "")
+        TAKE IT BACK ""
+    STAY HERE _ = detail(u, i, end, "E010", message, expectedType, actual, -1)
+    TAKE IT BACK ""
+
 # Return only new entries. The caller owns the live environment.
 DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
     STAY HERE u = c.u
@@ -337,6 +349,8 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM op == "==" || op == "!="
             WHAT IF THIS IS A DREAM (left == "NO CHANCE" && nullable(right)) || (right == "NO CHANCE" && nullable(left)) || (left == right && (scalar(" {left}") || lookup(c.table, "kind {left}") == "enum"))
                 TAKE IT BACK "bool"
+            WHAT IF THIS IS A DREAM removeSuffix(left, "[]") != "!"
+                TAKE IT BACK listFailure(u, i, end, "incompatible comparison", "", "", AFFIRMATIVE)
         WHAT IF THIS IS A DREAM logic && left == "bool" && right == left
             TAKE IT BACK "bool"
         WHAT IF THIS IS A DREAM !logic && left == right && (left == "int" || (left == "float" && op != "%"))
@@ -386,17 +400,25 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
                 TAKE IT BACK ""
             STAY HERE element = removeSuffix(collection, "[]")
             STAY HERE prior = removeSuffix(collection, "[:]")
+            WHAT IF THIS IS A DREAM element == "!" && prior == "!"
+                TAKE IT BACK listFailure(u, open, open + 1, "subscript requires a list", "", "", AFFIRMATIVE)
             STAY HERE range = boundary(u, open + 1, end - 1, "..")
             STAY HERE sub = infer(c, env, open + 1, range, "", depth + 1)
             WHAT IF THIS IS A DREAM sub == ""
                 TAKE IT BACK ""
             WHAT IF THIS IS A DREAM prior != "!" && sub == "string" && range == end - 1
                 TAKE IT BACK "{prior}?"
-            WHAT IF THIS IS A DREAM element != "!" && sub == "int"
+            WHAT IF THIS IS A DREAM element != "!"
+                WHAT IF THIS IS A DREAM sub != "int"
+                    TAKE IT BACK listFailure(u, open + 1, range, "expected int", "int", sub, NEGATIVE)
                 WHAT IF THIS IS A DREAM range == end - 1
                     TAKE IT BACK element
-                WHAT IF THIS IS A DREAM infer(c, env, range + 1, end - 1, "", depth + 1) == "int"
-                    TAKE IT BACK collection
+                STAY HERE high = infer(c, env, range + 1, end - 1, "", depth + 1)
+                WHAT IF THIS IS A DREAM high == ""
+                    TAKE IT BACK ""
+                WHAT IF THIS IS A DREAM high != "int"
+                    TAKE IT BACK listFailure(u, range + 1, end - 1, "expected int", "int", high, NEGATIVE)
+                TAKE IT BACK collection
             TAKE IT BACK mismatch(u, open, end, "E010")
     WHAT IF THIS IS A DREAM k == "[" || k == "\{"
         LIQUID METAL suffix = "[]"
@@ -417,8 +439,12 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
             WHAT IF THIS IS A DREAM expectedType == "!"
                 expectedType = actual
             WHAT IF THIS IS A DREAM actual != expectedType
+                WHAT IF THIS IS A DREAM k == "["
+                    TAKE IT BACK listFailure(u, pos, stop, "inconsistent list element", expectedType, actual, NEGATIVE)
                 TAKE IT BACK mismatch(u, pos, stop, "E010")
             pos = stop + 1
+        WHAT IF THIS IS A DREAM k == "[" && expectedType == "!" && i + 2 == end
+            TAKE IT BACK listFailure(u, i, end, "empty list requires a list type", "", "", AFFIRMATIVE)
         WHAT IF THIS IS A DREAM expectedType == "!" || lookup(c.table, "kind {expectedType}") == "interface" || !valueType(c.table, " {expectedType}{suffix}")
             TAKE IT BACK mismatch(u, i, end, "E010")
         TAKE IT BACK "{expectedType}{suffix}"
@@ -518,6 +544,8 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM first == "map"
             item = removeSuffix(sequence, "[:]")
         WHAT IF THIS IS A DREAM item == "!"
+            WHAT IF THIS IS A DREAM first == "list"
+                TAKE IT BACK listFailure(u, pos, stop, "expected a list", "", "", NEGATIVE)
             TAKE IT BACK mismatch(u, pos, stop, "E010")
         pos = stop + 1
         WHAT IF THIS IS A DREAM fn == "list.length" || fn == "map.length"
@@ -550,6 +578,8 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK ""
         WHAT IF THIS IS A DREAM !compatible(actual, required) && table["implements {actual} {required}"] == NO CHANCE
+            WHAT IF THIS IS A DREAM fn == "list.append"
+                TAKE IT BACK listFailure(u, pos, stop, "wrong element type", required, actual, NEGATIVE)
             WHAT IF THIS IS A DREAM u.style != 0
                 REPEAT origin in c.units
                     STAY HERE site = parameterSite(origin, fn, ordinal)
