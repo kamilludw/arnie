@@ -14,7 +14,7 @@ def manifest():
         "generator": "0.23.15",
         "translations": 2,
         "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
-        "source_revision": "e538e238f6be2081314aad81720884d59f2c8402",
+        "source_revision": "fbaef8606df265bb555265e0fefdb7dbdfaa2887",
         "target": "macOS ARM64, C17, POSIX",
         "sha256": {name: hashlib.sha256((seed / name).read_bytes()).hexdigest()
                    for name in ("scanner.c", "driver.c")},
