@@ -182,6 +182,8 @@ IT'S SHOWTIME
 
 Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0,"match_dispatches":0,"match_branches":0}`. Each probe compares a local or parameter name during lookup, including duplicate checks. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
 
+Try `build/arnie check examples/reuse.arn --stats`, then `build/arnie run examples/reuse.arn`. The checker makes four name comparisons. Two reads of `start` share the same record of use. The program prints 42.
+
 ## Functions and effects
 
 A function is pure unless its declaration starts with `DO IT`. A pure function can change its own local variables and call other pure functions. The entry block can perform effects. A pure function cannot print or call a function marked `DO IT`, even inside a nested expression.
@@ -482,6 +484,8 @@ build/arnie check build/partial.arn --json
 The complete program prints 42. The last command fails with E017 immediately after `Box` in the function signature. Even though the copy also lacks an entry point, the checker reports the missing type first.
 
 Checking a private helper file on its own can produce E003 because the file has no entry, public declaration, test or benchmark. For example, `build/arnie check examples/maths/add.arn` reports a missing entry. Check `examples/modules.arn` to include both files from the imported maths module.
+
+A public declaration allows a library to be checked on its own. Generating a native executable still requires an entry. For example, checking `examples/maths/double.arn` alone reports the unresolved call to `plus`. Running `build/arnie emit-c examples/maths/double.arn` reports the missing entry first and writes no C.
 
 ## Optional values
 

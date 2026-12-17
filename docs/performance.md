@@ -1220,6 +1220,17 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ## Self-hosted default candidate
 
+### Repeated reads and scalar bindings
+
+Compare 8b129c3 and 4db2e3b on macOS ARM64 with `-O2`. Generate each input with `tools.bench.names(n)`. For the repeated case append `"    STAY HERE _ = x0\n" * n`. Warm each compiler once, then alternate which runs first in eleven rounds of `check`. Require exit zero and empty stdout and stderr. These local medians compare two revisions of the candidate. The released baseline still checks 4,000 bindings in about 3.4 ms.
+
+| Input | Before (ms) | After (ms) |
+|---|---:|---:|
+| 4,000 active bindings | 17.400 | 15.665 |
+| 2,000 active bindings plus 2,000 repeated reads | 54.750 | 11.648 |
+
+Run `python3 -B -m unittest discover -s tests -p test_checker_work.py` to measure storage without a timing threshold. The generated scanner’s observer records successful allocation requests between exported function calls. With 4,000 names, parsing through token expansion requested 104 bytes, down from 3,145,448. Resolution and declaration checks made 52,221 requests, down from 60,221. Body checking made 48,046 requests, down from 108,046. With 2,000 extra reads of the same binding, resolution and declaration checks requested 1,592,921 bytes, down from 132,986,403. These are cumulative requests, including temporary objects and growth.
+
 ### Parallel emission
 
 At 30e46cb, run `python3 tests/jobs_pair.py /absolute/path/to/v0.23.15/build/arnie build/arnie`. Each graph has 16 libraries with 500 discarded sums apiece. The test alternates order after one warmup, runs nine rounds per setting and checks each executable prints 16. The table shows median build times in milliseconds on Darwin arm64. Other verification ran on this host during the measurement.

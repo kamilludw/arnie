@@ -44,6 +44,10 @@ On dedent the resolver checks departing names from newest to oldest, preserving 
 
 The Arnie resolver uses a 32-bit rolling hash starting at 5381 and multiplying by 33 before adding each identifier byte. Each hash identifies an ordered bucket of live bindings. The resolver compares complete names until it finds a match or reaches the next empty slot. It records each comparison for references and duplicate checks. Rebuilding the retained prefix at dedent is index maintenance and contributes no probes. Many colliding names can make a lookup linear in the bucket size.
 
+The native emission and cache passes require an entry before resolving bodies. Ordinary checking accepts a standalone public library. Both paths validate header types first.
+
+The scanner reuses the token list when expansion starts at byte zero and the input contains no string literals. Nested interpolation fragments still receive adjusted source coordinates. Resolution renders listing positions on demand and inserts each declaration’s read marker once, avoiding a copy of the read set on repeated use. A single unannotated scalar target can use the inferred primitive type directly. Annotated targets, optionals and multi-result calls retain their full binding checks.
+
 The same resolver traverses every suite for ordinary checks and `check --stats`. It counts each match and each explicit arm at the corresponding indentation depth. Statistics accumulate across units. The project checker emits them only after type, scope and effect checks succeed. The independent host uses one list of single-operand passes for both usage and argument validation.
 
 ## Private driver calls
