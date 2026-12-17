@@ -60,6 +60,10 @@ The proposed rule covers import components, qualifiers, types, variants, functio
 
 The migration commands `check` and `preview` accept `--members` to include original `field`, `variant` and `method` links. Each entry has a declared owner name and two sites, `use` and `definition`. Each site contains the relative path, name and half-open byte span. Constructor labels and match arms count as uses. Intrinsics, implicit `self` and external calls have no user member definition. The separate `--driver` option requests private validation for a single migration command. It confers no private privileges on public checking, name listing or emission.
 
+The optional `--choices FILE` for migration `check` and `preview` reads a JSON array. Each object contains exactly the original relative `path`, integer byte offsets `start` and `end`, original `name`, lowercase hexadecimal SHA-256 digest `sha256` of that complete file and a valid uppercase `target`. Each site must cover one complete user declaration. Reject duplicate JSON keys, repeated declarations, references supplied as declarations, private call sites, stale file hashes and invalid targets. Import components cannot be overridden with this option. Directory moves follow the existing module rules.
+
+Apply a choice only to that declaration and its linked references. Interface methods and their implementations must agree on the resulting spelling. Recheck collisions across the resulting names in each overlapping scope. Any issue withholds all proposed edits and moves. The planner never applies a choice file by convention.
+
 ## Name listing
 
 `arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.

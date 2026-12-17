@@ -220,9 +220,41 @@ python3 tools/naming.py preview examples/cached.arn
 
 The JSON preview gives complete proposed file contents under `files` and ordered, two-step directory moves under `moves`. A move from `maths` to `MATHS` goes through a temporary sibling name so the change is visible on a case-insensitive volume. This command performs neither writes to the project nor moves. Filenames such as `double.arn` stay unchanged. The preview can contain private source text.
 
-Run `python3 tools/naming.py check examples/interfaces.arn` to see two declarations that would both become `METER`. The command exits 1 and reports both byte ranges. Resolve collisions manually in the original language and rerun the check. Any issue blocks the entire preview. A clean migration check means the tool can propose edits. The uppercase program still fails with E004 on both compiler paths, so keep the original files.
+Run `python3 tools/naming.py check examples/interfaces.arn` to see two declarations that would both become `METER`. The command exits 1 and reports both byte ranges. Review each collision and supply an explicit choice for the declaration you want to disambiguate. Any issue blocks the entire preview. A clean migration check means the tool can propose edits. The uppercase program still fails with E004 on both compiler paths, so keep the original files.
 
 If you have a separate copy containing proposed edits, run `python3 tools/naming.py preview examples/naming.arn --against PATH_TO_COPY`. Use the original project as the first argument and the directory containing the copy as the second. An exact match of planned files and module paths gives empty `files` and `moves`. This comparison does not compile the copy or inspect unrelated files. Keep using ordinary `fmt` for formatting. It never proposes or applies naming changes.
+
+## Resolve naming collisions
+
+Run `build/arnie run examples/namechoices.arn`. The current compiler prints `user 18, account 24`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE userId = 18
+    STAY HERE userID = 24
+    TALK TO THE HAND "user {userId}, account {userID}"
+```
+
+Both identifiers would become `USER_ID`. Run `python3 tools/naming.py check examples/namechoices.arn` to see the original sites. Review `tools/example-names.json`. It chooses `ACCOUNT_ID` for the second declaration, whose original bytes occupy the half-open range 54 to 60. Verify the file digest and compare the preview with the program above.
+
+```sh
+shasum -a 256 examples/namechoices.arn
+python3 tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json
+```
+
+The interpolation reads `USER_ID` and `ACCOUNT_ID`. The source files stay untouched. To prepare a choice, copy a declaration’s `path`, `start`, `end` and `name` from the diagnostic, add the original file’s `sha256` and the intended `target`, and save the rows as a JSON array. Use the path exactly as reported. After any source edit, verify the declaration again before updating its hash. A stale choice, a duplicate declaration row or another collision blocks the whole preview.
+
+### Review the compiler roots
+
+The scanner requires ten proposed choices in `tools/scanner-names.json`. For example, `enumLayout` becomes `COMPUTE_ENUM_LAYOUT` while `EnumLayout` keeps the default `ENUM_LAYOUT`. The private driver requires no choices.
+
+```sh
+python3 tools/naming.py preview src/scanner.arn --choices tools/scanner-names.json
+python3 tools/naming.py preview src/driver.arn --driver
+python3 -B -m unittest discover -s tests -p test_naming_roots.py
+```
+
+The test stages both proposed trees in temporary directories, requires an empty second preview with the same options and checks that the original source hashes stayed unchanged. It does not enable or compile the new grammar.
 
 ## Inspect member references
 

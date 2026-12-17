@@ -21,6 +21,8 @@ This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both
 
 Run `python3 tools/naming.py preview examples/naming.arn` for a [read-only naming migration preview](docs/guide.md#preview-uppercase-names). Both compiler paths still use the current naming rules.
 
+Review [explicit declaration choices](docs/guide.md#resolve-naming-collisions) with `python3 tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json`. The planner never loads a choice file automatically.
+
 Inspect [member references and private driver calls](docs/guide.md#inspect-member-references) with `python3 tools/naming.py preview examples/memberlinks.arn --members` or `python3 tools/naming.py check src/driver.arn --driver`.
 
 Run `build/arnie run examples/guarded.arn` to [use two results after checking one error](docs/guide.md#use-two-checked-results).
