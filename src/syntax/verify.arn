@@ -1,4 +1,4 @@
-# Operand signatures are space-prefixed sequences of scalar type names.
+# Operand signatures are space-prefixed sequences of qualified type names.
 WHAT'S IN THIS Instruction
     op: string
     name: string
@@ -17,8 +17,26 @@ LEARN IT WELL edge(op: string, yes: int, no: int) Instruction
 LEARN IT WELL label(id: int) Instruction
     TAKE IT BACK edge("block", id, id)
 
+# Split signatures while retaining the leading space on each element.
+LEARN IT WELL parts(sequence: string) [string]
+    LIQUID METAL pieces: [string] = []
+    STAY HERE data = bytes.encode(sequence)
+    LIQUID METAL start = 0
+    LIQUID METAL i = 1
+    REPEAT i <= bytes.length(data)
+        WHAT IF THIS IS A DREAM i == bytes.length(data) || bytes.at(data, i) == 32
+            STAY HERE item = string.decode(bytes.slice(data, start, i))
+            WHAT IF THIS IS A DREAM item != NO CHANCE
+                pieces = list.append(pieces, item)
+            start = i
+        i += 1
+    TAKE IT BACK pieces
+
+LEARN IT WELL aggregate(t: string) bool
+    TAKE IT BACK t != "" && t != " void" && !scalar(t)
+
 LEARN IT WELL managed(t: string) bool
-    TAKE IT BACK t == " string" || t == " bytes"
+    TAKE IT BACK aggregate(t) || t == " string" || t == " bytes"
 
 LEARN IT WELL removeSuffix(text: string, suffix: string) string
     STAY HERE data = bytes.encode(text)
@@ -31,9 +49,12 @@ LEARN IT WELL removeSuffix(text: string, suffix: string) string
     TAKE IT BACK "!"
 
 LEARN IT WELL scalar(t: string) bool
-    TAKE IT BACK t == " int" || t == " float" || t == " bool" || managed(t)
+    TAKE IT BACK t == " int" || t == " float" || t == " bool" || t == " string" || t == " bytes"
 
-LEARN IT WELL validShape(row: Instruction, result: string) bool
+LEARN IT WELL valueType(layouts: {string: string}, t: string) bool
+    TAKE IT BACK scalar(t) || layouts["kind{t}"] != NO CHANCE
+
+LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: string}) bool
     STAY HERE op = row.op
     STAY HERE a = row.pop
     STAY HERE b = row.push
@@ -42,8 +63,31 @@ LEARN IT WELL validShape(row: Instruction, result: string) bool
         TAKE IT BACK a == "" && b == "" && row.yes >= 0 && row.no >= 0 && (op == "branch" || row.yes == row.no)
     WHAT IF THIS IS A DREAM row.yes != -1 || row.no != -1
         TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM op == "record"
+        STAY HERE names = parts(ident)
+        WHAT IF THIS IS A DREAM getState(layouts, "kind{b}") != "record" || list.length(names) != list.length(parts(getState(layouts, "names{b}")))
+            TAKE IT BACK NEGATIVE
+        LIQUID METAL args = ""
+        LIQUID METAL used: {string: bool} = {}
+        REPEAT field in names
+            STAY HERE t = getState(layouts, "member{b}{field}")
+            WHAT IF THIS IS A DREAM used[field] != NO CHANCE || !valueType(layouts, t)
+                TAKE IT BACK NEGATIVE
+            used = map.put(used, field, AFFIRMATIVE)
+            args = "{args}{t}"
+        TAKE IT BACK args == a
+    WHAT IF THIS IS A DREAM op == "variant"
+        TAKE IT BACK getState(layouts, "kind{b}") == "enum" && layouts["member{b} {ident}"] != NO CHANCE && getState(layouts, "member{b} {ident}") == a
+    WHAT IF THIS IS A DREAM op == "field"
+        TAKE IT BACK getState(layouts, "kind{a}") == "record" && getState(layouts, "member{a} {ident}") == b && valueType(layouts, b)
+    WHAT IF THIS IS A DREAM op == "equal"
+        TAKE IT BACK getState(layouts, "kind{row.site}") == "enum" && a == "{row.site}{row.site}" && b == " bool" && (ident == "==" || ident == "!=")
+    WHAT IF THIS IS A DREAM op == "const"
+        TAKE IT BACK a == "" && scalar(b) && ident != ""
+    WHAT IF THIS IS A DREAM op == "print"
+        TAKE IT BACK scalar(a) && b == ""
     WHAT IF THIS IS A DREAM op == "return"
-        TAKE IT BACK a == "" && b == "" && ((result == "" && ident == "void") || (scalar(result) && result == " {ident}"))
+        TAKE IT BACK a == "" && b == "" && ((result == "" && ident == "void") || (valueType(layouts, result) && result == " {ident}"))
     WHAT IF THIS IS A DREAM op == "tail"
         TAKE IT BACK a == "" && b == "" && ident != ""
     WHAT IF THIS IS A DREAM op == "unary"
@@ -55,16 +99,22 @@ LEARN IT WELL validShape(row: Instruction, result: string) bool
             TAKE IT BACK NEGATIVE
         TAKE IT BACK b == " bool" && (a == " int int" || a == " float float" || a == " bool bool" || a == " string string" || a == " bytes bytes")
     WHAT IF THIS IS A DREAM op == "call"
-        TAKE IT BACK ident != "" && (b == "" || scalar(b))
-    WHAT IF THIS IS A DREAM op == "param" || op == "bind" || op == "load" || op == "retain" || op == "const"
-        TAKE IT BACK a == "" && scalar(b) && ident != ""
+        STAY HERE declared = getState(layouts, ident)
+        TAKE IT BACK layouts["args {ident}"] != NO CHANCE && getState(layouts, "args {ident}") == a && ((declared == " void" && b == "") || (declared == b && valueType(layouts, b)))
+    WHAT IF THIS IS A DREAM op == "param" || op == "bind" || op == "load" || op == "retain"
+        TAKE IT BACK a == "" && valueType(layouts, b) && ident != ""
     WHAT IF THIS IS A DREAM op == "release-old"
         TAKE IT BACK managed(a) && b == ""
-    TAKE IT BACK scalar(a) && b == ""
+    TAKE IT BACK valueType(layouts, a) && b == ""
 
 # Forward layout guarantees that every block is introduced by at least one
 # predecessor. Back edges must reproduce its complete entry state.
 LEARN IT WELL verified(code: [Instruction], result: string, params: string) bool
+    TAKE IT BACK verifiedTypes(code, result, params, {})
+
+LEARN IT WELL verifiedTypes(code: [Instruction], result: string, params: string, layouts: {string: string}) bool
+    LIQUID METAL dispatch = ""
+    LIQUID METAL covered: {string: bool} = {}
     LIQUID METAL states: {string: string} = {"0": ""}
     LIQUID METAL stacks: {string: string} = {"0": ""}
     LIQUID METAL seen: {string: bool} = {}
@@ -75,7 +125,29 @@ LEARN IT WELL verified(code: [Instruction], result: string, params: string) bool
     LIQUID METAL replacing = ""
     REPEAT row in code
         STAY HERE op = row.op
-        WHAT IF THIS IS A DREAM !validShape(row, result) || (pending != "" && op != "param" && op != "block")
+        # A contiguous dispatch group transfers the active payload to each
+        # fresh successor. No case can fall through or reuse another target.
+        WHAT IF THIS IS A DREAM op == "case"
+            STAY HERE t = row.pop
+            STAY HERE key = "member{t} {row.name}"
+            STAY HERE destKey = "{row.yes}"
+            WHAT IF THIS IS A DREAM closed || stack != "" || pending != "" || replacing != "" || row.yes < 0 || row.no != row.yes || states[destKey] != NO CHANCE
+                TAKE IT BACK NEGATIVE
+            WHAT IF THIS IS A DREAM getState(layouts, "kind{t}") != "enum" || layouts[key] == NO CHANCE || getState(layouts, key) != row.push || covered[key] != NO CHANCE
+                TAKE IT BACK NEGATIVE
+            WHAT IF THIS IS A DREAM dispatch == ""
+                dispatch = "{row.site}{t}"
+            WHAT IF THIS IS A DREAM dispatch != "{row.site}{t}" || !hasSlot("{slots} ", " {dispatch} ")
+                TAKE IT BACK NEGATIVE
+            covered = map.put(covered, key, AFFIRMATIVE)
+            states = map.put(states, destKey, slots)
+            stacks = map.put(stacks, destKey, row.push)
+            WHAT IF THIS IS A DREAM map.length(covered) == list.length(parts(getState(layouts, "names{t}")))
+                closed = AFFIRMATIVE
+                covered = {}
+                dispatch = ""
+            GO ON
+        WHAT IF THIS IS A DREAM dispatch != "" || !validShape(row, result, layouts) || (pending != "" && op != "param" && op != "block")
             TAKE IT BACK NEGATIVE
         WHAT IF THIS IS A DREAM replacing != "" && (op != "store" || replacing != "{row.name}{row.pop}")
             TAKE IT BACK NEGATIVE
@@ -145,7 +217,7 @@ LEARN IT WELL verified(code: [Instruction], result: string, params: string) bool
             WHAT IF THIS IS A DREAM !hasSlot("{slots} ", " {row.name}{t} ")
                 TAKE IT BACK NEGATIVE
         I GUESS NOT
-            WHAT IF THIS IS A DREAM op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
+            WHAT IF THIS IS A DREAM op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
                 TAKE IT BACK NEGATIVE
         stack = removeSuffix(stack, row.pop)
         WHAT IF THIS IS A DREAM stack == "!"

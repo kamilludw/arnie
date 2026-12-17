@@ -15,7 +15,32 @@ LEARN IT WELL located(u: Unit, first: int, last: int, op: string, ident: string,
         site = "{line},{column},{start},{u.tokens[last].end}"
     TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, yes = -1, no = -1, site = site)
 
+# Encode separators independently of source spelling and C keywords.
+LEARN IT WELL cIdent(t: string) string
+    STAY HERE data = bytes.encode(t)
+    LIQUID METAL out = "A"
+    LIQUID METAL i = 1
+    REPEAT i < bytes.length(data)
+        STAY HERE c = bytes.at(data, i)
+        WHAT IF THIS IS A DREAM c == 46 || c == 47 || c == 95
+            out = "{out}_{c}_"
+        I GUESS NOT
+            STAY HERE letterText = string.decode(bytes.slice(data, i, i + 1))
+            WHAT IF THIS IS A DREAM letterText != NO CHANCE
+                out = "{out}{letterText}"
+        i += 1
+    TAKE IT BACK out
+
+LEARN IT WELL arcCall(t: string, arg: string, mode: string) string
+    WHAT IF THIS IS A DREAM aggregate(t)
+        TAKE IT BACK "arc{cIdent(t)}({arg},{mode});"
+    WHAT IF THIS IS A DREAM managed(t)
+        TAKE IT BACK "arc({arg},{mode});"
+    TAKE IT BACK ""
+
 LEARN IT WELL cType(t: string) string
+    WHAT IF THIS IS A DREAM aggregate(t)
+        TAKE IT BACK cIdent(t)
     WHAT IF THIS IS A DREAM t == " void"
         TAKE IT BACK "void"
     WHAT IF THIS IS A DREAM managed(t)
@@ -25,6 +50,8 @@ LEARN IT WELL cType(t: string) string
     TAKE IT BACK "int64_t"
 
 LEARN IT WELL cOperand(n: int, t: string) string
+    WHAT IF THIS IS A DREAM aggregate(t)
+        TAKE IT BACK "s{n}.{cIdent(t)}"
     WHAT IF THIS IS A DREAM managed(t)
         TAKE IT BACK "s{n}.p"
     WHAT IF THIS IS A DREAM t == " float"
@@ -166,9 +193,99 @@ DO IT LEARN IT WELL printValue(t: string, lit: string) void
     TALK TO THE HAND "printf(\"%lld\\n\",(long long){lit});"
     TAKE IT BACK
 
+# A record keeps declaration order even when arguments arrive in another
+# order. Only the active union member participates in ARC and equality.
+DO IT LEARN IT WELL emitLayout(t: string, layouts: {string: string}) void
+    STAY HERE symbol = cIdent(t)
+    STAY HERE names = parts(lookup(layouts, "names{t}"))
+    TALK TO THE HAND "typedef struct \{"
+    WHAT IF THIS IS A DREAM lookup(layouts, "kind{t}") == "record"
+        REPEAT field in names
+            TALK TO THE HAND "{cType(lookup(layouts, "member{t}{field}"))} {cIdent(field)};"
+        TALK TO THE HAND "\} {symbol};"
+        TALK TO THE HAND "static void arc{symbol}({symbol} x,int mode)\{"
+        REPEAT field in names
+            TALK TO THE HAND arcCall(lookup(layouts, "member{t}{field}"), "x.{cIdent(field)}", "mode")
+        TALK TO THE HAND "\}"
+        TAKE IT BACK
+    TALK TO THE HAND "int tag; union \{ char unit;"
+    LIQUID METAL release = ""
+    LIQUID METAL equal = ""
+    REPEAT i, alt in names
+        STAY HERE args = parts(lookup(layouts, "member{t}{alt}"))
+        STAY HERE key = cIdent(alt)
+        release = "{release}case {i}:"
+        equal = "{equal}case {i}: return 1"
+        WHAT IF THIS IS A DREAM list.length(args) > 0
+            TALK TO THE HAND "struct \{"
+            REPEAT j, arg in args
+                TALK TO THE HAND "{cType(arg)} f{j};"
+                STAY HERE field = "data.{key}.f{j}"
+                release = "{release}{arcCall(arg, "x.{field}", "mode")}"
+                WHAT IF THIS IS A DREAM managed(arg)
+                    equal = "{equal} && same(x.{field},y.{field})"
+                I GUESS NOT
+                    equal = "{equal} && x.{field} == y.{field}"
+            TALK TO THE HAND "\} {key};"
+        release = "{release}break;"
+        equal = "{equal};"
+    TALK TO THE HAND "\} data; \} {symbol};"
+    TALK TO THE HAND "static void arc{symbol}({symbol} x,int mode)\{switch(x.tag)\{{release}\}\}"
+    TALK TO THE HAND "static int eq{symbol}({symbol} x,{symbol} y)\{if(x.tag!=y.tag)return 0;switch(x.tag)\{{equal}default:abort();\}\}"
+    TAKE IT BACK
+
+DO IT LEARN IT WELL emitLayouts(layouts: {string: string}) string
+    STAY HERE all = parts(lookup(layouts, "@layouts"))
+    LIQUID METAL done: {string: bool} = {}
+    LIQUID METAL cells = ""
+    REPEAT map.length(done) < list.length(all)
+        REPEAT t in all
+            WHAT IF THIS IS A DREAM done[t] != NO CHANCE
+                GO ON
+            LIQUID METAL ready = AFFIRMATIVE
+            WHAT IF THIS IS A DREAM lookup(layouts, "kind{t}") == "record"
+                REPEAT field in parts(lookup(layouts, "names{t}"))
+                    STAY HERE arg = lookup(layouts, "member{t}{field}")
+                    WHAT IF THIS IS A DREAM aggregate(arg) && done[arg] == NO CHANCE
+                        ready = NEGATIVE
+            WHAT IF THIS IS A DREAM ready
+                emitLayout(t, layouts)
+                cells = "{cells}{cIdent(t)} {cIdent(t)};"
+                done = map.put(done, t, AFFIRMATIVE)
+    TAKE IT BACK cells
+
+LEARN IT WELL tagIndex(layouts: {string: string}, t: string, alt: string) int
+    REPEAT i, key in parts(lookup(layouts, "names{t}"))
+        WHAT IF THIS IS A DREAM key == " {alt}"
+            TAKE IT BACK i
+    TAKE IT BACK -1
+
+DO IT LEARN IT WELL emitAggregate(row: Instruction, base: int, layouts: {string: string}) void
+    STAY HERE dest = cOperand(base, row.push)
+    WHAT IF THIS IS A DREAM row.op == "equal"
+        LIQUID METAL negate = ""
+        WHAT IF THIS IS A DREAM row.name == "!="
+            negate = "!"
+        TALK TO THE HAND "{dest} = {negate}eq{cIdent(row.site)}({callArgs(row.pop, base)});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM row.op == "field"
+        TALK TO THE HAND "{dest} = {cOperand(base, row.pop)}.{cIdent(" {row.name}")};"
+        TAKE IT BACK
+    LIQUID METAL args = ""
+    STAY HERE fields = parts(row.name)
+    WHAT IF THIS IS A DREAM row.op == "variant"
+        args = ".tag={tagIndex(layouts, row.push, row.name)},"
+    REPEAT j, arg in parts(row.pop)
+        LIQUID METAL key = "data.{cIdent(" {row.name}")}.f{j}"
+        WHAT IF THIS IS A DREAM row.op == "record"
+            key = cIdent(fields[j])
+        args = "{args}.{key}={cOperand(base + j, arg)},"
+    TALK TO THE HAND "{dest} = ({cType(row.push)})\{{args}\};"
+    TAKE IT BACK
+
 # Stack heights are static. Every forward edge fixes the height at its label,
 # including a short circuit inside an argument list.
-DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) void
+DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, layouts: {string: string}) void
     LIQUID METAL depths = {"0": 0}
     LIQUID METAL slots: {string: string} = {}
     LIQUID METAL temps: {string: string} = {}
@@ -188,7 +305,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
                 REPEAT j < list.length(g.code) && g.code[j].op == "param"
                     slots = map.put(slots, g.code[j].name, "v{j}")
                     WHAT IF THIS IS A DREAM managed(g.code[j].push)
-                        TALK TO THE HAND "arc(v{j},1);"
+                        TALK TO THE HAND arcCall(g.code[j].push, "v{j}", "1")
                     j += 1
             STAY HERE depth = depths["{row.yes}"]
             WHAT IF THIS IS A DREAM depth != NO CHANCE
@@ -196,9 +313,27 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
             TALK TO THE HAND "block{row.yes}: ;"
             GO ON
         WHAT IF THIS IS A DREAM op == "release" || op == "release-old"
-            releases = "{releases}arc({slot},0);"
+            releases = "{releases}{arcCall(row.pop, slot, "0")}"
             GO ON
         WHAT IF THIS IS A DREAM op == "end"
+            GO ON
+        WHAT IF THIS IS A DREAM op == "case"
+            STAY HERE owner = lookup(slots, row.site)
+            WHAT IF THIS IS A DREAM g.code[i - 1].op != "case"
+                LIQUID METAL n = i
+                REPEAT g.code[n].op == "case"
+                    REPEAT declared < cArity(g.code[n].push)
+                        TALK TO THE HAND "Cell s{declared};"
+                        declared += 1
+                    n += 1
+                TALK TO THE HAND "switch({owner}.tag)\{"
+            TALK TO THE HAND "case {tagIndex(layouts, row.pop, ident)}:"
+            REPEAT j, arg in parts(row.push)
+                TALK TO THE HAND "{cOperand(j, arg)} = {owner}.data.{cIdent(" {ident}")}.f{j};"
+            depths = map.put(depths, "{row.yes}", cArity(row.push))
+            TALK TO THE HAND "goto block{row.yes};"
+            WHAT IF THIS IS A DREAM g.code[i + 1].op != "case"
+                TALK TO THE HAND "default:abort();\}"
             GO ON
         STAY HERE transfer = op == "return" || op == "tail"
         STAY HERE store = op == "store" || op == "bind"
@@ -220,9 +355,12 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
                 WHAT IF THIS IS A DREAM j > limit
                     ABORT MISSION
                 WHAT IF THIS IS A DREAM j > 0 && managed(param.push)
-                    TALK TO THE HAND "arc(s{limit - j}.p,1);"
+                    TALK TO THE HAND arcCall(param.push, cOperand(limit - j, param.push), "1")
         WHAT IF THIS IS A DREAM (store && (managed(row.push) || managed(row.pop))) || (op == "return" && managed(" {g.result}"))
-            TALK TO THE HAND "arc(s{base}.p,1);"
+            LIQUID METAL t = " {g.result}"
+            WHAT IF THIS IS A DREAM store
+                t = "{row.pop}{row.push}"
+            TALK TO THE HAND arcCall(t, cOperand(base, t), "1")
         WHAT IF THIS IS A DREAM releases != ""
             TALK TO THE HAND releases
             releases = ""
@@ -260,18 +398,23 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
             WHAT IF THIS IS A DREAM ident == "string.concat"
                 args = "{args},{row.site}"
             TALK TO THE HAND "{prefix}{lookup(functions, ident)}({args});"
+        STAY HERE construction = op == "record" || op == "variant" || op == "field"
+        WHAT IF THIS IS A DREAM construction || op == "equal"
+            emitAggregate(row, base, layouts)
+            WHAT IF THIS IS A DREAM managed(row.push)
+                TALK TO THE HAND arcCall(row.push, dest, "1")
         # Calls borrow inputs. Release each consumed temporary by its saved
         # pointer, even when the result overwrote the first argument cell.
         LIQUID METAL j = base
         REPEAT j < limit
             STAY HERE tmp = lookup(temps, "{j}")
             WHAT IF THIS IS A DREAM tmp != ""
-                TALK TO THE HAND "arc({tmp},0);"
+                TALK TO THE HAND tmp
                 temps = map.put(temps, "{j}", "")
             j += 1
-        WHAT IF THIS IS A DREAM op == "call" && managed(row.push)
-            TALK TO THE HAND "String *tmp{i} = {dest};"
-            temps = map.put(temps, "{base}", "tmp{i}")
+        WHAT IF THIS IS A DREAM (op == "call" || construction) && managed(row.push)
+            TALK TO THE HAND "{cType(row.push)} tmp{i} = {dest};"
+            temps = map.put(temps, "{base}", arcCall(row.push, "tmp{i}", "0"))
         WHAT IF THIS IS A DREAM op == "tail"
             j = 1
             REPEAT j <= limit
@@ -290,8 +433,11 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
     TALK TO THE HAND "\}"
     TAKE IT BACK
 
-DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtime: int) int
+DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtime: int, layouts: {string: string}) int
     LIQUID METAL needs = {"base": 1}
+    WHAT IF THIS IS A DREAM lookup(layouts, "@layouts") != ""
+        needs = map.put(needs, "same", 1)
+        needs = map.put(needs, "arc", 1)
     REPEAT g in graphs
         REPEAT i, row in g.code
             WHAT IF THIS IS A DREAM row.op == "binary" || row.op == "unary"
@@ -326,7 +472,8 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
         WHAT IF THIS IS A DREAM needs[feature] != NO CHANCE
             TALK TO THE HAND fragment
         index += 2
-    TALK TO THE HAND "typedef union \{ int64_t i; double f; String *p; \} Cell;"
+    STAY HERE cells = emitLayouts(layouts)
+    TALK TO THE HAND "typedef union \{ int64_t i; double f; String *p; {cells}\} Cell;"
     WHAT IF THIS IS A DREAM needs["calc"] != NO CHANCE
         TALK TO THE HAND "static int64_t calc(char op,int64_t a,int64_t b,int line)\{"
         TALK TO THE HAND "int64_t out; int err=checked(op,a,b,&out);"
@@ -347,5 +494,5 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
             TALK TO THE HAND "int main(void)\{"
         I GUESS NOT
             TALK TO THE HAND "{cSignature(g, lookup(functions, g.fn))} \{"
-        emitBody(g, functions, main)
+        emitBody(g, functions, main, layouts)
     TAKE IT BACK 0
