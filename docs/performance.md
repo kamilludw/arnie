@@ -1220,6 +1220,41 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ## Self-hosted default candidate
 
+### Token spellings and identifier reads
+
+Compare 33c331a with 7f4aae2 using the same files from 7f4aae2 on Darwin ARM64. Compile each seed scanner separately with `cc -std=c17 -O0 -DARNIE_ARC_STATS`. Pass `check-arnie . FILE`, appending one `syntax PATH` pair per sorted `src/syntax/*.arn` for the scanner project. The counters below cover strings and bytes. Each run finished with zero live objects in these counters.
+
+| Input | Allocations before | Allocations after | Retains before | Retains after |
+|---|---:|---:|---:|---:|
+| `tools.bench.names(4000)` | 92,046 | 44,045 | 1,920,830 | 420,762 |
+| Mixed program | 60,908 | 40,120 | 821,227 | 271,301 |
+| Scanner project | 368,478 | 284,898 | 4,244,640 | 1,569,901 |
+
+Grouping string allocations by the recorded source line and byte range showed 20,001 slices for fixed spellings and 40,000 for lexemes on the binding workload. Reusing tags removed the first group. Selecting the project path earlier, forwarding the identifier to the checked-result guard and filtering possible public host names reduced the second to 20,000 and avoided 8,000 host keys. Binding locations, hash keys and other dynamically constructed names still allocate.
+
+Run `python3 -B -m unittest discover -s tests -p test_scanner_storage.py`. Before the change, repeating a CRLF expression 512 times raised allocations before parsing from 17 to 5,638. This count now stays constant. The second regression bounds allocations for 256 bindings and reads at two later phase boundaries. It previously counted 2,854 during body checking and 1,794 in the remaining layout work.
+
+Generate the mixed input with Python 3. It combines records, calls, branch scopes, interpolation, lists and mutation. Running it prints `66304`.
+
+```python
+from pathlib import Path
+Path("mixed.arn").write_text("""WHAT'S IN THIS Item
+    units: int
+    price: int
+
+LEARN IT WELL cost(item: Item) int
+    TAKE IT BACK item.units * item.price
+
+IT'S SHOWTIME
+    LIQUID METAL total = 0
+""" + ''.join(f'''    WHAT IF THIS IS A DREAM total >= 0
+        STAY HERE item = Item(units = {i+1}, price = 2)
+        STAY HERE amount = cost(item)
+        STAY HERE names = ["item {{item.units}}", "spare"]
+        total += amount + list.length(names)
+''' for i in range(256)) + '    TALK TO THE HAND total\n')
+```
+
 ### Borrowed parameters
 
 Compare ed9f956 and ab6c224 on Darwin ARM64 using the same input files from ab6c224. Both use the ordinary optimized build. Run `make bench BASELINE=/absolute/path/to/older/arnie` to alternate the two compilers after warmup. Inspect all nine samples per metric and the compiler hashes in `build/performance.json`. The compiler from the released 0.23.15 tag remains the separate promotion baseline.

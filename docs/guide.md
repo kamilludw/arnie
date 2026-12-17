@@ -182,6 +182,15 @@ The example prints 42. Both `integer` and `inPairs` are valid because the scanne
 
 Start each local name with a lowercase ASCII letter. Follow it with letters or digits, up to 63 bytes in total. A lone `_` discards a value. Use different names for subsequent bindings in the same scope.
 
+Try `build/arnie run examples/prefixes.arn`. It prints `count 8`. The scanner reads `integer` as one name. The checker treats `ioReaderCount` as a local even though its first eight letters spell the I/O function `ioReader`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE integer = 7
+    STAY HERE ioReaderCount = integer + 1
+    TALK TO THE HAND "count {ioReaderCount}"
+```
+
 ## Inspect local scope
 
 Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block can read `price`. Its own `discount` disappears when the block ends.

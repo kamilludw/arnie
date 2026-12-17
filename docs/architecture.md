@@ -10,6 +10,12 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. Only the generated objects and src/default.c enter either link. The latter embeds the exportable independent host, so a new link needs no recursive copy. Change the compiler in src/*.arn and src/syntax/*.arn. A seed refresh requires new reviewed provenance and matching translations. For this seed, the emitter changed between the generator and the candidate. The manifest records two translations from the pinned generator through an intermediate independent link. The normal offline build still compares both generated units to the checked-in seed in `make seed-check`.
 
+## Token storage
+
+The scanner reuses literal strings for keyword and operator tags. It tests the complete keyword boundary and handles two-byte operators first. Tokens still store byte offsets into the original source. The project checker selects its expression path before decoding a name and passes the same spelling to the checked-result guard. Layout discovery skips spelling and lookup for names outside the `io` and `Io` prefixes. It still checks for the exact name `IoError` or a public host signature. If a host with another prefix is added to `builtinSignatures`, extend this filter in `collectLayouts` too.
+
+Run `python3 -B -m unittest discover -s tests -p test_scanner_storage.py` for token boundaries, original spans, allocation budgets and live string counts. These internal changes preserve the source grammar, ownership and cached module format.
+
 ## Project diagnostics
 
 The independent host selects the output format before project checking. Arnie carries the style, file path and original bytes in each unit. The scanner passes the start offset of each interpolated fragment through recursive scans. The project checker keeps the unit list so it can locate a parameter in the declaring file. On failure, src/syntax/diagnostics.arn computes byte columns from the original source and renders a human message or a version 2 JSON object. The host forwards the object without interpreting language constructs.

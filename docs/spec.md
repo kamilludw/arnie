@@ -32,6 +32,8 @@ A suite starts exactly four spaces deeper than its header. Tabs are forbidden as
 
 Match [keyword phrases](./keywords.html) at token boundaries with exactly one ASCII space between words. Preserve case and punctuation. No alias spellings. Lowercase primitive names, void, self, in and for are reserved. Use lowerCamelCase for locals, fields and functions, PascalCase for types and variants, lowercase for modules and UPPER_SNAKE_CASE for constants. A lone underscore discards a binding and cannot be read.
 
+When two operators share a prefix, consume the longer operator if it matches. For example, `=>` occupies one two-byte span and `= >` contains two separate operators. Keyword and operator spans always refer to the original bytes, including after CRLF line endings.
+
 A local name starts with a lowercase ASCII letter and contains at most 63 ASCII letters and digits. Reserved words used as binding targets produce E004 at the end of the word. A longer identifier with the same prefix remains legal. Project checking reports E001 at the start of a physical line containing invalid UTF-8, a NUL byte or more than 65,536 bytes including the line ending.
 
 ### Scanner output
