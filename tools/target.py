@@ -18,8 +18,9 @@ def prepare(work):
         shutil.copyfile(ROOT / "src" / name, work / name)
     shutil.copyfile(OVERLAY / "names.arn", syntax / "names.arn")
     shutil.copyfile(OVERLAY / "exact.h", work / "exact.h")
-    subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / "compiler.patch"],
-                   cwd=work, check=True)
+    for patch in ("compiler.patch", "inventory.patch"):
+        subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / patch],
+                       cwd=work, check=True)
     with (work / "generated.c").open("wb") as code:
         subprocess.run([ROOT / "build/arnie", "emit-c", work / "scanner.arn"],
                        check=True, stdout=code)

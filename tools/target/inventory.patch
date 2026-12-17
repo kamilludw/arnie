@@ -1,0 +1,41 @@
+--- a/inventory.h
++++ b/inventory.h
+@@ -1,2 +1,4 @@
++#include "exact.h"
++
+ static int graph_files(char **args, bool close_files) {
+     int n = 2;
+@@ -21,9 +23,12 @@
+             for (;;) {
+                 p += strspn(p," ");
+-                size_t n = strspn(p,"abcdefghijklmnopqrstuvwxyz0123456789");
++                size_t n = strspn(p,"ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789");
+                 if (!n || n>63) break;
+                 char component[64] = {0};
+                 memcpy(component,p,n);
+-                dir = join(dir,component);
++                if (!exact_directory(dir,component)) break;
++                char *next = join(dir,component);
++                if (dir != modules[0].directory) free(dir);
++                dir = next;
+                 p += n;
+                 p += strspn(p," ");
+@@ -40,7 +45,9 @@
+                     modules[module_count++].directory = dir;
+                     directory(id,NULL);
++                    dir = NULL;
+                 }
+                 break;
+             }
++            if (dir != modules[0].directory) free(dir);
+         }
+         if (ferror(inputs[i].stream)) { perror(inputs[i].file); exit(2); }
+--- a/inputs.h
++++ b/inputs.h
+@@ -43,5 +43,5 @@
+     }
+     closedir(d);
+-    if (!skip && first == input_count) fail(7,"empty module");
++    if (!id && !skip && first == input_count) fail(7,"empty module");
+     qsort(inputs+first,(size_t)(input_count-first),sizeof *inputs,compare_files);
+     for (int i=first; i<input_count; i++) {
