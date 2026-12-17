@@ -224,6 +224,33 @@ Run `python3 tools/naming.py check examples/interfaces.arn` to see two declarati
 
 If you have a separate copy containing proposed edits, run `python3 tools/naming.py preview examples/naming.arn --against PATH_TO_COPY`. Use the original project as the first argument and the directory containing the copy as the second. An exact match of planned files and module paths gives empty `files` and `moves`. This comparison does not compile the copy or inspect unrelated files. Keep using ordinary `fmt` for formatting. It never proposes or applies naming changes.
 
+## Inspect member references
+
+Run `build/arnie run examples/memberlinks.arn`. The program prints `3 2`. The first expression reads a record field. The second calls the list library.
+
+```text
+WHAT'S IN THIS Basket
+    length: int
+
+WHAT'S IN THIS Holder
+    list: Basket
+
+IT'S SHOWTIME
+    STAY HERE obj = Holder(list = Basket(length = 3))
+    TALK TO THE HAND "{obj.list.length} {list.length([1, 2])}"
+```
+
+Run `python3 tools/naming.py preview examples/memberlinks.arn --members`. The preview shows `OBJ.LIST.LENGTH` and keeps `list.length`. The `members` array points from each original use to the corresponding declaration. Both spans use byte offsets, with an exclusive end. If the planner cannot distinguish member owners it reports the conflict and withholds the preview.
+
+For a project that uses private driver calls, opt in for that invocation.
+
+```sh
+python3 tools/naming.py check src/driver.arn --driver
+python3 tools/naming.py preview src/driver.arn --driver --members
+```
+
+The private checker validates the original inputs first. Names such as `driverMark` and `driverPeek` remain unchanged. No driver code runs and the preview never writes into the project. The same file still fails ordinary `check` at `driverMark`. This option has no effect on normal compiler commands.
+
 ## Choose a local name
 
 ```sh

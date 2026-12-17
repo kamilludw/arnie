@@ -58,6 +58,8 @@ The opt-in tool `tools/naming.py` checks an ASCII target spelling against `[A-Z]
 
 The proposed rule covers import components, qualifiers, types, variants, functions, methods, fields, constants, parameters, local bindings, loop targets and match bindings. References in expressions, including interpolations, follow the corresponding names. Preserve `self`, built-in types and operations, test descriptions, comments and literal text. For each conflicting pair report the candidate spelling and both original names, paths and half-open byte ranges. The planner never selects a winner or adds a suffix.
 
+The migration commands `check` and `preview` accept `--members` to include original `field`, `variant` and `method` links. Each entry has a declared owner name and two sites, `use` and `definition`. Each site contains the relative path, name and half-open byte span. Constructor labels and match arms count as uses. Intrinsics, implicit `self` and external calls have no user member definition. The separate `--driver` option requests private validation for a single migration command. It confers no private privileges on public checking, name listing or emission.
+
 ## Name listing
 
 `arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.
