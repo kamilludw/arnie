@@ -47,3 +47,14 @@ class Declarations(unittest.TestCase):
         # Growing the active local table must fail before unused-local checks.
         body = "\n    ".join(f"STAY HERE x{i} = 0" for i in range(2**18 + 1))
         self.reject("E008", body=body)
+
+    def test_contextual_map_updates(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "updates.arn"
+            path.write_text("""IT'S SHOWTIME
+    STAY HERE names: {string: int} = map.put(map.delete({}, "unused"), "key", 3)
+    TALK TO THE HAND map.length(names)
+""")
+            for binary in ["mixed", "arnie"]:
+                result = subprocess.run(["build/" + binary, "run", path], capture_output=True, timeout=20)
+                self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"1\n", b""))
