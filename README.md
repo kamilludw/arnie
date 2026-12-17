@@ -23,6 +23,8 @@ Run `python3 tools/naming.py preview examples/naming.arn` for a [read-only namin
 
 Review [explicit declaration choices](docs/guide.md#resolve-naming-collisions) with `python3 tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json`. The planner never loads a choice file automatically.
 
+Review [example collisions](docs/guide.md#review-example-collisions) with `python3 tools/naming.py preview examples/declarations.arn --choices tools/example-choices/declarations.json`. Run `build/arnie run examples/reviewed.arn` to see two bindings with distinct names.
+
 Try the [isolated uppercase compiler](docs/guide.md#try-the-uppercase-compiler) with `python3 tools/target.py -o build/target-arnie` after `make`. Run `build/target-arnie check tools/target/read_id.arn` for the single-file example. Check [uppercase imports](docs/guide.md#check-uppercase-imports) with `build/target-arnie check tools/target/modules`. The normal compiler still runs `examples/dispatchkind.arn` and `examples/dispatchmodule.arn`.
 
 To [check private driver calls](docs/guide.md#check-private-driver-calls), run `build/target-arnie check-driver tools/target/driver_probe.arn`. The public commands keep private host calls unavailable.

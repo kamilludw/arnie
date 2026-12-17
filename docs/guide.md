@@ -244,6 +244,35 @@ python3 tools/naming.py preview examples/namechoices.arn --choices tools/example
 
 The interpolation reads `USER_ID` and `ACCOUNT_ID`. The source files stay untouched. To prepare a choice, copy a declaration’s `path`, `start`, `end` and `name` from the diagnostic, add the original file’s `sha256` and the intended `target`, and save the rows as a JSON array. Use the path exactly as reported. After any source edit, verify the declaration again before updating its hash. A stale choice, a duplicate declaration row or another collision blocks the whole preview.
 
+### Review example collisions
+
+In `examples/declarations.arn`, both the parameter and the local variable named `batch` would become `BATCH`, which is also the proposed name for the record type. Review the two byte ranges and the source digest in `tools/example-choices/declarations.json`. The parameter becomes `INPUT_BATCH` and the local becomes `SAMPLE_BATCH`. The type stays `BATCH`.
+
+```sh
+shasum -a 256 examples/declarations.arn
+python3 tools/naming.py preview examples/declarations.arn --choices tools/example-choices/declarations.json
+python3 tools/naming.py preview examples/selection.arn --choices tools/example-choices/selection.json --members
+```
+
+The second project has two methods named `pick`. Inspect the separate owners `First` and `Last`. Only the local `pair` needs a choice. Each of the fourteen files under `tools/example-choices/` applies to its own example and must be passed explicitly. The earlier `namechoices.arn` example keeps its separate review file.
+
+Run `build/arnie run examples/reviewed.arn` for a smaller program that uses distinct names from the start. It prints `42`.
+
+```text
+WHAT'S IN THIS Batch
+    first: int
+    last: int
+
+LEARN IT WELL total(inputBatch: Batch) int
+    TAKE IT BACK inputBatch.first + inputBatch.last
+
+IT'S SHOWTIME
+    STAY HERE sampleBatch = Batch(first = 18, last = 24)
+    TALK TO THE HAND total(sampleBatch)
+```
+
+After `make`, run `python3 -B -m unittest discover -s tests -p test_naming_examples.py`. This stages all fourteen projects in temporary directories, checks the original hashes, verifies that a second preview is empty and checks the formatted bytes and program outputs. The uppercase compiler also runs `tools/target/reviewed.arn`.
+
 ### Review the compiler roots
 
 The scanner requires ten proposed choices in `tools/scanner-names.json`. For example, `enumLayout` becomes `COMPUTE_ENUM_LAYOUT` while `EnumLayout` keeps the default `ENUM_LAYOUT`. The private driver requires no choices.

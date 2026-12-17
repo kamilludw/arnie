@@ -49,6 +49,7 @@
    proposedImportPath = proposedName, { ".", proposedName } ;
    Match each imported directory entry exactly. Keep source filenames unchanged.
    The isolated --self-host compiler applies these rules to its own two roots.
+   A reserved word prefix inside a longer proposedName does not start a keyword.
    In check-driver and driver-c, external host names keep their ABI spelling.
    They use the ordinary call production. User declarations still use proposedName.
    The standalone discard stays outside proposedName. See spec.md. *)
