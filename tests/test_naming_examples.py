@@ -73,3 +73,33 @@ class ReviewedExamples(unittest.TestCase):
                 expected = Path("tests/output", name + ".txt").read_bytes()
                 self.assertEqual((got.returncode, got.stdout, got.stderr), (0, expected, b""))
                 self.assertEqual(original, source.read_bytes())
+
+    def test_uppercase_formatting(self):
+        for name in REVIEWED:
+            with self.subTest(name=name):
+                source = Path("examples", name + ".arn")
+                review = Path("tools/example-choices", name + ".json")
+                plan = self.preview(source, "--choices", review)
+                staged = self.out / source.name
+                expected = plan["files"][source.name].encode()
+                staged.write_bytes(expected)
+                self.assertEqual(subprocess.check_output([self.compiler, "fmt", staged, "--stdout"]), expected)
+                subprocess.run([self.compiler, "fmt", staged, "--check"], check=True)
+                self.assertEqual(staged.read_bytes(), expected)
+
+    def test_keyword_boundaries_and_interpolation(self):
+        program = """LEARN IT WELL REPEAT_COUNT(N: int) int
+    TAKE IT BACK (N - 1)
+
+IT'S SHOWTIME
+    STAY HERE VALUES = [43]
+    TALK TO THE HAND "unchanged REPEAT_COUNT ( ) {REPEAT_COUNT(VALUES[0])}"
+    TALK TO THE HAND (VALUES[0] - 1)
+    TALK TO THE HAND -VALUES[0]
+"""
+        source = self.out / "boundaries.arn"
+        source.write_text(program.replace("COUNT(N", "COUNT (N").replace("VALUES[", "VALUES ["))
+        self.assertEqual(subprocess.check_output([self.compiler, "fmt", source, "--stdout"]),
+                         program.encode())
+        source.write_text(program)
+        subprocess.run([self.compiler, "fmt", source, "--check"], check=True)
