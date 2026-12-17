@@ -16,7 +16,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (ioSerial == INT64_MAX) return (IoHandle){0,ioOpenError};
     FILE *file = fopen(path->bytes,writing ? "wb" : "rb");
     if (!file) return (IoHandle){0,ioOpenError};
-    Stream *s = malloc(sizeof *s);
+    Stream *s = arnie_request(malloc(sizeof *s),sizeof *s);
     if (!s) abort();
     *s = (Stream){streams,file,++ioSerial,writing,0};
     streams = s;

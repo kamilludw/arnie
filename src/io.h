@@ -21,13 +21,14 @@ static IoResult ioRead(String *path) {
     FILE *file = fopen(path->bytes,"rb");
     if (!file) return (IoResult){&ioEmpty,ioOpenError};
     size_t used = 0, capacity = 8192;
-    char *buffer = malloc(capacity);
+    char *buffer = arnie_request(malloc(capacity),capacity);
     if (!buffer) abort();
     for (;;) {
         used += fread(buffer+used,1,capacity-used,file);
         if (used < capacity) break;
         if (capacity > SIZE_MAX/2) abort();
-        buffer = realloc(buffer,capacity *= 2);
+        capacity *= 2;
+        buffer = arnie_request(realloc(buffer,capacity),capacity);
         if (!buffer) abort();
     }
     int failed = ferror(file) || !feof(file);

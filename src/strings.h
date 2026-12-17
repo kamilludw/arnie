@@ -31,6 +31,23 @@ static int arc_report(void) {
 }
 #endif
 
+// A renamed entry point can report exported calls and successful storage
+// requests to its embedding host. Ordinary programs have no observer.
+#ifdef main
+#define ARNIE_OBSERVER_NAME_(n) n ## _observe
+#define ARNIE_OBSERVER_NAME(n) ARNIE_OBSERVER_NAME_(n)
+#define ARNIE_OBSERVER ARNIE_OBSERVER_NAME(main)
+void (*ARNIE_OBSERVER)(const char *,size_t) = NULL;
+#define ARNIE_ENTER(fn) do { if (ARNIE_OBSERVER) ARNIE_OBSERVER(fn,0); } while (0)
+static inline void *arnie_request(void *p,size_t n) {
+    if (p && n && ARNIE_OBSERVER) ARNIE_OBSERVER(NULL,n);
+    return p;
+}
+#else
+#define ARNIE_ENTER(fn) ((void)0)
+#define arnie_request(p,n) (p)
+#endif
+
 // IR: arc
 static void arc(String *s, int retain) {
     if (!s->refs) return;
@@ -91,7 +108,7 @@ static String *join_strings(const Part *parts, size_t count) {
     }
     if (length > SIZE_MAX - sizeof(String) - 1) abort();
     size_t size = sizeof(String) + length + 1;
-    String *s = malloc(size);
+    String *s = arnie_request(malloc(size),size);
     if (!s) abort();
     char *p = (char *)(s+1);
     size_t offset = 0;

@@ -28,9 +28,9 @@ static void arcList(List a, int retain) {
 static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t width, int type) {
     if (!capacity) return (List){0};
     if (capacity > SIZE_MAX/width) abort();
-    Storage *s = malloc(sizeof *s);
+    Storage *s = arnie_request(malloc(sizeof *s),sizeof *s);
     if (!s) abort();
-    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,malloc(capacity*width)};
+    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,arnie_request(malloc(capacity*width),capacity*width)};
     if (!s->items) abort();
 #ifdef ARNIE_LIST_STATS
     ++list_capacity_changes;
@@ -49,7 +49,7 @@ static List list_append(List a, void *item, size_t width, int type) {
     // A sole remaining shorter prefix can still have initialized slots after it.
     if (s && s->refs == 1 && n == s->used) {
         if (n == s->capacity) {
-            unsigned char *items = realloc(s->items,capacity*width);
+            unsigned char *items = arnie_request(realloc(s->items,capacity*width),capacity*width);
             if (!items) abort();
             s->items = items;
             s->capacity = capacity;

@@ -77,7 +77,7 @@ static int cached_translation(void) {
     int status = translate("cache-key",true);
     if (status) return status;
     prepare_cache();
-    if (fputs("verified-ir 3\n",shared_key)<0) cache_error();
+    if (fputs("verified-ir 4\n",shared_key)<0) cache_error();
     long size = length(output);
     transfer(output,size,shared_key,NULL,NULL);
     if (fclose(output)) cache_error();

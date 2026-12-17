@@ -27,8 +27,8 @@ static int row;
 static char *cur;
 
 static _Noreturn void fail(int code, const char *message) {
-    if (row) fprintf(stderr,"%s:%d:%td: E%03d %s\n",path,row,cur-line+1,code,message);
-    else fprintf(stderr,"%s: E%03d %s\n",path,code,message);
+    if (row) fprintf(stderr,"%s:%d:%td: E%03d: %s\n",path,row,cur-line+1,code,message);
+    else fprintf(stderr,"%s: E%03d: %s\n",path,code,message);
     exit(1);
 }
 
@@ -54,6 +54,25 @@ static const char *cache_dir;
 #include "cache_io.h"
 
 #include "usage.h"
+
+// The first translation by the pinned predecessor predates runtime observers.
+// A new scanner provides the strong definition of this optional callback.
+void (*arnie_tokens_observe)(const char *,size_t) __attribute__((weak));
+static bool profiling, checking_bodies;
+static uint64_t allocation_calls, requested_bytes, phase_start;
+#include "profile.h"
+static Phase declarations;
+
+static void observe_translation(const char *function, size_t bytes) {
+    if (!function) {
+        allocation_calls++;
+        requested_bytes += bytes;
+    } else if (!checking_bodies && !strcmp(function,"syntax.projectBodies")) {
+        declarations = finish_phase(phase_start);
+        checking_bodies = true;
+        phase_start = profile_clock();
+    }
+}
 
 int64_t driverOpen(void) {
     struct stat st;
@@ -88,7 +107,7 @@ static int dispatch(const char *action, bool capture, Emission *worker) {
         args[2] = "driver-ir";
         n = 3;
     } else {
-        n = graph_files(args,!cache_dir && !worker);
+        n = graph_files(args,!cache_dir && !worker && !profiling);
         args[n++] = "";
         if (!strcmp(action,"cache-ir")) {
             for (int i=0; i<input_count; i++) {
@@ -116,8 +135,17 @@ static int dispatch(const char *action, bool capture, Emission *worker) {
         if (benchmarking)
             printf("#define _POSIX_C_SOURCE 200809L\nenum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",
                    WARMUPS,SAMPLES,BATCH);
+        if (profiling) {
+            arnie_tokens_observe = observe_translation;
+            phase_start = profile_clock();
+        }
         int status = case_pass(n,args);
-        _exit(fflush(stdout) || ferror(stdout) || fflush(stderr) ? 2 : status);
+        if (fflush(stdout) || ferror(stdout)) status = 2;
+        if (!status && profiling) {
+            if (!checking_bodies) _exit(2);
+            print_profile(declarations,finish_phase(phase_start));
+        }
+        _exit(fflush(stderr) ? 2 : status);
     }
     if (worker) {
         worker->pid = child;
@@ -146,6 +174,7 @@ int64_t driverGenerate(void) {
         peak_jobs = 1;
         status = translate("scanner-ir",true);
     }
+    if (profiling) for (int i=0; i<input_count; i++) fclose(inputs[i].stream);
     if (!status && report_jobs && fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs)<0) return 2;
     return status;
 }
@@ -199,8 +228,8 @@ static bool word(char c) { return isalnum((unsigned char)c) || c=='_'; }
 #include "format_host.h"
 #include "format_write.h"
 
-// The scanner reads the validated stream via /dev/fd. For stdin, convert the
-// first scanner/parser byte position or checker span to a user-facing location.
+// The formatter validates a temporary descriptor while diagnostics refer to
+// the caller's input. Preserve notes and paths belonging to imported files.
 static int check_preview(const char *candidate) {
     FILE *errors = tmpfile();
     if (!errors) return 2;
@@ -210,22 +239,17 @@ static int check_preview(const char *candidate) {
     int bad = fflush(stderr);
     if (dup2(saved,STDERR_FILENO) < 0 || close(saved) || bad) return 2;
     if (status) {
-        if (fseek(errors,0,SEEK_SET) || fseek(formatted,0,SEEK_SET)) return 2;
-        if (getline(&line,&cap,errors)<0) return 2;
-        char *message = line;
-        if (!strncmp(message,candidate,strlen(candidate))) message += strlen(candidate);
-        char *at = strstr(message," at byte ");
-        char *span = strstr(message,"\"start\":");
-        size_t offset = at ? strtoull(at+9,NULL,10) : span ? strtoull(span+8,NULL,10) : 0;
-        size_t number = 1, column = 1;
-        for (size_t i=0; i<offset; i++) {
-            int c = fgetc(formatted);
-            if (c==EOF) break;
-            if (c=='\n') { number++; column=1; }
-            else column++;
+        if (fseek(errors,0,SEEK_SET)) return 2;
+        size_t n = strlen(candidate);
+        while (getline(&line,&cap,errors)>=0) {
+            const char *text = line;
+            if (!strncmp(line,candidate,n) && (line[n]==':' || line[n]==' ')) {
+                fputs(path,stderr);
+                text += n;
+            }
+            fputs(text,stderr);
         }
-        if (ferror(formatted)) return 2;
-        fprintf(stderr,"%s:%zu:%zu: %s",path,number,column,message+strspn(message," "));
+        if (ferror(errors) || ferror(stderr)) status=2;
     }
     return fclose(errors) ? 2 : status;
 }
@@ -274,8 +298,8 @@ int64_t driverFormat(void) {
     project_files(false);
     if (fseek(formatted,0,SEEK_SET)) return 2;
     inputs[0].file = candidate;
-    command_args[1] = private ? "check-driver" : "compact-check";
-    int status = stream ? check_preview(candidate) : driverResolve();
+    command_args[1] = private ? "check-driver" : "check-arnie";
+    int status = check_preview(candidate);
     if (status) return status;
     if (preview) return driverPublish();
     if (!changed) return 0;
@@ -335,6 +359,8 @@ int main(int argc, char **argv) {
     const char *action = argv[1];
     bool build = !strcmp(action,"build");
     bool emit = !strcmp(action,"emit-c");
+    profiling = argc==4 && (emit || !strcmp(action,"driver-c")) && !strcmp(argv[3],"--profile");
+    if (profiling) argc--;
     if (build && (argc=manifest_options(argc,argv))<0) return driverUsage();
     report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
                   !strcmp(argv[argc-3],"--jobs");

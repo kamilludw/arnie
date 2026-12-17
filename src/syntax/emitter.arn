@@ -797,6 +797,8 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
                 TALK TO THE HAND "int main(void)\{"
         I GUESS NOT
             TALK TO THE HAND "{cSignature(g, lookup(functions, g.fn))} \{"
+        WHAT IF THIS IS A DREAM layouts["public {g.fn}"] != NO CHANCE
+            TALK TO THE HAND "ARNIE_ENTER(\"{g.fn}\");"
         emitBody(g, functions, main, needs["lists"] != NO CHANCE, layouts)
     WHAT IF THIS IS A DREAM runner != ""
         # A query with no index lists the selected names without running any case.

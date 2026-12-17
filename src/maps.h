@@ -54,11 +54,11 @@ static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type)
     if (capacity > SIZE_MAX/width || capacity > SIZE_MAX/sizeof(String *) ||
         capacity > SIZE_MAX/sizeof(size_t)/2) abort();
     if (!m.store || capacity > m.store->capacity) map_growth();
-    Table *s = malloc(sizeof *s);
+    Table *s = arnie_request(malloc(sizeof *s),sizeof *s);
     if (!s) abort();
     size_t count = (size_t)m.length - (skip != 0);
-    *s = (Table){1,count,capacity,width,type,malloc(capacity*sizeof(String *)),
-                 malloc(capacity*width),calloc(2*capacity,sizeof(size_t))};
+    *s = (Table){1,count,capacity,width,type,arnie_request(malloc(capacity*sizeof(String *)),capacity*sizeof(String *)),
+                 arnie_request(malloc(capacity*width),capacity*width),arnie_request(calloc(2*capacity,sizeof(size_t)),2*capacity*sizeof(size_t))};
     if (!s->keys || !s->items || !s->slots) abort();
     size_t prefix = skip ? skip-1 : count;
     if (prefix) memcpy(s->items,m.store->items,prefix*width);

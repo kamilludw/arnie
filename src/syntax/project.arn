@@ -109,6 +109,10 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
         TAKE IT BACK reject(units[0], 0, "missing entry")
     WHAT IF THIS IS A DREAM action == "cache-key"
         TAKE IT BACK cacheDeclarations(units, table)
+    TAKE IT BACK projectBodies(units, bodies, table, hosts, fileIndex, unread, stats, action, options)
+
+## Check and report the bodies of a project with validated declarations.
+TURN IT ON DO IT LEARN IT WELL projectBodies(units: [Unit], bodies: [Body], table: {string: string}, hosts: {string: string}, fileIndex: int, unread: int, stats: ResolutionStats, action: string, options: int) int
     REPEAT body in bodies
         STAY HERE u = units[body.file]
         STAY HERE i = body.start
