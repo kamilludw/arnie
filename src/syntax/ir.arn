@@ -306,6 +306,8 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
             LIQUID METAL wanted = ""
             WHAT IF THIS IS A DREAM record
                 wanted = lookup(f.signatures, "member {recordType} {lexeme(u, i - 2)}")
+            WHAT IF THIS IS A DREAM index == 0 && (ident == "map.put" || ident == "map.delete")
+                wanted = context
             WHAT IF THIS IS A DREAM index < list.length(params)
                 wanted = params[index]
             index += 1

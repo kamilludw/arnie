@@ -422,7 +422,7 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
                 TAKE IT BACK collection
             TAKE IT BACK mismatch(u, open, end, "E010")
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == ")" && (k != "(" || callOpening(u, i, end) != i)
-        TAKE IT BACK projectCall(c, env, i, end, depth + 1)
+        TAKE IT BACK projectCall(c, env, i, end, want, depth + 1)
     WHAT IF THIS IS A DREAM k == "[" || k == "\{"
         LIQUID METAL suffix = "[]"
         WHAT IF THIS IS A DREAM k == "\{"
@@ -501,7 +501,7 @@ LEARN IT WELL callOpening(u: Unit, i: int, end: int) int
             level += 1
     TAKE IT BACK open
 
-DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: int, depth: int) string
+DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
     STAY HERE u = c.u
     STAY HERE open = callOpening(u, i, end)
     WHAT IF THIS IS A DREAM open <= i
@@ -546,7 +546,10 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
         args = lookup(table, "names {fn}")
     WHAT IF THIS IS A DREAM first == "list" || first == "map"
         STAY HERE stop = boundary(u, pos, end - 1, ",")
-        STAY HERE sequence = infer(c, env, pos, stop, "", depth)
+        LIQUID METAL context = ""
+        WHAT IF THIS IS A DREAM fn == "map.put" || fn == "map.delete"
+            context = want
+        STAY HERE sequence = infer(c, env, pos, stop, context, depth)
         WHAT IF THIS IS A DREAM sequence == ""
             TAKE IT BACK ""
         LIQUID METAL item = removeSuffix(sequence, "[]")
