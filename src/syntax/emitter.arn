@@ -14,7 +14,7 @@ LEARN IT WELL located(u: Unit, first: int, last: int, op: string, ident: string,
             column = 1
         i += 1
     LIQUID METAL site = "{line}"
-    WHAT IF THIS IS A DREAM allocationSite(ident)
+    WHAT IF THIS IS A DREAM op == "join" || allocationSite(ident)
         site = "{line},{column},{start},{u.tokens[last].end}"
     WHAT IF THIS IS A DREAM ident == "bytes.slice" || ident == "bytes.fromInt"
         site = "{line},{site}"
@@ -371,6 +371,24 @@ DO IT LEARN IT WELL emitList(row: Instruction, base: int) void
             TALK TO THE HAND arcCall(t, dest, "1")
     TAKE IT BACK
 
+# Expressions have already run. Each numeric conversion uses its own
+# scratch buffer until build_string has copied the complete parts array.
+DO IT LEARN IT WELL emitJoin(row: Instruction, base: int, dest: string) void
+    STAY HERE segments = parts(row.pop)
+    TALK TO THE HAND "{dest} = build_string(((Part[])\{"
+    REPEAT i, t in segments
+        STAY HERE operand = cOperand(base + i, t)
+        WHAT IF THIS IS A DREAM t == " string"
+            TALK TO THE HAND "view({operand}),"
+        WHAT IF THIS IS A DREAM t == " int"
+            TALK TO THE HAND "decimal((char[21])\{0\},{operand}),"
+        WHAT IF THIS IS A DREAM t == " float"
+            TALK TO THE HAND "float_part((char[32])\{0\},{operand}),"
+        WHAT IF THIS IS A DREAM t == " bool"
+            TALK TO THE HAND "text_part({operand}?\"AFFIRMATIVE\":\"NEGATIVE\"),"
+    TALK TO THE HAND "\}),{list.length(segments)},{row.site});"
+    TAKE IT BACK
+
 # Stack heights are static. Every forward edge fixes the height at its label,
 # including a short circuit inside an argument list.
 DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, layouts: {string: string}) void
@@ -480,6 +498,8 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             direct = ""
         WHAT IF THIS IS A DREAM op == "binary" || op == "unary"
             cOperation(row, base, minimumLiteral(g, i))
+        WHAT IF THIS IS A DREAM op == "join"
+            emitJoin(row, base, dest)
         WHAT IF THIS IS A DREAM op == "call"
             LIQUID METAL prefix = ""
             WHAT IF THIS IS A DREAM row.push != ""
@@ -514,7 +534,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                 TALK TO THE HAND tmp
                 temps = map.put(temps, "{j}", "")
             j += 1
-        WHAT IF THIS IS A DREAM (op == "call" || construction || mapOp(op) || listOp(op)) && managed(row.push)
+        WHAT IF THIS IS A DREAM (op == "call" || op == "join" || construction || mapOp(op) || listOp(op)) && managed(row.push)
             TALK TO THE HAND "{cType(row.push)} tmp{i} = {dest};"
             temps = map.put(temps, "{base}", arcCall(row.push, "tmp{i}", "0"))
         WHAT IF THIS IS A DREAM op == "tail"
@@ -566,6 +586,15 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
             WHAT IF THIS IS A DREAM row.op == "print" && row.pop == " float"
                 needs = map.put(needs, "part", 1)
                 needs = map.put(needs, "float", 1)
+            WHAT IF THIS IS A DREAM row.op == "join"
+                needs = map.put(needs, "part", 1)
+                needs = map.put(needs, "concat", 1)
+                needs = map.put(needs, "arc", 1)
+                REPEAT t in parts(row.pop)
+                    WHAT IF THIS IS A DREAM t == " int"
+                        needs = map.put(needs, "decimal", 1)
+                    WHAT IF THIS IS A DREAM t == " bool" || t == " float"
+                        needs = map.put(needs, "float", 1)
             WHAT IF THIS IS A DREAM row.op == "call"
                 WHAT IF THIS IS A DREAM allocationSite(row.name)
                     needs = map.put(needs, "part", 1)

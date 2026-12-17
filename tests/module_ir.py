@@ -77,6 +77,8 @@ TURN IT ON DO IT LEARN IT WELL show(a: string, b: string) void
     helper.write_text("I HAVE DETAILED FILES pkg.lib\n")
     run("ir", main, b"import cycle")
     helper.write_text('LEARN IT WELL suffix(s: string) string\n    TAKE IT BACK "{s}"\n')
+    assert b"build_string(((Part[])" in run("emit-ir", main)
+    helper.write_text('LEARN IT WELL suffix(s: string) string\n    TAKE IT BACK "{s}{float.fromInt(1)}"\n')
     run("emit-ir", main, b"helper.arn at byte 0: unsupported IR body")
     helper.write_text("LEARN IT WELL suffix(s: string) string\n    TAKE IT BACK s\n")
     for i in range(124):

@@ -3,6 +3,7 @@ WHAT'S IN THIS Frame
     fn: string
     result: string
     signatures: {string: string}
+    publicIr: bool
 
 WHAT'S IN THIS Slot
     ident: string
@@ -243,6 +244,8 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
             code = more
             args = "{args}{actual}"
             i = stop + 1
+        WHAT IF THIS IS A DREAM k == "JOIN"
+            TAKE IT BACK list.append(code, located(u, begin, end - 1, "join", "", args, " string")), " string"
         WHAT IF THIS IS A DREAM record
             TAKE IT BACK list.append(code, instruction("record", fields, args, " {recordType}")), " {recordType}"
         WHAT IF THIS IS A DREAM variant
@@ -274,9 +277,11 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         WHAT IF THIS IS A DREAM t == ""
             TAKE IT BACK input, "!"
         TAKE IT BACK list.append(input, readSlot(ident, t)), t
+    WHAT IF THIS IS A DREAM k == "PART"
+        TAKE IT BACK list.append(input, instruction("const", "\"{ident}\"", "", " string")), " string"
     STAY HERE literals = {"INT": " int", "FLOAT": " float", "STRING": " string", "AFFIRMATIVE": " bool", "NEGATIVE": " bool"}
     STAY HERE t = lookup(literals, k)
-    WHAT IF THIS IS A DREAM t == "" || (k == "STRING" && hasSlot(ident, "\{"))
+    WHAT IF THIS IS A DREAM t == "" || (k == "STRING" && !f.publicIr && hasSlot(ident, "\{"))
         TAKE IT BACK input, "!"
     TAKE IT BACK list.append(input, instruction("const", ident, "", t)), t
 
@@ -842,7 +847,7 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
                 locals = list.append(locals, Slot(ident = ident, t = t))
                 code = list.append(code, instruction("param", ident, "", t))
                 stop = j - 1
-        STAY HERE f = Frame(u = u, fn = fn, result = result, signatures = signatures)
+        STAY HERE f = Frame(u = u, fn = fn, result = result, signatures = signatures, publicIr = publicIr)
         STAY HERE body, next, stopped = lowerSuite(f, end + 2, env, locals, code, -1, 0)
         WHAT IF THIS IS A DREAM next < 0
             TAKE IT BACK reject(u, i, "unsupported IR body")

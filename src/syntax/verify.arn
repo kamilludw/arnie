@@ -142,6 +142,12 @@ LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: str
         WHAT IF THIS IS A DREAM ident != "==" && ident != "!=" && ident != "<" && ident != ">" && ident != "<=" && ident != ">="
             TAKE IT BACK NEGATIVE
         TAKE IT BACK b == " bool" && (a == " int int" || a == " float float" || a == " bool bool" || a == " string string" || a == " bytes bytes")
+    WHAT IF THIS IS A DREAM op == "join"
+        STAY HERE segments = parts(a)
+        REPEAT i, t in segments
+            WHAT IF THIS IS A DREAM !scalar(t) || t == " bytes" || (i % 2 == 0 && t != " string")
+                TAKE IT BACK NEGATIVE
+        TAKE IT BACK b == " string" && list.length(segments) >= 3 && list.length(segments) % 2 == 1
     WHAT IF THIS IS A DREAM op == "call"
         STAY HERE declared = getState(layouts, ident)
         TAKE IT BACK layouts["args {ident}"] != NO CHANCE && getState(layouts, "args {ident}") == a && ((declared == " void" && b == "") || (declared == b && valueType(layouts, b)))
@@ -261,7 +267,7 @@ LEARN IT WELL verifiedTypes(code: [Instruction], result: string, params: string,
             WHAT IF THIS IS A DREAM !hasSlot("{slots} ", " {row.name}{t} ")
                 TAKE IT BACK NEGATIVE
         I GUESS NOT
-            WHAT IF THIS IS A DREAM !mapOp(op) && !listOp(op) && op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
+            WHAT IF THIS IS A DREAM !mapOp(op) && !listOp(op) && op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "join" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
                 TAKE IT BACK NEGATIVE
         stack = removeSuffix(stack, row.pop)
         WHAT IF THIS IS A DREAM stack == "!"
