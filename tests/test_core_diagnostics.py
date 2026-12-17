@@ -58,4 +58,6 @@ class CoreDiagnostics(unittest.TestCase):
 
     def test_control_flow(self):
         self.reject("E014", b"STAY HERE unused = 1")
+
+    def test_unreachable(self):
         self.reject("E015", b"REPEAT\r\n        GO ON\r\n        ABORT MISSION")
