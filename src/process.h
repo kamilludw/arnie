@@ -21,6 +21,11 @@ static int launch(char **args, bool compiler) {
 static const char *destination;
 static char run_directory[]="/tmp/arnie-XXXXXX", program[64];
 static char **arguments;
+static int native_link(void) {
+    char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
+    return launch(args,true) ? 2 : 0;
+}
+
 int64_t driverPublish(void) {
     if (fseek(output,0,SEEK_SET)) return 2;
     int c;

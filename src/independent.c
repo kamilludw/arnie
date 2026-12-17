@@ -63,7 +63,7 @@ static const char *const passes[] = {
 int64_t driverUsage(void) {
     fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json]"
           " | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]]"
-          " | explain FILE --cache DIR", stderr);
+          " [--manifest|--verify-manifest JSON] | explain FILE --cache DIR", stderr);
     for (int i=0; passes[i]; i++) fprintf(stderr," | %s FILE",passes[i]);
     fputs(" | emit-c FILE [--jobs N] | describe FILE | context FILE | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
           " | test-ir FILE [--json] | bench-ir FILE [--json] | rebuild-c | --build-info\n",stderr);
@@ -147,11 +147,7 @@ static int translate(const char *action, bool capture) {
     return dispatch(action,capture,NULL);
 }
 
-int64_t driverLink(void) {
-    char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
-    return launch(args,true) ? 2 : 0;
-}
-
+#include "manifest.h"
 #include "cache_host.h"
 
 int64_t driverGenerate(void) {
@@ -354,6 +350,7 @@ int main(int argc, char **argv) {
     const char *action = argv[1];
     bool build = !strcmp(action,"build");
     bool emit = !strcmp(action,"emit-c");
+    if (build && (argc=manifest_options(argc,argv))<0) return driverUsage();
     report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
                   !strcmp(argv[argc-3],"--jobs");
     if (report_jobs) argc--;

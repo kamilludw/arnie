@@ -5,7 +5,7 @@ all: build/arnie
 
 .DELETE_ON_ERROR:
 ROOTS = src/scanner.arn src/driver.arn $(wildcard src/syntax/*.arn)
-HOST = src/independent.c src/cache_io.h src/cache_host.h build/version.inc src/query.h src/comparison.h src/report.h src/runner.h src/case_host.h src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
+HOST = src/independent.c src/manifest.h src/cache_io.h src/cache_host.h build/version.inc src/query.h src/comparison.h src/report.h src/runner.h src/case_host.h src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 RUNTIME = src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h
 ROOTFLAGS = $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter
 
@@ -19,7 +19,7 @@ build/ir.inc: src/embed.awk $(RUNTIME)
 	mkdir -p build
 	awk -v ir=1 -f src/embed.awk $(RUNTIME) > $@
 
-build/conformance.inc build/parity.inc: build/%.inc: src/%.py
+build/conformance.inc build/parity.inc build/manifest.inc: build/%.inc: src/%.py
 	mkdir -p build
 	python3 -c 'import pathlib; print(*pathlib.Path("$<").read_bytes(), 0, sep=",")' > $@
 
@@ -27,7 +27,7 @@ build/version.inc: VERSION
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 
-build/host.inc: build/ir.inc build/conformance.inc build/parity.inc $(HOST) src/host.py
+build/host.inc: build/ir.inc build/conformance.inc build/parity.inc build/manifest.inc $(HOST) src/host.py
 	python3 src/host.py > $@
 
 define link_roots
@@ -51,7 +51,6 @@ seed-check: build/arnie
 	python3 tests/seed.py
 
 build/mixed: build/host.inc build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/diagnostics.arn src/syntax/inspect.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn src/host.py src/independent.c
-	python3 -c 'import pathlib; print(*pathlib.Path("src/manifest.py").read_bytes(), 0, sep=",")' > build/manifest.inc
 	$(GENERATOR) emit-c src/scanner.arn > build/scanner.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
 	$(GENERATOR) driver-c src/driver.arn > build/driver.c

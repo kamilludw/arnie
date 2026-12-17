@@ -109,32 +109,10 @@ int64_t driverJson(void) {
 }
 
 #ifdef ARNIE_TOKENS
-static bool manifest;
-static char *expected_manifest;
-
-static int record_build(void) {
-    static const char script[] = {
-#include "../build/manifest.inc"
-    };
-    char *args[9 + MAX_FILES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
-        *modules[0].directory ? modules[0].directory : "/", (char *)destination,
-        expected_manifest ? expected_manifest : ""};
-    for (int i=0; i<input_count; i++) args[8+i]=inputs[i].file;
-    return launch(args,true);
-}
+#include "manifest.h"
+#else
+int64_t driverLink(void) { return native_link(); }
 #endif
-
-int64_t driverLink(void) {
-#ifdef ARNIE_TOKENS
-    if (expected_manifest) return record_build();
-#endif
-    char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
-    if (launch(args,true)) return 2;
-#ifdef ARNIE_TOKENS
-    if (manifest) return record_build();
-#endif
-    return 0;
-}
 
 #include "runner.h"
 #include "format.h"
@@ -270,21 +248,7 @@ int main(int argc, char **argv) {
     if (profiling) argc--;
     if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
 #ifdef ARNIE_TOKENS
-    // Build options take one operand each, except the trailing job stats flag.
-    int next = 3;
-    if (build) {
-        while (next+1 < argc && (!strcmp(argv[next],"-o") || !strcmp(argv[next],"--cache") ||
-               !strcmp(argv[next],"--rebuild") || !strcmp(argv[next],"--jobs"))) next+=2;
-        if (next < argc && !strcmp(argv[next],"--stats")) next++;
-    }
-    if (build && argc==next+2 && !strcmp(argv[next],"--verify-manifest")) {
-        expected_manifest=argv[argc-1];
-        if (!*expected_manifest) return driverUsage();
-        argc-=2;
-    } else if (build && argc==next+1 && !strcmp(argv[next],"--manifest")) {
-        manifest=true;
-        argc--;
-    }
+    if (build && (argc=manifest_options(argc,argv))<0) return driverUsage();
 #endif
     report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
                        !strcmp(argv[argc-3],"--jobs");
