@@ -62,6 +62,23 @@ class ListStorage(unittest.TestCase):
         self.assertEqual(stats.splitlines()[0], b"LIST copied_bytes=16 capacity_changes=3")
         self.assertIn(b" live=0 live_bytes=0 ", stats)
 
+    def test_embedded_counters(self):
+        self.path.write_text(GROW.format(size=4, extra=""))
+        c = self.root / "embed.c"
+        exe = self.root / "embed"
+        body = subprocess.check_output(["build/arnie", "emit-ir", self.path], text=True)
+        c.write_text("#define main grow\n#define ARNIE_LIST_STATS\n" + body + """
+#undef main
+int main(void) {
+    if (grow()) return 1;
+    printf("%zu %zu\\n", list_copied_bytes, list_capacity_changes);
+    return 0;
+}
+""")
+        subprocess.run(["cc", "-std=c17", c, "-o", exe], check=True)
+        result = subprocess.run([exe], capture_output=True, check=True)
+        self.assertEqual((result.stdout, result.stderr), (b"4\n0 3\n", b""))
+
     def test_scalar_program(self):
         self.path.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 2\n")
         self.assertEqual(self.execute("arnie", "emit-c", "-DARNIE_LIST_STATS"), (b"2\n", b""))
