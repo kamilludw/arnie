@@ -251,31 +251,41 @@ int64_t driverScan(void) {
     return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
 }
 
-int64_t driverResolve(void) {
-    char *args[3 + 2*MAX_FILES] = {command_args[0],"resolve"};
+static int graph_files(char **args, bool close_files) {
     int n = 2;
-    do next_line(); while (level >= 0);
     for (int i=0; i<input_count; i++) {
         int id = inputs[i].module;
         args[n++] = id ? modules[id].directory + strlen(modules[0].directory)+1 : ".";
         args[n++] = inputs[i].file;
-        fclose(inputs[i].stream);
+        if (close_files) fclose(inputs[i].stream);
     }
-    return arnie_tokens(n,args);
+    return n;
+}
+
+int64_t driverResolve(void) {
+    char *args[3 + 2*MAX_FILES] = {command_args[0],"resolve"};
+    do next_line(); while (level >= 0);
+    return arnie_tokens(graph_files(args,true),args);
 }
 
 int64_t driverIr(void) {
     char **argv = command_args;
-    if (!strcmp(argv[1],"driver-ir") || (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir"))) {
-        char *args[] = {argv[0],argv[2],argv[1],
+    char *runtime[] = {
 #include "../build/ir.inc"
-            ,NULL};
-        return arnie_tokens((int)(sizeof args / sizeof *args)-1,args);
+        ,NULL};
+    char *args[3 + 2*MAX_FILES + sizeof runtime / sizeof *runtime] = {argv[0],argv[1]};
+    int n;
+    if (!strcmp(argv[1],"driver-ir")) {
+        args[1] = argv[2];
+        args[2] = argv[1];
+        n = 3;
+    } else {
+        n = graph_files(args,false);
+        args[n++] = "";
     }
-    if (!folder && input_count == 1)
-        return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
-    fputs("ir requires one source file\n",stderr);
-    return 2;
+    if (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"emit-ir"))
+        for (int i=0; runtime[i]; i++) args[n++] = runtime[i];
+    return arnie_tokens(n,args);
 }
 #endif
 

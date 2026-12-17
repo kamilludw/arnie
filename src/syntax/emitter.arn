@@ -290,7 +290,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
     TALK TO THE HAND "\}"
     TAKE IT BACK
 
-DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}) int
+DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtime: int) int
     LIQUID METAL needs = {"base": 1}
     REPEAT g in graphs
         REPEAT i, row in g.code
@@ -315,7 +315,7 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}) int
             WHAT IF THIS IS A DREAM row.op == "return" && managed(" {g.result}")
                 needs = map.put(needs, "arc", 1)
     TALK TO THE HAND "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>"
-    LIQUID METAL index = 2
+    LIQUID METAL index = runtime
     REPEAT AFFIRMATIVE
         STAY HERE feature, done = ioArgument(index)
         WHAT IF THIS IS A DREAM done != NO CHANCE

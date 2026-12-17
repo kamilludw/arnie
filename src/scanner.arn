@@ -326,13 +326,15 @@ DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int) (
             i += 1
     TAKE IT BACK result, 0
 
-DO IT LEARN IT WELL resolveFiles() int
+DO IT LEARN IT WELL readUnits(action: string) int
     LIQUID METAL units: [syntax.Unit] = []
     LIQUID METAL i = 1
     REPEAT
         STAY HERE owner, done = ioArgument(i)
         WHAT IF THIS IS A DREAM done != NO CHANCE
             ABORT MISSION
+        WHAT IF THIS IS A DREAM owner == ""
+            TAKE IT BACK syntax.lower(units, action == "ir-opt", action == "emit-ir", i + 1)
         STAY HERE path, missing = ioArgument(i + 1)
         WHAT IF THIS IS A DREAM missing != NO CHANCE
             TAKE IT BACK 2
@@ -340,7 +342,13 @@ DO IT LEARN IT WELL resolveFiles() int
         WHAT IF THIS IS A DREAM problem != NO CHANCE
             TAKE IT BACK 2
         STAY HERE tokens, status = scan(data, AFFIRMATIVE)
-        WHAT IF THIS IS A DREAM status != 0 || syntax.parse(tokens, NEGATIVE) != 0
+        WHAT IF THIS IS A DREAM status != 0
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM action != "resolve"
+            units = list.append(units, syntax.Unit(owner = owner, path = path, data = data, tokens = tokens, index = list.length(units)))
+            i += 2
+            GO ON
+        WHAT IF THIS IS A DREAM syntax.parse(tokens, NEGATIVE) != 0
             TAKE IT BACK 1
         STAY HERE expanded, error = references(data, tokens, 0)
         WHAT IF THIS IS A DREAM error != 0
@@ -355,14 +363,14 @@ DO IT LEARN IT WELL command() int
         TAKE IT BACK 2
     STAY HERE mode, absent = ioArgument(1)
     WHAT IF THIS IS A DREAM absent == NO CHANCE
-        WHAT IF THIS IS A DREAM path == "resolve" && mode == "."
-            TAKE IT BACK resolveFiles()
+        WHAT IF THIS IS A DREAM mode == "." && (path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir")
+            TAKE IT BACK readUnits(path)
     STAY HERE data, problem = ioRead(path)
     WHAT IF THIS IS A DREAM problem != NO CHANCE
         STAY HERE _ = ioStderr(bytes.encode("cannot read source\n"))
         TAKE IT BACK 2
     WHAT IF THIS IS A DREAM absent == NO CHANCE
-        WHAT IF THIS IS A DREAM mode == "driver-ir" || mode == "emit-ir" || mode == "ir" || mode == "ir-opt" || mode == "parse" || mode == "typecheck"
+        WHAT IF THIS IS A DREAM mode == "driver-ir" || mode == "parse" || mode == "typecheck"
             STAY HERE tokens, result = scan(data, AFFIRMATIVE)
             WHAT IF THIS IS A DREAM result != 0
                 TAKE IT BACK result
@@ -370,8 +378,6 @@ DO IT LEARN IT WELL command() int
                 WHAT IF THIS IS A DREAM syntax.parse(tokens, NEGATIVE) != 0
                     TAKE IT BACK 1
                 TAKE IT BACK syntax.driverProgram(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0))
-            WHAT IF THIS IS A DREAM mode == "emit-ir" || mode == "ir" || mode == "ir-opt"
-                TAKE IT BACK syntax.lower(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0), mode == "ir-opt", mode == "emit-ir")
             WHAT IF THIS IS A DREAM mode == "typecheck"
                 WHAT IF THIS IS A DREAM syntax.parse(tokens, NEGATIVE) != 0
                     TAKE IT BACK 1

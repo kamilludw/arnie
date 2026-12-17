@@ -87,7 +87,15 @@ LEARN IT WELL lowerExpr(f: Frame, env: {string: string}, begin: int, end: int, i
         TAKE IT BACK list.append(code, located(u, begin, begin, "unary", k, t, t)), t
     STAY HERE open = boundary(u, begin, end, "(")
     WHAT IF THIS IS A DREAM open < end && tokenKind(u, end - 1) == ")"
-        STAY HERE ident = compact(u, begin, open)
+        LIQUID METAL ident = compact(u, begin, open)
+        WHAT IF THIS IS A DREAM open == begin + 1
+            ident = qualified(u, ident)
+        WHAT IF THIS IS A DREAM open == begin + 3
+            STAY HERE owner = lookup(f.signatures, "import {u.owner}.{lexeme(u, begin)}")
+            WHAT IF THIS IS A DREAM owner != ""
+                ident = "{owner}.{lexeme(u, begin + 2)}"
+                WHAT IF THIS IS A DREAM f.signatures["public {ident}"] == NO CHANCE
+                    TAKE IT BACK input, "!"
         LIQUID METAL code = input
         LIQUID METAL args = ""
         LIQUID METAL i = open + 1
@@ -139,7 +147,7 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
         STAY HERE branch = k == "WHAT IF THIS IS A DREAM"
         STAY HERE binding = k == "STAY HERE" || k == "LIQUID METAL"
         STAY HERE print = k == "TALK TO THE HAND"
-        STAY HERE assign = k == "NAME" && tokenKind(u, i + 1) != "("
+        STAY HERE assign = k == "NAME" && tokenKind(u, i + 1) != "(" && tokenKind(u, i + 1) != "."
         LIQUID METAL pos = i + 1
         STAY HERE id = i * 4 + 4
         WHAT IF THIS IS A DREAM repeat
@@ -294,9 +302,18 @@ LEARN IT WELL optimize(code: [Instruction]) [Instruction]
         first += 1
     TAKE IT BACK kept
 
+WHAT'S IN THIS Body
+    file: int
+    start: int
+
+LEARN IT WELL qualified(u: Unit, ident: string) string
+    WHAT IF THIS IS A DREAM u.owner == "."
+        TAKE IT BACK ident
+    TAKE IT BACK "{u.owner}.{ident}"
+
 ## Lower only after bootstrap validation. Buffer all graphs until verified.
-TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool, emitting: bool) int
-    TAKE IT BACK lowerUnit(u, optimized, emitting, {})
+TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], optimized: bool, emitting: bool, runtime: int) int
+    TAKE IT BACK lowerProgram(units, optimized, emitting, {}, runtime)
 
 ## Check private calls in Arnie before handing the same signatures to lowering.
 TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
@@ -311,46 +328,58 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
             hosts = map.delete(hosts, lexeme(u, i + 1))
     WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0
         TAKE IT BACK 1
-    TAKE IT BACK lowerUnit(u, NEGATIVE, AFFIRMATIVE, hosts)
+    TAKE IT BACK lowerProgram([u], NEGATIVE, AFFIRMATIVE, hosts, 2)
 
-DO IT LEARN IT WELL lowerUnit(u: Unit, optimized: bool, emitting: bool, hosts: {string: string}) int
+DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool, hosts: {string: string}, runtime: int) int
     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     REPEAT ident, hostArgs in hosts
         signatures = map.put(signatures, ident, " int")
         signatures = map.put(signatures, "args {ident}", hostArgs)
-    LIQUID METAL bodies: [int] = []
-    LIQUID METAL depth = 0
-    REPEAT i, tok in u.tokens
-        WHAT IF THIS IS A DREAM tok.tag == "INDENT"
-            depth += 1
-        WHAT IF THIS IS A DREAM tok.tag == "DEDENT"
-            depth -= 1
-        WHAT IF THIS IS A DREAM depth > 0 || tok.tag == "EOF" || tok.tag == "DO IT" || tok.tag == "TURN IT ON"
-            GO ON
-        WHAT IF THIS IS A DREAM tok.tag == "IT'S SHOWTIME"
-            bodies = list.append(bodies, i)
-            GO ON
-        WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
-            bodies = list.append(bodies, i)
-            STAY HERE ident = lexeme(u, i + 1)
-            STAY HERE end = lineEnd(u, i)
-            STAY HERE close = boundary(u, i + 3, end, ")")
-            STAY HERE t = compact(u, close + 1, end)
-            WHAT IF THIS IS A DREAM !primitive(t) && t != "void"
-                TAKE IT BACK reject(u, i, "unsupported IR result")
-            LIQUID METAL params = ""
-            LIQUID METAL j = i + 3
-            REPEAT j < close
-                WHAT IF THIS IS A DREAM !primitive(tokenKind(u, j + 2))
-                    TAKE IT BACK reject(u, j, "unsupported IR parameter")
-                params = "{params} {tokenKind(u, j + 2)}"
-                j += 4
-            signatures = map.put(signatures, ident, " {t}")
-            signatures = map.put(signatures, "args {ident}", params)
-        WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES" || tok.tag == "YOU ARE JOHN CONNOR" || tok.tag == "COME OVER AND FIND OUT" || tok.tag == "LET'S KICK SOME ICE"
-            TAKE IT BACK reject(u, i, "unsupported IR declaration")
+    LIQUID METAL bodies: [Body] = []
+    REPEAT u in units
+        LIQUID METAL depth = 0
+        REPEAT i, tok in u.tokens
+            WHAT IF THIS IS A DREAM tok.tag == "INDENT"
+                depth += 1
+            WHAT IF THIS IS A DREAM tok.tag == "DEDENT"
+                depth -= 1
+            WHAT IF THIS IS A DREAM depth > 0 || tok.tag == "EOF" || tok.tag == "DO IT" || tok.tag == "TURN IT ON"
+                GO ON
+            WHAT IF THIS IS A DREAM tok.tag == "IT'S SHOWTIME"
+                bodies = list.append(bodies, Body(file = u.index, start = i))
+                GO ON
+            WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
+                bodies = list.append(bodies, Body(file = u.index, start = i))
+                STAY HERE ident = qualified(u, lexeme(u, i + 1))
+                WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "TURN IT ON" || (tokenKind(u, i - 1) == "DO IT" && tokenKind(u, i - 2) == "TURN IT ON")
+                    signatures = map.put(signatures, "public {ident}", "yes")
+                STAY HERE end = lineEnd(u, i)
+                STAY HERE close = boundary(u, i + 3, end, ")")
+                STAY HERE t = compact(u, close + 1, end)
+                WHAT IF THIS IS A DREAM !primitive(t) && t != "void"
+                    TAKE IT BACK reject(u, i, "unsupported IR result")
+                LIQUID METAL params = ""
+                LIQUID METAL j = i + 3
+                REPEAT j < close
+                    WHAT IF THIS IS A DREAM !primitive(tokenKind(u, j + 2))
+                        TAKE IT BACK reject(u, j, "unsupported IR parameter")
+                    params = "{params} {tokenKind(u, j + 2)}"
+                    j += 4
+                signatures = map.put(signatures, ident, " {t}")
+                signatures = map.put(signatures, "args {ident}", params)
+            WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
+                LIQUID METAL j = i + 1
+                LIQUID METAL owner = lexeme(u, j)
+                REPEAT tokenKind(u, j + 1) == "."
+                    j += 2
+                    owner = "{owner}/{lexeme(u, j)}"
+                signatures = map.put(signatures, "import {u.owner}.{lexeme(u, j)}", owner)
+            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR" || tok.tag == "COME OVER AND FIND OUT" || tok.tag == "LET'S KICK SOME ICE"
+                TAKE IT BACK reject(u, i, "unsupported IR declaration")
     LIQUID METAL graphs: [Graph] = []
-    REPEAT i in bodies
+    REPEAT item in bodies
+        STAY HERE u = units[item.file]
+        STAY HERE i = item.start
         LIQUID METAL fn = "entry"
         LIQUID METAL result = "void"
         LIQUID METAL params = ""
@@ -359,7 +388,7 @@ DO IT LEARN IT WELL lowerUnit(u: Unit, optimized: bool, emitting: bool, hosts: {
         LIQUID METAL code = [label(0)]
         STAY HERE end = lineEnd(u, i)
         WHAT IF THIS IS A DREAM tokenKind(u, i) == "LEARN IT WELL"
-            fn = lexeme(u, i + 1)
+            fn = qualified(u, lexeme(u, i + 1))
             STAY HERE close = boundary(u, i + 3, end, ")")
             result = compact(u, close + 1, end)
             params = lookup(signatures, "args {fn}")
@@ -389,7 +418,7 @@ DO IT LEARN IT WELL lowerUnit(u: Unit, optimized: bool, emitting: bool, hosts: {
                 TAKE IT BACK reject(u, i, "invalid optimized IR")
         graphs = list.append(graphs, Graph(main = tokenKind(u, i) == "IT'S SHOWTIME", fn = fn, result = result, params = params, code = code))
     WHAT IF THIS IS A DREAM emitting
-        TAKE IT BACK emitProgram(graphs, hosts)
+        TAKE IT BACK emitProgram(graphs, hosts, runtime)
     REPEAT g in graphs
         TALK TO THE HAND "function {g.fn} ({g.params}) -> {g.result}"
         REPEAT row in g.code
