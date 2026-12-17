@@ -994,13 +994,15 @@ On Darwin arm64 with Apple Clang 21 at -O2, `make bench BASELINE=/absolute/path/
 
 | Median ms | 0.23.6 | 0.23.7 |
 |---|---:|---:|
-| Check 4,000 bindings | 3.3081 | 3.3300 |
-| Format 4,000 bindings | 10.3887 | 10.3645 |
-| Native build | 35.2538 | 35.1510 |
-| Integer recurrence | 9.6026 | 9.6569 |
+| Check 4,000 bindings | 3.4053 | 3.3828 |
+| Format 4,000 bindings | 9.8613 | 9.8582 |
+| Native build | 35.5441 | 35.4031 |
+| Integer recurrence | 9.6780 | 9.6949 |
 
-Large check peak RSS went from 2,457,600 to 2,473,984 bytes and compiler size from 666,952 to 704,024 bytes. Both emitted 8,204 C bytes. These ordinary workloads exclude IR iteration, which the previous compiler rejects.
+Large check peak RSS remained at 2,473,984 bytes and compiler size from 666,952 to 704,024 bytes. Both emitted 8,204 C bytes. These ordinary workloads exclude IR iteration, which the previous compiler rejects.
 
-One optimized run timed with `/usr/bin/time -p` took 0.09 s for `sh tests/milestones/0.23.7.sh "$PWD/build/arnie"` and 2.32 s for `python3 tests/lists_ir.py build/arnie`. The second includes generated C under address and undefined behavior sanitizers, 50,000 managed elements and failing bounds probes on both backends.
+One optimized run timed with `/usr/bin/time -p` took 0.08 s for `sh tests/milestones/0.23.7.sh "$PWD/build/arnie"` and 2.93 s for `python3 tests/lists_ir.py build/arnie`. The second includes generated C under address and undefined behavior sanitizers, 50,000 managed elements and failing bounds probes on both backends. A separate instrumented run counted zero outstanding allocations for strings, list headers and backing arrays. The test also checks source order and rejects malformed instruction signatures.
 
 The [snapshot example](./guide.html#iterate-over-a-snapshot) emitted 9,687 C bytes as measured by `wc -c build/snapshot.c`. ARC reported one allocation, 17 retains, 18 releases and zero live bytes. These counters track the managed string in the ticket, excluding list buffers.
+
+At 381db34, `/usr/bin/time -p make sanitize` took 78.39 s and the subsequent `/usr/bin/time -p make verify` took 53.26 s including rebuild. Both passed the integration suite and 47 Python unit tests. The interpolation probe retained its existing memcpy macro warning. The optimized binary matched the benchmark compiler byte for byte. `make self-profile` confirmed translation parity with the frozen bootstrap.
