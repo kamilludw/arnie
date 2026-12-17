@@ -68,3 +68,9 @@ class ProjectDiagnostics(unittest.TestCase):
         self.source.write_bytes(raw)
         d = json.loads(self.check())
         self.assertEqual((d["version"], d["line"], d["start"]), (2, 2, raw.index(b"@")))
+
+    def test_indentation_column(self):
+        for prefix in ["  ", "      ", "\t", "  \t"]:
+            with self.subTest(prefix=prefix):
+                self.source.write_bytes(b"IT'S SHOWTIME\r\n" + prefix.encode() + b"TALK TO THE HAND 42")
+                self.assertEqual(self.check(), self.check("mixed"))
