@@ -1,0 +1,10 @@
+WHAT'S IN THIS Batch
+    first: int
+    last: int
+
+LEARN IT WELL total(inputBatch: Batch) int
+    TAKE IT BACK inputBatch.first + inputBatch.last
+
+IT'S SHOWTIME
+    STAY HERE sampleBatch = Batch(first = 18, last = 24)
+    TALK TO THE HAND total(sampleBatch)
