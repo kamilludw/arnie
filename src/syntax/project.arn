@@ -422,6 +422,8 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
                     TAKE IT BACK listFailure(u, range + 1, end - 1, "expected int", "int", high, NEGATIVE)
                 TAKE IT BACK collection
             TAKE IT BACK mismatch(u, open, end, "E010")
+    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == ")" && (k != "(" || callOpening(u, i, end) != i)
+        TAKE IT BACK projectCall(c, env, i, end, depth + 1)
     WHAT IF THIS IS A DREAM k == "[" || k == "\{"
         LIQUID METAL suffix = "[]"
         WHAT IF THIS IS A DREAM k == "\{"
@@ -452,8 +454,6 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
         TAKE IT BACK "{expectedType}{suffix}"
     WHAT IF THIS IS A DREAM k == "("
         TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
-    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == ")"
-        TAKE IT BACK projectCall(c, env, i, end, depth + 1)
     WHAT IF THIS IS A DREAM k == "PART" || k == "STRING"
         TAKE IT BACK "string"
     WHAT IF THIS IS A DREAM k == "INT"
@@ -525,7 +525,7 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
                 TAKE IT BACK mismatch(u, pos, stop, "E010")
             pos = stop + 1
         TAKE IT BACK "string"
-    WHAT IF THIS IS A DREAM open > i + 1 && first != "list" && first != "map" && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")")
+    WHAT IF THIS IS A DREAM open > i + 1 && first != "list" && first != "map" && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")" || tokenKind(u, open - 3) == "]")
         STAY HERE receiver = infer(c, env, i, open - 2, "", depth)
         WHAT IF THIS IS A DREAM receiver == ""
             TAKE IT BACK ""
@@ -592,6 +592,9 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK ""
         WHAT IF THIS IS A DREAM !compatible(actual, required) && table["implements {actual} {required}"] == NO CHANCE
+            WHAT IF THIS IS A DREAM ordinal == 0 && table["method {fn}"] != NO CHANCE && env[first] == NO CHANCE
+                STAY HERE _ = detail(u, pos, stop, "E024", "methods require an explicit implementation", "", "", -1)
+                TAKE IT BACK ""
             WHAT IF THIS IS A DREAM fn == "list.append"
                 TAKE IT BACK listFailure(u, pos, stop, "wrong element type", required, actual, NEGATIVE)
             WHAT IF THIS IS A DREAM u.style != 0

@@ -229,12 +229,10 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE code, t = lowerExpr(f, env, begin + 1, end, input, NEGATIVE, depth + 1)
         TAKE IT BACK list.append(code, checkedSite(f, begin, end - 1, begin, "unary", k, t, t)), t
-    LIQUID METAL open = boundary(u, begin, end, "(")
-    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == ")" && open < end && boundary(u, open + 1, end, ")") != end - 1
+    LIQUID METAL open = end
+    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == ")"
         open = callOpening(u, begin, end)
-    LIQUID METAL stopName = open
-    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) != ")"
-        stopName = end
+    STAY HERE stopName = open
     STAY HERE enumType = nominal(u, begin, stopName - 2, f.signatures)
     STAY HERE variant = tokenKind(u, stopName - 2) == "." && lookup(f.signatures, "kind {enumType}") == "enum"
     WHAT IF THIS IS A DREAM variant && stopName == end
