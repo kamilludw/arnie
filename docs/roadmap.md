@@ -32,6 +32,29 @@ Freeze one compiler source revision, target, runtime and set of flags. Build in 
 
 Require **identical generated C from stage 2 and stage 3** for the compiler itself and the deterministic corpus. Include the C emitted during the successive rebuilds in the comparison. Check semantics separately using accepted and rejected programs, outputs, statuses, diagnostic locations, formatting and real compiler workloads. Comparing generated code avoids depending on host linker timestamps. A fixed point alone cannot detect a bug shared by both compilers.
 
+## 0.23.2–0.23.15 · Complete the compiler port
+
+The 0.23.0 fixed point covered a mixed build. The Arnie driver and scanner still relied on the handwritten checker and emitter. The scanner imports the syntax module. The driver needs private host calls such as `driverMark`. The port must handle both without exposing private calls to user programs.
+
+| Release | Required result |
+|---|---|
+| [0.23.2](https://github.com/kludw/arnie/blob/main/milestones/0.23.2.md) | Compiler component identity |
+| [0.23.3](https://github.com/kludw/arnie/blob/main/milestones/0.23.3.md) | Private driver calls |
+| [0.23.4](https://github.com/kludw/arnie/blob/main/milestones/0.23.4.md) | Module graphs in Arnie |
+| [0.23.5](https://github.com/kludw/arnie/blob/main/milestones/0.23.5.md) | Record and enum lowering |
+| [0.23.6](https://github.com/kludw/arnie/blob/main/milestones/0.23.6.md) | Multiple results and errors |
+| [0.23.7](https://github.com/kludw/arnie/blob/main/milestones/0.23.7.md) | Lists and iteration |
+| [0.23.8](https://github.com/kludw/arnie/blob/main/milestones/0.23.8.md) | Maps and lookup |
+| [0.23.9](https://github.com/kludw/arnie/blob/main/milestones/0.23.9.md) | Byte and string operations |
+| [0.23.10](https://github.com/kludw/arnie/blob/main/milestones/0.23.10.md) | Runtime library and tooling |
+| [0.23.11](https://github.com/kludw/arnie/blob/main/milestones/0.23.11.md) | Independent Arnie checker |
+| [0.23.12](https://github.com/kludw/arnie/blob/main/milestones/0.23.12.md) | Scanner translation |
+| [0.23.13](https://github.com/kludw/arnie/blob/main/milestones/0.23.13.md) | Driver translation |
+| [0.23.14](https://github.com/kludw/arnie/blob/main/milestones/0.23.14.md) | Independent compiler build |
+| [0.23.15](https://github.com/kludw/arnie/blob/main/milestones/0.23.15.md) | Independent fixed point |
+
+Keep the independent path opt-in through 0.23.15. Compare it with the released compiler on successful and rejected programs. Prove the independent build works with the handwritten checker and emitter excluded. At the switch, require the default to report all four components as Arnie and verify both generated translations against the seed.
+
 ## 0.24.0 · Switch the default
 
 Require the complete macOS ARM64 suite. Exercise allocation checks, sanitizers and the complete historical regression suite. Record compiler build time, peak memory, binary size and runtime on fixed fixtures. Investigate unexplained regressions before switching.
@@ -50,7 +73,7 @@ Keep the tagged fallback, generated seed, minimal native runtime and host C tool
 
 ## Performance and reliability between features
 
-The first phase of the [full queue](https://github.com/kludw/arnie/tree/main/milestones) interleaves 26 additional milestones with the original 24. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
+The [full queue](https://github.com/kludw/arnie/tree/main/milestones) includes 24 original milestones, 26 engineering milestones and 14 additional compiler port releases through the retirement decision. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
 
 | Sequence | Engineering work |
 |---|---|

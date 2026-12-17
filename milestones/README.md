@@ -51,7 +51,21 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.22.1](0.22.1.md) | Reproducible build manifests | 0.22.0 |
 | [0.23.0](0.23.0.md) | Self-compilation proof | 0.22.1 |
 | [0.23.1](0.23.1.md) | Self-hosted performance parity | 0.23.0 |
-| [0.24.0](0.24.0.md) | Self-hosted default | 0.23.1 |
+| [0.23.2](0.23.2.md) | Compiler component identity | 0.23.1 |
+| [0.23.3](0.23.3.md) | Private driver calls | 0.23.2 |
+| [0.23.4](0.23.4.md) | Module graphs in Arnie | 0.23.3 |
+| [0.23.5](0.23.5.md) | Record and enum lowering | 0.23.4 |
+| [0.23.6](0.23.6.md) | Multiple results and errors | 0.23.5 |
+| [0.23.7](0.23.7.md) | Lists and iteration | 0.23.6 |
+| [0.23.8](0.23.8.md) | Maps and lookup | 0.23.7 |
+| [0.23.9](0.23.9.md) | Byte and string operations | 0.23.8 |
+| [0.23.10](0.23.10.md) | Runtime library and tooling | 0.23.9 |
+| [0.23.11](0.23.11.md) | Independent Arnie checker | 0.23.10 |
+| [0.23.12](0.23.12.md) | Scanner translation | 0.23.11 |
+| [0.23.13](0.23.13.md) | Driver translation | 0.23.12 |
+| [0.23.14](0.23.14.md) | Independent compiler build | 0.23.13 |
+| [0.23.15](0.23.15.md) | Independent fixed point | 0.23.14 |
+| [0.24.0](0.24.0.md) | Self-hosted default | 0.23.15 |
 | [0.25.0](0.25.0.md) | Independent rebuild and rollback | 0.24.0 |
 | [0.26.0](0.26.0.md) | Retire the handwritten compiler | 0.25.0 |
 | [0.27.0](0.27.0.md) | First-class functions | 0.26.0 |
@@ -135,6 +149,6 @@ See [the migration plan](../docs/roadmap.md) for the compiler transition. Versio
 
 ## Promotion
 
-Use one branch named milestone/X.Y.Z. Test-only red commits and implementation commits travel together in one push. The CI release gate reads history, so preserve commits. A successful branch build allows a fast-forward of the same revision to main. The local coordinator verifies GitHub commit statuses and the exact main SHA before publishing. An existing release is never replaced. If publication fails, inspect the failure and retry the local checks on the same commit. Never queue another version while release or documentation checks are outstanding.
+Use one branch named milestone/X.Y.Z. Use milestone/0.24.0-retry for the corrected default switch. Preserve the original milestone/0.24.0 branch as historical evidence. Test-only red commits and implementation commits travel together in one push. The CI release gate reads history, so preserve commits. A successful branch build allows a fast-forward of the same revision to main. The local coordinator verifies GitHub commit statuses and the exact main SHA before publishing. An existing release is never replaced. If publication fails, inspect the failure and retry the local checks on the same commit. Never queue another version while release or documentation checks are outstanding.
 
 Local work depends on the Mac being awake and Codex available. GitHub hosts public PR checks and Pages. A fresh agent resumes from Git files and test evidence if a run is interrupted. End the queue after the last approved brief. Do not add speculative work.
