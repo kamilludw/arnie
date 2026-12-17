@@ -47,7 +47,9 @@ class TargetSelf(unittest.TestCase):
             self.assertEqual(self.invoke(compiler, "run", "tools/target/read_id.arn"), b"42\n")
             self.assertEqual(self.invoke(compiler, "run", "tools/target/modules"), b"42\n")
             self.assertIn(b"E004", self.invoke(compiler, "check", "examples/naming.arn", status=1))
-            self.assertIn(b"E004", self.invoke("build/arnie", "check", scanner, "--json", status=1))
+            baseline = json.loads(self.invoke("build/arnie", "check", scanner, "--json", status=1))
+            self.assertEqual((baseline["code"], baseline["message"], baseline["start"], baseline["end"]),
+                             ("E003", "invalid module", 22, 28))
             self.assertIn(b"exist", self.invoke(*build, choices, status=2).lower())
             self.assertEqual(staged, {p: p.read_bytes() for p in root.rglob("*.arn")})
         self.assertEqual(before, snapshot())
