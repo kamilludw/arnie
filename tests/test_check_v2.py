@@ -39,3 +39,17 @@ class ProjectDiagnostics(unittest.TestCase):
         self.assertEqual(raw[d["start"]:d["end"]], b"(NEGATIVE)")
         related, = d["related"]
         self.assertEqual(raw[related["start"]:related["end"]], b"second")
+
+    def test_parameter_in_another_file(self):
+        dependency = self.source.parent / "items"
+        dependency.mkdir()
+        target = dependency / "helper.arn"
+        raw = ("## Identity.\r\nTURN IT ON LEARN IT WELL identity(number: int) int\r\n"
+               "    TAKE IT BACK number\r\n").encode()
+        target.write_bytes(raw)
+        self.source.write_text("I HAVE DETAILED FILES items\nIT'S SHOWTIME\n"
+                               "    TALK TO THE HAND items.identity(NEGATIVE)\n")
+        related, = json.loads(self.check())["related"]
+        self.assertEqual(Path(related["file"]), target)
+        self.assertEqual((related["line"], related["start"]), (2, raw.index(b"number")))
+        self.assertEqual(raw[related["start"]:related["end"]], b"number")
