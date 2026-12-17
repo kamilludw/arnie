@@ -28,6 +28,8 @@ A suite starts exactly four spaces deeper than its header. Tabs are forbidden as
 
 Match [keyword phrases](./keywords.html) at token boundaries with exactly one ASCII space between words. Preserve case and punctuation. No alias spellings. Lowercase primitive names, void, self, in and for are reserved. Use lowerCamelCase for locals, fields and functions, PascalCase for types and variants, lowercase for modules and UPPER_SNAKE_CASE for constants. A lone underscore discards a binding and cannot be read.
 
+A local name starts with a lowercase ASCII letter and contains at most 63 ASCII letters and digits. Reserved words used as binding targets produce E004 at the end of the word. A longer identifier with the same prefix remains legal. Project checking reports E001 at the start of a physical line containing invalid UTF-8, a NUL byte or more than 65,536 bytes including the line ending.
+
 ### Scanner output
 
 `arnie tokens FILE` emits one ASCII row per token, with kind, start and end separated by single spaces and terminated by LF. Spans are zero-based half-open original byte ranges. KEYWORD includes the selected phrases and reserved words. NAME covers other identifiers. INT and FLOAT exclude signs. STRING includes quotes and interpolation. OP includes punctuation, operators and the discard underscore. Use the source slice to distinguish spellings.

@@ -1,0 +1,4 @@
+IT'S SHOWTIME
+    STAY HERE integer = 21
+    STAY HERE inPairs = integer * 2
+    TALK TO THE HAND inPairs

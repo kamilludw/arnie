@@ -155,6 +155,18 @@ make test
 
 Check is silent on success by default. With `--json` it writes a success object to stdout or the first diagnostic to stderr. Locations are one-based byte columns. Exit status 1 indicates invalid source and 2 indicates a driver failure. Build defaults to a.out. Run builds a temporary executable, executes it, then removes it.
 
+## Choose a local name
+
+```sh
+build/arnie run examples/bindings.arn
+sed 's/integer/int/g' examples/bindings.arn > build/reserved.arn
+build/arnie check build/reserved.arn --json
+```
+
+The example prints 42. Both `integer` and `inPairs` are valid because the scanner matches whole words. The edited copy fails with E004 on line 2. Its start and end offsets are equal and point just after `int`. The original file stays unchanged.
+
+Start each local name with a lowercase ASCII letter. Follow it with letters or digits, up to 63 bytes in total. A lone `_` discards a value. Use different names for subsequent bindings in the same scope.
+
 ## Inspect local scope
 
 Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block can read `price`. Its own `discount` disappears when the block ends.
