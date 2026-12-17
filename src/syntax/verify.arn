@@ -52,7 +52,13 @@ LEARN IT WELL scalar(t: string) bool
     TAKE IT BACK t == " int" || t == " float" || t == " bool" || t == " string" || t == " bytes"
 
 LEARN IT WELL valueType(layouts: {string: string}, t: string) bool
+    STAY HERE element = removeSuffix(t, "[]")
+    WHAT IF THIS IS A DREAM element != "!"
+        TAKE IT BACK removeSuffix(element, "?") == "!" && (scalar(element) || layouts["kind{element}"] != NO CHANCE)
     TAKE IT BACK scalar(t) || layouts["kind{t}"] != NO CHANCE
+
+LEARN IT WELL listOp(op: string) bool
+    TAKE IT BACK op == "list" || op == "append" || op == "length" || op == "index" || op == "slice"
 
 LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: string}) bool
     STAY HERE op = row.op
@@ -63,6 +69,19 @@ LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: str
         TAKE IT BACK a == "" && b == "" && row.yes >= 0 && row.no >= 0 && (op == "branch" || row.yes == row.no)
     WHAT IF THIS IS A DREAM row.yes != -1 || row.no != -1
         TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM listOp(op)
+        STAY HERE sequence = "{ident}[]"
+        WHAT IF THIS IS A DREAM !valueType(layouts, sequence)
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM op == "list"
+            TAKE IT BACK (a == "" || a == ident) && b == sequence
+        WHAT IF THIS IS A DREAM op == "append"
+            TAKE IT BACK a == "{sequence}{ident}" && b == sequence
+        WHAT IF THIS IS A DREAM op == "length"
+            TAKE IT BACK a == sequence && b == " int"
+        WHAT IF THIS IS A DREAM op == "index"
+            TAKE IT BACK a == "{sequence} int" && b == ident
+        TAKE IT BACK a == "{sequence} int int" && b == sequence
     WHAT IF THIS IS A DREAM op == "record"
         STAY HERE names = parts(ident)
         WHAT IF THIS IS A DREAM getState(layouts, "kind{b}") != "record" || list.length(names) != list.length(parts(getState(layouts, "names{b}")))
@@ -219,7 +238,7 @@ LEARN IT WELL verifiedTypes(code: [Instruction], result: string, params: string,
             WHAT IF THIS IS A DREAM !hasSlot("{slots} ", " {row.name}{t} ")
                 TAKE IT BACK NEGATIVE
         I GUESS NOT
-            WHAT IF THIS IS A DREAM op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
+            WHAT IF THIS IS A DREAM !listOp(op) && op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
                 TAKE IT BACK NEGATIVE
         stack = removeSuffix(stack, row.pop)
         WHAT IF THIS IS A DREAM stack == "!"

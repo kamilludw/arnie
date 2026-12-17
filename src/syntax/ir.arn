@@ -33,9 +33,9 @@ LEARN IT WELL splitExpr(u: Unit, begin: int, end: int) int
     LIQUID METAL split = end
     REPEAT i < end
         STAY HERE k = tokenKind(u, i)
-        WHAT IF THIS IS A DREAM k == "("
+        WHAT IF THIS IS A DREAM k == "(" || k == "["
             depth += 1
-        WHAT IF THIS IS A DREAM k == ")"
+        WHAT IF THIS IS A DREAM k == ")" || k == "]"
             depth -= 1
         STAY HERE strength = rank(k)
         STAY HERE previous = tokenKind(u, i - 1)
@@ -62,7 +62,7 @@ LEARN IT WELL absentLiteral(u: Unit, begin: int, end: int) bool
 LEARN IT WELL contextual(f: Frame, env: {string: string}, begin: int, end: int, input: [Instruction], tail: bool, depth: int, wanted: string) ([Instruction], string)
     WHAT IF THIS IS A DREAM nullable(wanted) && absentLiteral(f.u, begin, end)
         TAKE IT BACK list.append(input, instruction("none", "", "", wanted)), wanted
-    STAY HERE code, t = rawExpr(f, env, begin, end, input, tail, depth)
+    STAY HERE code, t = rawExpr(f, env, begin, end, input, tail, depth, wanted)
     WHAT IF THIS IS A DREAM t == "!" || t == "tail" || wanted == "*" || t == wanted
         TAKE IT BACK code, t
     WHAT IF THIS IS A DREAM wanted == "{t}?"
@@ -73,7 +73,7 @@ LEARN IT WELL contextual(f: Frame, env: {string: string}, begin: int, end: int, 
         TAKE IT BACK list.append(code, instruction("field", "value", t, base)), base
     TAKE IT BACK code, t
 
-LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, input: [Instruction], tail: bool, depth: int) ([Instruction], string)
+LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, input: [Instruction], tail: bool, depth: int, context: string) ([Instruction], string)
     WHAT IF THIS IS A DREAM begin >= end || depth > 128
         TAKE IT BACK input, "!"
     STAY HERE u = f.u
@@ -87,7 +87,7 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
             WHAT IF THIS IS A DREAM absentLiteral(u, begin, split)
                 first = split + 1
                 last = end
-            STAY HERE testCode, wrapper = rawExpr(f, env, first, last, input, NEGATIVE, depth + 1)
+            STAY HERE testCode, wrapper = rawExpr(f, env, first, last, input, NEGATIVE, depth + 1, "")
             WHAT IF THIS IS A DREAM removeSuffix(wrapper, "?") == "!"
                 TAKE IT BACK input, "!"
             LIQUID METAL checked = list.append(testCode, instruction("field", "present", wrapper, " bool"))
@@ -123,6 +123,47 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         WHAT IF THIS IS A DREAM rank(op) == 4
             t = " bool"
         TAKE IT BACK list.append(right, located(u, split, split, "binary", op, "{a}{b}", t)), t
+    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == "]" && k != "-" && k != "!"
+        LIQUID METAL bracket = end - 2
+        LIQUID METAL level = 1
+        REPEAT bracket >= begin
+            WHAT IF THIS IS A DREAM tokenKind(u, bracket) == "]"
+                level += 1
+            WHAT IF THIS IS A DREAM tokenKind(u, bracket) == "["
+                level -= 1
+            WHAT IF THIS IS A DREAM level == 0
+                ABORT MISSION
+            bracket -= 1
+        WHAT IF THIS IS A DREAM bracket == begin
+            LIQUID METAL code = input
+            LIQUID METAL pos = begin + 1
+            LIQUID METAL element = removeSuffix(context, "[]")
+            WHAT IF THIS IS A DREAM pos == end - 1
+                TAKE IT BACK list.append(code, instruction("list", element, "", context)), context
+            REPEAT pos < end - 1
+                STAY HERE stop = boundary(u, pos, end - 1, ",")
+                STAY HERE next, actual = lowerExpr(f, env, pos, stop, code, NEGATIVE, depth + 1)
+                WHAT IF THIS IS A DREAM actual == "!"
+                    TAKE IT BACK input, "!"
+                WHAT IF THIS IS A DREAM pos == begin + 1
+                    element = actual
+                    code = list.append(next, instruction("list", element, element, "{element}[]"))
+                I GUESS NOT
+                    code = list.append(next, instruction("append", element, "{element}[]{actual}", "{element}[]"))
+                pos = stop + 1
+            TAKE IT BACK code, "{element}[]"
+        STAY HERE base, sequence = lowerExpr(f, env, begin, bracket, input, NEGATIVE, depth + 1)
+        STAY HERE element = removeSuffix(sequence, "[]")
+        STAY HERE dots = boundary(u, bracket + 1, end - 1, "..")
+        STAY HERE lowerCode, lo = lowerExpr(f, env, bracket + 1, dots, base, NEGATIVE, depth + 1)
+        WHAT IF THIS IS A DREAM element == "!" || lo != " int"
+            TAKE IT BACK input, "!"
+        WHAT IF THIS IS A DREAM dots == end - 1
+            TAKE IT BACK list.append(lowerCode, located(u, bracket, bracket, "index", element, "{sequence} int", element)), element
+        STAY HERE upper, hi = lowerExpr(f, env, dots + 1, end - 1, lowerCode, NEGATIVE, depth + 1)
+        WHAT IF THIS IS A DREAM hi != " int"
+            TAKE IT BACK input, "!"
+        TAKE IT BACK list.append(upper, located(u, bracket, bracket, "slice", element, "{sequence} int int", sequence)), sequence
     STAY HERE open = boundary(u, begin, end, "(")
     LIQUID METAL stopName = open
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) != ")"
@@ -139,7 +180,7 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
             TAKE IT BACK input, "!"
         TAKE IT BACK list.append(base, instruction("field", field, owner, t)), t
     WHAT IF THIS IS A DREAM k == "("
-        STAY HERE nested, innerType = rawExpr(f, env, begin + 1, end - 1, input, tail, depth + 1)
+        STAY HERE nested, innerType = rawExpr(f, env, begin + 1, end - 1, input, tail, depth + 1, context)
         TAKE IT BACK nested, innerType
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE code, t = lowerExpr(f, env, begin + 1, end, input, NEGATIVE, depth + 1)
@@ -183,6 +224,11 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
             TAKE IT BACK list.append(code, instruction("record", fields, args, " {recordType}")), " {recordType}"
         WHAT IF THIS IS A DREAM variant
             TAKE IT BACK list.append(code, instruction("variant", lexeme(u, open - 1), args, " {enumType}")), " {enumType}"
+        WHAT IF THIS IS A DREAM ident == "list.length"
+            TAKE IT BACK list.append(code, instruction("length", removeSuffix(args, "[]"), args, " int")), " int"
+        WHAT IF THIS IS A DREAM ident == "list.append"
+            STAY HERE sequence = parts(args)[0]
+            TAKE IT BACK list.append(code, instruction("append", removeSuffix(sequence, "[]"), args, sequence)), sequence
         WHAT IF THIS IS A DREAM tail && ident == f.fn
             TAKE IT BACK code, "tail"
         STAY HERE t = lookup(f.signatures, ident)
@@ -205,6 +251,57 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         TAKE IT BACK input, "!"
     TAKE IT BACK list.append(input, instruction("const", ident, "", t)), t
 
+# The cursor advances before the body. Continue can target the header
+# directly, while break and exhaustion release the same snapshot.
+LEARN IT WELL lowerIteration(f: Frame, start: int, end: int, initial: {string: string}, outer: [Slot], input: [Instruction], id: int) ([Instruction], int)
+    STAY HERE u = f.u
+    STAY HERE marker = boundary(u, start, end, "in")
+    STAY HERE source, sequence = lowerExpr(f, initial, marker + 1, end, input, NEGATIVE, 0)
+    STAY HERE element = removeSuffix(sequence, "[]")
+    WHAT IF THIS IS A DREAM element == "!"
+        TAKE IT BACK input, -1
+    STAY HERE owner = "_list{id}"
+    STAY HERE cursor = "_index{id}"
+    LIQUID METAL code = list.append(source, instruction("bind", owner, "", sequence))
+    code = list.append(code, instruction("const", "0", "", " int"))
+    code = list.append(code, instruction("bind", cursor, "", " int"))
+    LIQUID METAL locals = list.append(outer, Slot(ident = owner, t = sequence))
+    locals = list.append(locals, Slot(ident = cursor, t = " int"))
+    STAY HERE keep = list.length(locals)
+    code = list.append(code, edge("jump", id, id))
+    code = list.append(code, label(id))
+    code = list.append(code, readSlot(cursor, " int"))
+    code = list.append(code, readSlot(owner, sequence))
+    code = list.append(code, instruction("length", element, sequence, " int"))
+    code = list.append(code, instruction("binary", "<", " int int", " bool"))
+    code = list.append(code, edge("branch", id + 1, id + 2))
+    code = list.append(code, label(id + 1))
+    LIQUID METAL env = initial
+    WHAT IF THIS IS A DREAM marker == start + 4
+        STAY HERE index = lexeme(u, start + 1)
+        code = list.append(code, readSlot(cursor, " int"))
+        code = list.append(code, instruction("bind", index, "", " int"))
+        env = map.put(env, index, " int")
+        locals = list.append(locals, Slot(ident = index, t = " int"))
+    STAY HERE item = lexeme(u, marker - 1)
+    code = list.append(code, readSlot(owner, sequence))
+    code = list.append(code, readSlot(cursor, " int"))
+    code = list.append(code, located(u, start, start, "index", element, "{sequence} int", element))
+    code = list.append(code, instruction("bind", item, "", element))
+    env = map.put(env, item, element)
+    locals = list.append(locals, Slot(ident = item, t = element))
+    code = list.append(code, readSlot(cursor, " int"))
+    code = list.append(code, instruction("const", "1", "", " int"))
+    code = list.append(code, located(u, start, start, "binary", "+", " int int", " int"))
+    code = list.append(code, instruction("store", cursor, " int", ""))
+    STAY HERE body, next, closed = lowerSuite(f, end + 2, env, locals, code, id, keep)
+    code = body
+    WHAT IF THIS IS A DREAM !closed
+        code = list.append(cleanup(code, locals, keep), edge("jump", id, id))
+    code = list.append(code, label(id + 2))
+    code = list.append(code, instruction("end", cursor, " int", ""))
+    TAKE IT BACK list.append(code, instruction("release", owner, sequence, "")), next
+
 # A suite ends at DEDENT. A transfer unwinds precisely the slots crossed.
 LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer: [Slot], input: [Instruction], loop: int, keep: int) ([Instruction], int, bool)
     STAY HERE u = f.u
@@ -226,6 +323,13 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
         STAY HERE assign = k == "NAME" && tokenKind(u, i + 1) != "(" && tokenKind(u, i + 1) != "."
         LIQUID METAL pos = i + 1
         STAY HERE id = i * 4 + 4
+        WHAT IF THIS IS A DREAM repeat && boundary(u, i, end, "in") < end
+            STAY HERE iteration, next = lowerIteration(f, i, end, env, locals, code, id)
+            WHAT IF THIS IS A DREAM next < 0
+                TAKE IT BACK input, -1, closed
+            code = iteration
+            i = next
+            GO ON
         WHAT IF THIS IS A DREAM repeat
             code = list.append(code, edge("jump", id, id))
             code = list.append(code, label(id))
@@ -498,6 +602,8 @@ LEARN IT WELL nominal(u: Unit, start: int, end: int, table: {string: string}) st
     TAKE IT BACK "!"
 
 LEARN IT WELL resultType(u: Unit, start: int, end: int, table: {string: string}) string
+    WHAT IF THIS IS A DREAM tokenKind(u, start) == "[" && tokenKind(u, end - 1) == "]"
+        TAKE IT BACK "{nominal(u, start + 1, end - 1, table)}[]"
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == "?"
         TAKE IT BACK "{nominal(u, start, end - 1, table)}?"
     TAKE IT BACK nominal(u, start, end, table)

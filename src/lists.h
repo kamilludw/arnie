@@ -1,3 +1,5 @@
+// IR: lists
+static void element_arc(int,void *,int);
 // Generated runtime. Values carry their own visible prefix length.
 // Each initialized element belongs to exactly one backing allocation.
 typedef struct {
