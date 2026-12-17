@@ -250,6 +250,8 @@ When an assignment or loop clears a presence proof, E010 on a subsequent unguard
 
 A fallible operation returns a final optional error alongside its results. The bootstrap conservatively treats every final optional enum in a multiple-result signature as an error. Single results and other final types carry no such obligation. Test the original error directly against absence in a branch or return it as the final optional result. Checking a copy or discarding a bound error does not discharge the obligation. Each path leaving the binding scope must satisfy it. Overwriting the error requires a prior check and breaks the association with preceding values. A mutable error must also be checked before entering a loop, which conservatively breaks the association. Each result must be bound or explicitly discarded. Access a success-only result only on paths proving the error absent. A join keeps only facts true on all incoming paths. A non-empty error must be handled or returned. Discarding the error while retaining a success-only result is invalid. Discarding all outputs is explicit and valid.
 
+An assignment to an unrelated binding leaves the checked results available. Rechecking a replaced error cannot restore access to any of the original results. If one continuing branch replaces the error, the association is lost after the join.
+
 ```text
 STAY HERE data, err = fs.read(path)
 WHAT IF THIS IS A DREAM err != NO CHANCE

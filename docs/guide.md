@@ -156,6 +156,29 @@ cc -std=c17 -DARNIE_ARC_STATS build/pair.c -o build/pair
 build/pair
 ```
 
+## Use two checked results
+
+Run `build/arnie run examples/guarded.arn`. The program reconstructs 9 from the quotient and remainder. Checking `err` once makes both available inside the branch. Updating `total` leaves that check valid.
+
+```text
+WHAT THE HELL ARE YOU Trouble
+    Empty
+
+LEARN IT WELL split(n: int) (int, int, Trouble?)
+    TAKE IT BACK n / 2, n % 2, NO CHANCE
+
+IT'S SHOWTIME
+    LIQUID METAL halves, spare, err = split(9)
+    LIQUID METAL total = 0
+    WHAT IF THIS IS A DREAM err == NO CHANCE
+        total += halves * 2
+        total += spare
+        err = NO CHANCE
+    TALK TO THE HAND total
+```
+
+The final assignment to `err` breaks the link with both results. Move that assignment above `total += spare` to see E010. Even assigning `NO CHANCE` cannot certify an earlier call.
+
 ## Commands
 
 Run these from the repository root.

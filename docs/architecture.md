@@ -32,6 +32,10 @@ While collecting globals the independent resolver saves the file and token indic
 
 The independent project checker stores an invalidating token index in the same map entry that previously held a presence proof. A comparison replaces it with the new fact. A join retains the first loss on a continuing path. For a checked result the checker also keeps the original error target index when reassignment breaks the link. It derives the producing expression from the binding tokens only on failure. Thus a checked read can identify both the error name and its original call without storing full byte spans per binding.
 
+Project checking records a space-prefixed list of bound result names under `results ERROR` in the same environment as their original error. Discards have no entries. The scanner excludes spaces from names, so the signature splitter can recover the keys without ambiguity. Assignments to nonoptional names leave this state alone. Replacing an optional error visits its own list, marks each still-linked result as lost and preserves the diagnostic origins. Scope exit drops local entries. The existing join combines the loss markers on outer bindings across continuing paths.
+
+See [assignment measurements](./performance.html#assignment-and-checked-results). The index removes an environment scan per assignment. Copying a shared map on a real fact change can still cost time proportional to the number of live entries.
+
 A compound assignment checks the old value before writing. For a proven optional number, verified IR reads the payload, performs checked arithmetic and constructs the present wrapper again for storage. A later read needs a new proof. The independent checker still scans incoming environments at joins, so deeply nested branches with many live names can cost more than in the bootstrap.
 
 ## Serial translation measurements

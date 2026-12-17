@@ -1220,6 +1220,21 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ## Self-hosted default candidate
 
+### Assignment and checked results
+
+Compare 47d3f9f and a36d250 on Darwin ARM64 with identical source files from a36d250. Each program declares N integers and adds them to a mutable total one at a time. The guarded workload also binds two results and an error before the declarations and uses both results after checking the error. Generate an input with `PYTHONPATH=tests python3 -B -c 'from test_guard_work import workload; print(workload(400, True), end="")' > build/updates.arn`. Replace `True` with `False` for the scalar version.
+
+Compile each seed with `cc -std=c17 -DARNIE_ARC_STATS seed/scanner.c -o build/measure` and run `build/measure check-arnie . build/updates.arn`. These string and byte allocation counts finished with zero live objects. At 400 scalar updates the former guard lookup alone built 160,800 keys. The new checker skips unrelated names.
+
+| Updates | Scalar before | Scalar after | Guarded before | Guarded after |
+|---|---:|---:|---:|---:|
+| 100 | 12,159 | 1,859 | 15,045 | 3,560 |
+| 200 | 44,259 | 3,659 | 49,645 | 6,660 |
+| 400 | 168,459 | 7,259 | 178,845 | 12,860 |
+| 800 | 656,859 | 14,459 | 677,245 | 25,260 |
+
+For the scanner project, pass `check-arnie . src/scanner.arn` followed by one `syntax PATH` pair per sorted `src/syntax/*.arn`. Allocations fell from 285,606 to 234,557. Run `python3 -B -m unittest discover -s tests -p test_guard_work.py` to check scaling, branch and loop invalidation, sibling scopes and diagnostic spans. Shared map updates and joins can still depend on the number of live bindings.
+
 ### Token spellings and identifier reads
 
 Compare 33c331a with 7f4aae2 using the same files from 7f4aae2 on Darwin ARM64. Compile each seed scanner separately with `cc -std=c17 -O0 -DARNIE_ARC_STATS`. Pass `check-arnie . FILE`, appending one `syntax PATH` pair per sorted `src/syntax/*.arn` for the scanner project. The counters below cover strings and bytes. Each run finished with zero live objects in these counters.
