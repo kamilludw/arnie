@@ -124,6 +124,19 @@ IT'S SHOWTIME
         self.src.write_text(source + "    TALK TO THE HAND pair.pick()\n")
         self.assertIn(b"ambiguous method", self.cli("check", 1))
 
+    def test_expression_receivers(self):
+        for expr in ["(meter)", "[meter][0]", "Meter(value = 40)"]:
+            with self.subTest(expr=expr):
+                self.src.write_text(METER.replace("meter.read", expr + ".read"))
+                self.assertEqual(self.cli("run"), b"42\n42\n")
+
+    def test_explicit_without_pair(self):
+        self.src.write_text(METER[:METER.index("YOU ARE")] +
+                            METER[METER.index("IT'S SHOWTIME"):].replace(
+                                "    TALK TO THE HAND meter.read(2)\n", ""))
+        self.assertIn(b"E024", self.cli("check", 1))
+        self.cli("emit-c", 1)
+
     def test_dynamic_receiver_still_requires_lowering(self):
         self.src.write_text(METER.replace("IT'S SHOWTIME",
             "LEARN IT WELL use(x: Reader) int\n    TAKE IT BACK x.read(2)\n\nIT'S SHOWTIME"))
