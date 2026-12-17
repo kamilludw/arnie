@@ -219,7 +219,10 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
         TAKE IT BACK initial, -1
     WHAT IF THIS IS A DREAM actual == "void" || (want == "optional" && actual == "NO CHANCE")
         TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
-    STAY HERE outputs = parts(" {actual}")
+    # NO CHANCE is one contextual value, never a result sequence.
+    LIQUID METAL outputs = parts(" {actual}")
+    WHAT IF THIS IS A DREAM actual == "NO CHANCE"
+        outputs = [actual]
     LIQUID METAL env: {string: string} = {}
     LIQUID METAL pos = i
     LIQUID METAL guard = ""
