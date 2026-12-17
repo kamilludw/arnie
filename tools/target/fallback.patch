@@ -1,0 +1,290 @@
+--- a/arnie.c
++++ b/arnie.c
+@@ -248,17 +248,5 @@
+     return true;
+ }
+-static void name(char *buf) {
+-    spaces();
+-    if (*cur < 'a' || *cur > 'z') fail(4, "expected a lowerCamelCase name");
+-    size_t n = 0;
+-    while (word(*cur)) {
+-        if (*cur == '_' || n >= 63) fail(4, "expected a lowerCamelCase name of at most 63 bytes");
+-        buf[n++] = *cur++;
+-    }
+-    buf[n] = 0;
+-    const char *reserved[] = {"int","float","string","bool","bytes","void","self","in","for",NULL};
+-    for (int i=0; reserved[i]; i++)
+-        if (!strcmp(buf, reserved[i])) fail(4, "reserved name");
+-}
++#include "fallback_names.h"
+
+ typedef int Type;
+@@ -428,4 +416,5 @@
+ #include "arc.h"
+ #include "functions.h"
++#include "fallback_calls.h"
+
+ // Save part ids across nested expressions. Every effect runs in a separate
+@@ -595,5 +584,5 @@
+     if (take("float")) return builtin(FLOAT,prefix);
+     if (take("int")) return builtin(INT,prefix);
+-    if (capital() || qualified_type()) {
++    if (nominal_ahead()) {
+         char *save = cur;
+         Type t = record_type();
+@@ -605,5 +594,5 @@
+     char s[64];
+     if (current && current->contract && take("self")) strcpy(s,"self");
+-    else name(s);
++    else reference_name(s);
+     if (imported(module,s)) return module_call(s,start,false,0,NULL);
+     if (take("(")) return call(s,start,false,0);
+@@ -706,4 +695,5 @@
+ static void check_name(const char *s, Span decl) {
+     if (imported(module,s)) diagnostic(9,decl,none,"local shadows import");
++    if (nominal_index(module,s) >= 0) diagnostic(9,decl,none,"local shadows type");
+     Local *prior = find(s);
+     Function *fn = lookup(s);
+@@ -734,5 +724,5 @@
+     char *start = cur;
+     char s[64];
+-    name(s);
++    reference_name(s);
+     Function *f;
+     Value bundle;
+@@ -776,5 +766,5 @@
+     if (!take("=")) fail(3,"binding needs an initializer");
+     if (t.name[0] == '_') {
+-        if (mut) fail(4,"expected a lowerCamelCase name");
++        if (mut) fail(4,"expected an uppercase name");
+         Value v = expr(1);
+         if (v.type == ABSENT) read_value(v);
+@@ -809,5 +799,5 @@
+     char s[64];
+     if (current && current->contract && take("self")) strcpy(s,"self");
+-    else name(s);
++    else reference_name(s);
+     Local *l = find(s);
+     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
+@@ -970,5 +960,5 @@
+     while (level == indent) {
+         char key[64], *start = cur;
+-        pascal(key);
++        variant_name(subject.type,key);
+         Span arm = expression(start);
+         int index = field_index(r,key);
+@@ -1004,5 +994,5 @@
+ static bool iteration_header(void) {
+     char *p = cur;
+-    if (!islower((unsigned char)*p)) return false;
++    if (!word(*p)) return false;
+     while (word(*p)) p++;
+     p += strspn(p," ");
+@@ -1157,10 +1147,10 @@
+             emit("continue;\n");
+             stopped = true;
+-        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();
+-        else if (has_interfaces && (capital() || qualified_type())) {
++        } else if (has_interfaces && nominal_ahead()) {
+             Type t = record_type();
+             if (!interface_type(t)) fail(3,"expected interface");
+             qualified(t,true);
+         }
++        else if (word(*cur)) assign();
+         else fail(3,"unknown or unsupported statement");
+         drop_temporaries(0);
+--- a/records.h
++++ b/records.h
+@@ -61,55 +61,5 @@
+ }
+
+-static bool capital(void) { return *cur >= 'A' && *cur <= 'Z'; }
+-
+-static void pascal(char key[64]) {
+-    spaces();
+-    if (!capital()) fail(4,"expected a PascalCase name");
+-    char *start = cur;
+-    while (word(*cur)) {
+-        if (*cur == '_' || cur-start >= 63) fail(4,"expected a PascalCase name of at most 63 bytes");
+-        cur++;
+-    }
+-    memcpy(key,start,(size_t)(cur-start));
+-    key[cur-start] = 0;
+-}
+-
+-static int record_index(void) {
+-    char key[64];
+-    pascal(key);
+-    if (io_error && !strcmp(key,"IoError")) return io_error-RECORD;
+-    for (int i=resolve(&record_names,records,sizeof *records,key,NULL); i>=0; i=record_names.links[i]-1)
+-        if (!strcmp(records[i].name,key) && inputs[origin(records[i].decl.line)].module == module) return i;
+-    return -1;
+-}
+-
+-static bool qualified_type(void) {
+-    if (!islower((unsigned char)*cur)) return false;
+-    const char *p = cur;
+-    while (word(*p)) p++;
+-    p += strspn(p," ");
+-    if (*p++ != '.') return false;
+-    p += strspn(p," ");
+-    return isupper((unsigned char)*p);
+-}
+-
+-static Type record_type(void) {
+-    spaces();
+-    int owner = module;
+-    if (qualified_type()) {
+-        char alias[64];
+-        name(alias);
+-        Import *edge = imported(module,alias);
+-        if (!edge) fail(7,"unknown module");
+-        edge->used = true;
+-        module = edge->target;
+-        take(".");
+-    }
+-    int i = record_index();
+-    if (i >= 0 && owner != module && !records[i].public) fail(7,"private type");
+-    module = owner;
+-    if (i < 0) fail(17,"unknown record type");
+-    return RECORD+i;
+-}
++#include "fallback_types.h"
+
+ static int field_index(Record *r, const char *s) {
+@@ -352,5 +302,4 @@
+         spaces();
+         char *start = cur;
+-        if (take("AFFIRMATIVE") || take("NEGATIVE") || take("IoError")) fail(4,"reserved name");
+         int previous = record_index();
+         if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,enumeration || records[previous].enumeration ? "duplicate type" : "duplicate record");
+@@ -384,6 +333,5 @@
+             start = cur;
+             if (enumeration) {
+-                if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
+-                pascal(f->name);
++                name(f->name);
+             } else name(f->name);
+             f->decl = expression(start);
+@@ -448,5 +396,5 @@
+     if (!take(".")) fail(24,"expected '.' before variant");
+     char key[64];
+-    pascal(key);
++    variant_name(t,key);
+     int index = field_index(r,key);
+     if (index < 0) fail(24,"unknown variant");
+@@ -477,5 +425,5 @@
+             char s[64];
+             spaces();
+-            if (!islower((unsigned char)*cur)) fail(24,"record requires named fields");
++            if (!isalpha((unsigned char)*cur) && *cur != '_') fail(24,"record requires named fields");
+             name(s);
+             if (!take("=") || *cur == '=') fail(24,"record requires named fields");
+--- a/interfaces.h
++++ b/interfaces.h
+@@ -12,5 +12,4 @@
+         spaces();
+         char *start = cur;
+-        if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
+         int previous = record_index();
+         if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,"duplicate type");
+--- a/functions.h
++++ b/functions.h
+@@ -89,5 +89,5 @@
+     bool list = !map && take("[");
+     Type t = scalar_type();
+-    if (t == VOID && (capital() || qualified_type())) t = record_type();
++    if (t == VOID && word(*cur) && (strncmp(cur,"void",4) || word(cur[4]))) t = record_type();
+     if (interface_type(t) && (list || map || take("?"))) fail(17,"expected a concrete element type");
+     if (map) {
+@@ -166,4 +166,5 @@
+         f->public = exported;
+         if (imported(module,f->name)) fail(9,"function shadows import");
++        if (nominal_index(module,f->name) >= 0) fail(9,"function shadows type");
+         Function *prior = lookup(f->name);
+         if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
+@@ -181,4 +182,5 @@
+             if (take("_")) strcpy(p->name,"_");
+             else name(p->name);
++            if (nominal_index(module,p->name) >= 0) fail(9,"parameter shadows type");
+             p->decl = expression(start);
+             int j = resolve(&names,f->params,sizeof *f->params,p->name,NULL);
+--- a/modules.h
++++ b/modules.h
+@@ -19,4 +19,5 @@
+ static char *path_buffer(int n) { return resize(NULL,0,n,1); }
+ #include "inputs.h"
++#include "exact.h"
+
+ static int origin(int n) {
+@@ -57,7 +58,6 @@
+     do {
+         name(edge.alias);
+-        if (strpbrk(edge.alias,"ABCDEFGHIJKLMNOPQRSTUVWXYZ") ||
+-            !strcmp(edge.alias,"list") || !strcmp(edge.alias,"map"))
+-            fail(4,"expected lowercase module name other than list or map");
++        if (!exact_directory(dir,edge.alias))
++            diagnostic(7,expression(start),none,"cannot open imported module");
+         dir = join(dir,edge.alias);
+     } while (take("."));
+--- a/driver.h
++++ b/driver.h
+@@ -245,5 +245,7 @@
+     bool resolve = argc==3 && (!strcmp(argv[1],"resolve") || !strcmp(argv[1],"check-arnie") || !strcmp(argv[1],"check-driver") || !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir"));
+     bool ir = argc==3 && (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
+-    bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
++    bool private_check = (argc==3 || (argc==4 && !strcmp(argv[3],"--json"))) && !strcmp(argv[1],"check-driver");
++    if (private_check) { resolve = false; driver_source = true; }
++    bool check = private_check || ir || (argc>=3 && !strcmp(argv[1],"check"));
+     bool run = argc>=3 && !strcmp(argv[1],"run");
+     bool build = argc>=3 && !strcmp(argv[1],"build");
+--- a/format.h
++++ b/format.h
+@@ -4,17 +4,8 @@
+ typedef enum { FIRST, IDENT, UPPER, OPERAND, OPEN, CLOSE, PREFIX, SYMBOL } TokenKind;
+
+-// Named arguments distinguish a constructor from grouping after a keyword.
+-static bool starts_fields(const char *p) {
+-    p += strspn(p," \t");
+-    if (!islower((unsigned char)*p)) return false;
+-    while (word(*p)) p++;
+-    p += strspn(p," \t");
+-    return p[0] == '=' && p[1] != '=';
+-}
+-
+ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
+     int braces = 0;
+     TokenKind prev = FIRST;
+-    bool signature = !strncmp(cur,"TURN ",5) || !strncmp(cur,"LEARN",5) || !strncmp(cur,"DO ",3);
++    bool signature = !strncmp(cur,"TURN IT ON ",11) || !strncmp(cur,"LEARN IT WELL ",14) || !strncmp(cur,"DO IT ",6);
+     for (;;) {
+         while (*cur == ' ' || *cur == '\t') cur++;
+@@ -53,10 +44,15 @@
+             while (word(*cur) || *cur == '\'') cur++;
+             if (cur-start == 2 && !strncmp(start,"in",2)) kind = SYMBOL;
+-            else if (islower((unsigned char)c) || c == '_') kind = IDENT;
+-            else if (isdigit((unsigned char)c) ||
+-                     (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
+-                     (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
+-            else if (prev == PREFIX || (prev == FIRST && variant_line)) kind = IDENT;
+-            else kind = UPPER;
++            else if (isdigit((unsigned char)c)) kind = OPERAND;
++            else {
++                const char *phrase = prev == PREFIX || (prev == FIRST && variant_line)
++                                     ? NULL : keyword_at(start);
++                if (!phrase) kind = IDENT;
++                else {
++                    cur = (char *)start + strlen(phrase);
++                    kind = !strcmp(phrase,"AFFIRMATIVE") || !strcmp(phrase,"NEGATIVE") ||
++                           !strcmp(phrase,"NO CHANCE") ? OPERAND : UPPER;
++                }
++            }
+         } else if (c == '.') {
+             tight = true;
+@@ -73,5 +69,5 @@
+             kind = OPEN;
+         } else if (c == '(') {
+-            if (prev == IDENT || (prev == UPPER && starts_fields(cur))) tight = true;
++            if (prev == IDENT) tight = true;
+             kind = OPEN;
+         } else if (c == ')' || c == ']' || c == ',' || c == ':' || c == '?') {
