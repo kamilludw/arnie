@@ -315,6 +315,11 @@ class Project:
     def nominal(self, f, tokens):
         if not tokens:
             return None
+        # A list or map carries its element owner through indexing and loops.
+        if tokens[0].text == "[":
+            return self.nominal(f, tokens[1:])
+        if tokens[0].text == "{" and len(tokens) > 2 and tokens[2].text == ":":
+            return self.nominal(f, tokens[3:])
         if tokens[0].text == "IoError":
             return "IoError"
         pos = 0
@@ -337,13 +342,14 @@ class Project:
 
     def bind_types(self, f, line):
         words = [t.text for t in line]
+        value = self.types.get(self.target(f, line[-1]))
+        if words[0] == "REPEAT" and "in" in words and value:
+            self.types[f, line[words.index("in")-1].start] = value
         if words[0] not in {"STAY HERE", "LIQUID METAL"}:
             return
         eq = words.index("=")
-        if eq == 2:
-            owner = self.nominal(f, line[eq+1:])
-            if owner:
-                self.types[f, line[1].start] = owner
+        if eq == 2 and value:
+            self.types[f, line[1].start] = value
         if words[eq+1] in HOST and (f, line[eq+1].start) not in self.links:
             # A checked I/O call binds its optional error last.
             self.types[f, line[eq-1].start] = "IoError"
@@ -368,7 +374,14 @@ class Project:
 
     def uses(self, f, tokens, scope):
         calls = []
+        indexes = []
         for i, tok in enumerate(tokens):
+            if tok.text == "[":
+                indexes.append(self.types.get(self.target(f, tokens[i-1])) if i else None)
+            if tok.text == "]" and indexes:
+                element = indexes.pop()
+                if element:
+                    self.types[f, tok.start] = element
             if tok.text == "(":
                 calls.append(self.types.get(self.target(f, tokens[i-1])) if i else None)
             if tok.text == ")" and calls:
