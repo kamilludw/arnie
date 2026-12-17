@@ -363,13 +363,15 @@ DO IT LEARN IT WELL readUnits(action: string) int
         STAY HERE tokens, status = scan(data, AFFIRMATIVE)
         WHAT IF THIS IS A DREAM status != 0
             TAKE IT BACK 1
-        WHAT IF THIS IS A DREAM action == "resolve" && syntax.parse(tokens, NEGATIVE) != 0
+        WHAT IF THIS IS A DREAM (action == "resolve" || action == "check-arnie" || action == "check-driver") && syntax.parse(tokens, NEGATIVE) != 0
             TAKE IT BACK 1
         STAY HERE expanded, error = references(data, tokens, 0, action != "resolve")
         WHAT IF THIS IS A DREAM error != 0
             TAKE IT BACK error
         units = list.append(units, syntax.Unit(owner = owner, path = path, data = data, tokens = expanded, index = list.length(units)))
         i += 2
+    WHAT IF THIS IS A DREAM action != "resolve"
+        TAKE IT BACK syntax.project(units, action == "check-driver")
     TAKE IT BACK syntax.resolve(units)
 
 DO IT LEARN IT WELL command() int
@@ -378,7 +380,7 @@ DO IT LEARN IT WELL command() int
         TAKE IT BACK 2
     STAY HERE mode, absent = ioArgument(1)
     WHAT IF THIS IS A DREAM absent == NO CHANCE
-        WHAT IF THIS IS A DREAM mode == "." && (path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir")
+        WHAT IF THIS IS A DREAM mode == "." && (path == "check-arnie" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir")
             TAKE IT BACK readUnits(path)
     STAY HERE data, problem = ioRead(path)
     WHAT IF THIS IS A DREAM problem != NO CHANCE

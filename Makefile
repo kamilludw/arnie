@@ -3,7 +3,7 @@ GENERATOR ?= build/bootstrap
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
+build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	python3 -c 'import pathlib; print(*pathlib.Path("src/conformance.py").read_bytes(), 0, sep=",")' > build/conformance.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/parity.py").read_bytes(), 0, sep=",")' > build/parity.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/manifest.py").read_bytes(), 0, sep=",")' > build/manifest.inc
@@ -13,7 +13,7 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -include src/native.h -Dmain=arnie_driver -c build/driver.c -o build/driver.o
 	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o build/driver.o -o $@
 
-build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
+build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap build src/scanner.arn -o $@
 
 build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk
@@ -32,6 +32,9 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie
+	sh tests/milestones/0.23.11.sh "$(CURDIR)/build/arnie"
+	python3 tests/project.py build/arnie
+	build/arnie fmt src/syntax/project.arn --check
 	sh tests/milestones/0.23.10.sh "$(CURDIR)/build/arnie"
 	python3 tests/runtime_ir.py build/arnie
 	python3 tests/runtime_names.py build/arnie

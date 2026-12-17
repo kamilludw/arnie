@@ -755,11 +755,7 @@ TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], action: string, runtime: int
 
 ## Check private calls in Arnie before handing the same signatures to lowering.
 TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
-    LIQUID METAL hosts: {string: string} = {}
-    REPEAT ident in ["driverOpen", "driverUsage", "driverCheck", "driverStats", "driverLine", "driverHeader", "driverFormat", "driverCases", "driverInspect", "driverLayout", "driverFlush", "driverResolve", "driverIr", "driverParity", "driverScan", "driverConformance", "driverGenerate", "driverPublish", "driverDestination", "driverTemporary", "driverLink", "driverExecute", "driverCleanup"]
-        hosts = map.put(hosts, ident, "")
-    REPEAT ident in ["driverPeek", "driverPut", "driverMark", "driverFault", "driverField"]
-        hosts = map.put(hosts, ident, " int")
+    LIQUID METAL hosts = driverHosts()
     # Only ordinary IR has bootstrap validation of layout cycles and names.
     # User declarations take precedence over the native ABI.
     REPEAT i, tok in u.tokens
@@ -775,39 +771,7 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
     STAY HERE optimized = action == "ir-opt"
     STAY HERE cases = action == "test-ir" || action == "bench-ir"
     STAY HERE emitting = cases || action == "emit-ir"
-    LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
-    WHAT IF THIS IS A DREAM publicIr
-        signatures = map.put(signatures, "float.fromInt", " float")
-        signatures = map.put(signatures, "args float.fromInt", " int")
-        signatures = map.put(signatures, "int.fromFloat", " int?")
-        signatures = map.put(signatures, "args int.fromFloat", " float")
-        STAY HERE inputs = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
-        STAY HERE outputs = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
-        REPEAT hostName, args in inputs
-            LIQUID METAL result = " IoError?"
-            WHAT IF THIS IS A DREAM outputs[hostName] != NO CHANCE
-                result = lookup(outputs, hostName)
-            signatures = map.put(signatures, "@host.{hostName}", result)
-            signatures = map.put(signatures, "args @host.{hostName}", args)
-            signatures = map.put(signatures, "runtime @host.{hostName}", hostName)
-        signatures = map.put(signatures, "bytes.at", " int")
-        signatures = map.put(signatures, "args bytes.at", " bytes int")
-        signatures = map.put(signatures, "bytes.concat", " bytes")
-        signatures = map.put(signatures, "args bytes.concat", " bytes bytes")
-        signatures = map.put(signatures, "bytes.fromInt", " bytes")
-        signatures = map.put(signatures, "args bytes.fromInt", " int")
-        signatures = map.put(signatures, "bytes.slice", " bytes")
-        signatures = map.put(signatures, "args bytes.slice", " bytes int int")
-        signatures = map.put(signatures, "string.length", " int")
-        signatures = map.put(signatures, "args string.length", " string")
-        signatures = map.put(signatures, "string.decode", " string?")
-        signatures = map.put(signatures, "args string.decode", " bytes")
-        signatures = map.put(signatures, "string.fromInt", " string")
-        signatures = map.put(signatures, "args string.fromInt", " int")
-        signatures = map.put(signatures, "string.fromFloat", " string")
-        signatures = map.put(signatures, "args string.fromFloat", " float")
-        signatures = map.put(signatures, "int.parse", " int?")
-        signatures = map.put(signatures, "args int.parse", " string")
+    LIQUID METAL signatures = builtinSignatures(publicIr)
     WHAT IF THIS IS A DREAM cases
         signatures = map.put(signatures, "@runner", action)
     REPEAT ident, hostArgs in hosts
@@ -958,3 +922,47 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                 GO ON
             TALK TO THE HAND "  {row.op} {row.name}{row.pop}{row.push}"
     TAKE IT BACK 0
+
+LEARN IT WELL driverHosts() {string: string}
+    LIQUID METAL hosts: {string: string} = {}
+    REPEAT ident in ["driverOpen", "driverUsage", "driverCheck", "driverStats", "driverLine", "driverHeader", "driverFormat", "driverCases", "driverInspect", "driverLayout", "driverFlush", "driverResolve", "driverIr", "driverParity", "driverScan", "driverConformance", "driverGenerate", "driverPublish", "driverDestination", "driverTemporary", "driverLink", "driverExecute", "driverCleanup"]
+        hosts = map.put(hosts, ident, "")
+    REPEAT ident in ["driverPeek", "driverPut", "driverMark", "driverFault", "driverField"]
+        hosts = map.put(hosts, ident, " int")
+    TAKE IT BACK hosts
+
+LEARN IT WELL builtinSignatures(publicIr: bool) {string: string}
+    LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
+    WHAT IF THIS IS A DREAM publicIr
+        signatures = map.put(signatures, "float.fromInt", " float")
+        signatures = map.put(signatures, "args float.fromInt", " int")
+        signatures = map.put(signatures, "int.fromFloat", " int?")
+        signatures = map.put(signatures, "args int.fromFloat", " float")
+        STAY HERE inputs = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
+        STAY HERE outputs = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
+        REPEAT hostName, args in inputs
+            LIQUID METAL result = " IoError?"
+            WHAT IF THIS IS A DREAM outputs[hostName] != NO CHANCE
+                result = lookup(outputs, hostName)
+            signatures = map.put(signatures, "@host.{hostName}", result)
+            signatures = map.put(signatures, "args @host.{hostName}", args)
+            signatures = map.put(signatures, "runtime @host.{hostName}", hostName)
+        signatures = map.put(signatures, "bytes.at", " int")
+        signatures = map.put(signatures, "args bytes.at", " bytes int")
+        signatures = map.put(signatures, "bytes.concat", " bytes")
+        signatures = map.put(signatures, "args bytes.concat", " bytes bytes")
+        signatures = map.put(signatures, "bytes.fromInt", " bytes")
+        signatures = map.put(signatures, "args bytes.fromInt", " int")
+        signatures = map.put(signatures, "bytes.slice", " bytes")
+        signatures = map.put(signatures, "args bytes.slice", " bytes int int")
+        signatures = map.put(signatures, "string.length", " int")
+        signatures = map.put(signatures, "args string.length", " string")
+        signatures = map.put(signatures, "string.decode", " string?")
+        signatures = map.put(signatures, "args string.decode", " bytes")
+        signatures = map.put(signatures, "string.fromInt", " string")
+        signatures = map.put(signatures, "args string.fromInt", " int")
+        signatures = map.put(signatures, "string.fromFloat", " string")
+        signatures = map.put(signatures, "args string.fromFloat", " float")
+        signatures = map.put(signatures, "int.parse", " int?")
+        signatures = map.put(signatures, "args int.parse", " string")
+    TAKE IT BACK signatures

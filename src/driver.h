@@ -87,7 +87,7 @@ static char **arguments;
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | --build-info\n",stderr);
     return 2;
 }
 
@@ -263,7 +263,7 @@ static int graph_files(char **args, bool close_files) {
 }
 
 int64_t driverResolve(void) {
-    char *args[3 + 2*MAX_FILES] = {command_args[0],"resolve"};
+    char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
     do next_line(); while (level >= 0);
     return arnie_tokens(graph_files(args,true),args);
 }
@@ -339,7 +339,7 @@ int main(int argc, char **argv) {
     driver_source = argc==3 && !strcmp(argv[1],"fmt-driver");
     fmt |= driver_source;
     preview = driver_source || !strcmp(flag,"--stdout");
-    bool resolve = argc==3 && !strcmp(argv[1],"resolve");
+    bool resolve = argc==3 && (!strcmp(argv[1],"resolve") || !strcmp(argv[1],"check-arnie") || !strcmp(argv[1],"check-driver"));
     bool ir = argc==3 && (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
     bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
     bool run = argc>=3 && !strcmp(argv[1],"run");
