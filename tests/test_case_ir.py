@@ -69,3 +69,13 @@ COME OVER AND FIND OUT "never run"
                 error = self.command(cmd, 1)
                 self.assertIn("unsupported IR declaration", error["message"])
                 self.assertEqual(error["start"], source.index("YOU ARE JOHN CONNOR"))
+
+    def test_literal_titles(self):
+        for cmd, header, body in (("test", "COME OVER AND FIND OUT", "NO FEAR AFFIRMATIVE"),
+                                  ("bench", "LET'S KICK SOME ICE", "TAKE IT BACK 1")):
+            with self.subTest(cmd=cmd):
+                self.main.write_text(header + ' "x{1}"\n    ' + body + '\n')
+                self.assertEqual(self.command(cmd, 1)["code"], "E006")
+                self.main.write_text(header + ' "x\\{1\\}"\n    ' + body + '\n')
+                key = "tests" if cmd == "test" else "benchmarks"
+                self.assertEqual(self.command(cmd, 0)[key][0]["name"], "x{1}")
