@@ -106,6 +106,8 @@ DO IT LEARN IT WELL reportNotes(u: Unit, start: int, end: int, code: string, mes
         out = "\{\"version\":2,\"code\":\"{code}\",\"file\":{encodedText(u.path)},{coordinates(row, column, start, end)},\"message\":{encodedText(message)},\"related\":[{info}],\"expected\":{optionalText(expectedType)},\"received\":{optionalText(actual)},\"suggestion\":{optionalText(hint)}\}\n"
     I GUESS NOT
         out = "{u.path}:{row}:{column}: {code}: {message}\n"
+        WHAT IF THIS IS A DREAM u.owner != "."
+            out = "{out}in module {u.owner} at byte {start}\n"
         WHAT IF THIS IS A DREAM expectedType != ""
             out = "{out}expected {expectedType}, received {actual}\n"
         out = "{out}{note}"
