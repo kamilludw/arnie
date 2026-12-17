@@ -1,3 +1,4 @@
+// IR: io
 // Newest first. Monotonic IDs keep stale handles from naming reopened files.
 typedef struct Stream Stream;
 struct Stream {

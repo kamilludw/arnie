@@ -1,3 +1,4 @@
+// IR: io
 // Embedded after the language's generated IoError declaration.
 #include <signal.h>
 typedef struct { String *r0; OptIoError r1; } IoResult;

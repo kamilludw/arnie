@@ -60,9 +60,10 @@ static String *from_float(double x, SITE) {
 }
 // IR: site
 #undef SITE
-// IR: -
+// IR: to_float
 
 static double to_float(int64_t n) { return (double)n; }
+// IR: to_int
 static OptInt to_int(double x) {
     // INT64_MAX rounds up to 2^63. Check the exclusive bound before casting.
     if (x >= -0x1p63 && x < 0x1p63) return (OptInt){1,(int64_t)x};

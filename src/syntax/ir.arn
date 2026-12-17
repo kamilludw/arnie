@@ -215,7 +215,11 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         LIQUID METAL fields = ""
         LIQUID METAL ident = compact(u, begin, open)
         WHAT IF THIS IS A DREAM open == begin + 1
-            ident = qualified(u, ident)
+            STAY HERE local = qualified(u, ident)
+            WHAT IF THIS IS A DREAM f.signatures[local] == NO CHANCE && f.signatures["host.{ident}"] != NO CHANCE
+                ident = "host.{ident}"
+            I GUESS NOT
+                ident = local
         WHAT IF THIS IS A DREAM open == begin + 3
             STAY HERE owner = lookup(f.signatures, "import {u.owner}.{lexeme(u, begin)}")
             WHAT IF THIS IS A DREAM owner != ""
@@ -639,7 +643,7 @@ LEARN IT WELL qualified(u: Unit, ident: string) string
 LEARN IT WELL nominal(u: Unit, start: int, end: int, table: {string: string}) string
     WHAT IF THIS IS A DREAM end == start + 1
         STAY HERE t = lexeme(u, start)
-        WHAT IF THIS IS A DREAM primitive(t) || t == "void"
+        WHAT IF THIS IS A DREAM primitive(t) || t == "void" || t == "IoError"
             TAKE IT BACK t
         TAKE IT BACK qualified(u, t)
     WHAT IF THIS IS A DREAM end == start + 3 && tokenKind(u, start + 1) == "."
@@ -660,6 +664,29 @@ LEARN IT WELL resultType(u: Unit, start: int, end: int, table: {string: string})
 LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr: bool) {string: string}
     LIQUID METAL table = initial
     LIQUID METAL all = ""
+    WHAT IF THIS IS A DREAM publicIr
+        REPEAT u in units
+            REPEAT i, tok in u.tokens
+                WHAT IF THIS IS A DREAM tok.tag == "NAME"
+                    STAY HERE word = lexeme(u, i)
+                    WHAT IF THIS IS A DREAM word == "IoError" || table["host.{word}"] != NO CHANCE
+                        all = " IoError IoError? __argument __data __handle"
+                        ABORT MISSION
+        WHAT IF THIS IS A DREAM all != ""
+            table = map.put(table, "kind IoError", "enum")
+            table = map.put(table, "names IoError", " Argument Encoding Path Open Read Write")
+            REPEAT alt in parts(lookup(table, "names IoError"))
+                table = map.put(table, "member IoError{alt}", "")
+            table = map.put(table, "kind IoError?", "record")
+            table = map.put(table, "names IoError?", " value present")
+            table = map.put(table, "member IoError? value", " IoError")
+            table = map.put(table, "member IoError? present", " bool")
+            STAY HERE results = {"__argument": " string", "__data": " bytes", "__handle": " int"}
+            REPEAT pair, first in results
+                table = map.put(table, "kind {pair}", "record")
+                table = map.put(table, "names {pair}", " r0 r1")
+                table = map.put(table, "member {pair} r0", first)
+                table = map.put(table, "member {pair} r1", " IoError?")
     REPEAT u in units
         REPEAT i, tok in u.tokens
             WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
@@ -743,6 +770,19 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
 DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool, hosts: {string: string}, runtime: int, publicIr: bool) int
     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     WHAT IF THIS IS A DREAM publicIr
+        signatures = map.put(signatures, "float.fromInt", " float")
+        signatures = map.put(signatures, "args float.fromInt", " int")
+        signatures = map.put(signatures, "int.fromFloat", " int?")
+        signatures = map.put(signatures, "args int.fromFloat", " float")
+        STAY HERE inputs = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
+        STAY HERE outputs = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
+        REPEAT hostName, args in inputs
+            LIQUID METAL result = " IoError?"
+            WHAT IF THIS IS A DREAM outputs[hostName] != NO CHANCE
+                result = lookup(outputs, hostName)
+            signatures = map.put(signatures, "host.{hostName}", result)
+            signatures = map.put(signatures, "args host.{hostName}", args)
+            signatures = map.put(signatures, "runtime host.{hostName}", hostName)
         signatures = map.put(signatures, "bytes.at", " int")
         signatures = map.put(signatures, "args bytes.at", " bytes int")
         signatures = map.put(signatures, "bytes.concat", " bytes")
