@@ -1027,3 +1027,43 @@ Both paths allocated 1,029 managed objects. Native execution recorded 7,177 reta
 At 101528f, `make sanitize` took 81.13 s and the following `make verify` took 80.64 s including the optimized rebuild. These elapsed times are single observations.
 
 The interpolation probe retained its existing memcpy macro warning. `make self-profile` confirmed translation parity with the frozen bootstrap.
+
+## 0.23.9 · Byte and string operations
+
+On Darwin arm64 with Apple Clang 21 at `-O2`, `make bench BASELINE=/path/to/0.23.8/arnie` at 81216e5 validated output without timing warnings. The medians cover nine alternating samples per compiler after warmup on a shared machine with concurrent tests. These workloads exercise ordinary builds. The previous verified emitter rejects byte indexing, so they cannot establish a speedup for that operation.
+
+| Median in ms | 0.23.8 | 0.23.9 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3916 | 3.3315 |
+| Format 4,000 bindings | 10.3202 | 10.4963 |
+| Native build | 37.4368 | 37.6669 |
+| Integer recurrence | 10.3573 | 10.3507 |
+
+Compiler size rose from 722,920 to 743,272 bytes. Peak RSS for the large check rose from 2,441,216 to 2,457,600 bytes. Both emitted 8,204 bytes of C and 33,432-byte executables for the integer workload. `make self-profile` confirmed translation and diagnostic parity with the frozen bootstrap.
+
+With the optimized compiler, one run timed with `/usr/bin/time -p` took 0.08 s for `sh tests/milestones/0.23.9.sh "$PWD/build/arnie"` and 2.36 s for `python3 tests/strings_ir.py build/arnie`. The latter includes formatting, deterministic emission and generated C under address and undefined behavior sanitizers. Both paths made nine managed allocations in the library test and seven for the interpolation program, finishing with zero live bytes. The [byte example](./guide.html#inspect-a-utf-8-byte) emitted 7,321 C bytes and made two allocations.
+
+To exercise the scanner helpers directly, extract the functions from peek through spelling at 81216e5 and append a caller. This excludes file IO and the rest of the compiler.
+
+```sh
+sed -n '3,89p' src/scanner.arn > build/prefix.arn
+cat >> build/prefix.arn <<'ARN'
+IT'S SHOWTIME
+    STAY HERE raw = bytes.encode("\"🦋\"")
+    STAY HERE stop, problem = quoted(raw, 0, 0)
+    TALK TO THE HAND stop
+    TALK TO THE HAND problem == ""
+    TALK TO THE HAND spelling(raw, 1, stop - 1)
+ARN
+for mode in emit-ir emit-c
+do
+    build/arnie "$mode" build/prefix.arn > build/prefix.c
+    cc -std=c17 -DARNIE_ARC_STATS -fsanitize=address,undefined build/prefix.c -o build/prefix
+    build/prefix
+    wc -c build/prefix.c
+done
+```
+
+Both programs printed 6, AFFIRMATIVE and 🦋 on separate lines. Both made one allocation and released all storage. Verified IR emitted 22,818 C bytes and recorded four retains and five releases. The native path emitted 23,385 C bytes and recorded three retains and four releases.
+
+A clean export of 81216e5 took 85.91 s for `/usr/bin/time -p make sanitize` and 69.65 s for the subsequent `/usr/bin/time -p make verify` including rebuild. Both passed the shell suite and 47 Python unit tests. The interpolation probe retained its existing memcpy redefinition warning. The rebuilt binary matched the benchmark compiler byte for byte.
