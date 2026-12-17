@@ -26,8 +26,7 @@ IT'S SHOWTIME
         assert run([root / 'run'], stdout=-1, check=True).stdout == b'42\n39\n'
     with (root / 'host/api.arn').open('a') as api:
         api.write('\nCOME OVER AND FIND OUT "skip"\n    NO FEAR NEGATIVE\n')
-    (root / 'suite.arn').write_text("""I HAVE DETAILED FILES host
-
+    (root / "suite.arn").write_text("""
 COME OVER AND FIND OUT "root"
     NO FEAR host.ioRead(41) == 42
 """)
