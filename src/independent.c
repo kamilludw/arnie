@@ -19,6 +19,7 @@ static FILE *source, *output;
 static char *line, *path;
 static size_t cap;
 static char **command_args;
+static int command_count;
 static int row;
 static char *cur;
 
@@ -44,9 +45,10 @@ static bool discovering;
 #include "process.h"
 #include "report.h"
 #include "case_host.h"
+#include "comparison.h"
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE | bench FILE [--json] | test FILE [--json] | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE [--check|--stdout] | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json] | parity COMPILER FILE... | conformance [COMPILER] | bench FILE [--json] | test FILE [--json] | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE [--check|--stdout] | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
     return 2;
 }
 
@@ -108,7 +110,7 @@ int64_t driverCheck(void) {
     bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
     char *args[3 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
     if (testing || benchmarking) return case_pass(graph_files(args,false),args);
-    int result = arnie_tokens(graph_files(args,!dump),args);
+    int result = case_pass(graph_files(args,!dump),args);
     if (result && dump) exit(result);
     return result;
 }
@@ -214,8 +216,6 @@ UNSUPPORTED(driverStats)
 UNSUPPORTED(driverInspect)
 UNSUPPORTED(driverLayout)
 UNSUPPORTED(driverFlush)
-UNSUPPORTED(driverParity)
-UNSUPPORTED(driverConformance)
 int64_t driverField(int64_t i) { (void)i; return driverUsage(); }
 
 // Each translated root needs a fresh driver and input inventory. Stage both
@@ -254,6 +254,10 @@ int main(int argc, char **argv) {
     if (argc==2 && !strcmp(argv[1],"--build-info"))
         return puts("driver=arnie scanner=arnie checker=arnie emitter=arnie")==EOF || fflush(stdout) ? 2 : 0;
     command_args = argv;
+    command_count = argc;
+    if ((argc>=4 && !strcmp(argv[1],"parity")) ||
+        ((argc==2 || argc==3) && !strcmp(argv[1],"conformance")))
+        return arnie_driver(argc,argv);
     if (argc==2 && !strcmp(argv[1],"rebuild-c")) return rebuild();
     if (argc<3) return driverUsage();
     if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
@@ -263,8 +267,8 @@ int main(int argc, char **argv) {
     const char *action = argv[1];
     testing = !strcmp(action,"test-ir");
     benchmarking = !strcmp(action,"bench-ir");
-    json = (testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
-    bool valid = (testing || benchmarking) && (argc==3 || json);
+    json = (testing || benchmarking || !strcmp(action,"check")) && argc==4 && !strcmp(argv[3],"--json");
+    bool valid = json || ((testing || benchmarking) && argc==3);
     if (!strcmp(action,"run")) {
         arguments = argv + (argc==3 ? 2 : 3);
         valid = true;

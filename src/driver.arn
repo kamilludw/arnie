@@ -299,6 +299,8 @@ DO IT LEARN IT WELL command() int
         STAY HERE result = driverCheck()
         WHAT IF THIS IS A DREAM absent != NO CHANCE
             TAKE IT BACK result
+        WHAT IF THIS IS A DREAM result != 0
+            TAKE IT BACK result
         WHAT IF THIS IS A DREAM flag == "--stats"
             TAKE IT BACK driverStats()
         STAY HERE err = ioStdout(bytes.encode("\{\"version\":2,\"errors\":[]\}\n"))
