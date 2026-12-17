@@ -50,8 +50,15 @@ static bool exact_directory(const char *parent, const char *name) {
 #include "inventory.h"
 
 int main(int argc, char **argv) {
-    if (argc != 3 || (strcmp(argv[1], "check") && strcmp(argv[1], "emit-c"))) {
-        fputs("usage: target check FILE | emit-c FILE\n", stderr);
+    char *action = NULL;
+    if (argc == 3) {
+        if (!strcmp(argv[1], "check")) action = "check-json";
+        if (!strcmp(argv[1], "emit-c")) action = "scanner-ir";
+        if (!strcmp(argv[1], "check-driver")) action = "check-driver";
+        if (!strcmp(argv[1], "driver-c")) action = "driver-c";
+    }
+    if (!action) {
+        fputs("usage: target check FILE | emit-c FILE | check-driver FILE | driver-c FILE\n", stderr);
         return 2;
     }
     path = argv[2];
@@ -63,13 +70,13 @@ int main(int argc, char **argv) {
     project_files(true);
     free(line);
 
-    bool emit = !strcmp(argv[1], "emit-c");
+    bool emit = !strcmp(action, "scanner-ir") || !strcmp(action, "driver-c");
     char *runtime[] = { "",
 #include "ir.inc"
     };
     char *args[2 + 2 * MAX_FILES + sizeof runtime / sizeof *runtime + 1];
     args[0] = argv[0];
-    args[1] = emit ? "scanner-ir" : "check-json";
+    args[1] = action;
     int n = graph_files(args, true);
     if (emit) {
         memcpy(args + n, runtime, sizeof runtime);

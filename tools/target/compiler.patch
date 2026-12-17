@@ -19,8 +19,9 @@
          WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
 @@ -490,4 +495,6 @@
              WHAT IF THIS IS A DREAM path == "driver-c"
-                 TAKE IT BACK readUnits("driver-project-ir", 1)
-+            WHAT IF THIS IS A DREAM path == "scanner-ir"
+-                TAKE IT BACK readUnits("driver-project-ir", 1)
++                TAKE IT BACK readUnits("driver-project-ir", 2)
++            WHAT IF THIS IS A DREAM path == "scanner-ir" || path == "check-driver"
 +                TAKE IT BACK readUnits(path, 2)
              WHAT IF THIS IS A DREAM path == "check-json"
                  TAKE IT BACK readUnits("check-arnie", 2)
