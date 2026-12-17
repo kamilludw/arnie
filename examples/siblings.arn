@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE outer = 40
+    WHAT IF THIS IS A DREAM outer > 0
+        STAY HERE answer = outer + 1
+        TALK TO THE HAND answer
+    WHAT IF THIS IS A DREAM outer < 100
+        STAY HERE answer = outer + 2
+        TALK TO THE HAND answer

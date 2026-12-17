@@ -1220,6 +1220,20 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ## Self-hosted default candidate
 
+### Sibling scopes
+
+Compare 0833369 and d53a46b on Darwin ARM64 with `-O2`. Generate inputs using `siblings(n)` in `tests/test_scope_cost.py`. Each of n sibling branches reads one of n outer bindings, declares a local and reads it. Warm each compiler once per command, then alternate execution order over nine paired runs. Capture both streams. Require successful exits, empty stderr, identical resolver listings and empty check output. These are elapsed medians in milliseconds.
+
+| Outer names and branches | Resolve before | Resolve after | Check before | Check after |
+|---:|---:|---:|---:|---:|
+| 128 | 4.3723 | 2.5928 | 9.3228 | 2.6879 |
+| 256 | 9.5514 | 3.0864 | 32.7010 | 4.0274 |
+| 512 | 34.5968 | 4.6002 | 148.6332 | 7.6552 |
+
+Run `python3 -B -m unittest discover -s tests -p 'test_scope*.py'` for deterministic allocation checks. Between project entry and body checking, the generated scanner requested 225,869, 431,231 and 842,077 bytes, down from 5,103,413, 19,967,591 and 79,007,045. It made 1,024 name comparisons on the largest example with either compiler.
+
+These are cumulative storage requests. At 512 branches the separate body phase fell from 128,085,579 to 17,253,561 requested bytes. Branches that insert a local still copy the shared type environment, so total body bytes can still grow quadratically. The second test isolates read-only branches. The frame stack copies descriptors in proportion to nesting depth. These measurements keep depth fixed. A separate build of `seed/scanner.c` with `-fsanitize=address,undefined -DARNIE_ARC_STATS` reported zero live objects after both `resolve . FILE` and `check-arnie . FILE` on the 512-branch input.
+
 ### Repeated reads and scalar bindings
 
 Compare 8b129c3 and 4db2e3b on macOS ARM64 with `-O2`. Generate each input with `tools.bench.names(n)`. For the repeated case append `"    STAY HERE _ = x0\n" * n`. Warm each compiler once, then alternate which runs first in eleven rounds of `check`. Require exit zero and empty stdout and stderr. These local medians compare two revisions of the candidate. The released baseline still checks 4,000 bindings in about 3.4 ms.

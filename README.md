@@ -106,6 +106,8 @@ Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--
 
 Record a native build with `./build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json`. Run `./build/arnie build examples/manifest.arn -o build/demo --verify-manifest build/demo.json` to verify without relinking. See [build manifests](docs/guide.md#build-manifests) to check the executable and its inputs.
 
+Run `build/arnie run examples/siblings.arn` to see how sibling scopes reuse a name. The [scope measurements](docs/performance.md#sibling-scopes) compare resolution and checking as both the outer scope and branch count grow.
+
 Use `build/arnie check examples/reuse.arn --stats` to follow [repeated binding reads](examples/reuse.arn). The [checker measurements](docs/performance.md#repeated-reads-and-scalar-bindings) include the remaining overhead.
 
 Run `build/arnie run examples/forward.arn` to use a [type declared later](examples/forward.arn). The [guide](docs/guide.md#referring-to-later-declarations) explains which errors to expect when checking a file on its own.

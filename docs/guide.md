@@ -184,6 +184,10 @@ Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"
 
 Try `build/arnie check examples/reuse.arn --stats`, then `build/arnie run examples/reuse.arn`. The checker makes four name comparisons. Two reads of `start` share the same record of use. The program prints 42.
 
+Run `build/arnie run examples/siblings.arn`. The two branches each declare `answer` and print 41 and 42 in order. Each declaration ends with its own branch. The name `outer` remains visible in both. Change either `answer` declaration to `outer` and the checker reports a shadowed binding.
+
+Use `build/arnie resolve examples/siblings.arn` to inspect the two distinct declaration locations. The command `build/arnie check examples/siblings.arn --stats` reports six name comparisons.
+
 ## Functions and effects
 
 A function is pure unless its declaration starts with `DO IT`. A pure function can change its own local variables and call other pure functions. The entry block can perform effects. A pure function cannot print or call a function marked `DO IT`, even inside a nested expression.
