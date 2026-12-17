@@ -61,29 +61,7 @@ static void compile(void) {
     free(line);
 }
 
-// The generated driver owns sequencing. Only the host handles descriptors
-// and raw paths. The bootstrap and test runner share the same process code.
-static int launch(char **args, bool compiler) {
-    if (compiler && fseek(output,0,SEEK_SET)) { perror("generated C"); return 2; }
-    pid_t pid = fork();
-    if (pid < 0) { perror("fork"); return 2; }
-    if (!pid) {
-        if (compiler && dup2(fileno(output),STDIN_FILENO)<0) { perror("dup2"); _exit(2); }
-        if (compiler) execvp(args[0],args);
-        else execv(args[0],args);
-        perror(args[0]);
-        _exit(2);
-    }
-    int status;
-    while (waitpid(pid,&status,0)<0)
-        if (errno != EINTR) { perror("waitpid"); return 2; }
-    if (WIFEXITED(status)) return WEXITSTATUS(status);
-    return WIFSIGNALED(status) ? 128+WTERMSIG(status) : 2;
-}
-
-static const char *destination;
-static char run_directory[]="/tmp/arnie-XXXXXX", program[64];
-static char **arguments;
+#include "process.h"
 static bool report_jobs;
 
 int64_t driverUsage(void) {
@@ -130,26 +108,6 @@ int64_t driverJson(void) {
     return fflush(stdout) || ferror(stdout) ? 2 : 0;
 }
 
-int64_t driverPublish(void) {
-    if (fseek(output,0,SEEK_SET)) return 2;
-    int c;
-    while ((c=fgetc(output))!=EOF) putchar(c);
-    return ferror(output) || fflush(stdout) || ferror(stdout) ? 2 : 0;
-}
-
-int64_t driverDestination(void) {
-    if (!same_input(destination)) return 0;
-    fputs("invalid output path or same file as source\n",stderr);
-    return 2;
-}
-
-int64_t driverTemporary(void) {
-    if (!mkdtemp(run_directory)) { perror("mkdtemp"); return 2; }
-    snprintf(program,sizeof program,"%s/program",run_directory);
-    destination = program;
-    return 0;
-}
-
 #ifdef ARNIE_TOKENS
 static bool manifest;
 static char *expected_manifest;
@@ -176,19 +134,6 @@ int64_t driverLink(void) {
     if (manifest) return record_build();
 #endif
     return 0;
-}
-
-int64_t driverExecute(void) {
-    // Reuse the delimiter slot as argv[0]. Preserve even non-UTF-8 arguments.
-    arguments[0] = program;
-    return launch(arguments,false);
-}
-
-int64_t driverCleanup(void) {
-    int failed = unlink(program) && errno != ENOENT;
-    if (failed) perror(program);
-    if (rmdir(run_directory)) { perror(run_directory); return 2; }
-    return failed ? 2 : 0;
 }
 
 #include "runner.h"
@@ -251,50 +196,7 @@ int64_t driverScan(void) {
     return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
 }
 
-static int graph_files(char **args, bool close_files) {
-    int n = 2;
-    for (int i=0; i<input_count; i++) {
-        int id = inputs[i].module;
-        args[n++] = id ? modules[id].directory + strlen(modules[0].directory)+1 : ".";
-        args[n++] = inputs[i].file;
-        if (close_files) fclose(inputs[i].stream);
-    }
-    return n;
-}
-
-// The experimental checker needs a file inventory, not a native pass.
-// Read only import prefixes. Syntax, alias and cycle checks belong to Arnie.
-static void project_files(void) {
-    const char prefix[] = "I HAVE DETAILED FILES ";
-    for (int i=0; i<input_count; i++) {
-        while (getline(&line,&cap,inputs[i].stream)>=0) {
-            if (strncmp(line,prefix,sizeof prefix-1)) continue;
-            char *p = line+sizeof prefix-1;
-            char *dir = modules[0].directory;
-            for (;;) {
-                p += strspn(p," ");
-                size_t n = strspn(p,"abcdefghijklmnopqrstuvwxyz0123456789");
-                if (!n || n>63) break;
-                char component[64] = {0};
-                memcpy(component,p,n);
-                dir = join(dir,component);
-                p += n;
-                p += strspn(p," ");
-                if (*p=='.') { p++; continue; }
-                if (*p && !strchr("#\r\n",*p)) break;
-                int id = 1;
-                while (id<module_count && strcmp(modules[id].directory,dir)) id++;
-                if (id==module_count) {
-                    if (id==MAX_FILES) fail(8,"module graph exceeds 128 modules");
-                    modules[module_count++].directory = dir;
-                    directory(id,NULL);
-                }
-                break;
-            }
-        }
-        if (ferror(inputs[i].stream)) { perror(inputs[i].file); exit(2); }
-    }
-}
+#include "inventory.h"
 
 int64_t driverResolve(void) {
     char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
@@ -354,6 +256,12 @@ int main(int argc, char **argv) {
         return puts(info)==EOF || fflush(stdout)==EOF ? 2 : 0;
     }
 #ifdef ARNIE_TOKENS
+    if (argc==2 && !strcmp(argv[1],"independent-host")) {
+        static const unsigned char host[] = {
+#include "../build/host.inc"
+        };
+        return fwrite(host,1,sizeof host,stdout)!=sizeof host || fflush(stdout) ? 2 : 0;
+    }
     command_args = argv;
     command_count = argc;
     if ((argc>=4 && !strcmp(argv[1],"parity")) ||
