@@ -241,3 +241,12 @@ IT'S SHOWTIME
 """)
         result = self.cli("preview", self.src)["files"]["main.arn"]
         self.assertEqual(result.count("STAY HERE USER_ID"), 2)
+
+    def test_existing_uppercase_and_digits(self):
+        text = "JUDGMENT DAY IS INEVITABLE HTTP2URL = 1\n\nIT'S SHOWTIME\n    TALK TO THE HAND 1\n"
+        self.src.write_text(text)
+        self.assertEqual(self.cli("preview", self.src)["files"], {})
+        self.src.write_text(text.replace("TALK TO THE HAND 1", "STAY HERE item = 1\n    TALK TO THE HAND item"))
+        preview = self.cli("preview", self.src)["files"]["main.arn"]
+        self.assertIn("HTTP2URL = 1", preview)
+        self.assertIn("HAND ITEM", preview)
