@@ -12,3 +12,9 @@ class ComponentIdentity(unittest.TestCase):
             with self.subTest(binary=binary):
                 result = subprocess.run([binary, "--build-info"], capture_output=True)
                 self.assertEqual((result.returncode, result.stdout, result.stderr), (0, expected, b""))
+
+    def test_output_failure(self):
+        for binary in ("build/bootstrap", "build/arnie"):
+            with self.subTest(binary=binary), open(__file__, "rb") as readonly:
+                result = subprocess.run([binary, "--build-info"], stdout=readonly)
+                self.assertEqual(result.returncode, 2)
