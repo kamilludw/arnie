@@ -93,3 +93,26 @@ class NameDiagnostics(unittest.TestCase):
             self.reject(SHOW + "REPEAT @ in [1]\n        TALK TO THE HAND 1\n", word)
             if word not in ("AFFIRMATIVE", "NEGATIVE", "NO CHANCE", "GIVE ME THE GODDAMN PAGE"):
                 self.reject(SHOW + 'TALK TO THE HAND "before {@}"\n', word)
+
+    def test_loop_discard_positions(self):
+        for pair in ("@, ITEM", "INDEX, @", "@, _"):
+            self.reject(SHOW + "REPEAT " + pair + " in [1]\n        TALK TO THE HAND ITEM\n", "_")
+
+    def test_match_and_multiple_result_discards(self):
+        self.path.write_text("""WHAT THE HELL ARE YOU KIND
+    ITEM(int, int)
+
+LEARN IT WELL SELECT(VALUE: KIND) int
+    HOW DO I LOOK VALUE
+        ITEM(_, LAST)
+            TAKE IT BACK LAST
+
+LEARN IT WELL PAIR() (int, int)
+    TAKE IT BACK 1, 42
+
+IT'S SHOWTIME
+    STAY HERE _, NUMBER = PAIR()
+    TALK TO THE HAND SELECT(KIND.ITEM(0, NUMBER))
+""")
+        for app, flags in self.compilers:
+            subprocess.run([app, "check", self.path, *flags], check=True, timeout=15)
