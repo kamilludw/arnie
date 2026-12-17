@@ -97,6 +97,8 @@ In 0.18.0 the bootstrap accepted all 40 top-level example files. The Arnie pass 
 
 ## 2. Programs and scopes
 
+The independent resolver limits the active local table and its index to a 64 MiB compatibility budget. Capacity doubles from four slots, each charged at 156 bytes on the 64-bit target. Leaving a scope makes its slots available again. The budget excludes other compiler allocations. Growth beyond the budget produces E008.
+
 The bootstrap shares 64 MiB of storage among declaration tables, indexes, call graph data, argument slots, result lists, binding targets, optional flow facts and coverage tables for active matches. Exceeding this budget or failing to allocate that storage produces E008 with the message `declaration storage exhausted`. There are no separate count limits for locals, functions, parameters, records, fields, enums, variants or payloads. A name can be reused after its scope ends. The command `arnie check FILE [--json|--stats]` performs semantic checks without emitting C. On success `--stats` writes one JSON object with integer counts for local name comparisons (`name_probes`), generated C bytes (`emitted_bytes`, always zero for checks), static enum matches (`match_dispatches`) and their total explicit arms (`match_branches`, including nested matches and excluding generated defaults). Failure retains the default text diagnostic with this flag.
 
 The command `arnie test FILE [--json]` requires at least one top-level `COME OVER AND FIND OUT` declaration with a string name and a nonempty effectful block. Each declaration is a separate case, even with repeated names. Check the whole file before executing cases in declaration order. Check, format and test accept a test file without an entry. Test skips the entry. Ordinary builds and runs omit tests after validation.
@@ -209,6 +211,8 @@ A stream handle is a positive process-local int. Unknown or closed handles, wron
 Success uses NO CHANCE. Paths pass unchanged to the host. Embedded zeros yield Path and failed opens yield Open. Write covers output, flush and output close failures. No atomicity or durability guarantee. The test runner supplies no program arguments and controls its own status.
 
 ## 4. Functions and data
+
+In independent checks, missing parameter or result annotations and non-string map key types produce E017. A duplicate parameter produces E009 with the original parameter as a related location. Using a void call as a value produces E020. When a map type is required, `map.put` and `map.delete` pass that type to their first argument, including through nested updates.
 
 Signatures specify every input and result, including void. Parameters are immutable. An underscore parameter consumes one typed argument without binding a name. Calls are positional. No defaults, implicit returns or variadic arguments. All reachable function paths must return explicitly or terminate. A returned direct call to the same function must run in constant stack space. Parentheses surrounding the call preserve tail position. A void function uses bare TAKE IT BACK. Closures capture immutable values. Pure functions may use local mutation but cannot perform I/O, access time, invoke effectful code or mutate external state. DO IT marks an effectful signature. Entry and test suites allow effects. Reject a redundant DO IT when the compiler can prove there is no reachable effect.
 

@@ -77,6 +77,21 @@ build/prices
 
 Expect 45 and AFFIRMATIVE followed by apple, 30, pear and 40 on separate lines. The experimental compiler accepts string keys with scalar or record values. You can also interpolate keys and printable scalar values into a single line.
 
+## Start an empty map
+
+An empty map has no value to infer a type from. Here the result type of `roster` tells `map.put` to start with a map from strings to integers.
+
+```text
+LEARN IT WELL roster(name: string) {string: int}
+    TAKE IT BACK map.put({}, name, 1)
+
+IT'S SHOWTIME
+    STAY HERE members = roster("Sam")
+    TALK TO THE HAND map.length(members)
+```
+
+Run `build/arnie run examples/roster.arn`. It prints 1 because the map contains one member. Try removing the result type and run `build/arnie check examples/roster.arn --json` to see E017 at the missing annotation.
+
 ## Iterate over a snapshot
 
 The loop sees the original two tickets. Each visit adds a ticket to the current line, even when GO ON skips printing. The slice includes positions 1 and 2.
