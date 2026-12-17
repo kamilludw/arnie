@@ -87,3 +87,12 @@ IT'S SHOWTIME
     TALK TO THE HAND driverMark(7)
 """)
         self.assertEqual(self.plan(self.src)["files"][self.src.name].count("DRIVER_MARK("), 2)
+
+    def test_local_and_literal_do_not_import_a_host(self):
+        self.src.write_text("""IT'S SHOWTIME
+    STAY HERE driverMark = driverPeek(1)
+    TALK TO THE HAND "driverMark(2) = {driverMark}"
+""")
+        preview = self.plan(self.src, "--driver")["files"][self.src.name]
+        self.assertIn("DRIVER_MARK = driverPeek(1)", preview)
+        self.assertIn('"driverMark(2) = {DRIVER_MARK}"', preview)
