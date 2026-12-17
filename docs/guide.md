@@ -460,7 +460,7 @@ build/uppercase-c run tools/target/wordboundaries.arn
 python3 -B -m unittest discover -s tests -p test_target_diagnostics.py
 ```
 
-On a working copy, replacing the interpolated name with `_` produces E004 at the underscore. Bind a name when you need to read a value. For a spelling error, use the read-only migration preview on the original project to check proposed replacements and collisions. The compiler gives spelling guidance without guessing a replacement.
+The tests exercise all 30 selected keywords as local names and loop targets. On a working copy, replacing the interpolated name with `_` produces E004 at the underscore. Bind a name when you need to read a value. For a spelling error, use the read-only migration preview on the original project to check proposed replacements and collisions. The compiler gives spelling guidance without guessing a replacement.
 
 ## Export and verify a source snapshot
 
