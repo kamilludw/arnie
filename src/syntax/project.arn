@@ -68,6 +68,7 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
                 fn = "{receiver}.{ident}"
                 args = ""
                 table = map.put(table, "self {location(u, i)}", receiver)
+                table = map.put(table, "implementsMethod {fn}", "{iface}.{ident}")
             STAY HERE end = lineEnd(u, i)
             STAY HERE close = boundary(u, i + 3, end, ")")
             LIQUID METAL j = i + 3
@@ -152,8 +153,14 @@ DO IT LEARN IT WELL projectEffects(units: [Unit], bodies: [Body], table: {string
                         begin -= 2
                     STAY HERE callee = callName(u, begin, j + 1, table)
                     effect = reachable[callee] != NO CHANCE || table["runtime {callee}"] != NO CHANCE || (table["effect {callee}"] != NO CHANCE && table["host {callee}"] != NO CHANCE)
+                    WHAT IF THIS IS A DREAM begin != j && table[callee] == NO CHANCE
+                        effect = reachable["dispatch {lexeme(u, j)}"] != NO CHANCE
                 WHAT IF THIS IS A DREAM effect
                     reachable = map.put(reachable, fn, 1)
+                    STAY HERE method = lookup(table, "implementsMethod {fn}")
+                    WHAT IF THIS IS A DREAM method != ""
+                        reachable = map.put(reachable, method, 1)
+                        reachable = map.put(reachable, "dispatch {lexeme(u, i + 1)}", 1)
                     changed = AFFIRMATIVE
                     ABORT MISSION
                 j += 1
@@ -268,6 +275,10 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
                 TAKE IT BACK "bool"
             TAKE IT BACK left
         TAKE IT BACK mismatch(u, split + 1, end, "E010")
+    WHAT IF THIS IS A DREAM k == "-" && tokenKind(u, i + 1) == "INT" && end == i + 2
+        WHAT IF THIS IS A DREAM int.parse(compact(u, i, end)) == NO CHANCE
+            TAKE IT BACK mismatch(u, i, end, "E011")
+        TAKE IT BACK "int"
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE t = infer(c, env, i + 1, end, "", depth + 1)
         WHAT IF THIS IS A DREAM t == "" || (k == "!" && t == "bool") || (k == "-" && (t == "int" || t == "float"))
@@ -338,7 +349,7 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
             WHAT IF THIS IS A DREAM actual != expectedType
                 TAKE IT BACK mismatch(u, pos, stop, "E010")
             pos = stop + 1
-        WHAT IF THIS IS A DREAM expectedType == "!"
+        WHAT IF THIS IS A DREAM expectedType == "!" || lookup(c.table, "kind {expectedType}") == "interface" || !valueType(c.table, " {expectedType}{suffix}")
             TAKE IT BACK mismatch(u, i, end, "E010")
         TAKE IT BACK "{expectedType}{suffix}"
     WHAT IF THIS IS A DREAM k == "("
@@ -348,6 +359,8 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
     WHAT IF THIS IS A DREAM k == "PART" || k == "STRING"
         TAKE IT BACK "string"
     WHAT IF THIS IS A DREAM k == "INT"
+        WHAT IF THIS IS A DREAM int.parse(lexeme(u, i)) == NO CHANCE
+            TAKE IT BACK mismatch(u, i, end, "E011")
         TAKE IT BACK "int"
     WHAT IF THIS IS A DREAM k == "FLOAT"
         TAKE IT BACK "float"
@@ -405,11 +418,11 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
             STAY HERE t = infer(c, env, pos, stop, "", depth)
             WHAT IF THIS IS A DREAM t == ""
                 TAKE IT BACK ""
-            WHAT IF THIS IS A DREAM !scalar(" {t}")
+            WHAT IF THIS IS A DREAM !scalar(" {t}") || t == "bytes"
                 TAKE IT BACK mismatch(u, pos, stop, "E010")
             pos = stop + 1
         TAKE IT BACK "string"
-    WHAT IF THIS IS A DREAM open > i + 1 && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")")
+    WHAT IF THIS IS A DREAM open > i + 1 && first != "list" && first != "map" && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")")
         STAY HERE receiver = infer(c, env, i, open - 2, "", depth)
         WHAT IF THIS IS A DREAM receiver == ""
             TAKE IT BACK ""
@@ -547,10 +560,18 @@ DO IT LEARN IT WELL checkDeclarations(units: [Unit], table: {string: string}) in
         REPEAT i, tok in u.tokens
             WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
                 STAY HERE t = qualified(u, lexeme(u, i + 1))
+                WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, i + 1))
+                    TAKE IT BACK reject(u, i + 1, "expected PascalCase type")
                 LIQUID METAL seen: {string: int} = {}
                 REPEAT field in parts(lookup(table, "names {t}"))
                     WHAT IF THIS IS A DREAM seen[field] != NO CHANCE
                         TAKE IT BACK reject(u, i + 1, "E009 duplicate member")
+                    WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
+                        WHAT IF THIS IS A DREAM !pascalCase(unspace(field))
+                            TAKE IT BACK reject(u, i + 1, "expected PascalCase variant")
+                        REPEAT item in parts(lookup(table, "member {t}{field}"))
+                            WHAT IF THIS IS A DREAM !scalar(item)
+                                TAKE IT BACK reject(u, i + 1, "expected scalar payload")
                     seen = map.put(seen, field, 1)
                 WHAT IF THIS IS A DREAM cycle(table, t, {})
                     TAKE IT BACK reject(u, i + 1, "E017 recursive record")
@@ -613,3 +634,14 @@ LEARN IT WELL folded(u: Unit, i: int, end: int, depth: int) int?
     WHAT IF THIS IS A DREAM op == "%" && b != 0
         TAKE IT BACK a % b
     TAKE IT BACK NO CHANCE
+
+LEARN IT WELL pascalCase(ident: string) bool
+    STAY HERE data = bytes.encode(ident)
+    WHAT IF THIS IS A DREAM bytes.length(data) == 0 || bytes.at(data, 0) < 65 || bytes.at(data, 0) > 90
+        TAKE IT BACK NEGATIVE
+    LIQUID METAL i = 1
+    REPEAT i < bytes.length(data)
+        WHAT IF THIS IS A DREAM bytes.at(data, i) == 95
+            TAKE IT BACK NEGATIVE
+        i += 1
+    TAKE IT BACK AFFIRMATIVE
