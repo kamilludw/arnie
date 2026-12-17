@@ -122,3 +122,7 @@ IT'S SHOWTIME
     TALK TO THE HAND validShape(instruction("length", " int", " int[]", " bool"), "", {})
 """)
     assert run(a, "run", main) == b"AFFIRMATIVE\n" + b"NEGATIVE\n" * 4
+
+    # Keep the shared list runtime byte-compatible with ordinary builds.
+    main.write_text(source)
+    assert run(a, "emit-c", main).count(b"static void element_arc(int,void *,int);") == 1
