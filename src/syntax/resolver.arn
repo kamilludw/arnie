@@ -328,7 +328,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, units: [Unit], globals: {string: Symbol
             # Local is 144 bytes plus one link and two 32-bit bucket heads.
             WHAT IF THIS IS A DREAM active == capacity
                 capacity *= 2
-                WHAT IF THIS IS A DREAM capacity * (144 + 3 * 4) > 64 * 1024 * 1024
+                WHAT IF THIS IS A DREAM capacity * 156 > 67108864
                     TAKE IT BACK imports, afterToken(u, end - 1, "E008", "declaration storage exhausted"), -1, initial
             active += 1
             live = list.append(live, b)
