@@ -182,7 +182,9 @@ The embedded src/io.h borrows argv and stream handles, copies successful argumen
 
 ## Declaration reports
 
-The driver checks all bodies and import uses with C emission disabled. After successful validation, src/context.h walks resolved types and functions, reading interface requirements from their abstract blocks. Names come from checked identifiers and module paths from import components. Each query reads current sources without consulting the body cache. The byte limit controls stdout including framing. Memory still includes the checker tables and one serialized symbol at a time, which can exceed the requested output limit.
+Both hosts parse filters and unsigned byte limits with src/query.h. The independent host passes the filters and a decimal budget after the graph terminator. It caps the budget at the largest Arnie int, above the size of any report for a supported project. After all bodies and effects pass, src/syntax/inspect.arn walks top-level declarations in three groups. It combines parameter names and visibility from the token stream with resolved types and payloads from the project table. It counts encoded bytes including commas and reserves the longer closing sequence before writing any symbol.
+
+The compatibility driver checks all bodies and import uses with C emission disabled. After successful validation, src/context.h walks resolved types and functions, reading interface requirements from their abstract blocks. Names come from checked identifiers and module paths from import components. Each query reads current sources without consulting the body cache. The byte limit controls stdout including framing. Memory still includes the checker tables and one serialized symbol at a time, which can exceed the requested output limit.
 
 ## Name resolution
 

@@ -106,7 +106,7 @@ Record a native build with `./build/arnie build examples/manifest.arn -o build/d
 
 Build [an entry and its library](examples/parallel.arn) together with `./build/arnie build examples/parallel.arn -o build/demo --jobs 2`. Omit --jobs for serial compilation.
 
-Inspect public declarations with `./build/arnie describe examples/context.arn`. Include private declarations with `./build/arnie context examples/modules.arn --module maths --bytes 512`. Both return versioned JSON.
+Inspect public declarations with `./build/arnie describe examples/context.arn`. Include private declarations with `./build/arnie context examples/modules.arn --module maths --bytes 512`. Both return versioned JSON. The independent checker validates private bodies even when the requested symbols are public. Try the [filtered inventory](docs/guide.md#filter-a-declaration-report).
 
 Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory.
 

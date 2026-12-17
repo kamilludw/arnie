@@ -1128,6 +1128,17 @@ build/arnie context examples/modules.arn --bytes 64
 
 The program prints 42. Describe lists nextNumber with an int parameter and result. The third command finds the private plus helper. The last returns an empty array with truncated set to true. Increase the budget before treating an empty result as evidence that a declaration is absent.
 
+## Filter a declaration report
+
+```sh
+build/arnie run examples/inventory.arn
+build/arnie describe examples/inventory.arn
+build/arnie context examples/inventory.arn --module . --name Counter --bytes 256
+build/arnie context examples/inventory.arn --name Counter --bytes 128
+```
+
+The program prints 42. Only the function `initial` is public. With a 256-byte budget the root-module query shows the private record `Counter` and its `current` field. At 128 bytes the record no longer fits. Check `truncated` before concluding that a name is missing. Each command checks the current project, including private function bodies.
+
 ## Compare the two checkers
 
 The call case in examples/conformance.arn prints 42.
