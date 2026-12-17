@@ -40,7 +40,7 @@ static bool discovering;
 #include "process.h"
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE --check|--stdout | fmt-driver FILE | --build-info\n",stderr);
+    fputs("usage: arnie check FILE | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE --check|--stdout | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
     return 2;
 }
 
@@ -171,9 +171,43 @@ UNSUPPORTED(driverParity)
 UNSUPPORTED(driverConformance)
 int64_t driverField(int64_t i) { (void)i; return driverUsage(); }
 
+// Each translated root needs a fresh driver and input inventory. Stage both
+// outputs in one stream so a rejected driver cannot publish half a rebuild.
+static int append_root(char *action, char *file) {
+    if (fflush(output)) return 2;
+    pid_t child = fork();
+    if (!child) {
+        if (dup2(fileno(output),STDOUT_FILENO)<0) _exit(2);
+        char *args[] = {command_args[0],action,file,NULL};
+        command_args = args;
+        path = file;
+        int status = arnie_driver(3,args);
+        _exit(fflush(stdout) || ferror(stdout) ? 2 : status);
+    }
+    int status;
+    if (child<0 || waitpid(child,&status,0)<0 || !WIFEXITED(status)) return 2;
+    return fseek(output,0,SEEK_END) ? 2 : WEXITSTATUS(status);
+}
+
+static int rebuild(void) {
+    output = tmpfile();
+    if (!output) return 2;
+    int status = 2;
+    if (fputs("#ifdef ARNIE_SCANNER\n",output)>=0) {
+        status = append_root("scanner-ir","src/scanner.arn");
+        if (!status && fputs("#else\n",output)<0) status=2;
+        if (!status) status = append_root("driver-project-ir","src/driver.arn");
+        if (!status && fputs("#endif\n",output)<0) status=2;
+        if (!status) status = driverPublish();
+    }
+    return fclose(output) ? 2 : status;
+}
+
 int main(int argc, char **argv) {
     if (argc==2 && !strcmp(argv[1],"--build-info"))
         return puts("driver=arnie scanner=arnie checker=arnie emitter=arnie")==EOF || fflush(stdout) ? 2 : 0;
+    command_args = argv;
+    if (argc==2 && !strcmp(argv[1],"rebuild-c")) return rebuild();
     if (argc<3) return driverUsage();
     if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
     const char *action = argv[1];
@@ -191,7 +225,6 @@ int main(int argc, char **argv) {
     if (argc==4 && !strcmp(action,"fmt") &&
         (!strcmp(argv[3],"--stdout") || !strcmp(argv[3],"--check"))) valid=true;
     if (!valid) return driverUsage();
-    command_args = argv;
     destination = argc==5 ? argv[4] : "a.out";
     path = argv[2];
     int status = arnie_driver(argc,argv);
