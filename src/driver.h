@@ -64,10 +64,14 @@ static void compile(void) {
 #include "process.h"
 static bool report_jobs;
 
+#ifdef ARNIE_TOKENS
+#include "usage.h"
+#else
 int64_t driverUsage(void) {
     fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | --build-info\n",stderr);
     return 2;
 }
+#endif
 
 static bool folder;
 

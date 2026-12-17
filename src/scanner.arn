@@ -414,7 +414,7 @@ DO IT LEARN IT WELL command() int
                 TAKE IT BACK readUnits("check-arnie", 0)
             WHAT IF THIS IS A DREAM path == "rebuild-scanner"
                 TAKE IT BACK readUnits("scanner-ir", 0)
-            WHAT IF THIS IS A DREAM path == "scanner-ir" || path == "check-arnie" || path == "check-stats" || path == "describe" || path == "context" || path == "cache-key" || path == "cache-ir"
+            WHAT IF THIS IS A DREAM path == "scanner-ir" || path == "check-arnie" || path == "check-stats" || path == "layout" || path == "describe" || path == "context" || path == "cache-key" || path == "cache-ir"
                 TAKE IT BACK readUnits(path, 1)
             WHAT IF THIS IS A DREAM path == "driver-project-ir" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir"
                 TAKE IT BACK readUnits(path, 0)

@@ -241,30 +241,42 @@ DO IT LEARN IT WELL emitLayout(t: string, layouts: {string: string}) void
             TALK TO THE HAND arcCall(lookup(layouts, "member{t}{field}"), "x.{cIdent(field)}", "mode")
         TALK TO THE HAND "\}"
         TAKE IT BACK
-    TALK TO THE HAND "int tag; union \{ char unit;"
+    STAY HERE shape = enumLayout(t, names, layouts)
+    TALK TO THE HAND "uint{shape.tag * 8}_t tag;"
+    WHAT IF THIS IS A DREAM shape.payload != 0
+        TALK TO THE HAND "union \{"
     LIQUID METAL release = ""
     LIQUID METAL equal = ""
     REPEAT i, alt in names
         STAY HERE args = parts(lookup(layouts, "member{t}{alt}"))
-        STAY HERE key = cIdent(alt)
+        STAY HERE key = "a{i}"
+        WHAT IF THIS IS A DREAM list.length(args) == 0
+            GO ON
         release = "{release}case {i}:"
         equal = "{equal}case {i}: return 1"
-        WHAT IF THIS IS A DREAM list.length(args) > 0
-            TALK TO THE HAND "struct \{"
-            REPEAT j, arg in args
-                TALK TO THE HAND "{cType(arg)} f{j};"
-                STAY HERE field = "data.{key}.f{j}"
-                release = "{release}{arcCall(arg, "x.{field}", "mode")}"
-                WHAT IF THIS IS A DREAM managed(arg)
-                    equal = "{equal} && same(x.{field},y.{field})"
-                I GUESS NOT
-                    equal = "{equal} && x.{field} == y.{field}"
-            TALK TO THE HAND "\} {key};"
+        TALK TO THE HAND "struct \{"
+        REPEAT j, arg in args
+            LIQUID METAL fieldType = cType(arg)
+            WHAT IF THIS IS A DREAM enumFieldWidth(arg) == 1
+                fieldType = "uint8_t"
+            TALK TO THE HAND "{fieldType} p{j};"
+            STAY HERE field = "data.{key}.p{j}"
+            release = "{release}{arcCall(arg, "x.{field}", "mode")}"
+            WHAT IF THIS IS A DREAM managed(arg)
+                equal = "{equal} && same(x.{field},y.{field})"
+            I GUESS NOT
+                equal = "{equal} && x.{field} == y.{field}"
+        TALK TO THE HAND "\} {key};"
         release = "{release}break;"
         equal = "{equal};"
-    TALK TO THE HAND "\} data; \} {symbol};"
+    WHAT IF THIS IS A DREAM shape.payload != 0
+        TALK TO THE HAND "\} data;"
+    TALK TO THE HAND "\} {symbol};"
+    STAY HERE ordinal = layouts["ordinal{t}"]
+    WHAT IF THIS IS A DREAM ordinal != NO CHANCE
+        TALK TO THE HAND "typedef {symbol} Enum{ordinal};"
     TALK TO THE HAND "static void arc{symbol}({symbol} x,int mode)\{switch(x.tag)\{{release}\}\}"
-    TALK TO THE HAND "static int eq{symbol}({symbol} x,{symbol} y)\{if(x.tag!=y.tag)return 0;switch(x.tag)\{{equal}default:abort();\}\}"
+    TALK TO THE HAND "static int eq{symbol}({symbol} x,{symbol} y)\{if(x.tag!=y.tag)return 0;switch(x.tag)\{{equal}default:return 1;\}\}"
     TAKE IT BACK
 
 DO IT LEARN IT WELL emitLayouts(layouts: {string: string}) string
@@ -308,10 +320,12 @@ DO IT LEARN IT WELL emitAggregate(row: Instruction, base: int, layouts: {string:
         TAKE IT BACK
     LIQUID METAL args = ""
     STAY HERE fields = parts(row.name)
+    LIQUID METAL variantIndex = -1
     WHAT IF THIS IS A DREAM row.op == "variant"
-        args = ".tag={tagIndex(layouts, row.push, row.name)},"
+        variantIndex = tagIndex(layouts, row.push, row.name)
+        args = ".tag={variantIndex},"
     REPEAT j, arg in parts(row.pop)
-        LIQUID METAL key = "data.{cIdent(" {row.name}")}.f{j}"
+        LIQUID METAL key = "data.a{variantIndex}.p{j}"
         WHAT IF THIS IS A DREAM row.op == "record"
             key = cIdent(fields[j])
         args = "{args}.{key}={cOperand(base + j, arg)},"
@@ -458,9 +472,10 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                         declared += 1
                     n += 1
                 TALK TO THE HAND "switch ({owner}.tag)\{"
-            TALK TO THE HAND "case {tagIndex(layouts, row.pop, ident)}:"
+            STAY HERE variantIndex = tagIndex(layouts, row.pop, ident)
+            TALK TO THE HAND "case {variantIndex}:"
             REPEAT j, arg in parts(row.push)
-                TALK TO THE HAND "{cOperand(j, arg)} = {owner}.data.{cIdent(" {ident}")}.f{j};"
+                TALK TO THE HAND "{cOperand(j, arg)} = {owner}.data.a{variantIndex}.p{j};"
             depths = map.put(depths, "{row.yes}", cArity(row.push))
             TALK TO THE HAND "goto block{row.yes};"
             WHAT IF THIS IS A DREAM g.code[i + 1].op != "case"

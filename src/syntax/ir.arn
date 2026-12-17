@@ -676,6 +676,7 @@ LEARN IT WELL resultType(u: Unit, start: int, end: int, table: {string: string})
 LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr: bool) {string: string}
     LIQUID METAL table = initial
     LIQUID METAL all = ""
+    LIQUID METAL ordinal = 0
     WHAT IF THIS IS A DREAM publicIr
         REPEAT u in units
             REPEAT i, tok in u.tokens
@@ -713,6 +714,8 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
                 LIQUID METAL kind = "record"
                 WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
                     kind = "enum"
+                table = map.put(table, "ordinal {t}", "{ordinal}")
+                ordinal += 1
                 all = "{all} {t}"
                 table = map.put(table, "kind {t}", kind)
     # Only public IR has flow proofs for optional payloads.

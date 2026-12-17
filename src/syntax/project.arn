@@ -144,6 +144,8 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
     STAY HERE status = projectEffects(units, bodies, table)
     WHAT IF THIS IS A DREAM status == 0 && (action == "describe" || action == "context")
         TAKE IT BACK inspectProject(units, table, action == "describe", options)
+    WHAT IF THIS IS A DREAM status == 0 && action == "layout"
+        TAKE IT BACK layoutReport(units, table)
     WHAT IF THIS IS A DREAM status == 0 && action == "check-stats"
         STAY HERE error = ioStdout(bytes.encode("\{\"name_probes\":{stats.probes},\"emitted_bytes\":0,\"match_dispatches\":{stats.dispatches},\"match_branches\":{stats.branches}\}\n"))
         WHAT IF THIS IS A DREAM error != NO CHANCE

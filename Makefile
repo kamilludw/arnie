@@ -5,7 +5,7 @@ all: build/arnie
 
 .DELETE_ON_ERROR:
 ROOTS = src/scanner.arn src/driver.arn $(wildcard src/syntax/*.arn)
-HOST = src/independent.c src/manifest.h src/cache_io.h src/cache_host.h build/version.inc src/query.h src/comparison.h src/report.h src/runner.h src/case_host.h src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
+HOST = src/independent.c src/usage.h src/manifest.h src/cache_io.h src/cache_host.h build/version.inc src/query.h src/comparison.h src/report.h src/runner.h src/case_host.h src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 RUNTIME = src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h
 ROOTFLAGS = $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter
 

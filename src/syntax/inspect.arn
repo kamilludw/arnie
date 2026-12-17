@@ -123,3 +123,57 @@ DO IT LEARN IT WELL inspectProject(units: [Unit], table: {string: string}, api: 
                 left -= size
                 sep = ","
     TAKE IT BACK inspectionWrite(tail)
+
+WHAT'S IN THIS EnumLayout
+    size: int
+    alignment: int
+    tag: int
+    payload: int
+    offset: int
+
+LEARN IT WELL alignedSize(size: int, alignment: int) int
+    TAKE IT BACK size + (alignment - size % alignment) % alignment
+
+# On the supported 64-bit target, every scalar except bool occupies eight
+# bytes. A variant is a struct and the payload is their shared union.
+LEARN IT WELL enumLayout(t: string, names: [string], table: {string: string}) EnumLayout
+    LIQUID METAL tagSize = 1
+    WHAT IF THIS IS A DREAM list.length(names) > 256
+        tagSize = 2
+    WHAT IF THIS IS A DREAM list.length(names) > 65536
+        tagSize = 4
+    LIQUID METAL payload = 0
+    LIQUID METAL alignment = 1
+    REPEAT alt in names
+        LIQUID METAL size = 0
+        LIQUID METAL memberAlign = 1
+        REPEAT arg in parts(lookup(table, "member{t}{alt}"))
+            STAY HERE width = enumFieldWidth(arg)
+            size = alignedSize(size, width) + width
+            WHAT IF THIS IS A DREAM width > memberAlign
+                memberAlign = width
+        size = alignedSize(size, memberAlign)
+        WHAT IF THIS IS A DREAM size > payload
+            payload = size
+        WHAT IF THIS IS A DREAM memberAlign > alignment
+            alignment = memberAlign
+    payload = alignedSize(payload, alignment)
+    STAY HERE offset = alignedSize(tagSize, alignment)
+    WHAT IF THIS IS A DREAM tagSize > alignment
+        alignment = tagSize
+    TAKE IT BACK EnumLayout(size = alignedSize(offset + payload, alignment), alignment = alignment, tag = tagSize, payload = payload, offset = offset)
+
+LEARN IT WELL enumFieldWidth(t: string) int
+    WHAT IF THIS IS A DREAM t == " bool"
+        TAKE IT BACK 1
+    TAKE IT BACK 8
+
+DO IT LEARN IT WELL layoutReport(units: [Unit], table: {string: string}) int
+    REPEAT u in units
+        REPEAT i, tok in u.tokens
+            WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
+                STAY HERE ident = lexeme(u, i + 1)
+                STAY HERE t = " {qualified(u, ident)}"
+                STAY HERE shape = enumLayout(t, parts(lookup(table, "names{t}")), table)
+                TALK TO THE HAND "{ident} size={shape.size} align={shape.alignment} tag={shape.tag} payload={shape.payload} offset={shape.offset}"
+    TAKE IT BACK 0

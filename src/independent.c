@@ -53,22 +53,7 @@ static bool discovering;
 static const char *cache_dir;
 #include "cache_io.h"
 
-// Keep the one-operand pass list shared by dispatch and usage.
-static const char *const passes[] = {
-    "tokens", "parse", "ir", "ir-opt", "emit-ir", "scanner-ir", "driver-project-ir",
-    "typecheck", "check-arnie", "check-driver", "resolve", "driver-ir", "driver-c",
-    "fmt-driver", NULL
-};
-
-int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json]"
-          " | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]]"
-          " [--manifest|--verify-manifest JSON] | explain FILE --cache DIR", stderr);
-    for (int i=0; passes[i]; i++) fprintf(stderr," | %s FILE",passes[i]);
-    fputs(" | emit-c FILE [--jobs N] | describe FILE | context FILE | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
-          " | test-ir FILE [--json] | bench-ir FILE [--json] | rebuild-c | --build-info\n",stderr);
-    return 2;
-}
+#include "usage.h"
 
 int64_t driverOpen(void) {
     struct stat st;
@@ -191,7 +176,8 @@ int64_t driverCheck(void) {
         args[1] = "compact-check";
         return case_pass(graph_files(args,false),args);
     }
-    if (json) args[1] = "check-json";
+    if (!strcmp(command_args[1],"layout")) args[1] = "layout";
+    else if (json) args[1] = "check-json";
     else if (check_stats) args[1] = "check-stats";
     int result = case_pass(graph_files(args,!dump),args);
     if (result && dump) exit(result);
@@ -297,9 +283,7 @@ int64_t driverFormat(void) {
     return 1;
 }
 
-// The translated driver references the whole ABI. Reject unavailable services.
-#define UNSUPPORTED(name) int64_t name(void) { return driverUsage(); }
-UNSUPPORTED(driverLayout)
+int64_t driverLayout(void) { return driverFlush(); }
 int64_t driverField(int64_t i) { (void)i; return driverUsage(); }
 
 // Each translated root needs a fresh driver and input inventory. Stage both

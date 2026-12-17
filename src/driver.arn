@@ -291,7 +291,9 @@ DO IT LEARN IT WELL command() int
             TAKE IT BACK checked
         TAKE IT BACK driverInspect()
     WHAT IF THIS IS A DREAM action == "layout"
-        STAY HERE _ = driverCheck()
+        STAY HERE checked = driverCheck()
+        WHAT IF THIS IS A DREAM checked != 0
+            TAKE IT BACK checked
         TAKE IT BACK driverLayout()
     WHAT IF THIS IS A DREAM action == "ir" || action == "ir-opt" || action == "emit-ir"
         STAY HERE _ = driverCheck()
