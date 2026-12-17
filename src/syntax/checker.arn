@@ -1,5 +1,6 @@
 WHAT'S IN THIS Context
     u: Unit
+    units: [Unit]
     declarations: {string: int}
     result: int
     effects: bool
@@ -572,7 +573,7 @@ DO IT LEARN IT WELL checkUnit(u: Unit, hosts: {string: string}) int
                 env = install(env, lexeme(u, param), compact(u, param + 2, next))
                 param = next + 1
             result = close + 1
-        STAY HERE c = Context(u = u, declarations = declarations, result = result, effects = effects, hosts = hosts, table = {})
+        STAY HERE c = Context(u = u, units = [u], declarations = declarations, result = result, effects = effects, hosts = hosts, table = {})
         STAY HERE next, done, _ = block(c, env, end + 2, 0)
         WHAT IF THIS IS A DREAM next < 0
             TAKE IT BACK 1

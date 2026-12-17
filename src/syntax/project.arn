@@ -123,7 +123,7 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
                 env = install(env, lexeme(u, j), resultType(u, j + 2, stop, table))
                 j = stop + 1
         STAY HERE effects = k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || tokenKind(u, i - 1) == "DO IT"
-        STAY HERE c = Context(u = u, declarations = {}, result = result, effects = effects, hosts = hosts, table = table)
+        STAY HERE c = Context(u = u, units = units, declarations = {}, result = result, effects = effects, hosts = hosts, table = table)
         STAY HERE next, done, _ = block(c, env, end + 2, 0)
         WHAT IF THIS IS A DREAM next < 0
             WHAT IF THIS IS A DREAM u.style == 0
@@ -491,7 +491,13 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK ""
         WHAT IF THIS IS A DREAM !compatible(actual, required) && table["implements {actual} {required}"] == NO CHANCE
-            STAY HERE _ = detail(u, pos, stop, "E010", "argument type does not match parameter", required, actual, parameterSite(u, fn, ordinal))
+            WHAT IF THIS IS A DREAM u.style != 0
+                REPEAT origin in c.units
+                    STAY HERE site = parameterSite(origin, fn, ordinal)
+                    WHAT IF THIS IS A DREAM site >= 0
+                        STAY HERE _ = reportSite(u, u.tokens[pos].start, u.tokens[stop - 1].end, "E010", "argument type does not match parameter", required, actual, origin, site)
+                        TAKE IT BACK ""
+            STAY HERE _ = detail(u, pos, stop, "E010", "argument type does not match parameter", required, actual, -1)
             TAKE IT BACK ""
         pos = stop + 1
     WHAT IF THIS IS A DREAM pos < end - 1

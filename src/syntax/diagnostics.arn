@@ -73,15 +73,20 @@ LEARN IT WELL suggestion(code: string, message: string) string
     TAKE IT BACK ""
 
 DO IT LEARN IT WELL renderDiagnostic(u: Unit, start: int, end: int, code: string, message: string, expectedType: string, actual: string, related: int) int
+    TAKE IT BACK reportSite(u, start, end, code, message, expectedType, actual, u, related)
+
+DO IT LEARN IT WELL reportSite(u: Unit, start: int, end: int, code: string, message: string, expectedType: string, actual: string, origin: Unit, related: int) int
     STAY HERE row, column = position(u.data, start)
     STAY HERE hint = suggestion(code, message)
     LIQUID METAL info = ""
     LIQUID METAL note = ""
     WHAT IF THIS IS A DREAM related >= 0
-        STAY HERE t = u.tokens[related]
-        STAY HERE line, col = position(u.data, t.start)
+        STAY HERE t = origin.tokens[related]
+        STAY HERE line, col = position(origin.data, t.start)
         info = "\{{coordinates(line, col, t.start, t.end)}\}"
-        note = "{u.path}:{line}:{col}: declared here\n"
+        WHAT IF THIS IS A DREAM origin.index != u.index
+            info = "\{\"file\":{encodedText(origin.path)},{coordinates(line, col, t.start, t.end)}\}"
+        note = "{origin.path}:{line}:{col}: declared here\n"
     LIQUID METAL out = ""
     WHAT IF THIS IS A DREAM u.style == 2
         out = "\{\"version\":2,\"code\":\"{code}\",\"file\":{encodedText(u.path)},{coordinates(row, column, start, end)},\"message\":{encodedText(message)},\"related\":[{info}],\"expected\":{optionalText(expectedType)},\"received\":{optionalText(actual)},\"suggestion\":{optionalText(hint)}\}\n"
