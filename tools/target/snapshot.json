@@ -12,7 +12,7 @@
     "src/syntax/project.arn": "e7b5881bf05d95f6afcff5438327f4c00f820affbcd6b170b44bb430cd99eb95",
     "src/syntax/resolver.arn": "d2b36dbfa6d8e8694c9b92df72b6c91ec05caf36b706834f7554bfe52ac7a225",
     "src/syntax/verify.arn": "b488713e783352e0cb485a99d0a85845b506575870b18599d47cb227e33cbf41",
-    "tools/naming.py": "21f47841a90a195b8c3fa24fe207503d35e1a321c1efcef03ef27746adf2e1ba",
+    "tools/naming.py": "f473b5e4c470107625961a2ed805aa86fbf3920367eb4752682046fdc6962b2f",
     "tools/target.py": "65bfd7aa91d435e0105b16661ce1053114b9dc82da15500bb00b93ceb629c601",
     "tools/target/compiler.patch": "48cf3bb6cc13fc1f3634787e805d592473af071c4e4b4de8441987577889917d",
     "tools/target/driver.patch": "9563cbc157ecaa1c0bc4360d1e09391a5b78df327fb887ba0d2f1f8de8c9e383",

@@ -153,6 +153,7 @@ class Project:
                 for scope, line in self.lines(path, data):
                     if line[0].text == "I HAVE DETAILED FILES":
                         pending.append(self.root.joinpath(*(t.text for t in line if t.kind == "NAME")))
+                    initializer = any((f, tok.start) in self.constants for tok in line[:3])
                     for seq in self.sequences(line, data, stage.parent / "expression.arn"):
                         for i, tok in enumerate(seq[:-1]):
                             if tok.text not in abi or seq[i+1].text != "(":
@@ -433,7 +434,15 @@ class Project:
         elif loc in self.types:
             self.types[f, tok.start] = self.types[loc]
 
-    def uses(self, f, tokens, scope):
+    def uses(self, f, tokens, scope, *, initializer=False):
+        def select(tok, owner, kinds):
+            # Draft initializers are resolved but not type-checked. Even a
+            # unique field spelling cannot establish the receiver's type.
+            if initializer and owner is None:
+                self.issues.append(dict(code="unsupported", sites=[self.site(f, tok)]))
+            else:
+                self.member(f, tok, owner, kinds)
+
         calls = []
         indexes = []
         for i, tok in enumerate(tokens):
@@ -481,9 +490,9 @@ class Project:
                         self.edit(f, tok, self.nominals[key])
                         continue
                 kinds = {"method", "variant"} if following == "(" else {"field", "variant"}
-                self.member(f, tok, self.types.get(receiver), kinds)
+                select(tok, self.types.get(receiver), kinds)
             elif calls and following == "=":
-                self.member(f, tok, calls[-1], {"field"})
+                select(tok, calls[-1], {"field"})
             elif i == 0 and scope and (f, scope[-1]) in self.matches:
                 owner = self.matches[f, scope[-1]]
                 if not owner and self.uses_io and name in IO_VARIANTS:
@@ -531,8 +540,9 @@ class Project:
         with tempfile.TemporaryDirectory() as tmp:
             for f, lines in all_lines.items():
                 for scope, line in lines:
+                    initializer = any((f, tok.start) in self.constants for tok in line[:3])
                     for seq in self.sequences(line, self.units[f][2], Path(tmp) / "expression.arn"):
-                        self.uses(f, seq, scope)
+                        self.uses(f, seq, scope, initializer=initializer)
                     self.bind_types(f, line)
         for f, start in (*self.defs, *self.links):
             if start not in self.edits[f]:
