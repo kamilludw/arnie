@@ -160,3 +160,66 @@ IT'S SHOWTIME\r
         long = "aB" * 30
         self.src.write_text(f"IT'S SHOWTIME\n    STAY HERE {long} = 1\n    TALK TO THE HAND {long}\n")
         self.assertIn("length", [i["code"] for i in self.cli("check", self.src, status=1)["issues"]])
+
+    def test_concrete_method_conflict(self):
+        self.src.write_text("""TRUST ME Source
+    LEARN IT WELL userId() int
+
+TRUST ME Target
+    LEARN IT WELL userID() int
+
+WHAT'S IN THIS Device
+    value: int
+
+YOU ARE JOHN CONNOR Source for Device
+    LEARN IT WELL userId() int
+        TAKE IT BACK self.value
+
+YOU ARE JOHN CONNOR Target for Device
+    LEARN IT WELL userID() int
+        TAKE IT BACK self.value + 1
+
+IT'S SHOWTIME
+    STAY HERE item = Device(value = 4)
+    TALK TO THE HAND item.userId()
+    TALK TO THE HAND item.userID()
+""")
+        plan = self.cli("preview", self.src, status=1)
+        self.assertEqual([i["target"] for i in plan["issues"]], ["USER_ID"])
+        self.assertEqual([s["start"] for s in plan["issues"][0]["sites"]],
+                         [self.src.read_bytes().rindex(word) for word in (b"userId() int", b"userID() int")])
+        self.assertFalse(plan["files"])
+
+    def test_reserved_parent_module(self):
+        folder = self.root / "repeat" / "maths"
+        folder.mkdir(parents=True)
+        for name in ["add", "double"]:
+            (folder / f"{name}.arn").write_bytes(Path(f"examples/maths/{name}.arn").read_bytes())
+        self.src.write_text(Path("examples/cached.arn").read_text().replace("FILES maths", "FILES repeat.maths"))
+        issue, = self.cli("check", self.src, status=1)["issues"]
+        self.assertEqual((issue["code"], issue["target"]), ("reserved", "REPEAT"))
+
+    def test_user_variant_spelling_and_test_title(self):
+        self.src.write_text("""WHAT THE HELL ARE YOU Result
+    Read
+    Other
+
+COME OVER AND FIND OUT "Read Other"
+    NO FEAR AFFIRMATIVE
+
+IT'S SHOWTIME
+    HOW DO I LOOK Result.Read
+        Read
+            TALK TO THE HAND 1
+        Other
+            TALK TO THE HAND 2
+""")
+        out = self.cli("preview", self.src)["files"]["main.arn"]
+        self.assertIn('FIND OUT "Read Other"', out)
+        self.assertIn("RESULT.READ\n        READ", out)
+
+    def test_constant_and_collision(self):
+        self.src.write_text("JUDGMENT DAY IS INEVITABLE USER_ID = 1\n\nIT'S SHOWTIME\n"
+                            "    STAY HERE userId = 1\n    TALK TO THE HAND userId\n")
+        issue, = self.cli("check", self.src, status=1)["issues"]
+        self.assertEqual([s["name"] for s in issue["sites"]], ["USER_ID", "userId"])
