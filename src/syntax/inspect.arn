@@ -1,0 +1,125 @@
+# Render the same qualified types used by the checker in source notation.
+LEARN IT WELL inspectionType(item: string) string
+    STAY HERE t = unspace(item)
+    STAY HERE element = removeSuffix(t, "[]")
+    WHAT IF THIS IS A DREAM element != "!"
+        TAKE IT BACK encodedText("[{element}]")
+    STAY HERE mapValue = removeSuffix(t, "[:]")
+    WHAT IF THIS IS A DREAM mapValue != "!"
+        TAKE IT BACK encodedText("\{string: {mapValue}\}")
+    TAKE IT BACK encodedText(t)
+
+LEARN IT WELL inspectionTypes(typeItems: [string]) string
+    LIQUID METAL out = "["
+    LIQUID METAL sep = ""
+    REPEAT item in typeItems
+        out = "{out}{sep}{inspectionType(item)}"
+        sep = ","
+    TAKE IT BACK "{out}]"
+
+LEARN IT WELL jsonFlag(flag: bool) string
+    WHAT IF THIS IS A DREAM flag
+        TAKE IT BACK "true"
+    TAKE IT BACK "false"
+
+LEARN IT WELL inspectionSignature(u: Unit, i: int, table: {string: string}) string
+    STAY HERE fn = lookup(table, "fn {location(u, i)}")
+    STAY HERE effect = jsonFlag(tokenKind(u, i - 1) == "DO IT")
+    LIQUID METAL out = ",\"effect\":{effect},\"params\":["
+    LIQUID METAL j = i + 3
+    STAY HERE close = boundary(u, j, lineEnd(u, i), ")")
+    LIQUID METAL sep = ""
+    REPEAT item in parts(lookup(table, "args {fn}"))
+        out = "{out}{sep}\{\"name\":{encodedText(lexeme(u, j))},\"type\":{inspectionType(item)}\}"
+        j = boundary(u, j, close, ",") + 1
+        sep = ","
+    STAY HERE results = parts(lookup(table, fn))
+    LIQUID METAL error = "null"
+    WHAT IF THIS IS A DREAM list.length(results) > 1
+        STAY HERE base = removeSuffix(unspace(results[list.length(results) - 1]), "?")
+        WHAT IF THIS IS A DREAM lookup(table, "kind {base}") == "enum"
+            error = encodedText(base)
+    TAKE IT BACK "{out}],\"results\":{inspectionTypes(results)},\"error\":{error}"
+
+LEARN IT WELL inspectionMembers(u: Unit, i: int, kind: string, table: {string: string}) string
+    WHAT IF THIS IS A DREAM kind == "function"
+        TAKE IT BACK inspectionSignature(u, i, table)
+    LIQUID METAL sep = ""
+    LIQUID METAL out = ",\"fields\":["
+    WHAT IF THIS IS A DREAM kind == "interface"
+        out = ",\"methods\":["
+        LIQUID METAL j = lineEnd(u, i) + 2
+        REPEAT j < list.length(u.tokens) && tokenKind(u, j) != "DEDENT"
+            WHAT IF THIS IS A DREAM tokenKind(u, j) == "LEARN IT WELL"
+                out = "{out}{sep}\{\"name\":{encodedText(lexeme(u, j + 1))}{inspectionSignature(u, j, table)}\}"
+                sep = ","
+            j += 1
+        TAKE IT BACK "{out}]"
+    WHAT IF THIS IS A DREAM kind == "enum"
+        out = ",\"variants\":["
+    STAY HERE t = qualified(u, lexeme(u, i + 1))
+    REPEAT field in parts(lookup(table, "names {t}"))
+        STAY HERE item = lookup(table, "member {t}{field}")
+        out = "{out}{sep}\{\"name\":{encodedText(unspace(field))},"
+        WHAT IF THIS IS A DREAM kind == "enum"
+            out = "{out}\"payload\":{inspectionTypes(parts(item))}\}"
+        I GUESS NOT
+            out = "{out}\"type\":{inspectionType(item)}\}"
+        sep = ","
+    TAKE IT BACK "{out}]"
+
+DO IT LEARN IT WELL inspectionWrite(text: string) int
+    STAY HERE writeError = ioStdout(bytes.encode(text))
+    WHAT IF THIS IS A DREAM writeError != NO CHANCE
+        TAKE IT BACK 2
+    TAKE IT BACK 0
+
+# Reserve the longer closing sequence before writing any whole symbol.
+DO IT LEARN IT WELL inspectProject(units: [Unit], table: {string: string}, api: bool, options: int) int
+    STAY HERE owner, badOwner = ioArgument(options)
+    WHAT IF THIS IS A DREAM badOwner != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE wanted, badName = ioArgument(options + 1)
+    WHAT IF THIS IS A DREAM badName != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE limit, badLimit = ioArgument(options + 2)
+    WHAT IF THIS IS A DREAM badLimit != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE budget = int.parse(limit)
+    WHAT IF THIS IS A DREAM budget == NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE head = "\{\"version\":1,\"symbols\":["
+    STAY HERE tail = "],\"truncated\":false\}\n"
+    LIQUID METAL left = budget - bytes.length(bytes.encode(head)) - bytes.length(bytes.encode(tail))
+    WHAT IF THIS IS A DREAM inspectionWrite(head) != 0
+        TAKE IT BACK 2
+    LIQUID METAL sep = ""
+    REPEAT group in ["types", "interface", "function"]
+        REPEAT u in units
+            WHAT IF THIS IS A DREAM owner != "" && owner != u.owner
+                GO ON
+            LIQUID METAL depth = 0
+            REPEAT i, tok in u.tokens
+                WHAT IF THIS IS A DREAM tok.tag == "INDENT"
+                    depth += 1
+                WHAT IF THIS IS A DREAM tok.tag == "DEDENT"
+                    depth -= 1
+                WHAT IF THIS IS A DREAM depth != 0
+                    GO ON
+                STAY HERE kind = declarationKind(tok.tag)
+                WHAT IF THIS IS A DREAM kind != group && !(group == "types" && (kind == "record" || kind == "enum"))
+                    GO ON
+                STAY HERE prev = tokenKind(u, i - 1)
+                STAY HERE visible = prev == "TURN IT ON" || (prev == "DO IT" && tokenKind(u, i - 2) == "TURN IT ON")
+                STAY HERE ident = lexeme(u, i + 1)
+                WHAT IF THIS IS A DREAM (api && !visible) || (wanted != "" && ident != wanted)
+                    GO ON
+                STAY HERE symbol = "{sep}\{\"module\":{encodedText(u.owner)},\"kind\":{encodedText(kind)},\"name\":{encodedText(ident)},\"public\":{jsonFlag(visible)}{inspectionMembers(u, i, kind, table)}\}"
+                STAY HERE size = bytes.length(bytes.encode(symbol))
+                WHAT IF THIS IS A DREAM size > left
+                    TAKE IT BACK inspectionWrite("],\"truncated\":true\}\n")
+                WHAT IF THIS IS A DREAM inspectionWrite(symbol) != 0
+                    TAKE IT BACK 2
+                left -= size
+                sep = ","
+    TAKE IT BACK inspectionWrite(tail)

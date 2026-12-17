@@ -12,6 +12,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include "native.h"
+#include "query.h"
 
 int arnie_driver(int, char **);
 int arnie_tokens(int, char **);
@@ -20,7 +21,8 @@ static char *line, *path;
 static size_t cap;
 static char **command_args;
 static int command_count;
-static bool rebuilding, check_stats;
+static bool rebuilding, check_stats, inspecting;
+static Query query;
 static int row;
 static char *cur;
 
@@ -59,7 +61,7 @@ int64_t driverUsage(void) {
     fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json]"
           " | run FILE [-- ARG...] | build FILE [-o PATH]", stderr);
     for (int i=0; passes[i]; i++) fprintf(stderr," | %s FILE",passes[i]);
-    fputs(" | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
+    fputs(" | describe FILE | context FILE | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
           " | test-ir FILE [--json] | bench-ir FILE [--json] | rebuild-c | --build-info\n",stderr);
     return 2;
 }
@@ -124,7 +126,18 @@ int64_t driverResolve(void) {
 }
 int64_t driverCheck(void) {
     bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
-    char *args[3 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
+    char *args[7 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
+    if (inspecting) {
+        args[1] = command_args[1];
+        int n = graph_files(args,true);
+        char limit[32];
+        snprintf(limit,sizeof limit,"%zu",query.budget > INT64_MAX ? (size_t)INT64_MAX : query.budget);
+        args[n++] = "";
+        args[n++] = (char *)(query.module ? query.module : "");
+        args[n++] = (char *)(query.name ? query.name : "");
+        args[n++] = limit;
+        return arnie_tokens(n,args);
+    }
     if (testing || benchmarking) {
         args[1] = "compact-check";
         return case_pass(graph_files(args,false),args);
@@ -136,7 +149,8 @@ int64_t driverCheck(void) {
     return result;
 }
 
-// The project checker writes statistics only after the last semantic pass.
+// The project checker writes reports only after the last semantic pass.
+int64_t driverInspect(void) { return fflush(stdout) || ferror(stdout) ? 2 : 0; }
 int64_t driverStats(void) { return fflush(stdout) || ferror(stdout) ? 2 : 0; }
 
 int64_t driverScan(void) {
@@ -236,7 +250,6 @@ int64_t driverFormat(void) {
 
 // The translated driver references the whole ABI. Reject unavailable services.
 #define UNSUPPORTED(name) int64_t name(void) { return driverUsage(); }
-UNSUPPORTED(driverInspect)
 UNSUPPORTED(driverLayout)
 UNSUPPORTED(driverFlush)
 int64_t driverField(int64_t i) { (void)i; return driverUsage(); }
@@ -291,7 +304,12 @@ int main(int argc, char **argv) {
     benchmarking = !strcmp(action,"bench-ir");
     json = (testing || benchmarking || !strcmp(action,"check")) && argc==4 && !strcmp(argv[3],"--json");
     check_stats = !strcmp(action,"check") && argc==4 && !strcmp(argv[3],"--stats");
-    bool valid = json || check_stats || ((testing || benchmarking) && argc==3);
+    inspecting = !strcmp(action,"describe") || !strcmp(action,"context");
+    if (inspecting && !query_options(&query,argc,argv)) {
+        fputs("expected [--module PATH] [--name NAME] [--bytes N >= 64]\n",stderr);
+        return 2;
+    }
+    bool valid = inspecting || json || check_stats || ((testing || benchmarking) && argc==3);
     if (!strcmp(action,"run")) {
         arguments = argv + (argc==3 ? 2 : 3);
         valid = true;

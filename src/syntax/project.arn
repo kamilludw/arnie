@@ -1,7 +1,7 @@
 ## Check a graph without native semantic validation.
-TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool, report: bool) int
+TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: int) int
     LIQUID METAL hosts: {string: string} = {}
-    WHAT IF THIS IS A DREAM driver
+    WHAT IF THIS IS A DREAM action == "check-driver" || action == "driver-project-ir"
         hosts = driverHosts()
     WHAT IF THIS IS A DREAM checkImports(units) != 0
         TAKE IT BACK 1
@@ -140,7 +140,9 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool, report: bool
     WHAT IF THIS IS A DREAM unread >= 0
         TAKE IT BACK reject(units[fileIndex], unread, "unused binding")
     STAY HERE status = projectEffects(units, bodies, table)
-    WHAT IF THIS IS A DREAM status == 0 && report
+    WHAT IF THIS IS A DREAM status == 0 && (action == "describe" || action == "context")
+        TAKE IT BACK inspectProject(units, table, action == "describe", options)
+    WHAT IF THIS IS A DREAM status == 0 && action == "check-stats"
         STAY HERE error = ioStdout(bytes.encode("\{\"name_probes\":{stats.probes},\"emitted_bytes\":0,\"match_dispatches\":{stats.dispatches},\"match_branches\":{stats.branches}\}\n"))
         WHAT IF THIS IS A DREAM error != NO CHANCE
             TAKE IT BACK 2

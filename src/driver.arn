@@ -286,7 +286,9 @@ DO IT LEARN IT WELL command() int
     WHAT IF THIS IS A DREAM action == "resolve" || action == "check-arnie" || action == "check-driver"
         TAKE IT BACK driverResolve()
     WHAT IF THIS IS A DREAM action == "describe" || action == "context"
-        STAY HERE _ = driverCheck()
+        STAY HERE checked = driverCheck()
+        WHAT IF THIS IS A DREAM checked != 0
+            TAKE IT BACK checked
         TAKE IT BACK driverInspect()
     WHAT IF THIS IS A DREAM action == "layout"
         STAY HERE _ = driverCheck()
