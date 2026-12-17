@@ -65,5 +65,12 @@ class CoreDiagnostics(unittest.TestCase):
     def test_control_flow(self):
         self.reject("E014", b"STAY HERE unused = 1")
 
+    def test_unused_human_details(self):
+        self.reject("E014", b"STAY HERE unused = 1")
+        p = subprocess.run(["build/arnie", "check", self.path], capture_output=True)
+        self.assertEqual((p.returncode, p.stdout), (1, b""))
+        self.assertIn(b": E014: unused local\n", p.stderr)
+        self.assertIn(b"unused binding unused", p.stderr)
+
     def test_unreachable(self):
         self.reject("E015", b"REPEAT\r\n        GO ON\r\n        ABORT MISSION")
