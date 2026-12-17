@@ -65,6 +65,7 @@ class ProjectDiagnostics(unittest.TestCase):
             with self.subTest(problem=problem):
                 self.api.write_text(source)
                 compact = self.reject("check-arnie")
+                self.assertEqual(compact, self.reject("check"))
                 self.assertIn(b"at byte", compact)
                 self.assertIn(problem, compact)
                 self.assertIn(str(self.api).encode(), self.reject("check"))
