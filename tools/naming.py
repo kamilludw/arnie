@@ -86,7 +86,12 @@ class Project:
         self.links = {}
         self.defs = {}
         self.groups = defaultdict(list)
-        self.members = set()
+        self.members = defaultdict(list)
+        self.member_uses = []
+        self.receivers = {}
+        self.matches = {}
+        self.types = {}
+        self.import_targets = {}
         self.uses_io = False
         self.issues = []
         self.imports = {}
@@ -169,6 +174,10 @@ class Project:
                         raise ValueError("unexpected lexical declaration")
                     synthetic.add((f, pos))
                 self.defs[f, pos] = (kind, word)
+                if kind == "import":
+                    self.import_targets[f, pos] = detail
+                if kind in {"record", "enum", "interface"}:
+                    self.types[f, pos] = (f, pos)
         if not self.units:
             raise ValueError("compiler provided no project graph")
         for loc, (word, dest) in self.links.items():
@@ -257,13 +266,15 @@ class Project:
                     if not receiver:
                         raise ValueError("unresolved implementation receiver")
                     owners[first] = receiver[1]
+                    self.receivers[f, first] = receiver[1]
                 else:
                     owners[first] = (f, names[0].start)
             parent = nodes[path[-1]] if path else []
             method = bool(path) and "LEARN IT WELL" in words
             if method or "WHAT'S IN THIS" in parent or "WHAT THE HELL ARE YOU" in parent:
                 tok = names[0]
-                self.members.add(tok.text)
+                kind = "method" if method else ("field" if "WHAT'S IN THIS" in parent else "variant")
+                self.members[tok.text].append((kind, owners[path[-1]], (f, tok.start), self.site(f, tok)))
                 self.declare(f, tok, ("member", owners[path[-1]]), ())
             if words[0] == "I HAVE DETAILED FILES":
                 directory = Path()
@@ -297,8 +308,75 @@ class Project:
                     inner = list(self.tokens(scratch, data, start))
                     yield from self.sequences(inner, data, scratch)
 
-    def uses(self, f, tokens):
+    def target(self, f, tok):
+        loc = (f, tok.start)
+        return self.links.get(loc, (None, loc))[1]
+
+    def nominal(self, f, tokens):
+        if not tokens:
+            return None
+        if tokens[0].text == "IoError":
+            return "IoError"
+        pos = 0
+        if len(tokens) >= 3 and tokens[1].text == "." and self.target(f, tokens[0]) in self.import_targets:
+            pos = 2
+        return self.types.get(self.target(f, tokens[pos]))
+
+    def annotations(self, f, line):
+        for i, tok in enumerate(line[:-2]):
+            if tok.kind == "NAME" and line[i+1].text == ":":
+                owner = self.nominal(f, line[i+2:])
+                if owner:
+                    self.types[f, tok.start] = owner
+        words = [t.text for t in line]
+        if "LEARN IT WELL" in words and ")" in words:
+            owner = self.nominal(f, line[words.index(")") + 1:])
+            if owner:
+                fn = line[words.index("LEARN IT WELL") + 1]
+                self.types[f, fn.start] = owner
+
+    def bind_types(self, f, line):
+        words = [t.text for t in line]
+        if words[0] not in {"STAY HERE", "LIQUID METAL"}:
+            return
+        eq = words.index("=")
+        if eq == 2:
+            owner = self.nominal(f, line[eq+1:])
+            if owner:
+                self.types[f, line[1].start] = owner
+        if words[eq+1] in HOST and (f, line[eq+1].start) not in self.links:
+            # A checked I/O call binds its optional error last.
+            self.types[f, line[eq-1].start] = "IoError"
+
+    def member(self, f, tok, owner, kinds):
+        if owner == "IoError":
+            return
+        candidates = [c for c in self.members[tok.text] if c[0] in kinds and
+                      (owner is None or owner == c[1])]
+        if len(candidates) != 1:
+            self.issues.append(dict(code="ambiguous-member" if candidates else "unsupported",
+                                    sites=[self.site(f, tok)] + [c[3] for c in candidates]))
+            return
+        kind, owner, loc, definition = candidates[0]
+        self.member_uses.append(dict(kind=kind, owner=self.defs[owner][1],
+                                     definition=definition, use=self.site(f, tok)))
+        self.edit(f, tok)
+        if kind == "variant":
+            self.types[f, tok.start] = owner
+        elif loc in self.types:
+            self.types[f, tok.start] = self.types[loc]
+
+    def uses(self, f, tokens, scope):
+        calls = []
         for i, tok in enumerate(tokens):
+            if tok.text == "(":
+                calls.append(self.types.get(self.target(f, tokens[i-1])) if i else None)
+            if tok.text == ")" and calls:
+                result = calls.pop()
+                if result:
+                    self.types[f, tok.start] = result
+            if tok.text == "self" and scope:
+                self.types[f, tok.start] = self.receivers.get((f, scope[0]))
             if tok.kind != "NAME" or tok.start in self.edits[f]:
                 continue
             loc = (f, tok.start)
@@ -313,38 +391,54 @@ class Project:
             prev = tokens[i-1].text if i else ""
             following = tokens[i+1].text if i+1 < len(tokens) else ""
             if prev == "." and i >= 2:
-                owner = tokens[i-2]
-                if owner.text in BUILTINS and (f, owner.start) not in self.links:
+                base = tokens[i-2]
+                receiver = self.target(f, base)
+                if base.text in BUILTINS and base.start not in self.edits[f]:
                     continue
-            if (name in HOST and following == "(" and prev != ".") or name == "IoError":
-                continue
-            if name in {"list", "map"} and following == "." and prev != ".":
-                continue
-            if i == 0 and self.uses_io and name in IO_VARIANTS:
-                if name not in self.members:
+                if receiver in self.import_targets:
+                    key = self.import_targets[receiver], name
+                    if key in self.nominals:
+                        self.edit(f, tok)
+                        continue
+                kinds = {"method", "variant"} if following == "(" else {"field", "variant"}
+                self.member(f, tok, self.types.get(receiver), kinds)
+            elif calls and following == "=":
+                self.member(f, tok, calls[-1], {"field"})
+            elif i == 0 and scope and (f, scope[-1]) in self.matches:
+                owner = self.matches[f, scope[-1]]
+                if not owner and self.uses_io and name in IO_VARIANTS:
+                    if name in self.members:
+                        self.issues.append(dict(code="ambiguous-io-arm", sites=[self.site(f, tok)]))
                     continue
-                self.issues.append(dict(code="ambiguous-io-arm", sites=[self.site(f, tok)]))
+                self.member(f, tok, owner, {"variant"})
+            elif (name in HOST and following == "(") or name == "IoError":
                 continue
-            # The legacy resolver omits members, constructor labels, match arms
-            # and some type paths. Only use names declared in this checked graph.
-            if name in self.members or name in self.globals:
+            elif name in {"list", "map"} and following == ".":
+                continue
+            elif (self.units[f][0], name) in self.nominals:
                 self.edit(f, tok)
             else:
                 self.issues.append(dict(code="unsupported", sites=[self.site(f, tok)]))
+        if tokens and tokens[0].text == "HOW DO I LOOK":
+            self.matches[f, tokens[0].start] = self.types.get(self.target(f, tokens[-1]))
 
     def inspect(self):
         self.resolve()
-        self.globals = {word for kind, word in self.defs.values() if kind not in {"param", "local"}}
+        self.nominals = {(self.units[f][0], word) for (f, _), (kind, word) in self.defs.items()
+                         if kind in {"record", "enum", "interface", "import"}}
         all_lines = {}
         for f, (module, path, data) in self.units.items():
             lines = list(self.lines(self.root / path, data))
             self.declarations(f, module, lines)
+            for _, line in lines:
+                self.annotations(f, line)
             all_lines[f] = lines
         with tempfile.TemporaryDirectory() as tmp:
             for f, lines in all_lines.items():
-                for _, line in lines:
+                for scope, line in lines:
                     for seq in self.sequences(line, self.units[f][2], Path(tmp) / "expression.arn"):
-                        self.uses(f, seq)
+                        self.uses(f, seq, scope)
+                    self.bind_types(f, line)
         for f, start in (*self.defs, *self.links):
             if start not in self.edits[f]:
                 raise ValueError(f"missing resolution site {f}:{start}")
@@ -403,6 +497,7 @@ def main():
     parser.add_argument("action", choices=("name", "check", "preview"))
     parser.add_argument("value")
     parser.add_argument("--against", type=Path)
+    parser.add_argument("--members", action="store_true", help="report original member links")
     parser.add_argument("--driver", action="store_true", help="validate with the private driver ABI")
     parser.add_argument("--compiler", type=Path, default=ROOT / "build/arnie")
     args = parser.parse_args()
@@ -411,11 +506,14 @@ def main():
         print(json.dumps(dict(valid=not code, code=code)))
         return int(bool(code))
     try:
-        plan = Project(Path(args.value), args.compiler, args.driver).preview(args.against)
+        project = Project(Path(args.value), args.compiler, args.driver)
+        plan = project.preview(args.against)
+        if args.members:
+            plan["members"] = project.member_uses
     except (ValueError, OSError) as error:
         plan = dict(issues=[dict(code="project", message=str(error))], files={}, moves=[])
     if args.action == "check":
-        plan = dict(issues=plan["issues"])
+        del plan["files"], plan["moves"]
     print(json.dumps(plan, indent=2, ensure_ascii=False))
     return int(bool(plan["issues"]))
 
