@@ -208,7 +208,9 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                 targetsOpen = NEGATIVE
             WHAT IF THIS IS A DREAM t == "NAME"
                 STAY HERE s = lexeme(u, j)
-                STAY HERE loc = location(u, j)
+                LIQUID METAL loc = ""
+                WHAT IF THIS IS A DREAM listing
+                    loc = location(u, j)
                 WHAT IF THIS IS A DREAM targetsOpen && (prev == "(" || prev == "," || j == i + 1)
                     WHAT IF THIS IS A DREAM (fn || bind || loop) && u.style != 0 && !validTarget(u, j)
                         TAKE IT BACK imports, 1, -1, initial
@@ -216,7 +218,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                     LIQUID METAL declared = "inferred"
                     WHAT IF THIS IS A DREAM fn
                         fieldLabel = "param"
-                    WHAT IF THIS IS A DREAM next == ":"
+                    WHAT IF THIS IS A DREAM listing && next == ":"
                         LIQUID METAL stop = j + 2
                         REPEAT stop < end && tokenKind(u, stop) != "," && tokenKind(u, stop) != ")" && tokenKind(u, stop) != "="
                             stop += 1
@@ -236,7 +238,10 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                             WHAT IF THIS IS A DREAM listing
                                 TALK TO THE HAND "ref {loc} {s} {location(u, local)}"
                             WHAT IF THIS IS A DREAM next != "="
-                                reads = map.put(reads, location(u, local), 1)
+                                # Replacing an existing entry would copy the read set.
+                                STAY HERE use = location(u, local)
+                                WHAT IF THIS IS A DREAM reads[use] == NO CHANCE
+                                    reads = map.put(reads, use, 1)
                         I GUESS NOT
                             STAY HERE key = "{u.owner}.{s}"
                             STAY HERE symbol = globals[key]
@@ -284,7 +289,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
 
 ## Index all headers before resolving any bodies.
 TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
-    STAY HERE status, _, _, _ = resolveProject(units, AFFIRMATIVE, {}, NEGATIVE)
+    STAY HERE status, _, _, _ = resolveProject(units, AFFIRMATIVE, {}, "resolve")
     TAKE IT BACK status
 
 # Validate unqualified nominal types after indexing every declaration. Imported
@@ -314,10 +319,11 @@ DO IT LEARN IT WELL missingEntry(u: Unit) int
     STAY HERE _ = renderDiagnostic(u, point, point, "E003", "expected IT'S SHOWTIME", "", "", -1)
     TAKE IT BACK 1
 
-DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}, declarationsOnly: bool) (int, int, int, ResolutionStats)
+DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}, action: string) (int, int, int, ResolutionStats)
     LIQUID METAL stats = ResolutionStats(probes = 0, dispatches = 0, branches = 0)
     LIQUID METAL globals: {string: Symbol} = {}
     LIQUID METAL headers: [Body] = []
+    STAY HERE executable = action == "scanner-ir" || action == "cache-ir" || action == "cache-key"
     LIQUID METAL needsEntry = !listing
     LIQUID METAL unused: {string: string} = {}
     REPEAT u in units
@@ -330,8 +336,9 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
                 depth += 1
             WHAT IF THIS IS A DREAM k == "DEDENT"
                 depth -= 1
-            WHAT IF THIS IS A DREAM needsEntry && depth == 0 && u.owner == "." && (k == "TURN IT ON" || k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE")
-                needsEntry = NEGATIVE
+            WHAT IF THIS IS A DREAM needsEntry && depth == 0 && u.owner == "."
+                WHAT IF THIS IS A DREAM k == "IT'S SHOWTIME" || (!executable && (k == "TURN IT ON" || k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"))
+                    needsEntry = NEGATIVE
             WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "WHAT'S IN THIS"
                 headers = list.append(headers, Body(file = u.index, start = i))
             STAY HERE fieldLabel = declarationKind(k)
@@ -377,7 +384,7 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
                 TAKE IT BACK 1, -1, -1, stats
     WHAT IF THIS IS A DREAM needsEntry
         TAKE IT BACK missingEntry(units[0]), -1, -1, stats
-    WHAT IF THIS IS A DREAM declarationsOnly
+    WHAT IF THIS IS A DREAM action == "cache-key"
         TAKE IT BACK 0, -1, -1, stats
     # Project checking diagnoses invalid initializers before unused names.
     LIQUID METAL fileIndex = -1

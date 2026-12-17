@@ -324,6 +324,14 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
 # Resolution needs names only. IR also needs ordered literal fragments and
 # delimiters. Keep every nested expression in the original byte coordinates.
 DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int, lowering: bool, source: bytes, path: string, style: int) ([syntax.Token], int)
+    # Only nested fragments need rebasing. Without strings the original
+    # token list already has every required token in source coordinates.
+    WHAT IF THIS IS A DREAM base == 0
+        LIQUID METAL first = 0
+        REPEAT first < list.length(tokens) && tokens[first].tag != "STRING"
+            first += 1
+        WHAT IF THIS IS A DREAM first == list.length(tokens)
+            TAKE IT BACK tokens, 0
     LIQUID METAL result: [syntax.Token] = []
     REPEAT t in tokens
         WHAT IF THIS IS A DREAM base > 0 && (t.tag == "NL" || t.tag == "EOF")

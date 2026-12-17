@@ -5,7 +5,7 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
         hosts = driverHosts()
     WHAT IF THIS IS A DREAM checkImports(units) != 0
         TAKE IT BACK 1
-    STAY HERE resolution, fileIndex, unread, stats = resolveProject(units, NEGATIVE, hosts, action == "cache-key")
+    STAY HERE resolution, fileIndex, unread, stats = resolveProject(units, NEGATIVE, hosts, action)
     WHAT IF THIS IS A DREAM resolution != 0
         TAKE IT BACK 1
     LIQUID METAL table = collectLayouts(units, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
@@ -248,6 +248,15 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
         TAKE IT BACK initial, -1
     WHAT IF THIS IS A DREAM actual == "void" || (want == "optional" && actual == "NO CHANCE")
         TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
+    # A single scalar cannot carry an optional proof or a checked error.
+    WHAT IF THIS IS A DREAM eq == i + 1 && primitive(actual)
+        LIQUID METAL singleBinding: {string: string} = {}
+        WHAT IF THIS IS A DREAM tokenKind(u, i) != "_"
+            STAY HERE targetName = lexeme(u, i)
+            singleBinding = map.put(singleBinding, targetName, actual)
+            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
+                singleBinding = map.put(singleBinding, "mutable {targetName}", targetName)
+        TAKE IT BACK singleBinding, 0
     # NO CHANCE is one contextual value, never a result sequence.
     LIQUID METAL outputs = parts(" {actual}")
     WHAT IF THIS IS A DREAM actual == "NO CHANCE"
