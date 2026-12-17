@@ -508,6 +508,9 @@ DO IT LEARN IT WELL checkImports(units: [Unit]) int
     REPEAT u in units
         LIQUID METAL deps = lookup(pending, u.owner)
         REPEAT i, tok in u.tokens
+            WHAT IF THIS IS A DREAM (tok.tag == "COME OVER AND FIND OUT" || tok.tag == "LET'S KICK SOME ICE") && tokenKind(u, i + 1) == "JOIN"
+                STAY HERE _ = problem(u, i + 1, i + 2, "E006")
+                TAKE IT BACK 1
             WHAT IF THIS IS A DREAM tok.tag == "TURN IT ON" && !documented(u, tok.start)
                 TAKE IT BACK reject(u, i, "missing documentation")
             WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
