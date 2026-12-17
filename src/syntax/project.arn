@@ -604,6 +604,11 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
     WHAT IF THIS IS A DREAM pos < end - 1
         STAY HERE _ = detail(u, i, open, "E021", "too many arguments", "", "", -1)
         TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM result == "void" && u.style != 0
+        STAY HERE before = tokenKind(u, i - 1)
+        WHAT IF THIS IS A DREAM tokenKind(u, end) != "NL" || (before != "NL" && before != "INDENT" && before != "DEDENT")
+            STAY HERE _ = callDiagnostic(c, fn, open, "E020", "void call cannot be used as a value", "")
+            TAKE IT BACK ""
     TAKE IT BACK result
 
 LEARN IT WELL documented(u: Unit, start: int) bool

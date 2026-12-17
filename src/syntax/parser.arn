@@ -71,15 +71,15 @@ DO IT LEARN IT WELL items(start: Cursor, close: string, depth: int) Cursor
     WHAT IF THIS IS A DREAM tag(p) == close
         TAKE IT BACK advance(p)
     STAY HERE named = close == ")" && tag(p) == "NAME" && look(p, 1) == "="
-    LIQUID METAL pairs = NEGATIVE
+    STAY HERE pairs = close == "\}"
     REPEAT
         STAY HERE before = p
         WHAT IF THIS IS A DREAM named
             p = need(name(p), "=")
         p = expr(p, 1, depth + 1)
-        WHAT IF THIS IS A DREAM close == "\}" && before.pos == start.pos + 1
-            pairs = tag(p) == ":"
         WHAT IF THIS IS A DREAM pairs
+            WHAT IF THIS IS A DREAM tag(p) != ":"
+                TAKE IT BACK expected(p, "':' after map key")
             p = expr(need(p, ":"), 1, depth + 1)
             p = node(before, p, "pair")
         WHAT IF THIS IS A DREAM named
@@ -154,6 +154,8 @@ DO IT LEARN IT WELL typeRef(start: Cursor) Cursor
     LIQUID METAL p = start
     STAY HERE k = tag(p)
     WHAT IF THIS IS A DREAM k == "[" || k == "\{"
+        WHAT IF THIS IS A DREAM k == "\{" && look(p, 1) != "string"
+            TAKE IT BACK expected(advance(p), "string map key type")
         p = typeRef(advance(p))
         WHAT IF THIS IS A DREAM k == "["
             p = need(p, "]")
@@ -175,6 +177,8 @@ DO IT LEARN IT WELL target(start: Cursor, required: bool) Cursor
         p = advance(p)
     I GUESS NOT
         p = name(p)
+    WHAT IF THIS IS A DREAM required && tag(p) != ":"
+        TAKE IT BACK expected(p, "parameter type")
     WHAT IF THIS IS A DREAM required || (tag(start) != "_" && tag(p) == ":")
         p = typeRef(need(p, ":"))
     TAKE IT BACK node(start, p, "target")
@@ -206,6 +210,8 @@ DO IT LEARN IT WELL signature(start: Cursor) Cursor
         TAKE IT BACK advance(p)
     WHAT IF THIS IS A DREAM tag(p) == "("
         TAKE IT BACK types(p, AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM tag(p) == "NL" || tag(p) == "EOF"
+        TAKE IT BACK expected(p, "result type")
     TAKE IT BACK typeRef(p)
 
 DO IT LEARN IT WELL value(p: Cursor) Cursor
@@ -399,6 +405,15 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
     WHAT IF THIS IS A DREAM p.problem == ""
         TAKE IT BACK 0
     STAY HERE at = u.tokens[p.pos]
+    WHAT IF THIS IS A DREAM p.problem == "parameter type"
+        TAKE IT BACK afterToken(u, p.pos - 1, "E017", "parameter requires an explicit type")
+    WHAT IF THIS IS A DREAM p.problem == "result type"
+        TAKE IT BACK afterToken(u, p.pos - 1, "E017", "declare an explicit result type (int, float, bool, string, bytes or void)")
+    WHAT IF THIS IS A DREAM p.problem == "string map key type"
+        TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected string map key type")
+    WHAT IF THIS IS A DREAM p.problem == "':' after map key"
+        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E005", "expected {p.problem}", "", "", -1)
+        TAKE IT BACK 1
     WHAT IF THIS IS A DREAM p.problem == "NAME"
         WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
             TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")

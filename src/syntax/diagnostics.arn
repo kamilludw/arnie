@@ -126,9 +126,11 @@ DO IT LEARN IT WELL targetCount(c: Context, begin: int, end: int, code: string) 
     WHAT IF THIS IS A DREAM open <= begin || open == end
         TAKE IT BACK problem(u, begin, end, code)
     STAY HERE fn = callName(u, begin, open, c.table)
+    TAKE IT BACK callDiagnostic(c, fn, open, code, "bind exactly one target per result", "Add a name or _ for each result.")
+
+DO IT LEARN IT WELL callDiagnostic(c: Context, fn: string, open: int, code: string, message: string, hint: string) int
+    STAY HERE u = c.u
     STAY HERE callee = u.tokens[open - 1]
-    STAY HERE message = "bind exactly one target per result"
-    STAY HERE hint = "Add a name or _ for each result."
     REPEAT origin in c.units
         REPEAT i, t in origin.tokens
             WHAT IF THIS IS A DREAM t.tag == "LEARN IT WELL" && lookup(c.table, "fn {location(origin, i)}") == fn

@@ -49,7 +49,14 @@ DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
             STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E007", "unknown local", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM u.style != 0 && reason == "unused binding"
-        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", "unused local", "", "", -1)
+        LIQUID METAL reasonText = "unused local"
+        LIQUID METAL start = i
+        REPEAT start > 0 && tokenKind(u, start - 1) != "NL" && tokenKind(u, start - 1) != "INDENT" && tokenKind(u, start - 1) != "DEDENT"
+            start -= 1
+            WHAT IF THIS IS A DREAM tokenKind(u, start) == "LEARN IT WELL"
+                reasonText = "unused parameter. Use _ to ignore it explicitly"
+                ABORT MISSION
+        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", reasonText, "", "", -1)
         WHAT IF THIS IS A DREAM u.style == 1
             STAY HERE _ = ioStderr(bytes.encode("unused binding {lexeme(u, i)}\n"))
         TAKE IT BACK 1
@@ -149,11 +156,13 @@ DO IT LEARN IT WELL validTarget(u: Unit, i: int) bool
     TAKE IT BACK AFFIRMATIVE
 
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
-DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats) ({string: int}, int, int, ResolutionStats)
+DO IT LEARN IT WELL resolveBody(u: Unit, units: [Unit], globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats) ({string: int}, int, int, ResolutionStats)
     LIQUID METAL probes = initial.probes
     LIQUID METAL dispatches = initial.dispatches
     LIQUID METAL branches = initial.branches
     LIQUID METAL unread = -1
+    LIQUID METAL active = 0
+    LIQUID METAL capacity = 4
     LIQUID METAL parents: [BindingScope] = []
     LIQUID METAL live: [Binding] = []
     LIQUID METAL locals: {string: Binding} = {}
@@ -176,6 +185,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
             # A loop or match arm publishes its targets before the INDENT.
             # Scopes without declarations leave the current frame intact.
             WHAT IF THIS IS A DREAM list.length(live) > 0 && live[0].depth > depth
+                active -= list.length(live)
                 LIQUID METAL remaining = list.length(live)
                 REPEAT remaining > 0 && unread < 0
                     remaining -= 1
@@ -302,10 +312,25 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
             probes += compared
             WHAT IF THIS IS A DREAM previous != NO CHANCE
                 WHAT IF THIS IS A DREAM u.style != 0
-                    STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", "duplicate or shadowed name", "", "", previous)
+                    LIQUID METAL reasonText = "duplicate or shadowed name"
+                    WHAT IF THIS IS A DREAM fn
+                        reasonText = "duplicate parameter"
+                    STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", reasonText, "", "", previous)
                     TAKE IT BACK imports, 1, -1, initial
-            WHAT IF THIS IS A DREAM previous != NO CHANCE || globals["{u.owner}.{b.name}"] != NO CHANCE
+            STAY HERE global = globals["{u.owner}.{b.name}"]
+            WHAT IF THIS IS A DREAM global != NO CHANCE
+                WHAT IF THIS IS A DREAM u.style != 0
+                    STAY HERE _ = reportSite(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", "duplicate or shadowed name", "", "", units[global.file], global.token)
+                    TAKE IT BACK imports, 1, -1, initial
+            WHAT IF THIS IS A DREAM previous != NO CHANCE || global != NO CHANCE
                 TAKE IT BACK imports, reject(u, b.token, "duplicate binding"), -1, initial
+            # Charge the bootstrap layout per active slot on 64-bit hosts.
+            # Local is 144 bytes plus one link and two 32-bit bucket heads.
+            WHAT IF THIS IS A DREAM active == capacity
+                capacity *= 2
+                WHAT IF THIS IS A DREAM capacity * (144 + 3 * 4) > 64 * 1024 * 1024
+                    TAKE IT BACK imports, afterToken(u, end - 1, "E008", "declaration storage exhausted"), -1, initial
+            active += 1
             live = list.append(live, b)
             locals = map.put(locals, slot, b)
         i = end + 1
@@ -414,7 +439,7 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
     LIQUID METAL fileIndex = -1
     LIQUID METAL unread = -1
     REPEAT u in units
-        STAY HERE used, result, pending, totals = resolveBody(u, globals, listing, hosts, stats)
+        STAY HERE used, result, pending, totals = resolveBody(u, units, globals, listing, hosts, stats)
         stats = totals
         WHAT IF THIS IS A DREAM result != 0
             TAKE IT BACK result, -1, -1, stats
