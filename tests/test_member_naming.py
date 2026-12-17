@@ -81,7 +81,7 @@ IT'S SHOWTIME
         text = Path("examples/interfaces.arn").read_text().replace("meter", "device")
         evidence = self.plan(text, "--members")["members"]
         actual = {r["use"]["start"]: r["definition"]["start"] for r in evidence}
-        self.assertEqual(actual[text.index("value +")], text.index("value:")])
-        self.assertEqual(actual[text.index("read(2)")], text.index("read(offset")])
-        self.assertEqual(actual[text.rindex("read(2)")], text.index("read(n")])
-        self.assertEqual(actual[text.index("read(device")], text.index("read(offset")])
+        self.assertEqual(actual[text.index("value +")], text.index("value:"))
+        self.assertEqual(actual[text.index("read(2)")], text.index("read(offset"))
+        self.assertEqual(actual[text.rindex("read(2)")], text.index("read(n"))
+        self.assertEqual(actual[text.index("read(device")], text.index("read(offset"))
