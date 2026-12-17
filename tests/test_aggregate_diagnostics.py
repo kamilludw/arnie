@@ -73,3 +73,16 @@ class AggregateDiagnostics(unittest.TestCase):
             self.diagnostic(RECORD + ENTRY + "STAY HERE v = Value(item = 3)\n    TALK TO THE HAND v.item()\n")
         with self.subTest("immutable payload"):
             self.diagnostic(ENUM + ENTRY + "HOW DO I LOOK Event.Clear\n        Set(n)\n            n = 2\n")
+
+    def test_forward_shared_layout_fits(self):
+        # Every record references its child twice before the child is defined.
+        # The largest by-value size is exactly 2**63 bytes.
+        source = "".join(f"WHAT'S IN THIS R{i}\n    left: R{i-1}\n    right: R{i-1}\n"
+                         for i in range(60, 0, -1))
+        source += "WHAT'S IN THIS R0\n    number: int\n" + ENTRY + "TALK TO THE HAND 1\n"
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "forward.arn"
+            path.write_text(source)
+            for binary in ["mixed", "arnie"]:
+                p = subprocess.run(["build/" + binary, "check", path], timeout=5, capture_output=True)
+                self.assertEqual((p.returncode, p.stdout, p.stderr), (0, b"", b""))
