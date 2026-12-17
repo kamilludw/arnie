@@ -42,7 +42,8 @@ class Token:
 
 
 def expressions(data, start):
-    """Yield outer interpolation ranges. Nested strings are scanned separately."""
+    """Find outer interpolation ranges. Nested strings are scanned separately."""
+    spans = []
     i = start + 1
     depth = 0
     while i < len(data):
@@ -52,8 +53,8 @@ def expressions(data, start):
             continue
         if ch == 34:
             if not depth:
-                return i + 1
-            i = yield_from_quote(data, i)
+                return i + 1, spans
+            i, _ = expressions(data, i)
             continue
         if ch == 123:
             if not depth:
@@ -62,18 +63,9 @@ def expressions(data, start):
         if ch == 125:
             depth -= 1
             if not depth:
-                yield begin, i
+                spans.append((begin, i))
         i += 1
     raise ValueError("unterminated string")
-
-
-def yield_from_quote(data, start):
-    quote = expressions(data, start)
-    try:
-        while True:
-            next(quote)
-    except StopIteration as end:
-        return end.value
 
 
 def location(raw):
@@ -91,6 +83,7 @@ class Project:
         self.defs = {}
         self.groups = defaultdict(list)
         self.members = set()
+        self.uses_io = False
         self.issues = []
         self.imports = {}
         self.edits = defaultdict(dict)
@@ -166,23 +159,39 @@ class Project:
 
     def declarations(self, f, module, lines):
         nodes = {}
+        owners = {}
         for path, line in lines:
             first = line[0].start
             words = [t.text for t in line]
             names = [t for t in line if t.kind == "NAME"]
             nodes[first] = words
+            if any(t.text in HOST | {"IoError"} and (f, t.start) not in self.links for t in names):
+                self.uses_io = True
+            if not path and names:
+                if words[0] == "YOU ARE JOHN CONNOR":
+                    # Implementations of different interfaces still share the
+                    # receiver's method namespace, even across file boundaries.
+                    receiver = self.links.get((f, names[-1].start))
+                    if not receiver:
+                        raise ValueError("unresolved implementation receiver")
+                    owners[first] = receiver[1]
+                else:
+                    owners[first] = (f, names[0].start)
             parent = nodes[path[-1]] if path else []
             method = bool(path) and "LEARN IT WELL" in words
             if method or "WHAT'S IN THIS" in parent or "WHAT THE HELL ARE YOU" in parent:
                 tok = names[0]
                 self.members.add(tok.text)
-                self.declare(f, tok, ("member", f, path[-1]), ())
+                self.declare(f, tok, ("member", owners[path[-1]]), ())
             if words[0] == "I HAVE DETAILED FILES":
                 directory = Path()
                 for tok in names:
                     directory /= tok.text
                     self.imports[directory] = self.site(f, tok)
                     self.edit(f, tok)
+                    if tok != names[-1] and violation(spelling(tok.text)):
+                        self.issues.append(dict(code=violation(spelling(tok.text)),
+                                                target=spelling(tok.text), sites=[self.site(f, tok)]))
             for tok in names:
                 loc = (f, tok.start)
                 if loc not in self.defs:
@@ -200,7 +209,7 @@ class Project:
     def uses(self, f, tokens, data, scratch):
         for i, tok in enumerate(tokens):
             if tok.kind == "STRING":
-                for start, end in expressions(data, tok.start):
+                for start, end in expressions(data, tok.start)[1]:
                     scratch.write_bytes(data[start:end])
                     inner = list(self.tokens(scratch, data, start))
                     self.uses(f, inner, data, scratch)
@@ -223,7 +232,7 @@ class Project:
                 continue
             if name in {"list", "map"} and following == "." and prev != ".":
                 continue
-            if i == 0 and name in IO_VARIANTS:
+            if i == 0 and self.uses_io and name in IO_VARIANTS:
                 if name not in self.members:
                     continue
                 self.issues.append(dict(code="ambiguous-io-arm", sites=[self.site(f, tok)]))
