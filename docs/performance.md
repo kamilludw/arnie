@@ -1255,6 +1255,26 @@ IT'S SHOWTIME
 ''' for i in range(256)) + '    TALK TO THE HAND total\n')
 ```
 
+At 00b408c, run `make bench BASELINE=/absolute/path/to/older/arnie` six times per baseline, alternating baselines. Validate both executable hashes, revision and nine samples per task in each report. These are medians of the six reported medians, in milliseconds. The second round was slower on both sides of the 33c331a comparison (16.12 and 14.15 ms for checking 4,000 bindings). All rounds are included.
+
+| Operation | 33c331a | Candidate paired with 33c331a | 0.23.15 | Candidate paired with 0.23.15 |
+|---|---:|---:|---:|---:|
+| Check 500 bindings | 3.05 | 2.82 | 1.90 | 2.79 |
+| Check 1,000 bindings | 4.09 | 3.66 | 2.17 | 3.87 |
+| Check 2,000 bindings | 6.43 | 5.54 | 2.66 | 5.92 |
+| Check 4,000 bindings | 11.69 | 9.74 | 3.52 | 9.84 |
+| Format 4,000 bindings | 19.93 | 17.92 | 10.88 | 18.17 |
+
+No timing warnings appeared against 33c331a. Comparing with 0.23.15 still warned on checking 2,000 and 4,000 bindings and formatting 4,000 every time. Five of the six reports also warned on checking 1,000.
+
+For end-to-end times, run `check FILE` and `fmt FILE --check` on each optimized executable once to warm up, then rotate the starting executable across twelve rounds. Require zero exit status and matching stdout and stderr. Each cell gives median check / format times in milliseconds. The small example shows no consistent improvement.
+
+| Input | 0.23.15 | 33c331a | Candidate |
+|---|---:|---:|---:|
+| `src/scanner.arn` | 5.85 / 6.89 | 30.76 / 31.76 | 26.12 / 27.06 |
+| Mixed program | 2.21 / 4.25 | 6.76 / 8.83 | 5.89 / 8.05 |
+| `examples/signal.arn` | 1.49 / 1.65 | 1.59 / 1.87 | 1.62 / 1.87 |
+
 ### Borrowed parameters
 
 Compare ed9f956 and ab6c224 on Darwin ARM64 using the same input files from ab6c224. Both use the ordinary optimized build. Run `make bench BASELINE=/absolute/path/to/older/arnie` to alternate the two compilers after warmup. Inspect all nine samples per metric and the compiler hashes in `build/performance.json`. The compiler from the released 0.23.15 tag remains the separate promotion baseline.
