@@ -50,6 +50,8 @@ Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. P
 
 Inspect [typed blocks](src/syntax/ir.arn) with `build/arnie ir examples/ownership.arn`. Follow the string references across an early return and a tail swap. Compare `build/arnie ir examples/optimized.arn` and `build/arnie ir-opt examples/optimized.arn` to see which discarded values can disappear safely. Both experimental commands also accept module graphs. Try `build/arnie ir examples/graph.arn` to follow a [qualified scalar call](docs/guide.md#lower-imported-functions).
 
+Run `build/arnie ir examples/checkedpair.arn` to inspect [a checked pair and an early return](docs/guide.md#check-a-pair).
+
 Try [matching an enum inside a record](docs/guide.md#match-a-record-field) with `build/arnie ir examples/envelope.arn`.
 
 Generate standalone C from verified graphs with `build/arnie emit-ir examples/emitter.arn > build/message.c`. Compile it with `cc -std=c17 build/message.c -o build/message`. See the [emitter guide](docs/guide.md#compile-a-verified-graph).

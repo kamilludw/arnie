@@ -24,6 +24,42 @@ IT'S SHOWTIME
 
 This prints 3, 2 and 1 on separate lines. Replace LIQUID METAL with STAY HERE and the compiler reports E013 at the reassignment.
 
+## Check a pair
+
+The error in the last position guards the text. The early return handles failure, so the continuing path can read the text. The first call discards both results explicitly.
+
+```text
+WHAT THE HELL ARE YOU Problem
+    Missing(string)
+
+LEARN IT WELL pair(ok: bool) (string, Problem?)
+    STAY HERE text = string.concat("a", "b")
+    WHAT IF THIS IS A DREAM ok
+        TAKE IT BACK text, NO CHANCE
+    TAKE IT BACK text, Problem.Missing(text)
+
+LEARN IT WELL choose(ok: bool) string?
+    STAY HERE text, err = pair(ok)
+    WHAT IF THIS IS A DREAM err != NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK text
+
+IT'S SHOWTIME
+    STAY HERE _, _ = pair(NEGATIVE)
+    STAY HERE word = choose(AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM word != NO CHANCE
+        TALK TO THE HAND word
+    TALK TO THE HAND NO CHANCE == choose(NEGATIVE)
+```
+
+Compile [checkedpair.arn](https://github.com/kludw/arnie/blob/main/examples/checkedpair.arn) and check that it prints ab and AFFIRMATIVE on separate lines. The ownership report should show zero live bytes.
+
+```sh
+build/arnie emit-ir examples/checkedpair.arn > build/pair.c
+cc -std=c17 -DARNIE_ARC_STATS build/pair.c -o build/pair
+build/pair
+```
+
 ## Commands
 
 Run these from the repository root.

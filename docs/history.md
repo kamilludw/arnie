@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.6 · Multiple results and errors
+
+Run `make` and `sh tests/milestones/0.23.6.sh "$PWD/build/arnie"` to compile and execute a checked pair. Public IR commands now lower optional parameters, results and locals, positional bindings and explicit discards. Optional record fields and collections remain unsupported. Syntax, private driver support and default builds are unchanged. See the [example](./guide.html#check-a-pair) and [measurements](./performance.html).
+
 ## 0.23.5 · Record and enum lowering
 
 Run `make` and `sh tests/milestones/0.23.5.sh "$PWD/build/arnie"` to pass an imported record field into an enum and match its payload through verified IR and C. The experimental commands now handle nested records, scalar payloads, equality and exhaustive matches. Optional fields and collections remain outside this subset. The private driver-ir command rejects record and enum declarations before lowering. Source syntax and ordinary native builds are unchanged. See the [example](./guide.html#match-a-record-field) and [measurements](./performance.html).
