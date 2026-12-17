@@ -1217,3 +1217,31 @@ One warmup and three timed optimised runs with the same clock gave these wall ti
 | `python3 tests/independent.py build/arnie build/independent` | 6,113.327 | 6,092.926–6,287.279 |
 
 Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94 s for the following `make verify`. Python discovery ran 47 tests in 18.268 s and 14.388 s respectively. The additional imported-project assertions also ran separately against the sanitized compiler.
+
+## 0.23.15 independent fixed point
+
+On Darwin arm64 with Apple Clang 21 and -O2, `make independent-check` took 45.01 s under `/usr/bin/time -p`. It built the fallback from 00e408e1479ebc18773c825faa74a0851c99e2d2 in a temporary directory. Stages 2 and 3 matched 129 artifacts, including 64 formatter previews, 63 example translations, one expected interface rejection and the 1,525,061-byte compiler bundle. Its SHA-256 was `f8d7691279edd24ebddf19ba170063d28e5ad0e84e25dad07664277bda632fe4`. Both stages passed differential checks and the invalid-root tests. The offline C link reproduced the bundle. The previous mixed compiler printed 42 for its own examples/linked.arn.
+
+The instrumented scanner allocated 2,537,231 managed objects translating the scanner and 81,116 translating the driver. The enclosing driver added one allocation per root. All four ARC reports showed zero live objects and bytes. These counters exclude host allocations. The stage 3 rebuild took 268.367 ms at the median of three runs after validation. A separate process reported 15,040,512 bytes peak RSS.
+
+For paired translation measurements, run the 0.23.14 independent compiler's scanner-ir and driver-project-ir commands on the candidate roots, joining the captured bytes with the [specified directives](./spec.html#independent-compiler). Compare with `build/independent rebuild-c`. Use Python time.perf_counter around subprocess.run with captured streams, one warmup and nine alternating pairs. Require successful exits, empty stderr and byte equality throughout. The median rose from 238.098 to 270.242 ms. The combined command adds temporary storage and defers publication until both roots succeed. These timings exclude linking.
+
+After one warmup, three timed runs with the same clock gave these costs including startup.
+
+| Test | Median (ms) | Range (ms) |
+|---|---:|---:|
+| `sh tests/milestones/0.23.15.sh "$PWD/build/arnie"` | 2,112.207 | 2,065.319–2,149.064 |
+| `python3 tests/rebuild.py build/independent` | 257.723 | 257.139–261.221 |
+
+Single runs of `make sanitize` and the following `make verify` took 148.50 and 117.17 s. Python discovery ran 48 tests in 16.628 and 20.016 s. Other work overlapped these runs.
+
+At fd3fa79, `make bench BASELINE=/path/to/0.23.14/build/arnie` validated outputs and reported no warnings. Nine paired samples gave the following medians for the default mixed build. Both runtime series started with slower samples. Small differences are inconclusive.
+
+| Workload (ms) | 0.23.14 | 0.23.15 |
+|---|---:|---:|
+| Check 4,000 | 3.3400 | 3.3502 |
+| Format 4,000 | 9.7683 | 9.8747 |
+| Native build | 35.6284 | 35.6703 |
+| Runtime | 9.6597 | 9.7043 |
+
+Both emitted 8,204 C bytes and a 33,432-byte executable. Check peak RSS stayed at 2,473,984 bytes. Runtime peak RSS rose from 1,458,176 to 1,474,560 bytes.
