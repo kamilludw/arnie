@@ -32,6 +32,8 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie
+	sh tests/milestones/0.23.13.sh "$(CURDIR)/build/arnie"
+	python3 tests/driver_project_ir.py build/arnie $(filter -fsanitize=% -fno-sanitize-recover=%,$(CFLAGS))
 	sh tests/milestones/0.23.12.sh "$(CURDIR)/build/arnie"
 	python3 tests/scanner_ir.py build/arnie
 	sh tests/milestones/0.23.11.sh "$(CURDIR)/build/arnie"
