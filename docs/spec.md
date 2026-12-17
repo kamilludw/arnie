@@ -64,9 +64,13 @@ The optional `--choices FILE` for migration `check` and `preview` reads a JSON a
 
 Apply a choice only to that declaration and its linked references. Interface methods and their implementations must agree on the resulting spelling. Recheck collisions across the resulting names in each overlapping scope. Any issue withholds all proposed edits and moves. The planner never applies a choice file by convention.
 
-The separate executable built by `tools/target.py` accepts `check FILE` and `emit-c FILE` on a single source file. Both check the proposed spelling before translation, including expressions inside interpolation. Spelling errors report E004 at the original byte span. Standard types such as `IoError` retain their spelling in type positions and cannot name user parameters, fields or variants.
+The separate executable built by `tools/target.py` accepts `check FILE` and `emit-c FILE` on a source file or module directory. Both check the proposed spelling before translation, including expressions inside interpolation. Spelling errors report E004 at the original byte span. Standard types such as `IoError` retain their spelling in type positions and cannot name user parameters, fields or variants.
 
 Resolve a call against the declared symbol, including forward declarations. A record accepts labeled fields. A function accepts positional arguments of its declared types. Report an unresolved call as E019, wrong argument count as E021, wrong argument type as E010 and invalid record fields as E024. This limited experiment does not change either installed grammar.
+
+In this experiment, apply the proposed name grammar to each dot-separated import component and qualifier. Match the actual spelling of each directory entry exactly. A symlink to a module directory cannot substitute for it. Leave the operand path and source filenames untouched. A valid import names a nonempty directory relative to the root. All files in a module share declarations. Across modules, only public members are visible through the final path component. The 128-file graph limit still applies.
+
+Report a malformed component at its original bytes with E004. A missing, empty or wrongly cased directory reports E007 over the import path. A cycle reports E009 at the path closing the cycle. A private member reports E007 at its name. An unknown qualified function reports E019 at its name. The same source checks apply before emitting C.
 
 ## Name listing
 

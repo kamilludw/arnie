@@ -284,7 +284,32 @@ build/read_id
 
 Checking succeeds silently. The program prints `42`. Open `tools/target/read_id.arn` to compare `USER(USER_ID = 42)` with `READ_ID(CURRENT_USER)`. Both names use uppercase letters. The declared record supplies the fields and the function signature supplies the argument type.
 
-This experiment reads one file and reports JSON diagnostics on standard error. It leaves your file unchanged. Use the migration preview for existing projects. Imports, private driver compilation, formatting and seed rebuilds remain outside the experiment.
+This experiment leaves your files unchanged and reports source diagnostics as JSON on standard error. Use the migration preview for existing projects. Private driver compilation, formatting and seed rebuilds remain outside the experiment.
+
+## Check uppercase imports
+
+Run `build/arnie run examples/dispatchmodule.arn`. This program prints `42`. The outer call doubles the result of the inner call. Here is a self-contained version that puts the same calculation in one file.
+
+```text
+LEARN IT WELL twice(x: int) int
+    TAKE IT BACK x + x
+
+IT'S SHOWTIME
+    STAY HERE subtotal = twice(twice(10))
+    TALK TO THE HAND subtotal + 2
+```
+
+Use the separate executable from the previous section to check the uppercase version. The directory `tools/target/modules/MATHS` contains the public function `TWICE` and its private helper `PLUS` in separate files.
+
+```sh
+python3 tools/naming.py preview examples/dispatchmodule.arn --against tools/target/modules
+build/target-arnie check tools/target/modules
+build/target-arnie emit-c tools/target/modules/dispatchmodule.arn > build/dispatchmodule.c
+cc -std=c17 build/dispatchmodule.c -o build/dispatchmodule
+build/dispatchmodule
+```
+
+The preview has no edits, moves or issues. The compiled program prints `42`. The spelling of every imported directory must match exactly, even on a case-insensitive volume. A file operand selects only that root file. A directory operand selects its immediate regular `.arn` files. Imports in dependencies still start at the project root. The graph limit is 128 files.
 
 ## Inspect member references
 

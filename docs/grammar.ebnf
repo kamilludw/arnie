@@ -46,6 +46,8 @@
    Both normal compiler paths retain their existing grammar.
    proposedName = upper, { upper | digit | "_", (upper | digit) } ;
    upper is ASCII A through Z. Exclude reserved tokens and enforce 63 bytes.
+   proposedImportPath = proposedName, { ".", proposedName } ;
+   Match each imported directory entry exactly. Keep source filenames unchanged.
    The standalone discard stays outside proposedName. See spec.md. *)
 
 unit        = { import }, { declaration } ;
