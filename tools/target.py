@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parents[1]
 OVERLAY = ROOT / "tools/target"
 
 
-def prepare(work):
+def overlay(work):
     syntax = work / "syntax"
     syntax.mkdir()
     for path in (ROOT / "src/syntax").glob("*.arn"):
@@ -21,6 +21,10 @@ def prepare(work):
     for patch in ("compiler.patch", "inventory.patch"):
         subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / patch],
                        cwd=work, check=True)
+
+
+def prepare(work):
+    overlay(work)
     with (work / "generated.c").open("wb") as code:
         subprocess.run([ROOT / "build/arnie", "emit-c", work / "scanner.arn"],
                        check=True, stdout=code)
@@ -95,12 +99,18 @@ def build(output, choices=None):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("-o", required=True, type=Path, help="new executable or self-host directory")
-    parser.add_argument("--self-host", action="store_true", help="stage and reproduce both uppercase roots")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--snapshot", action="store_true", help="export only reviewed uppercase sources")
+    mode.add_argument("--self-host", action="store_true", help="stage and reproduce both uppercase roots")
     parser.add_argument("--choices", type=Path, help="explicit scanner choices for the target overlay")
     args = parser.parse_args()
-    if args.self_host != bool(args.choices):
-        parser.error("--self-host and --choices must be used together")
+    if (args.self_host or args.snapshot) != bool(args.choices):
+        parser.error("pair --choices with --self-host or --snapshot")
     try:
-        build(args.o, args.choices)
+        if args.snapshot:
+            from target_snapshot import export
+            export(args.o, args.choices, overlay, stage)
+        else:
+            build(args.o, args.choices)
     except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(2, f"{exc}\n")
