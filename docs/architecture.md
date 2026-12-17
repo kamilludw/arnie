@@ -216,9 +216,15 @@ Public IR resolves module functions before trying a reserved `@host.` identity. 
 
 For test-ir and bench-ir, the C host validates source and collects titles. The Arnie scanner and backend run in a child whose stdout feeds a temporary translation unit. Only selected root bodies and ordinary functions enter this graph. The host links it and uses the existing runner to launch one process per case. Assertions and checked operations send failure locations through the runner's private channel. The shared benchmark helper measures the verified function.
 
+## Scanner translation
+
+`scanner-ir` uses the import inventory from `check-arnie`. The host passes module names, paths, a separator and embedded runtime fragments. The scanner parses each file and expands interpolations. The project checker and IR lowering share that unit list. The emitter starts only after every body passes verification. For `!flag.active`, lowering reads the field before applying boolean negation.
+
+`tests/scanner_host.c` links just the generated scanner object and supplies runtime fragments. The test passes an explicit sorted syntax inventory and compares emitted C byte for byte with the driver output. It compiles the isolated result and checks token streams, error bytes and exit status against the existing scanner corpus.
+
 ## Remaining compiler work
 
-- `build/arnie emit-ir src/scanner.arn` reaches the checker module and stops at graph verification of `infer`. The scanner, syntax modules and their large control-flow graphs still require native emission.
+- The default build still uses the bootstrap to generate the first scanner. The experimental scanner translation depends on the C runtime and a file inventory supplied by the host.
 - `build/arnie emit-ir src/driver.arn` rejects private driver calls with E019. The private driver-ir command still checks a scalar subset. The full driver combines host calls with public I/O, multiple results and optional errors.
 - Source validation, module loading, case title collection, native linking and process isolation still depend on C. The runtime headers implement file access, stream management, storage and the benchmark clock. The experimental commands leave default generator selection unchanged.
 - Interfaces and implementations remain outside verified lowering. The graph limit is 128 input files and expression lowering allows 128 recursive steps.

@@ -1344,3 +1344,29 @@ IT'S SHOWTIME
 ```
 
 Run `build/arnie check-arnie examples/independent.arn`. Success is silent. Change the index to `NEGATIVE` to see a type error. Restore the integer and run `build/arnie run examples/independent.arn` to print 42. Pass a directory to check all its root files together. The experimental checker has [limits](./spec.html#experimental-project-check).
+
+## Translate the scanner
+
+Save this as `field.arn` or use `examples/field.arn`. The program reads the field before negating it and prints `AFFIRMATIVE`.
+
+```text
+WHAT'S IN THIS Flag
+    active: bool
+
+IT'S SHOWTIME
+    STAY HERE flag = Flag(active = NEGATIVE)
+    TALK TO THE HAND !flag.active
+```
+
+Run these commands from the repository root. The experimental scanner prints each token and its byte range. Compare its output with the compiler's token stream.
+
+```sh
+make
+build/arnie run examples/field.arn
+build/arnie scanner-ir src/scanner.arn > build/translated.c
+cc -std=c17 build/translated.c -o build/translated
+build/translated examples/field.arn > build/field.tokens
+build/arnie tokens examples/field.arn | cmp - build/field.tokens
+```
+
+This path shares the [experimental checker limits](./spec.html#experimental-project-check). Normal builds still use the bootstrap.

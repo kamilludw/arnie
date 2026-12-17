@@ -275,6 +275,8 @@ The pass excludes interfaces, sets and library calls outside the listed operatio
 
 `arnie emit-ir FILE` emits a standalone C17 translation unit from the original verified graph for an executable module graph. The same type and library restrictions as `ir` apply. Source errors use bootstrap diagnostics. A failed verification or unsupported body produces no C. Generated names depend on declaration and instruction order, independent of the source path. Checked arithmetic reports the operator line. The optional ARNIE_ARC_STATS macro includes reference counts at normal exit.
 
+`arnie scanner-ir FILE` experimentally checks an executable project with the Arnie project checker and emits C17 from the same parsed units after IR verification. It accepts the scanner and its syntax imports. Both the experimental project check limits and public IR restrictions apply. A source rejection returns 1 with diagnostics on stderr and no C. Usage and input errors return 2. Success returns 0. The generated scanner accepts one source path and follows the scanner output contract above.
+
 The host compiler must support the runtime's overflow builtins and binary64 requirements. The command does not change emit-c, build or run.
 
 The emitter may select runtime helpers by operation and print directly from an adjacent slot read. These decisions do not change source evaluation order, arithmetic traps or reference accounting. The selection covers the whole verified graph, including uncalled functions. It does not perform call graph pruning. Generated C sizes and temporary names are implementation details.

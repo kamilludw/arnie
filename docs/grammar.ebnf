@@ -4,6 +4,7 @@
 (* test-ir and bench-ir use the existing test, block and NO FEAR productions.
    Host I/O and numeric conversions use the ordinary call syntax. *)
 
+(* scanner-ir checks and lowers the same source grammar. Field selection binds before unary operators. *)
 (* driver-ir enables private function lookup with ordinary call syntax. *)
 
 (* --build-info is a standalone driver query outside the source grammar. *)

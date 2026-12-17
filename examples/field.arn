@@ -1,0 +1,6 @@
+WHAT'S IN THIS Flag
+    active: bool
+
+IT'S SHOWTIME
+    STAY HERE flag = Flag(active = NEGATIVE)
+    TALK TO THE HAND !flag.active

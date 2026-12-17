@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.12 · Scanner translation
+
+Run `make` and `python3 tests/scanner_ir.py build/arnie` to translate the scanner and its imports without linking the handwritten checker or emitter into the test host. The opt-in `scanner-ir` command uses the [experimental checker](./spec.html#experimental-project-check) and verified IR. Unary operators now apply to selected fields correctly. Source syntax, default builds and compiler identity are unchanged. See the [example](./guide.html#translate-the-scanner), [remaining limits](./architecture.html#remaining-compiler-work) and [measurements](./performance.html).
+
 ## 0.23.11 · Independent Arnie checker
 
 Use `make` and `build/arnie check-arnie examples/independent.arn` for experimental project validation. The private `check-driver` variant enables the compiler host signatures. Existing commands and source syntax are unchanged. See the [example](./guide.html#check-a-project-in-arnie), [limitations](./spec.html#experimental-project-check) and [measurements](./performance.html). Run `python3 tests/project.py build/arnie` to compare the corpus and both compiler roots.
