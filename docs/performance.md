@@ -1222,7 +1222,7 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ### Borrowed parameters
 
-Compare ed9f956 and a935b35 on Darwin ARM64 using the same input files from a935b35. Both use the ordinary optimized build. Run `make bench BASELINE=/absolute/path/to/older/arnie` to alternate the two compilers after warmup. Inspect all nine samples per metric and the compiler hashes in `build/performance.json`. The compiler from the released 0.23.15 tag remains the separate promotion baseline.
+Compare ed9f956 and ab6c224 on Darwin ARM64 using the same input files from ab6c224. Both use the ordinary optimized build. Run `make bench BASELINE=/absolute/path/to/older/arnie` to alternate the two compilers after warmup. Inspect all nine samples per metric and the compiler hashes in `build/performance.json`. The compiler from the released 0.23.15 tag remains the separate promotion baseline.
 
 Compile each revision’s `seed/scanner.c` with `cc -std=c17 -O0 -DARNIE_ARC_STATS`. Generate a source file with `tools.bench.names(4000)`. Run each scanner as `scanner check-arnie . FILE`. For the compiler source, pass `check-arnie . src/scanner.arn` followed by a separate `syntax PATH` pair for each file in `src/syntax/*.arn`, sorted by name. Both builds reported zero live objects and zero live bytes.
 
@@ -1232,6 +1232,15 @@ Compile each revision’s `seed/scanner.c` with `cc -std=c17 -O0 -DARNIE_ARC_STA
 | Scanner and imported syntax files | 370,799 | 12,156,048 | 4,265,401 | 12,526,847 | 4,636,200 |
 
 Allocation counts stayed constant. The reduction comes from borrowing caller-owned values and projections. Run `python3 -B -m unittest discover -s tests -p test_parameter_lifetime.py` for sanitizer checks covering temporary owners, replacement, aliases, self-tail calls and multiple results.
+
+Three paired benchmark reports per baseline gave these ranges of elapsed medians in milliseconds. No timing warnings appeared against ed9f956. All four binding checks and formatting still warned against the release.
+
+| Operation | ed9f956 | Candidate paired with ed9f956 | 0.23.15 | Candidate paired with 0.23.15 |
+|---|---:|---:|---:|---:|
+| Check 4,000 bindings | 15.49–15.62 | 11.25–11.47 | 3.43–3.55 | 11.10–11.27 |
+| Format 4,000 bindings | 22.75–23.00 | 18.56–18.99 | 10.11–10.18 | 18.51–18.73 |
+
+For a second workload, warm each executable once, alternate order for eleven rounds and compare status and both output streams. Checking `src/scanner.arn` fell from 38.90 to 30.86 ms and `fmt src/scanner.arn --check` fell from 40.17 to 31.89 ms. On the much smaller `examples/signal.arn`, checking was 1.66 and 1.62 ms and formatting was 1.89 and 1.94 ms. No improvement is established for small files.
 
 ### Sibling scopes
 
