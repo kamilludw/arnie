@@ -85,3 +85,18 @@ class FlowLocations(unittest.TestCase):
             result = subprocess.run(["build/arnie", "check", self.path], capture_output=True)
             self.assertEqual(result.returncode, 1)
             self.assertIn(b"E010", result.stderr)
+
+    def test_nested_optional(self):
+        self.compare(ENTRY + "    STAY HERE count: int?? = 1\n")
+
+    def test_compound_assignment_invalidates_proof(self):
+        statement = "        total += 4\n"
+        self.compare(OPTIONAL + statement + READ)
+        self.compare(ENTRY + "    LIQUID METAL total: int? = 1\n    total += 4\n")
+        for operator, answer in [("+=", 5), ("-=", -3), ("*=", 4), ("/=", 0)]:
+            with self.subTest(operator=operator):
+                self.path.write_text(OPTIONAL + statement.replace("+=", operator) +
+                                     "    WHAT IF THIS IS A DREAM total != NO CHANCE\n" + READ)
+                result = subprocess.run(["build/arnie", "run", self.path], capture_output=True)
+                self.assertEqual((result.returncode, result.stdout, result.stderr),
+                                 (0, f"{answer}\n".encode(), b""))
