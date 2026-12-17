@@ -128,3 +128,19 @@ class ConstantNames(unittest.TestCase):
                     d = self.error(self.fallback, code, self.src, word)
                     if code == "E003":
                         self.assertIn("unsupported", d["message"])
+
+    def test_no_member_inference_from_unchecked_initializers(self):
+        record = "WHAT'S IN THIS Item\n    orderId: int\n\n"
+        for form in ("LIMIT.orderId", "(LIMIT).orderId", ' "raw {LIMIT.orderId}"'):
+            with self.subTest(form=form):
+                self.src.write_text(record + CONST + "LIMIT = 41\n" + CONST + "COPY = " + form + "\n" + ENTRY)
+                plan = self.preview("--members", "--constants", status=1)
+                self.assertEqual((plan["members"], plan["files"], plan["moves"]), ([], {}, []))
+                issue, = plan["issues"]
+                self.assertEqual(issue["code"], "unsupported")
+                self.assertEqual(issue["sites"][0]["start"], self.src.read_bytes().rindex(b"orderId"))
+        self.src.write_text(record + CONST + "SAMPLE = Item(orderId = 42)\n" + ENTRY)
+        plan = self.preview("--members", "--constants")
+        member, = plan["members"]
+        self.assertEqual((member["owner"], member["definition"]["name"]), ("Item", "orderId"))
+        self.assertIn("ITEM(ORDER_ID = 42)", plan["files"]["main.arn"])
