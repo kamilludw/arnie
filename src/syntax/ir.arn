@@ -419,7 +419,14 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
         graphs = list.append(graphs, Graph(main = tokenKind(u, i) == "IT'S SHOWTIME", fn = fn, result = result, params = params, code = code))
     WHAT IF THIS IS A DREAM emitting
         TAKE IT BACK emitProgram(graphs, hosts, runtime)
-    REPEAT g in graphs
+    REPEAT index, g in graphs
+        WHAT IF THIS IS A DREAM list.length(units) > 1
+            STAY HERE item = bodies[index]
+            STAY HERE u = units[item.file]
+            LIQUID METAL declToken = item.start
+            WHAT IF THIS IS A DREAM !g.main
+                declToken += 1
+            TALK TO THE HAND "source {location(u, declToken)}:{u.tokens[declToken].end} {u.owner}"
         TALK TO THE HAND "function {g.fn} ({g.params}) -> {g.result}"
         REPEAT row in g.code
             WHAT IF THIS IS A DREAM row.op == "block"
