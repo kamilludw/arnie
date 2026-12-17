@@ -1,0 +1,9 @@
+WHAT'S IN THIS User
+    userId: int
+
+LEARN IT WELL readId(account: User) int
+    TAKE IT BACK account.userId
+
+IT'S SHOWTIME
+    STAY HERE currentUser = User(userId = 42)
+    TALK TO THE HAND readId(currentUser)
