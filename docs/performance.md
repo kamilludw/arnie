@@ -968,3 +968,22 @@ One optimized run timed with `/usr/bin/time -p` took 0.09 s for `sh tests/milest
 For the [envelope example](./guide.html#match-a-record-field), run the guide commands once with emit-ir and once with emit-c, measuring the C file with `wc -c`. The verified path emitted 5,577 bytes and recorded six retains and seven releases. The bootstrap path emitted 9,068 bytes and recorded three retains and four releases. Both printed hi! and 7, allocated one object and finished with zero live bytes. The extra ARC work reflects the cost of securing aggregate temporaries and projections before releasing their inputs.
 
 A clean export of d5e0877 took 72.62 seconds for `/usr/bin/time -p make sanitize` and 49.09 seconds for the following `/usr/bin/time -p make verify` including rebuild. Both passed the shell suite and 47 Python unit tests. The interpolation probe retained its existing memcpy warning. The rebuilt compiler matched the benchmark binary byte for byte.
+
+## 0.23.6 checked results
+
+On Darwin arm64 with Apple Clang 21 and `-O2`, run `make bench BASELINE=/absolute/path/to/0.23.5/arnie`. Nine alternating samples per compiler passed output validation without timing warnings. These ordinary workloads ran alongside test jobs. They do not measure IR throughput because 0.23.5 rejects the checked pair.
+
+| Median ms | 0.23.5 | 0.23.6 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.6502 | 3.5837 |
+| Format 4,000 bindings | 10.2795 | 10.8842 |
+| Native build | 41.6433 | 40.9756 |
+| Integer recurrence | 10.7690 | 10.7888 |
+
+Both compilers emitted 8,204 C bytes and reached 2,473,984 peak resident bytes on the large check. Compiler size grew from 631,224 to 666,952 bytes.
+
+For [checkedpair.arn](./guide.html#check-a-pair), repeat the guide commands with `emit-ir` and `emit-c`, adding `-fsanitize=address,undefined` to cc and running `wc -c build/pair.c`. Verified IR produced 8,486 C bytes, 34 retains and 37 releases. The bootstrap produced 10,136 bytes, 10 retains and 13 releases. Both allocated three objects and finished with zero live bytes. Packing results and projecting individual fields adds ARC traffic.
+
+With the optimized compiler, `/usr/bin/time -p sh tests/milestones/0.23.6.sh "$PWD/build/arnie"` took 0.23 s and `/usr/bin/time -p python3 tests/results_ir.py build/arnie` took 1.19 s. These single runs include compilation and execution. The second also checks malformed inputs, deterministic output, formatting, ordered calls, early returns and generated C under both sanitizers.
+
+A clean export of 7082470 took 79.40 s for `/usr/bin/time -p make sanitize` and 46.92 s for the following `/usr/bin/time -p make verify`. Both passed the integration suite and 47 Python unit tests. The optimized binary matched the benchmark compiler byte for byte. The extended ordering and tail-call test in 46bdba7 also passed separately with both compilers.
