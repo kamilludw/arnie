@@ -69,3 +69,8 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
 DO IT LEARN IT WELL memberError(u: Unit, i: int, code: string, message: string) int
     STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, code, message, "", "", -1)
     TAKE IT BACK 1
+
+DO IT LEARN IT WELL importError(u: Unit, first: int, code: string, message: string) int
+    STAY HERE last = lineEnd(u, first) - 1
+    STAY HERE _ = renderDiagnostic(u, u.tokens[first].start, u.tokens[last].end, code, message, "", "", -1)
+    TAKE IT BACK 1

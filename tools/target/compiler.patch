@@ -104,14 +104,22 @@
 -                        n += 1
                      WHAT IF THIS IS A DREAM module != ""
                          module = "{module}/"
-@@ -695,5 +686,6 @@
+@@ -695,6 +686,6 @@
                      j += 2
                  WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
 -                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
-+                    STAY HERE _ = renderDiagnostic(u, u.tokens[i + 1].start, u.tokens[j - 2].end, "E007", "cannot open imported module", "", "", -1)
-+                    TAKE IT BACK 1
-                 sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = j - 2))
+-                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = j - 2))
++                    TAKE IT BACK importError(u, i + 1, "E007", "cannot open imported module")
++                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = i + 1))
                  deps = "{deps} {module}"
+         pending = map.put(pending, u.owner, deps)
+@@ -726,5 +717,5 @@
+                         WHAT IF THIS IS A DREAM site == NO CHANCE
+                             TAKE IT BACK 1
+-                        TAKE IT BACK afterToken(units[site.file], site.start, "E009", "import cycle")
++                        TAKE IT BACK importError(units[site.file], site.start, "E009", "import cycle")
+                     owner = destination
+                     ABORT MISSION
 --- a/syntax/diagnostics.arn
 +++ b/syntax/diagnostics.arn
 @@ -189,5 +189,5 @@
@@ -193,3 +201,12 @@
 +                if (!exact_directory(dir,component)) break;
                  dir = join(dir,component);
                  p += n;
+--- a/inputs.h
++++ b/inputs.h
+@@ -43,5 +43,5 @@
+     }
+     closedir(d);
+-    if (!skip && first == input_count) fail(7,"empty module");
++    if (!id && !skip && first == input_count) fail(7,"empty module");
+     qsort(inputs+first,(size_t)(input_count-first),sizeof *inputs,compare_files);
+     for (int i=first; i<input_count; i++) {
