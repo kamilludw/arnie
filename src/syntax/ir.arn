@@ -457,8 +457,11 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
         hosts = map.put(hosts, ident, "")
     REPEAT ident in ["driverPeek", "driverPut", "driverMark", "driverFault", "driverField"]
         hosts = map.put(hosts, ident, " int")
+    # Only ordinary IR has bootstrap validation of layout cycles and names.
     # User declarations take precedence over the native ABI.
     REPEAT i, tok in u.tokens
+        WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
+            TAKE IT BACK reject(u, i, "unsupported driver IR declaration")
         WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
             hosts = map.delete(hosts, lexeme(u, i + 1))
     WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0

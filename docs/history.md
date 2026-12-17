@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.23.5 · Record and enum lowering
 
-Run `make` and `sh tests/milestones/0.23.5.sh "$PWD/build/arnie"` to pass an imported record field into an enum and match its payload through verified IR and C. The experimental commands now handle nested records, scalar payloads, equality and exhaustive matches. Optional fields and collections remain outside this subset. Source syntax and ordinary native builds are unchanged. See the [example](./guide.html#match-a-record-field) and [measurements](./performance.html).
+Run `make` and `sh tests/milestones/0.23.5.sh "$PWD/build/arnie"` to pass an imported record field into an enum and match its payload through verified IR and C. The experimental commands now handle nested records, scalar payloads, equality and exhaustive matches. Optional fields and collections remain outside this subset. The private driver-ir command rejects record and enum declarations before lowering. Source syntax and ordinary native builds are unchanged. See the [example](./guide.html#match-a-record-field) and [measurements](./performance.html).
 
 ## 0.23.4 · Module graphs in Arnie
 
