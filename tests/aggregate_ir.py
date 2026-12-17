@@ -36,7 +36,7 @@ TURN IT ON LEARN IT WELL echo(box: Box) Box
 """)
     original = """I HAVE DETAILED FILES lib
 
-DO IT LEARN IT WELL mark(n: int) int
+DO IT LEARN IT WELL layouts(n: int) int
     TALK TO THE HAND n
     TAKE IT BACK n
 
@@ -48,7 +48,7 @@ LEARN IT WELL read(m: lib.Message) string
             TAKE IT BACK ""
 
 IT'S SHOWTIME
-    LIQUID METAL box = lib.Box(note = lib.Message.Text(string.concat("a", "b"), mark(1)), count = mark(2))
+    LIQUID METAL box = lib.Box(note = lib.Message.Text(string.concat("a", "b"), layouts(1)), count = layouts(2))
     box = lib.echo(box)
     TALK TO THE HAND read(lib.echo(box).note)
     TALK TO THE HAND box.note != lib.Message.None
@@ -66,7 +66,7 @@ IT'S SHOWTIME
     main.write_text(original)
     for path in (main, api):
         assert run(a, "fmt", path, "--stdout") == path.read_bytes()
-    for old, new in [('mark(1)', '"bad"'), ("box.count", "box.missing"),
+    for old, new in [('layouts(1)', '"bad"'), ("box.count", "box.missing"),
                      ('        None\n            TAKE IT BACK ""\n', ''), ("Text(s, n)", "Text(s)")]:
         main.write_text(original.replace(old, new))
         assert run(a, "check", main, bad=True) == run(a, "emit-ir", main, bad=True)
@@ -81,3 +81,23 @@ IT'S SHOWTIME
         c.write_bytes(data)
         run("cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run")
         assert run(root / "run") == b"1\n2\nab\nAFFIRMATIVE\nab\n3\n"
+
+    main.write_text(Path("src/syntax/verify.arn").read_text() + """
+IT'S SHOWTIME
+    STAY HERE types = {"kind E": "enum", "names E": " A B", "member E A": "", "member E B": " int", "kind R": "record", "names R": " x y", "member R x": " int", "member R y": " int"}
+    STAY HERE entry = label(0)
+    STAY HERE owner = instruction("param", "m", "", " E")
+    STAY HERE a = Instruction(op = "case", name = "A", pop = " E", push = "", yes = 1, no = 1, site = "m")
+    STAY HERE b = Instruction(op = "case", name = "B", pop = " E", push = " int", yes = 2, no = 2, site = "m")
+    STAY HERE dup = Instruction(op = "case", name = "A", pop = " E", push = "", yes = 2, no = 2, site = "m")
+    STAY HERE drop = instruction("release", "m", " E", "")
+    STAY HERE done = instruction("return", "void", "", "")
+    TALK TO THE HAND verifiedTypes([entry, owner, a, b, label(1), drop, done, label(2), instruction("discard", "", " int", ""), drop, done], "", " E", types)
+    TALK TO THE HAND verifiedTypes([entry, owner, a, label(1), drop, done], "", " E", types)
+    TALK TO THE HAND verifiedTypes([entry, owner, a, dup, label(1), drop, done, label(2), drop, done], "", " E", types)
+    TALK TO THE HAND validShape(instruction("variant", "B", " bool", " E"), "", types)
+    TALK TO THE HAND validShape(instruction("record", " x x", " int int", " R"), "", types)
+    TALK TO THE HAND validShape(instruction("field", "y", " R", " string"), "", types)
+    TALK TO THE HAND validShape(instruction("call", "missing", "", " E"), "", types)
+""")
+    assert run(a, "run", main) == b"AFFIRMATIVE\n" + b"NEGATIVE\n" * 6
