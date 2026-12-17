@@ -102,7 +102,7 @@ Run `./build/arnie bench examples/benchmark.arn --json` for native batch timings
 
 Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--json` for ordered results, captured output and failure locations. See [the guide](docs/guide.md) for assertions.
 
-Record a native build with `./build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json`. See [build manifests](docs/guide.md#build-manifests) to check the executable and its inputs.
+Record a native build with `./build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json`. Run `./build/arnie build examples/manifest.arn -o build/demo --verify-manifest build/demo.json` to verify without relinking. See [build manifests](docs/guide.md#build-manifests) to check the executable and its inputs.
 
 Build [an entry and its library](examples/parallel.arn) together with `./build/arnie build examples/parallel.arn -o build/demo --jobs 2`. Append `--stats` to the build command to report peak outstanding jobs. Omit `--jobs` for serial compilation. Independent workers each verify the full graph, so [parallel builds](docs/guide.md#parallel-builds) can use more memory and time.
 

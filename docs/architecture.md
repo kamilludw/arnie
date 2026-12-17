@@ -42,6 +42,8 @@ The default uses four Arnie components. For the two compatibility builds, the C 
 
 ## Build manifests
 
+The independent and mixed hosts share option handling and the reporting helper in src/manifest.h. The independent host supplies the C assembled from verified IR, including cache hits and parallel ranges. The option parser skips flag operands before it looks for a trailing report request.
+
 The native link operation reuses the checked module list and rewinds the same temporary C stream passed to cc. After linking, the host launches the embedded src/manifest.py with isolated Python 3 and that stream as stdin. Verification skips the linker and hashes the existing executable. The helper streams hashes in 64 KiB blocks and converts the recorded input names to root-relative paths. Ordinary builds skip the helper. Stage zero retains its existing private call interface.
 
 The record covers the compiler versions and target reported by the local tools. It excludes system headers, SDK contents, environment variables and linker configuration. The source graph still has the 128-file limit. A failed report can leave a successfully linked executable in place.

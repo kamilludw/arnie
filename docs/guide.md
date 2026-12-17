@@ -946,6 +946,16 @@ IT'S SHOWTIME
 
 The program prints 24. Verification succeeds silently and leaves the executable in place. Add a comment to the entry and repeat the last command. The compiler reports `manifest mismatch: inputs` even if the generated C stays the same. Undo the edit to restore the match.
 
+You can also record a parallel build and verify it with a warm cache.
+
+```sh
+build/arnie build examples/artifacts.arn -o build/demo --rebuild build/artifact-cache --jobs 2 --manifest > build/demo.json
+build/arnie build examples/artifacts.arn -o build/demo --cache build/artifact-cache --jobs 2 --verify-manifest build/demo.json
+build/demo
+```
+
+The program prints 42. The report covers the complete C passed to the native compiler, including any bodies read from cache. Put the reporting option last. A path immediately after `-o`, `--cache` or `--rebuild` can itself be named `--manifest`. If you include `--stats` after the job count, the compiler sends statistics to stderr separately from the manifest.
+
 Keep the original JSON bytes. Redirect stdout to a separate file, away from sources and the executable. These options require Python 3 and a cc supporting --version and -dumpmachine. Use the same toolchain and executable name when comparing builds. Native linkers can introduce differences even when all source hashes match.
 
 ## Parallel builds
