@@ -1,4 +1,4 @@
-"""Compare aggregate IR and bootstrap semantics, including ARC on exits."""
+"""Compare multiple-result IR and bootstrap semantics, including ARC on exits."""
 from pathlib import Path
 import subprocess
 import sys
@@ -10,7 +10,12 @@ def run(*args, bad=False):
     if bad:
         assert p.returncode == 1 and not p.stdout and b"E" in p.stderr, p
         return p.stderr
-    assert p.returncode == 0 and (not p.stderr or b" live=0 live_bytes=0 " in p.stderr), p
+    assert p.returncode == 0, p
+    if args[0] == root / "run":
+        assert p.stderr.startswith(b"ARC allocations=") and b" live=0 live_bytes=0 " in p.stderr, p
+        assert p.stderr.count(b"\n") == 1, p
+    else:
+        assert not p.stderr, p
     return p.stdout
 
 
@@ -94,3 +99,28 @@ IT'S SHOWTIME
         assert run(root / "run") == b"AFFIRMATIVE\n"
     main.write_text(cases[1].replace("int?", "Box?"))
     assert run(a, "emit-ir", main, bad=True) == run(a, "check", main, bad=True)
+
+    main.write_text("""DO IT LEARN IT WELL step(n: int) int
+    TALK TO THE HAND n
+    TAKE IT BACK n
+
+DO IT LEARN IT WELL sequence() (int, int, int)
+    TAKE IT BACK step(1), step(2), step(3)
+
+LEARN IT WELL forward(n: int, s: string?) (int, string?)
+    WHAT IF THIS IS A DREAM n > 0
+        TAKE IT BACK forward(n - 1, s)
+    TAKE IT BACK n, s
+
+IT'S SHOWTIME
+    LIQUID METAL first: int, _, third = sequence()
+    first += third
+    TALK TO THE HAND first
+    STAY HERE _, text = forward(100, string.concat("left", "right"))
+    WHAT IF THIS IS A DREAM text != NO CHANCE
+        TALK TO THE HAND text
+""")
+    run(a, "fmt", main, "--check")
+    c.write_bytes(run(a, "emit-ir", main))
+    run("cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined", c, "-o", root / "run")
+    assert run(root / "run") == b"1\n2\n3\n4\nleftright\n"
