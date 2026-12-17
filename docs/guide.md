@@ -193,6 +193,37 @@ make test
 
 Check is silent on success by default. With `--json` it writes a success object to stdout or the first diagnostic to stderr. Locations are one-based byte columns. Exit status 1 indicates invalid source and 2 indicates a driver failure. Build defaults to a.out. Run builds a temporary executable, executes it, then removes it.
 
+## Preview uppercase names
+
+Run `build/arnie run examples/naming.arn`. This program prints 42 under the current grammar.
+
+```text
+WHAT'S IN THIS User
+    userId: int
+
+LEARN IT WELL readId(account: User) int
+    TAKE IT BACK account.userId
+
+IT'S SHOWTIME
+    STAY HERE currentUser = User(userId = 42)
+    TALK TO THE HAND readId(currentUser)
+```
+
+The proposed spelling for `currentUser` is `CURRENT_USER`. To inspect the changes without editing the project, run these commands after `make`.
+
+```sh
+python3 tools/naming.py name HTTP_2
+python3 tools/naming.py check examples/naming.arn
+python3 tools/naming.py preview examples/naming.arn
+python3 tools/naming.py preview examples/cached.arn
+```
+
+The JSON preview gives complete proposed file contents under `files` and ordered, two-step directory moves under `moves`. A move from `maths` to `MATHS` goes through a temporary sibling name so the change is visible on a case-insensitive volume. This command performs neither writes to the project nor moves. Filenames such as `double.arn` stay unchanged. The preview can contain private source text.
+
+Run `python3 tools/naming.py check examples/interfaces.arn` to see two declarations that would both become `METER`. The command exits 1 and reports both byte ranges. Resolve collisions manually in the original language and rerun the check. Any issue blocks the entire preview. A clean migration check means the tool can propose edits. The uppercase program still fails with E004 on both compiler paths, so keep the original files.
+
+If you have a separate copy containing proposed edits, run `python3 tools/naming.py preview examples/naming.arn --against PATH_TO_COPY`. Use the original project as the first argument and the directory containing the copy as the second. An exact match of planned files and module paths gives empty `files` and `moves`. This comparison does not compile the copy or inspect unrelated files. Keep using ordinary `fmt` for formatting. It never proposes or applies naming changes.
+
 ## Choose a local name
 
 ```sh

@@ -19,6 +19,8 @@ Run `make independent-check` for the [independent fixed point and offline rebuil
 
 This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
 
+Run `python3 tools/naming.py preview examples/naming.arn` for a [read-only naming migration preview](docs/guide.md#preview-uppercase-names). Both compiler paths still use the current naming rules.
+
 Run `build/arnie run examples/guarded.arn` to [use two results after checking one error](docs/guide.md#use-two-checked-results).
 
 Run `build/arnie run examples/prefixes.arn` to [use local names that start with reserved words](docs/guide.md#choose-a-local-name). See the [scanner measurements](docs/performance.md#token-spellings-and-identifier-reads).

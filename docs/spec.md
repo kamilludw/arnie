@@ -52,6 +52,12 @@ Use the half-open source byte range to recover spellings. Simple statements excl
 
 This syntax pass follows the bootstrap profile with the [documented limits](./guide.html). It treats a STRING as one leaf and permits unresolved names. Lexical errors follow tokens. For syntax errors print an expectation and zero-based byte offset on stderr, preserve the first diagnostic and exit 1. Resume after the damaged logical line and any attached indented suite. If an expected indent is missing, retry at the current sibling. Stop parsing immediately after the sixteenth diagnostic, without a summary line. Failed dumps may contain incomplete subtrees. Usage and input errors exit 2.
 
+## Proposed naming migration
+
+The opt-in tool `tools/naming.py` checks an ASCII target spelling against `[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*` with a 63-byte limit. Exclude exact keyword tokens. A single underscore remains a discard. Accept `X`, `USER_ID`, `HTTP_2` and `READ_FILE`. Reject `_NAME`, `NAME_`, `SOME__NAME`, `2FAST`, `userId`, `UserId` and `REPEAT`. The preview preserves conforming constants such as `HTTP2URL`. The running grammar stays unchanged.
+
+The proposed rule covers import components, qualifiers, types, variants, functions, methods, fields, constants, parameters, local bindings, loop targets and match bindings. References in expressions, including interpolations, follow the corresponding names. Preserve `self`, built-in types and operations, test descriptions, comments and literal text. For each conflicting pair report the candidate spelling and both original names, paths and half-open byte ranges. The planner never selects a winner or adds a suffix.
+
 ## Name listing
 
 `arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.
