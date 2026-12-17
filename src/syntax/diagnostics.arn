@@ -66,6 +66,8 @@ LEARN IT WELL suggestion(code: string, message: string) string
         TAKE IT BACK "Check the function name and declaration."
     WHAT IF THIS IS A DREAM code == "E021"
         TAKE IT BACK "Match the argument count to the signature."
+    WHAT IF THIS IS A DREAM code == "E023"
+        TAKE IT BACK "Remove DO IT."
     WHAT IF THIS IS A DREAM code == "E022"
         WHAT IF THIS IS A DREAM message == "TAKE IT BACK requires a function"
             TAKE IT BACK "Move TAKE IT BACK inside a function."
@@ -111,6 +113,25 @@ DO IT LEARN IT WELL reportNotes(u: Unit, start: int, end: int, code: string, mes
             out = "{out}help: {hint}\n"
     STAY HERE _ = ioStderr(bytes.encode(out))
     TAKE IT BACK -1
+
+DO IT LEARN IT WELL targetCount(c: Context, begin: int, end: int, code: string) int
+    STAY HERE u = c.u
+    WHAT IF THIS IS A DREAM u.style == 0
+        WHAT IF THIS IS A DREAM code == "E020"
+            TAKE IT BACK problem(u, begin, begin + 1, code)
+        TAKE IT BACK problem(u, begin, end, code)
+    STAY HERE open = boundary(u, begin, end, "(")
+    WHAT IF THIS IS A DREAM open <= begin || open == end
+        TAKE IT BACK problem(u, begin, end, code)
+    STAY HERE fn = callName(u, begin, open, c.table)
+    STAY HERE callee = u.tokens[open - 1]
+    STAY HERE message = "bind exactly one target per result"
+    STAY HERE hint = "Add a name or _ for each result."
+    REPEAT origin in c.units
+        REPEAT i, t in origin.tokens
+            WHAT IF THIS IS A DREAM t.tag == "LEARN IT WELL" && lookup(c.table, "fn {location(origin, i)}") == fn
+                TAKE IT BACK reportNotes(u, callee.start, callee.end, code, message, "", "", origin, i + 1, "declared here", -1, hint)
+    TAKE IT BACK reportNotes(u, callee.start, callee.end, code, message, "", "", u, -1, "", -1, hint)
 
 DO IT LEARN IT WELL optionalRead(u: Unit, i: int, fact: string) int
     WHAT IF THIS IS A DREAM u.style == 0

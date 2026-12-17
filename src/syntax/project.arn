@@ -133,7 +133,10 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
             STAY HERE _ = problem(u, i, i + 1, "E022")
             TAKE IT BACK 1
         WHAT IF THIS IS A DREAM !done && k == "LEARN IT WELL"
-            TAKE IT BACK reject(u, i + 1, "missing return")
+            WHAT IF THIS IS A DREAM u.style == 0
+                TAKE IT BACK reject(u, i + 1, "missing return")
+            STAY HERE _ = reportNotes(u, u.tokens[i + 1].start, u.tokens[i + 1].end, "E022", "function can reach its end. Add TAKE IT BACK on every path", "", "", u, -1, "", -1, "")
+            TAKE IT BACK 1
     WHAT IF THIS IS A DREAM unread >= 0
         TAKE IT BACK reject(units[fileIndex], unread, "unused binding")
     TAKE IT BACK projectEffects(units, bodies, table)
@@ -180,7 +183,10 @@ DO IT LEARN IT WELL projectEffects(units: [Unit], bodies: [Body], table: {string
         STAY HERE u = units[body.file]
         STAY HERE i = body.start
         WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "DO IT" && reachable[lookup(table, "fn {location(u, i)}")] == NO CHANCE
-            TAKE IT BACK reject(u, i + 1, "E023 redundant effect")
+            WHAT IF THIS IS A DREAM u.style == 0
+                TAKE IT BACK reject(u, i + 1, "E023 redundant effect")
+            STAY HERE _ = detail(u, i + 1, i + 2, "E023", "unnecessary DO IT. No effect is reachable from this function", "", "", -1)
+            TAKE IT BACK 1
     TAKE IT BACK 0
 
 LEARN IT WELL unspace(text: string) string
@@ -235,7 +241,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
         guard = lexeme(u, tail)
     REPEAT output in outputs
         WHAT IF THIS IS A DREAM pos >= eq
-            TAKE IT BACK initial, problem(u, eq + 1, end, "E021")
+            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
         STAY HERE stop = boundary(u, pos, eq, ",")
         STAY HERE ident = lexeme(u, pos)
         LIQUID METAL t = unspace(output)
@@ -257,7 +263,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
                 env = map.put(env, "origin {ident}", "{tail}")
         pos = stop + 1
     WHAT IF THIS IS A DREAM pos < eq
-        TAKE IT BACK initial, problem(u, eq + 1, end, "E021")
+        TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
     TAKE IT BACK env, 0
 
 DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
@@ -272,6 +278,9 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
             context = "optional"
         STAY HERE left = infer(c, env, i, split, context, depth + 1)
         WHAT IF THIS IS A DREAM left == ""
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM rank(op) >= 5 && left != "int" && left != "float"
+            STAY HERE _ = detail(u, i, split, "E010", "expected int", "int", left, -1)
             TAKE IT BACK ""
         LIQUID METAL rightEnv = env
         WHAT IF THIS IS A DREAM logic

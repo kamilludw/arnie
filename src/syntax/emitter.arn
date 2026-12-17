@@ -433,6 +433,11 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                     WHAT IF THIS IS A DREAM managed(g.code[j].push)
                         TALK TO THE HAND arcCall(g.code[j].push, "v{j}", "1")
                     j += 1
+                # Tail arguments already own their references on reentry.
+                REPEAT step in g.code
+                    WHAT IF THIS IS A DREAM step.op == "tail"
+                        TALK TO THE HAND "restart: ;"
+                        ABORT MISSION
             STAY HERE depth = depths["{row.yes}"]
             WHAT IF THIS IS A DREAM depth != NO CHANCE
                 height = depth
@@ -582,7 +587,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             REPEAT j <= limit
                 TALK TO THE HAND "v{j} = {cOperand(limit - j, g.code[j].push)};"
                 j += 1
-            TALK TO THE HAND "goto block0;"
+            TALK TO THE HAND "goto restart;"
         WHAT IF THIS IS A DREAM op == "return"
             WHAT IF THIS IS A DREAM main
                 WHAT IF THIS IS A DREAM io

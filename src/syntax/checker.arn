@@ -299,6 +299,16 @@ DO IT LEARN IT WELL obligations(u: Unit, env: {string: string}, start: int) int
                 TAKE IT BACK uncheckedError(u, index)
     TAKE IT BACK 0
 
+# Only a complete self call can supply several results in tail position.
+# infer has already checked the arguments before this shape test.
+LEARN IT WELL selfCall(u: Unit, begin: int, end: int, fn: string) bool
+    LIQUID METAL first = begin
+    LIQUID METAL last = end
+    REPEAT first < last && tokenKind(u, first) == "(" && tokenKind(u, last - 1) == ")"
+        first += 1
+        last -= 1
+    TAKE IT BACK first + 2 < last && tokenKind(u, first) == "NAME" && lexeme(u, first) == fn && tokenKind(u, first + 1) == "(" && boundary(u, first + 2, last, ")") == last - 1
+
 DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loop: int) (int, bool, {string: string})
     STAY HERE u = c.u
     LIQUID METAL env = initial
@@ -477,7 +487,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                     TAKE IT BACK -1, stopped, env
                 WHAT IF THIS IS A DREAM actual == "NO CHANCE" && !nullable(required)
                     TAKE IT BACK problem(u, pos, stop, "E010"), stopped, env
-                WHAT IF THIS IS A DREAM independent && kind == "(" && pos == i + 1 && stop == end && lexeme(u, pos) == lookup(env, "@fn") && tokenKind(u, pos + 1) == "("
+                WHAT IF THIS IS A DREAM independent && kind == "(" && pos == i + 1 && stop == end && selfCall(u, pos, stop, lookup(env, "@fn"))
                     ABORT MISSION
                 WHAT IF THIS IS A DREAM !compatible(actual, required) && c.table["implements {actual} {required}"] == NO CHANCE
                     TAKE IT BACK problem(u, pos, stop, "E022"), stopped, env
@@ -543,6 +553,8 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
         WHAT IF THIS IS A DREAM independent && k == "TALK TO THE HAND" && !scalar(" {actual}")
             TAKE IT BACK problem(u, pos, end, "E010"), stopped, env
         WHAT IF THIS IS A DREAM pos == i && (independent || tokenKind(u, i + 1) == "(") && actual != "void"
+            WHAT IF THIS IS A DREAM independent && list.length(parts(" {actual}")) > 1
+                TAKE IT BACK targetCount(c, i, end, "E020"), stopped, env
             TAKE IT BACK problem(u, i, i + 1, "E020"), stopped, env
         WHAT IF THIS IS A DREAM !compatible(actual, want) && c.table["implements {actual} {want}"] == NO CHANCE
             TAKE IT BACK problem(u, pos, end, "E010"), stopped, env
