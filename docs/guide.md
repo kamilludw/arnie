@@ -47,7 +47,7 @@ cc -std=c17 build/prices.c -o build/prices
 build/prices
 ```
 
-Expect 45 and AFFIRMATIVE followed by apple, 30, pear and 40 on separate lines. The experimental compiler accepts string keys with scalar or record values. Use separate print statements because interpolation remains unsupported here.
+Expect 45 and AFFIRMATIVE followed by apple, 30, pear and 40 on separate lines. The experimental compiler accepts string keys with scalar or record values. You can also interpolate keys and printable scalar values into a single line.
 
 ## Iterate over a snapshot
 
@@ -1067,7 +1067,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/ownership.arn` to print other and then ab. Each step swaps the first two arguments. Look for `retain b` followed by `retain a` before either parameter is released. The tail jump takes those staged arguments into the next iteration. At zero, `retain copy` keeps the result alive across the releases. The caller still owns shared when it prints the second line.
 
-The experimental dump covers functions across modules, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
+The experimental dump covers functions across modules, including strings and bytes. Try string interpolation, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
 
 ## Inspect a UTF-8 byte
 
