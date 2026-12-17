@@ -226,6 +226,9 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
     LIQUID METAL message = reason
     WHAT IF THIS IS A DREAM reason == "indent"
         message = "indent with four spaces per level"
+    WHAT IF THIS IS A DREAM reason == "top-indent"
+        code = "E002"
+        message = "unexpected top-level indentation"
     STAY HERE texts = {"string": "unterminated string", "escape": "invalid string escape", "brace": "unexpected string brace", "empty": "expected interpolation expression", "interpolation": "expected '\}' after interpolation"}
     STAY HERE text = texts[reason]
     WHAT IF THIS IS A DREAM text != NO CHANCE
@@ -234,5 +237,13 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
     LIQUID METAL point = offset
     WHAT IF THIS IS A DREAM point > bytes.length(u.data)
         point = bytes.length(u.data)
+    STAY HERE _ = renderDiagnostic(u, point, point, code, message, "", "", -1)
+    TAKE IT BACK 1
+
+# Report an insertion point after a complete name or declaration keyword.
+DO IT LEARN IT WELL afterToken(u: Unit, i: int, code: string, message: string) int
+    WHAT IF THIS IS A DREAM u.style == 0
+        TAKE IT BACK reject(u, i, message)
+    STAY HERE point = u.tokens[i].end
     STAY HERE _ = renderDiagnostic(u, point, point, code, message, "", "", -1)
     TAKE IT BACK 1

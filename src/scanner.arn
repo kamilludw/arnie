@@ -196,6 +196,8 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
             WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4 || (first && width > 0)
                 WHAT IF THIS IS A DREAM style != 0 && width % 4 != 0
                     TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", start)
+                WHAT IF THIS IS A DREAM first && style != 0
+                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "top-indent", start)
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", start - width)
             WHAT IF THIS IS A DREAM width > level
                 WHAT IF THIS IS A DREAM parsing
@@ -408,6 +410,8 @@ DO IT LEARN IT WELL command() int
     STAY HERE mode, absent = ioArgument(1)
     WHAT IF THIS IS A DREAM absent == NO CHANCE
         WHAT IF THIS IS A DREAM mode == "."
+            WHAT IF THIS IS A DREAM path == "driver-c"
+                TAKE IT BACK readUnits("driver-project-ir", 1)
             WHAT IF THIS IS A DREAM path == "check-json"
                 TAKE IT BACK readUnits("check-arnie", 2)
             WHAT IF THIS IS A DREAM path == "compact-check"

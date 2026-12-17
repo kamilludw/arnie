@@ -61,7 +61,7 @@ int64_t driverOpen(void) {
     bool folder = S_ISDIR(st.st_mode);
     if (!folder && !(source=fopen(path,"rb"))) { perror(path); return 2; }
     start_inputs(folder);
-    project_files();
+    project_files(json && !testing && !benchmarking);
     return 0;
 }
 
@@ -137,7 +137,8 @@ static int translate(const char *action, bool capture) {
 
 int64_t driverGenerate(void) {
     int status;
-    if (cache_dir) status = cached_translation();
+    if (!strcmp(command_args[1],"driver-c")) status = translate("driver-c",true);
+    else if (cache_dir) status = cached_translation();
     else if (jobs>1 && module_count>1) {
         status = emit_modules(NULL);
         for (int i=0; i<input_count; i++) fclose(inputs[i].stream);
@@ -270,7 +271,7 @@ int64_t driverFormat(void) {
         const char *slash = strrchr(path,'/');
         directory(0,slash ? slash+1 : path);
     }
-    project_files();
+    project_files(false);
     if (fseek(formatted,0,SEEK_SET)) return 2;
     inputs[0].file = candidate;
     command_args[1] = private ? "check-driver" : "compact-check";
@@ -391,7 +392,6 @@ int main(int argc, char **argv) {
     // Public emission runs project validation. Driver translation alone
     // enables the private host signatures.
     if (!strcmp(action,"emit-ir")) argv[1]="scanner-ir";
-    if (!strcmp(action,"driver-c")) argv[1]="driver-project-ir";
     destination = named ? argv[4] : "a.out";
     path = argv[2];
     int status = arnie_driver(argc,argv);

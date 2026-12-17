@@ -50,7 +50,9 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
                 iface = ""
                 receiver = ""
             WHAT IF THIS IS A DREAM k == "IT'S SHOWTIME"
-                WHAT IF THIS IS A DREAM entry || u.owner != "."
+                WHAT IF THIS IS A DREAM u.owner != "."
+                    TAKE IT BACK afterToken(u, i, "E009", "entry point in imported module")
+                WHAT IF THIS IS A DREAM entry
                     TAKE IT BACK reject(u, i, "invalid entry")
                 entry = AFFIRMATIVE
             WHAT IF THIS IS A DREAM k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"
@@ -473,7 +475,8 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
             TAKE IT BACK ""
         fn = "{receiver}.{lexeme(u, open - 1)}"
     WHAT IF THIS IS A DREAM !c.effects && (table["effect {fn}"] != NO CHANCE || table["runtime {fn}"] != NO CHANCE)
-        TAKE IT BACK mismatch(u, i, open + 1, "E018")
+        STAY HERE _ = detail(u, i, open + 1, "E018", "pure function cannot perform I/O or call an effectful function. Add DO IT before LEARN IT WELL", "", "", -1)
+        TAKE IT BACK ""
     STAY HERE record = lookup(table, "kind {fn}") == "record"
     LIQUID METAL result = unspace(lookup(table, fn))
     LIQUID METAL args = lookup(table, "args {fn}")
@@ -508,7 +511,8 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
     LIQUID METAL seen: {string: int} = {}
     REPEAT ordinal, param in parts(args)
         WHAT IF THIS IS A DREAM pos >= end - 1
-            TAKE IT BACK mismatch(u, i, open, "E021")
+            STAY HERE _ = detail(u, i, open, "E021", "too few arguments", "", "", -1)
+            TAKE IT BACK ""
         STAY HERE stop = boundary(u, pos, end - 1, ",")
         LIQUID METAL required = unspace(param)
         WHAT IF THIS IS A DREAM record
@@ -532,7 +536,8 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
             TAKE IT BACK ""
         pos = stop + 1
     WHAT IF THIS IS A DREAM pos < end - 1
-        TAKE IT BACK mismatch(u, i, open, "E021")
+        STAY HERE _ = detail(u, i, open, "E021", "too many arguments", "", "", -1)
+        TAKE IT BACK ""
     TAKE IT BACK result
 
 LEARN IT WELL documented(u: Unit, start: int) bool
@@ -550,6 +555,9 @@ LEARN IT WELL documented(u: Unit, start: int) bool
 # Topologically remove modules whose imports have already been visited.
 DO IT LEARN IT WELL checkImports(units: [Unit]) int
     LIQUID METAL pending: {string: string} = {}
+    LIQUID METAL sites: {string: Body} = {}
+    REPEAT u in units
+        pending = map.put(pending, u.owner, "")
     REPEAT u in units
         LIQUID METAL deps = lookup(pending, u.owner)
         REPEAT i, tok in u.tokens
@@ -557,7 +565,7 @@ DO IT LEARN IT WELL checkImports(units: [Unit]) int
                 STAY HERE _ = problem(u, i + 1, i + 2, "E006")
                 TAKE IT BACK 1
             WHAT IF THIS IS A DREAM tok.tag == "TURN IT ON" && !documented(u, tok.start)
-                TAKE IT BACK reject(u, i, "missing documentation")
+                TAKE IT BACK afterToken(u, i, "E003", "public declaration requires a preceding ## documentation comment")
             WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
                 LIQUID METAL module = ""
                 LIQUID METAL j = i + 1
@@ -576,6 +584,9 @@ DO IT LEARN IT WELL checkImports(units: [Unit]) int
                         module = "{module}/"
                     module = "{module}{part}"
                     j += 2
+                WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
+                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
+                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = j - 2))
                 deps = "{deps} {module}"
         pending = map.put(pending, u.owner, deps)
     REPEAT map.length(pending) > 0
@@ -588,10 +599,26 @@ DO IT LEARN IT WELL checkImports(units: [Unit]) int
             WHAT IF THIS IS A DREAM ready
                 pending = map.delete(pending, owner)
         WHAT IF THIS IS A DREAM before == map.length(pending)
-            REPEAT u in units
-                WHAT IF THIS IS A DREAM pending[u.owner] != NO CHANCE
-                    TAKE IT BACK reject(u, 0, "import cycle")
-            TAKE IT BACK 1
+            # Follow unresolved edges until one closes a cycle.
+            LIQUID METAL owner = ""
+            REPEAT first, deps in pending
+                STAY HERE _ = deps
+                owner = first
+                ABORT MISSION
+            LIQUID METAL visited: {string: int} = {}
+            REPEAT
+                visited = map.put(visited, owner, 1)
+                REPEAT dep in parts(lookup(pending, owner))
+                    STAY HERE destination = unspace(dep)
+                    WHAT IF THIS IS A DREAM pending[destination] == NO CHANCE
+                        GO ON
+                    WHAT IF THIS IS A DREAM visited[destination] != NO CHANCE
+                        STAY HERE site = sites["{owner}{dep}"]
+                        WHAT IF THIS IS A DREAM site == NO CHANCE
+                            TAKE IT BACK 1
+                        TAKE IT BACK afterToken(units[site.file], site.start, "E009", "import cycle")
+                    owner = destination
+                    ABORT MISSION
     TAKE IT BACK 0
 
 LEARN IT WELL cycle(table: {string: string}, t: string, active: {string: int}) bool

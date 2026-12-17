@@ -11,7 +11,7 @@ static int graph_files(char **args, bool close_files) {
 
 // The experimental checker needs a file inventory, not a native pass.
 // Read only import prefixes. Syntax, alias and cycle checks belong to Arnie.
-static void project_files(void) {
+static void project_files(bool defer_missing) {
     const char prefix[] = "I HAVE DETAILED FILES ";
     for (int i=0; i<input_count; i++) {
         while (getline(&line,&cap,inputs[i].stream)>=0) {
@@ -29,6 +29,10 @@ static void project_files(void) {
                 p += strspn(p," ");
                 if (*p=='.') { p++; continue; }
                 if (*p && !strchr("#\r\n",*p)) break;
+                // The project checker can point a JSON diagnostic at the
+                // import token even when the directory cannot be opened.
+                struct stat st;
+                if (defer_missing && (stat(dir,&st) || !S_ISDIR(st.st_mode))) break;
                 int id = 1;
                 while (id<module_count && strcmp(modules[id].directory,dir)) id++;
                 if (id==module_count) {

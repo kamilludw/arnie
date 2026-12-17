@@ -159,7 +159,7 @@ int64_t driverResolve(void) {
     char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
     if (!strcmp(command_args[1],"resolve")) {
         do next_line(); while (level >= 0);
-    } else project_files();
+    } else project_files(false);
     return arnie_tokens(graph_files(args,true),args);
 }
 
@@ -176,7 +176,7 @@ int64_t driverIr(void) {
         n = 3;
     } else {
         bool independent = !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir");
-        if (independent) project_files();
+        if (independent) project_files(false);
         n = graph_files(args,independent);
         args[n++] = "";
     }

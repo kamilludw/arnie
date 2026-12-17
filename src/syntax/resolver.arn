@@ -9,6 +9,8 @@ TURN IT ON WHAT'S IN THIS Unit
 
 WHAT'S IN THIS Symbol
     location: string
+    file: int
+    token: int
     exported: bool
     module: string
     callable: bool
@@ -236,9 +238,13 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                                     STAY HERE memberName = lexeme(u, j)
                                     STAY HERE item = globals["{symbol.module}.{memberName}"]
                                     WHAT IF THIS IS A DREAM item == NO CHANCE
-                                        TAKE IT BACK imports, reject(u, j, "missing export"), -1, initial
+                                        WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "("
+                                            TAKE IT BACK imports, afterToken(u, j, "E019", "unknown module function"), -1, initial
+                                        TAKE IT BACK imports, afterToken(u, j, "E007", "unknown module member"), -1, initial
                                     WHAT IF THIS IS A DREAM !item.exported
-                                        TAKE IT BACK imports, reject(u, j, "private name"), -1, initial
+                                        WHAT IF THIS IS A DREAM item.callable
+                                            TAKE IT BACK imports, afterToken(u, j, "E007", "private function"), -1, initial
+                                        TAKE IT BACK imports, afterToken(u, j, "E007", "private name"), -1, initial
                                     WHAT IF THIS IS A DREAM item.callable && tokenKind(u, j + 1) != "("
                                         TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
                                     WHAT IF THIS IS A DREAM listing
@@ -298,9 +304,18 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
             STAY HERE s = lexeme(u, j)
             STAY HERE key = "{u.owner}.{s}"
             STAY HERE loc = location(u, j)
-            WHAT IF THIS IS A DREAM globals[key] != NO CHANCE
+            STAY HERE prior = globals[key]
+            WHAT IF THIS IS A DREAM prior != NO CHANCE
+                WHAT IF THIS IS A DREAM u.style != 0
+                    LIQUID METAL message = "duplicate definition"
+                    WHAT IF THIS IS A DREAM fieldLabel == "function"
+                        message = "duplicate function name"
+                    WHAT IF THIS IS A DREAM fieldLabel == "enum" || fieldLabel == "record"
+                        message = "duplicate type"
+                    STAY HERE _ = reportSite(u, u.tokens[j].start, u.tokens[j].end, "E009", message, "", "", units[prior.file], prior.token)
+                    TAKE IT BACK 1, -1, -1, stats
                 TAKE IT BACK reject(u, j, "duplicate definition"), -1, -1, stats
-            globals = map.put(globals, key, Symbol(location = loc, exported = public, module = module, callable = fieldLabel == "function"))
+            globals = map.put(globals, key, Symbol(location = loc, file = u.index, token = j, exported = public, module = module, callable = fieldLabel == "function"))
             WHAT IF THIS IS A DREAM fieldLabel == "import"
                 unused = map.put(unused, key, loc)
             WHAT IF THIS IS A DREAM listing
@@ -322,6 +337,12 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
             STAY HERE _ = count
             unused = map.delete(unused, key)
     REPEAT key, loc in unused
+        STAY HERE symbol = globals[key]
+        WHAT IF THIS IS A DREAM symbol != NO CHANCE
+            STAY HERE origin = units[symbol.file]
+            WHAT IF THIS IS A DREAM origin.style != 0
+                STAY HERE _ = detail(origin, symbol.token, symbol.token + 1, "E014", "unused import", "", "", -1)
+                TAKE IT BACK 1, -1, -1, stats
         STAY HERE _ = ioStderr(bytes.encode("unused import {key} at {loc}\n"))
         TAKE IT BACK 1, -1, -1, stats
     TAKE IT BACK 0, fileIndex, unread, stats
