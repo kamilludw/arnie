@@ -266,7 +266,7 @@ int64_t driverResolve(void) {
 
 int64_t driverIr(void) {
     char **argv = command_args;
-    if (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir")) {
+    if (!strcmp(argv[1],"driver-ir") || (!folder && input_count == 1 && !strcmp(argv[1],"emit-ir"))) {
         char *args[] = {argv[0],argv[2],argv[1],
 #include "../build/ir.inc"
             ,NULL};
@@ -314,7 +314,7 @@ int main(int argc, char **argv) {
     fmt |= driver_source;
     preview = driver_source || !strcmp(flag,"--stdout");
     bool resolve = argc==3 && !strcmp(argv[1],"resolve");
-    bool ir = argc==3 && (!strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
+    bool ir = argc==3 && (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
     bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");

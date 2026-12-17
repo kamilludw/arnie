@@ -36,7 +36,7 @@ static bool driver_source;
 // User functions take precedence. Host calls reuse argument and result checks.
 static Function *callable(const char *s) {
     Function *user = lookup(s);
-    if (user || !io_error) return user;
+    if (user) return user;
     if (driver_source) {
 #define HOST(fn) {.name=#fn,.id=-1,.effect=true,.result=INT},
         static Parameter number[] = {{.type=INT}};
@@ -47,6 +47,7 @@ static Function *callable(const char *s) {
         for (size_t i=0; i<sizeof adapter/sizeof *adapter; i++)
             if (!strcmp(s,adapter[i].name)) return &adapter[i];
     }
+    if (!io_error) return NULL;
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
     static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
     static Type handle[2] = {INT};

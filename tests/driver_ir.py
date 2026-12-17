@@ -10,7 +10,7 @@ import tempfile
 def run(*args, status=0):
     p = subprocess.run(args, capture_output=True)
     assert p.returncode == status, (args, p.stderr)
-    if args[1] == "resolve":
+    if len(args) > 1 and args[1] == "resolve":
         assert b"unknown name driverMark" in p.stderr and p.stdout.startswith(b"file 0 ")
     else:
         assert not (p.stdout if status else p.stderr), (args, p.stdout, p.stderr)

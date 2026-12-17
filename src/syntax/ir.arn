@@ -296,7 +296,28 @@ LEARN IT WELL optimize(code: [Instruction]) [Instruction]
 
 ## Lower only after bootstrap validation. Buffer all graphs until verified.
 TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool, emitting: bool) int
+    TAKE IT BACK lowerUnit(u, optimized, emitting, {})
+
+## Check private calls in Arnie before handing the same signatures to lowering.
+TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
+    LIQUID METAL hosts: {string: string} = {}
+    REPEAT ident in ["driverOpen", "driverUsage", "driverCheck", "driverStats", "driverLine", "driverHeader", "driverFormat", "driverCases", "driverInspect", "driverLayout", "driverFlush", "driverResolve", "driverIr", "driverParity", "driverScan", "driverConformance", "driverGenerate", "driverPublish", "driverDestination", "driverTemporary", "driverLink", "driverExecute", "driverCleanup"]
+        hosts = map.put(hosts, ident, "")
+    REPEAT ident in ["driverPeek", "driverPut", "driverMark", "driverFault", "driverField"]
+        hosts = map.put(hosts, ident, " int")
+    # User declarations take precedence over the native ABI.
+    REPEAT i, tok in u.tokens
+        WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
+            hosts = map.delete(hosts, lexeme(u, i + 1))
+    WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0
+        TAKE IT BACK 1
+    TAKE IT BACK lowerUnit(u, NEGATIVE, AFFIRMATIVE, hosts)
+
+DO IT LEARN IT WELL lowerUnit(u: Unit, optimized: bool, emitting: bool, hosts: {string: string}) int
     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
+    REPEAT ident, hostArgs in hosts
+        signatures = map.put(signatures, ident, " int")
+        signatures = map.put(signatures, "args {ident}", hostArgs)
     LIQUID METAL bodies: [int] = []
     LIQUID METAL depth = 0
     REPEAT i, tok in u.tokens
@@ -368,7 +389,7 @@ TURN IT ON DO IT LEARN IT WELL lower(u: Unit, optimized: bool, emitting: bool) i
                 TAKE IT BACK reject(u, i, "invalid optimized IR")
         graphs = list.append(graphs, Graph(main = tokenKind(u, i) == "IT'S SHOWTIME", fn = fn, result = result, params = params, code = code))
     WHAT IF THIS IS A DREAM emitting
-        TAKE IT BACK emitProgram(graphs)
+        TAKE IT BACK emitProgram(graphs, hosts)
     REPEAT g in graphs
         TALK TO THE HAND "function {g.fn} ({g.params}) -> {g.result}"
         REPEAT row in g.code

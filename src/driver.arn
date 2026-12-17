@@ -276,6 +276,8 @@ DO IT LEARN IT WELL command() int
         I GUESS NOT
             WHAT IF THIS IS A DREAM delimiter != "--"
                 TAKE IT BACK driverUsage()
+    WHAT IF THIS IS A DREAM action == "driver-ir"
+        TAKE IT BACK driverIr()
     STAY HERE opened = driverOpen()
     WHAT IF THIS IS A DREAM opened != 0
         TAKE IT BACK opened

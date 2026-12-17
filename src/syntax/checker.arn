@@ -3,6 +3,7 @@ WHAT'S IN THIS Context
     declarations: {string: int}
     result: int
     effects: bool
+    hosts: {string: string}
 
 DO IT LEARN IT WELL problem(u: Unit, i: int, end: int, code: string) int
     LIQUID METAL begin = u.tokens[i].start
@@ -121,6 +122,24 @@ DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, w
     WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "."
         TAKE IT BACK ident
     WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
+        STAY HERE hostArgs = c.hosts[ident]
+        WHAT IF THIS IS A DREAM hostArgs != NO CHANCE
+            WHAT IF THIS IS A DREAM !c.effects
+                STAY HERE _ = problem(u, i, i + 2, "E018")
+                TAKE IT BACK ""
+            STAY HERE arg = i + 2
+            STAY HERE stop = boundary(u, arg, end - 1, ",")
+            WHAT IF THIS IS A DREAM (hostArgs == "") != (arg == end - 1) || stop < end - 1
+                STAY HERE _ = problem(u, i, i + 1, "E021")
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM hostArgs != ""
+                STAY HERE actual = infer(c, env, arg, stop, "int", depth + 1)
+                WHAT IF THIS IS A DREAM actual == ""
+                    TAKE IT BACK ""
+                WHAT IF THIS IS A DREAM actual != "int"
+                    STAY HERE _ = problem(u, arg, stop, "E010")
+                    TAKE IT BACK ""
+            TAKE IT BACK "int"
         STAY HERE fn = c.declarations[ident]
         WHAT IF THIS IS A DREAM fn == NO CHANCE
             STAY HERE _ = problem(u, i, i + 1, "E007")
@@ -418,6 +437,9 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
 
 ## Compare semantic checks on a parsed file.
 TURN IT ON DO IT LEARN IT WELL typecheck(u: Unit) int
+    TAKE IT BACK checkUnit(u, {})
+
+DO IT LEARN IT WELL checkUnit(u: Unit, hosts: {string: string}) int
     LIQUID METAL declarations: {string: int} = {}
     LIQUID METAL bodies: [int] = []
     REPEAT i, t in u.tokens
@@ -449,7 +471,7 @@ TURN IT ON DO IT LEARN IT WELL typecheck(u: Unit) int
                 env = install(env, lexeme(u, param), compact(u, param + 2, next))
                 param = next + 1
             result = close + 1
-        STAY HERE c = Context(u = u, declarations = declarations, result = result, effects = effects)
+        STAY HERE c = Context(u = u, declarations = declarations, result = result, effects = effects, hosts = hosts)
         STAY HERE next, done, _ = block(c, env, end + 2, 0)
         WHAT IF THIS IS A DREAM next < 0
             TAKE IT BACK 1
@@ -458,6 +480,9 @@ TURN IT ON DO IT LEARN IT WELL typecheck(u: Unit) int
             TAKE IT BACK 1
     # Compute the least fixed point, so a pure call cycle cannot justify DO IT.
     LIQUID METAL reachable: {string: int} = {}
+    REPEAT ident, hostArgs in hosts
+        STAY HERE _ = hostArgs
+        reachable = map.put(reachable, ident, 1)
     LIQUID METAL changed = AFFIRMATIVE
     REPEAT changed
         changed = NEGATIVE

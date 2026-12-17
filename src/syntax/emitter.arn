@@ -290,7 +290,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool) 
     TALK TO THE HAND "\}"
     TAKE IT BACK
 
-DO IT LEARN IT WELL emitProgram(graphs: [Graph]) int
+DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}) int
     LIQUID METAL needs = {"base": 1}
     REPEAT g in graphs
         REPEAT i, row in g.code
@@ -333,6 +333,9 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph]) int
         TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
         TALK TO THE HAND "return out;\}"
     LIQUID METAL functions = {"string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
+    REPEAT ident, hostArgs in hosts
+        STAY HERE _ = hostArgs
+        functions = map.put(functions, ident, ident)
     REPEAT i, g in graphs
         WHAT IF THIS IS A DREAM !g.main
             STAY HERE symbol = "fn{i}"
