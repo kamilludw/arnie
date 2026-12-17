@@ -11,6 +11,12 @@ static const char *keyword_at(const char *s) {
     return NULL;
 }
 
+static _Noreturn void invalid_name(Span at, bool discard) {
+    const char *hint = discard ? "Use _ only to discard a value. Bind a name to read or change it."
+                               : "Use uppercase ASCII groups separated by single underscores.";
+    report(4,at,none,"expected an uppercase identifier",NULL,NULL,hint);
+}
+
 static void name(char *buf) {
     spaces();
     char *start = cur;
@@ -23,7 +29,7 @@ static void name(char *buf) {
                 (c == '_' && start[i-1] != '_');
     }
     if (!valid || keyword_at(start))
-        diagnostic(4, span(start,n), none, "expected an uppercase identifier");
+        invalid_name(span(start,n), n == 1 && *start == '_');
     memcpy(buf,start,n);
     buf[n] = 0;
 }

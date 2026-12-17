@@ -161,19 +161,30 @@
 +            STAY HERE _ = detail(u, index, index, "E004", "expected an uppercase identifier", "", "", -1)
              TAKE IT BACK 1
          REPEAT i, tok in u.tokens
-@@ -459,9 +459,9 @@
-         WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
-             TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
+@@ -443,5 +443,5 @@
+         TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
+     WHAT IF THIS IS A DREAM p.problem == "variant name"
+-        TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
++        TAKE IT BACK spellingError(u, p.pos, at.end)
+     WHAT IF THIS IS A DREAM p.problem == "parameter type"
+         TAKE IT BACK afterToken(u, p.pos - 1, "E017", "parameter requires an explicit type")
+@@ -457,11 +457,10 @@
+             STAY HERE _ = detail(u, p.pos, p.pos, "E017", "expected int, float, bool, string or bytes", "", "", -1)
+             TAKE IT BACK 1
+-        WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
+-            TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
 -        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
-+        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected an uppercase identifier", "", "", -1)
-         TAKE IT BACK 1
+-        TAKE IT BACK 1
++        TAKE IT BACK spellingError(u, p.pos, at.end)
++    WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "_" || at.tag == "REPEAT")
++        TAKE IT BACK spellingError(u, p.pos, at.end)
      WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 1) == "_" && at.start == u.tokens[p.pos - 1].end && at.tag == "NAME"
          STAY HERE point = u.tokens[p.pos - 1].start
 -        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected a lowerCamelCase name", "", "", -1)
 +        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM p.problem == "NL" && !(at.tag == "?" && tokenKind(u, p.pos - 1) == "?")
-@@ -487,5 +487,5 @@
+@@ -487,5 +486,5 @@
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
 -        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)

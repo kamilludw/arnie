@@ -37,10 +37,25 @@ LEARN IT WELL libraryUse(u: Unit, i: int) bool
         TAKE IT BACK signatures["{owner}.{word}"] != NO CHANCE
     TAKE IT BACK NEGATIVE
 
+DO IT LEARN IT WELL spellingError(u: Unit, i: int, last: int) int
+    STAY HERE tok = u.tokens[i]
+    LIQUID METAL hint = "Use uppercase ASCII groups separated by single underscores."
+    WHAT IF THIS IS A DREAM tok.tag == "_" && last == tok.end
+        hint = "Use _ only to discard a value. Bind a name to read or change it."
+    STAY HERE _ = reportNotes(u, tok.start, last, "E004", "expected an uppercase identifier", "", "", u, -1, "", -1, hint)
+    TAKE IT BACK 1
+
 ## Validate names at original byte offsets, including nested interpolations.
 TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
     LIQUID METAL importing = NEGATIVE
+    LIQUID METAL interpolating = NEGATIVE
     REPEAT i, tok in u.tokens
+        # JOIN begins an expanded expression. No declaration can follow it
+        # before the end of this statement.
+        WHAT IF THIS IS A DREAM tok.tag == "JOIN"
+            interpolating = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM tok.tag == "NL"
+            interpolating = NEGATIVE
         WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
             importing = AFFIRMATIVE
             GO ON
@@ -49,6 +64,10 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
         STAY HERE prev = tokenKind(u, i - 1)
         STAY HERE declaring = prev == "STAY HERE" || prev == "LIQUID METAL" || prev == "WHAT'S IN THIS" || prev == "WHAT THE HELL ARE YOU" || prev == "LEARN IT WELL" || prev == "TRUST ME" || prev == "JUDGMENT DAY IS INEVITABLE"
         LIQUID METAL invalid = declaring && tok.tag != "NAME" && tok.tag != "_"
+        WHAT IF THIS IS A DREAM interpolating && (tok.tag == "_" || tok.tag == "REPEAT")
+            invalid = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM tok.tag == "_" && prev == "LIQUID METAL" && tokenKind(u, i + 1) == "="
+            invalid = AFFIRMATIVE
         LIQUID METAL last = tok.end
         WHAT IF THIS IS A DREAM tok.tag == "NAME" && !targetSpelling(lexeme(u, i))
             invalid = declaring || importing || !libraryUse(u, i)
@@ -62,8 +81,7 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
         WHAT IF THIS IS A DREAM importing && tok.tag != "NAME" && tok.tag != "."
             invalid = AFFIRMATIVE
         WHAT IF THIS IS A DREAM invalid
-            STAY HERE _ = reportNotes(u, tok.start, last, "E004", "expected an uppercase identifier", "", "", u, -1, "", -1, "Use uppercase ASCII groups separated by single underscores.")
-            TAKE IT BACK 1
+            TAKE IT BACK spellingError(u, i, last)
     TAKE IT BACK 0
 
 DO IT LEARN IT WELL memberError(u: Unit, i: int, code: string, message: string) int

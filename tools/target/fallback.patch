@@ -25,62 +25,72 @@
 +#include "fallback_calls.h"
 
  // Save part ids across nested expressions. Every effect runs in a separate
-@@ -595,5 +584,5 @@
+@@ -550,4 +539,9 @@
+     if (isdigit((unsigned char)*cur)) {
+         char *dot = cur + strspn(cur,"0123456789");
++        if (word(*dot)) {
++            char *end = dot;
++            while (word(*end)) end++;
++            invalid_name(span(cur,(size_t)(end-cur)),false);
++        }
+         if (*dot == '.' && dot[1] != '.') {
+             char *end = dot + 1 + strspn(dot+1,"0123456789");
+@@ -595,5 +589,5 @@
      if (take("float")) return builtin(FLOAT,prefix);
      if (take("int")) return builtin(INT,prefix);
 -    if (capital() || qualified_type()) {
 +    if (nominal_ahead()) {
          char *save = cur;
          Type t = record_type();
-@@ -605,5 +594,5 @@
+@@ -605,5 +599,5 @@
      char s[64];
      if (current && current->contract && take("self")) strcpy(s,"self");
 -    else name(s);
 +    else reference_name(s);
      if (imported(module,s)) return module_call(s,start,false,0,NULL);
      if (take("(")) return call(s,start,false,0);
-@@ -706,4 +695,5 @@
+@@ -706,4 +700,5 @@
  static void check_name(const char *s, Span decl) {
      if (imported(module,s)) diagnostic(9,decl,none,"local shadows import");
 +    if (nominal_index(module,s) >= 0) diagnostic(9,decl,none,"local shadows type");
      Local *prior = find(s);
      Function *fn = lookup(s);
-@@ -734,5 +724,5 @@
+@@ -734,5 +729,5 @@
      char *start = cur;
      char s[64];
 -    name(s);
 +    reference_name(s);
      Function *f;
      Value bundle;
-@@ -776,5 +766,5 @@
+@@ -776,5 +771,5 @@
      if (!take("=")) fail(3,"binding needs an initializer");
      if (t.name[0] == '_') {
 -        if (mut) fail(4,"expected a lowerCamelCase name");
-+        if (mut) fail(4,"expected an uppercase name");
++        if (mut) invalid_name(t.decl,true);
          Value v = expr(1);
          if (v.type == ABSENT) read_value(v);
-@@ -809,5 +799,5 @@
+@@ -809,5 +804,5 @@
      char s[64];
      if (current && current->contract && take("self")) strcpy(s,"self");
 -    else name(s);
 +    else reference_name(s);
      Local *l = find(s);
      if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
-@@ -970,5 +960,5 @@
+@@ -970,5 +965,5 @@
      while (level == indent) {
          char key[64], *start = cur;
 -        pascal(key);
 +        variant_name(subject.type,key);
          Span arm = expression(start);
          int index = field_index(r,key);
-@@ -1004,5 +994,5 @@
+@@ -1004,5 +999,5 @@
  static bool iteration_header(void) {
      char *p = cur;
 -    if (!islower((unsigned char)*p)) return false;
 +    if (!word(*p)) return false;
      while (word(*p)) p++;
      p += strspn(p," ");
-@@ -1157,10 +1147,10 @@
+@@ -1157,10 +1152,10 @@
              emit("continue;\n");
              stopped = true;
 -        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();
@@ -209,6 +219,16 @@
 +            if (nominal_index(module,p->name) >= 0) fail(9,"parameter shadows type");
              p->decl = expression(start);
              int j = resolve(&names,f->params,sizeof *f->params,p->name,NULL);
+@@ -243,4 +245,9 @@
+             continue;
+         }
++        if (take("JUDGMENT DAY IS INEVITABLE")) {
++            char key[64];
++            name(key);
++            fail(3,"constant declarations are unsupported");
++        }
+         bool bench = take("LET'S KICK SOME ICE");
+         if (!bench && take("IT'S SHOWTIME")) {
 --- a/modules.h
 +++ b/modules.h
 @@ -19,4 +19,5 @@
@@ -217,16 +237,22 @@
 +#include "exact.h"
 
  static int origin(int n) {
-@@ -57,7 +58,6 @@
+@@ -55,12 +56,12 @@
+     spaces();
+     char *start = cur;
++    bool found = true;
      do {
          name(edge.alias);
 -        if (strpbrk(edge.alias,"ABCDEFGHIJKLMNOPQRSTUVWXYZ") ||
 -            !strcmp(edge.alias,"list") || !strcmp(edge.alias,"map"))
 -            fail(4,"expected lowercase module name other than list or map");
-+        if (!exact_directory(dir,edge.alias))
-+            diagnostic(7,expression(start),none,"cannot open imported module");
++        found = found && exact_directory(dir,edge.alias);
          dir = join(dir,edge.alias);
      } while (take("."));
+     edge.at = expression(start);
++    if (!found) diagnostic(7,edge.at,none,"cannot open imported module");
+     if (more()) fail(3,"unexpected text after import");
+     if (imported(module,edge.alias)) fail(9,"duplicate import name");
 --- a/driver.h
 +++ b/driver.h
 @@ -245,5 +245,7 @@
