@@ -139,3 +139,25 @@ class Snapshot(unittest.TestCase):
         for stem, action in (("driver", "driver-c"), ("scanner", "emit-c")):
             self.assertEqual(self.command(self.exe, action, self.source / (stem + ".arn")),
                              (self.reference / (stem + ".c")).read_bytes())
+
+    def test_export_preflight(self):
+        tree = self.stripped()
+        for name in json.loads(REVIEW.read_text())["export"]:
+            dest = tree / name
+            dest.parent.mkdir(exist_ok=True, parents=True)
+            shutil.copyfile(name, dest)
+        for name in ("src/scanner.arn", "src/driver.arn", "tools/target/driver.patch"):
+            path = tree / name
+            data = path.read_bytes()
+            path.write_bytes(data + b" ")
+            err = self.command(*EXPORT, Path(CHOICES).absolute(), "-o", self.source,
+                               guard=True, cwd=tree, status=2)
+            self.assertIn(name.encode(), err)
+            self.assertFalse(self.source.exists())
+            path.write_bytes(data)
+        extra = tree / "src/syntax/extra.arn"
+        extra.write_text("# extra module input\n")
+        err = self.command(*EXPORT, Path(CHOICES).absolute(), "-o", self.source,
+                           guard=True, cwd=tree, status=2)
+        self.assertIn(extra.name.encode(), err)
+        self.assertFalse(self.source.exists())
