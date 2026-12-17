@@ -458,6 +458,29 @@ IT'S SHOWTIME
 
 Remove lines 7 and 8 to see E010 on the final return. The note points to the reassignment on line 6, column 9. Recheck after the branches meet, even when only one branch changed the value.
 
+### Updating an optional result
+
+Run `build/arnie run examples/proofs.arn` to print 42. First check the error returned alongside the value. Then check the optional before reading its payload. A compound assignment reads and writes the payload, so check again before printing it.
+
+```text
+WHAT THE HELL ARE YOU Fault
+    Missing
+
+LEARN IT WELL read() (int, Fault?)
+    TAKE IT BACK 40, NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE value, err = read()
+    WHAT IF THIS IS A DREAM err == NO CHANCE
+        LIQUID METAL total: int? = value
+        WHAT IF THIS IS A DREAM total != NO CHANCE
+            total += 2
+        WHAT IF THIS IS A DREAM total != NO CHANCE
+            TALK TO THE HAND total
+```
+
+In a copy, remove line 13 and leave the print indented under the preceding branch. Run `build/arnie check COPY --json` with the path to your copy. E010 points to the print operand, and the related location identifies the assignment on line 12. In a fresh copy, change the comparison on line 9 to `!=`. E010 now points to `value` on line 10. The two related ranges identify `err` and `read()` in that order.
+
 ## Multiple results
 
 Run `./build/arnie run examples/returns.arn`. The first call prints 42. In the second call, the early return produces -1 before the program can read the placeholder zero.

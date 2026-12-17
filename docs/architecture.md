@@ -16,6 +16,10 @@ The independent host selects the output format before project checking. Arnie ca
 
 The formatter, test and benchmark runners, private driver checks and rebuild path retain their compact diagnostics. An unfinished call can be diagnosed before project resolution using declarations visible in the partial token stream. This can miss declarations in another file. Some resolver errors still lack detailed location information. Compare individual cases with `python3 -B -m unittest discover -s tests -p test_check_v2.py` after building both compilers.
 
+The independent project checker stores an invalidating token index in the same map entry that previously held a presence proof. A comparison replaces it with the new fact. A join retains the first loss on a continuing path. For a checked result the checker also keeps the original error target index when reassignment breaks the link. It derives the producing expression from the binding tokens only on failure. Thus a checked read can identify both the error name and its original call without storing full byte spans per binding.
+
+A compound assignment checks the old value before writing. For a proven optional number, verified IR reads the payload, performs checked arithmetic and constructs the present wrapper again for storage. A later read needs a new proof. The independent checker still scans incoming environments at joins, so deeply nested branches with many live names can cost more than in the bootstrap.
+
 ## Formatting and publication
 
 The independent host stages the Arnie formatter's output in a temporary stream and validates it with the project checker. For stdin previews the host maps the first byte position or diagnostic span to a line and column in the candidate. The original file's directory anchors import discovery for regular files. The two host implementations share src/format_write.h for filesystem operations. A changed, validated file is written beside the original, given its permission bits and renamed after a device, inode, size and modification-time check. This check cannot exclude every concurrent edit. An unchanged file keeps its inode.
