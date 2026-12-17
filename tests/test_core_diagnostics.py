@@ -72,5 +72,10 @@ class CoreDiagnostics(unittest.TestCase):
         self.assertIn(b": E014: unused local\n", p.stderr)
         self.assertIn(b"unused binding unused", p.stderr)
 
+    def test_missing_suite(self):
+        for header in [b"REPEAT", b"WHAT IF THIS IS A DREAM AFFIRMATIVE"]:
+            with self.subTest(header=header):
+                self.reject("E002", header + b"\r\n    TALK TO THE HAND 1")
+
     def test_unreachable(self):
         self.reject("E015", b"REPEAT\r\n        GO ON\r\n        ABORT MISSION")
