@@ -120,6 +120,8 @@ class Project:
             paths = sorted(module.glob("*.arn")) if module.is_dir() else [module]
             if not paths:
                 raise ValueError(f"empty module {module}")
+            calls = set()
+            declared = set()
             for path in paths:
                 rel = path.relative_to(self.root)
                 if path.resolve() != self.root.resolve() / rel or ".." in rel.parts:
@@ -128,12 +130,22 @@ class Project:
                 copy = stage / rel
                 copy.parent.mkdir(parents=True, exist_ok=True)
                 copy.write_bytes(data)
-                for _, line in self.lines(path, data):
-                    if line[0].text != "I HAVE DETAILED FILES":
-                        break
-                    pending.append(self.root.joinpath(*(t.text for t in line if t.kind == "NAME")))
+                for scope, line in self.lines(path, data):
+                    if line[0].text == "I HAVE DETAILED FILES":
+                        pending.append(self.root.joinpath(*(t.text for t in line if t.kind == "NAME")))
+                    for seq in self.sequences(line, data, stage.parent / "expression.arn"):
+                        for i, tok in enumerate(seq[:-1]):
+                            if tok.text not in abi or seq[i+1].text != "(":
+                                continue
+                            prev = seq[i-1].text if i else ""
+                            if prev == "LEARN IT WELL":
+                                if not scope:
+                                    declared.add(tok.text)
+                            elif prev != ".":
+                                calls.add(tok.text)
             with copy.open("ab") as stream:
-                for name, args in abi.items():
+                for name in sorted(calls - declared):
+                    args = abi[name]
                     stream.write(f"\nDO IT LEARN IT WELL {name}({args}) int\n    TAKE IT BACK 0\n".encode())
         self.read_listing(stage, abi)
 
@@ -173,7 +185,9 @@ class Project:
         if self.driver:
             self.query("check-driver", self.source)
             with tempfile.TemporaryDirectory() as tmp:
-                self.private_listing(Path(tmp))
+                stage = Path(tmp) / "project"
+                stage.mkdir()
+                self.private_listing(stage)
         else:
             self.query("check", self.source)
             self.read_listing(self.root, {})
@@ -274,13 +288,17 @@ class Project:
                         scope += (first,)
                 self.declare(f, tok, ("module", module), scope)
 
-    def uses(self, f, tokens, data, scratch):
-        for i, tok in enumerate(tokens):
+    def sequences(self, tokens, data, scratch):
+        yield tokens
+        for tok in tokens:
             if tok.kind == "STRING":
                 for start, end in expressions(data, tok.start)[1]:
                     scratch.write_bytes(data[start:end])
                     inner = list(self.tokens(scratch, data, start))
-                    self.uses(f, inner, data, scratch)
+                    yield from self.sequences(inner, data, scratch)
+
+    def uses(self, f, tokens):
+        for i, tok in enumerate(tokens):
             if tok.kind != "NAME" or tok.start in self.edits[f]:
                 continue
             loc = (f, tok.start)
@@ -325,7 +343,8 @@ class Project:
         with tempfile.TemporaryDirectory() as tmp:
             for f, lines in all_lines.items():
                 for _, line in lines:
-                    self.uses(f, line, self.units[f][2], Path(tmp) / "expression.arn")
+                    for seq in self.sequences(line, self.units[f][2], Path(tmp) / "expression.arn"):
+                        self.uses(f, seq)
         for f, start in (*self.defs, *self.links):
             if start not in self.edits[f]:
                 raise ValueError(f"missing resolution site {f}:{start}")
