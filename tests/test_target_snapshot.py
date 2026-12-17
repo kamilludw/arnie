@@ -161,3 +161,39 @@ class Snapshot(unittest.TestCase):
                            guard=True, cwd=tree, status=2)
         self.assertIn(extra.name.encode(), err)
         self.assertFalse(self.source.exists())
+
+    def test_output_parent_identity(self):
+        self.stage_sources()
+        alias = self.source.with_name(self.source.name.upper())
+        if not alias.exists():
+            # Exercise the identical directory on case-sensitive hosts too.
+            alias.symlink_to(self.source, target_is_directory=True)
+        self.assertTrue(alias.samefile(self.source))
+        for parent in (alias, alias / "SYNTAX", self.source / "SYNTAX"):
+            with self.subTest(parent=parent):
+                output = parent / "out"
+                error = self.command(*STAGE, "--recover-snapshot", self.source, "-o", output,
+                                     guard=True, status=2)
+                self.assertIn(b"outside", error)
+                self.assertFalse(output.exists())
+        self.assertEqual(contents(self.source), self.files)
+
+    def test_exact_snapshot_entry_case(self):
+        self.stage_sources()
+        for name in ("scanner.arn", "SYNTAX/names.arn", "SYNTAX"):
+            with self.subTest(name=name):
+                item = self.source / name
+                renamed = item.with_name(item.name.swapcase())
+                middle = self.source / "renaming"
+                item.rename(middle)
+                middle.rename(renamed)
+                err = self.command(*STAGE, "--verify-snapshot", self.source, guard=True, status=2)
+                self.assertIn(name.encode(), err)
+                renamed.rename(middle)
+                middle.rename(item)
+
+    def test_missing_output_parent(self):
+        self.stage_sources()
+        missing = self.work / "missing" / "out"
+        self.command(*STAGE, "--recover-snapshot", self.source, "-o", missing, guard=True, status=2)
+        self.assertFalse(missing.exists())
