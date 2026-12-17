@@ -108,7 +108,7 @@ Build [an entry and its library](examples/parallel.arn) together with `./build/a
 
 Inspect public declarations with `./build/arnie describe examples/context.arn`. Include private declarations with `./build/arnie context examples/modules.arn --module maths --bytes 512`. Both return versioned JSON. The independent checker validates private bodies even when the requested symbols are public. Try the [filtered inventory](docs/guide.md#filter-a-declaration-report).
 
-Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory.
+Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory. The independent compiler rechecks and verifies the project on every build. A hit reuses the module’s generated C. See [incremental builds](docs/guide.md#incremental-builds).
 
 Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/maths/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).
 

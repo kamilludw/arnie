@@ -915,7 +915,17 @@ IT'S SHOWTIME
 
 Change the addition in examples/maths/add.arn to multiplication. Only maths should miss, and rebuilding with --cache prints 36 when you run the new program. Restore the addition afterward. Use --rebuild to ignore existing entries and refresh the current graph. Omit both options for a clean build. You can remove the dedicated cache directory between builds to reclaim space. There is no automatic eviction.
 
-A hit saves body checking and C emission. Discovery, signatures and the final native compile still run. The explain command inspects declarations and entries without populating the cache or validating changed bodies.
+To see a partial hit without editing the project, try a different entry that uses the same maths functions.
+
+```sh
+build/arnie build examples/cached.arn -o build/demo --rebuild build/demo-cache
+build/arnie explain examples/warm.arn --cache build/demo-cache
+build/arnie build examples/warm.arn -o build/demo --cache build/demo-cache
+build/demo
+build/arnie explain examples/warm.arn --cache build/demo-cache
+```
+
+With a fresh directory the first explanation reports `miss root` and `hit maths`. The program prints 24. Both modules now hit. The independent compiler rechecks every body and verifies its IR before reusing generated C. The compatibility compiler can also skip body checking. Both regenerate the shared preamble and invoke the native compiler. For small projects the extra cache work can make builds slower. The explain command reads declarations and entries without populating the cache or type-checking changed bodies.
 
 ## Build manifests
 
