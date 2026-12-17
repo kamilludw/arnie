@@ -28,6 +28,8 @@ def violation(name):
 
 
 def spelling(name):
+    if TARGET.fullmatch(name):
+        return name
     # Preserve existing groups and split an acronym before a capitalized word.
     name = re.sub(r"([A-Z])([A-Z][a-z])", r"\1_\2", name)
     return re.sub(r"([a-z0-9])([A-Z])", r"\1_\2", name).upper()
