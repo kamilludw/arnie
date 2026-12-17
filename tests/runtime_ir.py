@@ -90,3 +90,15 @@ LET'S KICK SOME ICE "ignore"
     TAKE IT BACK 7
 """)
     assert run(compiler, 'test', src, '--json', status=1) == run(compiler, 'test-ir', src, '--json', status=1)
+
+    # Reuse the whole runner contract, including binary output and trap spans.
+    import unittest
+    from test_runner import Runner
+
+    class VerifiedRunner(Runner):
+        def invoke(self, command, *flags, status=0):
+            if command in ('test', 'bench'):
+                command += '-ir'
+            return super().invoke(command, *flags, status=status)
+
+    assert unittest.TextTestRunner().run(unittest.defaultTestLoader.loadTestsFromTestCase(VerifiedRunner)).wasSuccessful()
