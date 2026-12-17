@@ -947,3 +947,5 @@ On Darwin arm64 with Apple Clang 21 at -O2, `make bench BASELINE=/path/to/0.23.3
 | Integer recurrence | 9.7459 | 9.7491 |
 
 Large check peak RSS went from 2,441,216 to 2,457,600 bytes. Both versions generated 8,204 C bytes. These workloads cover ordinary builds. The previous emit-ir rejects multiple files, so there is no comparable baseline for graph emission. Run `python3 tests/module_ir.py build/arnie` to compare actual program output with the native backend and check deterministic generation and managed cleanup.
+
+On the same host, one run of `/usr/bin/time -p make sanitize` took 67.75 seconds. The following `/usr/bin/time -p make verify` took 50.50 seconds including the optimized rebuild. Both passed the shell checks and 47 Python unit tests. The rebuilt compiler matched the benchmark executable byte for byte.
