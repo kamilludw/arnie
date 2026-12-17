@@ -50,6 +50,8 @@ Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. P
 
 Inspect [typed blocks](src/syntax/ir.arn) with `build/arnie ir examples/ownership.arn`. Follow the string references across an early return and a tail swap. Compare `build/arnie ir examples/optimized.arn` and `build/arnie ir-opt examples/optimized.arn` to see which discarded values can disappear safely. Both experimental commands also accept module graphs. Try `build/arnie ir examples/graph.arn` to follow a [qualified scalar call](docs/guide.md#lower-imported-functions).
 
+Inspect [list snapshot iteration](docs/guide.md#iterate-over-a-snapshot) with `build/arnie ir examples/snapshot.arn`. Appending to the source preserves the sequence being visited.
+
 Run `build/arnie ir examples/checkedpair.arn` to inspect [a checked pair and an early return](docs/guide.md#check-a-pair).
 
 Try [matching an enum inside a record](docs/guide.md#match-a-record-field) with `build/arnie ir examples/envelope.arn`.

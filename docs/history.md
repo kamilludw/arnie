@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.7 · Lists and iteration
+
+Public IR commands now support list literals, length, append, index, slice and snapshot loops with one or two bindings. Maps and interpolation remain outside this path. Existing syntax and default builds are unchanged. Run `make` and `python3 tests/lists_ir.py build/arnie` to exercise growth, bounds and cleanup. See the [snapshot example](./guide.html#iterate-over-a-snapshot) and [measurements](./performance.html).
+
 ## 0.23.6 · Multiple results and errors
 
 Run `make` and `sh tests/milestones/0.23.6.sh "$PWD/build/arnie"` to compile and execute a checked pair. Public IR commands now lower optional parameters, results, fields and locals, positional bindings and explicit discards. Collections remain unsupported. Syntax, private driver support and default builds are unchanged. See the [example](./guide.html#check-a-pair) and [measurements](./performance.html).

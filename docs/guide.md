@@ -24,6 +24,34 @@ IT'S SHOWTIME
 
 This prints 3, 2 and 1 on separate lines. Replace LIQUID METAL with STAY HERE and the compiler reports E013 at the reassignment.
 
+## Iterate over a snapshot
+
+The loop sees the original two tickets. Each visit adds a ticket to the current line, even when GO ON skips printing. The slice includes positions 1 and 2.
+
+```text
+WHAT'S IN THIS Ticket
+    name: string
+
+IT'S SHOWTIME
+    STAY HERE guest = Ticket(name = string.concat("A", "da"))
+    LIQUID METAL line = [guest, guest]
+    REPEAT i, ticket in line
+        line = list.append(line, ticket)
+        WHAT IF THIS IS A DREAM i == 0
+            GO ON
+        TALK TO THE HAND ticket.name
+    TALK TO THE HAND list.length(line)
+    TALK TO THE HAND line[1..3][0].name
+```
+
+Compile [snapshot.arn](https://github.com/kludw/arnie/blob/main/examples/snapshot.arn) through verified IR. Expect Ada, 4 and Ada on separate lines. The ownership report should show zero live bytes.
+
+```sh
+build/arnie emit-ir examples/snapshot.arn > build/snapshot.c
+cc -std=c17 -DARNIE_ARC_STATS build/snapshot.c -o build/snapshot
+build/snapshot
+```
+
 ## Check a pair
 
 The error in the last position guards the text. The early return handles failure, so the continuing path can read the text. The first call discards both results explicitly.

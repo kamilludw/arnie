@@ -987,3 +987,20 @@ For [checkedpair.arn](./guide.html#check-a-pair), repeat the guide commands with
 With the optimized compiler, `/usr/bin/time -p sh tests/milestones/0.23.6.sh "$PWD/build/arnie"` took 0.23 s and `/usr/bin/time -p python3 tests/results_ir.py build/arnie` took 1.19 s. These single runs include compilation and execution. The second also checks malformed inputs, deterministic output, formatting, ordered calls, early returns and generated C under both sanitizers.
 
 A clean export of 7082470 took 79.40 s for `/usr/bin/time -p make sanitize` and 46.92 s for the following `/usr/bin/time -p make verify`. Both passed the integration suite and 47 Python unit tests. The optimized binary matched the benchmark compiler byte for byte. The extended ordering and tail-call test in 46bdba7 also passed separately with both compilers.
+
+## 0.23.7 · Lists and iteration
+
+On Darwin arm64 with Apple Clang 21 at -O2, `make bench BASELINE=/absolute/path/to/0.23.6/arnie` validated outputs with no timing warnings. Nine alternating rounds after warmup produced these medians on a shared host.
+
+| Median ms | 0.23.6 | 0.23.7 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3081 | 3.3300 |
+| Format 4,000 bindings | 10.3887 | 10.3645 |
+| Native build | 35.2538 | 35.1510 |
+| Integer recurrence | 9.6026 | 9.6569 |
+
+Large check peak RSS went from 2,457,600 to 2,473,984 bytes and compiler size from 666,952 to 704,024 bytes. Both emitted 8,204 C bytes. These ordinary workloads exclude IR iteration, which the previous compiler rejects.
+
+One optimized run timed with `/usr/bin/time -p` took 0.09 s for `sh tests/milestones/0.23.7.sh "$PWD/build/arnie"` and 2.32 s for `python3 tests/lists_ir.py build/arnie`. The second includes generated C under address and undefined behavior sanitizers, 50,000 managed elements and failing bounds probes on both backends.
+
+The [snapshot example](./guide.html#iterate-over-a-snapshot) emitted 9,687 C bytes as measured by `wc -c build/snapshot.c`. ARC reported one allocation, 17 retains, 18 releases and zero live bytes. These counters track the managed string in the ticket, excluding list buffers.
