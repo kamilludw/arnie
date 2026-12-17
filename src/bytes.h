@@ -15,11 +15,13 @@ static OptString decode(String *s) {
     return (OptString){1,encode(s)};
 }
 
+// IR: bounds
 static int64_t at_byte(String *s, int64_t i, int line) {
     if (i < 0 || i >= byte_length(s)) bounds(line);
     return (unsigned char)s->bytes[i];
 }
 
+// IR: -
 #define SITE int line, int column, size_t start, size_t end
 static String *slice(String *s, int64_t lo, int64_t hi, int at, SITE) {
     if (lo < 0 || hi < lo || hi > byte_length(s)) bounds(at);

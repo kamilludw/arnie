@@ -736,7 +736,7 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
     TAKE IT BACK lowerProgram([u], NEGATIVE, AFFIRMATIVE, hosts, 2, NEGATIVE)
 
 DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool, hosts: {string: string}, runtime: int, publicIr: bool) int
-    LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
+    LIQUID METAL signatures = {"bytes.at": " int", "args bytes.at": " bytes int", "string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     REPEAT ident, hostArgs in hosts
         signatures = map.put(signatures, ident, " int")
         signatures = map.put(signatures, "args {ident}", hostArgs)
