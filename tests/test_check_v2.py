@@ -53,3 +53,18 @@ class ProjectDiagnostics(unittest.TestCase):
         self.assertEqual(Path(related["file"]), target)
         self.assertEqual((related["line"], related["start"]), (2, raw.index(b"number")))
         self.assertEqual(raw[related["start"]:related["end"]], b"number")
+
+    def test_malformed_expression_endpoints(self):
+        for expr in ["1 +", '"oops', "2 / 0", '"🌍 {1+}"', '"{1 #}"',
+                     '"{}"', '"bad }"', r'"bad \q"', '"missing {1+2"']:
+            with self.subTest(expr=expr):
+                text = "IT'S SHOWTIME\r\n    TALK TO THE HAND " + expr + "\r\n"
+                self.source.write_bytes(text.encode())
+                self.assertEqual(self.check(), self.check("mixed"))
+
+    def test_nested_scan_error(self):
+        expr = '"é {string.concat("x", "🌏 {@}")}"'
+        raw = ("IT'S SHOWTIME\r\n    TALK TO THE HAND " + expr + "\r\n").encode()
+        self.source.write_bytes(raw)
+        d = json.loads(self.check())
+        self.assertEqual((d["version"], d["line"], d["start"]), (2, 2, raw.index(b"@")))
