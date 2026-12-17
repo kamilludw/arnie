@@ -241,10 +241,20 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
         WHAT IF THIS IS A DREAM digit(c)
             REPEAT digit(peek(data, i))
                 i += 1
+            WHAT IF THIS IS A DREAM style != 0 && peek(data, i) == 46 && peek(data, i + 1) != 46 && !digit(peek(data, i + 1))
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "decimal", start)
             WHAT IF THIS IS A DREAM peek(data, i) == 46 && digit(peek(data, i + 1))
                 i += 1
                 REPEAT digit(peek(data, i))
                     i += 1
+                WHAT IF THIS IS A DREAM style != 0 && (peek(data, i) == 69 || peek(data, i) == 101)
+                    LIQUID METAL exponent = i + 1
+                    WHAT IF THIS IS A DREAM peek(data, exponent) == 43 || peek(data, exponent) == 45
+                        exponent += 1
+                    WHAT IF THIS IS A DREAM digit(peek(data, exponent))
+                        REPEAT digit(peek(data, exponent))
+                            exponent += 1
+                        TAKE IT BACK tokens, fail(source, path, style, tokens, base, "exponent", exponent)
                 WHAT IF THIS IS A DREAM parsing
                     tokens = list.append(tokens, syntax.Token(tag = "FLOAT", start = start, end = i))
                 I GUESS NOT

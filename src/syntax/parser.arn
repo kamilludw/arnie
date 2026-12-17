@@ -426,7 +426,7 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
                 point -= 1
         STAY HERE _ = renderDiagnostic(u, point, point, "E002", "expected an indented block", "", "", -1)
         TAKE IT BACK 1
-    WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == "..")
+    WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
         STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
         TAKE IT BACK 1
     STAY HERE _ = renderDiagnostic(u, at.start, at.end, "E003", "expected {p.problem}", "", "", -1)

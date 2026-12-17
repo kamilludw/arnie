@@ -136,7 +136,10 @@ DO IT LEARN IT WELL cConstant(row: Instruction, id: int, dest: string) void
         TALK TO THE HAND "{dest} = {n};"
         TAKE IT BACK
     WHAT IF THIS IS A DREAM row.push == " float"
-        TALK TO THE HAND "{dest} = {lit};"
+        WHAT IF THIS IS A DREAM floatBoundary(lit) < 0
+            TALK TO THE HAND "{dest} = 0.0;"
+        I GUESS NOT
+            TALK TO THE HAND "{dest} = {lit};"
         TAKE IT BACK
     STAY HERE data = bytes.encode(lit)
     LIQUID METAL first = 0

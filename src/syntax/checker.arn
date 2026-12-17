@@ -19,6 +19,8 @@ DO IT LEARN IT WELL detail(u: Unit, i: int, end: int, code: string, reason: stri
         finish = u.tokens[end - 1].end
     WHAT IF THIS IS A DREAM u.style != 0
         WHAT IF THIS IS A DREAM code == "E011"
+            WHAT IF THIS IS A DREAM tokenKind(u, i) == "FLOAT" && end == i + 1
+                TAKE IT BACK renderDiagnostic(u, finish, finish, code, "float literal out of range", "", "", -1)
             WHAT IF THIS IS A DREAM (tokenKind(u, i) == "INT" && i + 1 == end) || (tokenKind(u, i) == "-" && i + 2 == end)
                 TAKE IT BACK renderDiagnostic(u, finish, finish, code, "integer literal out of range", "", "", -1)
             TAKE IT BACK renderDiagnostic(u, finish, finish, code, "integer overflow", "", "", -1)
@@ -86,6 +88,68 @@ LEARN IT WELL proof(u: Unit, start: int, end: int, initial: {string: string}, ye
         TAKE IT BACK map.put(checked, "fact {ident}", "absent")
     TAKE IT BACK map.put(checked, "fact {ident}", "present")
 
+# Compare decimal digits at the same place value. Absent trailing digits
+# on either side are zero, including an arbitrarily long fractional tail.
+LEARN IT WELL compareDigits(data: bytes, start: int, end: int, limit: bytes) int
+    LIQUID METAL j = 0
+    REPEAT start + j < end || j < bytes.length(limit)
+        LIQUID METAL a = 48
+        LIQUID METAL b = 48
+        WHAT IF THIS IS A DREAM start + j < end
+            a = bytes.at(data, start + j)
+        WHAT IF THIS IS A DREAM j < bytes.length(limit)
+            b = bytes.at(limit, j)
+        WHAT IF THIS IS A DREAM a != b
+            TAKE IT BACK a - b
+        j += 1
+    TAKE IT BACK 0
+
+# The grammar permits unsigned decimal digits around one point. Classify
+# overflow as 1 and rounding to zero as -1. Other literals use C17 rounding.
+LEARN IT WELL floatBoundary(text: string) int
+    STAY HERE data = bytes.encode(text)
+    STAY HERE end = bytes.length(data)
+    WHAT IF THIS IS A DREAM end < 311
+        TAKE IT BACK 0
+    LIQUID METAL first = 0
+    REPEAT first < end && bytes.at(data, first) == 48
+        first += 1
+    LIQUID METAL point = first
+    REPEAT point < end && bytes.at(data, point) != 46
+        point += 1
+    # Halfway from the largest finite double to 2^1024 is the integer
+    # 2^1024 - 2^970. Ties round up. The fraction cannot change this test.
+    WHAT IF THIS IS A DREAM point - first > 309
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM point - first == 309
+        STAY HERE high = bytes.encode("179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792")
+        WHAT IF THIS IS A DREAM compareDigits(data, first, point, high) >= 0
+            TAKE IT BACK 1
+    # Half the smallest subnormal is 2^-1075 = 5^1075 / 10^1075.
+    # The first 323 fractional digits are zero. Ties round to even zero.
+    WHAT IF THIS IS A DREAM first == point && end > point + 324
+        LIQUID METAL i = point + 1
+        REPEAT i < point + 324
+            WHAT IF THIS IS A DREAM bytes.at(data, i) != 48
+                TAKE IT BACK 0
+            i += 1
+        STAY HERE low = bytes.encode("24703282292062327208828439643411068618252990130716238221279284125033775363510437593264991818081799618989828234772285886546332835517796989819938739800539093906315035659515570226392290858392449105184435931802849936536152500319370457678249219365623669863658480757001585769269903706311928279558551332927834338409351978015531246597263579574622766465272827220056374006485499977096599470454020828166226237857393450736339007967761930577506740176324673600968951340535537458516661134223766678604162159680461914467291840300530057530849048765391711386591646239524912623653881879636239373280423891018672348497668235089863388587925628302755995657524455507255189313690836254779186948667994968324049705821028513185451396213837722826145437693412532098591327667236328125")
+        WHAT IF THIS IS A DREAM compareDigits(data, i, end, low) <= 0
+            TAKE IT BACK -1
+    TAKE IT BACK 0
+
+DO IT LEARN IT WELL checkedLiteral(u: Unit, i: int, end: int) string
+    WHAT IF THIS IS A DREAM tokenKind(u, i) == "FLOAT"
+        WHAT IF THIS IS A DREAM floatBoundary(lexeme(u, i)) > 0
+            TAKE IT BACK mismatch(u, i, i + 1, "E011")
+        TAKE IT BACK "float"
+    LIQUID METAL number = lexeme(u, i)
+    WHAT IF THIS IS A DREAM end == i + 2
+        number = compact(u, i, end)
+    WHAT IF THIS IS A DREAM int.parse(number) == NO CHANCE
+        TAKE IT BACK mismatch(u, i, end, "E011")
+    TAKE IT BACK "int"
+
 DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
     STAY HERE u = c.u
     WHAT IF THIS IS A DREAM i >= end && u.style != 0
@@ -130,16 +194,16 @@ DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, w
             TAKE IT BACK "bool"
     WHAT IF THIS IS A DREAM k == "("
         TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
+    WHAT IF THIS IS A DREAM k == "-" && tokenKind(u, i + 1) == "INT" && end == i + 2
+        TAKE IT BACK checkedLiteral(u, i, end)
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE operand = infer(c, env, i + 1, end, want, depth + 1)
         WHAT IF THIS IS A DREAM operand != "" && ((k == "!" && operand != "bool") || (k == "-" && operand != "int" && operand != "float"))
             STAY HERE _ = problem(u, i + 1, end, "E010")
             TAKE IT BACK ""
         TAKE IT BACK operand
-    WHAT IF THIS IS A DREAM k == "INT"
-        TAKE IT BACK "int"
-    WHAT IF THIS IS A DREAM k == "FLOAT"
-        TAKE IT BACK "float"
+    WHAT IF THIS IS A DREAM k == "INT" || k == "FLOAT"
+        TAKE IT BACK checkedLiteral(u, i, end)
     WHAT IF THIS IS A DREAM k == "STRING"
         TAKE IT BACK "string"
     WHAT IF THIS IS A DREAM k == "AFFIRMATIVE" || k == "NEGATIVE"

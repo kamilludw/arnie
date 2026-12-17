@@ -359,11 +359,13 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
         STAY HERE _ = detail(u, split + 1, end, "E010", "expected {left}", left, right, -1)
         TAKE IT BACK ""
     WHAT IF THIS IS A DREAM k == "-" && tokenKind(u, i + 1) == "INT" && end == i + 2
-        WHAT IF THIS IS A DREAM int.parse(compact(u, i, end)) == NO CHANCE
-            TAKE IT BACK mismatch(u, i, end, "E011")
-        TAKE IT BACK "int"
+        TAKE IT BACK checkedLiteral(u, i, end)
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE t = infer(c, env, i + 1, end, "", depth + 1)
+        WHAT IF THIS IS A DREAM k == "-" && t == "int"
+            STAY HERE operand = folded(u, i + 1, end, depth + 1)
+            WHAT IF THIS IS A DREAM operand != NO CHANCE && operand == -9223372036854775808
+                TAKE IT BACK mismatch(u, i, end, "E011")
         WHAT IF THIS IS A DREAM t == "" || (k == "!" && t == "bool") || (k == "-" && (t == "int" || t == "float"))
             TAKE IT BACK t
         TAKE IT BACK mismatch(u, i + 1, end, "E010")
@@ -453,12 +455,8 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
         TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
     WHAT IF THIS IS A DREAM k == "PART" || k == "STRING"
         TAKE IT BACK "string"
-    WHAT IF THIS IS A DREAM k == "INT"
-        WHAT IF THIS IS A DREAM int.parse(lexeme(u, i)) == NO CHANCE
-            TAKE IT BACK mismatch(u, i, end, "E011")
-        TAKE IT BACK "int"
-    WHAT IF THIS IS A DREAM k == "FLOAT"
-        TAKE IT BACK "float"
+    WHAT IF THIS IS A DREAM k == "INT" || k == "FLOAT"
+        TAKE IT BACK checkedLiteral(u, i, end)
     WHAT IF THIS IS A DREAM k == "AFFIRMATIVE" || k == "NEGATIVE"
         TAKE IT BACK "bool"
     WHAT IF THIS IS A DREAM k == "NO CHANCE"

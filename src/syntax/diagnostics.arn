@@ -226,6 +226,12 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
     WHAT IF THIS IS A DREAM reason == "delimiter"
         code = "E005"
     LIQUID METAL message = reason
+    WHAT IF THIS IS A DREAM reason == "decimal"
+        code = "E005"
+        message = "expected digits after decimal point"
+    WHAT IF THIS IS A DREAM reason == "exponent"
+        code = "E005"
+        message = "expected decimal float without exponent"
     WHAT IF THIS IS A DREAM reason == "utf8"
         message = "invalid UTF-8"
     WHAT IF THIS IS A DREAM reason == "nul"
