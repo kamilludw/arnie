@@ -606,7 +606,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
         WHAT IF THIS IS A DREAM op == "return"
             WHAT IF THIS IS A DREAM main
                 WHAT IF THIS IS A DREAM lists
-                    TALK TO THE HAND "#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%zu capacity_changes=%zu\\n\",list_copied_bytes,list_capacity_changes);\n#endif"
+                    TALK TO THE HAND "#if defined(ARNIE_LIST_STATS) && !defined(main)\nfprintf(stderr,\"LIST copied_bytes=%zu capacity_changes=%zu\\n\",list_copied_bytes,list_capacity_changes);\n#endif"
                 WHAT IF THIS IS A DREAM io
                     TALK TO THE HAND "#ifdef ARNIE_ARC_STATS\nif(arc_report()) return 1;\n#endif\nreturn ioExit;"
                 I GUESS NOT
