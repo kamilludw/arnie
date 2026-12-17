@@ -74,3 +74,5 @@ with tempfile.TemporaryDirectory() as tmp:
     for bad in ("driverMark(", "driverUnknown(1)", "driverMark(1) + NEGATIVE"):
         source.write_text(entry + bad + "\n")
         run(compiler, "driver-ir", source, status=1)
+    source.write_text(entry + 'bytes.at(bytes.encode("*"), 0)\n')
+    assert b"unsupported IR body" in run(compiler, "driver-ir", source, status=1)
