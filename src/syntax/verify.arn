@@ -17,6 +17,14 @@ LEARN IT WELL edge(op: string, yes: int, no: int) Instruction
 LEARN IT WELL label(id: int) Instruction
     TAKE IT BACK edge("block", id, id)
 
+LEARN IT WELL unspace(text: string) string
+    STAY HERE data = bytes.encode(text)
+    WHAT IF THIS IS A DREAM bytes.length(data) > 0 && bytes.at(data, 0) == 32
+        STAY HERE rest = string.decode(bytes.slice(data, 1, bytes.length(data)))
+        WHAT IF THIS IS A DREAM rest != NO CHANCE
+            TAKE IT BACK rest
+    TAKE IT BACK text
+
 # Split signatures while retaining the leading space on each element.
 LEARN IT WELL parts(sequence: string) [string]
     LIQUID METAL pieces: [string] = []

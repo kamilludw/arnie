@@ -100,6 +100,12 @@ static int dispatch(const char *action, bool capture, Emission *worker) {
     };
     size_t count = sizeof runtime / sizeof *runtime;
     char *args[5 + 2*MAX_FILES + sizeof runtime / sizeof *runtime] = {command_args[0],(char *)action};
+    // Linked programs use the same checked graphs as explicit IR. Published
+    // C keeps the more restrictive scanner translation contract.
+    if (!strcmp(command_args[1],"run") || !strcmp(command_args[1],"build")) {
+        if (!strcmp(action,"scanner-ir")) args[1] = "program-ir";
+        if (!strcmp(action,"cache-ir")) args[1] = "program-cache-ir";
+    }
     char hits[MAX_FILES+1];
     int n;
     if (!strcmp(action,"driver-ir")) {

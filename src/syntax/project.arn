@@ -200,14 +200,6 @@ DO IT LEARN IT WELL projectEffects(units: [Unit], bodies: [Body], table: {string
             TAKE IT BACK 1
     TAKE IT BACK 0
 
-LEARN IT WELL unspace(text: string) string
-    STAY HERE data = bytes.encode(text)
-    WHAT IF THIS IS A DREAM bytes.length(data) > 0 && bytes.at(data, 0) == 32
-        STAY HERE rest = string.decode(bytes.slice(data, 1, bytes.length(data)))
-        WHAT IF THIS IS A DREAM rest != NO CHANCE
-            TAKE IT BACK rest
-    TAKE IT BACK text
-
 LEARN IT WELL invalidate(initial: {string: string}, ident: string, site: int) {string: string}
     LIQUID METAL env = initial
     STAY HERE fact = lookup(initial, "fact {ident}")

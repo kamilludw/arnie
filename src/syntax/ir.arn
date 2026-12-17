@@ -806,6 +806,7 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
     REPEAT u in units
         REPEAT i, tok in u.tokens
             WHAT IF THIS IS A DREAM tok.tag == "TRUST ME"
+                table = map.put(table, "@interfaces", "yes")
                 table = map.put(table, "interface {qualified(u, lexeme(u, i + 1))}", "yes")
             WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR"
                 table = indexImplementation(u, i, table)
@@ -899,14 +900,21 @@ LEARN IT WELL interfaceLayouts(units: [Unit], initial: {string: string}) {string
             STAY HERE receivers = lookup(table, "receivers {iface}")
             WHAT IF THIS IS A DREAM receivers == ""
                 GO ON
-            table = map.put(table, "@layouts", "{lookup(table, "@layouts")} {iface}")
             table = map.put(table, "kind {iface}", "interface")
             table = map.put(table, "names {iface}", receivers)
             REPEAT receiver in parts(receivers)
                 table = map.put(table, "member {iface}{receiver}", receiver)
     TAKE IT BACK table
 
-# Native and case commands still reject interface-value signatures.
+# Concrete calls need no wrapper. Emit only interface types that occur as
+# values in the verified graph or its result signature.
+LEARN IT WELL requireInterface(initial: {string: string}, t: string) {string: string}
+    WHAT IF THIS IS A DREAM lookup(initial, "kind{t}") != "interface" || initial["wrapped{t}"] != NO CHANCE
+        TAKE IT BACK initial
+    STAY HERE table = map.put(initial, "wrapped{t}", "yes")
+    TAKE IT BACK map.put(table, "@layouts", "{lookup(initial, "@layouts")}{t}")
+
+# Published C and case commands still reject interface-value signatures.
 DO IT LEARN IT WELL unsupportedInterface(units: [Unit], signatures: {string: string}, iface: string, source: Unit, site: int) int
     REPEAT u in units
         REPEAT i, tok in u.tokens
@@ -917,7 +925,8 @@ DO IT LEARN IT WELL unsupportedInterface(units: [Unit], signatures: {string: str
 DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: string}, runtime: int, publicIr: bool) int
     STAY HERE optimized = action == "ir-opt"
     STAY HERE cases = action == "test-ir" || action == "bench-ir"
-    STAY HERE nativeBuild = action == "scanner-ir" || action == "cache-ir"
+    STAY HERE program = action == "program-ir" || action == "program-cache-ir"
+    STAY HERE nativeBuild = program || action == "scanner-ir" || action == "cache-ir"
     STAY HERE emitting = cases || action == "emit-ir" || nativeBuild
     LIQUID METAL signatures = builtinSignatures(publicIr)
     WHAT IF THIS IS A DREAM nativeBuild
@@ -930,7 +939,7 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
     signatures = collectLayouts(units, signatures, publicIr)
     WHAT IF THIS IS A DREAM signatures["@unsupported"] != NO CHANCE
         TAKE IT BACK reject(units[0], 0, "unsupported IR field type")
-    STAY HERE dynamic = publicIr && !nativeBuild && !cases && map.length(hosts) == 0
+    STAY HERE dynamic = signatures["@interfaces"] != NO CHANCE && publicIr && (!nativeBuild || program) && !cases && map.length(hosts) == 0
     WHAT IF THIS IS A DREAM dynamic
         signatures = interfaceLayouts(units, signatures)
     LIQUID METAL bodies: [Body] = []
@@ -1058,8 +1067,12 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
         LIQUID METAL expectedType = " {result}"
         WHAT IF THIS IS A DREAM result == "void"
             expectedType = ""
+        WHAT IF THIS IS A DREAM dynamic
+            signatures = requireInterface(signatures, expectedType)
         # A lookup can introduce an optional without an explicit ? token.
         REPEAT row in code
+            WHAT IF THIS IS A DREAM dynamic
+                signatures = requireInterface(signatures, row.push)
             STAY HERE payload = removeSuffix(row.push, "?")
             WHAT IF THIS IS A DREAM publicIr && payload != "!" && !valueType(signatures, row.push)
                 signatures = map.put(signatures, "@layouts", "{lookup(signatures, "@layouts")}{row.push}")
@@ -1075,7 +1088,7 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                 TAKE IT BACK reject(u, i, "invalid optimized IR")
         graphs = list.append(graphs, Graph(main = tokenKind(u, i) == "IT'S SHOWTIME", fn = fn, result = result, params = params, code = code))
     WHAT IF THIS IS A DREAM emitting
-        WHAT IF THIS IS A DREAM action == "cache-ir"
+        WHAT IF THIS IS A DREAM action == "cache-ir" || action == "program-cache-ir"
             STAY HERE bits, missing = ioArgument(runtime)
             WHAT IF THIS IS A DREAM missing != NO CHANCE
                 TAKE IT BACK 2
