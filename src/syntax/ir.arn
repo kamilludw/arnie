@@ -216,8 +216,8 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         LIQUID METAL ident = compact(u, begin, open)
         WHAT IF THIS IS A DREAM open == begin + 1
             STAY HERE local = qualified(u, ident)
-            WHAT IF THIS IS A DREAM f.signatures[local] == NO CHANCE && f.signatures["host.{ident}"] != NO CHANCE
-                ident = "host.{ident}"
+            WHAT IF THIS IS A DREAM f.signatures[local] == NO CHANCE && f.signatures["@host.{ident}"] != NO CHANCE
+                ident = "@host.{ident}"
             I GUESS NOT
                 ident = local
         WHAT IF THIS IS A DREAM open == begin + 3
@@ -673,7 +673,7 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
             REPEAT i, tok in u.tokens
                 WHAT IF THIS IS A DREAM tok.tag == "NAME"
                     STAY HERE word = lexeme(u, i)
-                    WHAT IF THIS IS A DREAM word == "IoError" || table["host.{word}"] != NO CHANCE
+                    WHAT IF THIS IS A DREAM word == "IoError" || table["@host.{word}"] != NO CHANCE
                         all = " IoError IoError? __argument __data __handle"
                         ABORT MISSION
         WHAT IF THIS IS A DREAM all != ""
@@ -787,9 +787,9 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
             LIQUID METAL result = " IoError?"
             WHAT IF THIS IS A DREAM outputs[hostName] != NO CHANCE
                 result = lookup(outputs, hostName)
-            signatures = map.put(signatures, "host.{hostName}", result)
-            signatures = map.put(signatures, "args host.{hostName}", args)
-            signatures = map.put(signatures, "runtime host.{hostName}", hostName)
+            signatures = map.put(signatures, "@host.{hostName}", result)
+            signatures = map.put(signatures, "args @host.{hostName}", args)
+            signatures = map.put(signatures, "runtime @host.{hostName}", hostName)
         signatures = map.put(signatures, "bytes.at", " int")
         signatures = map.put(signatures, "args bytes.at", " bytes int")
         signatures = map.put(signatures, "bytes.concat", " bytes")

@@ -34,6 +34,7 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 test: build/arnie
 	sh tests/milestones/0.23.10.sh "$(CURDIR)/build/arnie"
 	python3 tests/runtime_ir.py build/arnie
+	python3 tests/runtime_names.py build/arnie
 	sh tests/milestones/0.23.9.sh "$(CURDIR)/build/arnie"
 	python3 tests/strings_ir.py build/arnie
 	sh tests/milestones/0.23.8.sh "$(CURDIR)/build/arnie"
