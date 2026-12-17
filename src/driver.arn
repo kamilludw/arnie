@@ -281,6 +281,8 @@ DO IT LEARN IT WELL command() int
     STAY HERE opened = driverOpen()
     WHAT IF THIS IS A DREAM opened != 0
         TAKE IT BACK opened
+    WHAT IF THIS IS A DREAM action == "scanner-ir"
+        TAKE IT BACK driverIr()
     WHAT IF THIS IS A DREAM action == "resolve" || action == "check-arnie" || action == "check-driver"
         TAKE IT BACK driverResolve()
     WHAT IF THIS IS A DREAM action == "describe" || action == "context"

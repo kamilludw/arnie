@@ -353,6 +353,10 @@ DO IT LEARN IT WELL readUnits(action: string) int
         WHAT IF THIS IS A DREAM done != NO CHANCE
             ABORT MISSION
         WHAT IF THIS IS A DREAM owner == ""
+            WHAT IF THIS IS A DREAM action == "scanner-ir"
+                WHAT IF THIS IS A DREAM syntax.project(units, NEGATIVE) != 0
+                    TAKE IT BACK 1
+                TAKE IT BACK syntax.lower(units, "emit-ir", i + 1)
             TAKE IT BACK syntax.lower(units, action, i + 1)
         STAY HERE path, missing = ioArgument(i + 1)
         WHAT IF THIS IS A DREAM missing != NO CHANCE
@@ -363,7 +367,7 @@ DO IT LEARN IT WELL readUnits(action: string) int
         STAY HERE tokens, status = scan(data, AFFIRMATIVE)
         WHAT IF THIS IS A DREAM status != 0
             TAKE IT BACK 1
-        WHAT IF THIS IS A DREAM (action == "resolve" || action == "check-arnie" || action == "check-driver") && syntax.parse(tokens, NEGATIVE) != 0
+        WHAT IF THIS IS A DREAM (action == "resolve" || action == "check-arnie" || action == "check-driver" || action == "scanner-ir") && syntax.parse(tokens, NEGATIVE) != 0
             TAKE IT BACK 1
         STAY HERE expanded, error = references(data, tokens, 0, action != "resolve")
         WHAT IF THIS IS A DREAM error != 0
@@ -380,7 +384,7 @@ DO IT LEARN IT WELL command() int
         TAKE IT BACK 2
     STAY HERE mode, absent = ioArgument(1)
     WHAT IF THIS IS A DREAM absent == NO CHANCE
-        WHAT IF THIS IS A DREAM mode == "." && (path == "check-arnie" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir")
+        WHAT IF THIS IS A DREAM mode == "." && (path == "scanner-ir" || path == "check-arnie" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir")
             TAKE IT BACK readUnits(path)
     STAY HERE data, problem = ioRead(path)
     WHAT IF THIS IS A DREAM problem != NO CHANCE

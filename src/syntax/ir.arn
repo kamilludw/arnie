@@ -188,6 +188,9 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         WHAT IF THIS IS A DREAM hi != " int"
             TAKE IT BACK input, "!"
         TAKE IT BACK list.append(upper, checkedSite(f, begin, end - 1, bracket, "slice", element, "{sequence} int int", sequence)), sequence
+    WHAT IF THIS IS A DREAM k == "-" || k == "!"
+        STAY HERE code, t = lowerExpr(f, env, begin + 1, end, input, NEGATIVE, depth + 1)
+        TAKE IT BACK list.append(code, checkedSite(f, begin, end - 1, begin, "unary", k, t, t)), t
     STAY HERE open = boundary(u, begin, end, "(")
     LIQUID METAL stopName = open
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) != ")"
@@ -206,9 +209,6 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
     WHAT IF THIS IS A DREAM k == "("
         STAY HERE nested, innerType = rawExpr(f, env, begin + 1, end - 1, input, tail, depth + 1, context)
         TAKE IT BACK nested, innerType
-    WHAT IF THIS IS A DREAM k == "-" || k == "!"
-        STAY HERE code, t = lowerExpr(f, env, begin + 1, end, input, NEGATIVE, depth + 1)
-        TAKE IT BACK list.append(code, checkedSite(f, begin, end - 1, begin, "unary", k, t, t)), t
     WHAT IF THIS IS A DREAM open < end && tokenKind(u, end - 1) == ")"
         STAY HERE recordType = nominal(u, begin, open, f.signatures)
         STAY HERE record = lookup(f.signatures, "kind {recordType}") == "record"
@@ -707,7 +707,7 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
                     kind = "enum"
                 all = "{all} {t}"
                 table = map.put(table, "kind {t}", kind)
-    # Only public IR has bootstrap flow proofs for optional payloads.
+    # Only public IR has flow proofs for optional payloads.
     WHAT IF THIS IS A DREAM publicIr
         REPEAT u in units
             REPEAT i, tok in u.tokens
@@ -749,7 +749,7 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
             table = map.put(table, "names {t}", names)
     TAKE IT BACK map.put(table, "@layouts", all)
 
-## Lower only after bootstrap validation. Buffer all graphs until verified.
+## Lower only after validation. Buffer all graphs until verified.
 TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], action: string, runtime: int) int
     TAKE IT BACK lowerProgram(units, action, {}, runtime, AFFIRMATIVE)
 
