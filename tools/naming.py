@@ -76,10 +76,12 @@ def location(raw):
 
 
 class Project:
-    def __init__(self, source, compiler):
+    def __init__(self, source, compiler, driver=False):
         self.source = source.absolute()
         self.root = self.source if source.is_dir() else self.source.parent
         self.compiler = compiler
+        self.driver = driver
+        self.external = set()
         self.units = {}
         self.links = {}
         self.defs = {}
@@ -96,26 +98,85 @@ class Project:
             raise ValueError(result.stderr.decode(errors="replace").strip() or f"{action} failed")
         return result.stdout.decode()
 
-    def resolve(self):
-        # A partial symbol listing is never evidence of a safe edit.
-        self.query("check", self.source)
-        for row in self.query("resolve", self.source).splitlines():
+    def private_listing(self, stage):
+        # check-driver owns signatures, effects, visibility and diagnostics.
+        # Public resolve has no ABI table. Append lexical declarations only
+        # in scratch copies. Existing byte offsets stay identical.
+        header = (ROOT / "src/native.h").read_text().replace(chr(92) + "\n", "")
+        abi = {}
+        for group, args in [("DRIVER_CALLS", ""), ("DRIVER_INDEXED", "_: int")]:
+            macro = re.search(r"^#define " + group + r"\(X\) (.+)$", header, re.M)
+            if not macro:
+                raise ValueError("missing driver ABI table")
+            for name in re.findall(r"X\((\w+)\)", macro[1]):
+                abi[name] = args
+        pending = [self.source]
+        done = set()
+        while pending:
+            module = pending.pop()
+            if module in done:
+                continue
+            done.add(module)
+            paths = sorted(module.glob("*.arn")) if module.is_dir() else [module]
+            if not paths:
+                raise ValueError(f"empty module {module}")
+            for path in paths:
+                rel = path.relative_to(self.root)
+                if path.resolve() != self.root.resolve() / rel or ".." in rel.parts:
+                    raise ValueError(f"unsafe project path {path}")
+                data = path.read_bytes()
+                copy = stage / rel
+                copy.parent.mkdir(parents=True, exist_ok=True)
+                copy.write_bytes(data)
+                for _, line in self.lines(path, data):
+                    if line[0].text != "I HAVE DETAILED FILES":
+                        break
+                    pending.append(self.root.joinpath(*(t.text for t in line if t.kind == "NAME")))
+            with copy.open("ab") as stream:
+                for name, args in abi.items():
+                    stream.write(f"\nDO IT LEARN IT WELL {name}({args}) int\n    TAKE IT BACK 0\n".encode())
+        self.read_listing(stage, abi)
+
+    def read_listing(self, stage, abi):
+        synthetic = set()
+        source = stage / self.source.relative_to(self.root)
+        for row in self.query("resolve", source).splitlines():
             kind, loc, word, detail = row.split(" ", 3)
             if kind == "file":
-                path = Path(detail)
-                rel = path.relative_to(self.root)
+                rel = Path(detail).relative_to(stage)
+                path = self.root / rel
                 if ".." in rel.parts or path.resolve() != self.root.resolve() / rel:
                     raise ValueError(f"unsafe project path {path}")
                 self.units[int(loc)] = (word, rel, path.read_bytes())
             elif kind == "ref":
                 self.links[location(loc)] = (word, location(detail))
             else:
-                self.defs[location(loc)] = (kind, word)
+                f, pos = location(loc)
+                if pos >= len(self.units[f][2]):
+                    if kind != "function" or word not in abi:
+                        raise ValueError("unexpected lexical declaration")
+                    synthetic.add((f, pos))
+                self.defs[f, pos] = (kind, word)
         if not self.units:
             raise ValueError("compiler provided no project graph")
-        for word, dest in self.links.values():
+        for loc, (word, dest) in self.links.items():
             if dest not in self.defs or self.defs[dest][1] != word:
                 raise ValueError(f"unresolved reference to {word}")
+            if dest in synthetic:
+                self.external.add(loc)
+        for loc in self.external:
+            del self.links[loc]
+        for loc in synthetic:
+            del self.defs[loc]
+
+    def resolve(self):
+        if self.driver:
+            self.query("check-driver", self.source)
+            with tempfile.TemporaryDirectory() as tmp:
+                self.private_listing(Path(tmp))
+        else:
+            self.query("check", self.source)
+            self.read_listing(self.root, {})
 
     def tokens(self, path, data, base=0):
         for row in self.query("tokens", path).splitlines():
@@ -224,6 +285,8 @@ class Project:
                 continue
             loc = (f, tok.start)
             name = tok.text
+            if loc in self.external:
+                continue
             if loc in self.links:
                 if self.links[loc][0] != name:
                     raise ValueError(f"reference span mismatch for {name}")
@@ -321,6 +384,7 @@ def main():
     parser.add_argument("action", choices=("name", "check", "preview"))
     parser.add_argument("value")
     parser.add_argument("--against", type=Path)
+    parser.add_argument("--driver", action="store_true", help="validate with the private driver ABI")
     parser.add_argument("--compiler", type=Path, default=ROOT / "build/arnie")
     args = parser.parse_args()
     if args.action == "name":
@@ -328,7 +392,7 @@ def main():
         print(json.dumps(dict(valid=not code, code=code)))
         return int(bool(code))
     try:
-        plan = Project(Path(args.value), args.compiler).preview(args.against)
+        plan = Project(Path(args.value), args.compiler, args.driver).preview(args.against)
     except (ValueError, OSError) as error:
         plan = dict(issues=[dict(code="project", message=str(error))], files={}, moves=[])
     if args.action == "check":
