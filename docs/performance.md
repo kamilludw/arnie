@@ -1122,3 +1122,12 @@ Both generated 8,204 C bytes and 33,432 executable bytes. Check peak RSS was 2,4
 For the scanner itself, compare `0.23.11/build/arnie emit-c src/scanner.arn` with `build/arnie scanner-ir src/scanner.arn` on the same 0.23.12 sources. Time subprocesses with Python time.perf_counter_ns, capture both streams, warm up once and alternate order over nine samples. Require success, empty stderr and deterministic C for each compiler. Median translation time rose from 27.171 to 203.603 ms and generated C grew from 979,136 to 1,452,017 bytes. This includes project checking and emission. The new path also constructs and verifies IR.
 
 Compile each output with `cc -std=c17 -O2` and time the resulting scanners on src/scanner.arn with the same procedure. Both produced the same 92,693 token bytes. Medians were 3.070 and 2.879 ms respectively. Both series declined substantially during sampling, so these measurements do not establish a runtime improvement. Run `python3 tests/scanner_ir.py build/arnie` to compare spans and failures across the corpus.
+
+With the optimized compiler at f02ff5e, time each command using Python time.perf_counter around subprocess.run with check=True. After one warmup per command, five successful runs gave these wall-clock costs, including C compilation and process startup.
+
+| Test | Median (s) | Range (s) |
+|---|---:|---:|
+| `sh tests/milestones/0.23.12.sh "$PWD/build/arnie"` | 0.554 | 0.554–0.568 |
+| `python3 tests/scanner_ir.py build/arnie` | 2.260 | 2.247–2.272 |
+
+The 47-test Python discovery step took 14.043 s during optimized verification and 15.882 s during sanitizer verification in one run each. These figures exclude the preceding shell and integration tests. Total suite wall time was not recorded.
