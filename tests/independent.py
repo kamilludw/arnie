@@ -45,3 +45,20 @@ with tempfile.TemporaryDirectory() as tmp:
             assert run(independent, action, path, status=1) == diagnostic
     for args in [(), ("run", path, "extra"), ("check", path, "--bogus"), ("build", path, "-o")]:
         assert run(independent, *args, status=2).startswith(b"usage:")
+
+    dependency = Path(tmp, "lib")
+    dependency.mkdir()
+    helper = dependency / "helper.arn"
+    path.write_text("I HAVE DETAILED FILES lib\nIT'S SHOWTIME\n    TALK TO THE HAND lib.answer()\n")
+    valid = "## Answer.\nTURN IT ON LEARN IT WELL answer() int\n    TAKE IT BACK 42\n"
+    helper.write_text(valid)
+    assert run(independent, "run", path) == b"42\n"
+    for action in ["ir", "ir-opt", "emit-ir"]:
+        assert run(independent, action, path) == run(mixed, action, path)
+    for source in [valid[11:], valid.replace("TURN IT ON ", ""), "I HAVE DETAILED FILES lib\n" + valid,
+                   valid.replace("42", "NEGATIVE"), valid.replace("42", "1 +"), valid.replace("42", "missing")]:
+        helper.write_text(source)
+        diagnostic = run(mixed, "check-arnie", path, status=1)
+        assert diagnostic
+        for action in ["check", "run", "ir", "ir-opt", "emit-ir", "scanner-ir", "emit-c"]:
+            assert run(independent, action, path, status=1) == diagnostic
