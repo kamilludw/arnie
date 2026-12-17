@@ -1,0 +1,62 @@
+"""Compare aggregate IR and bootstrap semantics, including ARC on exits."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def run(*args, bad=False):
+    p = subprocess.run(args, capture_output=True, timeout=30)
+    if bad:
+        assert p.returncode == 1 and not p.stdout and b"E" in p.stderr, p
+        return p.stderr
+    assert p.returncode == 0 and (not p.stderr or b" live=0 live_bytes=0 " in p.stderr), p
+    return p.stdout
+
+
+with tempfile.TemporaryDirectory() as folder:
+    root = Path(folder)
+    a = sys.argv[1]
+    main = root / "main.arn"
+    source = """WHAT THE HELL ARE YOU Problem
+    Missing(string)
+
+LEARN IT WELL pair(ok: bool) (string, Problem?)
+    STAY HERE text = string.concat("a", "b")
+    WHAT IF THIS IS A DREAM ok
+        TAKE IT BACK text, NO CHANCE
+    TAKE IT BACK text, Problem.Missing(text)
+
+LEARN IT WELL choose(ok: bool) string?
+    STAY HERE text, err = pair(ok)
+    WHAT IF THIS IS A DREAM err != NO CHANCE
+        TAKE IT BACK NO CHANCE
+    TAKE IT BACK text
+
+IT'S SHOWTIME
+    STAY HERE _, _ = pair(NEGATIVE)
+    STAY HERE word = choose(AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM word != NO CHANCE
+        TALK TO THE HAND word
+    TALK TO THE HAND NO CHANCE == choose(NEGATIVE)
+"""
+    for old, new in [("TAKE IT BACK NO CHANCE", 'STAY HERE _ = "ignored"'),
+                     ("err != NO CHANCE", "err == NO CHANCE"),
+                     ("text, err =", "text, _ ="),
+                     ("text, err =", "text, ="),
+                     ("TAKE IT BACK text, NO CHANCE", "TAKE IT BACK 1, NO CHANCE")]:
+        main.write_text(source.replace(old, new))
+        for action in ("ir", "ir-opt", "emit-ir"):
+            assert run(a, action, main, bad=True) == run(a, "check", main, bad=True)
+    main.write_text(source)
+    run(a, "fmt", main, "--check")
+    for action in ("ir", "ir-opt", "emit-ir", "emit-c"):
+        data = run(a, action, main)
+        assert data == run(a, action, main)
+        if action.startswith("ir"):
+            assert b"call pair" in data
+            continue
+        c = root / "out.c"
+        c.write_bytes(data)
+        run("cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run")
+        assert run(root / "run") == b"ab\nAFFIRMATIVE\n"
