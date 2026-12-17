@@ -51,6 +51,12 @@ class CoreDiagnostics(unittest.TestCase):
             with self.subTest(expression=expression):
                 self.reject(code, ("TALK TO THE HAND " + expression).encode())
 
+    def test_unclosed_expressions(self):
+        for expression in ['"🌏 {(1}"', '"[{[1}"', '(1 + [1', '[1, (2', '(1 +']:
+            with self.subTest(expression=expression):
+                self.reject("E004" if expression.endswith("+") else "E005",
+                            ("TALK TO THE HAND " + expression).encode())
+
     def test_source_lines(self):
         for bad in [b"\xff", b"\x00", b"x"*65536]:
             with self.subTest(byte=bad[:1]):
