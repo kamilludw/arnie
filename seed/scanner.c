@@ -5919,7 +5919,7 @@ Cell s0;
 s0.i = fn15();
 ioStatus(s0.i);
 ioCleanup(mark);
-#ifdef ARNIE_LIST_STATS
+#if defined(ARNIE_LIST_STATS) && !defined(main)
 fprintf(stderr,"LIST copied_bytes=%zu capacity_changes=%zu\n",list_copied_bytes,list_capacity_changes);
 #endif
 #ifdef ARNIE_ARC_STATS
@@ -23085,7 +23085,7 @@ block25309: ;
 s0.i = v2;
 if (s0.i) goto block25325; else goto block25326;
 block25325: ;
-static String literal1577 = {0,"\043\151\146\144\145\146\040\101\122\116\111\105\137\114\111\123\124\137\123\124\101\124\123\012\146\160\162\151\156\164\146\050\163\164\144\145\162\162\054\042\114\111\123\124\040\143\157\160\151\145\144\137\142\171\164\145\163\075\045\172\165\040\143\141\160\141\143\151\164\171\137\143\150\141\156\147\145\163\075\045\172\165\134\156\042\054\154\151\163\164\137\143\157\160\151\145\144\137\142\171\164\145\163\054\154\151\163\164\137\143\141\160\141\143\151\164\171\137\143\150\141\156\147\145\163\051\073\012\043\145\156\144\151\146",134}; s0.p = &literal1577;
+static String literal1577 = {0,"\043\151\146\040\144\145\146\151\156\145\144\050\101\122\116\111\105\137\114\111\123\124\137\123\124\101\124\123\051\040\046\046\040\041\144\145\146\151\156\145\144\050\155\141\151\156\051\012\146\160\162\151\156\164\146\050\163\164\144\145\162\162\054\042\114\111\123\124\040\143\157\160\151\145\144\137\142\171\164\145\163\075\045\172\165\040\143\141\160\141\143\151\164\171\137\143\150\141\156\147\145\163\075\045\172\165\134\156\042\054\154\151\163\164\137\143\157\160\151\145\144\137\142\171\164\145\163\054\154\151\163\164\137\143\141\160\141\143\151\164\171\137\143\150\141\156\147\145\163\051\073\012\043\145\156\144\151\146",158}; s0.p = &literal1577;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
 goto block25327;
 block25326: ;
@@ -23127,7 +23127,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,618,35,29179,29192);
+}),3,618,35,29203,29216);
 arc(tmp1608,0);
 String * tmp1610 = s0.p;
 arc(s0.p,1);
@@ -23143,7 +23143,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,619,38,29230,29256);
+}),3,619,38,29254,29280);
 arc(tmp1615,0);
 String * tmp1617 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
@@ -23328,7 +23328,7 @@ s1.p = build_string(((Part[]){
 view(s1.p),
 view(s2.p),
 view(s3.p),
-}),3,634,47,29948,29958);
+}),3,634,47,29972,29982);
 String * tmp109 = s1.p;
 s0.p = fn19(s0.map,s1.p);
 arc(tmp109,0);
@@ -23376,7 +23376,7 @@ view(s2.p),
 view(s3.p),
 view(s4.p),
 view(s5.p),
-}),5,635,66,30026,30044);
+}),5,635,66,30050,30068);
 String * tmp137 = s1.p;
 s0.p = fn19(s0.map,s1.p);
 arc(tmp137,0);
@@ -23415,7 +23415,7 @@ view(s2.p),
 view(s3.p),
 view(s4.p),
 view(s5.p),
-}),5,637,66,30176,30194);
+}),5,637,66,30200,30218);
 String * tmp161 = s1.p;
 s0.p = fn19(s0.map,s1.p);
 arc(tmp161,0);
@@ -24485,7 +24485,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,706,67,34548,34561);
+}),3,706,67,34572,34585);
 arc(tmp949,0);
 String * tmp951 = s0.p;
 s0.i = fn173(s0.p);
@@ -24758,7 +24758,7 @@ view(s1.p),
 view(s2.p),
 view(s3.p),
 view(s4.p),
-}),5,734,23,36370,36391);
+}),5,734,23,36394,36415);
 String * tmp1180 = s0.p;
 arc(s0.p,1);
 arc(v1099,0);
@@ -24807,7 +24807,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,740,26,36611,36653);
+}),3,740,26,36635,36677);
 arc(tmp1217,0);
 String * tmp1219 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
@@ -24874,7 +24874,7 @@ view(s1.p),
 view(s2.p),
 decimal((char[21]){0},s3.i),
 view(s4.p),
-}),5,742,30,36766,36839);
+}),5,742,30,36790,36863);
 String * tmp1259 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
 arc(tmp1259,0);
@@ -24903,7 +24903,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,745,17,36945,36964);
+}),3,745,17,36969,36988);
 String * tmp1282 = s0.p;
 arc(s0.p,1);
 arc(v1211,0);
@@ -24929,7 +24929,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,747,17,37036,37053);
+}),3,747,17,37060,37077);
 String * tmp1298 = s0.p;
 arc(s0.p,1);
 arc(v1211,0);
@@ -25007,7 +25007,7 @@ view(s1.p),
 view(s2.p),
 decimal((char[21]){0},s3.i),
 view(s4.p),
-}),5,750,30,37197,37231);
+}),5,750,30,37221,37255);
 arc(tmp1348,0);
 String * tmp1352 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
@@ -25064,7 +25064,7 @@ s4.p = build_string(((Part[]){
 view(s4.p),
 view(s5.p),
 view(s6.p),
-}),3,753,53,37409,37430);
+}),3,753,53,37433,37454);
 arc(tmp1392,0);
 String * tmp1394 = s4.p;
 static String literal1395 = {0,"\155\157\144\145",4}; s5.p = &literal1395;
@@ -25078,7 +25078,7 @@ decimal((char[21]){0},s1.i),
 view(s2.p),
 view(s3.p),
 view(s4.p),
-}),5,753,30,37386,37447);
+}),5,753,30,37410,37471);
 arc(tmp1396,0);
 String * tmp1398 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
@@ -25100,7 +25100,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,755,22,37517,37583);
+}),3,755,22,37541,37607);
 String * tmp1415 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
 arc(tmp1415,0);
@@ -25297,7 +25297,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 decimal((char[21]){0},s1.i),
 view(s2.p),
-}),3,770,32,38734,38741);
+}),3,770,32,38758,38765);
 String * tmp1557 = s0.p;
 arc(s0.p,1);
 String * v1558 = s0.p;
@@ -25325,7 +25325,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,772,30,38828,38854);
+}),3,772,30,38852,38878);
 arc(tmp1569,0);
 String * tmp1571 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
@@ -25375,7 +25375,7 @@ s1.p = build_string(((Part[]){
 view(s1.p),
 decimal((char[21]){0},s2.i),
 view(s3.p),
-}),3,774,36,38916,38928);
+}),3,774,36,38940,38952);
 String * tmp1610 = s1.p;
 { Astring_63_ found = {0}; found.Apresent = map_get(s0.map,s1.p,&found.Avalue); s0.Astring_63_ = found; }
 arcAstring_63_(s0.Astring_63_,1);
@@ -25398,7 +25398,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,776,30,39011,39029);
+}),3,776,30,39035,39053);
 arc(tmp1619,0);
 String * tmp1621 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
@@ -25415,7 +25415,7 @@ s1.p = build_string(((Part[]){
 view(s1.p),
 decimal((char[21]){0},s2.i),
 view(s3.p),
-}),3,777,41,39070,39082);
+}),3,777,41,39094,39106);
 String * tmp1631 = s1.p;
 { Astring_63_ found = {0}; found.Apresent = map_get(s0.map,s1.p,&found.Avalue); s0.Astring_63_ = found; }
 arcAstring_63_(s0.Astring_63_,1);
@@ -25467,7 +25467,7 @@ s0.p = build_string(((Part[]){
 view(s0.p),
 view(s1.p),
 view(s2.p),
-}),3,786,30,39446,39491);
+}),3,786,30,39470,39515);
 arc(tmp1668,0);
 String * tmp1670 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
@@ -25534,7 +25534,7 @@ s1.p = build_string(((Part[]){
 view(s1.p),
 view(s2.p),
 view(s3.p),
-}),3,792,39,39829,39842);
+}),3,792,39,39853,39866);
 arc(tmp1721,0);
 String * tmp1723 = s1.p;
 { Astring_63_ found = {0}; found.Apresent = map_get(s0.map,s1.p,&found.Avalue); s0.Astring_63_ = found; }
@@ -25588,7 +25588,7 @@ decimal((char[21]){0},s3.i),
 view(s4.p),
 decimal((char[21]){0},s5.i),
 view(s6.p),
-}),7,795,34,39989,40057);
+}),7,795,34,40013,40081);
 String * tmp1752 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
 arc(tmp1752,0);
@@ -25642,7 +25642,7 @@ s1.p = build_string(((Part[]){
 view(s1.p),
 view(s2.p),
 view(s3.p),
-}),3,799,45,40255,40268);
+}),3,799,45,40279,40292);
 arc(tmp1793,0);
 String * tmp1795 = s1.p;
 { Astring_63_ found = {0}; found.Apresent = map_get(s0.map,s1.p,&found.Avalue); s0.Astring_63_ = found; }
@@ -25680,7 +25680,7 @@ decimal((char[21]){0},s1.i),
 view(s2.p),
 view(s3.p),
 view(s4.p),
-}),5,802,38,40440,40476);
+}),5,802,38,40464,40500);
 String * tmp1815 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
 arc(tmp1815,0);
@@ -25697,7 +25697,7 @@ decimal((char[21]){0},s1.i),
 view(s2.p),
 view(s3.p),
 view(s4.p),
-}),5,804,38,40542,40573);
+}),5,804,38,40566,40597);
 String * tmp1824 = s0.p;
 fwrite(s0.p->bytes,1,s0.p->length,stdout); putchar(10);
 arc(tmp1824,0);
