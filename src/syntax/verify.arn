@@ -82,6 +82,8 @@ LEARN IT WELL validShape(row: Instruction, result: string, layouts: {string: str
         TAKE IT BACK getState(layouts, "kind{a}") == "record" && getState(layouts, "member{a} {ident}") == b && valueType(layouts, b)
     WHAT IF THIS IS A DREAM op == "equal"
         TAKE IT BACK getState(layouts, "kind{row.site}") == "enum" && a == "{row.site}{row.site}" && b == " bool" && (ident == "==" || ident == "!=")
+    WHAT IF THIS IS A DREAM op == "none"
+        TAKE IT BACK a == "" && removeSuffix(b, "?") != "!" && valueType(layouts, b)
     WHAT IF THIS IS A DREAM op == "const"
         TAKE IT BACK a == "" && scalar(b) && ident != ""
     WHAT IF THIS IS A DREAM op == "print"
@@ -217,7 +219,7 @@ LEARN IT WELL verifiedTypes(code: [Instruction], result: string, params: string,
             WHAT IF THIS IS A DREAM !hasSlot("{slots} ", " {row.name}{t} ")
                 TAKE IT BACK NEGATIVE
         I GUESS NOT
-            WHAT IF THIS IS A DREAM op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
+            WHAT IF THIS IS A DREAM op != "none" && op != "record" && op != "variant" && op != "field" && op != "equal" && op != "const" && op != "call" && op != "binary" && op != "unary" && op != "print" && op != "discard"
                 TAKE IT BACK NEGATIVE
         stack = removeSuffix(stack, row.pop)
         WHAT IF THIS IS A DREAM stack == "!"

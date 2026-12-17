@@ -22,7 +22,7 @@ LEARN IT WELL cIdent(t: string) string
     LIQUID METAL i = 1
     REPEAT i < bytes.length(data)
         STAY HERE c = bytes.at(data, i)
-        WHAT IF THIS IS A DREAM c == 46 || c == 47 || c == 95
+        WHAT IF THIS IS A DREAM c == 46 || c == 47 || c == 95 || c == 63
             out = "{out}_{c}_"
         I GUESS NOT
             STAY HERE letterText = string.decode(bytes.slice(data, i, i + 1))
@@ -204,6 +204,8 @@ DO IT LEARN IT WELL emitLayout(t: string, layouts: {string: string}) void
             TALK TO THE HAND "{cType(lookup(layouts, "member{t}{field}"))} {cIdent(field)};"
         TALK TO THE HAND "\} {symbol};"
         TALK TO THE HAND "static void arc{symbol}({symbol} x,int mode)\{"
+        WHAT IF THIS IS A DREAM removeSuffix(t, "?") != "!"
+            TALK TO THE HAND "if(!x.Apresent)return;"
         REPEAT field in names
             TALK TO THE HAND arcCall(lookup(layouts, "member{t}{field}"), "x.{cIdent(field)}", "mode")
         TALK TO THE HAND "\}"
@@ -376,6 +378,8 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             TALK TO THE HAND "{cType(row.push)} v{i} = {dest};"
         WHAT IF THIS IS A DREAM op == "store"
             TALK TO THE HAND "{slot} = {cOperand(base, row.pop)};"
+        WHAT IF THIS IS A DREAM op == "none"
+            TALK TO THE HAND "{dest} = ({cType(row.push)})\{0\};"
         WHAT IF THIS IS A DREAM op == "const"
             cConstant(row, i, dest)
         WHAT IF THIS IS A DREAM op == "retain" || op == "load"

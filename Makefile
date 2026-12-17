@@ -32,6 +32,8 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie
+	sh tests/milestones/0.23.6.sh "$(CURDIR)/build/arnie"
+	python3 tests/results_ir.py build/arnie
 	sh tests/milestones/0.23.5.sh "$(CURDIR)/build/arnie"
 	python3 tests/aggregate_ir.py build/arnie
 	sh tests/milestones/0.23.4.sh "$(CURDIR)/build/arnie"
