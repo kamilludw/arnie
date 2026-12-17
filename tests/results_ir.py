@@ -60,3 +60,37 @@ IT'S SHOWTIME
         c.write_bytes(data)
         run("cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run")
         assert run(root / "run") == b"ab\nAFFIRMATIVE\n"
+
+    cases = [
+        """IT'S SHOWTIME
+    STAY HERE a: int? = (NO CHANCE)
+    TALK TO THE HAND a == NO CHANCE
+""",
+        """WHAT'S IN THIS Box
+    x: int?
+
+IT'S SHOWTIME
+    STAY HERE b = Box(x = NO CHANCE)
+    TALK TO THE HAND b.x == NO CHANCE
+""",
+        """WHAT'S IN THIS Box
+    x: Text?
+
+WHAT'S IN THIS Text
+    word: string
+
+IT'S SHOWTIME
+    STAY HERE b = Box(x = Text(word = string.concat("a", "b")))
+    STAY HERE item = b.x
+    WHAT IF THIS IS A DREAM item != NO CHANCE
+        TALK TO THE HAND item.word == "ab"
+""",
+    ]
+    for program in cases:
+        main.write_text(program)
+        run(a, "check", main)
+        c.write_bytes(run(a, "emit-ir", main))
+        run("cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run")
+        assert run(root / "run") == b"AFFIRMATIVE\n"
+    main.write_text(cases[1].replace("int?", "Box?"))
+    assert run(a, "emit-ir", main, bad=True) == run(a, "check", main, bad=True)
