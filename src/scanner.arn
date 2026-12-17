@@ -45,11 +45,11 @@ LEARN IT WELL quoted(data: bytes, start: int, depth: int) (int, string)
     REPEAT i < bytes.length(data)
         STAY HERE c = bytes.at(data, i)
         WHAT IF THIS IS A DREAM c == 10 || c == 13
-            TAKE IT BACK start, "string"
+            TAKE IT BACK i, "string"
         WHAT IF THIS IS A DREAM c == 92
             i += 1
             WHAT IF THIS IS A DREAM !inside(peek(data, i), bytes.encode("\\\"nrt\{\}"))
-                TAKE IT BACK start, "escape"
+                TAKE IT BACK i + 1, "escape"
             i += 1
             GO ON
         WHAT IF THIS IS A DREAM c == 34
@@ -57,19 +57,23 @@ LEARN IT WELL quoted(data: bytes, start: int, depth: int) (int, string)
                 TAKE IT BACK i + 1, ""
             STAY HERE next, problem = quoted(data, i, depth + 1)
             WHAT IF THIS IS A DREAM problem != ""
-                TAKE IT BACK start, problem
+                WHAT IF THIS IS A DREAM problem == "string"
+                    WHAT IF THIS IS A DREAM peek(data, i - 1) == 123
+                        TAKE IT BACK i, "empty"
+                    TAKE IT BACK i, "interpolation"
+                TAKE IT BACK next, problem
             i = next
             GO ON
         WHAT IF THIS IS A DREAM c == 123
             WHAT IF THIS IS A DREAM braces == 0 && peek(data, spaces(data, i + 1)) == 125
-                TAKE IT BACK start, "brace"
+                TAKE IT BACK spaces(data, i + 1), "empty"
             braces += 1
         WHAT IF THIS IS A DREAM c == 125
             WHAT IF THIS IS A DREAM braces == 0
-                TAKE IT BACK start, "brace"
+                TAKE IT BACK i, "brace"
             braces -= 1
         i += 1
-    TAKE IT BACK start, "string"
+    TAKE IT BACK i, "string"
 
 LEARN IT WELL spaces(data: bytes, start: int) int
     LIQUID METAL i = start
@@ -87,22 +91,22 @@ LEARN IT WELL spelling(data: bytes, start: int, end: int) string
         TAKE IT BACK text
     TAKE IT BACK ""
 
-DO IT LEARN IT WELL fail(data: bytes, path: string, style: int, tokens: [syntax.Token], problem: string, pos: int) int
+DO IT LEARN IT WELL fail(data: bytes, path: string, style: int, tokens: [syntax.Token], base: int, problem: string, pos: int) int
     WHAT IF THIS IS A DREAM style != 0
         STAY HERE u = syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = style)
-        TAKE IT BACK syntax.lexical(u, problem, pos)
+        TAKE IT BACK syntax.lexical(u, problem, base + pos)
     STAY HERE _ = ioStderr(bytes.encode("{problem} at byte {pos}\n"))
     TAKE IT BACK 1
 
-DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int) ([syntax.Token], int)
+DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, source: bytes, base: int) ([syntax.Token], int)
     LIQUID METAL tokens: [syntax.Token] = []
     WHAT IF THIS IS A DREAM string.decode(data) == NO CHANCE
-        TAKE IT BACK tokens, fail(data, path, style, tokens, "utf8", 0)
+        TAKE IT BACK tokens, fail(source, path, style, tokens, base, "utf8", 0)
     STAY HERE size = bytes.length(data)
     LIQUID METAL i = 0
     REPEAT i < size
         WHAT IF THIS IS A DREAM bytes.at(data, i) == 0
-            TAKE IT BACK tokens, fail(data, path, style, tokens, "nul", 0)
+            TAKE IT BACK tokens, fail(source, path, style, tokens, base, "nul", 0)
         i += 1
     LIQUID METAL words: [bytes] = []
     words = list.append(words, bytes.encode("IT'S SHOWTIME"))
@@ -162,8 +166,10 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int) (
                 TALK TO THE HAND "SPACE {start} {i}"
             GO ON
         WHAT IF THIS IS A DREAM c == 9
-            TAKE IT BACK tokens, fail(data, path, style, tokens, "indent", i)
+            TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", i)
         WHAT IF THIS IS A DREAM c == 35
+            WHAT IF THIS IS A DREAM base > 0
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "interpolation", i)
             REPEAT i < size && peek(data, i) != 10 && peek(data, i) != 13
                 i += 1
             WHAT IF THIS IS A DREAM !parsing
@@ -172,7 +178,7 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int) (
         WHAT IF THIS IS A DREAM c == 10 || c == 13
             WHAT IF THIS IS A DREAM c == 13
                 WHAT IF THIS IS A DREAM peek(data, i + 1) != 10
-                    TAKE IT BACK tokens, fail(data, path, style, tokens, "newline", i)
+                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "newline", i)
                 i += 1
             i += 1
             WHAT IF THIS IS A DREAM fresh || list.length(stack) > 0 || dot(data, i)
@@ -188,7 +194,7 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int) (
             GO ON
         WHAT IF THIS IS A DREAM fresh
             WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4 || (first && width > 0)
-                TAKE IT BACK tokens, fail(data, path, style, tokens, "indent", start - width)
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", start - width)
             WHAT IF THIS IS A DREAM width > level
                 WHAT IF THIS IS A DREAM parsing
                     tokens = list.append(tokens, syntax.Token(tag = "INDENT", start = i, end = i))
@@ -238,7 +244,13 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int) (
         WHAT IF THIS IS A DREAM c == 34
             STAY HERE end, problem = quoted(data, start, 1)
             WHAT IF THIS IS A DREAM problem != ""
-                TAKE IT BACK tokens, fail(data, path, style, tokens, problem, start)
+                WHAT IF THIS IS A DREAM style != 0
+                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, problem, end)
+                WHAT IF THIS IS A DREAM problem == "empty" && peek(data, end) == 125
+                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "brace", start)
+                WHAT IF THIS IS A DREAM problem == "empty" || problem == "interpolation"
+                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "string", start)
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, problem, start)
             i = end
             WHAT IF THIS IS A DREAM parsing
                 tokens = list.append(tokens, syntax.Token(tag = "STRING", start = start, end = i))
@@ -251,27 +263,27 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int) (
             WHAT IF THIS IS A DREAM count == 0
                 opening = i
             WHAT IF THIS IS A DREAM count >= 128
-                TAKE IT BACK tokens, fail(data, path, style, tokens, "depth", i)
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "depth", i)
             stack = list.append(stack, c)
         WHAT IF THIS IS A DREAM inside(c, bytes.encode(")]\}"))
             WHAT IF THIS IS A DREAM count == 0
-                TAKE IT BACK tokens, fail(data, path, style, tokens, "delimiter", i)
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", i)
             STAY HERE last = stack[count - 1]
             WHAT IF THIS IS A DREAM (c == 41 && last != 40) || (c != 41 && last != c - 2)
-                TAKE IT BACK tokens, fail(data, path, style, tokens, "delimiter", opening)
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", opening)
             stack = stack[0..count - 1]
         WHAT IF THIS IS A DREAM (next == 61 && inside(c, bytes.encode("+-*/!=<>"))) || (c == 61 && next == 62) || (c == next && inside(c, bytes.encode(".&|")))
             i += 2
         I GUESS NOT
             WHAT IF THIS IS A DREAM !inside(c, bytes.encode("()[]\{\}.,:?_+-*/%!=<>"))
-                TAKE IT BACK tokens, fail(data, path, style, tokens, "character", i)
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "character", i)
             i += 1
         WHAT IF THIS IS A DREAM parsing
             tokens = list.append(tokens, syntax.Token(tag = spelling(data, start, i), start = start, end = i))
         I GUESS NOT
             TALK TO THE HAND "OP {start} {i}"
     WHAT IF THIS IS A DREAM list.length(stack) > 0
-        TAKE IT BACK tokens, fail(data, path, style, tokens, "delimiter", opening)
+        TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", opening)
     WHAT IF THIS IS A DREAM !fresh
         WHAT IF THIS IS A DREAM parsing
             tokens = list.append(tokens, syntax.Token(tag = "NL", start = size, end = size))
@@ -291,7 +303,7 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int) (
 
 # Resolution needs names only. IR also needs ordered literal fragments and
 # delimiters. Keep every nested expression in the original byte coordinates.
-DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int, lowering: bool) ([syntax.Token], int)
+DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int, lowering: bool, source: bytes, path: string, style: int) ([syntax.Token], int)
     LIQUID METAL result: [syntax.Token] = []
     REPEAT t in tokens
         WHAT IF THIS IS A DREAM base > 0 && (t.tag == "NL" || t.tag == "EOF")
@@ -328,10 +340,10 @@ DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int, l
                 depth -= 1
                 WHAT IF THIS IS A DREAM depth == 0
                     STAY HERE fragment = bytes.slice(data, begin, i)
-                    STAY HERE inner, failed = scan(fragment, AFFIRMATIVE, "", 0)
+                    STAY HERE inner, failed = scan(fragment, AFFIRMATIVE, path, style, source, base + begin)
                     WHAT IF THIS IS A DREAM failed != 0
                         TAKE IT BACK result, failed
-                    STAY HERE expanded, status = references(fragment, inner, base + begin, lowering)
+                    STAY HERE expanded, status = references(fragment, inner, base + begin, lowering, source, path, style)
                     WHAT IF THIS IS A DREAM status != 0
                         TAKE IT BACK result, status
                     REPEAT item in expanded
@@ -367,7 +379,7 @@ DO IT LEARN IT WELL readUnits(action: string, style: int) int
         STAY HERE data, problem = ioRead(path)
         WHAT IF THIS IS A DREAM problem != NO CHANCE
             TAKE IT BACK 2
-        STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style)
+        STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style, data, 0)
         WHAT IF THIS IS A DREAM status != 0
             TAKE IT BACK 1
         WHAT IF THIS IS A DREAM style != 0
@@ -376,7 +388,7 @@ DO IT LEARN IT WELL readUnits(action: string, style: int) int
                 TAKE IT BACK 1
         WHAT IF THIS IS A DREAM style == 0 && (action == "resolve" || action == "check-arnie" || action == "check-driver" || action == "scanner-ir" || action == "driver-project-ir") && syntax.parse(tokens, NEGATIVE) != 0
             TAKE IT BACK 1
-        STAY HERE expanded, error = references(data, tokens, 0, action != "resolve")
+        STAY HERE expanded, error = references(data, tokens, 0, action != "resolve", data, path, style)
         WHAT IF THIS IS A DREAM error != 0
             TAKE IT BACK error
         units = list.append(units, syntax.Unit(owner = owner, path = path, data = data, tokens = expanded, index = list.length(units), style = style))
@@ -408,7 +420,7 @@ DO IT LEARN IT WELL command() int
         TAKE IT BACK 2
     WHAT IF THIS IS A DREAM absent == NO CHANCE
         WHAT IF THIS IS A DREAM mode == "driver-ir" || mode == "parse" || mode == "typecheck"
-            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0)
+            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0, data, 0)
             WHAT IF THIS IS A DREAM result != 0
                 TAKE IT BACK result
             WHAT IF THIS IS A DREAM mode == "driver-ir"
@@ -420,7 +432,7 @@ DO IT LEARN IT WELL command() int
                     TAKE IT BACK 1
                 TAKE IT BACK syntax.typecheck(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
             TAKE IT BACK syntax.parse(tokens, AFFIRMATIVE)
-    STAY HERE _, status = scan(data, NEGATIVE, path, 0)
+    STAY HERE _, status = scan(data, NEGATIVE, path, 0, data, 0)
     TAKE IT BACK status
 
 IT'S SHOWTIME

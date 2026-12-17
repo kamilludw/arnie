@@ -18,6 +18,8 @@ DO IT LEARN IT WELL detail(u: Unit, i: int, end: int, code: string, reason: stri
     WHAT IF THIS IS A DREAM end > i
         finish = u.tokens[end - 1].end
     WHAT IF THIS IS A DREAM u.style != 0
+        WHAT IF THIS IS A DREAM code == "E012"
+            TAKE IT BACK renderDiagnostic(u, finish, finish, code, "division by zero", "", "", -1)
         LIQUID METAL message = reason
         WHAT IF THIS IS A DREAM message == ""
             message = "invalid expression"
@@ -80,6 +82,9 @@ LEARN IT WELL proof(u: Unit, start: int, end: int, initial: {string: string}, ye
 
 DO IT LEARN IT WELL infer(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
     STAY HERE u = c.u
+    WHAT IF THIS IS A DREAM i >= end && u.style != 0
+        STAY HERE _ = detail(u, i, i, "E004", "expected a lowerCamelCase name", "", "", -1)
+        TAKE IT BACK ""
     WHAT IF THIS IS A DREAM i >= end || depth > 128
         STAY HERE _ = problem(u, i, i + 1, "E008")
         TAKE IT BACK ""

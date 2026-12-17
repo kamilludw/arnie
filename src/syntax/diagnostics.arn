@@ -158,7 +158,14 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
         code = "E002"
     WHAT IF THIS IS A DREAM reason == "delimiter"
         code = "E005"
-    WHAT IF THIS IS A DREAM reason == "string" || reason == "escape" || reason == "brace"
+    LIQUID METAL message = reason
+    STAY HERE texts = {"string": "unterminated string", "escape": "invalid string escape", "brace": "unexpected string brace", "empty": "expected interpolation expression", "interpolation": "expected '\}' after interpolation"}
+    STAY HERE text = texts[reason]
+    WHAT IF THIS IS A DREAM text != NO CHANCE
         code = "E006"
-    STAY HERE _ = renderDiagnostic(u, offset, offset, code, reason, "", "", -1)
+        message = text
+    LIQUID METAL point = offset
+    WHAT IF THIS IS A DREAM point > bytes.length(u.data)
+        point = bytes.length(u.data)
+    STAY HERE _ = renderDiagnostic(u, point, point, code, message, "", "", -1)
     TAKE IT BACK 1
