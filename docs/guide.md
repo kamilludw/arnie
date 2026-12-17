@@ -1070,7 +1070,7 @@ IT'S SHOWTIME
 
 Run `build/arnie conformance > build/report.json` with Python 3 and cc available. Inspect the report even if the command exits 1. Each difference lists the reference value first, then the candidate, with the complete source and any generator seed. Keep the JSON to replay a failure. Save the decoded source as a .arn file and rerun the reported phase. For a check difference compare `build/arnie check FILE --json` with `build/arnie typecheck FILE`.
 
-To compare another build, pass its executable as the last argument. It must implement typecheck, fmt and run. Both paths currently share the Arnie formatter and native backend in a single build. Agreement on these eleven single-file cases does not establish full language coverage.
+To compare another build, pass its executable as the last argument. It must implement typecheck, fmt and run. By default this compares the project checker with the single-file type checker in the same executable. The formatter and native backend are shared in that comparison. Agreement on these eleven single-file cases does not establish full language coverage.
 
 ## Follow a string through two exits
 
@@ -1239,7 +1239,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/driver.arn -- "Ada Lovelace"` for Hello, Ada Lovelace! The shell quotes keep the two words together. Run without the delimiter and name for Hello, traveller! Everything after the delimiter goes to the program, including empty strings and words beginning with a dash.
 
-The driver still uses the bootstrap checker and C emitter. Build and run require cc on PATH. Run uses a private directory under /tmp and removes the executable and directory after the child stops. Interrupting the driver itself can leave files behind.
+The default driver uses the Arnie project checker and verified IR emitter. Build and run require cc on PATH. Run uses a private directory under /tmp and removes the executable and directory after the child stops. Interrupting the driver itself can leave files behind.
 
 ## Compare two compilers
 
@@ -1253,7 +1253,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/parity.arn` to print Answer: 42. Remove the spaces around the multiplication sign and try `build/arnie fmt examples/parity.arn --stdout`. The preview restores the spacing and preserves the comment.
 
-After make, run `build/arnie parity build/bootstrap examples/parity.arn src/scanner.arn`. Expect two inputs and zero differences. Supply a trusted reference executable and regular source files. The comparison uses Python 3, leaves the files alone and checks both successful and rejected inputs. It compares generated C, diagnostics and formatting. Use the test suite for native execution and commands that write files. To preview the compiler's own private driver use `build/arnie fmt-driver src/driver.arn`.
+Run `make fallback` and then `build/arnie parity build/bootstrap examples/parity.arn src/scanner.arn`. Expect two generated C differences and exit status 1. Repeat with `build/arnie` as the reference to check the same compiler against itself. That comparison should return 0. Supply a trusted reference executable and regular source files. The comparison uses Python 3, leaves the files alone and checks both successful and rejected inputs. It compares generated C, diagnostics and formatting. Use the test suite for native execution and commands that write files. To preview the compiler's own private driver use `build/arnie fmt-driver src/driver.arn`.
 
 ## Checking a fixed point
 

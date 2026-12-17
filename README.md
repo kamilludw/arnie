@@ -19,7 +19,7 @@ Run `make independent-check` for the [independent fixed point and offline rebuil
 
 This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
 
-**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Older examples below that use interfaces, diagnostics flags, layout or parity require `build/mixed`.
+**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Older examples below that use interfaces, statistics or layout require `build/mixed`.
 
 ```sh
 make
@@ -42,10 +42,10 @@ make build/mixed
 ./build/mixed check examples/dispatch.arn --stats
 ./build/mixed layout examples/layout.arn
 ./build/arnie run examples/declarations.arn
-./build/mixed parity ./build/bootstrap examples/parity.arn src/scanner.arn
+./build/arnie conformance
 ./build/arnie fmt examples/functions.arn --check
 ./build/arnie fmt - --stdout < examples/preview.arn
-./build/mixed check examples/countdown.arn --json
+./build/arnie check examples/countdown.arn --json
 ./build/mixed check examples/scopes.arn --stats
 ./build/arnie build examples/countdown.arn -o build/countdown
 ./build/countdown
@@ -56,9 +56,9 @@ Use `build/arnie --build-info` to identify the driver, scanner, checker and emit
 
 Declaration tables grow on demand within a shared 64 MiB budget. Checking skips C generation. Add `--stats` to print local name probes and emitted bytes as JSON on success.
 
-Use `check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
+Use `build/arnie check FILE --json` for compact project diagnostics and `build/mixed check FILE --json` for version 2 diagnostics with UTF-8 byte ranges, declaration locations, type details and suggestions. Try the [diagnostic example](docs/guide.md#diagnostics).
 
-Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. Pass a second compiler path to compare another build. See the [guide](docs/guide.md#compare-the-two-checkers) for replay instructions.
+Run `build/arnie conformance` for a JSON comparison of eleven pinned programs. Pass a second compiler path to compare another build. See the [guide](docs/guide.md#compare-the-two-checkers) for replay instructions. Run `build/arnie parity build/bootstrap examples/parity.arn` after `make fallback` to see the generated C difference. A difference returns status 1.
 
 Inspect [typed blocks](src/syntax/ir.arn) with `build/arnie ir examples/ownership.arn`. Follow the string references across an early return and a tail swap. Compare `build/arnie ir examples/optimized.arn` and `build/arnie ir-opt examples/optimized.arn` to see which discarded values can disappear safely. Both experimental commands also accept module graphs. Try `build/arnie ir examples/graph.arn` to follow a [qualified scalar call](docs/guide.md#lower-imported-functions).
 

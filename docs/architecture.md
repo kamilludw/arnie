@@ -186,7 +186,7 @@ Each join scans the incoming environment. Splitting an expression can rescan its
 
 ## Differential harness
 
-Make embeds src/conformance.py as bytes in the linked driver. The conformance command replaces the driver process with Python 3 in isolated mode. It resolves both executables before switching to a temporary directory and restores the same source before each observation. A fixed list and integer arithmetic keep the corpus independent of random library versions. Each child gets 30 seconds. The reference uses check with JSON output and the candidate uses typecheck. Only reference-accepted programs proceed to formatter preview and native execution. These phases still use the C implementation on both sides unless another executable supplies replacements.
+Make embeds src/conformance.py as bytes in the linked driver. The conformance command replaces the driver process with Python 3 in isolated mode. It resolves both executables before switching to a temporary directory and restores the same source before each observation. A fixed list and integer arithmetic keep the corpus independent of random library versions. Each child gets 30 seconds. The reference uses check with JSON output and the candidate uses typecheck. Only reference-accepted programs proceed to formatter preview and native execution. With the default compiler both checks run in Arnie. The project resolver remembers the first unused local until body checking finishes so an invalid initializer receives its type diagnostic first. Standalone resolve still reports unused bindings immediately.
 
 ## Typed stack blocks
 
@@ -273,7 +273,7 @@ The release driver routes each validated action in src/driver.arn. The host reta
 
 On a JSON source error the checker supplies three spans and nullable fields. Arnie chooses the schema, numeric coordinates, related locations and field order. Host quoting preserves raw path bytes. Diagnostic rendering ends the failed command. Test and benchmark summaries retain their separate host encoders.
 
-Like conformance, parity launches an embedded Python script in isolated mode. Its reference is the executable the caller selects. Comparing against build/bootstrap exercises independent formatting and diagnostic rendering, but the full checker and C emitter are shared. Run `build/bootstrap emit-c src/scanner.arn` and `build/bootstrap driver-c src/driver.arn` to reproduce the frozen compiler inputs. The syntax module is imported by the scanner.
+Like conformance, parity launches an embedded Python script in isolated mode. Its reference is the executable the caller selects. The default and mixed hosts use the same comparison scripts. The default's verified IR emitter and the bootstrap's handwritten C emitter produce different source bytes. Parity counts these even if native behavior agrees. Run `build/bootstrap emit-c src/scanner.arn` and `build/bootstrap driver-c src/driver.arn` to reproduce the frozen compiler inputs. The syntax module is imported by the scanner.
 
 ## Mixed compiler fixed point
 
