@@ -57,15 +57,15 @@ static const char *cache_dir;
 static const char *const passes[] = {
     "tokens", "parse", "ir", "ir-opt", "emit-ir", "scanner-ir", "driver-project-ir",
     "typecheck", "check-arnie", "check-driver", "resolve", "driver-ir", "driver-c",
-    "emit-c", "fmt-driver", NULL
+    "fmt-driver", NULL
 };
 
 int64_t driverUsage(void) {
     fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json]"
-          " | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR]"
+          " | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]]"
           " | explain FILE --cache DIR", stderr);
     for (int i=0; passes[i]; i++) fprintf(stderr," | %s FILE",passes[i]);
-    fputs(" | describe FILE | context FILE | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
+    fputs(" | emit-c FILE [--jobs N] | describe FILE | context FILE | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
           " | test-ir FILE [--json] | bench-ir FILE [--json] | rebuild-c | --build-info\n",stderr);
     return 2;
 }
@@ -80,7 +80,17 @@ int64_t driverOpen(void) {
     return 0;
 }
 
-static int translate(const char *action, bool capture) {
+enum { MAX_JOBS = 32 };
+static int jobs = 1, peak_jobs;
+static bool report_jobs;
+
+typedef struct {
+    int first, limit;
+    pid_t pid;
+    FILE *body, *errors;
+} Emission;
+
+static int dispatch(const char *action, bool capture, Emission *worker) {
     char *runtime[] = {
 #include "../build/ir.inc"
     };
@@ -93,31 +103,48 @@ static int translate(const char *action, bool capture) {
         args[2] = "driver-ir";
         n = 3;
     } else {
-        n = graph_files(args,!cache_dir);
+        n = graph_files(args,!cache_dir && !worker);
         args[n++] = "";
         if (!strcmp(action,"cache-ir")) {
-            for (int i=0; i<input_count; i++)
-                hits[i] = entries[inputs[i].module].hit ? '1' : '0';
+            for (int i=0; i<input_count; i++) {
+                int id = inputs[i].module;
+                bool assigned = !worker || (id>=worker->first && id<worker->limit);
+                hits[i] = assigned && !entries[id].hit ? '0' : '1';
+            }
             hits[input_count] = 0;
             args[n++] = hits;
         }
     }
     for (size_t i=0; i<count; i++) args[n++] = runtime[i];
     if (!capture) return arnie_tokens(n,args);
-    output = tmpfile();
-    if (!output || fflush(stdout)) return 2;
+    if (worker) {
+        worker->body = tmpfile();
+        worker->errors = tmpfile();
+        if (!worker->body || !worker->errors) return 2;
+    } else if (!(output=tmpfile())) return 2;
+    if (fflush(stdout)) return 2;
     pid_t child = fork();
+    if (child<0) return 2;
     if (!child) {
-        if (dup2(fileno(output),STDOUT_FILENO)<0) _exit(2);
+        if (worker && dup2(fileno(worker->errors),STDERR_FILENO)<0) _exit(2);
+        if (dup2(fileno(worker ? worker->body : output),STDOUT_FILENO)<0) _exit(2);
         if (benchmarking)
             printf("#define _POSIX_C_SOURCE 200809L\nenum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",
                    WARMUPS,SAMPLES,BATCH);
         int status = case_pass(n,args);
-        _exit(fflush(stdout) || ferror(stdout) ? 2 : status);
+        _exit(fflush(stdout) || ferror(stdout) || fflush(stderr) ? 2 : status);
+    }
+    if (worker) {
+        worker->pid = child;
+        return 0;
     }
     int status;
-    if (child<0 || waitpid(child,&status,0)<0 || !WIFEXITED(status)) return 2;
+    if (waitpid(child,&status,0)<0 || !WIFEXITED(status)) return 2;
     return WEXITSTATUS(status);
+}
+
+static int translate(const char *action, bool capture) {
+    return dispatch(action,capture,NULL);
 }
 
 int64_t driverLink(void) {
@@ -128,7 +155,17 @@ int64_t driverLink(void) {
 #include "cache_host.h"
 
 int64_t driverGenerate(void) {
-    return cache_dir ? cached_translation() : translate("scanner-ir",true);
+    int status;
+    if (cache_dir) status = cached_translation();
+    else if (jobs>1 && module_count>1) {
+        status = emit_modules(NULL);
+        for (int i=0; i<input_count; i++) fclose(inputs[i].stream);
+    } else {
+        peak_jobs = 1;
+        status = translate("scanner-ir",true);
+    }
+    if (!status && report_jobs && fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs)<0) return 2;
+    return status;
 }
 int64_t driverFlush(void) { return fflush(stdout) || ferror(stdout) ? 2 : 0; }
 int64_t driverIr(void) {
@@ -315,6 +352,22 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[1],"test")) argv[1]="test-ir";
     if (!strcmp(argv[1],"bench")) argv[1]="bench-ir";
     const char *action = argv[1];
+    bool build = !strcmp(action,"build");
+    bool emit = !strcmp(action,"emit-c");
+    report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
+                  !strcmp(argv[argc-3],"--jobs");
+    if (report_jobs) argc--;
+    if ((build || emit) && argc>=5 && !strcmp(argv[argc-2],"--jobs")) {
+        const char *digits = argv[argc-1];
+        jobs = 0;
+        while (*digits>='0' && *digits<='9' && jobs<=MAX_JOBS)
+            jobs = jobs*10 + (*digits++ - '0');
+        if (*digits || !jobs || jobs>MAX_JOBS) {
+            fprintf(stderr,"--jobs expects 1 through %d\n",MAX_JOBS);
+            return 2;
+        }
+        argc -= 2;
+    }
     testing = !strcmp(action,"test-ir");
     benchmarking = !strcmp(action,"bench-ir");
     json = (testing || benchmarking || !strcmp(action,"check")) && argc==4 && !strcmp(argv[3],"--json");
@@ -330,10 +383,9 @@ int main(int argc, char **argv) {
         valid = true;
     }
     if (argc==3) {
-        if (!strcmp(action,"build") || !strcmp(action,"check")) valid=true;
+        if (build || emit || !strcmp(action,"check")) valid=true;
         for (int i=0; passes[i]; i++) if (!strcmp(action,passes[i])) valid=true;
     }
-    bool build = !strcmp(action,"build");
     bool named = build && argc>=5 && !strcmp(argv[3],"-o");
     int next = named ? 5 : 3;
     if (named && argc==next) valid=true;
