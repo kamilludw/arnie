@@ -243,19 +243,23 @@ For `check --json`, version 2 retains `version`, `code`, `file`, `line`, `column
 
 ## Typed IR
 
-`arnie ir FILE` requires one bootstrap-validated file. The experimental dump covers scalar parameters and locals, a single scalar or void result, direct calls, arithmetic, comparisons, short circuits, conditional branches, simple loops with break and continue, assignments, print and return. Scalars here are int, bool, float, string and bytes. Supported library calls are string.concat, bytes.encode and bytes.length. Direct self returns, including parenthesized calls, transfer control to the same function with fresh arguments.
+`arnie ir FILE` accepts a bootstrap-validated file or directory and its imports under the ordinary 128-file limit. The root keeps unqualified function names. Other functions use their slash-separated module path followed by a dot and the declared name. Only public functions are callable through an import. Files within one module share private declarations.
 
-The pass does not support imports, aggregates, optional values, multiple targets, interpolation, iteration over collections, match, test suites or general library calls. String tokens containing an opening brace are excluded. Expressions allow up to 128 recursive lowering steps. Unsupported bodies or failed verification return an error without a partial graph. The internal format may change. Native builds continue to use the bootstrap.
+In a multi-file graph, each function header follows a `source fileID:start:end module` row. File IDs match resolve discovery order and start at zero. The half-open byte range covers the declared name or the entry keyword in the original file. The root module is a dot. Single-file dumps omit source rows.
+
+The experimental dump covers scalar parameters and locals, a single scalar or void result, direct calls, arithmetic, comparisons, short circuits, conditional branches, simple loops with break and continue, assignments, print and return. Scalars here are int, bool, float, string and bytes. Supported library calls are string.concat, bytes.encode and bytes.length. Direct self returns, including parenthesized calls, transfer control to the same function with fresh arguments.
+
+The pass does not support aggregates, optional values, multiple targets, interpolation, iteration over collections, match, test suites or general library calls. String tokens containing an opening brace are excluded. Expressions allow up to 128 recursive lowering steps. Unsupported bodies or failed verification return an error without a partial graph. The internal format may change. Native builds continue to use the bootstrap.
 
 `arnie ir-opt FILE` accepts the same input as `ir` and verifies both the original and rewritten graphs before printing only the latter. Within one block it may erase an entire discarded expression built from scalar literals, slot reads, comparisons and boolean negation. It may also erase a managed slot assignment from the same slot. These changes preserve stack and slot state at block boundaries. Calls, checked arithmetic, control flow and visible effects retain their original order. Neither dump changes native execution.
 
 ### C from typed IR
 
-`arnie emit-ir FILE` emits a standalone C17 translation unit from the original verified graph for one executable source file. The same scalar and library restrictions as `ir` apply. Source errors use bootstrap diagnostics. A failed verification or unsupported body produces no C. Generated names depend on declaration and instruction order, independent of the source path. Checked arithmetic reports the operator line. The optional ARNIE_ARC_STATS macro includes reference counts at normal exit.
+`arnie emit-ir FILE` emits a standalone C17 translation unit from the original verified graph for an executable module graph. The same scalar and library restrictions as `ir` apply. Source errors use bootstrap diagnostics. A failed verification or unsupported body produces no C. Generated names depend on declaration and instruction order, independent of the source path. Checked arithmetic reports the operator line. The optional ARNIE_ARC_STATS macro includes reference counts at normal exit.
 
 The host compiler must support the runtime's overflow builtins and binary64 requirements. The command does not change emit-c, build or run.
 
-The emitter may select runtime helpers by operation and print directly from an adjacent slot read. These decisions do not change source evaluation order, arithmetic traps or reference accounting. The selection covers the whole verified file, including uncalled functions. It does not perform call graph pruning. Generated C sizes and temporary names are implementation details.
+The emitter may select runtime helpers by operation and print directly from an adjacent slot read. These decisions do not change source evaluation order, arithmetic traps or reference accounting. The selection covers the whole verified graph, including uncalled functions. It does not perform call graph pruning. Generated C sizes and temporary names are implementation details.
 
 ## Native driver
 

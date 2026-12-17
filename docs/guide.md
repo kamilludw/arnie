@@ -978,7 +978,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/ownership.arn` to print other and then ab. Each step swaps the first two arguments. Look for `retain b` followed by `retain a` before either parameter is released. The tail jump takes those staged arguments into the next iteration. At zero, `retain copy` keeps the result alive across the releases. The caller still owns shared when it prints the second line.
 
-The experimental dump covers single-file scalar functions, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
+The experimental dump covers scalar functions across modules, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
 
 ## Compare the two IR dumps
 
@@ -1018,7 +1018,23 @@ cc -std=c17 -O2 -DARNIE_ARC_STATS build/message.c -o build/message
 build/message
 ```
 
-The program prints gogo and 4. The allocation report on stderr shows one allocation and zero live objects. Encoding shares storage with the string. Omit the macro for ordinary output. This experimental command accepts the [single-file IR subset](./spec.html#typed-ir). Use emit-c for projects and aggregates.
+The program prints gogo and 4. The allocation report on stderr shows one allocation and zero live objects. Encoding shares storage with the string. Omit the macro for ordinary output. This experimental command accepts the [scalar IR subset](./spec.html#typed-ir). Use emit-c for aggregates.
+
+## Lower imported functions
+
+From the repository root, run this example with the existing maths directory beside [graph.arn](https://github.com/kludw/arnie/blob/main/examples/graph.arn).
+
+```sh
+make
+build/arnie ir examples/graph.arn
+build/arnie emit-ir examples/graph.arn > build/graph.c
+cc -std=c17 build/graph.c -o build/graph
+build/graph
+```
+
+The program prints 22. The root function `twice` calls `maths.twice`, which can use the private `maths.plus` in another file of the same module. Look for `source 2:70:75 maths` just before the imported function. Those bytes spell `twice` in the third file listed by `build/arnie resolve examples/graph.arn`.
+
+Pass a directory to include every .arn file directly inside it as the root module. The graph can include up to 128 files. All reachable bodies must fit the scalar subset, even when the program never calls them.
 
 ## Inspect scalar output
 
