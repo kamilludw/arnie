@@ -1352,7 +1352,7 @@ build/arnie test-ir examples/testing.arn --json
 build/arnie bench-ir examples/benchmark.arn --json
 ```
 
-Expect two passing tests and a benchmark checksum of 499500. Each experimental runner selects only matching root cases. The ordinary test and bench commands still use native emission. For bounded reads, compile `examples/stream.arn` with the same two compilation steps and pass distinct input and output paths to the executable.
+Expect two passing tests and a benchmark checksum of 499500. The default compiler runs `test` and `bench` through these same verified paths. Each command selects matching cases in the root module. The entry and cases in imported modules are skipped. A validation error goes to stderr before any case report. For bounded reads, compile `examples/stream.arn` with the same two compilation steps and pass distinct input and output paths to the executable.
 
 ## Check a project in Arnie
 

@@ -72,11 +72,11 @@ Run `build/arnie ir examples/checkedpair.arn` to inspect [a checked pair and an 
 
 Try [matching an enum inside a record](docs/guide.md#match-a-record-field) with `build/arnie ir examples/envelope.arn`.
 
-Read files and use streams in verified programs. Try `build/arnie test-ir examples/testing.arn` or `build/arnie bench-ir examples/benchmark.arn --json` to run suites through the experimental backend. See [file I/O and runners](docs/guide.md#read-a-file-through-verified-ir).
+Read files and use streams in verified programs. Try `build/arnie test examples/testing.arn` or `build/arnie bench examples/benchmark.arn --json`. The default compiler checks the project and runs selected root cases through verified IR. See [file I/O and runners](docs/guide.md#read-a-file-through-verified-ir).
 
 Generate standalone C from verified graphs with `build/arnie emit-ir examples/emitter.arn > build/message.c`. Compile it with `cc -std=c17 build/message.c -o build/message`. See the [emitter guide](docs/guide.md#compile-a-verified-graph).
 
-To translate the full compiler driver with the Arnie checker and verified IR, run `build/arnie driver-project-ir src/driver.arn > build/private.c`. See [linking both translated units](docs/guide.md#translate-the-driver). Normal builds retain the mixed host.
+To translate the full compiler driver with the Arnie checker and verified IR, run `build/arnie driver-project-ir src/driver.arn > build/private.c`. See [linking both translated units](docs/guide.md#translate-the-driver). The default build links an independent POSIX host.
 
 Compiler contributors can use `build/arnie driver-ir FILE` to emit C for scalar code using the private host ABI. See the [link example](docs/guide.md#check-private-driver-calls).
 
