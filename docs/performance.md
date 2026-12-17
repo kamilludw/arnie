@@ -932,3 +932,5 @@ One run of `sh tests/milestones/0.23.2.sh "$PWD/build/arnie"` took 0.06 s on the
 ## 0.23.3 private driver calls
 
 On Darwin arm64 with Apple Clang 21, `make bench BASELINE=/path/to/0.23.2/arnie` validated outputs and reported no review warnings. Over nine paired samples, the 4,000-binding check median was 3.3413 ms (MAD 0.0390) before and 3.3231 ms (MAD 0.0635) after. Native build medians were 37.0797 and 36.3790 ms. Generated C stayed at 8,204 bytes. Compiler size grew from 558,696 to 576,936 bytes. These workloads measure ordinary builds and exclude private translation. Use `python3 tests/driver_ir.py build/arnie` to check the ABI separately.
+
+With the optimized build during local verification, three runs timed with `/usr/bin/time -p` took 0.09, 0.09 and 0.08 s for `sh tests/milestones/0.23.3.sh "$PWD/build/arnie"` and 0.33, 0.34 and 0.32 s for `python3 tests/driver_ir.py build/arnie`. These wall times include compiling, linking and running the generated programs. Both tests run under `make verify`.
