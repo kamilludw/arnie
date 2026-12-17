@@ -751,6 +751,10 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
 
 ## Lower only after validation. Buffer all graphs until verified.
 TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], action: string, runtime: int) int
+    WHAT IF THIS IS A DREAM action == "driver-project-ir"
+        TAKE IT BACK lowerProgram(units, "emit-ir", driverHosts(), runtime, AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM action == "scanner-ir"
+        TAKE IT BACK lowerProgram(units, "emit-ir", {}, runtime, AFFIRMATIVE)
     TAKE IT BACK lowerProgram(units, action, {}, runtime, AFFIRMATIVE)
 
 ## Check private calls in Arnie before handing the same signatures to lowering.

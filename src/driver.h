@@ -87,7 +87,7 @@ static char **arguments;
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | --build-info\n",stderr);
     return 2;
 }
 
@@ -316,13 +316,13 @@ int64_t driverIr(void) {
         args[2] = argv[1];
         n = 3;
     } else {
-        bool independent = !strcmp(argv[1],"scanner-ir");
+        bool independent = !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir");
         if (independent) project_files();
         n = graph_files(args,independent);
         args[n++] = "";
     }
     bool cases = testing || benchmarking;
-    if (cases || !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"emit-ir"))
+    if (cases || !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir") || !strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"emit-ir"))
         for (int i=0; runtime[i]; i++) args[n++] = runtime[i];
     if (!cases) return arnie_tokens(n,args);
     // Isolate the generated translation from the parent's case report.
@@ -377,7 +377,7 @@ int main(int argc, char **argv) {
     driver_source = argc==3 && !strcmp(argv[1],"fmt-driver");
     fmt |= driver_source;
     preview = driver_source || !strcmp(flag,"--stdout");
-    bool resolve = argc==3 && (!strcmp(argv[1],"resolve") || !strcmp(argv[1],"check-arnie") || !strcmp(argv[1],"check-driver") || !strcmp(argv[1],"scanner-ir"));
+    bool resolve = argc==3 && (!strcmp(argv[1],"resolve") || !strcmp(argv[1],"check-arnie") || !strcmp(argv[1],"check-driver") || !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir"));
     bool ir = argc==3 && (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
     bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
     bool run = argc>=3 && !strcmp(argv[1],"run");
