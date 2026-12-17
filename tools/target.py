@@ -9,33 +9,94 @@ ROOT = Path(__file__).resolve().parents[1]
 OVERLAY = ROOT / "tools/target"
 
 
-def build(output):
+def prepare(work):
+    syntax = work / "syntax"
+    syntax.mkdir()
+    for path in (ROOT / "src/syntax").glob("*.arn"):
+        shutil.copyfile(path, syntax / path.name)
+    for name in ("scanner.arn", "inputs.h", "inventory.h"):
+        shutil.copyfile(ROOT / "src" / name, work / name)
+    shutil.copyfile(OVERLAY / "names.arn", syntax / "names.arn")
+    shutil.copyfile(OVERLAY / "exact.h", work / "exact.h")
+    subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / "compiler.patch"],
+                   cwd=work, check=True)
+    with (work / "generated.c").open("wb") as code:
+        subprocess.run([ROOT / "build/arnie", "emit-c", work / "scanner.arn"],
+                       check=True, stdout=code)
+    subprocess.run(["cc", "-std=c17", "-I", work, "-I", ROOT / "build",
+                    OVERLAY / "main.c", "-o", work / "target"], check=True)
+
+
+def stage(work, dest, choices):
+    from naming import Project
+
+    # Choices are tied to the overlaid source bytes, including changed spans.
+    scanner = Project(work / "scanner.arn", ROOT / "build/arnie", choices=choices)
+    driver = Project(ROOT / "src/driver.arn", ROOT / "build/arnie", driver=True)
+    for project in (scanner, driver):
+        plan = project.preview(None)
+        if plan["issues"]:
+            raise ValueError(f"unresolved migration issues: {plan['issues']}")
+        for name, text in plan["files"].items():
+            path = dest / name
+            path.parent.mkdir(parents=True, exist_ok=True)
+            with path.open("xb") as source:
+                source.write(text.encode())
+
+
+def self_host(work, dest, choices):
+    stage(work, dest, choices)
+    units = [("scanner", "check", "emit-c", ["-Dmain=arnie_tokens"]),
+             ("driver", "check-driver", "driver-c",
+              ["-include", ROOT / "src/native.h", "-Dmain=arnie_driver"])]
+    objects = []
+    for stem, check, emit, flags in units:
+        source = dest / (stem + ".arn")
+        c = source.with_suffix(".c")
+        subprocess.run([work / "target", check, source], check=True)
+        with c.open("xb") as code:
+            subprocess.run([work / "target", emit, source], check=True, stdout=code)
+        objects.append(work / (stem + ".o"))
+        subprocess.run(["cc", "-std=c17", *flags, "-c", c, "-o", objects[-1]], check=True)
+
+    # Use the same exact-case inventory headers for the linked compiler.
+    shutil.copyfile(ROOT / "src/independent.c", work / "independent.c")
+    linked = dest / "arnie"
+    subprocess.run(["cc", "-std=c17", "-iquote", ROOT / "src", work / "independent.c",
+                    *objects, "-o", linked], check=True)
+    for stem, check, emit, _ in units:
+        source = dest / (stem + ".arn")
+        subprocess.run([linked, check, source], check=True)
+        regenerated = subprocess.check_output([linked, emit, source])
+        if regenerated != source.with_suffix(".c").read_bytes():
+            raise ValueError(f"{stem} translation did not reproduce")
+
+
+def build(output, choices=None):
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f"output already exists: {output}")
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp)
-        syntax = work / "syntax"
-        syntax.mkdir()
-        for path in (ROOT / "src/syntax").glob("*.arn"):
-            shutil.copyfile(path, syntax / path.name)
-        for name in ("scanner.arn", "inputs.h", "inventory.h"):
-            shutil.copyfile(ROOT / "src" / name, work / name)
-        shutil.copyfile(OVERLAY / "names.arn", syntax / "names.arn")
-        subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / "compiler.patch"],
-                       cwd=work, check=True)
-        with (work / "generated.c").open("wb") as code:
-            subprocess.run([ROOT / "build/arnie", "emit-c", work / "scanner.arn"],
-                           check=True, stdout=code)
-        subprocess.run(["cc", "-std=c17", "-I", work, "-I", ROOT / "build",
-                        OVERLAY / "main.c", "-o", work / "target"], check=True)
-        with output.open("xb") as dest:
-            dest.write((work / "target").read_bytes())
-        output.chmod(0o755)
+        prepare(work)
+        if choices is not None:
+            dest = work / "staged"
+            self_host(work, dest, choices)
+            shutil.copytree(dest, output)
+        else:
+            with output.open("xb") as dest:
+                dest.write((work / "target").read_bytes())
+            output.chmod(0o755)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-o", required=True, type=Path, help="new executable path")
+    parser.add_argument("-o", required=True, type=Path, help="new executable or self-host directory")
+    parser.add_argument("--self-host", action="store_true", help="stage and reproduce both uppercase roots")
+    parser.add_argument("--choices", type=Path, help="explicit scanner choices for the target overlay")
     args = parser.parse_args()
+    if args.self_host != bool(args.choices):
+        parser.error("--self-host and --choices must be used together")
     try:
-        build(args.o)
-    except (OSError, subprocess.CalledProcessError) as exc:
+        build(args.o, args.choices)
+    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
         parser.exit(2, f"{exc}\n")
