@@ -464,6 +464,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
         TALK TO THE HAND "int64_t mark = ioSerial;"
     LIQUID METAL depths = {"0": 0}
     LIQUID METAL slots: {string: string} = {}
+    LIQUID METAL borrowed: {string: int} = {}
     LIQUID METAL temps: {string: string} = {}
     LIQUID METAL height = 0
     LIQUID METAL declared = 0
@@ -477,24 +478,33 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             GO ON
         WHAT IF THIS IS A DREAM op == "block"
             WHAT IF THIS IS A DREAM i == 0
-                LIQUID METAL j = 1
-                REPEAT j < list.length(g.code) && g.code[j].op == "param"
-                    slots = map.put(slots, g.code[j].name, "v{j}")
-                    WHAT IF THIS IS A DREAM managed(g.code[j].push)
-                        TALK TO THE HAND arcCall(g.code[j].push, "v{j}", "1")
-                    j += 1
-                # Tail arguments already own their references on reentry.
+                # The caller keeps arguments alive through the call. A tail
+                # restart replaces them, so it still needs owning slots.
+                LIQUID METAL restart = NEGATIVE
                 REPEAT step in g.code
                     WHAT IF THIS IS A DREAM step.op == "tail"
-                        TALK TO THE HAND "restart: ;"
+                        restart = AFFIRMATIVE
                         ABORT MISSION
+                LIQUID METAL j = 1
+                REPEAT j < list.length(g.code) && g.code[j].op == "param"
+                    STAY HERE paramSlot = "v{j}"
+                    slots = map.put(slots, g.code[j].name, paramSlot)
+                    WHAT IF THIS IS A DREAM managed(g.code[j].push)
+                        WHAT IF THIS IS A DREAM restart
+                            TALK TO THE HAND arcCall(g.code[j].push, paramSlot, "1")
+                        I GUESS NOT
+                            borrowed = map.put(borrowed, paramSlot, 1)
+                    j += 1
+                WHAT IF THIS IS A DREAM restart
+                    TALK TO THE HAND "restart: ;"
             STAY HERE depth = depths["{row.yes}"]
             WHAT IF THIS IS A DREAM depth != NO CHANCE
                 height = depth
             TALK TO THE HAND "block{row.yes}: ;"
             GO ON
         WHAT IF THIS IS A DREAM op == "release" || op == "release-old"
-            releases = "{releases}{arcCall(row.pop, slot, "0")}"
+            WHAT IF THIS IS A DREAM borrowed[slot] == NO CHANCE
+                releases = "{releases}{arcCall(row.pop, slot, "0")}"
             GO ON
         WHAT IF THIS IS A DREAM op == "end"
             GO ON
