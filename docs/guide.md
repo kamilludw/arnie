@@ -1305,3 +1305,27 @@ build/mark
 ```
 
 This prints 42. Host calls require an effectful context. Inside a function, add `DO IT` before `LEARN IT WELL`. The command covers one scalar file. The full compiler driver still needs `driver-c`.
+
+## Read a file through verified IR
+
+From the repository root, try `examples/readfile.arn`. The path is relative to the program's working directory. A successful read prints AFFIRMATIVE for a nonempty file. Failure selects status 1.
+
+```text
+IT'S SHOWTIME
+    STAY HERE data, err = ioRead("examples/hello.arn")
+    WHAT IF THIS IS A DREAM err == NO CHANCE
+        TALK TO THE HAND bytes.length(data) > 0
+    I GUESS NOT
+        ioStatus(1)
+```
+
+```sh
+make
+build/arnie emit-ir examples/readfile.arn > build/readfile.c
+cc -std=c17 build/readfile.c -o build/readfile
+build/readfile
+build/arnie test-ir examples/testing.arn --json
+build/arnie bench-ir examples/benchmark.arn --json
+```
+
+Expect two passing tests and a benchmark checksum of 499500. Each experimental runner selects only matching root cases. The ordinary test and bench commands still use native emission. For bounded reads, compile `examples/stream.arn` with the same two compilation steps and pass distinct input and output paths to the executable.

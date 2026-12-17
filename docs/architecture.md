@@ -210,6 +210,19 @@ This experimental path still scans source prefixes for locations and copies stri
 
 At build time src/embed.awk turns marked sections of the shared runtime headers into ordered feature and source pairs. Ordinary embeds skip the markers. The IR driver supplies the pairs in process. A scan across all verified functions selects dependencies before printing any bodies. For example, float output and concatenation both require Part. The base contains the binary64 assertion, String layout and conditional statistics report. A slot read immediately followed by print passes the slot directly to the printer. No call, release or control transfer can intervene.
 
+## Verified runtime and runners
+
+Public IR resolves module functions before trying a reserved `@host.` identity. The verifier checks argument and result layouts. The emitter adapts IoResult and IoHandle into numbered fields and embeds the same io.h and streams.h helpers used by native builds. Each function saves a handle watermark and releases newer handles before return or a direct tail jump. The generated entry supplies user arguments and returns the selected exit status.
+
+For test-ir and bench-ir, the C host validates source and collects titles. The Arnie scanner and backend run in a child whose stdout feeds a temporary translation unit. Only selected root bodies and ordinary functions enter this graph. The host links it and uses the existing runner to launch one process per case. Assertions and checked operations send failure locations through the runner's private channel. The shared benchmark helper measures the verified function.
+
+## Remaining compiler work
+
+- `build/arnie emit-ir src/scanner.arn` reaches the checker module and stops at graph verification of `infer`. The scanner, syntax modules and their large control-flow graphs still require native emission.
+- `build/arnie emit-ir src/driver.arn` rejects private driver calls with E019. The private driver-ir command still checks a scalar subset. The full driver combines host calls with public I/O, multiple results and optional errors.
+- Source validation, module loading, case title collection, native linking and process isolation still depend on C. The runtime headers implement file access, stream management, storage and the benchmark clock. The experimental commands leave default generator selection unchanged.
+- Interfaces and implementations remain outside verified lowering. The graph limit is 128 input files and expression lowering allows 128 recursive steps.
+
 ## Native command driver
 
 Make uses the private driver-c mode to compile src/driver.arn with the private zero-argument and indexed host calls listed in src/native.h. The linked entry arnie_driver receives the original argument vector after shared option parsing. It validates the run delimiter, opens inputs through the host, selects checking or C generation, requests the corresponding output and sequences linking, execution and cleanup. Ordinary sources have no access to these calls. The compiler source needs this special mode to resolve them.

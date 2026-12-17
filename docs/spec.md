@@ -257,7 +257,11 @@ Public IR accepts lists of nonoptional scalars, records and enums in fields, sig
 
 Public IR accepts the bootstrap map types in fields, signatures and locals. The map instruction creates an empty or singleton map. Further pairs use map.put in source order. The map.get instruction consumes a map and string key and produces an optional value. Length, deletion and snapshot iteration follow the ordinary map rules, including insertion order after replacement and reinsertion.
 
-The pass excludes sets, test suites and library calls outside the listed operations. Unsupported record fields prevent lowering even in unused declarations. Expressions allow up to 128 recursive lowering steps. Unsupported bodies or failed verification return an error without a partial graph. The internal format may change. Native builds continue to use the bootstrap.
+Public IR includes float.fromInt, int.fromFloat and the full Host I/O table above. An unqualified user function takes precedence over a host call. Ordinary IR commands validate test and benchmark declarations and omit their bodies from the executable graph.
+
+`arnie test-ir FILE [--json]` and `arnie bench-ir FILE [--json]` validate the project, lower functions and matching root cases, and run each selected case in isolation. The ordinary test and benchmark rules govern ordering, captured output, status, timing and JSON. A NO FEAR assertion consumes a bool. Checked operations report their source span to the runner. Neither command falls back to native code generation on a lowering failure.
+
+The pass excludes interfaces, sets and library calls outside the listed operations. Unsupported record fields prevent lowering even in unused declarations. Expressions allow up to 128 recursive lowering steps. Unsupported bodies or failed verification return an error without a partial graph. The internal format may change. Native builds continue to use the bootstrap.
 
 `arnie ir-opt FILE` accepts the same input as `ir` and verifies both the original and rewritten graphs before printing only the latter. Within one block it may erase an entire discarded expression built from scalar literals, slot reads, comparisons and boolean negation. It may also erase a managed slot assignment from the same slot. These changes preserve stack and slot state at block boundaries. Calls, checked arithmetic, control flow and visible effects retain their original order. Neither dump changes native execution.
 

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.10 · Runtime library and tooling
+
+Verified IR supports host I/O, scoped streams, float.fromInt and int.fromFloat. Experimental test-ir and bench-ir run selected root cases. Syntax and ordinary build, test and benchmark commands are unchanged. The C checker still validates inputs and the compiler roots remain outside the verified subset. Run `make` and `python3 tests/runtime_ir.py build/arnie`. See the [file example](./guide.html#read-a-file-through-verified-ir), [remaining compiler work](./architecture.html#remaining-compiler-work) and [measurements](./performance.html).
+
 ## 0.23.9 · Byte and string operations
 
 Public IR supports the string and bytes library, int.parse and nested interpolation. Each interpolation builds one result. Syntax, default builds and the private driver path are unchanged. File IO still requires the native path. Run `make` and `python3 tests/strings_ir.py build/arnie` to compare output, allocations and failures. See the [byte example](./guide.html#inspect-a-utf-8-byte) and [measurements](./performance.html).

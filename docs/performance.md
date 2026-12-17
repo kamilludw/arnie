@@ -1067,3 +1067,18 @@ done
 Both programs printed 6, AFFIRMATIVE and 🦋 on separate lines. Both made one allocation and released all storage. Verified IR emitted 22,818 C bytes and recorded four retains and five releases. The native path emitted 23,385 C bytes and recorded three retains and four releases.
 
 A clean export of 81216e5 took 85.91 s for `/usr/bin/time -p make sanitize` and 69.65 s for the subsequent `/usr/bin/time -p make verify` including rebuild. Both passed the shell suite and 47 Python unit tests. The interpolation probe retained its existing memcpy redefinition warning. The rebuilt binary matched the benchmark compiler byte for byte.
+
+## 0.23.10 · Runtime library and tooling
+
+On Darwin arm64 with Apple Clang 21 at -O2, `make bench BASELINE=/path/to/0.23.9/arnie` at 4830c37 validated outputs with no review warnings. Nine alternating samples per compiler after warmup produced the following medians. These are ordinary compiler workloads on one shared machine. They exclude the experimental runner commands and cannot establish an I/O speedup.
+
+| Median ms | 0.23.9 | 0.23.10 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3605 | 3.3380 |
+| Format 4,000 bindings | 10.0149 | 9.7652 |
+| Native build | 35.7067 | 35.9548 |
+| Integer recurrence | 9.7706 | 9.8620 |
+
+Compiler size grew from 743,272 to 780,600 bytes. Peak RSS for the large check went from 2,457,600 to 2,473,984 bytes. Both emitted 8,204 C bytes for the recurrence. The [file example](./guide.html#read-a-file-through-verified-ir) emitted 12,519 C bytes. Compiling with -DARNIE_ARC_STATS reported one allocation, three retains, four releases and zero live bytes.
+
+Timed once with `/usr/bin/time -p`, `sh tests/milestones/0.23.10.sh "$PWD/build/arnie"` took 0.09 s and `python3 tests/runtime_ir.py build/arnie` took 3.42 s. These include generated program compilation. The second command checks sanitized programs, binary transfers across the 65,536-byte chunk boundary, cleanup, status, stderr and the runner contract.
