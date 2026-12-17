@@ -339,6 +339,38 @@ python3 -B -m unittest discover -s tests -p test_target_driver.py
 
 The test stages both previews in a temporary directory, checks the scanner publicly and requests private translation only for the driver. It links the two objects with the independent host. The resulting compiler still implements the existing grammar. It runs the original module example and regenerates both C translations from the original sources for byte comparison with the seeds. The test leaves the sources and seeds in place.
 
+## Rebuild the uppercase compiler
+
+Run `build/arnie run examples/selfround.arn` after `make`. Two calls increment the count from 40 to 42.
+
+```text
+WHAT'S IN THIS CounterValue
+    totalCount: int
+
+LEARN IT WELL advance(counter: CounterValue) CounterValue
+    TAKE IT BACK CounterValue(totalCount = counter.totalCount + 1)
+
+IT'S SHOWTIME
+    STAY HERE first = CounterValue(totalCount = 40)
+    STAY HERE last = advance(advance(first))
+    TALK TO THE HAND last.totalCount
+```
+
+Compare the uppercase version in `tools/target/selfround.arn`. To build a compiler that accepts its own uppercase sources, review `tools/target/scanner-names.json`. It identifies declarations in the temporary scanner after the grammar changes. The choices for the original scanner have different file hashes and the builder will reject them as stale.
+
+Use a fresh output directory. The builder requires Python 3, `patch` and a C17 compiler. It compares both C translations before copying the staged files into the new directory. The following commands repeat the comparisons using the resulting executable.
+
+```sh
+python3 -B tools/target.py --self-host --choices tools/target/scanner-names.json -o build/uppercase
+build/uppercase/arnie check build/uppercase/scanner.arn
+build/uppercase/arnie check-driver build/uppercase/driver.arn
+build/uppercase/arnie emit-c build/uppercase/scanner.arn | cmp - build/uppercase/scanner.c
+build/uppercase/arnie driver-c build/uppercase/driver.arn | cmp - build/uppercase/driver.c
+build/uppercase/arnie run tools/target/selfround.arn
+```
+
+Both comparisons should be silent. The final program prints `42`. Public `check` still reports E019 on the driver at `driverMark`. This build runs in isolation. Keep using the default compiler for existing projects and the supported recovery procedure for the checked-in seeds.
+
 ## Inspect member references
 
 Run `build/arnie run examples/memberlinks.arn`. The program prints `3 2`. The first expression reads a record field. The second calls the list library.

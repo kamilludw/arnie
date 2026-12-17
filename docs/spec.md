@@ -74,6 +74,8 @@ Report a malformed component at its original bytes with E004. A missing, empty o
 
 The isolated compiler also accepts `check-driver FILE` and `driver-c FILE`. Only these explicit commands expose the private functions in `src/native.h`. Calls use the exact external spelling, require an effectful context and follow the existing parameter and result types. User declarations still follow the uppercase rule. A user function named `DRIVER_MARK` is distinct from the host function `driverMark`. Public checking and emission reject unresolved private calls with E019 regardless of filename or earlier commands. The private checker and emitter report the same JSON source diagnostics and emit no C on rejection.
 
+The explicit builder mode `tools/target.py --self-host --choices FILE -o DIRECTORY` requires a new directory and reviewed choices for the temporary grammar tree. Reject unresolved collisions and stale choices. The staged compiler must accept the scanner through the public checker, accept the driver through the private checker and reproduce the exact bytes of both initial C translations from its own uppercase sources. Compare each root separately. The output directory contains the staged sources, both translations and the linked compiler. The default grammar and seed recovery procedure remain unchanged.
+
 ## Name listing
 
 `arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.

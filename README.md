@@ -27,6 +27,8 @@ Try the [isolated uppercase compiler](docs/guide.md#try-the-uppercase-compiler) 
 
 To [check private driver calls](docs/guide.md#check-private-driver-calls), run `build/target-arnie check-driver tools/target/driver_probe.arn`. The public commands keep private host calls unavailable.
 
+To [rebuild the uppercase compiler from its own sources](docs/guide.md#rebuild-the-uppercase-compiler), use `python3 -B tools/target.py --self-host --choices tools/target/scanner-names.json -o build/uppercase` after `make`. Choose a new output directory.
+
 Inspect [member references and private driver calls](docs/guide.md#inspect-member-references) with `python3 tools/naming.py preview examples/memberlinks.arn --members` or `python3 tools/naming.py check src/driver.arn --driver`.
 
 Run `build/arnie run examples/guarded.arn` to [use two results after checking one error](docs/guide.md#use-two-checked-results).
