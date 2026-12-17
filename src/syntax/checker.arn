@@ -200,6 +200,8 @@ LEARN IT WELL mergeFacts(initial: {string: string}, left: {string: string}, righ
     LIQUID METAL result = initial
     REPEAT key, prior in initial
         STAY HERE _ = prior
+        WHAT IF THIS IS A DREAM lookup(left, "guard {key}") == "@lost" || lookup(right, "guard {key}") == "@lost"
+            result = map.put(result, "guard {key}", "@lost")
         STAY HERE a = lookup(left, "fact {key}")
         STAY HERE b = lookup(right, "fact {key}")
         result = map.delete(result, "fact {key}")
