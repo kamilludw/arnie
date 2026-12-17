@@ -217,10 +217,17 @@ LEARN IT WELL install(env: {string: string}, ident: string, t: string) {string: 
         STAY HERE base = string.decode(bytes.slice(data, 0, n - 1))
         WHAT IF THIS IS A DREAM base != NO CHANCE
             result = map.put(result, "base {ident}", base)
+            # Presence proofs and checked-result guards both require an
+            # optional binding. Keep one marker per environment.
+            WHAT IF THIS IS A DREAM result["@optional"] == NO CHANCE
+                result = map.put(result, "@optional", "yes")
     TAKE IT BACK result
 
 # A checked error removes an obligation. Retain it if either edge still owes it.
 LEARN IT WELL mergeFacts(initial: {string: string}, left: {string: string}, right: {string: string}) {string: string}
+    # Only facts about outer bindings can survive a join.
+    WHAT IF THIS IS A DREAM initial["@optional"] == NO CHANCE
+        TAKE IT BACK initial
     LIQUID METAL result = initial
     REPEAT key, prior in initial
         STAY HERE _ = prior
@@ -297,6 +304,8 @@ DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, en
     TAKE IT BACK env, 0
 
 DO IT LEARN IT WELL obligations(u: Unit, env: {string: string}, start: int) int
+    WHAT IF THIS IS A DREAM env["@optional"] == NO CHANCE
+        TAKE IT BACK 0
     REPEAT ident, prior in env
         STAY HERE _ = prior
         STAY HERE index = int.parse(lookup(env, "pending {ident}"))
@@ -454,7 +463,8 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                 WHAT IF THIS IS A DREAM failed < 0
                     TAKE IT BACK -1, stopped, env
                 REPEAT key, added in additions
-                    env = map.put(env, key, added)
+                    WHAT IF THIS IS A DREAM key != "@optional" || env[key] == NO CHANCE
+                        env = map.put(env, key, added)
             I GUESS NOT
                 STAY HERE updated, status = bindValues(c, env, i + 1, end)
                 WHAT IF THIS IS A DREAM status < 0
