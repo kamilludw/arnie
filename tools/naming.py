@@ -153,7 +153,6 @@ class Project:
                 for scope, line in self.lines(path, data):
                     if line[0].text == "I HAVE DETAILED FILES":
                         pending.append(self.root.joinpath(*(t.text for t in line if t.kind == "NAME")))
-                    initializer = any((f, tok.start) in self.constants for tok in line[:3])
                     for seq in self.sequences(line, data, stage.parent / "expression.arn"):
                         for i, tok in enumerate(seq[:-1]):
                             if tok.text not in abi or seq[i+1].text != "(":
