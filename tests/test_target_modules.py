@@ -118,3 +118,18 @@ class TargetModules(unittest.TestCase):
             with self.subTest(name=name):
                 file = self.put("LIB_2/MATH_OPS/twice.arn", TWICE.replace(".ADD", "." + name))
                 self.exercise(self.main, (code, file, name))
+
+    def test_empty_module_and_cycle_spans(self):
+        self.put("app.arn", MAIN)
+        (self.root / "LIB_2/MATH_OPS").mkdir(parents=True)
+        with self.subTest("empty"):
+            self.exercise(self.main, ("E007", self.main, "LIB_2.MATH_OPS"))
+        with self.subTest("cycle"):
+            file = self.put("LIB_2/MATH_OPS/loop.arn", "# cliché\r\nI HAVE DETAILED FILES LIB_2.MATH_OPS\r\n")
+            self.exercise(self.main, ("E009", file, "LIB_2.MATH_OPS"))
+
+    def test_qualified_constructor(self):
+        self.put("app.arn", MAIN.replace("MATH_OPS.TWICE(21)", "MATH_OPS.DATA_INFO(X = 42).X"))
+        self.put("LIB_2/MATH_OPS/info.arn",
+                 "## A value.\nTURN IT ON WHAT'S IN THIS DATA_INFO\n    X: int\n")
+        self.exercise(self.main)
