@@ -1,0 +1,10 @@
+[
+  {
+    "path": "namechoices.arn",
+    "start": 54,
+    "end": 60,
+    "name": "userID",
+    "sha256": "dec06ee271d49c43c28b94ad33e157107e715dcd5e36451fc9ef10f195c046de",
+    "target": "ACCOUNT_ID"
+  }
+]
