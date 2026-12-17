@@ -527,6 +527,8 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
         WHAT IF THIS IS A DREAM missing != NO CHANCE
             TAKE IT BACK 2
         WHAT IF THIS IS A DREAM needs[feature] != NO CHANCE
+            WHAT IF THIS IS A DREAM feature == "lists"
+                TALK TO THE HAND "static void element_arc(int,void *,int);"
             TALK TO THE HAND fragment
         index += 2
     LIQUID METAL cells = emitLayouts(layouts)
