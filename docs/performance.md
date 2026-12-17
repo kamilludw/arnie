@@ -1155,3 +1155,65 @@ Using the same timer with the optimized compiler, one warmup and five successful
 | `python3 tests/driver_project_ir.py build/arnie` | 4,180.293 | 4,147.690–4,208.907 |
 
 The second test requires byte-identical regeneration of both units in isolation, checks the linked driver against the normal compiler and exercises private ABI boundaries. Single runs under `/usr/bin/time -p` took 113.01 s for `make sanitize` and 81.22 s for the following `make verify`. Their 47-test Python discovery steps took 16.848 s and 14.079 s respectively.
+
+## 0.23.14 independent compiler build
+
+On Darwin arm64 with Apple Clang 21 and -O2, run `make bench BASELINE=/absolute/path/to/0.23.13/build/arnie`. These paired medians include startup. The raw report at revision 18d9307 had no warnings. Other verification was active on this host, so small timing differences are inconclusive.
+
+| Default workload | 0.23.13 (ms) | 0.23.14 mixed (ms) |
+|---|---:|---:|
+| Check 500 | 1.9279 | 1.8388 |
+| Check 1,000 | 2.1457 | 2.0583 |
+| Check 2,000 | 2.5500 | 2.6318 |
+| Check 4,000 | 3.3596 | 3.4164 |
+| Format 4,000 | 10.3244 | 10.3995 |
+| Native build | 36.6087 | 37.0665 |
+| Runtime | 9.9636 | 9.9462 |
+
+Both emitted 8,204 bytes of C and a 33,432-byte executable. Peak check RSS was 2,473,984 bytes on both. Runtime peak RSS rose from 1,458,176 to 1,474,560 bytes. The mixed compiler grew from 890,936 to 923,992 bytes with the embedded host. The independent executable was 903,000 bytes.
+
+### Historical coverage
+
+After `make independent`, run every milestone in the checkout and record each exit status, including failures.
+
+```sh
+for compiler in build/arnie build/independent; do
+    for test in tests/milestones/*.sh; do
+        status=0
+        sh "$test" "$PWD/$compiler" || status=$?
+        printf '%s %s %s\n' "$compiler" "$test" "$status"
+    done
+done
+```
+
+The mixed build passed all 60. The independent build passed 36 of the 59 earlier tests. It also lacks the mixed-only independent-host export used to create the compiler in the 0.23.14 link test. The previous failures group by first unmet assertion.
+
+| Reason | Milestones |
+|---|---|
+| Unsupported command or option | 0.3.1, 0.3.4, 0.4.1, 0.7.2, 0.7.3, 0.14.1–0.14.3, 0.18.1, 0.22.0, 0.22.1, 0.23.1 |
+| JSON or diagnostic text | 0.3.2, 0.6.1, 0.7.1, 0.8.2, 0.13.0, 0.18.0 |
+| Native switch shape, C leak injection, storage counters or bootstrap C equality | 0.5.1, 0.8.1, 0.10.1, 0.23.0 |
+| Interface implementation outside IR | 0.12.1 |
+
+No program output mismatch or crash was observed before those failures. Later assertions in a failing script may remain untested. The differential test checks all 63 top-level examples and compares formatter previews. It requires golden execution output for 62 and an explicit lowering rejection for interfaces.arn. It also verifies repeated translation of both roots and compares rejected imports across check, run and IR commands.
+
+### Translation and test costs
+
+Using Python time.perf_counter around subprocess.run, warm both compilers once and alternate execution order over nine pairs. Capture both streams and require success, empty stderr and stable output within each series. Compare 0.23.13 with build/independent on the same sources.
+
+| Command | 0.23.13 median (ms) | Independent median (ms) |
+|---|---:|---:|
+| check examples/linked.arn | 1.597 | 1.612 |
+| emit-c examples/linked.arn | 1.960 | 2.445 |
+| scanner-ir src/scanner.arn | 212.439 | 233.381 |
+
+The independent path took longer on both translations. The small program generated 8,070 and 2,460 C bytes respectively using different emitters. Scanner translations matched byte for byte at 1,455,598 bytes. These measurements exclude native linking.
+
+One warmup and three timed optimised runs with the same clock gave these wall times, including compilation and child startup.
+
+| Test | Median (ms) | Range (ms) |
+|---|---:|---:|
+| `sh tests/milestones/0.23.14.sh "$PWD/build/arnie"` | 718.808 | 712.645–723.571 |
+| `python3 tests/independent.py build/arnie build/independent` | 6,113.327 | 6,092.926–6,287.279 |
+
+Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94 s for the following `make verify`. Python discovery ran 47 tests in 18.268 s and 14.388 s respectively. The additional imported-project assertions also ran separately against the sanitized compiler.
