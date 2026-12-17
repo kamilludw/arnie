@@ -3003,6 +3003,9 @@ Cell s0;
 s0.i = fn15();
 ioStatus(s0.i);
 ioCleanup(mark);
+#ifdef ARNIE_LIST_STATS
+fprintf(stderr,"LIST copied_bytes=%zu capacity_changes=%zu\n",list_copied_bytes,list_capacity_changes);
+#endif
 #ifdef ARNIE_ARC_STATS
 if(arc_report()) return 1;
 #endif
