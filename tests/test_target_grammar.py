@@ -107,3 +107,11 @@ LEARN IT WELL FETCH(X: int) int
         bad = text.replace("length(ITEMS)", "length(items)")
         d = self.invoke(bad, status=1)
         self.assertEqual((d["code"], d["start"]), ("E004", bad.index("items")))
+
+    def test_standard_type_is_not_a_user_binding(self):
+        for text in (EXAMPLE.replace("ACCOUNT", "IoError"),
+                     "IT'S SHOWTIME\n    STAY HERE X, IoError = 0\n",
+                     "IT'S SHOWTIME\n    REPEAT IoError in [1]\n        TALK TO THE HAND 1\n"):
+            with self.subTest(program=text):
+                d = self.invoke(text, status=1)
+                self.assertEqual((d["code"], d["start"]), ("E004", text.index("IoError")))
