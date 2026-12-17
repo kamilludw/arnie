@@ -1302,7 +1302,7 @@ build/arnie check examples/terms.arn --json
 build/arnie run examples/terms.arn
 ```
 
-The checker reports an empty error array. The program prints 42. The call to `maths.twice` returns 20, and multiplication takes precedence over addition. The helper `maths.plus` belongs to the same library but is private. If an importer calls it directly, the checker reports E007 at the end of the helper name. An unknown imported function produces E019. Duplicate functions produce E009 and identify the first declaration in the related locations.
+The checker reports an empty error array. The program prints 42. The call to `maths.twice` returns 20, and multiplication takes precedence over addition. The helper `maths.plus` belongs to the same library but is private. If an importer calls it directly, the checker reports E007 at the end of the helper name. An unknown imported function produces E019. Duplicate functions produce E009 and identify the first declaration in the related locations. For an error inside an imported module, both `check` and `check-arnie` print the module name and zero-based byte position after the file, line and column.
 
 Ordinary builds, runs and C emission process flat arithmetic chains from left to right within each precedence level. Nested expressions still have a depth limit. The explicit `emit-ir` command also retains its 128-level recursive lowering limit for a long chain.
 
