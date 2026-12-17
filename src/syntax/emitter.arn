@@ -271,7 +271,9 @@ DO IT LEARN IT WELL emitAggregate(row: Instruction, base: int, layouts: {string:
         TALK TO THE HAND "{dest} = {negate}eq{cIdent(row.site)}({callArgs(row.pop, base)});"
         TAKE IT BACK
     WHAT IF THIS IS A DREAM row.op == "field"
-        TALK TO THE HAND "{dest} = {cOperand(base, row.pop)}.{cIdent(" {row.name}")};"
+        # Both operands share one union cell. Stage the field before
+        # overwriting its owner to avoid partially overlapping struct copies.
+        TALK TO THE HAND "\{{cType(row.push)} projected = {cOperand(base, row.pop)}.{cIdent(" {row.name}")}; {dest} = projected;\}"
         TAKE IT BACK
     LIQUID METAL args = ""
     STAY HERE fields = parts(row.name)
