@@ -90,7 +90,15 @@
 +    if (!word(*p)) return false;
      while (word(*p)) p++;
      p += strspn(p," ");
-@@ -1157,10 +1152,10 @@
+@@ -1021,5 +1016,6 @@
+     bool pair = take(",");
+     if (pair) item = target();
+-    if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
++    if (item.name[0] == '_') invalid_name(item.decl,true);
++    if (first.type != VOID || item.type != VOID || !take("in"))
+         fail(3,"expected name or index, name followed by in");
+     Value input = read_value(expr(1));
+@@ -1157,10 +1153,10 @@
              emit("continue;\n");
              stopped = true;
 -        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();

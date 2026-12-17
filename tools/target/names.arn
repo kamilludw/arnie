@@ -37,6 +37,20 @@ LEARN IT WELL libraryUse(u: Unit, i: int) bool
         TAKE IT BACK signatures["{owner}.{word}"] != NO CHANCE
     TAKE IT BACK NEGATIVE
 
+# In operand position, distinguish fixed keyword tags from user spellings,
+# structural tokens and the built-in expressions that start with a keyword.
+LEARN IT WELL reservedOperand(u: Unit, i: int) bool
+    STAY HERE k = tokenKind(u, i)
+    WHAT IF THIS IS A DREAM k == "_" || k == "in" || k == "for" || k == "void"
+        TAKE IT BACK AFFIRMATIVE
+    WHAT IF THIS IS A DREAM k == "NAME" || k == "AFFIRMATIVE" || k == "NEGATIVE" || k == "NO CHANCE" || k == "GIVE ME THE GODDAMN PAGE"
+        TAKE IT BACK NEGATIVE
+    STAY HERE tok = u.tokens[i]
+    WHAT IF THIS IS A DREAM tok.start >= tok.end
+        TAKE IT BACK NEGATIVE
+    STAY HERE c = bytes.at(u.data, tok.start)
+    TAKE IT BACK c >= 65 && c <= 90 && lexeme(u, i) == k
+
 DO IT LEARN IT WELL spellingError(u: Unit, i: int, last: int) int
     STAY HERE tok = u.tokens[i]
     LIQUID METAL hint = "Use uppercase ASCII groups separated by single underscores."
@@ -63,8 +77,8 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
             importing = NEGATIVE
         STAY HERE prev = tokenKind(u, i - 1)
         STAY HERE declaring = prev == "STAY HERE" || prev == "LIQUID METAL" || prev == "WHAT'S IN THIS" || prev == "WHAT THE HELL ARE YOU" || prev == "LEARN IT WELL" || prev == "TRUST ME" || prev == "JUDGMENT DAY IS INEVITABLE"
-        LIQUID METAL invalid = declaring && tok.tag != "NAME" && tok.tag != "_"
-        WHAT IF THIS IS A DREAM interpolating && (tok.tag == "_" || tok.tag == "REPEAT")
+        LIQUID METAL invalid = NEGATIVE
+        WHAT IF THIS IS A DREAM interpolating && reservedOperand(u, i)
             invalid = AFFIRMATIVE
         WHAT IF THIS IS A DREAM tok.tag == "_" && prev == "LIQUID METAL" && tokenKind(u, i + 1) == "="
             invalid = AFFIRMATIVE

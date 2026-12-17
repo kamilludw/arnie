@@ -28,7 +28,9 @@ static void name(char *buf) {
         valid = (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') ||
                 (c == '_' && start[i-1] != '_');
     }
-    if (!valid || keyword_at(start))
+    const char *reserved = keyword_at(start);
+    if (reserved) invalid_name(span(start,strlen(reserved)),false);
+    if (!valid)
         invalid_name(span(start,n), n == 1 && *start == '_');
     memcpy(buf,start,n);
     buf[n] = 0;

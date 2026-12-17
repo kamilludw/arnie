@@ -44,7 +44,7 @@
     "start": 150,
     "end": 156,
     "name": "Cursor",
-    "sha256": "c3619722cee8b1e9a0fd20724b2a04cf9020bf191f158348e424beaad21365e5",
+    "sha256": "de6e578a50148c06a33ea5cec69bec36a551d7a0ee77419707dcf2f7c862ebd3",
     "target": "PARSE_CURSOR"
   },
   {
@@ -52,7 +52,7 @@
     "start": 192,
     "end": 198,
     "name": "Symbol",
-    "sha256": "5681886e0a085c91a4358f7df34649afcc924ae96adae61d919ddd5f7dbd2650",
+    "sha256": "14a17cdbc5da56003d801e6b2d28df5ad95be3344c914fa636618a9f517feced",
     "target": "GLOBAL_SYMBOL"
   },
   {
@@ -60,15 +60,15 @@
     "start": 322,
     "end": 329,
     "name": "Binding",
-    "sha256": "5681886e0a085c91a4358f7df34649afcc924ae96adae61d919ddd5f7dbd2650",
+    "sha256": "14a17cdbc5da56003d801e6b2d28df5ad95be3344c914fa636618a9f517feced",
     "target": "LOCAL_BINDING"
   },
   {
     "path": "syntax/resolver.arn",
-    "start": 20962,
-    "end": 20967,
+    "start": 20812,
+    "end": 20817,
     "name": "token",
-    "sha256": "5681886e0a085c91a4358f7df34649afcc924ae96adae61d919ddd5f7dbd2650",
+    "sha256": "14a17cdbc5da56003d801e6b2d28df5ad95be3344c914fa636618a9f517feced",
     "target": "CURRENT_TOKEN"
   },
   {

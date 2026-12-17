@@ -34,15 +34,14 @@
 -            TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
          WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
              STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E019", "unknown function", "", "", -1)
-@@ -245,6 +243,7 @@
+@@ -245,5 +243,6 @@
                      loc = location(u, j)
                  WHAT IF THIS IS A DREAM targetsOpen && (prev == "(" || prev == "," || j == i + 1)
 -                    WHAT IF THIS IS A DREAM (fn || bind || loop) && u.style != 0 && !validTarget(u, j)
 +                    WHAT IF THIS IS A DREAM !targetSpelling(s)
-+                        STAY HERE _ = renderDiagnostic(u, u.tokens[j].start, u.tokens[j].end, "E004", "expected an uppercase identifier", "", "", -1)
++                        STAY HERE _ = spellingError(u, j, u.tokens[j].end)
                          TAKE IT BACK imports, 1, -1, initial
                      LIQUID METAL fieldLabel = "local"
-                     LIQUID METAL declared = "inferred"
 @@ -295,10 +294,10 @@
                                      WHAT IF THIS IS A DREAM item == NO CHANCE
                                          WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "("
@@ -58,7 +57,7 @@
 +                                        TAKE IT BACK imports, memberError(u, j, "E007", "private name"), -1, initial
                                      WHAT IF THIS IS A DREAM item.callable && tokenKind(u, j + 1) != "("
                                          TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
-@@ -349,14 +348,11 @@
+@@ -349,13 +348,10 @@
      STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
      WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
 -        WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, start + 1))
@@ -71,10 +70,9 @@
 -            WHAT IF THIS IS A DREAM enumeration && !pascalCase(key)
 -                STAY HERE _ = detail(u, j, j, "E004", "expected a PascalCase name", "", "", -1)
 +            WHAT IF THIS IS A DREAM !targetSpelling(key)
-+                STAY HERE _ = renderDiagnostic(u, u.tokens[j].start, u.tokens[j].end, "E004", "expected an uppercase identifier", "", "", -1)
++                STAY HERE _ = spellingError(u, j, u.tokens[j].end)
                  TAKE IT BACK 1
              WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
-                 LIQUID METAL arg = j + 2
 @@ -384,5 +380,5 @@
          WHAT IF THIS IS A DREAM tokenKind(u, i) == "NAME" && tokenKind(u, i + 1) != ":" && tokenKind(u, i + 1) != "." && tokenKind(u, i - 1) != "."
              STAY HERE t = lexeme(u, i)
@@ -176,7 +174,7 @@
 -        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
 -        TAKE IT BACK 1
 +        TAKE IT BACK spellingError(u, p.pos, at.end)
-+    WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "_" || at.tag == "REPEAT")
++    WHAT IF THIS IS A DREAM p.problem == "expression" && reservedOperand(u, p.pos)
 +        TAKE IT BACK spellingError(u, p.pos, at.end)
      WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 1) == "_" && at.start == u.tokens[p.pos - 1].end && at.tag == "NAME"
          STAY HERE point = u.tokens[p.pos - 1].start
