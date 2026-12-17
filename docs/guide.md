@@ -1421,3 +1421,33 @@ build/area
 ```
 
 Use `build/independent emit-c examples/linked.arn` to inspect the generated C. Plain `make` still selects build/arnie. See the [independent commands and limits](./spec.html#independent-compiler).
+
+## Rebuild the independent compiler
+
+A fixed point is a value that stays the same after another application of a function. Starting at 100, examples/settle.arn prints 42.
+
+```text
+LEARN IT WELL settle(n: int) int
+    TAKE IT BACK (n + 42) / 2
+
+IT'S SHOWTIME
+    LIQUID METAL value = 100
+    REPEAT settle(value) != value
+        value = settle(value)
+    TALK TO THE HAND value
+```
+
+From the repository root, generate one C file containing both compiler roots. Compile each branch separately and link the saved host.
+
+```sh
+make independent
+build/independent rebuild-c > build/roots.c
+cc -std=c17 -O2 -DARNIE_SCANNER -Dmain=arnie_tokens -c build/roots.c -o build/s.o
+cc -std=c17 -O2 -include src/native.h -Dmain=arnie_driver -c build/roots.c -o build/d.o
+cc -std=c17 -O2 build/independent.c build/s.o build/d.o -o build/next
+build/next run examples/settle.arn
+build/next rebuild-c > build/next.c
+cmp build/roots.c build/next.c
+```
+
+For the full rehearsal, run `make independent-check` with the 0.23.14 commit in local Git history. It uses temporary directories and leaves the default mixed compiler in place. Keep roots.c, independent.c and src/native.h together to repeat just the C link offline. Regenerating C also needs the compiler's Arnie source tree. See [what the comparison covers](./architecture.html#independent-fixed-point).

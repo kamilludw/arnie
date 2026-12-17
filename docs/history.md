@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.15 · Independent fixed point
+
+Run `make independent-check` to rebuild from 0.23.14, compare successive translations and exercise offline recovery. The opt-in compiler adds `rebuild-c`. The source language and default mixed build stay compatible. The independent link still needs a POSIX C host, and verified lowering still excludes interface implementations. See the [rebuild instructions](./guide.html#rebuild-the-independent-compiler) and [measurements](./performance.html).
+
 ## 0.23.14 · Independent compiler build
 
 Run `make independent` and `build/independent run examples/linked.arn` to compile with both translated roots and a separate POSIX host. The default compiler stays mixed. Source syntax is unchanged. The opt-in compiler uses the experimental project checker and verified IR, with [limits on interfaces and commands](./spec.html#independent-compiler). Run `python3 tests/independent.py build/arnie build/independent` for differential checks. See the [guide](./guide.html#build-the-independent-compiler) and [measurements](./performance.html).

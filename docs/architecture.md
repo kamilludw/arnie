@@ -232,7 +232,15 @@ tests/driver_project_ir.py links the IR-generated scanner with tests/scanner_hos
 
 The mixed build embeds a copy of src/independent.c with local includes expanded by src/host.py. Its independent-host command exports the same source, including runtime fragments. Make translates src/scanner.arn with scanner-ir and src/driver.arn with driver-project-ir. Only these two objects and the exported host enter the separate link. The milestone test repeats the link in a temporary directory and checks the symbol table before running a compiled program.
 
-The independent host shares the file inventory, formatter callbacks and process operations with the mixed host. It supplies owner/path pairs and runtime fragments to the generated scanner. For build and run it captures generated C in a temporary file in a child process. Only successful translation proceeds to cc. The generated driver controls execution and cleanup. No handwritten parser, resolver, checker or C emitter enters this link. The mixed compiler is needed to create the initial translations. Rebuilding stages and proving a fixed point remain separate work.
+The independent host shares the file inventory, formatter callbacks and process operations with the mixed host. It supplies owner/path pairs and runtime fragments to the generated scanner. For build and run it captures generated C in a temporary file in a child process. Only successful translation proceeds to cc. The generated driver controls execution and cleanup. No handwritten parser, resolver, checker or C emitter enters this link. The ordinary independent build uses the mixed compiler for its first translations.
+
+## Independent fixed point
+
+The opt-in host forks one child per root. Each starts with an empty inventory and enters the translated driver. Both write to one temporary stream with conditional directives between translations. The parent publishes that stream only after both children succeed.
+
+`make independent-check` builds the frozen 0.23.14 independent compiler from a local Git archive. Its separate scanner-ir and driver-project-ir translations seed stage 1 with the current exported host. Stage 1 generates stage 2, then stage 2 generates stage 3. The same C17 flags, host, private header and snapshot of Arnie inputs apply throughout. Each link compiles the same bundle twice. The check compares the input and regenerated C, formatter bytes and example translations, including the expected interface rejection. It runs both rebuilt compilers against golden outputs, the previous mixed compiler's experimental checks and invalid inputs with known byte positions.
+
+An instrumented link checks ARC reports for both components on each root. A clean link from saved C and the header must regenerate identical C. The older mixed compiler also runs its own example in a separate directory. Recovery is manual. No translation error switches compilers automatically. Shared runtime or compiler defects can survive a fixed point, and host binaries may vary across links.
 
 ## Remaining compiler work
 
