@@ -1220,6 +1220,19 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ## Self-hosted default candidate
 
+### Borrowed parameters
+
+Compare ed9f956 and a935b35 on Darwin ARM64 using the same input files from a935b35. Both use the ordinary optimized build. Run `make bench BASELINE=/absolute/path/to/older/arnie` to alternate the two compilers after warmup. Inspect all nine samples per metric and the compiler hashes in `build/performance.json`. The compiler from the released 0.23.15 tag remains the separate promotion baseline.
+
+Compile each revision’s `seed/scanner.c` with `cc -std=c17 -O0 -DARNIE_ARC_STATS`. Generate a source file with `tools.bench.names(4000)`. Run each scanner as `scanner check-arnie . FILE`. For the compiler source, pass `check-arnie . src/scanner.arn` followed by a separate `syntax PATH` pair for each file in `src/syntax/*.arn`, sorted by name. Both builds reported zero live objects and zero live bytes.
+
+| Input | String and byte allocations | Retains before | Retains after | Releases before | Releases after |
+|---|---:|---:|---:|---:|---:|
+| 4,000 bindings | 92,046 | 5,464,570 | 1,920,830 | 5,556,616 | 2,012,876 |
+| Scanner and imported syntax files | 370,799 | 12,156,048 | 4,265,401 | 12,526,847 | 4,636,200 |
+
+Allocation counts stayed constant. The reduction comes from borrowing caller-owned values and projections. Run `python3 -B -m unittest discover -s tests -p test_parameter_lifetime.py` for sanitizer checks covering temporary owners, replacement, aliases, self-tail calls and multiple results.
+
 ### Sibling scopes
 
 Compare 0833369 and d53a46b on Darwin ARM64 with `-O2`. Generate inputs using `siblings(n)` in `tests/test_scope_cost.py`. Each of n sibling branches reads one of n outer bindings, declares a local and reads it. Warm each compiler once per command, then alternate execution order over nine paired runs. Capture both streams. Require successful exits, empty stderr, identical resolver listings and empty check output. These are elapsed medians in milliseconds.

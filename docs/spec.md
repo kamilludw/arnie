@@ -301,6 +301,8 @@ Direct method calls on concrete records and enums lower to ordinary verified cal
 
 The host compiler must support the runtime's overflow builtins and binary64 requirements. The command does not change emit-c, build or run.
 
+Generated C may borrow read-only parameters and values reached through their fields and collection elements until the call returns. Returned values and values stored in bindings must remain valid after their source owners are released. The reference counts reported by instrumented programs may change across compiler versions. Source lifetimes and the verified IR ownership rules are unchanged.
+
 The emitter may select runtime helpers by operation and print directly from an adjacent slot read. These decisions do not change source evaluation order, arithmetic traps or reference accounting. The selection covers the whole verified graph, including uncalled functions. It does not perform call graph pruning. Generated C sizes and temporary names are implementation details.
 
 ## Native driver

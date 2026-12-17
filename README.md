@@ -19,6 +19,8 @@ Run `make independent-check` for the [independent fixed point and offline rebuil
 
 This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
 
+Run `build/arnie run examples/borrow.arn` to [return a string from a temporary record](docs/guide.md#return-a-string-from-a-temporary-record). See [parameter lifetime measurements](docs/performance.md#borrowed-parameters).
+
 Run `build/arnie run examples/signal.arn` to [match an enum stored in a record](docs/guide.md#match-a-record-field).
 
 Run `build/arnie run examples/roster.arn` to see how [a function signature supplies the type of an empty map](docs/guide.md#start-an-empty-map).

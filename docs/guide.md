@@ -1313,6 +1313,32 @@ Run `build/arnie conformance > build/report.json` with Python 3 and cc available
 
 To compare another build, pass its executable as the last argument. It must implement typecheck, fmt and run. By default this compares the project checker with the single-file type checker in the same executable. The formatter and native backend are shared in that comparison. Agreement on these eleven single-file cases does not establish full language coverage.
 
+## Return a string from a temporary record
+
+The caller creates a shelf for one call. The function can read its titles while the caller keeps the shelf alive. Returning the title keeps the string alive even after the temporary shelf is gone.
+
+```text
+WHAT'S IN THIS Shelf
+    titles: [string]
+
+LEARN IT WELL firstTitle(shelf: Shelf) string
+    TAKE IT BACK shelf.titles[0]
+
+IT'S SHOWTIME
+    STAY HERE name = firstTitle(Shelf(titles = [string.concat("North", " Star")]))
+    TALK TO THE HAND name
+```
+
+Run `build/arnie run examples/borrow.arn` to print `North Star`. To check the string lifetime, compile the generated C with reference counters enabled.
+
+```sh
+build/arnie emit-c examples/borrow.arn > build/borrow.c
+cc -std=c17 -DARNIE_ARC_STATS build/borrow.c -o build/borrow
+build/borrow
+```
+
+The report shows one string allocation and zero live strings at exit. Counting retains and releases lets you compare two builds that print the same result.
+
 ## Follow a string through two exits
 
 Run `build/arnie ir examples/ownership.arn` to inspect this program.
