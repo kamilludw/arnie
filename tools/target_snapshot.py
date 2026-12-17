@@ -92,7 +92,11 @@ def verify(source):
 def recover_verified(source, output):
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"output already exists: {output}")
-    if source.resolve() in output.resolve().parents:
+    parent = output.parent.resolve(strict=True)
+    if not parent.is_dir():
+        raise NotADirectoryError(f"expected output directory: {parent}")
+    # resolve() can retain a case alias on a case-insensitive volume.
+    if any(directory.samefile(source) for directory in (parent, *parent.parents)):
         raise ValueError("keep the output outside the source snapshot")
     kit, files = verify(source)
     # Compile only private copies of the bytes that actually passed review.
@@ -101,4 +105,4 @@ def recover_verified(source, output):
         write_new(checkout, kit)
         write_new(roots, files)
         subprocess.run([sys.executable, "-I", "-B", checkout / "tools/target_c.py",
-                        "--recover", roots, "-o", output.absolute()], cwd=checkout, check=True)
+                        "--recover", roots, "-o", parent / output.name], cwd=checkout, check=True)
