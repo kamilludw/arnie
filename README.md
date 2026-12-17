@@ -130,7 +130,7 @@ Build `./build/arnie build examples/arguments.arn -o build/arguments` and run `.
 
 Run `./build/arnie run examples/bytes.arn` to compare byte offsets with code-point counts. The [example](examples/bytes.arn) checks UTF-8 decoding and signed decimal parsing before reading either result.
 
-To check [shared string lifetimes](examples/accounting.arn), compile emitted C with `-DARNIE_ARC_STATS`. The [guide](docs/guide.md#check-string-lifetimes) shows how to read allocation counts and leak locations.
+To check [shared string lifetimes](examples/accounting.arn), compile emitted C with `-DARNIE_ARC_STATS`. The [guide](docs/guide.md#check-string-lifetimes) shows how to read allocation counts and distinguish [nested allocation sites](examples/nested.arn).
 
 The [specification](docs/spec.md) and [EBNF](docs/grammar.ebnf) cover the wider language. See [current limits](docs/guide.md) and [compiler architecture](docs/architecture.md) before contributing.
 

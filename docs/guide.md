@@ -735,6 +735,16 @@ cc -std=c17 -DARNIE_ARC_STATS build/accounting.c -o build/accounting
 
 Expect `ab` twice on stdout. The stderr summary should show one allocation, zero live objects and zero live bytes. Each allocation starts with one reference, so releases should equal retains plus allocations when every string has been freed. A leak line identifies the original call by line, byte column and byte range. Omit the define to disable accounting.
 
+You can also follow the temporary string produced by a nested call in [examples/nested.arn](https://github.com/kludw/arnie/blob/main/examples/nested.arn).
+
+```sh
+build/arnie emit-c examples/nested.arn >build/nested.c
+cc -std=c17 -DARNIE_ARC_STATS build/nested.c -o build/nested
+build/nested
+```
+
+The program prints `é19`. The conversion allocates `19` and the concatenation allocates the result. The summary reports two allocations, two releases and no survivors. To see how a surviving reference is located, run `python3 -B -m unittest discover -s tests -p test_arc_sites.py`. This test compiles temporary copies of the generated C, each holding one extra reference. It checks that the leak points to the allocating expression, including when a two-byte character precedes the inner call.
+
 ## Splitting a total
 
 Run `./build/arnie run examples/floats.arn`. The two shares are 3.5 each. Converting one share to an integer drops its fractional part and prints 3. Check the result first because infinity, NaN and out-of-range values produce `NO CHANCE`.
