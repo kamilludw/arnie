@@ -50,7 +50,7 @@ cmp seed/driver.c build/driver.regenerated
 python3 tools/seed.py
 ```
 
-To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. To run examples with interface implementations, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
+To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. To run examples that pass interface values, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
 
 ## Look up a price
 
@@ -838,6 +838,17 @@ build/fork
 ```
 
 The program prints 3 and 4. Two allocations grow the original buffer from zero to one and then three slots. The fourth append preserves the three old integers in a separate buffer, so stderr reports `LIST copied_bytes=24 capacity_changes=3`. Both `emit-c` and `emit-ir` support this flag. Compiling without it leaves stderr empty. When you also enable `ARNIE_ARC_STATS`, the list report comes first. If you embed the C by redefining `main`, your caller can read `list_copied_bytes` and `list_capacity_changes` directly without an automatic list report.
+
+## Call a concrete method
+
+```sh
+build/arnie run examples/concrete.arn
+build/arnie ir examples/concrete.arn
+```
+
+The program prints 1 and 3. `Printer.show(c)` selects the implementation for Counter. Each call to `next()` returns a new Counter, so `c.next().next()` increments the count twice and leaves `c` unchanged. The final call uses `after.show()`. Both calls to show resolve to the same function. The IR lists the concrete receiver before other arguments.
+
+The compiler evaluates the receiver once, then evaluates arguments from left to right. A method can read `self` and cannot reassign it. If two interfaces provide the same method for a type, name the interface to select one. The independent compiler supports direct calls on records and enums. For the following example with an interface parameter, use `build/mixed run examples/interfaces.arn`.
 
 ## Call a method through an interface
 
