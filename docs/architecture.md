@@ -46,6 +46,8 @@ The optional `tools/target_c.py` copies the Makefile, version, handwritten compi
 
 Recovery also needs the independent POSIX host, its embedded comparison and manifest scripts, and a trusted uppercase source tree. The handwritten compiler emits C for the scanner and driver. Link those objects against the independent host with the same exact directory inventory used by the isolated Arnie builder. The first linked compiler emits another pair of C translations. Link that pair and repeat. Require the two Arnie generations to match separately for each root. The initial handwritten output differs in representation.
 
+The uppercase Arnie scanner checks names before parsing and again after expanding interpolation. The parser and resolver use the same spelling reporter for reserved tokens and declarations in context. The C overlay checks complete phrases using the generated keyword list, retains the original target span through binding checks and delays a missing-module diagnostic until the import path has been read. The paired diagnostics test compares byte ranges, line and column, guidance and rejection before C emission on CRLF input with non-ASCII text.
+
 Run `python3 -B -m unittest discover -s tests -p test_target_c.py` to exercise a stripped checkout. The test keeps the uppercase roots outside the checkout and compares recovered translations with the independently staged reference. The uppercase sources remain experimental. Recovery requires their availability before loss of the staging compiler.
 
 ## Reviewed source snapshots

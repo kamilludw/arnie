@@ -52,6 +52,7 @@
    A reserved word prefix inside a longer proposedName does not start a keyword.
    In check-driver and driver-c, external host names keep their ABI spelling.
    They use the ordinary call production. User declarations still use proposedName.
+   A complete reserved phrase has one source span, including internal spaces.
    The standalone discard stays outside proposedName. See spec.md. *)
 
 unit        = { import }, { declaration } ;

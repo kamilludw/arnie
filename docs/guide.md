@@ -438,6 +438,30 @@ build/recovered-uppercase run tools/target/modules
 
 All four components now report `arnie`. The module program prints `42`. The builder regenerates both translations twice and compares their bytes before publishing the executable. It ignores any executable and C translations in the supplied source directory. If the uppercase source snapshot is missing, staging it again still requires the original compiler. The normal `make fallback` and `make seed-check` procedures stay unchanged.
 
+## Compare uppercase diagnostics
+
+The example uses a keyword prefix in a function name and discards an unused parameter. Try it in the existing grammar.
+
+```text
+LEARN IT WELL repeatCount(_: int) int
+    TAKE IT BACK 42
+
+IT'S SHOWTIME
+    STAY HERE affirmative1 = repeatCount(0)
+    STAY HERE _ = affirmative1
+    TALK TO THE HAND "userId {affirmative1}"
+```
+
+The uppercase version uses `REPEAT_COUNT` and `AFFIRMATIVE_1`. The literal part of the string stays unchanged. Both versions print `userId 42`. After building the two uppercase compilers above, compare their checks and run the diagnostic tests.
+
+```sh
+build/uppercase/arnie run tools/target/wordboundaries.arn
+build/uppercase-c run tools/target/wordboundaries.arn
+python3 -B -m unittest discover -s tests -p test_target_diagnostics.py
+```
+
+On a working copy, replacing the interpolated name with `_` produces E004 at the underscore. Bind a name when you need to read a value. For a spelling error, use the read-only migration preview on the original project to check proposed replacements and collisions. The compiler gives spelling guidance without guessing a replacement.
+
 ## Export and verify a source snapshot
 
 After `make`, review the scanner choices and the digests in `tools/target/snapshot.json`. Keep a trusted checkout of this revision and its recovery tools separate from the snapshot. Export to fresh directories.
