@@ -102,6 +102,8 @@ The IR verifier uses a trailing [] on each element identity and checks the input
 
 Append reuses the buffer only when its reference count is one and the visible length equals the initialized count. At capacity it grows the item array with realloc to twice the length plus one, falling back to one more slot near the size limit. The header stays put and element ownership stays with it. The emitter evaluates the item into a separate temporary before growth. The returned list retains the buffer until statement cleanup drops the previous owner. A shorter prefix can outlive a discarded extension, so even a sole owner must copy in that case. Shared and shorter inputs copy and retain each visible slot in fresh storage. Slices copy their selected elements. Final release drops every initialized element, even those beyond a shorter alias. A hidden loop local owns the snapshot. Each iteration owns the current item, so ordinary scope unwinding handles continue, break, return and tail jumps.
 
+For list programs the Arnie emitter adds a conditional report to the ordinary main return path after cleanup. `ARNIE_LIST_STATS` reads the counters maintained by list allocation and reallocation in src/lists.h. The report precedes ARC output and preserves the I/O exit status. Scalar-only programs have no list counters. Cache format 3 invalidates earlier generated bodies without the report.
+
 ## Bootstrap boundary
 
 1. **Source.** Keep physical line numbers and byte columns. Ignore comments outside strings and measure indentation before parsing a statement.

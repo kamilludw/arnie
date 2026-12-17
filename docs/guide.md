@@ -829,6 +829,16 @@ cc -std=c17 -O2 -DARNIE_LIST_STATS build/growth.c -o build/growth
 
 Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts explicit copies of existing slots, including slices, and each nonempty buffer allocation or growth. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
 
+For a smaller comparison, keep the original three integers alive during the next append.
+
+```sh
+build/arnie emit-ir examples/listFork.arn > build/fork.c
+cc -std=c17 -DARNIE_LIST_STATS build/fork.c -o build/fork
+build/fork
+```
+
+The program prints 3 and 4. Two allocations grow the original buffer from zero to one and then three slots. The fourth append preserves the three old integers in a separate buffer, so stderr reports `LIST copied_bytes=24 capacity_changes=3`. Both `emit-c` and `emit-ir` support this flag. Compiling without it leaves stderr empty. When you also enable `ARNIE_ARC_STATS`, the list report comes first. If you embed the C by redefining `main`, your caller can read `list_copied_bytes` and `list_capacity_changes` directly without an automatic list report.
+
 ## Call a method through an interface
 
 Declare the operations with TRUST ME. Use YOU ARE JOHN CONNOR to supply each operation for a concrete type. The compiler checks the parameter types in order, result and DO IT marker. Parameter names may differ. Inside a method, self is the immutable receiver. A method may ignore it.

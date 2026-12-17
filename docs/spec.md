@@ -182,6 +182,8 @@ Pure `map.put(m, key, value)` evaluates arguments once from left to right and re
 
 The bootstrap accepts `[T]` for a non-optional scalar, record or enum T. List elements evaluate once from left to right and must have the same type. For `[]`, supply a list context through a declaration, assignment, parameter or return type. Pure `list.length(xs)` returns an int. Pure `list.append(xs, x)` returns the original sequence followed by one element of exactly the element type. Old values remain unchanged.
 
+A list subscript and both endpoints of a slice require integers. Missing endpoints produce E004. A noninteger endpoint produces E010 at that operand. An append requires an element of the list’s declared type. A mismatched element produces E010 with expected and received types.
+
 The bootstrap can extend a uniquely owned list in geometric steps while preserving visible lengths. Appending to a shared buffer copies its visible prefix. Storage identity and capacity are private.
 
 Evaluate the sequence and then each int bound once in order. For `xs[i]` require `0 <= i < list.length(xs)`. For `xs[lo..hi]` require `0 <= lo <= hi <= list.length(xs)`. Violations exit with status 1 and `line N: list range out of bounds`. Runners identify the subscript span. A REPEAT item and its optional preceding int index are immutable locals scoped to the loop body. Reassigning the source does not change the sequence being traversed.
