@@ -69,3 +69,19 @@ class FlowLocations(unittest.TestCase):
         self.compare(OPTIONAL + "        total = 42\n"
                      "        WHAT IF THIS IS A DREAM total != NO CHANCE\n"
                      "            REPEAT\n        " + READ)
+
+    def test_absence_initializer(self):
+        text = ENTRY + """    LIQUID METAL item: int? = NO CHANCE
+    WHAT IF THIS IS A DREAM item == NO CHANCE
+        item = 42
+    WHAT IF THIS IS A DREAM item != NO CHANCE
+        TALK TO THE HAND item
+"""
+        self.path.write_text(text)
+        result = subprocess.run(["build/arnie", "run", self.path], capture_output=True, timeout=10)
+        self.assertEqual((result.returncode, result.stdout, result.stderr), (0, b"42\n", b""))
+        for annotation in ["", ": int"]:
+            self.path.write_text(ENTRY + f"    STAY HERE item{annotation} = NO CHANCE\n")
+            result = subprocess.run(["build/arnie", "check", self.path], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(b"E010", result.stderr)
