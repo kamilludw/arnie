@@ -48,3 +48,22 @@ class AggregateDiagnostics(unittest.TestCase):
         for expr in ['string.concat("a", 1)', 'bytes.encode(3)', 'bytes.unknown()', 'string.missing()']:
             with self.subTest(expr=expr):
                 self.diagnostic(ENTRY + "STAY HERE _ = " + expr + "\n")
+
+    def test_invalid_fields(self):
+        for suffix in ["    link: [Value?]", "    link: void", "    link: int??",
+                       "WHAT'S IN THIS Value", "WHAT'S IN THIS bad"]:
+            with self.subTest(suffix=suffix):
+                self.diagnostic(RECORD + suffix + "\n")
+        self.diagnostic(RECORD + ENTRY + "STAY HERE v = Value(item = 3)\n    v.item = 4\n")
+        self.diagnostic(RECORD + ENTRY + "STAY HERE v = Value(item = 3\n")
+
+    def test_print_bytes(self):
+        self.diagnostic(ENTRY + 'TALK TO THE HAND bytes.encode("ab")\n')
+
+    def test_shared_layout(self):
+        # Two references to each previous node double size without doubling
+        # the work. 2**63 fits size_t, 2**64 overflows.
+        source = "WHAT'S IN THIS R0\n    number: int\n"
+        for i in range(1, 62):
+            source += f"WHAT'S IN THIS R{i}\n    left: R{i-1}\n    right: R{i-1}\n"
+        self.diagnostic(source + ENTRY + "TALK TO THE HAND 1\n")
