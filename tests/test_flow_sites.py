@@ -61,3 +61,11 @@ class FlowLocations(unittest.TestCase):
             self.compare(PAIR + CALL + body)
         self.compare(PAIR + "    STAY HERE value, _ = get(1 + 2)\n")
         self.compare(PAIR + "    REPEAT\n    " + CALL + "        GO ON\n")
+
+    def test_incomplete_loop_body(self):
+        self.compare(ENTRY + "    REPEAT\n    TALK TO THE HAND 1\n")
+
+    def test_new_proof_inside_branch(self):
+        self.compare(OPTIONAL + "        total = 42\n"
+                     "        WHAT IF THIS IS A DREAM total != NO CHANCE\n"
+                     "            REPEAT\n        " + READ)
