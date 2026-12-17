@@ -191,8 +191,13 @@ LEARN IT WELL unspace(text: string) string
             TAKE IT BACK rest
     TAKE IT BACK text
 
-LEARN IT WELL invalidate(initial: {string: string}, ident: string) {string: string}
-    LIQUID METAL env = map.delete(initial, "fact {ident}")
+LEARN IT WELL invalidate(initial: {string: string}, ident: string, site: int) {string: string}
+    LIQUID METAL env = initial
+    STAY HERE fact = lookup(initial, "fact {ident}")
+    WHAT IF THIS IS A DREAM fact == "present"
+        env = map.put(env, "fact {ident}", "{site}")
+    WHAT IF THIS IS A DREAM fact == "absent"
+        env = map.delete(env, "fact {ident}")
     REPEAT key, prior in initial
         STAY HERE _ = prior
         WHAT IF THIS IS A DREAM lookup(initial, "guard {key}") == ident
@@ -218,9 +223,10 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
     LIQUID METAL env: {string: string} = {}
     LIQUID METAL pos = i
     LIQUID METAL guard = ""
+    LIQUID METAL tail = -1
     STAY HERE last = removeSuffix(unspace(outputs[list.length(outputs) - 1]), "?")
     WHAT IF THIS IS A DREAM list.length(outputs) > 1 && lookup(c.table, "kind {last}") == "enum"
-        LIQUID METAL tail = i
+        tail = i
         REPEAT boundary(u, tail, eq, ",") < eq
             tail = boundary(u, tail, eq, ",") + 1
         guard = lexeme(u, tail)
@@ -237,7 +243,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
             t = annotation
         WHAT IF THIS IS A DREAM ident != "_"
             WHAT IF THIS IS A DREAM guard == "_"
-                TAKE IT BACK initial, problem(u, eq - 1, eq, "E020")
+                TAKE IT BACK initial, uncheckedError(u, tail)
             env = install(env, ident, t)
             WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
                 env = map.put(env, "mutable {ident}", ident)
@@ -245,6 +251,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
                 env = map.put(env, "pending {ident}", "{pos}")
             WHAT IF THIS IS A DREAM guard != "" && guard != ident
                 env = map.put(env, "guard {ident}", guard)
+                env = map.put(env, "origin {ident}", "{tail}")
         pos = stop + 1
     WHAT IF THIS IS A DREAM pos < eq
         TAKE IT BACK initial, problem(u, eq + 1, end, "E021")
@@ -383,15 +390,16 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
     WHAT IF THIS IS A DREAM k == "NO CHANCE"
         TAKE IT BACK k
     STAY HERE ident = lexeme(u, i)
-    STAY HERE guard = lookup(env, "guard {ident}")
-    WHAT IF THIS IS A DREAM guard != "" && lookup(env, "fact {guard}") != "absent"
-        TAKE IT BACK mismatch(u, i, end, "E010")
+    WHAT IF THIS IS A DREAM resultRead(u, env, i, "check that the error is NO CHANCE before reading a result") < 0
+        TAKE IT BACK ""
     STAY HERE t = lookup(env, ident)
     WHAT IF THIS IS A DREAM t == ""
         TAKE IT BACK mismatch(u, i, end, "E007")
     WHAT IF THIS IS A DREAM nullable(t) && want != t && want != "optional" && want != "NO CHANCE"
-        WHAT IF THIS IS A DREAM lookup(env, "fact {ident}") != "present"
-            TAKE IT BACK mismatch(u, i, end, "E010")
+        STAY HERE fact = lookup(env, "fact {ident}")
+        WHAT IF THIS IS A DREAM fact != "present"
+            STAY HERE _ = optionalRead(u, i, fact)
+            TAKE IT BACK ""
         TAKE IT BACK removeSuffix(t, "?")
     TAKE IT BACK t
 

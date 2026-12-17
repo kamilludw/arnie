@@ -223,8 +223,12 @@ LEARN IT WELL mergeFacts(initial: {string: string}, left: {string: string}, righ
         STAY HERE a = lookup(left, "fact {key}")
         STAY HERE b = lookup(right, "fact {key}")
         result = map.delete(result, "fact {key}")
-        WHAT IF THIS IS A DREAM a == b && a != ""
+        # A numeric fact points to the first continuing loss of presence.
+        WHAT IF THIS IS A DREAM (a == b && a != "") || int.parse(a) != NO CHANCE
             result = map.put(result, "fact {key}", a)
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM int.parse(b) != NO CHANCE
+                result = map.put(result, "fact {key}", b)
         WHAT IF THIS IS A DREAM left[key] == NO CHANCE && right[key] == NO CHANCE
             result = map.delete(result, key)
     TAKE IT BACK result
@@ -292,7 +296,7 @@ DO IT LEARN IT WELL obligations(u: Unit, env: {string: string}, start: int) int
         STAY HERE index = int.parse(lookup(env, "pending {ident}"))
         WHAT IF THIS IS A DREAM index != NO CHANCE
             WHAT IF THIS IS A DREAM index >= start
-                TAKE IT BACK problem(u, index, index + 1, "E020")
+                TAKE IT BACK uncheckedError(u, index)
     TAKE IT BACK 0
 
 DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loop: int) (int, bool, {string: string})
@@ -310,9 +314,10 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
             REPEAT variable, prior in env
                 STAY HERE _ = prior
                 WHAT IF THIS IS A DREAM env["mutable {variable}"] != NO CHANCE
-                    WHAT IF THIS IS A DREAM env["pending {variable}"] != NO CHANCE
-                        TAKE IT BACK problem(u, i, i + 1, "E020"), stopped, env
-                    env = invalidate(env, variable)
+                    STAY HERE pending = int.parse(lookup(env, "pending {variable}"))
+                    WHAT IF THIS IS A DREAM pending != NO CHANCE
+                        TAKE IT BACK uncheckedError(u, pending), stopped, env
+                    env = invalidate(env, variable, i)
             STAY HERE sep = boundary(u, i, end, "in")
             WHAT IF THIS IS A DREAM sep < end
                 STAY HERE sequence = infer(c, env, sep + 1, end, "", 0)
@@ -519,8 +524,11 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                 TAKE IT BACK detail(u, i, i + 1, "E013", "immutable binding, declare with LIQUID METAL to reassign", "", "", priorBinding(u, i)), stopped, env
             want = lookup(env, ident)
             WHAT IF THIS IS A DREAM independent
-                WHAT IF THIS IS A DREAM env["pending {ident}"] != NO CHANCE
-                    TAKE IT BACK problem(u, i, i + 1, "E020"), stopped, env
+                STAY HERE pending = int.parse(lookup(env, "pending {ident}"))
+                WHAT IF THIS IS A DREAM pending != NO CHANCE
+                    TAKE IT BACK uncheckedError(u, pending), stopped, env
+                WHAT IF THIS IS A DREAM assignment != "=" && resultRead(u, env, i, "unchecked result") < 0
+                    TAKE IT BACK -1, stopped, env
                 WHAT IF THIS IS A DREAM assignment != "=" && want != "int" && want != "float"
                     TAKE IT BACK problem(u, i, i + 1, "E010"), stopped, env
             pos += 2
@@ -534,9 +542,10 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
         WHAT IF THIS IS A DREAM !compatible(actual, want) && c.table["implements {actual} {want}"] == NO CHANCE
             TAKE IT BACK problem(u, pos, end, "E010"), stopped, env
         WHAT IF THIS IS A DREAM want != ""
-            env = map.delete(env, "fact {ident}")
             WHAT IF THIS IS A DREAM independent && pos == i + 2
-                env = invalidate(env, ident)
+                env = invalidate(env, ident, i)
+            I GUESS NOT
+                env = map.delete(env, "fact {ident}")
         i = end + 1
     WHAT IF THIS IS A DREAM !stopped && obligations(u, env, start) < 0
         TAKE IT BACK -1, stopped, env

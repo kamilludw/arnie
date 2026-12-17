@@ -76,8 +76,10 @@ DO IT LEARN IT WELL renderDiagnostic(u: Unit, start: int, end: int, code: string
     TAKE IT BACK reportSite(u, start, end, code, message, expectedType, actual, u, related)
 
 DO IT LEARN IT WELL reportSite(u: Unit, start: int, end: int, code: string, message: string, expectedType: string, actual: string, origin: Unit, related: int) int
+    TAKE IT BACK reportNotes(u, start, end, code, message, expectedType, actual, origin, related, "declared here", -1, suggestion(code, message))
+
+DO IT LEARN IT WELL reportNotes(u: Unit, start: int, end: int, code: string, message: string, expectedType: string, actual: string, origin: Unit, related: int, noteLabel: string, guardIndex: int, hint: string) int
     STAY HERE row, column = position(u.data, start)
-    STAY HERE hint = suggestion(code, message)
     LIQUID METAL info = ""
     LIQUID METAL note = ""
     WHAT IF THIS IS A DREAM related >= 0
@@ -86,7 +88,17 @@ DO IT LEARN IT WELL reportSite(u: Unit, start: int, end: int, code: string, mess
         info = "\{{coordinates(line, col, t.start, t.end)}\}"
         WHAT IF THIS IS A DREAM origin.index != u.index
             info = "\{\"file\":{encodedText(origin.path)},{coordinates(line, col, t.start, t.end)}\}"
-        note = "{origin.path}:{line}:{col}: declared here\n"
+        note = "{origin.path}:{line}:{col}: {noteLabel}\n"
+    WHAT IF THIS IS A DREAM guardIndex >= 0
+        STAY HERE stop = lineEnd(u, guardIndex)
+        STAY HERE eq = boundary(u, guardIndex, stop, "=")
+        WHAT IF THIS IS A DREAM eq + 1 < stop
+            STAY HERE begin = u.tokens[eq + 1].start
+            STAY HERE line, col = position(u.data, begin)
+            WHAT IF THIS IS A DREAM info != ""
+                info = "{info},"
+            info = "{info}\{{coordinates(line, col, begin, u.tokens[stop - 1].end)}\}"
+            note = "{note}{u.path}:{line}:{col}: produced here\n"
     LIQUID METAL out = ""
     WHAT IF THIS IS A DREAM u.style == 2
         out = "\{\"version\":2,\"code\":\"{code}\",\"file\":{encodedText(u.path)},{coordinates(row, column, start, end)},\"message\":{encodedText(message)},\"related\":[{info}],\"expected\":{optionalText(expectedType)},\"received\":{optionalText(actual)},\"suggestion\":{optionalText(hint)}\}\n"
@@ -99,6 +111,38 @@ DO IT LEARN IT WELL reportSite(u: Unit, start: int, end: int, code: string, mess
             out = "{out}help: {hint}\n"
     STAY HERE _ = ioStderr(bytes.encode(out))
     TAKE IT BACK -1
+
+DO IT LEARN IT WELL optionalRead(u: Unit, i: int, fact: string) int
+    WHAT IF THIS IS A DREAM u.style == 0
+        TAKE IT BACK problem(u, i, i + 1, "E010")
+    LIQUID METAL noteLabel = "declared here"
+    LIQUID METAL related = priorBinding(u, i)
+    STAY HERE loss = int.parse(fact)
+    WHAT IF THIS IS A DREAM loss != NO CHANCE
+        related = loss
+        noteLabel = "reassignment invalidated optional proof here"
+        WHAT IF THIS IS A DREAM tokenKind(u, loss) == "REPEAT"
+            noteLabel = "loop invalidated optional proof here"
+    TAKE IT BACK reportNotes(u, u.tokens[i].start, u.tokens[i].end, "E010", "check against NO CHANCE before reading an optional", "", "", u, related, noteLabel, -1, "")
+
+DO IT LEARN IT WELL resultRead(u: Unit, env: {string: string}, i: int, message: string) int
+    STAY HERE ident = lexeme(u, i)
+    STAY HERE guard = lookup(env, "guard {ident}")
+    WHAT IF THIS IS A DREAM guard == "" || lookup(env, "fact {guard}") == "absent"
+        TAKE IT BACK 0
+    STAY HERE guardIndex = int.parse(lookup(env, "origin {ident}"))
+    WHAT IF THIS IS A DREAM u.style != 0
+        WHAT IF THIS IS A DREAM guardIndex != NO CHANCE
+            TAKE IT BACK reportNotes(u, u.tokens[i].start, u.tokens[i].end, "E010", message, "", "", u, guardIndex, "error bound here", guardIndex, "")
+    TAKE IT BACK problem(u, i, i + 1, "E010")
+
+DO IT LEARN IT WELL uncheckedError(u: Unit, i: int) int
+    WHAT IF THIS IS A DREAM u.style == 0
+        TAKE IT BACK problem(u, i, i + 1, "E020")
+    LIQUID METAL message = "unchecked error. Test against NO CHANCE or return it"
+    WHAT IF THIS IS A DREAM lexeme(u, i) == "_"
+        message = "cannot discard the error while retaining results"
+    TAKE IT BACK reportNotes(u, u.tokens[i].start, u.tokens[i].end, "E020", message, "", "", u, -1, "", i, "")
 
 LEARN IT WELL priorBinding(u: Unit, i: int) int
     STAY HERE ident = lexeme(u, i)
