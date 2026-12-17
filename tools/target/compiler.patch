@@ -42,7 +42,7 @@
                          TAKE IT BACK imports, 1, -1, initial
                      LIQUID METAL fieldLabel = "local"
                      LIQUID METAL declared = "inferred"
-@@ -349,14 +348,8 @@
+@@ -349,14 +348,11 @@
      STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
      WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
 -        WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, start + 1))
@@ -54,10 +54,12 @@
              STAY HERE key = lexeme(u, j)
 -            WHAT IF THIS IS A DREAM enumeration && !pascalCase(key)
 -                STAY HERE _ = detail(u, j, j, "E004", "expected a PascalCase name", "", "", -1)
--                TAKE IT BACK 1
++            WHAT IF THIS IS A DREAM !targetSpelling(key)
++                STAY HERE _ = renderDiagnostic(u, u.tokens[j].start, u.tokens[j].end, "E004", "expected an uppercase identifier", "", "", -1)
+                 TAKE IT BACK 1
              WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
                  LIQUID METAL arg = j + 2
-@@ -384,5 +377,5 @@
+@@ -384,5 +380,5 @@
          WHAT IF THIS IS A DREAM tokenKind(u, i) == "NAME" && tokenKind(u, i + 1) != ":" && tokenKind(u, i + 1) != "." && tokenKind(u, i - 1) != "."
              STAY HERE t = lexeme(u, i)
 -            WHAT IF THIS IS A DREAM pascalCase(t) && t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
