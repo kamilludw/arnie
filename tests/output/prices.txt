@@ -1,0 +1,6 @@
+45
+AFFIRMATIVE
+apple
+30
+pear
+40

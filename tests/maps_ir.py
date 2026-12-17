@@ -86,3 +86,37 @@ with tempfile.TemporaryDirectory() as folder:
     for cmd in ("ir", "ir-opt"):
         graph = run(a, cmd, main)
         assert graph == run(a, cmd, main) and b"map.get " in graph
+
+    # ARC reports strings and bytes. Include every table, slot array and
+    # dense allocation in the balance, including early loop returns.
+    for cmd in ("emit-c", "emit-ir"):
+        c.write_text("""#include <stdlib.h>
+static long outstanding;
+static void *allocate(size_t n) { ++outstanding; return malloc(n); }
+static void *zeroed(size_t n, size_t s) { ++outstanding; return calloc(n,s); }
+static void deallocate(void *p) { if (p) --outstanding; free(p); }
+#define malloc allocate
+#define calloc zeroed
+#define free deallocate
+#define main generated_main
+""" + run(a, cmd, main).decode() + """
+#undef main
+int main(void) {
+    int result = generated_main();
+    return result || outstanding != 0;
+}
+""")
+        run("cc", "-std=c17", "-DARNIE_ARC_STATS", "-DARNIE_MAP_STATS",
+            "-fsanitize=address,undefined", "-fno-sanitize-recover=all", c, "-o", root / "run")
+        run(root / "run")
+
+    main.write_text(Path("src/syntax/verify.arn").read_text() + """
+IT'S SHOWTIME
+    STAY HERE types = {"kind int?": "record"}
+    TALK TO THE HAND validShape(instruction("map.get", " int", " int[:] string", " int?"), "", types)
+    TALK TO THE HAND validShape(instruction("map.get", " int", " int[:] int", " int?"), "", types)
+    TALK TO THE HAND validShape(instruction("map.get", " int", " int[:] string", " int"), "", types)
+    TALK TO THE HAND validShape(instruction("map.put", " int", " int[:] string float", " int[:]"), "", types)
+    TALK TO THE HAND validShape(instruction("map.key", " int", " int[:] int", " int"), "", types)
+""")
+    assert run(a, "run", main) == b"AFFIRMATIVE\n" + b"NEGATIVE\n" * 4

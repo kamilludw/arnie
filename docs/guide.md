@@ -24,6 +24,31 @@ IT'S SHOWTIME
 
 This prints 3, 2 and 1 on separate lines. Replace LIQUID METAL with STAY HERE and the compiler reports E013 at the reassignment.
 
+## Look up a price
+
+A sale changes the price of a pear. Check the original price before reading it and test for a missing plum. Updating a price preserves the order of the fruit.
+
+```text
+IT'S SHOWTIME
+    STAY HERE prices = {"apple": 30, "pear": 45}
+    STAY HERE sale = map.put(prices, "pear", 40)
+    STAY HERE original = prices["pear"]
+    WHAT IF THIS IS A DREAM original != NO CHANCE
+        TALK TO THE HAND original
+    TALK TO THE HAND sale["plum"] == NO CHANCE
+    REPEAT fruit, price in sale
+        TALK TO THE HAND fruit
+        TALK TO THE HAND price
+```
+
+```sh
+build/arnie emit-ir examples/prices.arn > build/prices.c
+cc -std=c17 build/prices.c -o build/prices
+build/prices
+```
+
+Expect 45 and AFFIRMATIVE followed by apple, 30, pear and 40 on separate lines. The experimental compiler accepts string keys with scalar or record values. Use separate print statements because interpolation remains unsupported here.
+
 ## Iterate over a snapshot
 
 The loop sees the original two tickets. Each visit adds a ticket to the current line, even when GO ON skips printing. The slice includes positions 1 and 2.

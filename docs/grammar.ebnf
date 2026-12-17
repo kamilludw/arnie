@@ -127,7 +127,7 @@ fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* Public IR accepts list literals, listCall, index, bounded slices and iteration over lists. *)
 (* Bootstrap list subscripts accept an int or lo..hi with both bounds. *)
 (* Storage reuse is implicit in list.append and needs no new syntax. *)
-(* Bootstrap maps use string keys and non-optional scalar or record values. *)
+(* Bootstrap and public IR maps use string keys and non-optional scalar or record values. *)
 mapCall     = "map", ".", "length", "(", expr, ")"
             | "map", ".", "delete", "(", expr, ",", expr, ")"
             | "map", ".", "put", "(", expr, ",", expr, ",", expr, ")" ;
