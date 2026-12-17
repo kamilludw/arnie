@@ -15,6 +15,8 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 **Supported target: macOS ARM64 (Apple silicon).** Install the Xcode Command Line Tools for Make and Apple Clang. The native driver uses `cc` from PATH.
 
+For the opt-in compiler, run `make independent` and `build/independent run examples/linked.arn`. Expect `42`. Its [smaller command set](docs/spec.md#independent-compiler) uses the Arnie project checker and IR emitter. Plain `make` keeps the mixed build.
+
 ```sh
 make
 ./build/arnie --build-info

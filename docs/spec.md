@@ -10,6 +10,14 @@ This document defines the intended language. The [bootstrap profile](./guide.htm
 
 `arnie --build-info` takes no operands. Success returns 0 with empty stderr and a single LF-terminated ASCII line on stdout. Each field has the form `name=value`. Names in order are `driver`, `scanner`, `checker` and `emitter`. Values are `arnie` or `c`. Separate fields with one space. Extra operands yield usage on stderr, empty stdout and status 2. A detected output failure returns 2.
 
+## Independent compiler
+
+`make independent` adds `build/independent`. Its identity line is `driver=arnie scanner=arnie checker=arnie emitter=arnie`. The mixed compiler's `independent-host` takes no operands and writes the complete C17 host source to stdout. The host uses POSIX services. The default executable and source grammar are unchanged.
+
+Use `check FILE` for experimental project checking. Use `emit-c FILE`, `build FILE [-o PATH]` or `run FILE [-- ARG...]` for scanner-ir checking and verified C emission. Directories and imports follow the same 128-file inventory rules. Rejected source yields status 1 with a text diagnostic and no published translation. Usage and host failures yield 2. Successful run forwards program status. Interface implementations can pass checking but fail lowering. No command retries with the bootstrap.
+
+The independent compiler also accepts tokens, parse, typecheck, resolve, check-arnie, check-driver, ir, ir-opt, emit-ir, scanner-ir, driver-ir and driver-project-ir with one operand. Formatter support covers read-only `fmt FILE --stdout`, `fmt FILE --check` and `fmt-driver FILE` for regular files. It checks formatted bytes through a temporary descriptor, so a diagnostic can name /dev/fd. Use the mixed build for in-place or stdin formatting, structured diagnostics, counters, case runners, cache, jobs, manifests, inspection, parity and profiling.
+
 ## 1. Source and layout
 
 Source is UTF-8 in files ending in `.arn`. An ASCII hash outside strings starts a comment ending at the physical newline. Blank and comment-only lines do not change indentation. LF and CRLF are equivalent. Insert a final newline at EOF if absent.

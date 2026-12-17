@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.14 · Independent compiler build
+
+Run `make independent` and `build/independent run examples/linked.arn` to compile with both translated roots and a separate POSIX host. The default compiler stays mixed. Source syntax is unchanged. The opt-in compiler uses the experimental project checker and verified IR, with [limits on interfaces and commands](./spec.html#independent-compiler). Run `python3 tests/independent.py build/arnie build/independent` for differential checks. See the [guide](./guide.html#build-the-independent-compiler) and [measurements](./performance.html).
+
 ## 0.23.13 · Driver translation
 
 Run `make` and `python3 tests/driver_project_ir.py build/arnie` to regenerate both compiler units with the translated scanner and exercise the linked driver. The opt-in `driver-project-ir` command enables private calls during project checking and verified lowering. Shadowing a private name no longer makes a pure function effectful in check-driver. The scalar driver-ir command, source syntax and normal build remain compatible. See the [link instructions](./guide.html#translate-the-driver), [remaining limits](./architecture.html#remaining-compiler-work) and [measurements](./performance.html).

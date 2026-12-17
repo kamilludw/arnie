@@ -1399,3 +1399,25 @@ python3 tests/driver_project_ir.py build/arnie
 ```
 
 The last command checks that the generated scanner can reproduce both C units without linking the bootstrap checker or emitter. The linked compiler still uses the mixed host for ordinary native commands. See the [remaining limits](./architecture.html#remaining-compiler-work).
+
+## Build the independent compiler
+
+The example in examples/linked.arn calls a pure function and prints 42.
+
+```text
+LEARN IT WELL area(width: int, height: int) int
+    TAKE IT BACK width * height
+
+IT'S SHOWTIME
+    TALK TO THE HAND area(6, 7)
+```
+
+```sh
+make independent
+build/independent --build-info
+build/independent fmt examples/linked.arn --check
+build/independent build examples/linked.arn -o build/area
+build/area
+```
+
+Use `build/independent emit-c examples/linked.arn` to inspect the generated C. Plain `make` still selects build/arnie. See the [independent commands and limits](./spec.html#independent-compiler).
