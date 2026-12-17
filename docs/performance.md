@@ -1006,3 +1006,24 @@ One optimized run timed with `/usr/bin/time -p` took 0.08 s for `sh tests/milest
 The [snapshot example](./guide.html#iterate-over-a-snapshot) emitted 9,687 C bytes as measured by `wc -c build/snapshot.c`. ARC reported one allocation, 17 retains, 18 releases and zero live bytes. These counters track the managed string in the ticket, excluding list buffers.
 
 At 381db34, `/usr/bin/time -p make sanitize` took 78.39 s and the subsequent `/usr/bin/time -p make verify` took 53.26 s including rebuild. Both passed the integration suite and 47 Python unit tests. The interpolation probe retained its existing memcpy macro warning. The optimized binary matched the benchmark compiler byte for byte. `make self-profile` confirmed translation parity with the frozen bootstrap.
+
+## 0.23.8 map lookup and growth
+
+On Darwin arm64 with Apple Clang 21 and `-O2`, `make bench BASELINE=/absolute/path/to/0.23.7/arnie` validated outputs over nine paired samples per workload. Both compilers emitted 8,204 bytes for the native benchmark. These ordinary compiler workloads exclude the new IR path.
+
+| Median in ms | 0.23.7 | 0.23.8 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.2479 | 3.4081 |
+| Format 4,000 bindings | 10.1205 | 10.1216 |
+| Native build | 35.3937 | 35.3148 |
+| Integer recurrence | 9.6010 | 9.5750 |
+
+Compiler size went from 704,024 to 722,920 bytes and peak RSS on the large check from 2,473,984 to 2,441,216 bytes. No timing warnings were reported.
+
+With `/usr/bin/time -p`, `sh tests/milestones/0.23.8.sh "$PWD/build/arnie"` took 0.08 s and `python3 tests/maps_ir.py build/arnie` took 1.03 s. The latter includes compilation, sanitizer runs, formatter checks and diagnostic comparisons. Both emitters produced 14 table growths across the fixture, 10,277 bucket probes and a maximum of five probes per search. Ten growths belong to the string table, which starts at capacity four and doubles through 2,048 for the 1,025th entry. The keys grow by one byte per insertion, so hashing alone visits a quadratic number of bytes. The counts describe this input.
+
+Both paths allocated 1,029 managed objects. Native execution recorded 7,177 retains and 8,206 releases. IR recorded 7,188 retains and 8,217 releases. Both finished with zero live bytes and zero outstanding allocations including keys, table storage and buckets.
+
+At 101528f, `make sanitize` took 81.13 s and the following `make verify` took 80.64 s including the optimized rebuild. These elapsed times are single observations.
+
+The interpolation probe retained its existing memcpy macro warning. `make self-profile` confirmed translation parity with the frozen bootstrap.
