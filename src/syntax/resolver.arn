@@ -43,10 +43,9 @@ DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
             STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E007", "unknown local", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM u.style != 0 && reason == "unused binding"
-        LIQUID METAL message = "unused binding {lexeme(u, i)}"
-        WHAT IF THIS IS A DREAM u.style == 2
-            message = "unused local"
-        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", message, "", "", -1)
+        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", "unused local", "", "", -1)
+        WHAT IF THIS IS A DREAM u.style == 1
+            STAY HERE _ = ioStderr(bytes.encode("unused binding {lexeme(u, i)}\n"))
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM u.style == 2
         STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E003", reason, "", "", -1)

@@ -418,7 +418,7 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
         STAY HERE _ = renderDiagnostic(u, at.end, at.end, "E017", "nested optionals are unsupported", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM p.problem == "INDENT"
-        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E002", "expected indentation for a block", "", "", -1)
+        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E002", "expected an indented block", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF")
         STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
