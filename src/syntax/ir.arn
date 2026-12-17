@@ -46,6 +46,41 @@ LEARN IT WELL splitExpr(u: Unit, begin: int, end: int) int
         i += 1
     TAKE IT BACK split
 
+# Arithmetic at one precedence level is left associative. Each term can
+# still contain nested expressions, calls, indexing or a unary minus.
+LEARN IT WELL arithmeticStops(u: Unit, begin: int, end: int, strength: int) [int]
+    LIQUID METAL cuts: [int] = []
+    LIQUID METAL depth = 0
+    LIQUID METAL i = begin
+    REPEAT i < end
+        STAY HERE k = tokenKind(u, i)
+        WHAT IF THIS IS A DREAM k == "(" || k == "[" || k == "\{"
+            depth += 1
+        WHAT IF THIS IS A DREAM k == ")" || k == "]" || k == "\}"
+            depth -= 1
+        WHAT IF THIS IS A DREAM depth == 0 && i > begin && rank(k) == strength
+            STAY HERE prev = tokenKind(u, i - 1)
+            WHAT IF THIS IS A DREAM rank(prev) == 0 && prev != "!"
+                cuts = list.append(cuts, i)
+        i += 1
+    TAKE IT BACK list.append(cuts, end)
+
+LEARN IT WELL lowerArithmetic(f: Frame, env: {string: string}, begin: int, end: int, input: [Instruction], depth: int, strength: int) ([Instruction], string)
+    STAY HERE cuts = arithmeticStops(f.u, begin, end, strength)
+    STAY HERE first, t = lowerExpr(f, env, begin, cuts[0], input, NEGATIVE, depth + 1)
+    WHAT IF THIS IS A DREAM t == "!"
+        TAKE IT BACK input, "!"
+    LIQUID METAL code = first
+    LIQUID METAL j = 1
+    REPEAT j < list.length(cuts)
+        STAY HERE split = cuts[j - 1]
+        STAY HERE right, b = lowerExpr(f, env, split + 1, cuts[j], code, NEGATIVE, depth + 1)
+        WHAT IF THIS IS A DREAM b == "!"
+            TAKE IT BACK input, "!"
+        code = list.append(right, checkedSite(f, begin, cuts[j] - 1, split, "binary", tokenKind(f.u, split), "{t}{b}", t))
+        j += 1
+    TAKE IT BACK code, t
+
 # The bootstrap proves every payload read. Preserve the wrapper for
 # inferred locals, optional destinations and presence comparisons.
 LEARN IT WELL lowerExpr(f: Frame, env: {string: string}, begin: int, end: int, input: [Instruction], tail: bool, depth: int) ([Instruction], string)
@@ -82,6 +117,9 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
     STAY HERE split = splitExpr(u, begin, end)
     WHAT IF THIS IS A DREAM split < end
         STAY HERE op = tokenKind(u, split)
+        WHAT IF THIS IS A DREAM rank(op) >= 5 && f.signatures["@flat"] != NO CHANCE
+            STAY HERE sequence, result = lowerArithmetic(f, env, begin, end, input, depth, rank(op))
+            TAKE IT BACK sequence, result
         WHAT IF THIS IS A DREAM (op == "==" || op == "!=") && (absentLiteral(u, begin, split) || absentLiteral(u, split + 1, end))
             LIQUID METAL first = begin
             LIQUID METAL last = split
@@ -764,8 +802,6 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
 TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], action: string, runtime: int) int
     WHAT IF THIS IS A DREAM action == "driver-project-ir"
         TAKE IT BACK lowerProgram(units, "emit-ir", driverHosts(), runtime, AFFIRMATIVE)
-    WHAT IF THIS IS A DREAM action == "scanner-ir"
-        TAKE IT BACK lowerProgram(units, "emit-ir", {}, runtime, AFFIRMATIVE)
     TAKE IT BACK lowerProgram(units, action, {}, runtime, AFFIRMATIVE)
 
 ## Check private calls in Arnie before handing the same signatures to lowering.
@@ -785,8 +821,11 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
 DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: string}, runtime: int, publicIr: bool) int
     STAY HERE optimized = action == "ir-opt"
     STAY HERE cases = action == "test-ir" || action == "bench-ir"
-    STAY HERE emitting = cases || action == "emit-ir" || action == "cache-ir"
+    STAY HERE nativeBuild = action == "scanner-ir" || action == "cache-ir"
+    STAY HERE emitting = cases || action == "emit-ir" || nativeBuild
     LIQUID METAL signatures = builtinSignatures(publicIr)
+    WHAT IF THIS IS A DREAM nativeBuild
+        signatures = map.put(signatures, "@flat", "yes")
     WHAT IF THIS IS A DREAM cases
         signatures = map.put(signatures, "@runner", action)
     REPEAT ident, hostArgs in hosts

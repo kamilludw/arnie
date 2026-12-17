@@ -279,12 +279,48 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
         TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
     TAKE IT BACK env, 0
 
+DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: int, end: int, depth: int, strength: int) string
+    STAY HERE u = c.u
+    STAY HERE cuts = arithmeticStops(u, begin, end, strength)
+    STAY HERE left = infer(c, env, begin, cuts[0], "", depth + 1)
+    WHAT IF THIS IS A DREAM left == ""
+        TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM left != "int" && left != "float"
+        STAY HERE _ = detail(u, begin, cuts[0], "E010", "expected int", "int", left, -1)
+        TAKE IT BACK ""
+    LIQUID METAL total = folded(u, begin, cuts[0], 0)
+    LIQUID METAL j = 1
+    REPEAT j < list.length(cuts)
+        STAY HERE split = cuts[j - 1]
+        STAY HERE op = tokenKind(u, split)
+        STAY HERE right = infer(c, env, split + 1, cuts[j], left, depth + 1)
+        WHAT IF THIS IS A DREAM right == ""
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM right != left || (left == "float" && op == "%")
+            STAY HERE _ = detail(u, split + 1, cuts[j], "E010", "expected {left}", left, right, -1)
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM left == "int"
+            STAY HERE b = folded(u, split + 1, cuts[j], 0)
+            WHAT IF THIS IS A DREAM b != NO CHANCE
+                WHAT IF THIS IS A DREAM (op == "/" || op == "%") && b == 0
+                    TAKE IT BACK mismatch(u, begin, cuts[j], "E012")
+                WHAT IF THIS IS A DREAM total != NO CHANCE
+                    WHAT IF THIS IS A DREAM overflow(total, b, op)
+                        TAKE IT BACK mismatch(u, begin, cuts[j], "E011")
+                    total = foldPair(total, b, op)
+            I GUESS NOT
+                total = NO CHANCE
+        j += 1
+    TAKE IT BACK left
+
 DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
     STAY HERE u = c.u
     STAY HERE split = splitExpr(u, i, end)
     STAY HERE k = tokenKind(u, i)
     WHAT IF THIS IS A DREAM split < end
         STAY HERE op = tokenKind(u, split)
+        WHAT IF THIS IS A DREAM rank(op) >= 5
+            TAKE IT BACK checkArithmetic(c, env, i, end, depth, rank(op))
         STAY HERE logic = op == "&&" || op == "||"
         LIQUID METAL context = ""
         WHAT IF THIS IS A DREAM absentLiteral(u, split + 1, end)
@@ -292,22 +328,10 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
         STAY HERE left = infer(c, env, i, split, context, depth + 1)
         WHAT IF THIS IS A DREAM left == ""
             TAKE IT BACK ""
-        WHAT IF THIS IS A DREAM rank(op) >= 5 && left != "int" && left != "float"
-            STAY HERE _ = detail(u, i, split, "E010", "expected int", "int", left, -1)
-            TAKE IT BACK ""
         LIQUID METAL rightEnv = env
         WHAT IF THIS IS A DREAM logic
             rightEnv = proof(u, i, split, env, op == "&&")
         STAY HERE right = infer(c, rightEnv, split + 1, end, left, depth + 1)
-        WHAT IF THIS IS A DREAM left == "int" && right == "int" && rank(op) >= 5
-            STAY HERE a = folded(u, i, split, 0)
-            STAY HERE b = folded(u, split + 1, end, 0)
-            WHAT IF THIS IS A DREAM b != NO CHANCE
-                WHAT IF THIS IS A DREAM (op == "/" || op == "%") && b == 0
-                    TAKE IT BACK mismatch(u, i, end, "E012")
-                WHAT IF THIS IS A DREAM a != NO CHANCE
-                    WHAT IF THIS IS A DREAM overflow(a, b, op)
-                        TAKE IT BACK mismatch(u, i, end, "E011")
         WHAT IF THIS IS A DREAM right == ""
             TAKE IT BACK ""
         WHAT IF THIS IS A DREAM op == "==" || op == "!="
@@ -703,6 +727,9 @@ LEARN IT WELL folded(u: Unit, i: int, end: int, depth: int) int?
         TAKE IT BACK NO CHANCE
     WHAT IF THIS IS A DREAM b == NO CHANCE
         TAKE IT BACK NO CHANCE
+    TAKE IT BACK foldPair(a, b, op)
+
+LEARN IT WELL foldPair(a: int, b: int, op: string) int?
     WHAT IF THIS IS A DREAM overflow(a, b, op)
         TAKE IT BACK NO CHANCE
     WHAT IF THIS IS A DREAM op == "+"

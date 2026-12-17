@@ -160,7 +160,7 @@ int64_t driverResolve(void) {
     return arnie_tokens(graph_files(args,true),args);
 }
 int64_t driverCheck(void) {
-    bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
+    bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt") || !strcmp(command_args[1],"emit-ir");
     char *args[7 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
     if (inspecting) {
         args[1] = command_args[1];
@@ -389,9 +389,6 @@ int main(int argc, char **argv) {
             (!strcmp(argv[3],"--stdout") || !strcmp(argv[3],"--check"))));
     }
     if (!valid) return driverUsage();
-    // Public emission runs project validation. Driver translation alone
-    // enables the private host signatures.
-    if (!strcmp(action,"emit-ir")) argv[1]="scanner-ir";
     destination = named ? argv[4] : "a.out";
     path = argv[2];
     int status = arnie_driver(argc,argv);
