@@ -20,7 +20,7 @@ static char *line, *path;
 static size_t cap;
 static char **command_args;
 static int command_count;
-static bool rebuilding;
+static bool rebuilding, check_stats;
 static int row;
 static char *cur;
 
@@ -56,7 +56,7 @@ static const char *const passes[] = {
 };
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json] | bench FILE [--json] | test FILE [--json]"
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json]"
           " | run FILE [-- ARG...] | build FILE [-o PATH]", stderr);
     for (int i=0; passes[i]; i++) fprintf(stderr," | %s FILE",passes[i]);
     fputs(" | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
@@ -130,10 +130,14 @@ int64_t driverCheck(void) {
         return case_pass(graph_files(args,false),args);
     }
     if (json) args[1] = "check-json";
+    else if (check_stats) args[1] = "check-stats";
     int result = case_pass(graph_files(args,!dump),args);
     if (result && dump) exit(result);
     return result;
 }
+
+// The project checker writes statistics only after the last semantic pass.
+int64_t driverStats(void) { return fflush(stdout) || ferror(stdout) ? 2 : 0; }
 
 int64_t driverScan(void) {
     if (!strcmp(command_args[1],"tokens")) return arnie_tokens(2,command_args+1);
@@ -232,7 +236,6 @@ int64_t driverFormat(void) {
 
 // The translated driver references the whole ABI. Reject unavailable services.
 #define UNSUPPORTED(name) int64_t name(void) { return driverUsage(); }
-UNSUPPORTED(driverStats)
 UNSUPPORTED(driverInspect)
 UNSUPPORTED(driverLayout)
 UNSUPPORTED(driverFlush)
@@ -287,7 +290,8 @@ int main(int argc, char **argv) {
     testing = !strcmp(action,"test-ir");
     benchmarking = !strcmp(action,"bench-ir");
     json = (testing || benchmarking || !strcmp(action,"check")) && argc==4 && !strcmp(argv[3],"--json");
-    bool valid = json || ((testing || benchmarking) && argc==3);
+    check_stats = !strcmp(action,"check") && argc==4 && !strcmp(argv[3],"--stats");
+    bool valid = json || check_stats || ((testing || benchmarking) && argc==3);
     if (!strcmp(action,"run")) {
         arguments = argv + (argc==3 ? 2 : 3);
         valid = true;

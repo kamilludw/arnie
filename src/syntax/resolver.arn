@@ -87,11 +87,40 @@ LEARN IT WELL builtin(s: string, next: string) bool
         TAKE IT BACK NEGATIVE
     TAKE IT BACK s == "ioArgument" || s == "ioRead" || s == "ioWrite" || s == "ioStdout" || s == "ioStderr" || s == "ioStatus" || s == "ioReader" || s == "ioWriter" || s == "ioReadChunk" || s == "ioWriteChunk" || s == "ioClose"
 
+WHAT'S IN THIS ResolutionStats
+    probes: int
+    dispatches: int
+    branches: int
+
+# Each bucket contains a dense prefix of bindings. Compare full names so
+# distinct identifiers with the same hash remain independently addressable.
+LEARN IT WELL probeLocal(locals: {string: Binding}, ident: string) (int?, string, int)
+    STAY HERE data = bytes.encode(ident)
+    LIQUID METAL hash = 5381
+    LIQUID METAL j = 0
+    REPEAT j < bytes.length(data)
+        hash = (hash * 33 + bytes.at(data, j)) % 4294967296
+        j += 1
+    LIQUID METAL key = "{hash}"
+    LIQUID METAL probes = 0
+    REPEAT
+        STAY HERE hit = locals[key]
+        WHAT IF THIS IS A DREAM hit == NO CHANCE
+            ABORT MISSION
+        probes += 1
+        WHAT IF THIS IS A DREAM hit.name == ident
+            TAKE IT BACK hit.token, key, probes
+        key = "{hash}/{probes}"
+    TAKE IT BACK NO CHANCE, key, probes
+
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
-DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: bool, hosts: {string: string}) ({string: int}, int, int)
+DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats) ({string: int}, int, int, ResolutionStats)
+    LIQUID METAL probes = initial.probes
+    LIQUID METAL dispatches = initial.dispatches
+    LIQUID METAL branches = initial.branches
     LIQUID METAL unread = -1
     LIQUID METAL live: [Binding] = []
-    LIQUID METAL locals: {string: int} = {}
+    LIQUID METAL locals: {string: Binding} = {}
     LIQUID METAL reads: {string: int} = {}
     LIQUID METAL imports: {string: int} = {}
     LIQUID METAL depth = 0
@@ -116,14 +145,15 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                     ABORT MISSION
                 WHAT IF THIS IS A DREAM unread < 0 && reads[location(u, last.token)] == NO CHANCE
                     WHAT IF THIS IS A DREAM listing
-                        TAKE IT BACK imports, reject(u, last.token, "unused binding"), -1
+                        TAKE IT BACK imports, reject(u, last.token, "unused binding"), -1, initial
                     unread = last.token
                 keep -= 1
             WHAT IF THIS IS A DREAM keep < list.length(live)
                 live = live[0..keep]
                 locals = {}
                 REPEAT retained in live
-                    locals = map.put(locals, retained.name, retained.token)
+                    STAY HERE _, slot, _ = probeLocal(locals, retained.name)
+                    locals = map.put(locals, slot, retained)
             GO ON
         STAY HERE end = lineEnd(u, i)
         WHAT IF THIS IS A DREAM tokenKind(u, i) == "TURN IT ON"
@@ -137,7 +167,10 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
             i = end + 1
             GO ON
         STAY HERE arm = list.length(arms) > 0 && arms[list.length(arms) - 1] == depth
+        WHAT IF THIS IS A DREAM arm
+            branches += 1
         WHAT IF THIS IS A DREAM k == "HOW DO I LOOK"
+            dispatches += 1
             arms = list.append(arms, depth + 1)
         STAY HERE fn = k == "LEARN IT WELL"
         STAY HERE loop = k == "REPEAT" && (tokenKind(u, i + 2) == "in" || tokenKind(u, i + 2) == ",")
@@ -177,7 +210,8 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                         pending = list.append(pending, Binding(name = s, depth = scope, token = j))
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM prev != "." && !(next == "=" && j != i)
-                        STAY HERE local = locals[s]
+                        STAY HERE local, _, compared = probeLocal(locals, s)
+                        probes += compared
                         WHAT IF THIS IS A DREAM local != NO CHANCE
                             WHAT IF THIS IS A DREAM listing
                                 TALK TO THE HAND "ref {loc} {s} {location(u, local)}"
@@ -188,47 +222,49 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                             STAY HERE symbol = globals[key]
                             WHAT IF THIS IS A DREAM symbol == NO CHANCE
                                 WHAT IF THIS IS A DREAM !builtin(s, next) && hosts[s] == NO CHANCE
-                                    TAKE IT BACK imports, reject(u, j, "unknown name"), -1
+                                    TAKE IT BACK imports, reject(u, j, "unknown name"), -1, initial
                             I GUESS NOT
                                 WHAT IF THIS IS A DREAM symbol.callable && next != "("
-                                    TAKE IT BACK imports, reject(u, j, "expected call"), -1
+                                    TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
                                 WHAT IF THIS IS A DREAM listing
                                     TALK TO THE HAND "ref {loc} {s} {symbol.location}"
                                 WHAT IF THIS IS A DREAM symbol.module != ""
                                     WHAT IF THIS IS A DREAM next != "." || tokenKind(u, j + 2) != "NAME"
-                                        TAKE IT BACK imports, reject(u, j, "expected qualified name"), -1
+                                        TAKE IT BACK imports, reject(u, j, "expected qualified name"), -1, initial
                                     imports = map.put(imports, key, 1)
                                     j += 2
                                     STAY HERE memberName = lexeme(u, j)
                                     STAY HERE item = globals["{symbol.module}.{memberName}"]
                                     WHAT IF THIS IS A DREAM item == NO CHANCE
-                                        TAKE IT BACK imports, reject(u, j, "missing export"), -1
+                                        TAKE IT BACK imports, reject(u, j, "missing export"), -1, initial
                                     WHAT IF THIS IS A DREAM !item.exported
-                                        TAKE IT BACK imports, reject(u, j, "private name"), -1
+                                        TAKE IT BACK imports, reject(u, j, "private name"), -1, initial
                                     WHAT IF THIS IS A DREAM item.callable && tokenKind(u, j + 1) != "("
-                                        TAKE IT BACK imports, reject(u, j, "expected call"), -1
+                                        TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
                                     WHAT IF THIS IS A DREAM listing
                                         TALK TO THE HAND "ref {location(u, j)} {memberName} {item.location}"
             j += 1
         REPEAT b in pending
-            STAY HERE previous = locals[b.name]
+            STAY HERE previous, slot, compared = probeLocal(locals, b.name)
+            probes += compared
             WHAT IF THIS IS A DREAM previous != NO CHANCE
                 WHAT IF THIS IS A DREAM u.style != 0
                     STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", "duplicate or shadowed name", "", "", previous)
-                    TAKE IT BACK imports, 1, -1
+                    TAKE IT BACK imports, 1, -1, initial
             WHAT IF THIS IS A DREAM previous != NO CHANCE || globals["{u.owner}.{b.name}"] != NO CHANCE
-                TAKE IT BACK imports, reject(u, b.token, "duplicate binding"), -1
+                TAKE IT BACK imports, reject(u, b.token, "duplicate binding"), -1, initial
             live = list.append(live, b)
-            locals = map.put(locals, b.name, b.token)
+            locals = map.put(locals, slot, b)
         i = end + 1
-    TAKE IT BACK imports, 0, unread
+    TAKE IT BACK imports, 0, unread, ResolutionStats(probes = probes, dispatches = dispatches, branches = branches)
 
 ## Index all headers before resolving any bodies.
 TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
-    STAY HERE status, _, _ = resolveProject(units, AFFIRMATIVE, {})
+    STAY HERE status, _, _, _ = resolveProject(units, AFFIRMATIVE, {})
     TAKE IT BACK status
 
-DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}) (int, int, int)
+DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}) (int, int, int, ResolutionStats)
+    LIQUID METAL stats = ResolutionStats(probes = 0, dispatches = 0, branches = 0)
     LIQUID METAL globals: {string: Symbol} = {}
     LIQUID METAL unused: {string: string} = {}
     REPEAT u in units
@@ -263,7 +299,7 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
             STAY HERE key = "{u.owner}.{s}"
             STAY HERE loc = location(u, j)
             WHAT IF THIS IS A DREAM globals[key] != NO CHANCE
-                TAKE IT BACK reject(u, j, "duplicate definition"), -1, -1
+                TAKE IT BACK reject(u, j, "duplicate definition"), -1, -1, stats
             globals = map.put(globals, key, Symbol(location = loc, exported = public, module = module, callable = fieldLabel == "function"))
             WHAT IF THIS IS A DREAM fieldLabel == "import"
                 unused = map.put(unused, key, loc)
@@ -273,9 +309,10 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
     LIQUID METAL fileIndex = -1
     LIQUID METAL unread = -1
     REPEAT u in units
-        STAY HERE used, result, pending = resolveBody(u, globals, listing, hosts)
+        STAY HERE used, result, pending, totals = resolveBody(u, globals, listing, hosts, stats)
+        stats = totals
         WHAT IF THIS IS A DREAM result != 0
-            TAKE IT BACK result, -1, -1
+            TAKE IT BACK result, -1, -1, stats
         WHAT IF THIS IS A DREAM unread < 0 && pending >= 0
             fileIndex = u.index
             unread = pending
@@ -284,5 +321,5 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
             unused = map.delete(unused, key)
     REPEAT key, loc in unused
         STAY HERE _ = ioStderr(bytes.encode("unused import {key} at {loc}\n"))
-        TAKE IT BACK 1, -1, -1
-    TAKE IT BACK 0, fileIndex, unread
+        TAKE IT BACK 1, -1, -1, stats
+    TAKE IT BACK 0, fileIndex, unread, stats

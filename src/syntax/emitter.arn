@@ -457,7 +457,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                         TALK TO THE HAND "Cell s{declared};"
                         declared += 1
                     n += 1
-                TALK TO THE HAND "switch({owner}.tag)\{"
+                TALK TO THE HAND "switch ({owner}.tag)\{"
             TALK TO THE HAND "case {tagIndex(layouts, row.pop, ident)}:"
             REPEAT j, arg in parts(row.push)
                 TALK TO THE HAND "{cOperand(j, arg)} = {owner}.data.{cIdent(" {ident}")}.f{j};"

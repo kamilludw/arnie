@@ -1,11 +1,11 @@
 ## Check a graph without native semantic validation.
-TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
+TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool, report: bool) int
     LIQUID METAL hosts: {string: string} = {}
     WHAT IF THIS IS A DREAM driver
         hosts = driverHosts()
     WHAT IF THIS IS A DREAM checkImports(units) != 0
         TAKE IT BACK 1
-    STAY HERE resolution, fileIndex, unread = resolveProject(units, NEGATIVE, hosts)
+    STAY HERE resolution, fileIndex, unread, stats = resolveProject(units, NEGATIVE, hosts)
     WHAT IF THIS IS A DREAM resolution != 0
         TAKE IT BACK 1
     LIQUID METAL table = collectLayouts(units, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
@@ -139,7 +139,12 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
             TAKE IT BACK 1
     WHAT IF THIS IS A DREAM unread >= 0
         TAKE IT BACK reject(units[fileIndex], unread, "unused binding")
-    TAKE IT BACK projectEffects(units, bodies, table)
+    STAY HERE status = projectEffects(units, bodies, table)
+    WHAT IF THIS IS A DREAM status == 0 && report
+        STAY HERE error = ioStdout(bytes.encode("\{\"name_probes\":{stats.probes},\"emitted_bytes\":0,\"match_dispatches\":{stats.dispatches},\"match_branches\":{stats.branches}\}\n"))
+        WHAT IF THIS IS A DREAM error != NO CHANCE
+            TAKE IT BACK 2
+    TAKE IT BACK status
 
 # Seed only observed effects. Revisit callers until the call graph stabilises.
 DO IT LEARN IT WELL projectEffects(units: [Unit], bodies: [Body], table: {string: string}) int
