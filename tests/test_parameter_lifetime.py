@@ -64,3 +64,56 @@ IT'S SHOWTIME
     TALK TO THE HAND other[0]
     TALK TO THE HAND swap(10001, names[0], extended[1])
 """, b"1\nab\nxy\n")
+
+    def test_stable_projections(self):
+        source = """WHAT'S IN THIS Info
+    words: [string]
+
+LEARN IT WELL size(info: Info) int
+    TAKE IT BACK string.length(info.words[0])
+
+IT'S SHOWTIME
+    STAY HERE info = Info(words = [string.concat("a", "b")])
+"""
+        read = "    TALK TO THE HAND size(info)\n"
+        once = self.execute(source + read, b"2\n")
+        many = self.execute(source + read * 12, b"2\n" * 12)
+        self.assertEqual(many, once)
+
+    def test_temporary_and_replaced_owners(self):
+        self.execute("""WHAT'S IN THIS Info
+    word: string
+
+LEARN IT WELL wrap(text: string) Info
+    TAKE IT BACK Info(word = text)
+
+LEARN IT WELL last(words: [Info]) string
+    TAKE IT BACK words[list.length(words) - 1].word
+
+IT'S SHOWTIME
+    LIQUID METAL info = wrap(string.concat("o", "k"))
+    info = wrap(info.word)
+    TALK TO THE HAND info.word
+    TALK TO THE HAND wrap(string.concat("a", "b")).word
+    TALK TO THE HAND [wrap(string.concat("c", "d"))][0].word
+    TALK TO THE HAND last([wrap(string.concat("e", "f"))])
+""", b"ok\nab\ncd\nef\n")
+
+    def test_aliased_collections(self):
+        self.execute("""WHAT'S IN THIS Shelf
+    names: [string]
+    prices: {string: string}
+
+IT'S SHOWTIME
+    LIQUID METAL shelf = Shelf(names = [string.concat("a", "b")], prices = {"ab": "old"})
+    STAY HERE copy = shelf
+    shelf = Shelf(names = list.append(shelf.names, shelf.names[0]), prices = map.put(shelf.prices, shelf.names[0], string.concat("n", "ew")))
+    TALK TO THE HAND list.length(copy.names)
+    TALK TO THE HAND shelf.names[1]
+    STAY HERE original = copy.prices["ab"]
+    WHAT IF THIS IS A DREAM original != NO CHANCE
+        TALK TO THE HAND original
+    STAY HERE current = shelf.prices["ab"]
+    WHAT IF THIS IS A DREAM current != NO CHANCE
+        TALK TO THE HAND current
+""", b"1\nab\nold\nnew\n")
