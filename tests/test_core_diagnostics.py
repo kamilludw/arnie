@@ -77,5 +77,21 @@ class CoreDiagnostics(unittest.TestCase):
             with self.subTest(header=header):
                 self.reject("E002", header + b"\r\n    TALK TO THE HAND 1")
 
+    def test_suite_eof(self):
+        self.reject("E002", b"REPEAT")
+
+    def test_split_suite(self):
+        folder = self.path.parent / "tools"
+        folder.mkdir()
+        (folder / "a.arn").write_text("## Value.\nTURN IT ON LEARN IT WELL value() int\n")
+        (folder / "b.arn").write_text("    TAKE IT BACK 42\n")
+        self.path.write_text("I HAVE DETAILED FILES tools\nIT'S SHOWTIME\n"
+                             "    TALK TO THE HAND tools.value()\n")
+        def diagnostic(binary):
+            return subprocess.run(["build/" + binary, "check", self.path, "--json"],
+                                  capture_output=True, timeout=20).stderr
+        self.assertIn(b"b.arn", diagnostic("mixed"))
+        self.assertEqual(diagnostic("arnie"), diagnostic("mixed"))
+
     def test_unreachable(self):
         self.reject("E015", b"REPEAT\r\n        GO ON\r\n        ABORT MISSION")
