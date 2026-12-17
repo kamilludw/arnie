@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.5 · Record and enum lowering
+
+Run `make` and `sh tests/milestones/0.23.5.sh "$PWD/build/arnie"` to pass an imported record field into an enum and match its payload through verified IR and C. The experimental commands now handle nested records, scalar payloads, equality and exhaustive matches. Optional fields and collections remain outside this subset. Source syntax and ordinary native builds are unchanged. See the [example](./guide.html#match-a-record-field) and [measurements](./performance.html).
+
 ## 0.23.4 · Module graphs in Arnie
 
 Run `make` and `sh tests/milestones/0.23.4.sh "$PWD/build/arnie"` to compile and execute an imported scalar call through verified IR. The experimental ir, ir-opt and emit-ir commands accept file and directory roots with up to 128 files. Multi-file dumps include declaration spans. Existing single-file output, language syntax and native build defaults stay unchanged. Aggregates remain outside this subset. See the [module example](./guide.html#lower-imported-functions).

@@ -7,7 +7,7 @@
 (* The run command separates program arguments with -- outside the source grammar. *)
 (* The --profile flag on serial emit-c and driver-c adds no source productions. *)
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)
-(* ir, ir-opt and emit-ir consume a graph of validated units using the same imports and qualified calls. Block labels and ownership operations occur only in the dump. *)
+(* ir, ir-opt and emit-ir consume a graph of validated units using the same imports, qualified calls, records, enumerations and match arms. Block labels and ownership operations occur only in the dump. *)
 (* Runtime helper selection and direct slot printing introduce no source productions. *)
 
 (* The conformance corpus uses ordinary source files. Seeds belong to the driver. *)

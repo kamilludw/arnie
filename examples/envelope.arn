@@ -1,0 +1,16 @@
+WHAT THE HELL ARE YOU Message
+    Empty
+    Text(string)
+
+WHAT'S IN THIS Envelope
+    body: Message
+    number: int
+
+IT'S SHOWTIME
+    STAY HERE letter = Envelope(number = 7, body = Message.Text(string.concat("hi", "!")))
+    HOW DO I LOOK letter.body
+        Text(note)
+            TALK TO THE HAND note
+            TALK TO THE HAND letter.number
+        Empty
+            TALK TO THE HAND "empty"

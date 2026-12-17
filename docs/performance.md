@@ -949,3 +949,18 @@ On Darwin arm64 with Apple Clang 21 at -O2, `make bench BASELINE=/path/to/0.23.3
 Large check peak RSS went from 2,441,216 to 2,457,600 bytes. Both versions generated 8,204 C bytes. These workloads cover ordinary builds. The previous emit-ir rejects multiple files, so there is no comparable baseline for graph emission. Run `python3 tests/module_ir.py build/arnie` to compare actual program output with the native backend and check deterministic generation and managed cleanup.
 
 On the same host, one run of `/usr/bin/time -p make sanitize` took 67.75 seconds. The following `/usr/bin/time -p make verify` took 50.50 seconds including the optimized rebuild. Both passed the shell checks and 47 Python unit tests. The rebuilt compiler matched the benchmark executable byte for byte.
+
+## 0.23.5 · Record and enum lowering
+
+On Darwin arm64 with Apple Clang 21 and -O2, `make bench BASELINE=/path/to/0.23.4/arnie` validated output without timing warnings. Medians in milliseconds include startup over nine alternating samples after warmup.
+
+| Workload | 0.23.4 | 0.23.5 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.2473 | 3.2870 |
+| Format check 4,000 bindings | 10.0887 | 10.0994 |
+| Native build | 35.2901 | 35.2722 |
+| Integer recurrence | 9.6357 | 9.7094 |
+
+Compiler size rose from 577,000 to 631,192 bytes. Large check peak RSS rose from 2,457,600 to 2,473,984 bytes. Both generated 8,204 C bytes. These workloads cover ordinary builds. The previous emit-ir rejects the aggregate program, so these measurements cannot compare dispatch costs.
+
+One optimized run timed with `/usr/bin/time -p` took 0.26 s for `sh tests/milestones/0.23.5.sh "$PWD/build/arnie"` and 0.92 s for `python3 tests/aggregate_ir.py build/arnie`. The latter includes malformed graphs, formatter checks, deterministic output, native compilation, execution and ARC checks for both backends.

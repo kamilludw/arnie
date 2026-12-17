@@ -978,7 +978,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/ownership.arn` to print other and then ab. Each step swaps the first two arguments. Look for `retain b` followed by `retain a` before either parameter is released. The tail jump takes those staged arguments into the next iteration. At zero, `retain copy` keeps the result alive across the releases. The caller still owns shared when it prints the second line.
 
-The experimental dump covers scalar functions across modules, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
+The experimental dump covers functions across modules, including strings and bytes. Use plain string literals, direct calls and conditional loops. See [IR limits](./spec.html#typed-ir) for the supported operations.
 
 ## Compare the two IR dumps
 
@@ -1018,7 +1018,7 @@ cc -std=c17 -O2 -DARNIE_ARC_STATS build/message.c -o build/message
 build/message
 ```
 
-The program prints gogo and 4. The allocation report on stderr shows one allocation and zero live objects. Encoding shares storage with the string. Omit the macro for ordinary output. This experimental command accepts the [scalar IR subset](./spec.html#typed-ir). Use emit-c for aggregates.
+The program prints gogo and 4. The allocation report on stderr shows one allocation and zero live objects. Encoding shares storage with the string. Omit the macro for ordinary output. This experimental command accepts the [IR subset](./spec.html#typed-ir).
 
 ## Lower imported functions
 
@@ -1034,7 +1034,39 @@ build/graph
 
 The program prints 22. The root function `twice` calls `maths.twice`, which can use the private `maths.plus` in another file of the same module. Look for `source 2:70:75 maths` just before the imported function. Those bytes spell `twice` in the third file listed by `build/arnie resolve examples/graph.arn`.
 
-Pass a directory to include every .arn file directly inside it as the root module. The graph can include up to 128 files. All reachable bodies must fit the scalar subset, even when the program never calls them.
+Pass a directory to include every .arn file directly inside it as the root module. The graph can include up to 128 files. All reachable bodies must fit the IR subset, even when the program never calls them.
+
+## Match a record field
+
+The envelope holds a message. The constructor evaluates the number first even though the body is the first field. Only the Text arm can read the string.
+
+```text
+WHAT THE HELL ARE YOU Message
+    Empty
+    Text(string)
+
+WHAT'S IN THIS Envelope
+    body: Message
+    number: int
+
+IT'S SHOWTIME
+    STAY HERE letter = Envelope(number = 7, body = Message.Text(string.concat("hi", "!")))
+    HOW DO I LOOK letter.body
+        Text(note)
+            TALK TO THE HAND note
+            TALK TO THE HAND letter.number
+        Empty
+            TALK TO THE HAND "empty"
+```
+
+```sh
+build/arnie ir examples/envelope.arn
+build/arnie emit-ir examples/envelope.arn > build/envelope.c
+cc -std=c17 -DARNIE_ARC_STATS build/envelope.c -o build/envelope
+build/envelope
+```
+
+Expect hi! and 7 on separate lines. The report on stderr should show zero live allocations. Imported records and enums work the same way with a module prefix on the type name. Use scalar variant payloads. Record fields can also contain nested records and enums.
 
 ## Inspect scalar output
 
@@ -1052,7 +1084,7 @@ cc -std=c17 -O0 -Werror=unused-function build/direct.c -o build/direct
 build/direct
 ```
 
-The program prints 42. Find printf in build/direct.c. Its argument reads the local directly. This translation needs no checked arithmetic helper. For size and operation counts, run `python3 tests/quality.py /path/to/0.20.0/arnie build/arnie`. The JSON includes nine run times at each optimization level. The record case uses emit-c because the verified graph currently accepts only scalars.
+The program prints 42. Find printf in build/direct.c. Its argument reads the local directly. This translation needs no checked arithmetic helper. For size and operation counts, run `python3 tests/quality.py /path/to/0.20.0/arnie build/arnie`. The JSON includes nine run times at each optimization level. The record case uses emit-c for comparison with older compilers.
 
 
 ## Passing arguments through run
