@@ -33,6 +33,7 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 
 test: build/arnie
 	sh tests/check.sh
+	sh tests/milestones/0.23.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.23.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.23.0.sh "$(CURDIR)/build/arnie"
 	sh tests/manifest.sh "$(CURDIR)/build/arnie"

@@ -87,7 +87,7 @@ static char **arguments;
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
+    fputs("usage: arnie --build-info | check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout]\n",stderr);
     return 2;
 }
 
@@ -280,6 +280,15 @@ int64_t driverIr(void) {
 #endif
 
 int main(int argc, char **argv) {
+    if (argc>=2 && !strcmp(argv[1],"--build-info")) {
+        if (argc!=2) return driverUsage();
+#ifdef ARNIE_TOKENS
+        puts("driver=arnie scanner=arnie checker=c emitter=c");
+#else
+        puts("driver=c scanner=c checker=c emitter=c");
+#endif
+        return 0;
+    }
 #ifdef ARNIE_TOKENS
     command_args = argv;
     command_count = argc;
