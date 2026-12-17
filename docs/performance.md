@@ -1131,3 +1131,27 @@ With the optimized compiler at f02ff5e, time each command using Python time.perf
 | `python3 tests/scanner_ir.py build/arnie` | 2.260 | 2.247–2.272 |
 
 The 47-test Python discovery step took 14.043 s during optimized verification and 15.882 s during sanitizer verification in one run each. These figures exclude the preceding shell and integration tests. Total suite wall time was not recorded.
+
+## 0.23.13 driver translation
+
+On Darwin arm64 with Apple Clang 21 and default optimization at cc4670d, `make bench BASELINE=/path/to/0.23.12/build/arnie` validated outputs and reported no timing warnings. Nine alternating samples per compiler gave these medians.
+
+| Workload (ms) | 0.23.12 | 0.23.13 |
+|---|---:|---:|
+| Check 4,000 | 3.3653 | 3.2865 |
+| Format 4,000 | 9.9022 | 9.9124 |
+| Native build | 35.7909 | 35.7571 |
+| Runtime | 9.6922 | 9.6479 |
+
+Both produced 8,204 C bytes and 33,432 executable bytes. Check peak RSS was 2,473,984 bytes on both. Runtime peak RSS rose from 1,458,176 to 1,474,560 bytes. Early runtime samples were higher for both compilers. These observations do not establish a speedup.
+
+For the driver, time `0.23.12/build/arnie driver-c src/driver.arn` and `build/arnie driver-project-ir src/driver.arn` on the same 0.23.13 sources. Use Python time.perf_counter_ns around subprocess.run with captured streams, one warmup per compiler and nine alternating pairs. Require status zero, empty stderr and stable C bytes within each series. Median translation took 3.056 ms for the bootstrap path and 8.901 ms for the experimental path, which includes project checking and IR verification. Generated C grew from 49,704 to 69,429 bytes. Linking is excluded.
+
+Using the same timer with the optimized compiler, one warmup and five successful runs per test gave the following wall times including compilation and process startup.
+
+| Test | Median (ms) | Range (ms) |
+|---|---:|---:|
+| `sh tests/milestones/0.23.13.sh "$PWD/build/arnie"` | 48.681 | 48.153–49.057 |
+| `python3 tests/driver_project_ir.py build/arnie` | 4,180.293 | 4,147.690–4,208.907 |
+
+The second test requires byte-identical regeneration of both units in isolation, checks the linked driver against the normal compiler and exercises private ABI boundaries. Single runs under `/usr/bin/time -p` took 113.01 s for `make sanitize` and 81.22 s for the following `make verify`. Their 47-test Python discovery steps took 16.848 s and 14.079 s respectively.
