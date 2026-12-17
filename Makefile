@@ -17,7 +17,7 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap build src/scanner.arn -o $@
 
-build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h
+build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	awk -f src/embed.awk src/streams.h > build/streams.inc
@@ -32,7 +32,9 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
-test: build/arnie
+test: build/arnie build/independent
+	sh tests/milestones/0.23.14.sh "$(CURDIR)/build/arnie"
+	python3 tests/independent.py build/arnie build/independent
 	sh tests/milestones/0.23.13.sh "$(CURDIR)/build/arnie"
 	python3 tests/driver_project_ir.py build/arnie $(filter -fsanitize=% -fno-sanitize-recover=%,$(CFLAGS))
 	sh tests/milestones/0.23.12.sh "$(CURDIR)/build/arnie"
@@ -114,6 +116,7 @@ test: build/arnie
 	sh tests/storage.sh
 
 clean:
+	rm -f build/host.inc build/independent build/independent.c build/independent-scanner.[co] build/independent-driver.[co]
 	rm -f build/manifest.inc build/parity.inc build/driver.c build/driver.o build/conformance.inc build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
 
 .PHONY: verify sanitize
@@ -137,3 +140,14 @@ self-check:
 .PHONY: self-profile
 self-profile: build/arnie
 	python3 -B -m tools.selfprofile
+
+.PHONY: independent
+independent: build/independent
+
+build/independent: build/arnie
+	build/arnie independent-host > build/independent.c
+	build/arnie scanner-ir src/scanner.arn > build/independent-scanner.c
+	build/arnie driver-project-ir src/driver.arn > build/independent-driver.c
+	$(CC) $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Dmain=arnie_tokens -c build/independent-scanner.c -o build/independent-scanner.o
+	$(CC) $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -include src/native.h -Dmain=arnie_driver -c build/independent-driver.c -o build/independent-driver.o
+	$(CC) $(CFLAGS) -std=c17 build/independent.c build/independent-scanner.o build/independent-driver.o -o $@

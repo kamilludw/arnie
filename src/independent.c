@@ -1,6 +1,7 @@
 // POSIX host for the two translated roots. No bootstrap compiler passes.
 #define _DARWIN_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
+#include <ctype.h>
 #include <errno.h>
 #include <limits.h>
 #include <stdbool.h>
@@ -23,10 +24,8 @@ static _Noreturn void fail(int code, const char *message) {
     exit(1);
 }
 
-static void *resize(void *ptr, int old, int n, size_t width) {
-    (void)old;
-    (void)ptr;
-    void *p = calloc(n,width);
+static char *path_buffer(int n) {
+    char *p = calloc(n,1);
     if (!p) { perror("calloc"); exit(2); }
     return p;
 }
@@ -41,7 +40,7 @@ static bool discovering;
 #include "process.h"
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie build FILE [-o PATH] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE --check|--stdout | fmt-driver FILE | --build-info\n",stderr);
     return 2;
 }
 
@@ -55,15 +54,23 @@ int64_t driverOpen(void) {
     return 0;
 }
 
-int64_t driverGenerate(void) {
+static int translate(const char *action, bool capture) {
     char *runtime[] = {
 #include "../build/ir.inc"
     };
     size_t count = sizeof runtime / sizeof *runtime;
-    char *args[4 + 2*MAX_FILES + sizeof runtime / sizeof *runtime] = {command_args[0],"scanner-ir"};
-    int n = graph_files(args,true);
-    args[n++] = "";
+    char *args[4 + 2*MAX_FILES + sizeof runtime / sizeof *runtime] = {command_args[0],(char *)action};
+    int n;
+    if (!strcmp(action,"driver-ir")) {
+        args[1] = path;
+        args[2] = "driver-ir";
+        n = 3;
+    } else {
+        n = graph_files(args,true);
+        args[n++] = "";
+    }
     for (size_t i=0; i<count; i++) args[n++] = runtime[i];
+    if (!capture) return arnie_tokens(n,args);
     output = tmpfile();
     if (!output || fflush(stdout)) return 2;
     pid_t child = fork();
@@ -82,29 +89,108 @@ int64_t driverLink(void) {
     return launch(args,true) ? 2 : 0;
 }
 
+int64_t driverGenerate(void) { return translate("scanner-ir",true); }
+int64_t driverIr(void) { return translate(command_args[1],false); }
+int64_t driverResolve(void) {
+    char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
+    return arnie_tokens(graph_files(args,true),args);
+}
+int64_t driverCheck(void) {
+    bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
+    char *args[3 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
+    int result = arnie_tokens(graph_files(args,!dump),args);
+    if (result && dump) exit(result);
+    return result;
+}
+
+int64_t driverScan(void) {
+    if (!strcmp(command_args[1],"tokens")) return arnie_tokens(2,command_args+1);
+    return arnie_tokens(3,(char *[]){command_args[0],path,command_args[1],NULL});
+}
+
+#define ARNIE_TOKENS
+static int row;
+static char *cur;
+static bool word(char c) { return isalnum((unsigned char)c) || c=='_'; }
+#include "format_host.h"
+
+// Validate the formatted bytes before publishing. Keep the original import root.
+int64_t driverFormat(void) {
+    bool private = !strcmp(command_args[1],"fmt-driver");
+    struct stat st;
+    if (lstat(path,&st) || !S_ISREG(st.st_mode)) {
+        fputs("fmt requires a regular file\n",stderr);
+        return 2;
+    }
+    source = fopen(path,"rb");
+    if (!source) { perror(path); return 2; }
+    output = formatted = tmpfile();
+    if (!formatted) return 2;
+    bool siblings = arnie_driver(2,(char *[]){"arnie","format",NULL});
+    if (ferror(source) || ferror(formatted) || fflush(formatted)) return 2;
+    bool changed = false;
+    if (!private && !strcmp(command_args[3],"--check")) {
+        if (fseek(source,0,SEEK_SET) || fseek(formatted,0,SEEK_SET)) return 2;
+        int c;
+        do {
+            c = fgetc(source);
+            if (c!=fgetc(formatted)) { changed=true; break; }
+        } while (c!=EOF);
+        if (ferror(source) || ferror(formatted)) return 2;
+    }
+    char candidate[64];
+    snprintf(candidate,sizeof candidate,"/dev/fd/%d",fileno(formatted));
+    if (fseek(formatted,0,SEEK_SET)) return 2;
+    if (fclose(source)) return 2;
+    source = fopen(candidate,"rb");
+    if (!source) return 2;
+    start_inputs(false);
+    if (siblings) {
+        const char *slash = strrchr(path,'/');
+        directory(0,slash ? slash+1 : path);
+    }
+    project_files();
+    if (fseek(formatted,0,SEEK_SET)) return 2;
+    inputs[0].file = candidate;
+    command_args[1] = private ? "check-driver" : "check-arnie";
+    int status = driverResolve();
+    if (status) return status;
+    if (private || !strcmp(command_args[3],"--stdout")) return driverPublish();
+    if (changed) fprintf(stderr,"%s needs formatting\n",path);
+    return changed;
+}
+
+// The translated driver references the whole ABI. Reject unavailable services.
 #define UNSUPPORTED(name) int64_t name(void) { return driverUsage(); }
-UNSUPPORTED(driverCheck)
 UNSUPPORTED(driverStats)
-UNSUPPORTED(driverLine)
-UNSUPPORTED(driverHeader)
-UNSUPPORTED(driverFormat)
 UNSUPPORTED(driverCases)
 UNSUPPORTED(driverInspect)
 UNSUPPORTED(driverLayout)
 UNSUPPORTED(driverFlush)
-UNSUPPORTED(driverResolve)
-UNSUPPORTED(driverIr)
 UNSUPPORTED(driverParity)
-UNSUPPORTED(driverScan)
 UNSUPPORTED(driverConformance)
-#define INDEXED(name) int64_t name(int64_t i) { (void)i; return driverUsage(); }
-DRIVER_INDEXED(INDEXED)
+int64_t driverField(int64_t i) { (void)i; return driverUsage(); }
 
 int main(int argc, char **argv) {
     if (argc==2 && !strcmp(argv[1],"--build-info"))
         return puts("driver=arnie scanner=arnie checker=arnie emitter=arnie")==EOF || fflush(stdout) ? 2 : 0;
-    if (argc<3 || strcmp(argv[1],"build") || (argc!=3 && !(argc==5 && !strcmp(argv[3],"-o"))))
-        return driverUsage();
+    if (argc<3) return driverUsage();
+    if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
+    const char *action = argv[1];
+    bool valid = false;
+    if (!strcmp(action,"run")) {
+        arguments = argv + (argc==3 ? 2 : 3);
+        valid = true;
+    }
+    if (argc==3) {
+        const char *commands[] = {"build","check","check-arnie","check-driver","emit-c",
+            "ir","ir-opt","driver-ir","scanner-ir","driver-project-ir","tokens","parse","typecheck","resolve","fmt-driver",NULL};
+        for (int i=0; commands[i]; i++) if (!strcmp(action,commands[i])) valid=true;
+    }
+    if (argc==5 && !strcmp(action,"build") && !strcmp(argv[3],"-o")) valid=true;
+    if (argc==4 && !strcmp(action,"fmt") &&
+        (!strcmp(argv[3],"--stdout") || !strcmp(argv[3],"--check"))) valid=true;
+    if (!valid) return driverUsage();
     command_args = argv;
     destination = argc==5 ? argv[4] : "a.out";
     path = argv[2];

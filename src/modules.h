@@ -16,6 +16,7 @@ static Module modules[MAX_FILES];
 static int input_count, module_count, input, module;
 static bool discovering, exported, library;
 
+static char *path_buffer(int n) { return resize(NULL,0,n,1); }
 #include "inputs.h"
 
 static int origin(int n) {

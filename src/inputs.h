@@ -11,7 +11,7 @@ typedef struct {
 } Input;
 static Input inputs[MAX_FILES];
 static char *join(const char *dir, const char *leaf) {
-    char *s = resize(NULL,0,(int)(strlen(dir)+strlen(leaf)+2),1);
+    char *s = path_buffer((int)(strlen(dir)+strlen(leaf)+2));
     sprintf(s,"%s/%s",dir,leaf);
     return s;
 }
@@ -61,7 +61,7 @@ static void start_inputs(bool folder) {
         inputs[input_count++] = (Input){(char *)path,source,0,0,false};
         const char *slash = strrchr(path,'/');
         int n = slash ? (int)(slash-path) : 1;
-        modules[0].directory = resize(NULL,0,n+1,1);
+        modules[0].directory = path_buffer(n+1);
         memcpy(modules[0].directory,slash ? path : ".",n);
     }
     inputs[0].base = 0;
