@@ -82,6 +82,10 @@ The opt-in `tools/target_c.py` build uses the proposed spelling for user identif
 
 With `--recover DIRECTORY`, use the trusted uppercase scanner, driver and syntax module as source inputs. Build a handwritten first compiler, translate and link the two roots, then require two successive self-hosted C translations of each root to agree byte for byte. Output must be a new path. No default compiler, installed seed or original project file is replaced.
 
+The optional `--snapshot --choices FILE -o DIRECTORY` mode of `tools/target.py` requires reviewed input bytes and a new output directory. Export exactly the source names and SHA-256 digests identified by the trusted review. No timestamp, absolute path, executable or generated C file belongs in this snapshot.
+
+The `--verify-snapshot DIRECTORY` mode of `tools/target_c.py` verifies the external review, recovery kit and exact source inventory without invoking build tools. Reject missing, changed or additional snapshot entries, alternate casing and symbolic links. `--recover-snapshot DIRECTORY -o FILE` performs the same checks before compiling. It uses only verified copies of those inputs and requires a new output path outside the snapshot. On validation failure, return status 2 without publishing the requested output.
+
 ## Name listing
 
 `arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.

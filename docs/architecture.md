@@ -48,6 +48,14 @@ Recovery also needs the independent POSIX host, its embedded comparison and mani
 
 Run `python3 -B -m unittest discover -s tests -p test_target_c.py` to exercise a stripped checkout. The test keeps the uppercase roots outside the checkout and compares recovered translations with the independently staged reference. The uppercase sources remain experimental. Recovery requires their availability before loss of the staging compiler.
 
+## Reviewed source snapshots
+
+The trusted checkout carries `tools/target_snapshot.py` and `tools/target/snapshot.json`. The verifier pins the review file’s SHA-256 before reading its inventory. Export checks the explicit choices, sixteen export inputs and the recovery kit before applying the temporary overlays. It resolves both projects using the existing compiler, compares the resulting twelve source files to the pinned names and digests and writes those bytes to a new directory.
+
+Verification accepts a stripped checkout with Python, the verifier, its review and the fifty-four listed recovery inputs. The separate export-only files can be absent. Recovery copies the verified kit and source bytes into private directories and launches the verified C builder there. It never reads an executable or manifest from the snapshot. The trusted environment includes the checkout, interpreter, host tools and build configuration.
+
+When changing the compiler or overlays, review the changed inputs, choices and resulting source bytes before revising the inventory and its pinned digest. Existing snapshots are revision-specific. No command automatically approves new hashes. Reproduce the checks with `python3 -B -m unittest discover -s tests -p test_target_snapshot.py`.
+
 ## Token storage
 
 The scanner reuses literal strings for keyword and operator tags. It tests the complete keyword boundary and handles two-byte operators first. Tokens still store byte offsets into the original source. The project checker selects its expression path before decoding a name and passes the same spelling to the checked-result guard. Layout discovery skips spelling and lookup for names outside the `io` and `Io` prefixes. It still checks for the exact name `IoError` or a public host signature. If a host with another prefix is added to `builtinSignatures`, extend this filter in `collectLayouts` too.

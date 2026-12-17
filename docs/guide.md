@@ -438,6 +438,40 @@ build/recovered-uppercase run tools/target/modules
 
 All four components now report `arnie`. The module program prints `42`. The builder regenerates both translations twice and compares their bytes before publishing the executable. It ignores any executable and C translations in the supplied source directory. If the uppercase source snapshot is missing, staging it again still requires the original compiler. The normal `make fallback` and `make seed-check` procedures stay unchanged.
 
+## Export and verify a source snapshot
+
+After `make`, review the scanner choices and the digests in `tools/target/snapshot.json`. Keep a trusted checkout of this revision and its recovery tools separate from the snapshot. Export to fresh directories.
+
+```sh
+python3 -B tools/target.py --snapshot --choices tools/target/scanner-names.json -o build/uppercase-sources
+python3 -B tools/target.py --snapshot --choices tools/target/scanner-names.json -o build/second-copy
+diff -r build/uppercase-sources build/second-copy
+python3 -B tools/target_c.py --verify-snapshot build/uppercase-sources
+```
+
+The comparison and verification should be silent. Each copy contains `scanner.arn`, `driver.arn` and ten source files under `SYNTAX`. Preserve these exact names and bytes. Adding a generated C file, executable or even a hidden file fails verification. Export uses the existing compiler to resolve names. Verification needs Python and the trusted checkout’s recovery inputs. It runs no compiler.
+
+Use the following commands to recover into a fresh executable and run a case-sensitive comparison.
+
+```sh
+python3 -B tools/target_c.py --recover-snapshot build/uppercase-sources -o build/from-snapshot
+build/from-snapshot run tools/target/sourcecheck.arn
+```
+
+The program prints `AFFIRMATIVE` and then `NEGATIVE`. For the default compiler, run `build/arnie run examples/sourcecheck.arn`.
+
+```text
+LEARN IT WELL sameName(expected: string, observed: string) bool
+    TAKE IT BACK expected == observed
+
+IT'S SHOWTIME
+    STAY HERE moduleName = "SYNTAX"
+    TALK TO THE HAND sameName(moduleName, "SYNTAX")
+    TALK TO THE HAND sameName(moduleName, "syntax")
+```
+
+Use a trusted Python interpreter, compiler, Make, awk and patch tool. The recovery command rechecks the source inventory and the checkout inputs, then builds from private copies of the verified bytes. The digests establish agreement with the trusted checkout. They cannot authenticate a replacement checkout or toolchain. The older `--recover` command accepts a trusted source tree directly and skips this inventory check. Run `python3 -B -m unittest discover -s tests -p test_target_snapshot.py` for the recovery drill without installed seeds or Arnie.
+
 ## Inspect member references
 
 Run `build/arnie run examples/memberlinks.arn`. The program prints `3 2`. The first expression reads a record field. The second calls the list library.
