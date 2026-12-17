@@ -51,3 +51,50 @@ for example in sorted(Path("examples").glob("*.arn")):
     compare(example, True)
 compare("src/driver.arn", True, True)
 compare("src/scanner.arn", True)
+
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    path = root / "main.arn"
+    dependency = root / "util"
+    dependency.mkdir()
+    lib = dependency / "lib.arn"
+    path.write_text("I HAVE DETAILED FILES util\nIT'S SHOWTIME\n    TALK TO THE HAND util.answer()\n")
+    good = "## Answer.\nTURN IT ON LEARN IT WELL answer() int\n    TAKE IT BACK 42\n"
+    for source, phrase in [(good[11:], b"documentation"),
+                           ("I HAVE DETAILED FILES util\n" + good, b"cycle")]:
+        lib.write_text(source)
+        compare(path, False)
+        diagnostic = subprocess.run([compiler, "check-arnie", path], capture_output=True).stderr
+        assert b"at byte" in diagnostic and phrase in diagnostic, diagnostic
+
+    for source in [
+        "WHAT'S IN THIS Box\n    item: Box?\n",
+        "WHAT'S IN THIS Box\n    item: int\n    item: int\n",
+        "WHAT THE HELL ARE YOU Flag\n    Yes\n    Yes\n",
+        "WHAT'S IN THIS Box\n    item: int\nTRUST ME Read\n    LEARN IT WELL get() int\n"
+        "YOU ARE JOHN CONNOR Read for Box\n    LEARN IT WELL get() bool\n        TAKE IT BACK NEGATIVE\n",
+    ]:
+        path.write_text(source + "IT'S SHOWTIME\n    TALK TO THE HAND 1\n")
+        compare(path, False)
+    path.write_text("""WHAT THE HELL ARE YOU Err
+    Bad
+LEARN IT WELL fetch() (int, Err?)
+    TAKE IT BACK 1, NO CHANCE
+IT'S SHOWTIME
+    LIQUID METAL x, e = fetch()
+    WHAT IF THIS IS A DREAM e != NO CHANCE
+        e = NO CHANCE
+    WHAT IF THIS IS A DREAM e == NO CHANCE
+        TALK TO THE HAND x
+""")
+    compare(path, False)
+    for expression, code in [("9223372036854775807 + 1", b"E011"),
+                             ("-9223372036854775808 / -1", b"E011"),
+                             ("3 % 0", b"E012")]:
+        path.write_text("IT'S SHOWTIME\n    TALK TO THE HAND " + expression + "\n")
+        compare(path, False)
+        assert code in subprocess.run([compiler, "check-arnie", path], capture_output=True).stderr
+    for fields in ["    item: Box", "    item: [Other]\nWHAT'S IN THIS Other\n    back: Box"]:
+        path.write_text("WHAT'S IN THIS Box\n" + fields + "\nIT'S SHOWTIME\n    TALK TO THE HAND 1\n")
+        compare(path, False)
+        assert b"E017" in subprocess.run([compiler, "check-arnie", path], capture_output=True).stderr
