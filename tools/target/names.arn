@@ -1,0 +1,59 @@
+# The lexer has already excluded punctuation and non-ASCII characters.
+LEARN IT WELL targetSpelling(word: string) bool
+    STAY HERE data = bytes.encode(word)
+    STAY HERE length = bytes.length(data)
+    WHAT IF THIS IS A DREAM length == 0 || length > 63
+        TAKE IT BACK NEGATIVE
+    LIQUID METAL separator = NEGATIVE
+    LIQUID METAL i = 0
+    REPEAT i < length
+        STAY HERE c = bytes.at(data, i)
+        STAY HERE upper = c >= 65 && c <= 90
+        STAY HERE digit = c >= 48 && c <= 57
+        WHAT IF THIS IS A DREAM !upper && (i == 0 || (!digit && (c != 95 || separator)))
+            TAKE IT BACK NEGATIVE
+        separator = c == 95
+        i += 1
+    TAKE IT BACK !separator
+
+LEARN IT WELL libraryUse(u: Unit, i: int) bool
+    STAY HERE word = lexeme(u, i)
+    WHAT IF THIS IS A DREAM tokenKind(u, i - 1) != "."
+        # Private calls must reach the public resolver as unknown functions.
+        WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "(" && driverHosts()[word] != NO CHANCE
+            TAKE IT BACK AFFIRMATIVE
+        TAKE IT BACK builtin(word, tokenKind(u, i + 1))
+    STAY HERE owner = lexeme(u, i - 2)
+    WHAT IF THIS IS A DREAM owner == "IoError"
+        TAKE IT BACK word == "Argument" || word == "Encoding" || word == "Path" || word == "Open" || word == "Read" || word == "Write"
+    WHAT IF THIS IS A DREAM tokenKind(u, i + 1) != "("
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM owner == "list"
+        TAKE IT BACK word == "append" || word == "length"
+    WHAT IF THIS IS A DREAM owner == "map"
+        TAKE IT BACK word == "delete" || word == "put" || word == "length"
+    WHAT IF THIS IS A DREAM primitive(owner)
+        STAY HERE signatures = builtinSignatures(AFFIRMATIVE)
+        TAKE IT BACK signatures["{owner}.{word}"] != NO CHANCE
+    TAKE IT BACK NEGATIVE
+
+## Validate names at original byte offsets, including nested interpolations.
+TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
+    REPEAT i, tok in u.tokens
+        STAY HERE prev = tokenKind(u, i - 1)
+        STAY HERE declaring = prev == "STAY HERE" || prev == "LIQUID METAL" || prev == "WHAT'S IN THIS" || prev == "WHAT THE HELL ARE YOU" || prev == "LEARN IT WELL" || prev == "TRUST ME" || prev == "JUDGMENT DAY IS INEVITABLE"
+        LIQUID METAL invalid = declaring && tok.tag != "NAME" && tok.tag != "_"
+        LIQUID METAL last = tok.end
+        WHAT IF THIS IS A DREAM tok.tag == "NAME" && !targetSpelling(lexeme(u, i))
+            invalid = declaring || !libraryUse(u, i)
+        WHAT IF THIS IS A DREAM tok.tag == "_" || tok.tag == "INT"
+            REPEAT last < bytes.length(u.data)
+                STAY HERE c = bytes.at(u.data, last)
+                WHAT IF THIS IS A DREAM (c < 65 || c > 90) && (c < 97 || c > 122) && (c < 48 || c > 57) && c != 95
+                    ABORT MISSION
+                last += 1
+                invalid = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM invalid
+            STAY HERE _ = reportNotes(u, tok.start, last, "E004", "expected an uppercase identifier", "", "", u, -1, "", -1, "Use uppercase ASCII groups separated by single underscores.")
+            TAKE IT BACK 1
+    TAKE IT BACK 0

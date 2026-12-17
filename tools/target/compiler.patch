@@ -1,0 +1,141 @@
+--- a/scanner.arn
++++ b/scanner.arn
+@@ -462,4 +462,6 @@
+     LIQUID METAL units: [syntax.Unit] = []
+     REPEAT u in files
++        WHAT IF THIS IS A DREAM syntax.targetNames(u) != 0
++            TAKE IT BACK 1
+         WHAT IF THIS IS A DREAM style != 0 && syntax.parseProject(u) != 0
+             TAKE IT BACK 1
+@@ -469,5 +471,8 @@
+         WHAT IF THIS IS A DREAM error != 0
+             TAKE IT BACK error
+-        units = list.append(units, syntax.Unit(owner = u.owner, path = u.path, data = u.data, tokens = expanded, index = u.index, style = style))
++        STAY HERE checked = syntax.Unit(owner = u.owner, path = u.path, data = u.data, tokens = expanded, index = u.index, style = style)
++        WHAT IF THIS IS A DREAM syntax.targetNames(checked) != 0
++            TAKE IT BACK 1
++        units = list.append(units, checked)
+     WHAT IF THIS IS A DREAM lowering
+         WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
+@@ -490,4 +495,6 @@
+             WHAT IF THIS IS A DREAM path == "driver-c"
+                 TAKE IT BACK readUnits("driver-project-ir", 1)
++            WHAT IF THIS IS A DREAM path == "scanner-ir"
++                TAKE IT BACK readUnits(path, 2)
+             WHAT IF THIS IS A DREAM path == "check-json"
+                 TAKE IT BACK readUnits("check-arnie", 2)
+--- a/syntax/resolver.arn
++++ b/syntax/resolver.arn
+@@ -44,6 +44,4 @@
+ DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
+     WHAT IF THIS IS A DREAM u.style != 0 && reason == "unknown name"
+-        WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "(" && pascalCase(lexeme(u, i))
+-            TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
+         WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
+             STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E019", "unknown function", "", "", -1)
+@@ -245,6 +243,4 @@
+                     loc = location(u, j)
+                 WHAT IF THIS IS A DREAM targetsOpen && (prev == "(" || prev == "," || j == i + 1)
+-                    WHAT IF THIS IS A DREAM (fn || bind || loop) && u.style != 0 && !validTarget(u, j)
+-                        TAKE IT BACK imports, 1, -1, initial
+                     LIQUID METAL fieldLabel = "local"
+                     LIQUID METAL declared = "inferred"
+@@ -349,14 +345,8 @@
+     STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
+     WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
+-        WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, start + 1))
+-            STAY HERE _ = detail(u, start + 1, start + 1, "E004", "expected a PascalCase name", "", "", -1)
+-            TAKE IT BACK 1
+         LIQUID METAL fields: {string: int} = {}
+         LIQUID METAL j = start + 4
+         REPEAT tokenKind(u, j) != "DEDENT"
+             STAY HERE key = lexeme(u, j)
+-            WHAT IF THIS IS A DREAM enumeration && !pascalCase(key)
+-                STAY HERE _ = detail(u, j, j, "E004", "expected a PascalCase name", "", "", -1)
+-                TAKE IT BACK 1
+             WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
+                 LIQUID METAL arg = j + 2
+@@ -384,5 +374,5 @@
+         WHAT IF THIS IS A DREAM tokenKind(u, i) == "NAME" && tokenKind(u, i + 1) != ":" && tokenKind(u, i + 1) != "." && tokenKind(u, i - 1) != "."
+             STAY HERE t = lexeme(u, i)
+-            WHAT IF THIS IS A DREAM pascalCase(t) && t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
++            WHAT IF THIS IS A DREAM t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
+                 TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
+         i += 1
+--- a/syntax/project.arn
++++ b/syntax/project.arn
+@@ -571,5 +571,5 @@
+     WHAT IF THIS IS A DREAM open >= i + 3
+         ownerType = nominal(u, i, open - 2, table)
+-        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE && pascalCase(lexeme(u, open - 1))
++        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
+         WHAT IF THIS IS A DREAM variant && result == ""
+             WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
+--- a/syntax/diagnostics.arn
++++ b/syntax/diagnostics.arn
+@@ -189,5 +189,5 @@
+                     REPEAT open > 0 && tokenKind(u, open) != "(" && tokenKind(u, open) != "NL"
+                         open -= 1
+-                    WHAT IF THIS IS A DREAM tokenKind(u, open - 1) == "NAME" && pascalCase(lexeme(u, open - 1))
++                    WHAT IF THIS IS A DREAM tokenKind(u, open - 1) == "NAME"
+                         TAKE IT BACK j
+             WHAT IF THIS IS A DREAM prev == ","
+@@ -221,11 +221,7 @@
+             WHAT IF THIS IS A DREAM t.start == offset && t.tag == "(" && tokenKind(u, i - 1) == "NAME" && tokenKind(u, i - 2) != "."
+                 STAY HERE ident = lexeme(u, i - 1)
+-                WHAT IF THIS IS A DREAM pascalCase(ident)
+-                    STAY HERE point = u.tokens[list.length(u.tokens) - 1].end
+-                    STAY HERE _ = renderDiagnostic(u, point, point, "E005", "expected ')' after fields", "", "", -1)
+-                    TAKE IT BACK 1
+                 LIQUID METAL known = builtin(ident, "(")
+                 REPEAT j, other in u.tokens
+-                    WHAT IF THIS IS A DREAM other.tag == "LEARN IT WELL" && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident
++                    WHAT IF THIS IS A DREAM (other.tag == "LEARN IT WELL" || other.tag == "WHAT'S IN THIS") && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident
+                         known = AFFIRMATIVE
+                 WHAT IF THIS IS A DREAM !known
+@@ -273,5 +269,5 @@
+         WHAT IF THIS IS A DREAM rank(k) > 0 || k == "("
+             code = "E004"
+-            message = "expected a lowerCamelCase name"
++            message = "expected an uppercase identifier"
+     WHAT IF THIS IS A DREAM point > bytes.length(u.data)
+         point = bytes.length(u.data)
+--- a/syntax/parser.arn
++++ b/syntax/parser.arn
+@@ -431,6 +431,6 @@
+         STAY HERE index = p.pos - 2
+         STAY HERE key = lexeme(u, index)
+-        WHAT IF THIS IS A DREAM !pascalCase(key)
+-            STAY HERE _ = detail(u, index, index, "E004", "expected a PascalCase name", "", "", -1)
++        WHAT IF THIS IS A DREAM !targetSpelling(key)
++            STAY HERE _ = detail(u, index, index, "E004", "expected an uppercase identifier", "", "", -1)
+             TAKE IT BACK 1
+         REPEAT i, tok in u.tokens
+@@ -459,9 +459,9 @@
+         WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
+             TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
+-        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
++        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected an uppercase identifier", "", "", -1)
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 1) == "_" && at.start == u.tokens[p.pos - 1].end && at.tag == "NAME"
+         STAY HERE point = u.tokens[p.pos - 1].start
+-        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected a lowerCamelCase name", "", "", -1)
++        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected an uppercase identifier", "", "", -1)
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM p.problem == "NL" && !(at.tag == "?" && tokenKind(u, p.pos - 1) == "?")
+@@ -487,5 +487,5 @@
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
+-        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
++        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected an uppercase identifier", "", "", -1)
+         TAKE IT BACK 1
+     STAY HERE _ = renderDiagnostic(u, at.start, at.end, "E003", "expected {p.problem}", "", "", -1)
+--- a/syntax/checker.arn
++++ b/syntax/checker.arn
+@@ -154,5 +154,5 @@
+     STAY HERE u = c.u
+     WHAT IF THIS IS A DREAM i >= end && u.style != 0
+-        STAY HERE _ = detail(u, i, i, "E004", "expected a lowerCamelCase name", "", "", -1)
++        STAY HERE _ = detail(u, i, i, "E004", "expected an uppercase identifier", "", "", -1)
+         TAKE IT BACK ""
+     WHAT IF THIS IS A DREAM i >= end || depth > 128
