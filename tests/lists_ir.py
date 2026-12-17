@@ -76,3 +76,49 @@ with tempfile.TemporaryDirectory() as folder:
                 assert run(root / "run", status=1) == b"line 2: list range out of bounds\n"
             else:
                 assert run(root / "run") == b"1\n2\n4\n7\n" + b"ab\n" * 7 + b"empty\nab\n0\nab\n3\n"
+
+    # Count the backing arrays and storage headers as well as managed
+    # strings. Geometric growth reallocates existing arrays in place or
+    # moves them, leaving the number of outstanding allocations unchanged.
+    main.write_text(source)
+    c.write_text("""#include <stdlib.h>
+static long outstanding;
+static void *allocate(size_t n) { ++outstanding; return malloc(n); }
+static void deallocate(void *p) { if (p) --outstanding; free(p); }
+#define malloc allocate
+#define free deallocate
+#define main generated_main
+#define ARNIE_LIST_STATS
+""" + run(a, "emit-ir", main).decode() + """
+#undef main
+int main(void) {
+    int result = generated_main();
+    return result || outstanding != 0 || list_capacity_changes > 32;
+}
+""")
+    run("cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all", c, "-o", root / "run")
+    assert run(root / "run") == b"1\n2\n4\n7\n" + b"ab\n" * 7 + b"empty\nab\n0\nab\n3\n"
+
+    main.write_text("""DO IT LEARN IT WELL mark(x: int) int
+    TALK TO THE HAND x
+    TAKE IT BACK x
+
+IT'S SHOWTIME
+    REPEAT n in list.append([mark(7), mark(8)], mark(9))[mark(1)..mark(3)]
+        TALK TO THE HAND n
+""")
+    run(a, "fmt", main, "--check")
+    c.write_bytes(run(a, "emit-ir", main))
+    run("cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run")
+    assert run(root / "run") == b"7\n8\n9\n1\n3\n8\n9\n"
+
+    main.write_text(Path("src/syntax/verify.arn").read_text() + """
+IT'S SHOWTIME
+    TALK TO THE HAND validShape(instruction("list", " int", " int", " int[]"), "", {})
+    TALK TO THE HAND validShape(instruction("append", " int", " int[] float", " int[]"), "", {})
+    TALK TO THE HAND validShape(instruction("index", " int", " int[] int", " string"), "", {})
+    TALK TO THE HAND validShape(instruction("slice", " int", " int[] int", " int[]"), "", {})
+    TALK TO THE HAND validShape(instruction("length", " int", " int[]", " bool"), "", {})
+""")
+    assert run(a, "run", main) == b"AFFIRMATIVE\n" + b"NEGATIVE\n" * 4
