@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.11 · Independent Arnie checker
+
+Use `make` and `build/arnie check-arnie examples/independent.arn` for experimental project validation. The private `check-driver` variant enables the compiler host signatures. Existing commands and source syntax are unchanged. See the [example](./guide.html#check-a-project-in-arnie), [limitations](./spec.html#experimental-project-check) and [measurements](./performance.html). Run `python3 tests/project.py build/arnie` to compare the corpus and both compiler roots.
+
 ## 0.23.10 · Runtime library and tooling
 
 Verified IR supports host I/O, scoped streams, float.fromInt and int.fromFloat. Experimental test-ir and bench-ir run selected root cases. Syntax and ordinary build, test and benchmark commands are unchanged. The C checker still validates inputs and the compiler roots remain outside the verified subset. Run `make` and `python3 tests/runtime_ir.py build/arnie`. See the [file example](./guide.html#read-a-file-through-verified-ir), [remaining compiler work](./architecture.html#remaining-compiler-work) and [measurements](./performance.html).

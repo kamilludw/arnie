@@ -52,6 +52,12 @@ Stdout is JSON with a case count and ordered divergences. Each record names the 
 
 The corpus pins calls, an incorrect annotation, runtime overflow, a guarded read outside its branch, a valid optional proof, a pure function calling an effectful one and an incomplete enum match. Seeds 17, 31, 41 and 53 generate arithmetic expressions, the last with a boolean operand. This profile excludes modules and full diagnostic text comparison between checkers. Both paths within one build share the same formatter and runtime.
 
+## Experimental project check
+
+`arnie check-arnie FILE` checks one root file or a directory plus its imports. `arnie check-driver FILE` enables private driver calls for checking the compiler driver. Both return 0 silently on success, 1 on a source error and 2 on usage or input failure. They never emit code or run a program. Body diagnostics include a code and a zero-based, half-open byte range on stderr followed by the path. Resolution errors use a path and byte position. Scanner and parser diagnostics remain textual.
+
+Keep using `check` for release builds. The experimental path shares its 128-file inventory limit with the bootstrap and limits recursive expression checking to 128 levels. The project checker does not guarantee identical diagnostics, declaration ordering, layout size checks, constant evaluation, interface method resolution or flow analysis for every program. It targets the executable bootstrap language. Draft features such as closures and parallel suites remain outside the checked subset.
+
 ## Comparison check
 
 `arnie typecheck FILE` runs the experimental Arnie checker on a parsed file. Success is silent with status 0. On the first semantic error return 1 and write one LF-terminated JSON object to stderr, for example `{"code":"E010","start":255,"end":260}`. Compare those fields to the primary diagnostic from `arnie check FILE --json`. Offsets count original bytes from zero, end exclusive. Scanning and parsing keep their existing text diagnostics. Usage and input failures return 2.

@@ -18,6 +18,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 ```sh
 make
 ./build/arnie --build-info
+./build/arnie check-arnie examples/independent.arn
 ./build/arnie run examples/hello.arn
 ./build/arnie run examples/driver.arn -- "Ada Lovelace"
 ./build/arnie run examples/functions.arn

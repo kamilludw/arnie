@@ -32,6 +32,9 @@
 (* resolve uses the same unit grammar across a module graph. Interpolation
    expressions contribute name references while parse retains one STRING. *)
 
+(* check-arnie and check-driver use the same unit grammar per module file.
+   Private host calls in check-driver follow ordinary call productions. *)
+
 (* typecheck shares the parse grammar. Its single-file semantic checks use
    signature, result, parameter, block and match productions without syntax changes. *)
 

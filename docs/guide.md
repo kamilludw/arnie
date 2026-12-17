@@ -1329,3 +1329,18 @@ build/arnie bench-ir examples/benchmark.arn --json
 ```
 
 Expect two passing tests and a benchmark checksum of 499500. Each experimental runner selects only matching root cases. The ordinary test and bench commands still use native emission. For bounded reads, compile `examples/stream.arn` with the same two compilation steps and pass distinct input and output paths to the executable.
+
+## Check a project in Arnie
+
+Save this as `independent.arn` or use `examples/independent.arn`.
+
+```text
+LEARN IT WELL twice(n: int) int
+    TAKE IT BACK n * 2
+
+IT'S SHOWTIME
+    STAY HERE numbers = [20, 21]
+    TALK TO THE HAND twice(numbers[1])
+```
+
+Run `build/arnie check-arnie examples/independent.arn`. Success is silent. Change the index to `NEGATIVE` to see a type error. Restore the integer and run `build/arnie run examples/independent.arn` to print 42. Pass a directory to check all its root files together. The experimental checker has [limits](./spec.html#experimental-project-check).
