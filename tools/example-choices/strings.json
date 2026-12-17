@@ -1,0 +1,10 @@
+[
+  {
+    "path": "strings.arn",
+    "start": 202,
+    "end": 207,
+    "name": "label",
+    "target": "GREETING",
+    "sha256": "5c96d4a567582f7e0e64105b098afb646ce9724c76577a1af34a7ee4749141e1"
+  }
+]

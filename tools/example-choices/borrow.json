@@ -1,0 +1,10 @@
+[
+  {
+    "path": "borrow.arn",
+    "start": 68,
+    "end": 73,
+    "name": "shelf",
+    "target": "SOURCE_SHELF",
+    "sha256": "b5f5c920b72efce4f4dc931e60486f0e1ca5b96b6492cc621e894cf11b254028"
+  }
+]

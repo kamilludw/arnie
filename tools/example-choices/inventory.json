@@ -1,0 +1,10 @@
+[
+  {
+    "path": "inventory.arn",
+    "start": 124,
+    "end": 131,
+    "name": "counter",
+    "target": "START_COUNTER",
+    "sha256": "e14c7b83a26e11c5ad821c71f58b1c9e2efc0db8a993548b09fa6697767cc856"
+  }
+]

@@ -1,0 +1,10 @@
+[
+  {
+    "path": "interfaces.arn",
+    "start": 306,
+    "end": 311,
+    "name": "meter",
+    "target": "SAMPLE_METER",
+    "sha256": "6c4465dd086eb8b399b9231ad24974eec049ff7b2cbc6197d339da95bdcbb255"
+  }
+]

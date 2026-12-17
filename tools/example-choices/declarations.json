@@ -1,0 +1,18 @@
+[
+  {
+    "path": "declarations.arn",
+    "start": 20,
+    "end": 25,
+    "name": "batch",
+    "target": "INPUT_BATCH",
+    "sha256": "048ef8a1c347e52f4f87bb4f6a520abc18ffaf1c7bedf16857e179d4ab2c8f7c"
+  },
+  {
+    "path": "declarations.arn",
+    "start": 207,
+    "end": 212,
+    "name": "batch",
+    "target": "SAMPLE_BATCH",
+    "sha256": "048ef8a1c347e52f4f87bb4f6a520abc18ffaf1c7bedf16857e179d4ab2c8f7c"
+  }
+]

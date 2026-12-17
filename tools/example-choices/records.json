@@ -1,0 +1,10 @@
+[
+  {
+    "path": "records.arn",
+    "start": 89,
+    "end": 95,
+    "name": "ticket",
+    "target": "INPUT_TICKET",
+    "sha256": "9b9a302d3ba50ed2fb0064df945fef03e680d51fe7197e88eeb3ff7452944dfb"
+  }
+]

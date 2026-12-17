@@ -1,0 +1,10 @@
+[
+  {
+    "path": "snapshot.arn",
+    "start": 169,
+    "end": 175,
+    "name": "ticket",
+    "target": "CURRENT_TICKET",
+    "sha256": "37ae6bc92183a47b156e1044a1794f4c00e0ceca995c4d94559040416f5d072b"
+  }
+]

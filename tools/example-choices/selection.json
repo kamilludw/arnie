@@ -1,0 +1,10 @@
+[
+  {
+    "path": "selection.arn",
+    "start": 345,
+    "end": 349,
+    "name": "pair",
+    "target": "SAMPLE_PAIR",
+    "sha256": "ea8878f1064a2f324f2ed32d41e64d6507ab24f95287e5263f836ce6fec007c9"
+  }
+]

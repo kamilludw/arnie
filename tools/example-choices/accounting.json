@@ -1,0 +1,10 @@
+[
+  {
+    "path": "accounting.arn",
+    "start": 73,
+    "end": 76,
+    "name": "box",
+    "target": "INPUT_BOX",
+    "sha256": "8561ef5e62dde671047a563bc33c0d3262353ba8d4564aa652001b72dd737fda"
+  }
+]

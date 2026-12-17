@@ -1,0 +1,10 @@
+[
+  {
+    "path": "lists.arn",
+    "start": 239,
+    "end": 244,
+    "name": "token",
+    "target": "CURRENT_TOKEN",
+    "sha256": "5b50b67f5f958f55220dea9fb0c0909a85c1267409cdfea333061a072c383bf7"
+  }
+]

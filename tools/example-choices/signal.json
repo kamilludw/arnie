@@ -1,0 +1,10 @@
+[
+  {
+    "path": "signal.arn",
+    "start": 129,
+    "end": 136,
+    "name": "reading",
+    "target": "CURRENT_READING",
+    "sha256": "f475eb443b3ff9cb1f541bb4af829d5d3519a6548df33d92de795ab88037e8ad"
+  }
+]

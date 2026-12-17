@@ -1,0 +1,10 @@
+[
+  {
+    "path": "forward.arn",
+    "start": 24,
+    "end": 27,
+    "name": "box",
+    "target": "INPUT_BOX",
+    "sha256": "289fc227b816b5eddfa4e6be6ccfe2f4939a19280aefb90afcae7f4ce7c8b9a1"
+  }
+]

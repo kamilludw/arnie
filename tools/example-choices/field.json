@@ -1,0 +1,10 @@
+[
+  {
+    "path": "field.arn",
+    "start": 66,
+    "end": 70,
+    "name": "flag",
+    "target": "STATUS_FLAG",
+    "sha256": "66ce290b07e99a4f8ba17c72b06b4e2bcb10f7ba21975e2bf75d47108068ad70"
+  }
+]
