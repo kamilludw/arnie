@@ -102,6 +102,7 @@ class Project:
         self.members = defaultdict(list)
         self.member_uses = []
         self.receivers = {}
+        self.contracts = {}
         self.matches = {}
         self.types = {}
         self.import_targets = {}
@@ -302,6 +303,7 @@ class Project:
     def declarations(self, f, module, lines):
         nodes = {}
         owners = {}
+        interfaces = {}
         for path, line in lines:
             first = line[0].start
             words = [t.text for t in line]
@@ -318,6 +320,8 @@ class Project:
                         raise ValueError("unresolved implementation receiver")
                     owners[first] = receiver[1]
                     self.receivers[f, first] = receiver[1]
+                    iface = line[words.index("for")-1]
+                    interfaces[first] = self.target(f, iface)
                 else:
                     owners[first] = (f, names[0].start)
             parent = nodes[path[-1]] if path else []
@@ -326,8 +330,8 @@ class Project:
                 tok = names[0]
                 kind = "method" if method else ("field" if "WHAT'S IN THIS" in parent else "variant")
                 self.members[tok.text].append((kind, owners[path[-1]], (f, tok.start), self.site(f, tok)))
-                if method and (f, tok.start) in self.choices:
-                    raise ValueError("method overrides must include the interface and all implementations")
+                if method and path[-1] in interfaces:
+                    self.contracts[f, tok.start] = (interfaces[path[-1]], tok.text)
                 self.declare(f, tok, ("member", owners[path[-1]]), ())
             if words[0] == "I HAVE DETAILED FILES":
                 directory = Path()
@@ -501,6 +505,16 @@ class Project:
             for _, line in lines:
                 self.annotations(f, line)
             all_lines[f] = lines
+        # Method implementations and their interface may be in different
+        # files. Compare only after every declaration has been visited.
+        for (f, start), (interface, name) in self.contracts.items():
+            matches = [loc for kind, owner, loc, _ in self.members[name]
+                       if kind == "method" and owner == interface]
+            if len(matches) != 1:
+                raise ValueError(f"unresolved interface method {name}")
+            file_id, pos = matches[0]
+            if self.edits[f][start][1] != self.edits[file_id][pos][1]:
+                raise ValueError(f"method {name} needs matching interface and implementation choices")
         for loc, choice in self.choices.items():
             if loc not in self.applied:
                 raise ValueError(f"expected a declaration in {choice['path']} at byte {choice['start']}")

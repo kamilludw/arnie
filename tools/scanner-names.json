@@ -1,0 +1,82 @@
+[
+  {
+    "path": "syntax/checker.arn",
+    "start": 15,
+    "end": 22,
+    "name": "Context",
+    "sha256": "d97ab12f61bd0e9dfd5d8a96463387c0a998e579cd86bfebcc676760b2cf224a",
+    "target": "CHECK_CONTEXT"
+  },
+  {
+    "path": "syntax/inspect.arn",
+    "start": 6319,
+    "end": 6329,
+    "name": "enumLayout",
+    "sha256": "82be08a7d95cefdca4e740bb76f4c563ae4ee3bb2b4df6eb1eaab6f03a4d6ee8",
+    "target": "COMPUTE_ENUM_LAYOUT"
+  },
+  {
+    "path": "syntax/ir.arn",
+    "start": 135,
+    "end": 139,
+    "name": "Slot",
+    "sha256": "9e4b50d12fefef06aa9379ff9b8c18125b9ff4818890e1c036403bad815c45c0",
+    "target": "IR_SLOT"
+  },
+  {
+    "path": "syntax/ir.arn",
+    "start": 24619,
+    "end": 24625,
+    "name": "repeat",
+    "sha256": "9e4b50d12fefef06aa9379ff9b8c18125b9ff4818890e1c036403bad815c45c0",
+    "target": "IS_LOOP"
+  },
+  {
+    "path": "syntax/ir.arn",
+    "start": 38483,
+    "end": 38487,
+    "name": "Body",
+    "sha256": "9e4b50d12fefef06aa9379ff9b8c18125b9ff4818890e1c036403bad815c45c0",
+    "target": "FUNCTION_BODY"
+  },
+  {
+    "path": "syntax/parser.arn",
+    "start": 150,
+    "end": 156,
+    "name": "Cursor",
+    "sha256": "e0433831c718db5def1e313a11337f523d0bc823ea99cd864ab3ed1e6213adec",
+    "target": "PARSE_CURSOR"
+  },
+  {
+    "path": "syntax/resolver.arn",
+    "start": 192,
+    "end": 198,
+    "name": "Symbol",
+    "sha256": "d2b36dbfa6d8e8694c9b92df72b6c91ec05caf36b706834f7554bfe52ac7a225",
+    "target": "GLOBAL_SYMBOL"
+  },
+  {
+    "path": "syntax/resolver.arn",
+    "start": 322,
+    "end": 329,
+    "name": "Binding",
+    "sha256": "d2b36dbfa6d8e8694c9b92df72b6c91ec05caf36b706834f7554bfe52ac7a225",
+    "target": "LOCAL_BINDING"
+  },
+  {
+    "path": "syntax/resolver.arn",
+    "start": 21191,
+    "end": 21196,
+    "name": "token",
+    "sha256": "d2b36dbfa6d8e8694c9b92df72b6c91ec05caf36b706834f7554bfe52ac7a225",
+    "target": "CURRENT_TOKEN"
+  },
+  {
+    "path": "syntax/verify.arn",
+    "start": 224,
+    "end": 235,
+    "name": "instruction",
+    "sha256": "b488713e783352e0cb485a99d0a85845b506575870b18599d47cb227e33cbf41",
+    "target": "MAKE_INSTRUCTION"
+  }
+]
