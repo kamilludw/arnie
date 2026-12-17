@@ -380,7 +380,6 @@ DO IT LEARN IT WELL emitMap(row: Instruction, base: int) void
             TALK TO THE HAND "{dest} = {source}.store->keys[{index}];"
         I GUESS NOT
             TALK TO THE HAND "{dest} = (({cType(t)} *){source}.store->items)[{index}];"
-    TALK TO THE HAND arcCall(row.push, dest, "1")
     TAKE IT BACK
 
 # A subscript borrows its source until the projected value is secured.
@@ -415,8 +414,6 @@ DO IT LEARN IT WELL emitList(row: Instruction, base: int, runner: bool) void
         TALK TO THE HAND "{dest} = list_copy({source},{lo},{hi},{hi}-{lo},{width},{typeTag});"
     I GUESS NOT
         TALK TO THE HAND "{dest} = (({cType(t)} *){source}.store->items)[{lo}];"
-        WHAT IF THIS IS A DREAM managed(t)
-            TALK TO THE HAND arcCall(t, dest, "1")
     TAKE IT BACK
 
 # Expressions have already run. Each numeric conversion uses its own
@@ -481,7 +478,10 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                 # The caller keeps arguments alive through the call. A tail
                 # restart replaces them, so it still needs owning slots.
                 LIQUID METAL restart = NEGATIVE
+                LIQUID METAL replaced: {string: int} = {}
                 REPEAT step in g.code
+                    WHAT IF THIS IS A DREAM step.op == "store" && replaced[step.name] == NO CHANCE
+                        replaced = map.put(replaced, step.name, 1)
                     WHAT IF THIS IS A DREAM step.op == "tail"
                         restart = AFFIRMATIVE
                         ABORT MISSION
@@ -490,7 +490,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                     STAY HERE paramSlot = "v{j}"
                     slots = map.put(slots, g.code[j].name, paramSlot)
                     WHAT IF THIS IS A DREAM managed(g.code[j].push)
-                        WHAT IF THIS IS A DREAM restart
+                        WHAT IF THIS IS A DREAM restart || replaced[g.code[j].name] != NO CHANCE
                             TALK TO THE HAND arcCall(g.code[j].push, paramSlot, "1")
                         I GUESS NOT
                             borrowed = map.put(borrowed, paramSlot, 1)
@@ -648,18 +648,26 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
         STAY HERE construction = op == "record" || op == "variant" || op == "field" || op == "pack"
         WHAT IF THIS IS A DREAM construction || op == "equal"
             emitAggregate(row, base, layouts)
-            WHAT IF THIS IS A DREAM managed(row.push)
-                TALK TO THE HAND arcCall(row.push, dest, "1")
+        # Follow only projections rooted in a borrowed parameter. Other
+        # owners can disappear before the projected operand is consumed
+        # (for example, when unpacking a multiple-result call).
+        STAY HERE projection = op == "field" || op == "index" || op == "map.get" || op == "map.key" || op == "map.value"
+        STAY HERE borrow = projection && lookup(temps, "{base}") == "parameter"
+        WHAT IF THIS IS A DREAM (construction || projection) && !borrow && managed(row.push)
+            TALK TO THE HAND arcCall(row.push, dest, "1")
         # Calls borrow inputs. Release each consumed temporary by its saved
         # pointer, even when the result overwrote the first argument cell.
         LIQUID METAL j = base
         REPEAT j < limit
             STAY HERE tmp = lookup(temps, "{j}")
             WHAT IF THIS IS A DREAM tmp != ""
-                TALK TO THE HAND tmp
+                WHAT IF THIS IS A DREAM tmp != "parameter"
+                    TALK TO THE HAND tmp
                 temps = map.put(temps, "{j}", "")
             j += 1
-        WHAT IF THIS IS A DREAM (op == "call" || op == "dispatch" || op == "join" || construction || mapOp(op) || listOp(op)) && managed(row.push)
+        WHAT IF THIS IS A DREAM (op == "retain" && borrowed[slot] != NO CHANCE) || (borrow && managed(row.push))
+            temps = map.put(temps, "{base}", "parameter")
+        WHAT IF THIS IS A DREAM (op == "call" || op == "dispatch" || op == "join" || construction || mapOp(op) || listOp(op)) && !borrow && managed(row.push)
             LIQUID METAL owner = "v{i}"
             WHAT IF THIS IS A DREAM !allocation
                 owner = "tmp{i}"
