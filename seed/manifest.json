@@ -2,10 +2,10 @@
   "generator": "0.23.15",
   "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
   "sha256": {
-    "driver.c": "5d3c3c5c8ffd12505e52dcc0b949ef83c3ee45031b5168f9d4802a940f0faf4f",
-    "scanner.c": "c138d69f529174cb2ec1b130aedda3fb4239a71f41f6879472094066ed5806d5"
+    "driver.c": "4db9d64ca7f1d4b3f3418dcf8ab7472c70efcc9be32f94999428322a36f8af77",
+    "scanner.c": "17973d4c1badcb580f5d149966baae79ca7800aac7ce2e224524c0ff5c5bda89"
   },
-  "source_revision": "c5688de31064950c64d6c05e919ae75c68326909",
+  "source_revision": "7431d8e3c9e213ca40e2c2afe3b058b335c9a764",
   "target": "macOS ARM64, C17, POSIX",
   "translations": 2
 }
