@@ -115,3 +115,17 @@ LEARN IT WELL FETCH(X: int) int
             with self.subTest(program=text):
                 d = self.invoke(text, status=1)
                 self.assertEqual((d["code"], d["start"]), ("E004", text.index("IoError")))
+
+    def test_standard_type_is_not_a_member_name(self):
+        main = "\n\nIT'S SHOWTIME\n    TALK TO THE HAND 42\n"
+        for declaration in ("WHAT'S IN THIS USER\n    IoError: int",
+                            "WHAT THE HELL ARE YOU STATE\n    IoError",
+                            "WHAT THE HELL ARE YOU STATE\n    IoError(int)",
+                            "TRUST ME READER\n    LEARN IT WELL IoError() int"):
+            with self.subTest(declaration=declaration):
+                start = declaration.index("IoError")
+                for action in ("check", "emit-c"):
+                    d = self.invoke(declaration + main, action, 1)
+                    self.assertEqual((d["code"], d["start"], d["end"]), ("E004", start, start + 7))
+        self.assertEqual(self.execute("LEARN IT WELL PASS(ERR: IoError) IoError\n"
+                                      "    TAKE IT BACK ERR" + main), b"42\n")
