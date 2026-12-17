@@ -83,14 +83,18 @@
 +        variant_name(subject.type,key);
          Span arm = expression(start);
          int index = field_index(r,key);
-@@ -1004,5 +999,5 @@
+@@ -1004,6 +999,8 @@
  static bool iteration_header(void) {
      char *p = cur;
 -    if (!islower((unsigned char)*p)) return false;
+-    while (word(*p)) p++;
 +    if (!word(*p)) return false;
-     while (word(*p)) p++;
++    const char *reserved = keyword_at(p);
++    if (reserved) p += strlen(reserved);
++    else while (word(*p)) p++;
      p += strspn(p," ");
-@@ -1021,5 +1016,6 @@
+     return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
+@@ -1021,5 +1018,6 @@
      bool pair = take(",");
      if (pair) item = target();
 -    if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
@@ -98,7 +102,7 @@
 +    if (first.type != VOID || item.type != VOID || !take("in"))
          fail(3,"expected name or index, name followed by in");
      Value input = read_value(expr(1));
-@@ -1157,10 +1153,10 @@
+@@ -1157,10 +1155,10 @@
              emit("continue;\n");
              stopped = true;
 -        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();

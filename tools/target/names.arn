@@ -68,16 +68,16 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
         # before the end of this statement.
         WHAT IF THIS IS A DREAM tok.tag == "JOIN"
             interpolating = AFFIRMATIVE
+        STAY HERE prev = tokenKind(u, i - 1)
         WHAT IF THIS IS A DREAM tok.tag == "NL"
             interpolating = NEGATIVE
-        WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
+            importing = NEGATIVE
+        WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES" && (i == 0 || prev == "NL")
             importing = AFFIRMATIVE
             GO ON
-        WHAT IF THIS IS A DREAM tok.tag == "NL"
-            importing = NEGATIVE
-        STAY HERE prev = tokenKind(u, i - 1)
         STAY HERE declaring = prev == "STAY HERE" || prev == "LIQUID METAL" || prev == "WHAT'S IN THIS" || prev == "WHAT THE HELL ARE YOU" || prev == "LEARN IT WELL" || prev == "TRUST ME" || prev == "JUDGMENT DAY IS INEVITABLE"
-        LIQUID METAL invalid = NEGATIVE
+        STAY HERE iteration = prev == "REPEAT" && (tokenKind(u, i + 1) == "in" || tokenKind(u, i + 1) == ",")
+        LIQUID METAL invalid = iteration && tok.tag != "NAME"
         WHAT IF THIS IS A DREAM interpolating && reservedOperand(u, i)
             invalid = AFFIRMATIVE
         WHAT IF THIS IS A DREAM tok.tag == "_" && prev == "LIQUID METAL" && tokenKind(u, i + 1) == "="
