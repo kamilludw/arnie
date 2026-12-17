@@ -48,8 +48,19 @@ static bool discovering;
 #include "case_host.h"
 #include "comparison.h"
 
+// Keep the one-operand pass list shared by dispatch and usage.
+static const char *const passes[] = {
+    "tokens", "parse", "ir", "ir-opt", "emit-ir", "scanner-ir", "driver-project-ir",
+    "typecheck", "check-arnie", "check-driver", "resolve", "driver-ir", "driver-c",
+    "emit-c", "fmt-driver", NULL
+};
+
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json] | parity COMPILER FILE... | conformance [COMPILER] | bench FILE [--json] | test FILE [--json] | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE [--check|--stdout] | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json] | bench FILE [--json] | test FILE [--json]"
+          " | run FILE [-- ARG...] | build FILE [-o PATH]", stderr);
+    for (int i=0; passes[i]; i++) fprintf(stderr," | %s FILE",passes[i]);
+    fputs(" | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
+          " | test-ir FILE [--json] | bench-ir FILE [--json] | rebuild-c | --build-info\n",stderr);
     return 2;
 }
 
@@ -270,8 +281,6 @@ int main(int argc, char **argv) {
         return arnie_driver(argc,argv);
     if (argc==2 && !strcmp(argv[1],"rebuild-c")) return rebuild();
     if (argc<3) return driverUsage();
-    if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
-    if (!strcmp(argv[1],"driver-c")) argv[1]="driver-project-ir";
     if (!strcmp(argv[1],"test")) argv[1]="test-ir";
     if (!strcmp(argv[1],"bench")) argv[1]="bench-ir";
     const char *action = argv[1];
@@ -284,9 +293,8 @@ int main(int argc, char **argv) {
         valid = true;
     }
     if (argc==3) {
-        const char *commands[] = {"build","check","check-arnie","check-driver","emit-c",
-            "ir","ir-opt","driver-ir","scanner-ir","driver-project-ir","tokens","parse","typecheck","resolve","fmt-driver",NULL};
-        for (int i=0; commands[i]; i++) if (!strcmp(action,commands[i])) valid=true;
+        if (!strcmp(action,"build") || !strcmp(action,"check")) valid=true;
+        for (int i=0; passes[i]; i++) if (!strcmp(action,passes[i])) valid=true;
     }
     if (argc==5 && !strcmp(action,"build") && !strcmp(argv[3],"-o")) valid=true;
     if (!strcmp(action,"fmt")) {
@@ -299,6 +307,10 @@ int main(int argc, char **argv) {
             (!strcmp(argv[3],"--stdout") || !strcmp(argv[3],"--check"))));
     }
     if (!valid) return driverUsage();
+    // Public emission runs project validation. Driver translation alone
+    // enables the private host signatures.
+    if (!strcmp(action,"emit-ir")) argv[1]="scanner-ir";
+    if (!strcmp(action,"driver-c")) argv[1]="driver-project-ir";
     destination = argc==5 ? argv[4] : "a.out";
     path = argv[2];
     int status = arnie_driver(argc,argv);
