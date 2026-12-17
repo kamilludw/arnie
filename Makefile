@@ -75,6 +75,7 @@ test: build/arnie build/independent build/mixed seed-check
 	python3 tests/rebuild.py build/independent
 	sh tests/milestones/0.23.14.sh "$(CURDIR)/build/arnie"
 	python3 tests/independent.py build/mixed build/independent
+	python3 tests/independent.py build/arnie build/independent
 	sh tests/milestones/0.23.13.sh "$(CURDIR)/build/arnie"
 	python3 tests/driver_project_ir.py build/arnie $(filter -fsanitize=% -fno-sanitize-recover=%,$(CFLAGS))
 	sh tests/milestones/0.23.12.sh "$(CURDIR)/build/arnie"
