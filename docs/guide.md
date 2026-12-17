@@ -407,6 +407,29 @@ IT'S SHOWTIME
 
 Run `./build/arnie run examples/records.arn`. It prints North, 7 and 12 on separate lines. The function returns a new ticket and the original keeps its seat. You can reassign a whole `LIQUID METAL` binding to another value of the same record type. Individual fields stay immutable. Select a field with a dot before printing or comparing it.
 
+### Match a record field
+
+A reading can be offline or carry a measured value. The record refers to an enum declared later in the file. Only the `Online` arm binds a payload.
+
+```text
+WHAT'S IN THIS Reading
+    signal: Signal
+
+WHAT THE HELL ARE YOU Signal
+    Offline
+    Online(int)
+
+IT'S SHOWTIME
+    STAY HERE reading = Reading(signal = Signal.Online(42))
+    HOW DO I LOOK reading.signal
+        Offline
+            TALK TO THE HAND "offline"
+        Online(value)
+            TALK TO THE HAND value
+```
+
+Run `build/arnie run examples/signal.arn` to print 42. To inspect a coverage error, remove the `Offline` arm and its print statement in a copy of the example. Run `build/arnie check copy.arn --json`. E024 points to `reading.signal` and lists the declaration of the missing variant under `related`.
+
 ## Format a file
 
 ```sh

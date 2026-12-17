@@ -38,6 +38,12 @@ The worker retains the input descriptors for source size accounting. It prints t
 
 The independent host stages the Arnie formatter's output in a temporary stream and validates it with the project checker. The host captures the checker’s complete report and replaces the candidate descriptor prefix with the original input path or `<stdin>`. Imported paths and related locations are preserved. The original file's directory anchors import discovery for regular files. The two host implementations share src/format_write.h for filesystem operations. A changed, validated file is written beside the original, given its permission bits and renamed after a device, inode, size and modification-time check. This check cannot exclude every concurrent edit. An unchanged file keeps its inode.
 
+## Record ownership and layout
+
+The independent checker indexes record declarations by module and type. An explicit stack holds the current field and accumulated size for each unfinished parent. A reference to a started but unfinished type closes an ownership cycle. The walk follows optional, list and map references, even though collection fields use fixed-size descriptors. Completed layouts are reused when several fields refer to the same child.
+
+On the 64-bit target the checker uses two 32-bit halves to represent unsigned byte counts in signed Arnie integers. Field alignment and width contribute to the low half and carry into the high half. A carry out of the high half signals E008, including during final padding. This allows the checker to distinguish a size of 2^63 bytes from an overflow at 2^64 without allocating either value.
+
 ## Binding lifetimes
 
 On dedent the resolver checks departing names from newest to oldest, preserving the first unused-binding diagnostic. Each nonempty scope owns its ordered declarations and hash index. The first child declaration saves both parent collections in one frame. A dedent drops the child and restores the parent collections by reference. Slicing the frame stack copies descriptors for retained ancestors. Empty scopes never push a frame. The project checker reads the existing environment when validating an initializer. It collects new names and optional-value metadata separately. The owning block applies the additions only after the whole declaration succeeds. This lets the runtime append to a uniquely owned map while preserving shared branch snapshots.
