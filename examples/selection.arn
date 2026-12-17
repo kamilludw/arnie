@@ -1,0 +1,21 @@
+TRUST ME First
+    LEARN IT WELL pick() int
+
+TRUST ME Last
+    LEARN IT WELL pick() int
+
+WHAT'S IN THIS Pair
+    x: int
+    y: int
+
+YOU ARE JOHN CONNOR First for Pair
+    LEARN IT WELL pick() int
+        TAKE IT BACK self.x
+
+YOU ARE JOHN CONNOR Last for Pair
+    LEARN IT WELL pick() int
+        TAKE IT BACK self.y
+
+IT'S SHOWTIME
+    STAY HERE pair = Pair(x = 10, y = 32)
+    TALK TO THE HAND First.pick(pair) + Last.pick(pair)

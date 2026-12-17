@@ -50,7 +50,7 @@ cmp seed/driver.c build/driver.regenerated
 python3 tools/seed.py
 ```
 
-To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. To run examples that pass interface values, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
+To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. The branch remains blocked on compatibility and performance checks.
 
 ## Look up a price
 
@@ -874,7 +874,7 @@ build/arnie ir examples/concrete.arn
 
 The program prints 1 and 3. `Printer.show(c)` selects the implementation for Counter. Each call to `next()` returns a new Counter, so `c.next().next()` increments the count twice and leaves `c` unchanged. The final call uses `after.show()`. Both calls to show resolve to the same function. The IR lists the concrete receiver before other arguments.
 
-The compiler evaluates the receiver once, then evaluates arguments from left to right. A method can read `self` and cannot reassign it. If two interfaces provide the same method for a type, name the interface to select one. The independent compiler supports direct calls on records and enums. For the following example with an interface parameter, use `build/mixed run examples/interfaces.arn`.
+The compiler evaluates the receiver once, then evaluates arguments from left to right. A method can read `self` and cannot reassign it. If two interfaces provide the same method for a type, name the interface to select one. The independent compiler supports direct calls on records and enums. Run `build/arnie run examples/selection.arn` to see how `First.pick(pair)` and `Last.pick(pair)` select two methods with the same name. Their results add to 42.
 
 ## Call a method through an interface
 
@@ -902,6 +902,20 @@ IT'S SHOWTIME
 ```
 
 All three lines print 42. The first call picks the method by receiver type. The second names Reader explicitly, which also resolves ambiguity if two interfaces define read. Both compile to a direct call. The third passes a Meter into a function that accepts any explicit Reader implementation.
+
+Run the example and inspect its verified instructions.
+
+```sh
+build/arnie run examples/interfaces.arn
+build/arnie ir-opt examples/interfaces.arn
+build/arnie emit-ir examples/interfaces.arn >build/reader.c
+cc -std=c17 -DARNIE_ARC_STATS build/reader.c -o build/reader
+build/reader
+```
+
+Look for `pack` before the call to `measure`. It stores the Meter and a tag identifying its implementation. Inside `measure`, `dispatch` reads that tag to select the correct method. The compiler evaluates the receiver once. A copied interface value keeps any strings in the selected receiver alive.
+
+You can also use `build` with the usual cache and job options. On this candidate, `emit-c`, `scanner-ir` and the test and benchmark runners still reject interface parameters and results. Use `emit-ir` for standalone C in this case.
 
 ## Arguments and byte files
 

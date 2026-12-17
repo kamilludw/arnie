@@ -19,7 +19,7 @@ Run `make independent-check` for the [independent fixed point and offline rebuil
 
 This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
 
-**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Run `build/arnie run examples/concrete.arn` for [direct calls on concrete receivers](docs/guide.md#call-a-concrete-method). Dynamic dispatch through interface values still requires `build/mixed`. Both translated compilers report enum sizes with `layout`. Run `build/arnie` without operands for independent usage. Check a file with `--stats` to count local name comparisons and [static enum branches](docs/guide.md#count-nested-matches).
+**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Run `build/arnie run examples/concrete.arn` for [direct calls on concrete receivers](docs/guide.md#call-a-concrete-method). Run `build/arnie run examples/interfaces.arn` for [dynamic dispatch](docs/guide.md#call-a-method-through-an-interface). Use `emit-ir` to inspect the generated C for interface values. Both translated compilers report enum sizes with `layout`. Run `build/arnie` without operands for independent usage. Check a file with `--stats` to count local name comparisons and [static enum branches](docs/guide.md#count-nested-matches).
 
 ```sh
 make
@@ -34,7 +34,7 @@ cc -std=c17 build/translated.c -o build/translated
 ./build/arnie run examples/records.arn
 ./build/arnie run examples/stages.arn
 make build/mixed
-./build/mixed run examples/interfaces.arn
+./build/arnie run examples/interfaces.arn
 ./build/arnie run examples/enums.arn
 ./build/arnie run examples/match.arn
 ./build/arnie run examples/optional.arn

@@ -32,7 +32,7 @@ A compound assignment checks the old value before writing. For a proven optional
 
 When a C caller renames the entry point, the runtime exposes an optional observer specific to that entry point. The independent host installs it only in the serial translation worker for `--profile`. Successful runtime storage requests supply byte counts and exported Arnie calls supply names. Entry to `syntax.projectBodies` closes collection and resets the allocation counters. Both roots use the same scanner and the same boundary. A predecessor without observation support can still build the initial seed stage. A successful profiled translation requires the boundary to have been observed.
 
-The worker retains the input descriptors for source size accounting. It prints the report after checking the temporary output stream, leaving C bytes and normal error output unchanged. Cache format 5 invalidates older generated bodies that lack observation hooks or named allocation owners.
+The worker retains the input descriptors for source size accounting. It prints the report after checking the temporary output stream, leaving C bytes and normal error output unchanged. Cache format 6 invalidates bodies from before linked programs supported interface dispatch.
 
 ## Formatting and publication
 
@@ -105,6 +105,10 @@ The native compiler always receives a single translation unit. Cache disk use gr
 ## Explicit interface dispatch
 
 The independent compiler indexes each implementation by interface, method name and concrete receiver type. It checks method names, effect markers, parameter types and result types against the declaration. A shorter lookup by receiver and method records ambiguity when several interfaces expose the same name. The compiler resolves the full target before emitting a verified function call. The receiver occupies the first argument position and the method body sees it as immutable self. Native calls borrow typed arguments from evaluated cells. The caller keeps temporaries alive until the call completes and the ordinary function cleanup releases managed parameters.
+
+Explicit IR and linked programs assign tags to implementing types in discovery order. The verifier checks a `pack` against the receiver list and checks each concrete target’s receiver, remaining arguments and result before accepting a `dispatch`. Only interfaces used as values need C wrappers. A wrapper holds its tag and one by-value union member. The emitter snapshots the receiver before overwriting its stack cell, then selects the concrete function in a switch. Retains and releases visit the active member only. Large implementing types therefore increase the stack footprint.
+
+The host requests the program variant of the scanner for `run` and `build`, including cache workers. It shares project checking, lowering and verification with explicit IR. Published `emit-c` output and case runners keep their narrower declaration contracts.
 
 The compatibility compiler supports dynamic dispatch as well. When a file contains TRUST ME, collect interface names and explicit receiver pairs after concrete layouts. Emit a tagged union per interface. Collect signatures before checking bodies, including an implicit immutable first parameter for each implementation. Validate the full method set before generating dispatch functions. Known receivers use the concrete function directly. An interface parameter uses a switch on the stored tag to call the same function with the active union member. The union lives by value. ARC visits only the active receiver and uses the existing call and scope cleanup rules. Lookups scan implementation blocks, so dispatch generation and validation can cost more with many implementations.
 
@@ -305,7 +309,7 @@ An instrumented link checks ARC reports for both components on each root. A clea
 - The default build still uses the bootstrap to generate the first scanner. The experimental scanner translation depends on the C runtime and a file inventory supplied by the host.
 - `build/arnie emit-ir src/driver.arn` rejects private driver calls with E019. The private driver-ir command still checks a scalar subset. The full driver requires driver-project-ir and host definitions at link time.
 - In the mixed build, source validation, module loading, case title collection, native linking and process isolation still depend on C. The runtime headers implement file access, stream management, storage and the benchmark clock. The experimental commands leave default generator selection unchanged.
-- Interfaces and implementations remain outside verified lowering. The graph limit is 128 input files and expression lowering allows 128 recursive steps.
+- The independent `emit-c` command and case runners reject interface-valued signatures. The graph limit is 128 input files and expression lowering allows 128 recursive steps.
 
 ## Native command driver
 
