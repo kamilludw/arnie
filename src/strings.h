@@ -64,7 +64,7 @@ typedef struct { const char *bytes; size_t length; } Part;
 static Part view(String *s) { return (Part){s->bytes,s->length}; }
 // IR: float
 static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
-// IR: -
+// IR: decimal
 static Part decimal(char *buf, int64_t n) {
     int len = snprintf(buf,21,"%lld",(long long)n);
     if (len < 0 || len >= 21) abort();

@@ -21,7 +21,7 @@ static int checked(char op, int64_t a, int64_t b, int64_t *out) {
     }
 }
 
-// IR: -
+// IR: unicode
 #include <stddef.h>
 static int64_t utf8_length(const unsigned char *p, size_t n) {
     int64_t count = 0;

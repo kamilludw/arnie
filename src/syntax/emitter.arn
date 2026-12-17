@@ -1,3 +1,6 @@
+LEARN IT WELL allocationSite(ident: string) bool
+    TAKE IT BACK ident == "string.concat" || ident == "bytes.concat" || ident == "bytes.slice" || ident == "bytes.fromInt" || ident == "string.fromInt" || ident == "string.fromFloat"
+
 # Preserve the checked operator line and the full allocation span.
 LEARN IT WELL located(u: Unit, first: int, last: int, op: string, ident: string, pop: string, push: string) Instruction
     STAY HERE start = u.tokens[first].start
@@ -11,8 +14,10 @@ LEARN IT WELL located(u: Unit, first: int, last: int, op: string, ident: string,
             column = 1
         i += 1
     LIQUID METAL site = "{line}"
-    WHAT IF THIS IS A DREAM ident == "string.concat"
+    WHAT IF THIS IS A DREAM allocationSite(ident)
         site = "{line},{column},{start},{u.tokens[last].end}"
+    WHAT IF THIS IS A DREAM ident == "bytes.slice" || ident == "bytes.fromInt"
+        site = "{line},{site}"
     TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, yes = -1, no = -1, site = site)
 
 # Encode separators independently of source spelling and C keywords.
@@ -480,9 +485,17 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             WHAT IF THIS IS A DREAM row.push != ""
                 prefix = "{dest} = "
             LIQUID METAL args = callArgs(row.pop, base)
-            WHAT IF THIS IS A DREAM ident == "string.concat" || ident == "bytes.at"
+            WHAT IF THIS IS A DREAM allocationSite(ident) || ident == "bytes.at"
                 args = "{args},{row.site}"
-            TALK TO THE HAND "{prefix}{lookup(functions, ident)}({args});"
+            STAY HERE call = "{lookup(functions, ident)}({args})"
+            WHAT IF THIS IS A DREAM ident == "string.decode" || ident == "int.parse"
+                LIQUID METAL wrapper = "OptInt"
+                WHAT IF THIS IS A DREAM ident == "string.decode"
+                    wrapper = "OptString"
+                TALK TO THE HAND "{wrapper} result{i} = {call};"
+                TALK TO THE HAND "{dest} = ({cType(row.push)})\{.Avalue=result{i}.value,.Apresent=result{i}.present\};"
+            I GUESS NOT
+                TALK TO THE HAND "{prefix}{call};"
         WHAT IF THIS IS A DREAM mapOp(op)
             emitMap(row, base)
         WHAT IF THIS IS A DREAM listOp(op)
@@ -554,10 +567,29 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
                 needs = map.put(needs, "part", 1)
                 needs = map.put(needs, "float", 1)
             WHAT IF THIS IS A DREAM row.op == "call"
-                WHAT IF THIS IS A DREAM row.name == "string.concat"
+                WHAT IF THIS IS A DREAM allocationSite(row.name)
                     needs = map.put(needs, "part", 1)
                     needs = map.put(needs, "concat", 1)
-                WHAT IF THIS IS A DREAM row.name == "bytes.encode"
+                WHAT IF THIS IS A DREAM row.name == "bytes.fromInt" || row.name == "bytes.slice" || row.name == "string.fromInt" || row.name == "string.fromFloat"
+                    needs = map.put(needs, "site", 1)
+                WHAT IF THIS IS A DREAM row.name == "bytes.fromInt"
+                    needs = map.put(needs, "octet", 1)
+                WHAT IF THIS IS A DREAM row.name == "bytes.slice"
+                    needs = map.put(needs, "slice", 1)
+                    needs = map.put(needs, "length", 1)
+                WHAT IF THIS IS A DREAM row.name == "string.fromInt"
+                    needs = map.put(needs, "decimal", 1)
+                    needs = map.put(needs, "from_int", 1)
+                WHAT IF THIS IS A DREAM row.name == "string.fromFloat"
+                    needs = map.put(needs, "float", 1)
+                    needs = map.put(needs, "from_float", 1)
+                WHAT IF THIS IS A DREAM row.name == "string.length" || row.name == "string.decode"
+                    needs = map.put(needs, "unicode", 1)
+                WHAT IF THIS IS A DREAM row.name == "string.decode"
+                    needs = map.put(needs, "decode", 1)
+                WHAT IF THIS IS A DREAM row.name == "int.parse"
+                    needs = map.put(needs, "parse_int", 1)
+                WHAT IF THIS IS A DREAM row.name == "bytes.encode" || row.name == "string.decode"
                     needs = map.put(needs, "encode", 1)
                 WHAT IF THIS IS A DREAM row.name == "bytes.at"
                     needs = map.put(needs, "bounds", 1)
@@ -571,7 +603,11 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
     TALK TO THE HAND "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>"
     WHAT IF THIS IS A DREAM needs["lists"] != NO CHANCE || needs["maps"] != NO CHANCE
         TALK TO THE HAND "static void element_arc(int,void *,int);"
-    WHAT IF THIS IS A DREAM needs["bounds"] != NO CHANCE
+    WHAT IF THIS IS A DREAM needs["decode"] != NO CHANCE
+        TALK TO THE HAND "typedef struct \{int present; struct String *value;\} OptString;"
+    WHAT IF THIS IS A DREAM needs["parse_int"] != NO CHANCE
+        TALK TO THE HAND "#include <stdint.h>\ntypedef struct \{int present; int64_t value;\} OptInt;"
+    WHAT IF THIS IS A DREAM needs["bounds"] != NO CHANCE || needs["slice"] != NO CHANCE || needs["octet"] != NO CHANCE
         TALK TO THE HAND "static void bounds(int line)\{fprintf(stderr,\"line %d: byte range out of bounds%c\",line,10);exit(1);\}"
     LIQUID METAL index = runtime
     REPEAT AFFIRMATIVE
@@ -602,7 +638,7 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
         TALK TO THE HAND "int64_t out; int err=checked(op,a,b,&out);"
         TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
         TALK TO THE HAND "return out;\}"
-    LIQUID METAL functions = {"bytes.at": "at_byte", "string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
+    LIQUID METAL functions = {"bytes.concat": "concat", "bytes.fromInt": "octet", "bytes.slice": "slice", "string.length": "codepoints", "string.decode": "decode", "string.fromInt": "from_int", "string.fromFloat": "from_float", "int.parse": "parse_int", "bytes.at": "at_byte", "string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
     REPEAT ident, hostArgs in hosts
         STAY HERE _ = hostArgs
         functions = map.put(functions, ident, ident)

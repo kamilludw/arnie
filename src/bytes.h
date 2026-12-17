@@ -6,10 +6,11 @@ static String *encode(String *s) {
 }
 // IR: length
 static int64_t byte_length(String *s) { return (int64_t)s->length; }
-// IR: -
+// IR: unicode
 static int64_t codepoints(String *s) {
     return utf8_length((const unsigned char *)s->bytes,s->length);
 }
+// IR: decode
 static OptString decode(String *s) {
     if (codepoints(s) < 0) return (OptString){0};
     return (OptString){1,encode(s)};
@@ -21,19 +22,22 @@ static int64_t at_byte(String *s, int64_t i, int line) {
     return (unsigned char)s->bytes[i];
 }
 
-// IR: -
+// IR: site
 #define SITE int line, int column, size_t start, size_t end
+// IR: slice
 static String *slice(String *s, int64_t lo, int64_t hi, int at, SITE) {
     if (lo < 0 || hi < lo || hi > byte_length(s)) bounds(at);
     Part part = {s->bytes+lo,(size_t)(hi-lo)};
     return build_string(&part,1,line,column,start,end);
 }
+// IR: octet
 static String *octet(int64_t n, int at, SITE) {
     if (n < 0 || n > 255) bounds(at);
     unsigned char c = (unsigned char)n;
     Part part = {(const char *)&c,1};
     return build_string(&part,1,line,column,start,end);
 }
+// IR: from_int
 static String *from_int(int64_t n, SITE) {
     char buf[21];
     Part part = decimal(buf,n);
@@ -48,13 +52,15 @@ static Part float_part(char *buf, double x) {
     if (n < 0 || n >= 32) abort();
     return (Part){buf,(size_t)n};
 }
-// IR: -
+// IR: from_float
 static String *from_float(double x, SITE) {
     char buf[32];
     Part part = float_part(buf,x);
     return build_string(&part,1,line,column,start,end);
 }
+// IR: site
 #undef SITE
+// IR: -
 
 static double to_float(int64_t n) { return (double)n; }
 static OptInt to_int(double x) {
@@ -63,6 +69,7 @@ static OptInt to_int(double x) {
     return (OptInt){0};
 }
 
+// IR: parse_int
 static OptInt parse_int(String *s) {
     int negative = s->length && s->bytes[0] == '-';
     if (s->length == (size_t)negative) return (OptInt){0};

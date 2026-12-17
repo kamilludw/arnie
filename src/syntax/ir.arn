@@ -737,6 +737,23 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
 
 DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool, hosts: {string: string}, runtime: int, publicIr: bool) int
     LIQUID METAL signatures = {"bytes.at": " int", "args bytes.at": " bytes int", "string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
+    WHAT IF THIS IS A DREAM publicIr
+        signatures = map.put(signatures, "bytes.concat", " bytes")
+        signatures = map.put(signatures, "args bytes.concat", " bytes bytes")
+        signatures = map.put(signatures, "bytes.fromInt", " bytes")
+        signatures = map.put(signatures, "args bytes.fromInt", " int")
+        signatures = map.put(signatures, "bytes.slice", " bytes")
+        signatures = map.put(signatures, "args bytes.slice", " bytes int int")
+        signatures = map.put(signatures, "string.length", " int")
+        signatures = map.put(signatures, "args string.length", " string")
+        signatures = map.put(signatures, "string.decode", " string?")
+        signatures = map.put(signatures, "args string.decode", " bytes")
+        signatures = map.put(signatures, "string.fromInt", " string")
+        signatures = map.put(signatures, "args string.fromInt", " int")
+        signatures = map.put(signatures, "string.fromFloat", " string")
+        signatures = map.put(signatures, "args string.fromFloat", " float")
+        signatures = map.put(signatures, "int.parse", " int?")
+        signatures = map.put(signatures, "args int.parse", " string")
     REPEAT ident, hostArgs in hosts
         signatures = map.put(signatures, ident, " int")
         signatures = map.put(signatures, "args {ident}", hostArgs)
@@ -837,11 +854,12 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
             expectedType = ""
         # A lookup can introduce an optional without an explicit ? token.
         REPEAT row in code
-            WHAT IF THIS IS A DREAM publicIr && row.op == "map.get" && !valueType(signatures, row.push)
+            STAY HERE payload = removeSuffix(row.push, "?")
+            WHAT IF THIS IS A DREAM publicIr && payload != "!" && !valueType(signatures, row.push)
                 signatures = map.put(signatures, "@layouts", "{lookup(signatures, "@layouts")}{row.push}")
                 signatures = map.put(signatures, "kind{row.push}", "record")
                 signatures = map.put(signatures, "names{row.push}", " value present")
-                signatures = map.put(signatures, "member{row.push} value", row.name)
+                signatures = map.put(signatures, "member{row.push} value", payload)
                 signatures = map.put(signatures, "member{row.push} present", " bool")
         WHAT IF THIS IS A DREAM !verifiedTypes(code, expectedType, params, signatures)
             TAKE IT BACK reject(u, i, "invalid IR")
