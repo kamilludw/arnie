@@ -13,7 +13,7 @@ def manifest():
     data = {
         "generator": "0.23.15",
         "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
-        "source_revision": "92ac6c9dc85b680dbe8037940720e90eef710944",
+        "source_revision": "6826ab46b02bf6e086ecf2564cc01e2cab8228c5",
         "target": "macOS ARM64, C17, POSIX",
         "sha256": {name: hashlib.sha256((seed / name).read_bytes()).hexdigest()
                    for name in ("scanner.c", "driver.c")},

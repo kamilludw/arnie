@@ -3,8 +3,8 @@
   "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
   "sha256": {
     "driver.c": "5d3c3c5c8ffd12505e52dcc0b949ef83c3ee45031b5168f9d4802a940f0faf4f",
-    "scanner.c": "8bc42bf72c192315b996739f57f59643e257b65f646ed3882890a4df1f5c0664"
+    "scanner.c": "7e55cce117d086e2564091bf285d3ec171d252e79a265d9e42e6d677432c36af"
   },
-  "source_revision": "92ac6c9dc85b680dbe8037940720e90eef710944",
+  "source_revision": "6826ab46b02bf6e086ecf2564cc01e2cab8228c5",
   "target": "macOS ARM64, C17, POSIX"
 }
