@@ -283,11 +283,11 @@ int main(int argc, char **argv) {
     if (argc>=2 && !strcmp(argv[1],"--build-info")) {
         if (argc!=2) return driverUsage();
 #ifdef ARNIE_TOKENS
-        puts("driver=arnie scanner=arnie checker=c emitter=c");
+        const char *info = "driver=arnie scanner=arnie checker=c emitter=c";
 #else
-        puts("driver=c scanner=c checker=c emitter=c");
+        const char *info = "driver=c scanner=c checker=c emitter=c";
 #endif
-        return 0;
+        return puts(info)==EOF || fflush(stdout)==EOF ? 2 : 0;
     }
 #ifdef ARNIE_TOKENS
     command_args = argv;
