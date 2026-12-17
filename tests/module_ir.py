@@ -56,6 +56,8 @@ TURN IT ON DO IT LEARN IT WELL show(a: string, b: string) void
             assert out.index(b"call pkg/lib.echo") < out.index(b"call other.echo")
             assert out.index(b"function pkg/lib.echo") < out.index(b"function pkg/lib.suffix")
             assert b"call pkg/lib.suffix" in out
+            start = api.read_bytes().index(b"echo(")
+            assert f"source 1:{start}:{start + 4} pkg/lib\nfunction pkg/lib.echo".encode() in out
     c = root / "out.c"
     c.write_bytes(out)
     subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", root / "run"], check=True)
