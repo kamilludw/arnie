@@ -139,7 +139,7 @@ The [specification](docs/spec.md) and [EBNF](docs/grammar.ebnf) cover the wider 
 
 Run `make self-check` in a full Git checkout to reproduce the [mixed compiler fixed point](docs/architecture.md#mixed-compiler-fixed-point). It builds from the frozen 0.22.1 bootstrap and runs the suite on stages 2 and 3. The C checker and emitter remain part of each stage.
 
-Run `make self-profile` to compare compiler translation times and peak memory with the frozen bootstrap. Inspect build/self-profile.json or the [published samples](docs/self-profile.json). To profile one serial translation use `build/arnie emit-c examples/profile.arn --profile > build/profile.c`.
+Use `build/arnie emit-c examples/phase.arn --profile > build/phase.c` to [measure serial translation](docs/guide.md#profiling-a-translation) including imports. The [published samples](docs/self-profile.json) use the earlier declaration allocator. `make self-profile` still requires exact C output parity with the frozen bootstrap.
 
 Follow [the test-first workflow](AGENTS.md). Run `make verify` with Python 3.9+ for regression tests, compiler checks, golden example output and documentation tests. Use `make sanitize` for a clean build with memory and undefined-behaviour instrumentation. The [Mac release checks](docs/mac-checks.md) replay the milestone test against the previous release.
 

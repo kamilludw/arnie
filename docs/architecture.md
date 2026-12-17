@@ -20,15 +20,21 @@ The resolver records a unit and token index for each declaration. Duplicate decl
 
 The checker and native lowering split same-precedence arithmetic at top-level operators, then consume the terms in order. This bounds recursion for flat chains and preserves side effects and intermediate overflow checks. Explicit IR commands still use recursive lowering and run the same independent project validation first.
 
-The formatter, test and benchmark runners, private check-driver and rebuild path retain their compact diagnostics. An unfinished call can be diagnosed before project resolution using declarations visible in the partial token stream. This can miss declarations in another file. Some resolver errors still lack detailed location information. Compare individual cases with `python3 -B -m unittest discover -s tests -p test_check_v2.py` after building both compilers.
+The test and benchmark runners, private check-driver and rebuild path retain their compact diagnostics. An unfinished call can be diagnosed before project resolution using declarations visible in the partial token stream. This can miss declarations in another file. Some resolver errors still lack detailed location information. Compare individual cases with `python3 -B -m unittest discover -s tests -p test_check_v2.py` after building both compilers.
 
 The independent project checker stores an invalidating token index in the same map entry that previously held a presence proof. A comparison replaces it with the new fact. A join retains the first loss on a continuing path. For a checked result the checker also keeps the original error target index when reassignment breaks the link. It derives the producing expression from the binding tokens only on failure. Thus a checked read can identify both the error name and its original call without storing full byte spans per binding.
 
 A compound assignment checks the old value before writing. For a proven optional number, verified IR reads the payload, performs checked arithmetic and constructs the present wrapper again for storage. A later read needs a new proof. The independent checker still scans incoming environments at joins, so deeply nested branches with many live names can cost more than in the bootstrap.
 
+## Serial translation measurements
+
+When a C caller renames the entry point, the runtime exposes an optional observer specific to that entry point. The independent host installs it only in the serial translation worker for `--profile`. Successful runtime storage requests supply byte counts and exported Arnie calls supply names. Entry to `syntax.projectBodies` closes collection and resets the allocation counters. Both roots use the same scanner and the same boundary. A predecessor without observation support can still build the initial seed stage. A successful profiled translation requires the boundary to have been observed.
+
+The worker retains the input descriptors for source size accounting. It prints the report after checking the temporary output stream, leaving C bytes and normal error output unchanged. Cache format 4 invalidates generated bodies compiled before exported calls gained observation hooks.
+
 ## Formatting and publication
 
-The independent host stages the Arnie formatter's output in a temporary stream and validates it with the project checker. For stdin previews the host maps the first byte position or diagnostic span to a line and column in the candidate. The original file's directory anchors import discovery for regular files. The two host implementations share src/format_write.h for filesystem operations. A changed, validated file is written beside the original, given its permission bits and renamed after a device, inode, size and modification-time check. This check cannot exclude every concurrent edit. An unchanged file keeps its inode.
+The independent host stages the Arnie formatter's output in a temporary stream and validates it with the project checker. The host captures the checker’s complete report and replaces the candidate descriptor prefix with the original input path or `<stdin>`. Imported paths and related locations are preserved. The original file's directory anchors import discovery for regular files. The two host implementations share src/format_write.h for filesystem operations. A changed, validated file is written beside the original, given its permission bits and renamed after a device, inode, size and modification-time check. This check cannot exclude every concurrent edit. An unchanged file keeps its inode.
 
 ## Binding lifetimes
 

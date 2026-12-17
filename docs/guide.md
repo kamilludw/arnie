@@ -1447,7 +1447,19 @@ IT'S SHOWTIME
 
 Run `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. The terminal shows a JSON profile of the two compiler passes. Compile the saved file with `cc -std=c17 build/profile.c -o build/profile` and run `build/profile` to print 42. The numbers in the example are illustrative.
 
-Run `make self-profile` from a full Git checkout to measure the compiler sources. Open build/self-profile.json to see individual samples, including the imported syntax files in the scanner profile. The frozen bootstrap supplies the reference results. Each process reports a high-water mark, so adding the two phase RSS values would count some memory twice.
+To include imported files and measure the private driver separately, run the following commands.
+
+```sh
+build/arnie emit-c examples/phase.arn --profile > build/phase.c
+cc -std=c17 build/phase.c -o build/phase
+build/phase
+build/arnie emit-c src/scanner.arn --profile > build/scanner-profile.c
+build/arnie driver-c src/driver.arn --profile > build/driver-profile.c
+```
+
+The first report covers three files including both maths sources. The program prints 42. The two compiler reports measure the same work as unprofiled translation. Collection ends after declaration checks. The bodies phase includes checking, lowering, verification and C emission. Each phase counts successful generated-runtime allocation requests and their full requested capacities. The total requested bytes can exceed peak memory because storage is reused and released. Each RSS value is a high-water mark for the same worker, so do not add the two values.
+
+Use `--profile` alone as the final option. A source error produces the usual diagnostic without a profile. The separate `make self-profile` comparison requires identical C output from the frozen bootstrap and still fails at that comparison.
 
 ## Identify the compiler components
 
