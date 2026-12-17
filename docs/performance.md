@@ -1086,3 +1086,22 @@ Timed once with `/usr/bin/time -p`, `sh tests/milestones/0.23.10.sh "$PWD/build/
 A separate optimized run of `python3 tests/runtime_names.py build/arnie` took 0.32 s including both project runners and a deliberately failing imported test. To check examples, run emit-ir on each top-level examples/*.arn, compile successful translations with cc -std=c17 and compare execution in the repository root with the matching tests/output/*.txt. All 58 successful translations returned zero, wrote no stderr and matched exactly. interfaces.arn was rejected at the implementation declaration.
 
 One run of `/usr/bin/time -p make sanitize` took 107.60 s. The following `/usr/bin/time -p make verify` took 74.42 s including rebuild. Both passed the integration suite and 47 Python unit tests. The interpolation probe retained its existing memcpy redefinition warning. The rebuilt binary matched the benchmark compiler byte for byte. `make self-profile` confirmed translation and diagnostic parity with the frozen bootstrap.
+
+## 0.23.11 independent checking
+
+On macOS ARM64 with Apple Clang and -O2, run `make bench BASELINE=/absolute/path/to/0.23.10/arnie`. The paired nine-sample run validated outputs and reported no timing warnings. These measurements cover the ordinary commands. Other verification jobs were running on the same host.
+
+| Median ms | 0.23.10 | 0.23.11 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.4150 | 3.3429 |
+| Format 4,000 bindings | 10.2040 | 10.2699 |
+| Native build | 36.4140 | 36.5993 |
+| Integer recurrence | 10.1707 | 10.2740 |
+
+Compiler size grew from 780,600 to 890,568 bytes. Both compilers emitted 8,204 C bytes and used 2,473,984 peak resident bytes on the large check. The candidate took 1.324 times as long to check 4,000 names as 2,000.
+
+For the opt-in path, time child processes with Python time.perf_counter, capturing both streams. Alternate order after one warmup and take the median of nine runs on the same 0.23.11 sources. For src/scanner.arn, 0.23.10 check took 4.811 ms and 0.23.11 check-arnie took 34.702 ms. Both succeeded silently. For src/driver.arn, 0.23.10 driver-c took 3.574 ms including C output and 0.23.11 check-driver took 3.631 ms with no output. The driver workloads differ because the earlier compiler exposes private signatures only during translation.
+
+One optimized run of `/usr/bin/time -p sh tests/milestones/0.23.11.sh "$PWD/build/arnie"` took 0.01 s and `/usr/bin/time -p python3 tests/project.py build/arnie` took 0.52 s. The Python suite compares all 60 top-level examples, both compiler roots, rejected sources, deterministic diagnostics and formatter round trips.
+
+With `/usr/bin/time -p`, make sanitize on a clean source archive took 91.50 s and make verify including the optimized rebuild took 60.77 s. These runs overlapped. Both passed the integration suite and 47 Python unit tests. The existing interpolation probe still reports memcpy macro redefinition warnings.
