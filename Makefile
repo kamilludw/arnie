@@ -5,7 +5,7 @@ all: build/arnie
 
 .DELETE_ON_ERROR:
 ROOTS = src/scanner.arn src/driver.arn $(wildcard src/syntax/*.arn)
-HOST = src/independent.c src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h
+HOST = src/independent.c src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 RUNTIME = src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h
 ROOTFLAGS = $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter
 
@@ -55,7 +55,7 @@ build/mixed: build/host.inc build/bootstrap src/driver.arn src/parity.py src/man
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap build src/scanner.arn -o $@
 
-build/bootstrap: build/ir.inc src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
+build/bootstrap: build/ir.inc src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	awk -f src/embed.awk src/streams.h > build/streams.inc

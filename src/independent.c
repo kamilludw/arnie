@@ -18,9 +18,12 @@ static FILE *source, *output;
 static char *line, *path;
 static size_t cap;
 static char **command_args;
+static int row;
+static char *cur;
 
 static _Noreturn void fail(int code, const char *message) {
-    fprintf(stderr,"%s: E%03d %s\n",path,code,message);
+    if (row) fprintf(stderr,"%s:%d:%td: E%03d %s\n",path,row,cur-line+1,code,message);
+    else fprintf(stderr,"%s: E%03d %s\n",path,code,message);
     exit(1);
 }
 
@@ -40,7 +43,7 @@ static bool discovering;
 #include "process.h"
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE --check|--stdout | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
+    fputs("usage: arnie check FILE | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE [--check|--stdout] | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
     return 2;
 }
 
@@ -109,27 +112,63 @@ int64_t driverScan(void) {
 }
 
 #define ARNIE_TOKENS
-static int row;
-static char *cur;
 static bool word(char c) { return isalnum((unsigned char)c) || c=='_'; }
 #include "format_host.h"
+#include "format_write.h"
+
+// The scanner reads the validated stream via /dev/fd. For stdin, convert the
+// first scanner/parser byte position or checker span to a user-facing location.
+static int check_preview(const char *candidate) {
+    FILE *errors = tmpfile();
+    if (!errors) return 2;
+    int saved = dup(STDERR_FILENO);
+    if (saved < 0 || dup2(fileno(errors),STDERR_FILENO) < 0) return 2;
+    int status = driverResolve();
+    int bad = fflush(stderr);
+    if (dup2(saved,STDERR_FILENO) < 0 || close(saved) || bad) return 2;
+    if (status) {
+        if (fseek(errors,0,SEEK_SET) || fseek(formatted,0,SEEK_SET)) return 2;
+        if (getline(&line,&cap,errors)<0) return 2;
+        char *message = line;
+        if (!strncmp(message,candidate,strlen(candidate))) message += strlen(candidate);
+        char *at = strstr(message," at byte ");
+        char *span = strstr(message,"\"start\":");
+        size_t offset = at ? strtoull(at+9,NULL,10) : span ? strtoull(span+8,NULL,10) : 0;
+        size_t number = 1, column = 1;
+        for (size_t i=0; i<offset; i++) {
+            int c = fgetc(formatted);
+            if (c==EOF) break;
+            if (c=='\n') { number++; column=1; }
+            else column++;
+        }
+        if (ferror(formatted)) return 2;
+        fprintf(stderr,"%s:%zu:%zu: %s",path,number,column,message+strspn(message," "));
+    }
+    return fclose(errors) ? 2 : status;
+}
 
 // Validate the formatted bytes before publishing. Keep the original import root.
 int64_t driverFormat(void) {
     bool private = !strcmp(command_args[1],"fmt-driver");
-    struct stat st;
-    if (lstat(path,&st) || !S_ISREG(st.st_mode)) {
+    bool preview = private || (command_args[3] && !strcmp(command_args[3],"--stdout"));
+    bool stream = !private && preview && !strcmp(path,"-");
+    struct stat st = {0};
+    if (!stream && (lstat(path,&st) || !S_ISREG(st.st_mode))) {
         fputs("fmt requires a regular file\n",stderr);
         return 2;
     }
-    source = fopen(path,"rb");
+    if (stream) {
+        path = "<stdin>";
+        source = stdin;
+    } else source = fopen(path,"rb");
     if (!source) { perror(path); return 2; }
     output = formatted = tmpfile();
     if (!formatted) return 2;
     bool siblings = arnie_driver(2,(char *[]){"arnie","format",NULL});
     if (ferror(source) || ferror(formatted) || fflush(formatted)) return 2;
     bool changed = false;
-    if (!private && !strcmp(command_args[3],"--check")) {
+    row = 0;
+    if (!preview) {
         if (fseek(source,0,SEEK_SET) || fseek(formatted,0,SEEK_SET)) return 2;
         int c;
         do {
@@ -141,11 +180,11 @@ int64_t driverFormat(void) {
     char candidate[64];
     snprintf(candidate,sizeof candidate,"/dev/fd/%d",fileno(formatted));
     if (fseek(formatted,0,SEEK_SET)) return 2;
-    if (fclose(source)) return 2;
+    if (!stream && fclose(source)) return 2;
     source = fopen(candidate,"rb");
     if (!source) return 2;
     start_inputs(false);
-    if (siblings) {
+    if (siblings && !stream) {
         const char *slash = strrchr(path,'/');
         directory(0,slash ? slash+1 : path);
     }
@@ -153,11 +192,13 @@ int64_t driverFormat(void) {
     if (fseek(formatted,0,SEEK_SET)) return 2;
     inputs[0].file = candidate;
     command_args[1] = private ? "check-driver" : "check-arnie";
-    int status = driverResolve();
+    int status = stream ? check_preview(candidate) : driverResolve();
     if (status) return status;
-    if (private || !strcmp(command_args[3],"--stdout")) return driverPublish();
-    if (changed) fprintf(stderr,"%s needs formatting\n",path);
-    return changed;
+    if (preview) return driverPublish();
+    if (!changed) return 0;
+    if (!command_args[3]) return replace_formatted(formatted,st);
+    fprintf(stderr,"%s needs formatting\n",path);
+    return 1;
 }
 
 // The translated driver references the whole ABI. Reject unavailable services.
@@ -223,8 +264,15 @@ int main(int argc, char **argv) {
         for (int i=0; commands[i]; i++) if (!strcmp(action,commands[i])) valid=true;
     }
     if (argc==5 && !strcmp(action,"build") && !strcmp(argv[3],"-o")) valid=true;
-    if (argc==4 && !strcmp(action,"fmt") &&
-        (!strcmp(argv[3],"--stdout") || !strcmp(argv[3],"--check"))) valid=true;
+    if (!strcmp(action,"fmt")) {
+        if (argc==4 && !strncmp(argv[2],"--",2)) {
+            char *flag = argv[2];
+            argv[2] = argv[3];
+            argv[3] = flag;
+        }
+        valid = strncmp(argv[2],"--",2) && (argc==3 || (argc==4 &&
+            (!strcmp(argv[3],"--stdout") || !strcmp(argv[3],"--check"))));
+    }
     if (!valid) return driverUsage();
     destination = argc==5 ? argv[4] : "a.out";
     path = argv[2];
