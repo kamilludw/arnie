@@ -398,6 +398,18 @@ TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
     WHAT IF THIS IS A DREAM p.problem == ""
         TAKE IT BACK 0
     STAY HERE at = u.tokens[p.pos]
+    WHAT IF THIS IS A DREAM p.problem == "NAME"
+        WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
+            TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
+        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 1) == "_" && at.start == u.tokens[p.pos - 1].end && at.tag == "NAME"
+        STAY HERE point = u.tokens[p.pos - 1].start
+        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected a lowerCamelCase name", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM p.problem == "NL"
+        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E003", "unexpected text after statement", "", "", -1)
+        TAKE IT BACK 1
     WHAT IF THIS IS A DREAM at.tag == "I HAVE DETAILED FILES"
         TAKE IT BACK afterToken(u, p.pos, "E003", "imports must come before declarations")
     WHAT IF THIS IS A DREAM at.tag == "INDENT"

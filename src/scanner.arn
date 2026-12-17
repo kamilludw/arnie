@@ -100,14 +100,19 @@ DO IT LEARN IT WELL fail(data: bytes, path: string, style: int, tokens: [syntax.
 
 DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, source: bytes, base: int) ([syntax.Token], int)
     LIQUID METAL tokens: [syntax.Token] = []
-    WHAT IF THIS IS A DREAM string.decode(data) == NO CHANCE
-        TAKE IT BACK tokens, fail(source, path, style, tokens, base, "utf8", 0)
+    STAY HERE invalid = string.decode(data) == NO CHANCE
     STAY HERE size = bytes.length(data)
     LIQUID METAL i = 0
+    LIQUID METAL line = 0
     REPEAT i < size
-        WHAT IF THIS IS A DREAM bytes.at(data, i) == 0
-            TAKE IT BACK tokens, fail(source, path, style, tokens, base, "nul", 0)
+        STAY HERE c = bytes.at(data, i)
+        WHAT IF THIS IS A DREAM c == 0 || (style != 0 && i - line >= 65536)
+            TAKE IT BACK tokens, fail(source, path, style, tokens, base, "nul", line)
         i += 1
+        WHAT IF THIS IS A DREAM c == 10 || i == size
+            WHAT IF THIS IS A DREAM invalid && string.decode(bytes.slice(data, line, i)) == NO CHANCE
+                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "utf8", line)
+            line = i
     LIQUID METAL words: [bytes] = []
     words = list.append(words, bytes.encode("IT'S SHOWTIME"))
     words = list.append(words, bytes.encode("I HAVE DETAILED FILES"))
@@ -271,6 +276,8 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
             stack = list.append(stack, c)
         WHAT IF THIS IS A DREAM inside(c, bytes.encode(")]\}"))
             WHAT IF THIS IS A DREAM count == 0
+                WHAT IF THIS IS A DREAM style != 0
+                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "unexpected text after statement", i)
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", i)
             STAY HERE last = stack[count - 1]
             WHAT IF THIS IS A DREAM (c == 41 && last != 40) || (c != 41 && last != c - 2)

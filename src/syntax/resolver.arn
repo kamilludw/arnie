@@ -43,7 +43,10 @@ DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
             STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E007", "unknown local", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM u.style != 0 && reason == "unused binding"
-        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", "unused binding {lexeme(u, i)}", "", "", -1)
+        LIQUID METAL message = "unused binding {lexeme(u, i)}"
+        WHAT IF THIS IS A DREAM u.style == 2
+            message = "unused local"
+        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", message, "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM u.style == 2
         STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E003", reason, "", "", -1)
@@ -114,6 +117,20 @@ LEARN IT WELL probeLocal(locals: {string: Binding}, ident: string) (int?, string
             TAKE IT BACK hit.token, key, probes
         key = "{hash}/{probes}"
     TAKE IT BACK NO CHANCE, key, probes
+
+DO IT LEARN IT WELL validTarget(u: Unit, i: int) bool
+    STAY HERE t = u.tokens[i]
+    STAY HERE c = bytes.at(u.data, t.start)
+    WHAT IF THIS IS A DREAM c < 97 || c > 122
+        STAY HERE _ = detail(u, i, i, "E004", "expected a lowerCamelCase name", "", "", -1)
+        TAKE IT BACK NEGATIVE
+    LIQUID METAL j = t.start + 1
+    REPEAT j < t.end
+        WHAT IF THIS IS A DREAM j - t.start == 63 || bytes.at(u.data, j) == 95
+            STAY HERE _ = renderDiagnostic(u, j, j, "E004", "expected a lowerCamelCase name of at most 63 bytes", "", "", -1)
+            TAKE IT BACK NEGATIVE
+        j += 1
+    TAKE IT BACK AFFIRMATIVE
 
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
 DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats) ({string: int}, int, int, ResolutionStats)
@@ -194,6 +211,8 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                 STAY HERE s = lexeme(u, j)
                 STAY HERE loc = location(u, j)
                 WHAT IF THIS IS A DREAM targetsOpen && (prev == "(" || prev == "," || j == i + 1)
+                    WHAT IF THIS IS A DREAM (fn || bind || loop) && u.style != 0 && !validTarget(u, j)
+                        TAKE IT BACK imports, 1, -1, initial
                     LIQUID METAL fieldLabel = "local"
                     LIQUID METAL declared = "inferred"
                     WHAT IF THIS IS A DREAM fn

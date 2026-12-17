@@ -18,11 +18,17 @@ DO IT LEARN IT WELL detail(u: Unit, i: int, end: int, code: string, reason: stri
     WHAT IF THIS IS A DREAM end > i
         finish = u.tokens[end - 1].end
     WHAT IF THIS IS A DREAM u.style != 0
+        WHAT IF THIS IS A DREAM code == "E011"
+            WHAT IF THIS IS A DREAM (tokenKind(u, i) == "INT" && i + 1 == end) || (tokenKind(u, i) == "-" && i + 2 == end)
+                TAKE IT BACK renderDiagnostic(u, finish, finish, code, "integer literal out of range", "", "", -1)
+            TAKE IT BACK renderDiagnostic(u, finish, finish, code, "integer overflow", "", "", -1)
         WHAT IF THIS IS A DREAM code == "E012"
             TAKE IT BACK renderDiagnostic(u, finish, finish, code, "division by zero", "", "", -1)
         LIQUID METAL message = reason
         WHAT IF THIS IS A DREAM message == ""
             message = "invalid expression"
+            WHAT IF THIS IS A DREAM code == "E015"
+                message = "unreachable statement"
             WHAT IF THIS IS A DREAM code == "E016"
                 message = "{lexeme(u, i)} requires REPEAT"
             WHAT IF THIS IS A DREAM code == "E010"

@@ -226,6 +226,10 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
     WHAT IF THIS IS A DREAM reason == "delimiter"
         code = "E005"
     LIQUID METAL message = reason
+    WHAT IF THIS IS A DREAM reason == "utf8"
+        message = "invalid UTF-8"
+    WHAT IF THIS IS A DREAM reason == "nul"
+        message = "oversized line or NUL byte"
     WHAT IF THIS IS A DREAM reason == "indent"
         message = "indent with four spaces per level"
     WHAT IF THIS IS A DREAM reason == "top-indent"
@@ -237,6 +241,15 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
         code = "E006"
         message = text
     LIQUID METAL point = offset
+    WHAT IF THIS IS A DREAM reason == "delimiter" && list.length(u.tokens) > 0
+        STAY HERE last = list.length(u.tokens) - 1
+        point = u.tokens[last].end
+        REPEAT point < bytes.length(u.data) && bytes.at(u.data, point) == 32
+            point += 1
+        WHAT IF THIS IS A DREAM bytes.at(u.data, offset) == 40
+            message = "missing closing parenthesis"
+        WHAT IF THIS IS A DREAM bytes.at(u.data, offset) == 91
+            message = "expected ']' after elements"
     WHAT IF THIS IS A DREAM point > bytes.length(u.data)
         point = bytes.length(u.data)
     STAY HERE _ = renderDiagnostic(u, point, point, code, message, "", "", -1)
