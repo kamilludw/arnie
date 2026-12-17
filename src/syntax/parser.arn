@@ -302,7 +302,7 @@ DO IT LEARN IT WELL member(start: Cursor, context: string, depth: int) Cursor
 
 # Skip a damaged header and its indented body, leaving sibling tokens intact.
 DO IT LEARN IT WELL recover(p: Cursor) Cursor
-    WHAT IF THIS IS A DREAM p.problem == "" || p.errors >= 16
+    WHAT IF THIS IS A DREAM p.problem == "" || p.errors < 0 || p.errors >= 16
         TAKE IT BACK p
     STAY HERE offset = p.tokens[p.pos].start
     STAY HERE _ = ioStderr(bytes.encode("expected {p.problem} at byte {offset}\n"))
@@ -371,7 +371,17 @@ DO IT LEARN IT WELL declaration(start: Cursor) Cursor
 
 ## Validate and optionally print indexed syntax rows for one file ending in an EOF token.
 TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token], dump: bool) int
-    LIQUID METAL p = Cursor(dump = dump, tokens = tokens, pos = 0, count = 0, problem = "", errors = 0)
+    STAY HERE p = parseFile(tokens, dump, 0)
+    WHAT IF THIS IS A DREAM p.errors > 0
+        TAKE IT BACK 1
+    STAY HERE size = tokens[p.pos].end
+    WHAT IF THIS IS A DREAM p.dump
+        TALK TO THE HAND "{p.count} module 0 {size} 0"
+    TAKE IT BACK 0
+
+# Normal parsing recovers. Project diagnostics use only the first failure.
+DO IT LEARN IT WELL parseFile(tokens: [Token], dump: bool, errors: int) Cursor
+    LIQUID METAL p = Cursor(dump = dump, tokens = tokens, pos = 0, count = 0, problem = "", errors = errors)
     REPEAT tag(p) == "I HAVE DETAILED FILES"
         STAY HERE start = p
         p = path(advance(p))
@@ -380,9 +390,13 @@ TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token], dump: bool) int
         p = recover(declaration(p))
         WHAT IF THIS IS A DREAM tag(p) == "DEDENT"
             p = recover(expected(advance(p), "top-level declaration"))
-    WHAT IF THIS IS A DREAM p.errors > 0
-        TAKE IT BACK 1
-    STAY HERE size = tokens[p.pos].end
-    WHAT IF THIS IS A DREAM p.dump
-        TALK TO THE HAND "{p.count} module 0 {size} 0"
-    TAKE IT BACK 0
+    TAKE IT BACK p
+
+## Validate the token stream and locate the first syntax error in its unit.
+TURN IT ON DO IT LEARN IT WELL parseProject(u: Unit) int
+    STAY HERE p = parseFile(u.tokens, NEGATIVE, -1)
+    WHAT IF THIS IS A DREAM p.problem == ""
+        TAKE IT BACK 0
+    STAY HERE at = u.tokens[p.pos]
+    STAY HERE _ = renderDiagnostic(u, at.start, at.end, "E003", "expected {p.problem}", "", "", -1)
+    TAKE IT BACK 1

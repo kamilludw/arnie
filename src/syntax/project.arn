@@ -126,7 +126,8 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
         STAY HERE c = Context(u = u, declarations = {}, result = result, effects = effects, hosts = hosts, table = table)
         STAY HERE next, done, _ = block(c, env, end + 2, 0)
         WHAT IF THIS IS A DREAM next < 0
-            STAY HERE _ = ioStderr(bytes.encode("{u.path}\n"))
+            WHAT IF THIS IS A DREAM u.style == 0
+                STAY HERE _ = ioStderr(bytes.encode("{u.path}\n"))
             TAKE IT BACK 1
         WHAT IF THIS IS A DREAM !done && k == "LET'S KICK SOME ICE"
             STAY HERE _ = problem(u, i, i + 1, "E022")
@@ -232,7 +233,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
         WHAT IF THIS IS A DREAM stop > pos + 1
             STAY HERE annotation = resultType(u, pos + 2, stop, c.table)
             WHAT IF THIS IS A DREAM (!compatible(t, annotation) && c.table["implements {t} {annotation}"] == NO CHANCE) || (list.length(outputs) > 1 && t != annotation)
-                TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
+                TAKE IT BACK initial, detail(u, eq + 1, end, "E010", "initializer does not match type", annotation, t, pos)
             t = annotation
         WHAT IF THIS IS A DREAM ident != "_"
             WHAT IF THIS IS A DREAM guard == "_"
@@ -286,7 +287,8 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
             WHAT IF THIS IS A DREAM rank(op) == 4
                 TAKE IT BACK "bool"
             TAKE IT BACK left
-        TAKE IT BACK mismatch(u, split + 1, end, "E010")
+        STAY HERE _ = detail(u, split + 1, end, "E010", "expected {left}", left, right, -1)
+        TAKE IT BACK ""
     WHAT IF THIS IS A DREAM k == "-" && tokenKind(u, i + 1) == "INT" && end == i + 2
         WHAT IF THIS IS A DREAM int.parse(compact(u, i, end)) == NO CHANCE
             TAKE IT BACK mismatch(u, i, end, "E011")
@@ -473,7 +475,7 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
     WHAT IF THIS IS A DREAM result == ""
         TAKE IT BACK mismatch(u, i, open, "E019")
     LIQUID METAL seen: {string: int} = {}
-    REPEAT param in parts(args)
+    REPEAT ordinal, param in parts(args)
         WHAT IF THIS IS A DREAM pos >= end - 1
             TAKE IT BACK mismatch(u, i, open, "E021")
         STAY HERE stop = boundary(u, pos, end - 1, ",")
@@ -489,7 +491,8 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM actual == ""
             TAKE IT BACK ""
         WHAT IF THIS IS A DREAM !compatible(actual, required) && table["implements {actual} {required}"] == NO CHANCE
-            TAKE IT BACK mismatch(u, pos, stop, "E010")
+            STAY HERE _ = detail(u, pos, stop, "E010", "argument type does not match parameter", required, actual, parameterSite(u, fn, ordinal))
+            TAKE IT BACK ""
         pos = stop + 1
     WHAT IF THIS IS A DREAM pos < end - 1
         TAKE IT BACK mismatch(u, i, open, "E021")

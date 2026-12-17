@@ -46,7 +46,7 @@ seed-check: build/arnie
 	cmp seed/driver.c build/stage/driver.c
 	python3 tests/seed.py
 
-build/mixed: build/host.inc build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn src/host.py src/independent.c
+build/mixed: build/host.inc build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/diagnostics.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn src/host.py src/independent.c
 	python3 -c 'import pathlib; print(*pathlib.Path("src/manifest.py").read_bytes(), 0, sep=",")' > build/manifest.inc
 	$(GENERATOR) emit-c src/scanner.arn > build/scanner.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
@@ -54,7 +54,7 @@ build/mixed: build/host.inc build/bootstrap src/driver.arn src/parity.py src/man
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -include src/native.h -Dmain=arnie_driver -c build/driver.c -o build/driver.o
 	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o build/driver.o -o $@
 
-build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
+build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/diagnostics.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap build src/scanner.arn -o $@
 
 build/bootstrap: build/ir.inc src/arnie.c src/report.h src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h

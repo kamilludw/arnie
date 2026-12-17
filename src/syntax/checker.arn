@@ -7,12 +7,24 @@ WHAT'S IN THIS Context
     table: {string: string}
 
 DO IT LEARN IT WELL problem(u: Unit, i: int, end: int, code: string) int
+    TAKE IT BACK detail(u, i, end, code, "", "", "", -1)
+
+DO IT LEARN IT WELL detail(u: Unit, i: int, end: int, code: string, reason: string, required: string, actual: string, related: int) int
     LIQUID METAL begin = u.tokens[i].start
     WHAT IF THIS IS A DREAM i == end && tokenKind(u, i - 1) == ","
         begin = u.tokens[i - 1].end
     LIQUID METAL finish = begin
     WHAT IF THIS IS A DREAM end > i
         finish = u.tokens[end - 1].end
+    WHAT IF THIS IS A DREAM u.style != 0
+        LIQUID METAL message = reason
+        WHAT IF THIS IS A DREAM message == ""
+            message = "invalid expression"
+            WHAT IF THIS IS A DREAM code == "E016"
+                message = "{lexeme(u, i)} requires REPEAT"
+            WHAT IF THIS IS A DREAM code == "E010"
+                message = "type mismatch"
+        TAKE IT BACK renderDiagnostic(u, begin, finish, code, message, required, actual, related)
     STAY HERE _ = ioStderr(bytes.encode("\{\"code\":\"{code}\",\"start\":{begin},\"end\":{finish}\}\n"))
     TAKE IT BACK -1
 
@@ -321,7 +333,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
                 WHAT IF THIS IS A DREAM cond == ""
                     TAKE IT BACK -1, stopped, env
                 WHAT IF THIS IS A DREAM cond != "bool"
-                    TAKE IT BACK problem(u, i + 1, end, "E010"), stopped, env
+                    TAKE IT BACK detail(u, i + 1, end, "E010", "expected bool", "bool", cond, -1), stopped, env
             LIQUID METAL inner = loop
             WHAT IF THIS IS A DREAM k == "REPEAT"
                 inner = end + 2
@@ -428,7 +440,14 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
             LIQUID METAL pos = i + 1
             LIQUID METAL result = c.result
             STAY HERE kind = tokenKind(u, result)
-            WHAT IF THIS IS A DREAM kind == "IT'S SHOWTIME" || (kind == "void") != (pos == end)
+            WHAT IF THIS IS A DREAM kind == "IT'S SHOWTIME"
+                TAKE IT BACK detail(u, i, i + 1, "E022", "TAKE IT BACK requires a function", "", "", -1), stopped, env
+            WHAT IF THIS IS A DREAM (kind == "void") != (pos == end)
+                LIQUID METAL decl = result
+                REPEAT decl > 0 && tokenKind(u, decl - 1) != "LEARN IT WELL"
+                    decl -= 1
+                WHAT IF THIS IS A DREAM pos == end && decl > 0
+                    TAKE IT BACK detail(u, i, i + 1, "E022", "expected a return value", compact(u, result, lineEnd(u, result)), "void", decl), stopped, env
                 TAKE IT BACK problem(u, i, i + 1, "E022"), stopped, env
             LIQUID METAL limit = lineEnd(u, result)
             WHAT IF THIS IS A DREAM tokenKind(u, result) == "("
@@ -491,7 +510,7 @@ DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loo
             WHAT IF THIS IS A DREAM env[ident] == NO CHANCE
                 TAKE IT BACK problem(u, i, i + 1, "E007"), stopped, env
             WHAT IF THIS IS A DREAM env["mutable {ident}"] == NO CHANCE
-                TAKE IT BACK problem(u, i, i + 1, "E013"), stopped, env
+                TAKE IT BACK detail(u, i, i + 1, "E013", "immutable binding, declare with LIQUID METAL to reassign", "", "", priorBinding(u, i)), stopped, env
             want = lookup(env, ident)
             WHAT IF THIS IS A DREAM independent
                 WHAT IF THIS IS A DREAM env["pending {ident}"] != NO CHANCE

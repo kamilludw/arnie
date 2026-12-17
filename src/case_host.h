@@ -62,7 +62,7 @@ static int case_pass(int argc, char **argv) {
     if (dup2(saved,STDERR_FILENO)<0 || close(saved) || bad) return 2;
     if (status) {
         if (fseek(errors,0,SEEK_SET) || getline(&line,&cap,errors)<0) return 2;
-        if (!strncmp(line,"{\"code\":",8)) fputs(line,stderr);
+        if (!strncmp(line,"{\"code\":",8) || !strncmp(line,"{\"version\":",11)) fputs(line,stderr);
         else {
             line[strcspn(line,"\n")] = 0;
             char *at = strstr(line," at byte ");

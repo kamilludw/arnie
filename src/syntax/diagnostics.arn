@@ -1,0 +1,159 @@
+# Offsets are bytes in the original input. A CR before LF belongs to its line.
+LEARN IT WELL position(data: bytes, offset: int) (int, int)
+    LIQUID METAL row = 1
+    LIQUID METAL column = 1
+    LIQUID METAL j = 0
+    REPEAT j < offset
+        column += 1
+        WHAT IF THIS IS A DREAM bytes.at(data, j) == 10
+            row += 1
+            column = 1
+        j += 1
+    TAKE IT BACK row, column
+
+LEARN IT WELL encodedText(text: string) string
+    STAY HERE data = bytes.encode(text)
+    LIQUID METAL result = "\""
+    LIQUID METAL start = 0
+    LIQUID METAL j = 0
+    REPEAT j <= bytes.length(data)
+        LIQUID METAL c = -1
+        WHAT IF THIS IS A DREAM j < bytes.length(data)
+            c = bytes.at(data, j)
+        WHAT IF THIS IS A DREAM c < 32 || c == 34 || c == 92
+            STAY HERE piece = string.decode(bytes.slice(data, start, j))
+            WHAT IF THIS IS A DREAM piece != NO CHANCE
+                result = "{result}{piece}"
+            WHAT IF THIS IS A DREAM c == 34
+                result = "{result}\\\""
+            WHAT IF THIS IS A DREAM c == 92
+                result = "{result}\\\\"
+            WHAT IF THIS IS A DREAM c >= 0 && c < 32
+                STAY HERE digits = bytes.encode("0123456789abcdef")
+                STAY HERE digit = string.decode(bytes.slice(digits, c % 16, c % 16 + 1))
+                WHAT IF THIS IS A DREAM digit != NO CHANCE
+                    result = "{result}\\u00{c / 16}{digit}"
+            start = j + 1
+        j += 1
+    TAKE IT BACK "{result}\""
+
+LEARN IT WELL optionalText(text: string) string
+    WHAT IF THIS IS A DREAM text == ""
+        TAKE IT BACK "null"
+    TAKE IT BACK encodedText(text)
+
+LEARN IT WELL coordinates(row: int, column: int, start: int, end: int) string
+    TAKE IT BACK "\"line\":{row},\"column\":{column},\"start\":{start},\"end\":{end}"
+
+LEARN IT WELL suggestion(code: string, message: string) string
+    WHAT IF THIS IS A DREAM code == "E007"
+        TAKE IT BACK "Declare the name in this scope before using it."
+    WHAT IF THIS IS A DREAM code == "E009"
+        TAKE IT BACK "Choose a different name."
+    WHAT IF THIS IS A DREAM code == "E010"
+        TAKE IT BACK "Use a value of the expected type."
+    WHAT IF THIS IS A DREAM code == "E013"
+        TAKE IT BACK "Create a new binding for the changed value."
+    WHAT IF THIS IS A DREAM code == "E014"
+        TAKE IT BACK "Read the value or use _ to discard it."
+    WHAT IF THIS IS A DREAM code == "E015"
+        TAKE IT BACK "Remove the unreachable statement."
+    WHAT IF THIS IS A DREAM code == "E016"
+        TAKE IT BACK "Move the statement inside REPEAT."
+    WHAT IF THIS IS A DREAM code == "E018"
+        TAKE IT BACK "Add DO IT before LEARN IT WELL."
+    WHAT IF THIS IS A DREAM code == "E019"
+        TAKE IT BACK "Check the function name and declaration."
+    WHAT IF THIS IS A DREAM code == "E021"
+        TAKE IT BACK "Match the argument count to the signature."
+    WHAT IF THIS IS A DREAM code == "E022"
+        WHAT IF THIS IS A DREAM message == "TAKE IT BACK requires a function"
+            TAKE IT BACK "Move TAKE IT BACK inside a function."
+        TAKE IT BACK "Return a value of the declared type."
+    TAKE IT BACK ""
+
+DO IT LEARN IT WELL renderDiagnostic(u: Unit, start: int, end: int, code: string, message: string, expectedType: string, actual: string, related: int) int
+    STAY HERE row, column = position(u.data, start)
+    STAY HERE hint = suggestion(code, message)
+    LIQUID METAL info = ""
+    LIQUID METAL note = ""
+    WHAT IF THIS IS A DREAM related >= 0
+        STAY HERE t = u.tokens[related]
+        STAY HERE line, col = position(u.data, t.start)
+        info = "\{{coordinates(line, col, t.start, t.end)}\}"
+        note = "{u.path}:{line}:{col}: declared here\n"
+    LIQUID METAL out = ""
+    WHAT IF THIS IS A DREAM u.style == 2
+        out = "\{\"version\":2,\"code\":\"{code}\",\"file\":{encodedText(u.path)},{coordinates(row, column, start, end)},\"message\":{encodedText(message)},\"related\":[{info}],\"expected\":{optionalText(expectedType)},\"received\":{optionalText(actual)},\"suggestion\":{optionalText(hint)}\}\n"
+    I GUESS NOT
+        out = "{u.path}:{row}:{column}: {code}: {message}\n"
+        WHAT IF THIS IS A DREAM expectedType != ""
+            out = "{out}expected {expectedType}, received {actual}\n"
+        out = "{out}{note}"
+        WHAT IF THIS IS A DREAM hint != ""
+            out = "{out}help: {hint}\n"
+    STAY HERE _ = ioStderr(bytes.encode(out))
+    TAKE IT BACK -1
+
+LEARN IT WELL priorBinding(u: Unit, i: int) int
+    STAY HERE ident = lexeme(u, i)
+    LIQUID METAL j = i - 1
+    LIQUID METAL depth = 0
+    REPEAT j > 0
+        STAY HERE k = tokenKind(u, j)
+        WHAT IF THIS IS A DREAM k == "DEDENT"
+            depth += 1
+        WHAT IF THIS IS A DREAM k == "INDENT" && depth > 0
+            depth -= 1
+        WHAT IF THIS IS A DREAM depth == 0 && k == "NAME" && lexeme(u, j) == ident
+            STAY HERE prev = tokenKind(u, j - 1)
+            WHAT IF THIS IS A DREAM prev == "STAY HERE" || prev == "LIQUID METAL" || tokenKind(u, j + 1) == ":"
+                TAKE IT BACK j
+            WHAT IF THIS IS A DREAM prev == ","
+                LIQUID METAL first = j - 2
+                REPEAT first > 0 && tokenKind(u, first) != "=" && tokenKind(u, first) != "NL"
+                    WHAT IF THIS IS A DREAM tokenKind(u, first) == "STAY HERE" || tokenKind(u, first) == "LIQUID METAL"
+                        TAKE IT BACK j
+                    first -= 1
+        j -= 1
+    TAKE IT BACK -1
+
+LEARN IT WELL parameterSite(u: Unit, fn: string, ordinal: int) int
+    REPEAT i, t in u.tokens
+        WHAT IF THIS IS A DREAM t.tag == "LEARN IT WELL" && qualified(u, lexeme(u, i + 1)) == fn
+            STAY HERE end = boundary(u, i + 3, lineEnd(u, i), ")")
+            LIQUID METAL j = i + 3
+            LIQUID METAL n = 0
+            REPEAT j < end
+                WHAT IF THIS IS A DREAM n == ordinal
+                    TAKE IT BACK j
+                j = boundary(u, j, end, ",") + 1
+                n += 1
+    TAKE IT BACK -1
+
+## Report a scan failure using the incomplete token stream and original bytes.
+TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
+    # When an unfinished call already names an unknown function, diagnose
+    # the callee before the missing argument list terminator.
+    WHAT IF THIS IS A DREAM reason == "delimiter"
+        REPEAT i, t in u.tokens
+            WHAT IF THIS IS A DREAM t.start == offset && t.tag == "(" && tokenKind(u, i - 1) == "NAME" && tokenKind(u, i - 2) != "."
+                STAY HERE ident = lexeme(u, i - 1)
+                LIQUID METAL known = builtin(ident, "(")
+                REPEAT j, other in u.tokens
+                    WHAT IF THIS IS A DREAM other.tag == "LEARN IT WELL" && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident
+                        known = AFFIRMATIVE
+                WHAT IF THIS IS A DREAM !known
+                    STAY HERE _ = renderDiagnostic(u, u.tokens[i - 1].start, u.tokens[i - 1].end, "E019", "unknown function", "", "", -1)
+                    TAKE IT BACK 1
+    LIQUID METAL code = "E003"
+    WHAT IF THIS IS A DREAM reason == "utf8" || reason == "nul"
+        code = "E001"
+    WHAT IF THIS IS A DREAM reason == "indent"
+        code = "E002"
+    WHAT IF THIS IS A DREAM reason == "delimiter"
+        code = "E005"
+    WHAT IF THIS IS A DREAM reason == "string" || reason == "escape" || reason == "brace"
+        code = "E006"
+    STAY HERE _ = renderDiagnostic(u, offset, offset, code, reason, "", "", -1)
+    TAKE IT BACK 1

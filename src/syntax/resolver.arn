@@ -5,6 +5,7 @@ TURN IT ON WHAT'S IN THIS Unit
     data: bytes
     tokens: [Token]
     index: int
+    style: int
 
 WHAT'S IN THIS Symbol
     location: string
@@ -33,6 +34,18 @@ LEARN IT WELL location(u: Unit, i: int) string
     TAKE IT BACK "{u.index}:{u.tokens[i].start}"
 
 DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
+    WHAT IF THIS IS A DREAM u.style != 0 && reason == "unknown name"
+        WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
+            STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E019", "unknown function", "", "", -1)
+        I GUESS NOT
+            STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E007", "unknown local", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM u.style != 0 && reason == "unused binding"
+        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", "unused binding {lexeme(u, i)}", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM u.style == 2
+        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E003", reason, "", "", -1)
+        TAKE IT BACK 1
     STAY HERE _ = ioStderr(bytes.encode("{u.path} at byte {u.tokens[i].start}: {reason} {lexeme(u, i)}\n"))
     TAKE IT BACK 1
 
@@ -198,7 +211,12 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                                         TALK TO THE HAND "ref {location(u, j)} {memberName} {item.location}"
             j += 1
         REPEAT b in pending
-            WHAT IF THIS IS A DREAM locals[b.name] != NO CHANCE || globals["{u.owner}.{b.name}"] != NO CHANCE
+            STAY HERE previous = locals[b.name]
+            WHAT IF THIS IS A DREAM previous != NO CHANCE
+                WHAT IF THIS IS A DREAM u.style != 0
+                    STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", "duplicate or shadowed name", "", "", previous)
+                    TAKE IT BACK imports, 1, -1
+            WHAT IF THIS IS A DREAM previous != NO CHANCE || globals["{u.owner}.{b.name}"] != NO CHANCE
                 TAKE IT BACK imports, reject(u, b.token, "duplicate binding"), -1
             live = list.append(live, b)
             locals = map.put(locals, b.name, b.token)

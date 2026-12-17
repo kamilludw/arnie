@@ -20,6 +20,7 @@ static char *line, *path;
 static size_t cap;
 static char **command_args;
 static int command_count;
+static bool rebuilding;
 static int row;
 static char *cur;
 
@@ -101,7 +102,11 @@ int64_t driverLink(void) {
 }
 
 int64_t driverGenerate(void) { return translate("scanner-ir",true); }
-int64_t driverIr(void) { return translate(command_args[1],testing || benchmarking); }
+int64_t driverIr(void) {
+    const char *action = command_args[1];
+    if (rebuilding && !strcmp(action,"scanner-ir")) action = "rebuild-scanner";
+    return translate(action,testing || benchmarking);
+}
 int64_t driverResolve(void) {
     char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
     return arnie_tokens(graph_files(args,true),args);
@@ -109,7 +114,11 @@ int64_t driverResolve(void) {
 int64_t driverCheck(void) {
     bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
     char *args[3 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
-    if (testing || benchmarking) return case_pass(graph_files(args,false),args);
+    if (testing || benchmarking) {
+        args[1] = "compact-check";
+        return case_pass(graph_files(args,false),args);
+    }
+    if (json) args[1] = "check-json";
     int result = case_pass(graph_files(args,!dump),args);
     if (result && dump) exit(result);
     return result;
@@ -200,7 +209,7 @@ int64_t driverFormat(void) {
     project_files();
     if (fseek(formatted,0,SEEK_SET)) return 2;
     inputs[0].file = candidate;
-    command_args[1] = private ? "check-driver" : "check-arnie";
+    command_args[1] = private ? "check-driver" : "compact-check";
     int status = stream ? check_preview(candidate) : driverResolve();
     if (status) return status;
     if (preview) return driverPublish();
@@ -237,6 +246,7 @@ static int append_root(char *action, char *file) {
 }
 
 static int rebuild(void) {
+    rebuilding = true;
     output = tmpfile();
     if (!output) return 2;
     int status = 2;
