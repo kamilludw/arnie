@@ -153,3 +153,7 @@ build/independent: build/arnie
 	$(CC) $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Dmain=arnie_tokens -c build/independent-scanner.c -o build/independent-scanner.o
 	$(CC) $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -include src/native.h -Dmain=arnie_driver -c build/independent-driver.c -o build/independent-driver.o
 	$(CC) $(CFLAGS) -std=c17 build/independent.c build/independent-scanner.o build/independent-driver.o -o $@
+
+.PHONY: independent-check
+independent-check: build/arnie
+	python3 -B -m tools.fixedpoint
