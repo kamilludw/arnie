@@ -2,6 +2,7 @@
 import argparse
 from collections import defaultdict
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
 import re
@@ -75,12 +76,24 @@ def location(raw):
     return int(file_id), int(offset)
 
 
+def unique_keys(items):
+    result = {}
+    for key, value in items:
+        if key in result:
+            raise ValueError(f"duplicate choice key {key}")
+        result[key] = value
+    return result
+
+
 class Project:
-    def __init__(self, source, compiler, driver=False):
+    def __init__(self, source, compiler, driver=False, choices=None):
         self.source = source.absolute()
         self.root = self.source if source.is_dir() else self.source.parent
         self.compiler = compiler
         self.driver = driver
+        self.choice_file = choices
+        self.choices = {}
+        self.applied = set()
         self.external = set()
         self.units = {}
         self.links = {}
@@ -226,12 +239,50 @@ class Project:
     def site(self, file_id, tok):
         return dict(path=str(self.units[file_id][1]), start=tok.start, end=tok.end, name=tok.text)
 
-    def edit(self, f, tok):
-        self.edits[f][tok.start] = (tok.end, spelling(tok.text))
+    def load_choices(self):
+        if self.choice_file is None:
+            return
+        rows = json.loads(self.choice_file.read_bytes(), object_pairs_hook=unique_keys)
+        if not isinstance(rows, list):
+            raise ValueError("expected a list of declaration choices")
+        files = {str(path): f for f, (_, path, _) in self.units.items()}
+        hashes = {f: hashlib.sha256(data).hexdigest() for f, (_, _, data) in self.units.items()}
+        strings = {"path", "name", "target", "sha256"}
+        for index, row in enumerate(rows, 1):
+            if (not isinstance(row, dict) or set(row) != strings | {"start", "end"}
+                    or any(not isinstance(row[k], str) for k in strings)
+                    or any(type(row[k]) is not int for k in ("start", "end"))):
+                raise ValueError(f"invalid declaration choice {index}")
+            path, start, end = row["path"], row["start"], row["end"]
+            label = f"{path} at bytes {start}..{end}"
+            f = files.get(path)
+            if f is None or row["sha256"] != hashes[f]:
+                raise ValueError(f"unknown or stale file for {label}")
+            data = self.units[f][2]
+            if not 0 <= start < end <= len(data) or data[start:end] != row["name"].encode():
+                raise ValueError(f"stale declaration span for {label}")
+            if (f, start) in self.choices:
+                raise ValueError(f"duplicate choice for {label}")
+            if violation(row["target"]):
+                raise ValueError(f"invalid target spelling for {label}")
+            self.choices[f, start] = row
+
+    def edit(self, f, tok, definition=None):
+        key = definition if definition is not None else self.target(f, tok)
+        row = self.choices.get(key)
+        self.edits[f][tok.start] = (tok.end, row["target"] if row else spelling(tok.text))
 
     def declare(self, f, tok, namespace, scope):
         site = self.site(f, tok)
-        target = spelling(tok.text)
+        key = (f, tok.start)
+        row = self.choices.get(key)
+        if row is not None:
+            if row["name"] != tok.text or row["end"] != tok.end:
+                raise ValueError(f"incomplete declaration span at {site}")
+            if key in self.import_targets:
+                raise ValueError(f"module moves require a separate review at {site}")
+            self.applied.add(key)
+        target = row["target"] if row else spelling(tok.text)
         problem = violation(target)
         if problem:
             self.issues.append(dict(code=problem, target=target, sites=[site]))
@@ -275,6 +326,8 @@ class Project:
                 tok = names[0]
                 kind = "method" if method else ("field" if "WHAT'S IN THIS" in parent else "variant")
                 self.members[tok.text].append((kind, owners[path[-1]], (f, tok.start), self.site(f, tok)))
+                if method and (f, tok.start) in self.choices:
+                    raise ValueError("method overrides must include the interface and all implementations")
                 self.declare(f, tok, ("member", owners[path[-1]]), ())
             if words[0] == "I HAVE DETAILED FILES":
                 directory = Path()
@@ -366,7 +419,7 @@ class Project:
         kind, owner, loc, definition = candidates[0]
         self.member_uses.append(dict(kind=kind, owner=self.defs[owner][1],
                                      definition=definition, use=self.site(f, tok)))
-        self.edit(f, tok)
+        self.edit(f, tok, loc)
         if kind == "variant":
             self.types[f, tok.start] = owner
         elif loc in self.types:
@@ -411,7 +464,7 @@ class Project:
                 if receiver in self.import_targets:
                     key = self.import_targets[receiver], name
                     if key in self.nominals:
-                        self.edit(f, tok)
+                        self.edit(f, tok, self.nominals[key])
                         continue
                 kinds = {"method", "variant"} if following == "(" else {"field", "variant"}
                 self.member(f, tok, self.types.get(receiver), kinds)
@@ -429,7 +482,7 @@ class Project:
             elif name in {"list", "map"} and following == ".":
                 continue
             elif (self.units[f][0], name) in self.nominals:
-                self.edit(f, tok)
+                self.edit(f, tok, self.nominals[self.units[f][0], name])
             else:
                 self.issues.append(dict(code="unsupported", sites=[self.site(f, tok)]))
         if tokens and tokens[0].text == "HOW DO I LOOK":
@@ -437,7 +490,9 @@ class Project:
 
     def inspect(self):
         self.resolve()
-        self.nominals = {(self.units[f][0], word) for (f, _), (kind, word) in self.defs.items()
+        self.load_choices()
+        self.nominals = {(self.units[f][0], word): (f, start)
+                         for (f, start), (kind, word) in self.defs.items()
                          if kind in {"record", "enum", "interface", "import"}}
         all_lines = {}
         for f, (module, path, data) in self.units.items():
@@ -446,6 +501,9 @@ class Project:
             for _, line in lines:
                 self.annotations(f, line)
             all_lines[f] = lines
+        for loc, choice in self.choices.items():
+            if loc not in self.applied:
+                raise ValueError(f"expected a declaration in {choice['path']} at byte {choice['start']}")
         with tempfile.TemporaryDirectory() as tmp:
             for f, lines in all_lines.items():
                 for scope, line in lines:
@@ -510,16 +568,19 @@ def main():
     parser.add_argument("action", choices=("name", "check", "preview"))
     parser.add_argument("value")
     parser.add_argument("--against", type=Path)
+    parser.add_argument("--choices", type=Path, help="explicit declaration choices in JSON")
     parser.add_argument("--members", action="store_true", help="report original member links")
     parser.add_argument("--driver", action="store_true", help="validate with the private driver ABI")
     parser.add_argument("--compiler", type=Path, default=ROOT / "build/arnie")
     args = parser.parse_args()
     if args.action == "name":
+        if args.choices:
+            parser.error("--choices requires check or preview")
         code = violation(args.value)
         print(json.dumps(dict(valid=not code, code=code)))
         return int(bool(code))
     try:
-        project = Project(Path(args.value), args.compiler, args.driver)
+        project = Project(Path(args.value), args.compiler, args.driver, args.choices)
         plan = project.preview(args.against)
         if args.members:
             plan["members"] = project.member_uses
