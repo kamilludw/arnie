@@ -22,11 +22,15 @@ LEARN IT WELL matches(data: bytes, start: int, word: bytes) bool
         j += 1
     TAKE IT BACK !part(peek(data, start + j))
 
-LEARN IT WELL keyword(data: bytes, start: int, words: [bytes]) int
+# The fixed spelling is the token tag. Keep names separate so a keyword
+# prefix never consumes part of an identifier.
+LEARN IT WELL keyword(data: bytes, start: int, words: [string]) string
+    STAY HERE initial = bytes.at(data, start)
     REPEAT word in words
-        WHAT IF THIS IS A DREAM matches(data, start, word)
-            TAKE IT BACK start + bytes.length(word)
-    TAKE IT BACK start
+        STAY HERE literal = bytes.encode(word)
+        WHAT IF THIS IS A DREAM bytes.at(literal, 0) == initial && matches(data, start, literal)
+            TAKE IT BACK word
+    TAKE IT BACK ""
 
 LEARN IT WELL inside(c: int, set: bytes) bool
     LIQUID METAL i = 0
@@ -85,10 +89,73 @@ LEARN IT WELL dot(data: bytes, start: int) bool
     STAY HERE i = spaces(data, start)
     TAKE IT BACK peek(data, i) == 46 && peek(data, i + 1) != 46
 
-LEARN IT WELL spelling(data: bytes, start: int, end: int) string
-    STAY HERE text = string.decode(bytes.slice(data, start, end))
-    WHAT IF THIS IS A DREAM text != NO CHANCE
-        TAKE IT BACK text
+# Operators are ASCII. Prefer a complete two-byte token when available.
+LEARN IT WELL punctuation(c: int, next: int) string
+    WHAT IF THIS IS A DREAM next == 61
+        WHAT IF THIS IS A DREAM c == 43
+            TAKE IT BACK "+="
+        WHAT IF THIS IS A DREAM c == 45
+            TAKE IT BACK "-="
+        WHAT IF THIS IS A DREAM c == 42
+            TAKE IT BACK "*="
+        WHAT IF THIS IS A DREAM c == 47
+            TAKE IT BACK "/="
+        WHAT IF THIS IS A DREAM c == 33
+            TAKE IT BACK "!="
+        WHAT IF THIS IS A DREAM c == 61
+            TAKE IT BACK "=="
+        WHAT IF THIS IS A DREAM c == 60
+            TAKE IT BACK "<="
+        WHAT IF THIS IS A DREAM c == 62
+            TAKE IT BACK ">="
+    WHAT IF THIS IS A DREAM c == 61 && next == 62
+        TAKE IT BACK "=>"
+    WHAT IF THIS IS A DREAM c == 46 && next == 46
+        TAKE IT BACK ".."
+    WHAT IF THIS IS A DREAM c == 38 && next == 38
+        TAKE IT BACK "&&"
+    WHAT IF THIS IS A DREAM c == 124 && next == 124
+        TAKE IT BACK "||"
+    WHAT IF THIS IS A DREAM c == 40
+        TAKE IT BACK "("
+    WHAT IF THIS IS A DREAM c == 41
+        TAKE IT BACK ")"
+    WHAT IF THIS IS A DREAM c == 91
+        TAKE IT BACK "["
+    WHAT IF THIS IS A DREAM c == 93
+        TAKE IT BACK "]"
+    WHAT IF THIS IS A DREAM c == 123
+        TAKE IT BACK "\{"
+    WHAT IF THIS IS A DREAM c == 125
+        TAKE IT BACK "\}"
+    WHAT IF THIS IS A DREAM c == 44
+        TAKE IT BACK ","
+    WHAT IF THIS IS A DREAM c == 46
+        TAKE IT BACK "."
+    WHAT IF THIS IS A DREAM c == 58
+        TAKE IT BACK ":"
+    WHAT IF THIS IS A DREAM c == 63
+        TAKE IT BACK "?"
+    WHAT IF THIS IS A DREAM c == 95
+        TAKE IT BACK "_"
+    WHAT IF THIS IS A DREAM c == 43
+        TAKE IT BACK "+"
+    WHAT IF THIS IS A DREAM c == 45
+        TAKE IT BACK "-"
+    WHAT IF THIS IS A DREAM c == 42
+        TAKE IT BACK "*"
+    WHAT IF THIS IS A DREAM c == 47
+        TAKE IT BACK "/"
+    WHAT IF THIS IS A DREAM c == 37
+        TAKE IT BACK "%"
+    WHAT IF THIS IS A DREAM c == 33
+        TAKE IT BACK "!"
+    WHAT IF THIS IS A DREAM c == 61
+        TAKE IT BACK "="
+    WHAT IF THIS IS A DREAM c == 60
+        TAKE IT BACK "<"
+    WHAT IF THIS IS A DREAM c == 62
+        TAKE IT BACK ">"
     TAKE IT BACK ""
 
 DO IT LEARN IT WELL fail(data: bytes, path: string, style: int, tokens: [syntax.Token], base: int, problem: string, pos: int) int
@@ -118,46 +185,8 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
             WHAT IF THIS IS A DREAM invalid && string.decode(bytes.slice(data, line, i)) == NO CHANCE
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "utf8", line)
             line = i
-    LIQUID METAL words: [bytes] = []
-    words = list.append(words, bytes.encode("IT'S SHOWTIME"))
-    words = list.append(words, bytes.encode("I HAVE DETAILED FILES"))
-    words = list.append(words, bytes.encode("TURN IT ON"))
-    words = list.append(words, bytes.encode("LEARN IT WELL"))
-    words = list.append(words, bytes.encode("DO IT"))
-    words = list.append(words, bytes.encode("TAKE IT BACK"))
-    words = list.append(words, bytes.encode("STAY HERE"))
-    words = list.append(words, bytes.encode("LIQUID METAL"))
-    words = list.append(words, bytes.encode("JUDGMENT DAY IS INEVITABLE"))
-    words = list.append(words, bytes.encode("AFFIRMATIVE"))
-    words = list.append(words, bytes.encode("NEGATIVE"))
-    words = list.append(words, bytes.encode("NO CHANCE"))
-    words = list.append(words, bytes.encode("WHAT IF THIS IS A DREAM"))
-    words = list.append(words, bytes.encode("I GUESS NOT"))
-    words = list.append(words, bytes.encode("HOW DO I LOOK"))
-    words = list.append(words, bytes.encode("REPEAT"))
-    words = list.append(words, bytes.encode("ABORT MISSION"))
-    words = list.append(words, bytes.encode("GO ON"))
-    words = list.append(words, bytes.encode("WHAT'S IN THIS"))
-    words = list.append(words, bytes.encode("WHAT THE HELL ARE YOU"))
-    words = list.append(words, bytes.encode("TRUST ME"))
-    words = list.append(words, bytes.encode("YOU ARE JOHN CONNOR"))
-    words = list.append(words, bytes.encode("HE HAD TO SPLIT"))
-    words = list.append(words, bytes.encode("YOU'RE FIRED"))
-    words = list.append(words, bytes.encode("TALK TO THE HAND"))
-    words = list.append(words, bytes.encode("GIVE ME THE GODDAMN PAGE"))
-    words = list.append(words, bytes.encode("HASTA LA VISTA, BABY"))
-    words = list.append(words, bytes.encode("COME OVER AND FIND OUT"))
-    words = list.append(words, bytes.encode("NO FEAR"))
-    words = list.append(words, bytes.encode("LET'S KICK SOME ICE"))
-    words = list.append(words, bytes.encode("int"))
-    words = list.append(words, bytes.encode("float"))
-    words = list.append(words, bytes.encode("bool"))
-    words = list.append(words, bytes.encode("string"))
-    words = list.append(words, bytes.encode("bytes"))
-    words = list.append(words, bytes.encode("void"))
-    words = list.append(words, bytes.encode("self"))
-    words = list.append(words, bytes.encode("in"))
-    words = list.append(words, bytes.encode("for"))
+    STAY HERE commands = ["IT'S SHOWTIME", "I HAVE DETAILED FILES", "TURN IT ON", "LEARN IT WELL", "DO IT", "TAKE IT BACK", "STAY HERE", "LIQUID METAL", "JUDGMENT DAY IS INEVITABLE", "AFFIRMATIVE", "NEGATIVE", "NO CHANCE", "WHAT IF THIS IS A DREAM", "I GUESS NOT", "HOW DO I LOOK", "REPEAT", "ABORT MISSION", "GO ON", "WHAT'S IN THIS", "WHAT THE HELL ARE YOU", "TRUST ME", "YOU ARE JOHN CONNOR", "HE HAD TO SPLIT", "YOU'RE FIRED", "TALK TO THE HAND", "GIVE ME THE GODDAMN PAGE", "HASTA LA VISTA, BABY", "COME OVER AND FIND OUT", "NO FEAR", "LET'S KICK SOME ICE"]
+    STAY HERE reserved = ["int", "float", "bool", "string", "bytes", "void", "self", "in", "for"]
     LIQUID METAL first = AFFIRMATIVE
     LIQUID METAL level = 0
     LIQUID METAL fresh = AFFIRMATIVE
@@ -224,10 +253,15 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
             first = NEGATIVE
             fresh = NEGATIVE
         WHAT IF THIS IS A DREAM letter(c)
-            i = keyword(data, start, words)
-            WHAT IF THIS IS A DREAM i > start
+            LIQUID METAL word = ""
+            WHAT IF THIS IS A DREAM c >= 97
+                word = keyword(data, start, reserved)
+            I GUESS NOT
+                word = keyword(data, start, commands)
+            WHAT IF THIS IS A DREAM word != ""
+                i += bytes.length(bytes.encode(word))
                 WHAT IF THIS IS A DREAM parsing
-                    tokens = list.append(tokens, syntax.Token(tag = spelling(data, start, i), start = start, end = i))
+                    tokens = list.append(tokens, syntax.Token(tag = word, start = start, end = i))
                 I GUESS NOT
                     TALK TO THE HAND "KEYWORD {start} {i}"
             I GUESS NOT
@@ -300,14 +334,12 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
                     opening = stack[count - 1]
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", opening)
             stack = stack[0..count - 1]
-        WHAT IF THIS IS A DREAM (next == 61 && inside(c, bytes.encode("+-*/!=<>"))) || (c == 61 && next == 62) || (c == next && inside(c, bytes.encode(".&|")))
-            i += 2
-        I GUESS NOT
-            WHAT IF THIS IS A DREAM !inside(c, bytes.encode("()[]\{\}.,:?_+-*/%!=<>"))
-                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "character", i)
-            i += 1
+        STAY HERE op = punctuation(c, next)
+        WHAT IF THIS IS A DREAM op == ""
+            TAKE IT BACK tokens, fail(source, path, style, tokens, base, "character", i)
+        i += bytes.length(bytes.encode(op))
         WHAT IF THIS IS A DREAM parsing
-            tokens = list.append(tokens, syntax.Token(tag = spelling(data, start, i), start = start, end = i))
+            tokens = list.append(tokens, syntax.Token(tag = op, start = start, end = i))
         I GUESS NOT
             TALK TO THE HAND "OP {start} {i}"
     WHAT IF THIS IS A DREAM list.length(stack) > 0
