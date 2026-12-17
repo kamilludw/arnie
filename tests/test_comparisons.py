@@ -48,3 +48,15 @@ class Comparisons(unittest.TestCase):
         self.assertEqual(self.path.read_bytes(), self.valid)
         self.invoke("parity", ref, self.root / "missing", status=2)
         self.invoke("parity", ref, status=2)
+
+    def test_invalid_initializer_before_unused(self):
+        bad = b"IT'S SHOWTIME\n    STAY HERE unused: int = NEGATIVE\n"
+        self.path.write_bytes(bad)
+        error = self.invoke("check", self.path, "--json", status=1)
+        self.assertFalse(error.stdout)
+        diagnostic = json.loads(error.stderr)
+        self.assertEqual(diagnostic["code"], "E010")
+        self.assertEqual(bad[diagnostic["start"]:diagnostic["end"]], b"NEGATIVE")
+        self.assertIn(b"unused binding unused", self.invoke("resolve", self.path, status=1).stderr)
+        self.path.write_bytes(bad.replace(b"NEGATIVE", b"1"))
+        self.assertIn(b"unused binding unused", self.invoke("check", self.path, status=1).stderr)
