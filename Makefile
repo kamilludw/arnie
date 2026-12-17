@@ -3,9 +3,47 @@ GENERATOR ?= build/bootstrap
 .PHONY: all test clean
 all: build/arnie
 
-build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn src/host.py src/independent.c
+.DELETE_ON_ERROR:
+ROOTS = src/scanner.arn src/driver.arn $(wildcard src/syntax/*.arn)
+HOST = src/independent.c src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h
+RUNTIME = src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h
+ROOTFLAGS = $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter
+
+.PHONY: fallback seed-check seed-integrity
+fallback: build/bootstrap
+
+seed-integrity:
+	python3 tools/seed.py
+
+build/ir.inc: src/embed.awk $(RUNTIME)
+	mkdir -p build
+	awk -v ir=1 -f src/embed.awk $(RUNTIME) > $@
+
+build/host.inc: build/ir.inc $(HOST) src/host.py
+	python3 src/host.py > $@
+
+define link_roots
+	$(CC) $(ROOTFLAGS) -Dmain=arnie_tokens -c $(1)/scanner.c -o $@-scanner.o
+	$(CC) $(ROOTFLAGS) -include src/native.h -Dmain=arnie_driver -c $(1)/driver.c -o $@-driver.o
+	$(CC) $(CFLAGS) -std=c17 src/default.c $@-scanner.o $@-driver.o -o $@
+endef
+
+build/seed: seed/scanner.c seed/driver.c build/host.inc src/default.c | seed-integrity
+	$(call link_roots,seed)
+
+build/arnie: build/seed $(ROOTS) tools/seed.py
+	mkdir -p build/stage
+	python3 tools/seed.py build/seed build/stage
+	$(call link_roots,build/stage)
+	python3 tools/seed.py $@
+
+seed-check: build/arnie
+	cmp seed/scanner.c build/stage/scanner.c
+	cmp seed/driver.c build/stage/driver.c
+	python3 tests/seed.py
+
+build/mixed: build/host.inc build/bootstrap src/driver.arn src/parity.py src/manifest.py src/conformance.py src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn src/host.py src/independent.c
 	python3 -c 'import pathlib; print(*pathlib.Path("src/conformance.py").read_bytes(), 0, sep=",")' > build/conformance.inc
-	python3 src/host.py > build/host.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/parity.py").read_bytes(), 0, sep=",")' > build/parity.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/manifest.py").read_bytes(), 0, sep=",")' > build/manifest.inc
 	$(GENERATOR) emit-c src/scanner.arn > build/scanner.c
@@ -17,7 +55,7 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap build src/scanner.arn -o $@
 
-build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
+build/bootstrap: build/ir.inc src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	awk -f src/embed.awk src/streams.h > build/streams.inc
@@ -25,18 +63,18 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	awk -f src/embed.awk src/map_stats.h > build/map_stats.inc
 	awk -f src/embed.awk src/maps.h > build/maps.inc
 	awk -f src/embed.awk src/lists.h > build/lists.inc
-	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h > build/ir.inc
 	awk -f src/embed.awk src/runtime.h > build/runtime.inc
 	awk -f src/embed.awk src/bytes.h > build/bytes.inc
 	awk -f src/embed.awk src/strings.h > build/strings.inc
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
-test: build/arnie build/independent
+test: build/arnie build/independent build/mixed seed-check
+	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.23.15.sh "$(CURDIR)/build/independent"
 	python3 tests/rebuild.py build/independent
 	sh tests/milestones/0.23.14.sh "$(CURDIR)/build/arnie"
-	python3 tests/independent.py build/arnie build/independent
+	python3 tests/independent.py build/mixed build/independent
 	sh tests/milestones/0.23.13.sh "$(CURDIR)/build/arnie"
 	python3 tests/driver_project_ir.py build/arnie $(filter -fsanitize=% -fno-sanitize-recover=%,$(CFLAGS))
 	sh tests/milestones/0.23.12.sh "$(CURDIR)/build/arnie"
@@ -118,6 +156,8 @@ test: build/arnie build/independent
 	sh tests/storage.sh
 
 clean:
+	rm -rf build/stage
+	rm -f build/seed build/seed-*.o build/arnie-*.o build/mixed build/ir.inc
 	rm -f build/host.inc build/independent build/independent.c build/independent-scanner.[co] build/independent-driver.[co]
 	rm -f build/manifest.inc build/parity.inc build/driver.c build/driver.o build/conformance.inc build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
 

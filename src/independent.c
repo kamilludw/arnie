@@ -210,6 +210,7 @@ int main(int argc, char **argv) {
     if (argc==2 && !strcmp(argv[1],"rebuild-c")) return rebuild();
     if (argc<3) return driverUsage();
     if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
+    if (!strcmp(argv[1],"driver-c")) argv[1]="driver-project-ir";
     const char *action = argv[1];
     bool valid = false;
     if (!strcmp(action,"run")) {

@@ -1,0 +1,9 @@
+{
+  "generator": "0.23.15",
+  "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
+  "sha256": {
+    "driver.c": "898013488839cd3aeeb5805bb321715a76af44d70ecdfd4567a64bee2af67b99",
+    "scanner.c": "ac35cb58f284ac95d5cc241bc772ac6d7043a184a035f3439287f04ae6e136fa"
+  },
+  "target": "macOS ARM64, C17, POSIX"
+}
