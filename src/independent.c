@@ -157,6 +157,7 @@ int64_t driverIr(void) {
 }
 int64_t driverResolve(void) {
     char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
+    if (!strcmp(args[1],"check-arnie")) args[1] = "compact-check";
     return arnie_tokens(graph_files(args,true),args);
 }
 int64_t driverCheck(void) {
