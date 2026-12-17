@@ -123,7 +123,7 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         LIQUID METAL t = a
         WHAT IF THIS IS A DREAM rank(op) == 4
             t = " bool"
-        TAKE IT BACK list.append(right, located(u, split, split, "binary", op, "{a}{b}", t)), t
+        TAKE IT BACK list.append(right, checkedSite(f, begin, end - 1, split, "binary", op, "{a}{b}", t)), t
     WHAT IF THIS IS A DREAM k == "\{" && tokenKind(u, end - 1) == "\}"
         LIQUID METAL code = input
         LIQUID METAL pos = begin + 1
@@ -183,11 +183,11 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         WHAT IF THIS IS A DREAM element == "!" || lo != " int"
             TAKE IT BACK input, "!"
         WHAT IF THIS IS A DREAM dots == end - 1
-            TAKE IT BACK list.append(lowerCode, located(u, bracket, bracket, "index", element, "{sequence} int", element)), element
+            TAKE IT BACK list.append(lowerCode, checkedSite(f, begin, end - 1, bracket, "index", element, "{sequence} int", element)), element
         STAY HERE upper, hi = lowerExpr(f, env, dots + 1, end - 1, lowerCode, NEGATIVE, depth + 1)
         WHAT IF THIS IS A DREAM hi != " int"
             TAKE IT BACK input, "!"
-        TAKE IT BACK list.append(upper, located(u, bracket, bracket, "slice", element, "{sequence} int int", sequence)), sequence
+        TAKE IT BACK list.append(upper, checkedSite(f, begin, end - 1, bracket, "slice", element, "{sequence} int int", sequence)), sequence
     STAY HERE open = boundary(u, begin, end, "(")
     LIQUID METAL stopName = open
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) != ")"
@@ -208,7 +208,7 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         TAKE IT BACK nested, innerType
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE code, t = lowerExpr(f, env, begin + 1, end, input, NEGATIVE, depth + 1)
-        TAKE IT BACK list.append(code, located(u, begin, begin, "unary", k, t, t)), t
+        TAKE IT BACK list.append(code, checkedSite(f, begin, end - 1, begin, "unary", k, t, t)), t
     WHAT IF THIS IS A DREAM open < end && tokenKind(u, end - 1) == ")"
         STAY HERE recordType = nominal(u, begin, open, f.signatures)
         STAY HERE record = lookup(f.signatures, "kind {recordType}") == "record"
@@ -272,7 +272,7 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
             TAKE IT BACK input, "!"
         WHAT IF THIS IS A DREAM t == " void"
             TAKE IT BACK list.append(code, instruction("call", ident, args, "")), ""
-        TAKE IT BACK list.append(code, located(u, begin, end - 1, "call", ident, args, t)), t
+        TAKE IT BACK list.append(code, checkedSite(f, begin, end - 1, begin, "call", ident, args, t)), t
     WHAT IF THIS IS A DREAM end != begin + 1
         TAKE IT BACK input, "!"
     STAY HERE ident = lexeme(u, begin)
@@ -431,6 +431,10 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
                 TAKE IT BACK input, -1, closed
             code = more
             t = actual
+        WHAT IF THIS IS A DREAM k == "NO FEAR"
+            code = list.append(code, located(u, i + 1, end - 1, "assert", "", t, ""))
+            i = end + 1
+            GO ON
         WHAT IF THIS IS A DREAM k == "HOW DO I LOOK"
             STAY HERE arms, after, stops = lowerMatch(f, end + 2, env, locals, code, loop, keep, id, t)
             WHAT IF THIS IS A DREAM after < 0
@@ -525,7 +529,7 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
                     STAY HERE op = tokenKind(u, i + 1)
                     WHAT IF THIS IS A DREAM op != "="
                         STAY HERE ops = {"+=": "+", "-=": "-", "*=": "*", "/=": "/"}
-                        code = list.append(code, located(u, i + 1, i + 1, "binary", lookup(ops, op), "{t}{t}", t))
+                        code = list.append(code, checkedSite(f, i, end - 1, i + 1, "binary", lookup(ops, op), "{t}{t}", t))
                     WHAT IF THIS IS A DREAM managed(t)
                         code = list.append(code, instruction("release-old", lexeme(u, i), t, ""))
                     code = list.append(code, instruction("store", lexeme(u, i), t, ""))
@@ -746,8 +750,8 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
     TAKE IT BACK map.put(table, "@layouts", all)
 
 ## Lower only after bootstrap validation. Buffer all graphs until verified.
-TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], optimized: bool, emitting: bool, runtime: int) int
-    TAKE IT BACK lowerProgram(units, optimized, emitting, {}, runtime, AFFIRMATIVE)
+TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], action: string, runtime: int) int
+    TAKE IT BACK lowerProgram(units, action, {}, runtime, AFFIRMATIVE)
 
 ## Check private calls in Arnie before handing the same signatures to lowering.
 TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
@@ -765,9 +769,12 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
             hosts = map.delete(hosts, lexeme(u, i + 1))
     WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0
         TAKE IT BACK 1
-    TAKE IT BACK lowerProgram([u], NEGATIVE, AFFIRMATIVE, hosts, 2, NEGATIVE)
+    TAKE IT BACK lowerProgram([u], "emit-ir", hosts, 2, NEGATIVE)
 
-DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool, hosts: {string: string}, runtime: int, publicIr: bool) int
+DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: string}, runtime: int, publicIr: bool) int
+    STAY HERE optimized = action == "ir-opt"
+    STAY HERE cases = action == "test-ir" || action == "bench-ir"
+    STAY HERE emitting = cases || action == "emit-ir"
     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     WHAT IF THIS IS A DREAM publicIr
         signatures = map.put(signatures, "float.fromInt", " float")
@@ -801,6 +808,8 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
         signatures = map.put(signatures, "args string.fromFloat", " float")
         signatures = map.put(signatures, "int.parse", " int?")
         signatures = map.put(signatures, "args int.parse", " string")
+    WHAT IF THIS IS A DREAM cases
+        signatures = map.put(signatures, "@runner", action)
     REPEAT ident, hostArgs in hosts
         signatures = map.put(signatures, ident, " int")
         signatures = map.put(signatures, "args {ident}", hostArgs)
@@ -817,7 +826,13 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
                 depth -= 1
             WHAT IF THIS IS A DREAM depth > 0 || tok.tag == "EOF" || tok.tag == "DO IT" || tok.tag == "TURN IT ON"
                 GO ON
-            WHAT IF THIS IS A DREAM tok.tag == "IT'S SHOWTIME"
+            STAY HERE test = tok.tag == "COME OVER AND FIND OUT"
+            STAY HERE bench = tok.tag == "LET'S KICK SOME ICE"
+            WHAT IF THIS IS A DREAM test || bench
+                WHAT IF THIS IS A DREAM u.owner == "." && ((test && action == "test-ir") || (bench && action == "bench-ir"))
+                    bodies = list.append(bodies, Body(file = u.index, start = i))
+                GO ON
+            WHAT IF THIS IS A DREAM tok.tag == "IT'S SHOWTIME" && !cases
                 bodies = list.append(bodies, Body(file = u.index, start = i))
                 GO ON
             WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
@@ -858,7 +873,7 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
                     j = stop + 1
                 signatures = map.put(signatures, ident, " {t}")
                 signatures = map.put(signatures, "args {ident}", params)
-            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR" || tok.tag == "COME OVER AND FIND OUT" || tok.tag == "LET'S KICK SOME ICE"
+            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR"
                 TAKE IT BACK reject(u, i, "unsupported IR declaration")
     LIQUID METAL graphs: [Graph] = []
     REPEAT item in bodies
@@ -866,6 +881,11 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
         STAY HERE i = item.start
         LIQUID METAL fn = "entry"
         LIQUID METAL result = "void"
+        WHAT IF THIS IS A DREAM tokenKind(u, i) == "COME OVER AND FIND OUT" || tokenKind(u, i) == "LET'S KICK SOME ICE"
+            fn = "@case{list.length(graphs)}"
+            signatures = map.put(signatures, "case {fn}", "yes")
+            WHAT IF THIS IS A DREAM action == "bench-ir"
+                result = "int"
         LIQUID METAL params = ""
         LIQUID METAL env: {string: string} = {}
         LIQUID METAL locals: [Slot] = []

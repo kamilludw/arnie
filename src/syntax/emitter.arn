@@ -14,10 +14,24 @@ LEARN IT WELL located(u: Unit, first: int, last: int, op: string, ident: string,
             column = 1
         i += 1
     LIQUID METAL site = "{line}"
-    WHAT IF THIS IS A DREAM op == "join" || allocationSite(ident)
+    WHAT IF THIS IS A DREAM op == "assert" || op == "join" || allocationSite(ident)
         site = "{line},{column},{start},{u.tokens[last].end}"
     WHAT IF THIS IS A DREAM ident == "bytes.slice" || ident == "bytes.fromInt"
         site = "{line},{site}"
+    TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, yes = -1, no = -1, site = site)
+
+# The runner consumes a full span. Ordinary programs use the operator line.
+LEARN IT WELL checkedSite(f: Frame, first: int, last: int, operator: int, op: string, ident: string, pop: string, push: string) Instruction
+    WHAT IF THIS IS A DREAM f.signatures["@runner"] == NO CHANCE
+        WHAT IF THIS IS A DREAM op == "call"
+            TAKE IT BACK located(f.u, first, last, op, ident, pop, push)
+        TAKE IT BACK located(f.u, operator, operator, op, ident, pop, push)
+    STAY HERE span = located(f.u, first, last, "assert", "", "", "")
+    LIQUID METAL site = "at({span.site})"
+    WHAT IF THIS IS A DREAM ident == "bytes.slice" || ident == "bytes.fromInt"
+        site = "{site},{span.site}"
+    WHAT IF THIS IS A DREAM allocationSite(ident) && ident != "bytes.slice" && ident != "bytes.fromInt"
+        site = span.site
     TAKE IT BACK Instruction(op = op, name = ident, pop = pop, push = push, yes = -1, no = -1, site = site)
 
 # Encode separators independently of source spelling and C keywords.
@@ -339,7 +353,7 @@ DO IT LEARN IT WELL emitMap(row: Instruction, base: int) void
     TAKE IT BACK
 
 # A subscript borrows its source until the projected value is secured.
-DO IT LEARN IT WELL emitList(row: Instruction, base: int) void
+DO IT LEARN IT WELL emitList(row: Instruction, base: int, runner: bool) void
     STAY HERE dest = cOperand(base, row.push)
     STAY HERE t = row.name
     STAY HERE source = "s{base}.list"
@@ -362,7 +376,10 @@ DO IT LEARN IT WELL emitList(row: Instruction, base: int) void
     LIQUID METAL invalid = "{lo} >= {source}.length"
     WHAT IF THIS IS A DREAM row.op == "slice"
         invalid = "{hi} < {lo} || {hi} > {source}.length"
-    TALK TO THE HAND "if ({lo} < 0 || {invalid}) \{fprintf(stderr,\"line {row.site}: list range out of bounds\\n\");exit(1);\}"
+    WHAT IF THIS IS A DREAM runner
+        TALK TO THE HAND "if ({lo} < 0 || {invalid}) failure({row.site},4);"
+    I GUESS NOT
+        TALK TO THE HAND "if ({lo} < 0 || {invalid}) \{fprintf(stderr,\"line {row.site}: list range out of bounds\\n\");exit(1);\}"
     WHAT IF THIS IS A DREAM row.op == "slice"
         TALK TO THE HAND "{dest} = list_copy({source},{lo},{hi},{hi}-{lo},{width},{typeTag});"
     I GUESS NOT
@@ -494,6 +511,8 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                 direct = slot
             I GUESS NOT
                 TALK TO THE HAND "{dest} = {slot};"
+        WHAT IF THIS IS A DREAM op == "assert"
+            TALK TO THE HAND "if(!{cOperand(base, row.pop)})failure(at({row.site}),0);"
         WHAT IF THIS IS A DREAM op == "print"
             WHAT IF THIS IS A DREAM direct == ""
                 direct = cOperand(base, row.pop)
@@ -538,7 +557,7 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
         WHAT IF THIS IS A DREAM mapOp(op)
             emitMap(row, base)
         WHAT IF THIS IS A DREAM listOp(op)
-            emitList(row, base)
+            emitList(row, base, layouts["@runner"] != NO CHANCE)
         STAY HERE construction = op == "record" || op == "variant" || op == "field"
         WHAT IF THIS IS A DREAM construction || op == "equal"
             emitAggregate(row, base, layouts)
@@ -580,7 +599,10 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
     TAKE IT BACK
 
 DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtime: int, layouts: {string: string}) int
+    STAY HERE runner = lookup(layouts, "@runner")
     LIQUID METAL needs = {"base": 1}
+    WHAT IF THIS IS A DREAM runner == "bench-ir"
+        needs = map.put(needs, "benchmark", 1)
     STAY HERE io = layouts["kind IoError"] != NO CHANCE
     WHAT IF THIS IS A DREAM io
         REPEAT feature in ["arc", "unicode", "part", "float", "concat"]
@@ -664,12 +686,19 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
     TALK TO THE HAND "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>"
     WHAT IF THIS IS A DREAM needs["lists"] != NO CHANCE || needs["maps"] != NO CHANCE
         TALK TO THE HAND "static void element_arc(int,void *,int);"
+    WHAT IF THIS IS A DREAM runner != ""
+        TALK TO THE HAND "static int col; static size_t start,end;"
+        TALK TO THE HAND "static int at(int l,int c,size_t a,size_t b)\{col=c;start=a;end=b;return l;\}"
+        TALK TO THE HAND "static void failure(int l,int k)\{fprintf(stderr,\"%d %d %zu %zu %d%c\",l,col,start,end,k,10);exit(1);\}"
     WHAT IF THIS IS A DREAM needs["decode"] != NO CHANCE
         TALK TO THE HAND "typedef struct \{int present; struct String *value;\} OptString;"
     WHAT IF THIS IS A DREAM needs["parse_int"] != NO CHANCE || needs["to_int"] != NO CHANCE
         TALK TO THE HAND "#include <stdint.h>\ntypedef struct \{int present; int64_t value;\} OptInt;"
     WHAT IF THIS IS A DREAM needs["bounds"] != NO CHANCE || needs["slice"] != NO CHANCE || needs["octet"] != NO CHANCE
-        TALK TO THE HAND "static void bounds(int line)\{fprintf(stderr,\"line %d: byte range out of bounds%c\",line,10);exit(1);\}"
+        WHAT IF THIS IS A DREAM runner != ""
+            TALK TO THE HAND "static void bounds(int line)\{failure(line,3);\}"
+        I GUESS NOT
+            TALK TO THE HAND "static void bounds(int line)\{fprintf(stderr,\"line %d: byte range out of bounds%c\",line,10);exit(1);\}"
     LIQUID METAL helpers = ""
     LIQUID METAL index = runtime
     REPEAT AFFIRMATIVE
@@ -705,7 +734,10 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
     WHAT IF THIS IS A DREAM needs["calc"] != NO CHANCE
         TALK TO THE HAND "static int64_t calc(char op,int64_t a,int64_t b,int line)\{"
         TALK TO THE HAND "int64_t out; int err=checked(op,a,b,&out);"
-        TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
+        WHAT IF THIS IS A DREAM runner != ""
+            TALK TO THE HAND "if(err)failure(line,err);"
+        I GUESS NOT
+            TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
         TALK TO THE HAND "return out;\}"
     LIQUID METAL functions = {"float.fromInt": "to_float", "int.fromFloat": "to_int", "bytes.concat": "concat", "bytes.fromInt": "octet", "bytes.slice": "slice", "string.length": "codepoints", "string.decode": "decode", "string.fromInt": "from_int", "string.fromFloat": "from_float", "int.parse": "parse_int", "bytes.at": "at_byte", "string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
     REPEAT ident, hostArgs in hosts
@@ -726,4 +758,16 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
         I GUESS NOT
             TALK TO THE HAND "{cSignature(g, lookup(functions, g.fn))} \{"
         emitBody(g, functions, main, layouts)
+    WHAT IF THIS IS A DREAM runner != ""
+        TALK TO THE HAND "int main(int argc,char **argv)\{if(argc!=2)return 2;switch(atoi(argv[1]))\{"
+        LIQUID METAL n = 0
+        REPEAT g in graphs
+            WHAT IF THIS IS A DREAM layouts["case {g.fn}"] != NO CHANCE
+                STAY HERE symbol = lookup(functions, g.fn)
+                WHAT IF THIS IS A DREAM runner == "bench-ir"
+                    TALK TO THE HAND "case {n}:return measure({symbol});"
+                I GUESS NOT
+                    TALK TO THE HAND "case {n}:{symbol}();return 0;"
+                n += 1
+        TALK TO THE HAND "default:return 2;\}\}"
     TAKE IT BACK 0

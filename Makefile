@@ -24,7 +24,7 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	awk -f src/embed.awk src/map_stats.h > build/map_stats.inc
 	awk -f src/embed.awk src/maps.h > build/maps.inc
 	awk -f src/embed.awk src/lists.h > build/lists.inc
-	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h > build/ir.inc
+	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h > build/ir.inc
 	awk -f src/embed.awk src/runtime.h > build/runtime.inc
 	awk -f src/embed.awk src/bytes.h > build/bytes.inc
 	awk -f src/embed.awk src/strings.h > build/strings.inc

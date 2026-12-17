@@ -353,7 +353,7 @@ DO IT LEARN IT WELL readUnits(action: string) int
         WHAT IF THIS IS A DREAM done != NO CHANCE
             ABORT MISSION
         WHAT IF THIS IS A DREAM owner == ""
-            TAKE IT BACK syntax.lower(units, action == "ir-opt", action == "emit-ir", i + 1)
+            TAKE IT BACK syntax.lower(units, action, i + 1)
         STAY HERE path, missing = ioArgument(i + 1)
         WHAT IF THIS IS A DREAM missing != NO CHANCE
             TAKE IT BACK 2
@@ -378,7 +378,7 @@ DO IT LEARN IT WELL command() int
         TAKE IT BACK 2
     STAY HERE mode, absent = ioArgument(1)
     WHAT IF THIS IS A DREAM absent == NO CHANCE
-        WHAT IF THIS IS A DREAM mode == "." && (path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir")
+        WHAT IF THIS IS A DREAM mode == "." && (path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir")
             TAKE IT BACK readUnits(path)
     STAY HERE data, problem = ioRead(path)
     WHAT IF THIS IS A DREAM problem != NO CHANCE

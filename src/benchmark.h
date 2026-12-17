@@ -1,3 +1,4 @@
+// IR: benchmark
 // Embedded only in benchmark translations. Keep batch sizes shared with the driver.
 #include <time.h>
 

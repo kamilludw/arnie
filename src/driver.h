@@ -283,9 +283,25 @@ int64_t driverIr(void) {
         n = graph_files(args,false);
         args[n++] = "";
     }
-    if (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"emit-ir"))
+    bool cases = testing || benchmarking;
+    if (cases || !strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"emit-ir"))
         for (int i=0; runtime[i]; i++) args[n++] = runtime[i];
-    return arnie_tokens(n,args);
+    if (!cases) return arnie_tokens(n,args);
+    // Isolate the generated translation from the parent's case report.
+    output = tmpfile();
+    if (!output || fflush(stdout)) return 2;
+    pid_t child = fork();
+    if (!child) {
+        if (dup2(fileno(output),STDOUT_FILENO)<0) _exit(2);
+        if (benchmarking)
+            printf("#define _POSIX_C_SOURCE 200809L\nenum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",
+                   WARMUPS,SAMPLES,BATCH);
+        int status = arnie_tokens(n,args);
+        _exit(fflush(stdout) || ferror(stdout) ? 2 : status);
+    }
+    int status;
+    if (child<0 || waitpid(child,&status,0)<0 || !WIFEXITED(status)) return 2;
+    return WEXITSTATUS(status);
 }
 #endif
 
@@ -373,6 +389,10 @@ int main(int argc, char **argv) {
     bool layout = argc==3 && !strcmp(argv[1],"layout");
     testing = argc>=3 && !strcmp(argv[1],"test");
     benchmarking = argc>=3 && !strcmp(argv[1],"bench");
+#ifdef ARNIE_TOKENS
+    testing |= argc>=3 && !strcmp(argv[1],"test-ir");
+    benchmarking |= argc>=3 && !strcmp(argv[1],"bench-ir");
+#endif
     json = (check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");

@@ -303,6 +303,12 @@ DO IT LEARN IT WELL command() int
         WHAT IF THIS IS A DREAM err != NO CHANCE
             TAKE IT BACK 2
         TAKE IT BACK 0
+    WHAT IF THIS IS A DREAM action == "test-ir" || action == "bench-ir"
+        STAY HERE _ = driverCheck()
+        STAY HERE lowered = driverIr()
+        WHAT IF THIS IS A DREAM lowered != 0
+            TAKE IT BACK lowered
+        TAKE IT BACK runProgram(NEGATIVE)
     STAY HERE generated = driverGenerate()
     WHAT IF THIS IS A DREAM generated != 0
         TAKE IT BACK generated
