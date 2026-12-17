@@ -1295,6 +1295,17 @@ The program prints 22. The root function `twice` calls `maths.twice`, which can 
 
 Pass a directory to include every .arn file directly inside it as the root module. The graph can include up to 128 files. All reachable bodies must fit the IR subset, even when the program never calls them.
 
+## Check module boundaries
+
+```sh
+build/arnie check examples/terms.arn --json
+build/arnie run examples/terms.arn
+```
+
+The checker reports an empty error array. The program prints 42. The call to `maths.twice` returns 20, and multiplication takes precedence over addition. The helper `maths.plus` belongs to the same library but is private. If an importer calls it directly, the checker reports E007 at the end of the helper name. An unknown imported function produces E019. Duplicate functions produce E009 and identify the first declaration in the related locations.
+
+Ordinary builds, runs and C emission process flat arithmetic chains from left to right within each precedence level. Nested expressions still have a depth limit. The explicit `emit-ir` command also retains its 128-level recursive lowering limit for a long chain.
+
 ## Match a record field
 
 The envelope holds a message. The constructor evaluates the number first even though the body is the first field. Only the Text arm can read the string.
@@ -1450,7 +1461,7 @@ cc -std=c17 -include src/native.h build/mark.c build/host.c -o build/mark
 build/mark
 ```
 
-This prints 42. Host calls require an effectful context. Inside a function, add `DO IT` before `LEARN IT WELL`. The command covers one scalar file. The full compiler driver still needs `driver-c`.
+This prints 42. Host calls require an effectful context. Inside a function, add `DO IT` before `LEARN IT WELL`. The command covers one scalar file. For the full compiler driver, `driver-c` reports human-readable file, line and column errors. Use `driver-project-ir` for compact body diagnostics. Both use the same private host declarations. Ordinary application code cannot invoke undeclared driver helpers.
 
 ## Read a file through verified IR
 

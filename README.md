@@ -76,7 +76,7 @@ Read files and use streams in verified programs. Try `build/arnie test examples/
 
 Generate standalone C from verified graphs with `build/arnie emit-ir examples/emitter.arn > build/message.c`. Compile it with `cc -std=c17 build/message.c -o build/message`. See the [emitter guide](docs/guide.md#compile-a-verified-graph).
 
-To translate the full compiler driver with the Arnie checker and verified IR, run `build/arnie driver-project-ir src/driver.arn > build/private.c`. See [linking both translated units](docs/guide.md#translate-the-driver). The default build links an independent POSIX host.
+To translate the full compiler driver with the Arnie checker and verified IR, run `build/arnie driver-project-ir src/driver.arn > build/private.c`. Use `driver-c` for human-readable errors from the same independent driver translation. See [linking both translated units](docs/guide.md#translate-the-driver). The default build links an independent POSIX host.
 
 Compiler contributors can use `build/arnie driver-ir FILE` to emit C for scalar code using the private host ABI. See the [link example](docs/guide.md#check-private-driver-calls).
 
@@ -110,7 +110,7 @@ Inspect public declarations with `./build/arnie describe examples/context.arn`. 
 
 Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory. The independent compiler rechecks and verifies the project on every build. A hit reuses the module’s generated C. See [incremental builds](docs/guide.md#incremental-builds).
 
-Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/maths/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).
+Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/maths/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports). The independent checker reports E007 for a private function and E019 for an unknown imported function. See [module diagnostics](docs/guide.md#check-module-boundaries).
 
 Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable [nested records and indexed trees](examples/tree.arn), [explicit interface dispatch](examples/interfaces.arn), typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, float, bool, immutable strings with automatic reference counting, [interpolation](examples/interpolation.arn) and [string.concat](examples/strings.arn), local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 
