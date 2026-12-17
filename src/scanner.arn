@@ -381,20 +381,16 @@ DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int, l
     TAKE IT BACK result, 0
 
 DO IT LEARN IT WELL readUnits(action: string, style: int) int
-    LIQUID METAL units: [syntax.Unit] = []
+    LIQUID METAL files: [syntax.Unit] = []
     LIQUID METAL i = 1
+    LIQUID METAL lowering = NEGATIVE
     REPEAT
         STAY HERE owner, done = ioArgument(i)
         WHAT IF THIS IS A DREAM done != NO CHANCE
             ABORT MISSION
         WHAT IF THIS IS A DREAM owner == ""
-            WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
-                TAKE IT BACK syntax.project(units, action, i + 1)
-            WHAT IF THIS IS A DREAM action == "scanner-ir" || action == "driver-project-ir" || action == "cache-ir"
-                WHAT IF THIS IS A DREAM syntax.project(units, action, i + 1) != 0
-                    TAKE IT BACK 1
-                TAKE IT BACK syntax.lower(units, action, i + 1)
-            TAKE IT BACK syntax.lower(units, action, i + 1)
+            lowering = AFFIRMATIVE
+            ABORT MISSION
         STAY HERE path, missing = ioArgument(i + 1)
         WHAT IF THIS IS A DREAM missing != NO CHANCE
             TAKE IT BACK 2
@@ -404,17 +400,28 @@ DO IT LEARN IT WELL readUnits(action: string, style: int) int
         STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style, data, 0)
         WHAT IF THIS IS A DREAM status != 0
             TAKE IT BACK 1
-        WHAT IF THIS IS A DREAM style != 0
-            STAY HERE u = syntax.Unit(owner = owner, path = path, data = data, tokens = tokens, index = list.length(units), style = style)
-            WHAT IF THIS IS A DREAM syntax.parseProject(u) != 0
-                TAKE IT BACK 1
-        WHAT IF THIS IS A DREAM style == 0 && (action == "resolve" || action == "check-arnie" || action == "check-driver" || action == "scanner-ir" || action == "driver-project-ir" || action == "cache-ir") && syntax.parse(tokens, NEGATIVE) != 0
+        files = list.append(files, syntax.Unit(owner = owner, path = path, data = data, tokens = tokens, index = list.length(files), style = style))
+        i += 2
+    # A suite cannot continue in another file. Check each physical boundary
+    # before reporting an unfinished declaration in a preceding file.
+    LIQUID METAL units: [syntax.Unit] = []
+    REPEAT u in files
+        WHAT IF THIS IS A DREAM style != 0 && syntax.parseProject(u) != 0
             TAKE IT BACK 1
-        STAY HERE expanded, error = references(data, tokens, 0, action != "resolve", data, path, style)
+        WHAT IF THIS IS A DREAM style == 0 && (action == "resolve" || action == "check-arnie" || action == "check-driver" || action == "scanner-ir" || action == "driver-project-ir" || action == "cache-ir") && syntax.parse(u.tokens, NEGATIVE) != 0
+            TAKE IT BACK 1
+        STAY HERE expanded, error = references(u.data, u.tokens, 0, action != "resolve", u.data, u.path, style)
         WHAT IF THIS IS A DREAM error != 0
             TAKE IT BACK error
-        units = list.append(units, syntax.Unit(owner = owner, path = path, data = data, tokens = expanded, index = list.length(units), style = style))
-        i += 2
+        units = list.append(units, syntax.Unit(owner = u.owner, path = u.path, data = u.data, tokens = expanded, index = u.index, style = style))
+    WHAT IF THIS IS A DREAM lowering
+        WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
+            TAKE IT BACK syntax.project(units, action, i + 1)
+        WHAT IF THIS IS A DREAM action == "scanner-ir" || action == "driver-project-ir" || action == "cache-ir"
+            WHAT IF THIS IS A DREAM syntax.project(units, action, i + 1) != 0
+                TAKE IT BACK 1
+            TAKE IT BACK syntax.lower(units, action, i + 1)
+        TAKE IT BACK syntax.lower(units, action, i + 1)
     WHAT IF THIS IS A DREAM action != "resolve"
         TAKE IT BACK syntax.project(units, action, i + 1)
     TAKE IT BACK syntax.resolve(units)
