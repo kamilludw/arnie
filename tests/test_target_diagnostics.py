@@ -85,3 +85,11 @@ class NameDiagnostics(unittest.TestCase):
                      "LEARN IT WELL READ(@: int) int\n    TAKE IT BACK 1"):
             self.reject(code + END, "IoError")
         self.reject(SHOW + "REPEAT @ in [1]\n        TALK TO THE HAND 1\n", "_")
+
+    def test_keyword_inventory(self):
+        for entry in json.loads(Path("docs/keywords.json").read_text()):
+            word = entry["keyword"]
+            self.reject(SHOW + "STAY HERE @ = 1\n", word)
+            self.reject(SHOW + "REPEAT @ in [1]\n        TALK TO THE HAND 1\n", word)
+            if word not in ("AFFIRMATIVE", "NEGATIVE", "NO CHANCE", "GIVE ME THE GODDAMN PAGE"):
+                self.reject(SHOW + 'TALK TO THE HAND "before {@}"\n', word)
