@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.23.6 · Multiple results and errors
 
-Run `make` and `sh tests/milestones/0.23.6.sh "$PWD/build/arnie"` to compile and execute a checked pair. Public IR commands now lower optional parameters, results and locals, positional bindings and explicit discards. Optional record fields and collections remain unsupported. Syntax, private driver support and default builds are unchanged. See the [example](./guide.html#check-a-pair) and [measurements](./performance.html).
+Run `make` and `sh tests/milestones/0.23.6.sh "$PWD/build/arnie"` to compile and execute a checked pair. Public IR commands now lower optional parameters, results, fields and locals, positional bindings and explicit discards. Collections remain unsupported. Syntax, private driver support and default builds are unchanged. See the [example](./guide.html#check-a-pair) and [measurements](./performance.html).
 
 ## 0.23.5 · Record and enum lowering
 

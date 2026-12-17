@@ -51,8 +51,16 @@ LEARN IT WELL lowerExpr(f: Frame, env: {string: string}, begin: int, end: int, i
     STAY HERE outCode, outType = contextual(f, env, begin, end, input, tail, depth, "")
     TAKE IT BACK outCode, outType
 
+LEARN IT WELL absentLiteral(u: Unit, begin: int, end: int) bool
+    LIQUID METAL i = begin
+    LIQUID METAL j = end
+    REPEAT i < j && tokenKind(u, i) == "(" && tokenKind(u, j - 1) == ")"
+        i += 1
+        j -= 1
+    TAKE IT BACK j == i + 1 && tokenKind(u, i) == "NO CHANCE"
+
 LEARN IT WELL contextual(f: Frame, env: {string: string}, begin: int, end: int, input: [Instruction], tail: bool, depth: int, wanted: string) ([Instruction], string)
-    WHAT IF THIS IS A DREAM tokenKind(f.u, begin) == "NO CHANCE" && end == begin + 1 && removeSuffix(wanted, "?") != "!"
+    WHAT IF THIS IS A DREAM nullable(wanted) && absentLiteral(f.u, begin, end)
         TAKE IT BACK list.append(input, instruction("none", "", "", wanted)), wanted
     STAY HERE code, t = rawExpr(f, env, begin, end, input, tail, depth)
     WHAT IF THIS IS A DREAM t == "!" || t == "tail" || wanted == "*" || t == wanted
@@ -73,10 +81,10 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
     STAY HERE split = splitExpr(u, begin, end)
     WHAT IF THIS IS A DREAM split < end
         STAY HERE op = tokenKind(u, split)
-        WHAT IF THIS IS A DREAM (op == "==" || op == "!=") && (k == "NO CHANCE" || tokenKind(u, split + 1) == "NO CHANCE")
+        WHAT IF THIS IS A DREAM (op == "==" || op == "!=") && (absentLiteral(u, begin, split) || absentLiteral(u, split + 1, end))
             LIQUID METAL first = begin
             LIQUID METAL last = split
-            WHAT IF THIS IS A DREAM k == "NO CHANCE"
+            WHAT IF THIS IS A DREAM absentLiteral(u, begin, split)
                 first = split + 1
                 last = end
             STAY HERE testCode, wrapper = rawExpr(f, env, first, last, input, NEGATIVE, depth + 1)
@@ -160,6 +168,8 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
                 fields = "{fields} {lexeme(u, i)}"
                 i += 2
             LIQUID METAL wanted = ""
+            WHAT IF THIS IS A DREAM record
+                wanted = lookup(f.signatures, "member {recordType} {lexeme(u, i - 2)}")
             WHAT IF THIS IS A DREAM index < list.length(params)
                 wanted = params[index]
             index += 1
@@ -493,7 +503,7 @@ LEARN IT WELL resultType(u: Unit, start: int, end: int, table: {string: string})
     TAKE IT BACK nominal(u, start, end, table)
 
 # Collect imports and nominal identities before resolving forward fields.
-LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}) {string: string}
+LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr: bool) {string: string}
     LIQUID METAL table = initial
     LIQUID METAL all = ""
     REPEAT u in units
@@ -512,6 +522,22 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}) {string: 
                     kind = "enum"
                 all = "{all} {t}"
                 table = map.put(table, "kind {t}", kind)
+    # Only public IR has bootstrap flow proofs for optional payloads.
+    WHAT IF THIS IS A DREAM publicIr
+        REPEAT u in units
+            REPEAT i, tok in u.tokens
+                WHAT IF THIS IS A DREAM tok.tag != "?"
+                    GO ON
+                LIQUID METAL start = i - 1
+                WHAT IF THIS IS A DREAM tokenKind(u, i - 2) == "."
+                    start -= 2
+                STAY HERE base = nominal(u, start, i, table)
+                WHAT IF THIS IS A DREAM valueType(table, " {base}") && !valueType(table, " {base}?")
+                    all = "{all} {base}?"
+                    table = map.put(table, "kind {base}?", "record")
+                    table = map.put(table, "names {base}?", " value present")
+                    table = map.put(table, "member {base}? value", " {base}")
+                    table = map.put(table, "member {base}? present", " bool")
     REPEAT u in units
         REPEAT i, tok in u.tokens
             WHAT IF THIS IS A DREAM tok.tag != "WHAT'S IN THIS" && tok.tag != "WHAT THE HELL ARE YOU"
@@ -525,7 +551,7 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}) {string: 
                 names = "{names} {key}"
                 LIQUID METAL args = ""
                 WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
-                    args = " {nominal(u, j + 2, end, table)}"
+                    args = " {resultType(u, j + 2, end, table)}"
                     WHAT IF THIS IS A DREAM !valueType(table, args)
                         TAKE IT BACK map.put(table, "@unsupported", t)
                 I GUESS NOT
@@ -540,7 +566,7 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}) {string: 
 
 ## Lower only after bootstrap validation. Buffer all graphs until verified.
 TURN IT ON DO IT LEARN IT WELL lower(units: [Unit], optimized: bool, emitting: bool, runtime: int) int
-    TAKE IT BACK lowerProgram(units, optimized, emitting, {}, runtime)
+    TAKE IT BACK lowerProgram(units, optimized, emitting, {}, runtime, AFFIRMATIVE)
 
 ## Check private calls in Arnie before handing the same signatures to lowering.
 TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
@@ -558,32 +584,16 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
             hosts = map.delete(hosts, lexeme(u, i + 1))
     WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0
         TAKE IT BACK 1
-    TAKE IT BACK lowerProgram([u], NEGATIVE, AFFIRMATIVE, hosts, 2)
+    TAKE IT BACK lowerProgram([u], NEGATIVE, AFFIRMATIVE, hosts, 2, NEGATIVE)
 
-DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool, hosts: {string: string}, runtime: int) int
+DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool, hosts: {string: string}, runtime: int, publicIr: bool) int
     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     REPEAT ident, hostArgs in hosts
         signatures = map.put(signatures, ident, " int")
         signatures = map.put(signatures, "args {ident}", hostArgs)
-    signatures = collectLayouts(units, signatures)
+    signatures = collectLayouts(units, signatures, publicIr)
     WHAT IF THIS IS A DREAM signatures["@unsupported"] != NO CHANCE
         TAKE IT BACK reject(units[0], 0, "unsupported IR field type")
-    # Only public IR has bootstrap flow proofs for optional payloads.
-    WHAT IF THIS IS A DREAM map.length(hosts) == 0
-        REPEAT u in units
-            REPEAT i, tok in u.tokens
-                WHAT IF THIS IS A DREAM tok.tag != "?"
-                    GO ON
-                LIQUID METAL start = i - 1
-                WHAT IF THIS IS A DREAM tokenKind(u, i - 2) == "."
-                    start -= 2
-                STAY HERE base = nominal(u, start, i, signatures)
-                WHAT IF THIS IS A DREAM valueType(signatures, " {base}") && !valueType(signatures, " {base}?")
-                    signatures = map.put(signatures, "@layouts", "{lookup(signatures, "@layouts")} {base}?")
-                    signatures = map.put(signatures, "kind {base}?", "record")
-                    signatures = map.put(signatures, "names {base}?", " value present")
-                    signatures = map.put(signatures, "member {base}? value", " {base}")
-                    signatures = map.put(signatures, "member {base}? present", " bool")
     LIQUID METAL bodies: [Body] = []
     REPEAT u in units
         LIQUID METAL depth = 0
@@ -605,7 +615,7 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], optimized: bool, emitting: bool,
                 STAY HERE end = lineEnd(u, i)
                 STAY HERE close = boundary(u, i + 3, end, ")")
                 LIQUID METAL t = resultType(u, close + 1, end, signatures)
-                WHAT IF THIS IS A DREAM tokenKind(u, close + 1) == "(" && map.length(hosts) == 0
+                WHAT IF THIS IS A DREAM tokenKind(u, close + 1) == "(" && publicIr
                     t = "_{ident}"
                     LIQUID METAL fields = ""
                     LIQUID METAL n = 0
