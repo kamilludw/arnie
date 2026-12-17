@@ -250,6 +250,10 @@ TURN IT ON DO IT LEARN IT WELL lexical(u: Unit, reason: string, offset: int) int
             message = "missing closing parenthesis"
         WHAT IF THIS IS A DREAM bytes.at(u.data, offset) == 91
             message = "expected ']' after elements"
+        STAY HERE k = tokenKind(u, last)
+        WHAT IF THIS IS A DREAM rank(k) > 0 || k == "("
+            code = "E004"
+            message = "expected a lowerCamelCase name"
     WHAT IF THIS IS A DREAM point > bytes.length(u.data)
         point = bytes.length(u.data)
     STAY HERE _ = renderDiagnostic(u, point, point, code, message, "", "", -1)

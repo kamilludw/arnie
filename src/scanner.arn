@@ -93,7 +93,12 @@ LEARN IT WELL spelling(data: bytes, start: int, end: int) string
 
 DO IT LEARN IT WELL fail(data: bytes, path: string, style: int, tokens: [syntax.Token], base: int, problem: string, pos: int) int
     WHAT IF THIS IS A DREAM style != 0
-        STAY HERE u = syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = style)
+        LIQUID METAL original = tokens
+        WHAT IF THIS IS A DREAM base > 0 && problem == "delimiter"
+            original = []
+            REPEAT t in tokens
+                original = list.append(original, syntax.Token(tag = t.tag, start = base + t.start, end = base + t.end))
+        STAY HERE u = syntax.Unit(owner = ".", path = path, data = data, tokens = original, index = 0, style = style)
         TAKE IT BACK syntax.lexical(u, problem, base + pos)
     STAY HERE _ = ioStderr(bytes.encode("{problem} at byte {pos}\n"))
     TAKE IT BACK 1
@@ -273,14 +278,16 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
                 opening = i
             WHAT IF THIS IS A DREAM count >= 128
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "depth", i)
-            stack = list.append(stack, c)
+            stack = list.append(stack, i)
         WHAT IF THIS IS A DREAM inside(c, bytes.encode(")]\}"))
             WHAT IF THIS IS A DREAM count == 0
                 WHAT IF THIS IS A DREAM style != 0
                     TAKE IT BACK tokens, fail(source, path, style, tokens, base, "unexpected text after statement", i)
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", i)
-            STAY HERE last = stack[count - 1]
+            STAY HERE last = bytes.at(data, stack[count - 1])
             WHAT IF THIS IS A DREAM (c == 41 && last != 40) || (c != 41 && last != c - 2)
+                WHAT IF THIS IS A DREAM style != 0
+                    opening = stack[count - 1]
                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", opening)
             stack = stack[0..count - 1]
         WHAT IF THIS IS A DREAM (next == 61 && inside(c, bytes.encode("+-*/!=<>"))) || (c == 61 && next == 62) || (c == next && inside(c, bytes.encode(".&|")))
@@ -294,6 +301,8 @@ DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, s
         I GUESS NOT
             TALK TO THE HAND "OP {start} {i}"
     WHAT IF THIS IS A DREAM list.length(stack) > 0
+        WHAT IF THIS IS A DREAM style != 0
+            opening = stack[list.length(stack) - 1]
         TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", opening)
     WHAT IF THIS IS A DREAM !fresh
         WHAT IF THIS IS A DREAM parsing
