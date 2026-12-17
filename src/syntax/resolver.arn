@@ -287,9 +287,38 @@ TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
     STAY HERE status, _, _, _ = resolveProject(units, AFFIRMATIVE, {}, NEGATIVE)
     TAKE IT BACK status
 
+# Validate unqualified nominal types after indexing every declaration. Imported
+# paths are resolved with the alias and export checks in resolveBody.
+DO IT LEARN IT WELL checkHeaderTypes(u: Unit, start: int, globals: {string: Symbol}) int
+    LIQUID METAL stop = "NL"
+    WHAT IF THIS IS A DREAM tokenKind(u, start) == "WHAT'S IN THIS"
+        stop = "DEDENT"
+    LIQUID METAL i = start + 3
+    REPEAT i < list.length(u.tokens) && tokenKind(u, i) != stop
+        WHAT IF THIS IS A DREAM tokenKind(u, i) == "NAME" && tokenKind(u, i + 1) != ":" && tokenKind(u, i + 1) != "." && tokenKind(u, i - 1) != "."
+            STAY HERE t = lexeme(u, i)
+            WHAT IF THIS IS A DREAM pascalCase(t) && t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
+                TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
+        i += 1
+    TAKE IT BACK 0
+
+# A final newline terminates the last physical line. It does not add another.
+DO IT LEARN IT WELL missingEntry(u: Unit) int
+    WHAT IF THIS IS A DREAM u.style == 0
+        TAKE IT BACK reject(u, 0, "missing entry")
+    LIQUID METAL point = bytes.length(u.data)
+    WHAT IF THIS IS A DREAM point > 0 && bytes.at(u.data, point - 1) == 10
+        point -= 1
+    REPEAT point > 0 && bytes.at(u.data, point - 1) != 10
+        point -= 1
+    STAY HERE _ = renderDiagnostic(u, point, point, "E003", "expected IT'S SHOWTIME", "", "", -1)
+    TAKE IT BACK 1
+
 DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}, declarationsOnly: bool) (int, int, int, ResolutionStats)
     LIQUID METAL stats = ResolutionStats(probes = 0, dispatches = 0, branches = 0)
     LIQUID METAL globals: {string: Symbol} = {}
+    LIQUID METAL headers: [Body] = []
+    LIQUID METAL needsEntry = !listing
     LIQUID METAL unused: {string: string} = {}
     REPEAT u in units
         WHAT IF THIS IS A DREAM listing
@@ -301,6 +330,10 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
                 depth += 1
             WHAT IF THIS IS A DREAM k == "DEDENT"
                 depth -= 1
+            WHAT IF THIS IS A DREAM needsEntry && depth == 0 && u.owner == "." && (k == "TURN IT ON" || k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE")
+                needsEntry = NEGATIVE
+            WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "WHAT'S IN THIS"
+                headers = list.append(headers, Body(file = u.index, start = i))
             STAY HERE fieldLabel = declarationKind(k)
             WHAT IF THIS IS A DREAM depth != 0 || fieldLabel == ""
                 GO ON
@@ -338,6 +371,12 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
                 unused = map.put(unused, key, loc)
             WHAT IF THIS IS A DREAM listing
                 TALK TO THE HAND "{fieldLabel} {loc} {s} {declared}"
+    WHAT IF THIS IS A DREAM !listing
+        REPEAT header in headers
+            WHAT IF THIS IS A DREAM checkHeaderTypes(units[header.file], header.start, globals) != 0
+                TAKE IT BACK 1, -1, -1, stats
+    WHAT IF THIS IS A DREAM needsEntry
+        TAKE IT BACK missingEntry(units[0]), -1, -1, stats
     WHAT IF THIS IS A DREAM declarationsOnly
         TAKE IT BACK 0, -1, -1, stats
     # Project checking diagnoses invalid initializers before unused names.

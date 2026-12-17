@@ -20,14 +20,11 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
         table = map.put(table, "@host.{host}", result)
     LIQUID METAL bodies: [Body] = []
     LIQUID METAL entry = NEGATIVE
-    LIQUID METAL library = NEGATIVE
     REPEAT u in units
         LIQUID METAL iface = ""
         LIQUID METAL receiver = ""
         REPEAT i, tok in u.tokens
             STAY HERE k = tok.tag
-            WHAT IF THIS IS A DREAM k == "TURN IT ON" && u.owner == "."
-                library = AFFIRMATIVE
             WHAT IF THIS IS A DREAM k == "WHAT THE HELL ARE YOU"
                 STAY HERE t = qualified(u, lexeme(u, i + 1))
                 REPEAT variant in parts(lookup(table, "names {t}"))
@@ -55,9 +52,6 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
                 WHAT IF THIS IS A DREAM entry
                     TAKE IT BACK reject(u, i, "invalid entry")
                 entry = AFFIRMATIVE
-            WHAT IF THIS IS A DREAM k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"
-                WHAT IF THIS IS A DREAM u.owner == "."
-                    library = AFFIRMATIVE
             WHAT IF THIS IS A DREAM k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"
                 bodies = list.append(bodies, Body(file = u.index, start = i))
             WHAT IF THIS IS A DREAM k != "LEARN IT WELL"
@@ -105,8 +99,6 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
                 bodies = list.append(bodies, Body(file = u.index, start = i))
     WHAT IF THIS IS A DREAM checkDeclarations(units, table) != 0
         TAKE IT BACK 1
-    WHAT IF THIS IS A DREAM !entry && !library
-        TAKE IT BACK reject(units[0], 0, "missing entry")
     WHAT IF THIS IS A DREAM action == "cache-key"
         TAKE IT BACK cacheDeclarations(units, table)
     TAKE IT BACK projectBodies(units, bodies, table, hosts, fileIndex, unread, stats, action, options)
