@@ -928,3 +928,7 @@ An additional Python subprocess loop over the 50 top-level examples/*.arn files 
 On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/absolute/path/to/0.23.1/arnie` validated outputs without timing warnings. Nine-round medians in ms before and after were 3.2955 and 3.3389 for checking 4,000 names, 9.8901 and 9.8857 for formatting, 36.0879 and 35.4783 for native build and 9.6976 and 9.6209 for execution. Both compilers generated 8,204 C bytes and reached 2,457,600 bytes peak RSS on the large check. These workloads measure existing operations. They exclude the new identity query.
 
 One run of `sh tests/milestones/0.23.2.sh "$PWD/build/arnie"` took 0.06 s on the optimized compiler. The shell suite and 47 Python tests passed under `make sanitize` (72.37 s) and the subsequent `make verify` (45.74 s including rebuild). The existing probe warning about memcpy redefinition remains. The rebuilt compiler matched the measured binary byte for byte.
+
+## 0.23.3 private driver calls
+
+On Darwin arm64 with Apple Clang 21, `make bench BASELINE=/path/to/0.23.2/arnie` validated outputs and reported no review warnings. Over nine paired samples, the 4,000-binding check median was 3.3413 ms (MAD 0.0390) before and 3.3231 ms (MAD 0.0635) after. Native build medians were 37.0797 and 36.3790 ms. Generated C stayed at 8,204 bytes. Compiler size grew from 558,696 to 576,936 bytes. These workloads measure ordinary builds and exclude private translation. Use `python3 tests/driver_ir.py build/arnie` to check the ABI separately.

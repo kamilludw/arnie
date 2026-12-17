@@ -1120,3 +1120,27 @@ IT'S SHOWTIME
 ```
 
 The first and third commands both print `driver=arnie scanner=arnie checker=c emitter=c`. The query identifies components only. For compiler versions and hashes, use a build manifest.
+
+## Check private driver calls
+
+A function declared in your own file takes precedence over a compiler host name. Save this example as `examples/private.arn` and run `build/arnie run examples/private.arn`. The local function prints 43.
+
+```text
+LEARN IT WELL driverMark(offset: int) int
+    TAKE IT BACK offset + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND driverMark(42)
+```
+
+Remove the declaration in a copy to test the private ABI. The ordinary checker will reject that copy. The experimental command can compile it with a test implementation of the host function.
+
+```sh
+tail -n 2 examples/private.arn > build/mark.arn
+build/arnie driver-ir build/mark.arn > build/mark.c
+echo 'int64_t driverMark(int64_t n) { return n; }' > build/host.c
+cc -std=c17 -include src/native.h build/mark.c build/host.c -o build/mark
+build/mark
+```
+
+This prints 42. Host calls require an effectful context. Inside a function, add `DO IT` before `LEARN IT WELL`. The command covers one scalar file. The full compiler driver still needs `driver-c`.

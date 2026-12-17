@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.23.3 · Private driver calls
+
+Run `make` and `sh tests/milestones/0.23.3.sh "$PWD/build/arnie"` to compile and link a private call through verified IR. The experimental `driver-ir FILE` accepts single-file scalar drivers. The existing private formatter and C path now recognize host names even without other I/O. Ordinary builds and syntax stay unchanged. See the [guide](./guide.html#check-private-driver-calls) and [measurements](./performance.html).
+
 ## 0.23.2 · Compiler component identity
 
 Run `make`, then compare `build/arnie --build-info` and `build/bootstrap --build-info`. The new command reports the four component languages for each executable. It accepts no operands and leaves syntax and build defaults unchanged. It omits experimental passes and toolchain details. Run `python3 -B -m unittest discover -s tests -p test_identity.py` to check both builds and output failure.

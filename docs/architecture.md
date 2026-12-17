@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Private driver calls
+
+The generated driver dispatches `driver-ir` directly to the scanner with runtime fragments supplied by the host. Arnie parses the file and builds the private signature table in `syntax/ir.arn`. It removes locally declared functions from that table before checking effects and arguments. The remaining names seed effect reachability, typed calls and C symbol lookup. Ordinary passes receive empty tables. The independent path skips the bootstrap checker. The ABI test reads both macros in `src/native.h` and links emitted C with typed stubs.
+
 ## Compiler component identity
 
 The C entry point handles `--build-info` before dispatch. Make sets `ARNIE_TOKENS` when linking the generated driver and scanner together. Stage zero omits both. Both configurations use the C checker and emitter for ordinary native builds. The report describes these linked components, excluding experimental commands such as `typecheck` and `emit-ir`. It requires no source, subprocess or build directory.
