@@ -17,7 +17,9 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 Run `make independent-check` for the [independent fixed point and offline rebuild](docs/guide.md#rebuild-the-independent-compiler). This requires local Git history through 0.23.14.
 
-For the opt-in compiler, run `make independent` and `build/independent run examples/linked.arn`. Expect `42`. Its [smaller command set](docs/spec.md#independent-compiler) uses the Arnie project checker and IR emitter. Plain `make` keeps the mixed build.
+This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
+
+**Release blocked.** The [default command set](docs/spec.md#independent-compiler) lacks several features from 0.23.15. Use that release for existing applications. On this branch, `make fallback` builds the C compiler and `make build/mixed` builds the compatibility reference. Older examples below that use interfaces, diagnostics flags, layout, parity or stdin formatting require `build/mixed`.
 
 ```sh
 make
@@ -30,19 +32,21 @@ cc -std=c17 build/translated.c -o build/translated
 ./build/arnie run examples/driver.arn -- "Ada Lovelace"
 ./build/arnie run examples/functions.arn
 ./build/arnie run examples/records.arn
-./build/arnie run examples/interfaces.arn
+./build/arnie run examples/stages.arn
+make build/mixed
+./build/mixed run examples/interfaces.arn
 ./build/arnie run examples/enums.arn
 ./build/arnie run examples/match.arn
 ./build/arnie run examples/optional.arn
 ./build/arnie run examples/dispatch.arn
-./build/arnie check examples/dispatch.arn --stats
-./build/arnie layout examples/layout.arn
+./build/mixed check examples/dispatch.arn --stats
+./build/mixed layout examples/layout.arn
 ./build/arnie run examples/declarations.arn
-./build/arnie parity ./build/bootstrap examples/parity.arn src/scanner.arn
+./build/mixed parity ./build/bootstrap examples/parity.arn src/scanner.arn
 ./build/arnie fmt examples/functions.arn --check
-./build/arnie fmt - --stdout < examples/preview.arn
-./build/arnie check examples/countdown.arn --json
-./build/arnie check examples/scopes.arn --stats
+./build/mixed fmt - --stdout < examples/preview.arn
+./build/mixed check examples/countdown.arn --json
+./build/mixed check examples/scopes.arn --stats
 ./build/arnie build examples/countdown.arn -o build/countdown
 ./build/countdown
 make test

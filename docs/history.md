@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.24.0 · Self-hosted default candidate
+
+**Blocked from release.** Plain `make` uses a pinned generated seed and an independent POSIX host. The default translates both compiler roots through verified IR. The grammar is unchanged. The candidate cannot yet lower interface implementations or match the former diagnostics, profiling and build services. Of 62 milestone scripts run directly against the default, 39 passed. The 0.23.0 comparison still requires byte identity with handwritten C output. Keep using 0.23.15 while compatibility work continues.
+
+Run `make seed-check` for the [offline rebuild and rollback](./guide.html#rebuild-the-default-from-the-seed), then `make sanitize` and `make verify` for the historical gates. Median clean builds rose from 4.50 to 8.95 seconds. Checking 4,000 bindings took 174.13 ms versus 3.64 ms. See the [measurements](./performance.html#self-hosted-default-candidate).
+
 ## 0.23.15 · Independent fixed point
 
 Run `make independent-check` to rebuild from 0.23.14, compare successive translations and exercise offline recovery. The opt-in compiler adds `rebuild-c`. The source language and default mixed build stay compatible. The independent link still needs a POSIX C host, and verified lowering still excludes interface implementations. See the [rebuild instructions](./guide.html#rebuild-the-independent-compiler) and [measurements](./performance.html).

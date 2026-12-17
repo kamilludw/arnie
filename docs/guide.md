@@ -24,6 +24,28 @@ IT'S SHOWTIME
 
 This prints 3, 2 and 1 on separate lines. Replace LIQUID METAL with STAY HERE and the compiler reports E013 at the reassignment.
 
+## Rebuild the default from the seed
+
+This candidate has a [smaller command set](./spec.html#independent-compiler). Use Python 3, Make, awk and a C17 compiler on macOS ARM64. From a clean source tree run `make`, then `build/arnie run examples/stages.arn`. Expect 5.
+
+```text
+IT'S SHOWTIME
+    STAY HERE stages = [1, 2, 3]
+    TALK TO THE HAND stages[1] + stages[2]
+```
+
+Run `make seed-check` to compare the translations and exercise recovery in an isolated directory. To regenerate the seed independently, build the exact revision recorded in seed/manifest.json in a separate directory. Set PREVIOUS to its absolute build/arnie path. From the candidate root run these commands.
+
+```sh
+"$PREVIOUS" scanner-ir src/scanner.arn > build/scanner.regenerated
+"$PREVIOUS" driver-project-ir src/driver.arn > build/driver.regenerated
+cmp seed/scanner.c build/scanner.regenerated
+cmp seed/driver.c build/driver.regenerated
+python3 tools/seed.py
+```
+
+To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. For historical commands such as `check --json` and in-place formatting, run `make build/mixed` and substitute `build/mixed` for `build/arnie` in older examples. The branch remains blocked on compatibility and performance checks.
+
 ## Look up a price
 
 A sale changes the price of a pear. Check the original price before reading it and test for a missing plum. Updating a price preserves the order of the fruit.

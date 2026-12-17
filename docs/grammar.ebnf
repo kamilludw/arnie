@@ -7,6 +7,7 @@
 (* scanner-ir checks and lowers the same source grammar. Field selection binds before unary operators. *)
 (* driver-ir and driver-project-ir enable private function lookup with ordinary call syntax. *)
 
+(* The self-hosted default maps driver-c to driver-project-ir. Both keep private lookup outside ordinary programs. *)
 (* rebuild-c combines two translations without changing the input grammar. *)
 (* independent-host exports C for linking. Both builds share the source grammar. *)
 (* --build-info is a standalone driver query outside the source grammar. *)

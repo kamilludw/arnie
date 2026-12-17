@@ -12,7 +12,7 @@ This document defines the intended language. The [bootstrap profile](./guide.htm
 
 ## Independent compiler
 
-`make independent` adds `build/independent`. Its identity line is `driver=arnie scanner=arnie checker=arnie emitter=arnie`. The mixed compiler's `independent-host` takes no operands and writes the complete C17 host source to stdout. The host uses POSIX services. The default executable and source grammar are unchanged.
+`make independent` adds `build/independent`. Its identity line is `driver=arnie scanner=arnie checker=arnie emitter=arnie`. The default and mixed compilers' `independent-host` takes no operands and writes the complete C17 host source to stdout. The host uses POSIX services. The default executable now uses this independent command set. It also accepts `driver-c FILE` as a private alias of driver-project-ir. Ordinary emit-c rejects undeclared host calls. The source grammar is unchanged. Legacy command descriptions below apply to build/mixed where they exceed this list.
 
 From the source root, `build/independent rebuild-c` takes no operands. It writes a C17 conditional with the exact scanner-ir translation of src/scanner.arn under `#ifdef ARNIE_SCANNER` and the driver-project-ir translation of src/driver.arn under `#else`. It closes with `#endif`. Each directive ends in LF. Translation occurs in this order and neither unit is published until both succeed. Invalid source returns 1 with its original diagnostic. Bad arguments or detected host I/O failures return 2. The bundle excludes the host and private header.
 

@@ -1218,6 +1218,24 @@ One warmup and three timed optimised runs with the same clock gave these wall ti
 
 Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94 s for the following `make verify`. Python discovery ran 47 tests in 18.268 s and 14.388 s respectively. The additional imported-project assertions also ran separately against the sanitized compiler.
 
+## Self-hosted default candidate
+
+On macOS ARM64, compare v0.23.15 with 72fb049 using `/usr/bin/time -l make` in fresh Git archives. Three alternating pairs with default -O2 flags took 4.52, 4.50, 4.45 seconds for the previous build and 9.46, 8.95, 8.67 for the candidate. Median maximum resident sizes were 251,101,184 and 283,394,048 bytes respectively. Other tests ran concurrently during part of this sample. The candidate compiles both the seed and regenerated units. The two seed files total 1,525,027 bytes.
+
+Run `make bench BASELINE=/absolute/path/to/v0.23.15/build/arnie`. The validated nine-pair report gave these medians in milliseconds.
+
+| Workload | Previous | Candidate |
+|---|---:|---:|
+| Check 500 | 1.862 | 10.522 |
+| Check 1,000 | 2.098 | 18.302 |
+| Check 2,000 | 2.793 | 41.538 |
+| Check 4,000 | 3.638 | 174.131 |
+| Format 4,000 | 10.405 | 183.714 |
+| Build native | 36.494 | 36.548 |
+| Run recurrence | 10.150 | 10.147 |
+
+All four checks and formatting triggered warnings. The new project checker also validates formatted output. Its final doubling ratio of 4.192 exceeds the 2.4 target and requires investigation. Large-check peak RSS rose from 2,473,984 to 6,897,664 bytes. Runtime peak RSS changed from 1,458,176 to 1,474,560 bytes. Compiler size rose from 923,992 to 936,136 bytes. Generated C fell from 8,204 to 2,627 bytes and both native outputs measured 33,432 bytes. These measurements do not establish release readiness.
+
 ## 0.23.15 independent fixed point
 
 On Darwin arm64 with Apple Clang 21 and -O2, `make independent-check` took 45.01 s under `/usr/bin/time -p`. It built the fallback from 00e408e1479ebc18773c825faa74a0851c99e2d2 in a temporary directory. Stages 2 and 3 matched 129 artifacts, including 64 formatter previews, 63 example translations, one expected interface rejection and the 1,525,061-byte compiler bundle. Its SHA-256 was `f8d7691279edd24ebddf19ba170063d28e5ad0e84e25dad07664277bda632fe4`. Both stages passed differential checks and the invalid-root tests. The offline C link reproduced the bundle. The previous mixed compiler printed 42 for its own examples/linked.arn.

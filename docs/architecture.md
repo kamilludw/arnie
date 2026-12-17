@@ -6,13 +6,17 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Seed and rebuild
+
+Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. Only the generated objects and src/default.c enter either link. The latter embeds the exportable independent host, so a new link needs no recursive copy. Change the compiler in src/*.arn and src/syntax/*.arn. A seed refresh requires new reviewed provenance and matching translations.
+
 ## Private driver calls
 
 The generated driver dispatches `driver-ir` directly to the scanner with runtime fragments supplied by the host. Arnie parses the file and builds the private signature table in `syntax/ir.arn`. It removes locally declared functions from that table before checking effects and arguments. The remaining names seed effect reachability, typed calls and C symbol lookup. Ordinary passes receive empty tables. The independent path skips the bootstrap checker. The ABI test reads both macros in `src/native.h` and links emitted C with typed stubs.
 
 ## Compiler component identity
 
-The C entry point handles `--build-info` before dispatch. Make sets `ARNIE_TOKENS` when linking the generated driver and scanner together. Stage zero omits both. Both configurations use the C checker and emitter for ordinary native builds. The report describes these linked components, excluding experimental commands such as `typecheck` and `emit-ir`. It requires no source, subprocess or build directory.
+The default uses four Arnie components. For the two compatibility builds, the C entry point handles `--build-info` before dispatch. Make sets `ARNIE_TOKENS` when linking the generated driver and scanner together. Stage zero omits both. Both configurations use the C checker and emitter for ordinary native builds. The report describes these linked components, excluding experimental commands such as `typecheck` and `emit-ir`. It requires no source, subprocess or build directory.
 
 ## Build manifests
 
@@ -232,7 +236,7 @@ tests/driver_project_ir.py links the IR-generated scanner with tests/scanner_hos
 
 The mixed build embeds a copy of src/independent.c with local includes expanded by src/host.py. Its independent-host command exports the same source, including runtime fragments. Make translates src/scanner.arn with scanner-ir and src/driver.arn with driver-project-ir. Only these two objects and the exported host enter the separate link. The milestone test repeats the link in a temporary directory and checks the symbol table before running a compiled program.
 
-The independent host shares the file inventory, formatter callbacks and process operations with the mixed host. It supplies owner/path pairs and runtime fragments to the generated scanner. For build and run it captures generated C in a temporary file in a child process. Only successful translation proceeds to cc. The generated driver controls execution and cleanup. No handwritten parser, resolver, checker or C emitter enters this link. The ordinary independent build uses the mixed compiler for its first translations.
+The independent host shares the file inventory, formatter callbacks and process operations with the mixed host. It supplies owner/path pairs and runtime fragments to the generated scanner. For build and run it captures generated C in a temporary file in a child process. Only successful translation proceeds to cc. The generated driver controls execution and cleanup. No handwritten parser, resolver, checker or C emitter enters this link. The independent build gets its first translations from the default compiler.
 
 ## Independent fixed point
 
