@@ -66,7 +66,9 @@ The checker uses a monotonically increasing row across files and resets byte off
 
 ## Bounded body workers
 
-After collecting signatures, fork batches of up to N uncached modules. Even a chain can check bodies concurrently because each call uses an existing signature. Each worker starts at the module’s original row and stops at its last file. Temporary IDs restart for each module in both modes. Each worker writes C and import and effect facts to one temporary file and diagnostics to another.
+The independent host divides modules into contiguous ranges with approximately equal numbers of misses. It forks at most N workers and tracks launches before the first wait. Each process reopens the graph, checks the project, verifies the full IR and emits C bodies only for its assigned misses. This repeats work and increases memory use. The shared verification order keeps type errors and effect diagnostics deterministic. Each worker writes output and diagnostics to its own temporary streams. The parent reaps every child, reports the first failure in order and discards all output on failure. On success it keeps one preamble, merges ranges in discovery order and inserts validated cache hits. A fully cached parallel graph still runs the verifier once with no body jobs. A serial build always counts one pass.
+
+The compatibility compiler collects signatures and forks batches of up to N uncached modules. Even a chain can check bodies concurrently because each call uses an existing signature. Each worker starts at the module’s original row and stops at its last file. Temporary IDs restart for each module in both modes. Each worker writes C and import and effect facts to one temporary file and diagnostics to another.
 
 Wait for every process in a batch in discovery order. Report errors through the first failing module, merge successful batches in order, then propagate effects and check unused imports centrally before cache publication. The final cc command remains serial. A slow module delays the next batch.
 

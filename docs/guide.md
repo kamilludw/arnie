@@ -967,6 +967,16 @@ IT'S SHOWTIME
 
 The compiler reports two outstanding jobs on stderr. The program prints 26. Use --jobs 1 or omit the option to build serially. Place --jobs after any cache option. Small builds can take longer with extra workers.
 
+Try a worker limit above the number of modules, then reuse the completed cache.
+
+```sh
+build/arnie build examples/workers.arn -o build/demo --rebuild build/worker-cache --jobs 4 --stats
+build/arnie build examples/workers.arn -o build/demo --cache build/worker-cache --jobs 4 --stats
+build/demo
+```
+
+The first build reports `{"peak_jobs":2}` for the entry and maths. Both modules hit on the second build, so it reports `{"peak_jobs":0}`. The executable prints 42. The independent compiler still verifies the graph and writes shared declarations on a warm build. Use serial mode to avoid repeated checks when the project is expensive to verify.
+
 ## Modules and imports
 
 Run this example from the repository root.
@@ -1084,7 +1094,7 @@ The comparison pass reads a single file and checks scalar functions and simple e
 
 Resolve retains source and tokens for up to 128 files and inherits parser depth limits. It reports the first name error. It shows inferred locals as `inferred` and omits member dispatch, implicit receivers and built-in definitions. It does not validate arity, type compatibility or control flow. Use `check` before building.
 
-Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and uses two temporary files. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.
+Choose 1 through 32 jobs. Each independent worker reads and verifies the project and uses two temporary files. Each compatibility worker has its own 64 MiB declaration budget. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.
 
 A build opens at most 128 source files. Keep imported paths lowercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
 

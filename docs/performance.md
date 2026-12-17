@@ -1220,6 +1220,17 @@ Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94
 
 ## Self-hosted default candidate
 
+### Parallel emission
+
+At 30e46cb, run `python3 tests/jobs_pair.py /absolute/path/to/v0.23.15/build/arnie build/arnie`. Each graph has 16 libraries with 500 discarded sums apiece. The test alternates order after one warmup, runs nine rounds per setting and checks each executable prints 16. The table shows median build times in milliseconds on Darwin arm64. Other verification ran on this host during the measurement.
+
+| Graph | 0.23.15 serial | Candidate serial | Two workers | Four workers |
+|---|---:|---:|---:|---:|
+| Chain | 68.99 | 270.69 | 279.38 | 300.32 |
+| Wide | 69.35 | 273.93 | 286.94 | 312.50 |
+
+Both graphs were slower with more workers. Every process repeats project checking and IR verification, while the native compile remains serial. Peak driver RSS reported by the harness ranged from 66,764,800 to 67,649,536 bytes for the candidate. This figure does not sum concurrent worker memory. Keep the serial default.
+
 ### Binding costs after the fix
 
 Run `python3 -B -m unittest discover -s tests -p test_binding_cost.py` after `make`. The test instruments a disposable C translation of the scanner to count elements copied by list slices, map deletion and map insertion. At d2aa9dd the 4,000-binding fixture copied 7,998,000 list items, 7,998,000 map entries on deletion and 8,006,635 entries on insertion. The first two counts equal the sum of all shrinking prefixes from 3,999 to zero. Each new project binding also copied the growing environment. At 952e5d7 the same counts were 0, 0 and 12,727. Total copies at 500, 1,000 and 2,000 bindings were 1,975, 3,511 and 6,583.
