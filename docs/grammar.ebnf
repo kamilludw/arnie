@@ -85,6 +85,7 @@ type        = base, [ "?" ] ;
 base        = "int" | "float" | "string" | "bool" | "bytes" | path
             | "[", type, "]" | "{", type, [ ":", type ], "}"
             | [ "DO IT" ], "(", [ type, { ",", type } ], ")", "=>", result ;
+(* Draft declaration syntax only. Resolution does not define constant evaluation. *)
 constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
 (* List lengths depend on available declaration storage. *)
 (* Bootstrap fields accept all parameter types except interfaces.

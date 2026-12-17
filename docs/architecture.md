@@ -50,6 +50,8 @@ The uppercase Arnie scanner checks names before parsing and again after expandin
 
 Run `python3 -B -m unittest discover -s tests -p test_target_c.py` to exercise a stripped checkout. The test keeps the uppercase roots outside the checkout and compares recovered translations with the independently staged reference. The uppercase sources remain experimental. Recovery requires their availability before loss of the staging compiler.
 
+The migration planner indexes draft constants by the resolver’s file and byte location. After collecting all definitions it visits resolved uses, including those in nested interpolation, and associates each with its declaration. This distinguishes equal names in different modules. It withholds guessed member links in unchecked initializers. The uppercase Arnie resolver uses the declaration token in the defining unit for callability. Public C declarations reach the same spelling check as private ones, then stop before any unsupported initializer can be accepted.
+
 ## Reviewed source snapshots
 
 The trusted checkout carries `tools/target_snapshot.py` and `tools/target/snapshot.json`. The verifier pins the review file’s SHA-256 before reading its inventory. Export checks the explicit choices, sixteen export inputs and the recovery kit before applying the temporary overlays. It resolves both projects using the existing compiler, compares the resulting twelve source files to the pinned names and digests and writes those bytes to a new directory.

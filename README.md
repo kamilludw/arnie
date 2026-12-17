@@ -33,6 +33,8 @@ To [rebuild the uppercase compiler from its own sources](docs/guide.md#rebuild-t
 
 Build the [isolated uppercase C fallback](docs/guide.md#recover-the-uppercase-compiler) with `python3 -B tools/target_c.py -o build/uppercase-c`. It compiles handwritten C without reading a generated seed. Run `build/uppercase-c run tools/target/restore.arn` to print `42`.
 
+Inspect [draft constant references](docs/guide.md#inspect-constant-references) with `python3 -B tools/naming.py check tools/target/constantlinks.arn --constants`. This reports name resolution only. Use local bindings for executable values.
+
 Compare [uppercase naming diagnostics](docs/guide.md#compare-uppercase-diagnostics) with `python3 -B -m unittest discover -s tests -p test_target_diagnostics.py`. Both experiments leave the input file unchanged.
 
 Keep a [reviewed source snapshot](docs/guide.md#export-and-verify-a-source-snapshot) with `python3 -B tools/target.py --snapshot --choices tools/target/scanner-names.json -o build/uppercase-sources` after `make`. Check the copy before recovery with `python3 -B tools/target_c.py --verify-snapshot build/uppercase-sources`.

@@ -438,6 +438,29 @@ build/recovered-uppercase run tools/target/modules
 
 All four components now report `arnie`. The module program prints `42`. The builder regenerates both translations twice and compares their bytes before publishing the executable. It ignores any executable and C translations in the supplied source directory. If the uppercase source snapshot is missing, staging it again still requires the original compiler. The normal `make fallback` and `make seed-check` procedures stay unchanged.
 
+## Inspect constant references
+
+Use a local binding for a value that the program reads. This example prints `42`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE limit = 41
+    STAY HERE nextId = limit + 1
+    TALK TO THE HAND nextId
+```
+
+The separate draft example declares `LIMIT` and `NEXT_ID` with `JUDGMENT DAY IS INEVITABLE`. Inspect the link from the second initializer to the first declaration.
+
+```sh
+build/arnie run examples/constantlinks.arn
+python3 -B tools/naming.py check tools/target/constantlinks.arn --constants
+python3 -B tools/naming.py preview tools/target/constantlinks.arn --constants
+```
+
+The first definition spans bytes 27 through 31. Its use spans bytes 76 through 80. The JSON end offsets are exclusive. The second declaration has an empty `uses` array. Already conforming names need no edits. Imported names and interpolation references use the same declaration links.
+
+A successful preview only confirms the migration checks. Arnie can resolve names in draft initializers without type-checking or evaluating those expressions. Executable reads remain unsupported. The uppercase C fallback checks spelling and rejects the declaration, including when asked to format the file. Keep the draft example separate from executable projects.
+
 ## Compare uppercase diagnostics
 
 The example uses a keyword prefix in a function name and discards an unused parameter. Try it in the existing grammar.
