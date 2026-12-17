@@ -42,7 +42,14 @@
 +                        STAY HERE _ = spellingError(u, j, u.tokens[j].end)
                          TAKE IT BACK imports, 1, -1, initial
                      LIQUID METAL fieldLabel = "local"
-@@ -295,10 +294,10 @@
+@@ -282,4 +281,6 @@
+                                     TAKE IT BACK imports, reject(u, j, "unknown name"), -1, initial
+                             I GUESS NOT
++                                WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "(" && tokenKind(units[symbol.file], symbol.token - 1) == "JUDGMENT DAY IS INEVITABLE"
++                                    TAKE IT BACK imports, memberError(u, j, "E019", "constant is not callable"), -1, initial
+                                 WHAT IF THIS IS A DREAM symbol.callable && next != "("
+                                     TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
+@@ -295,10 +296,12 @@
                                      WHAT IF THIS IS A DREAM item == NO CHANCE
                                          WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "("
 -                                            TAKE IT BACK imports, afterToken(u, j, "E019", "unknown module function"), -1, initial
@@ -55,9 +62,11 @@
 -                                        TAKE IT BACK imports, afterToken(u, j, "E007", "private name"), -1, initial
 +                                            TAKE IT BACK imports, memberError(u, j, "E007", "private function"), -1, initial
 +                                        TAKE IT BACK imports, memberError(u, j, "E007", "private name"), -1, initial
++                                    WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "(" && tokenKind(units[item.file], item.token - 1) == "JUDGMENT DAY IS INEVITABLE"
++                                        TAKE IT BACK imports, memberError(u, j, "E019", "constant is not callable"), -1, initial
                                      WHAT IF THIS IS A DREAM item.callable && tokenKind(u, j + 1) != "("
                                          TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
-@@ -349,13 +348,10 @@
+@@ -349,13 +352,10 @@
      STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
      WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
 -        WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, start + 1))
@@ -73,7 +82,7 @@
 +                STAY HERE _ = spellingError(u, j, u.tokens[j].end)
                  TAKE IT BACK 1
              WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
-@@ -384,5 +380,5 @@
+@@ -384,5 +384,5 @@
          WHAT IF THIS IS A DREAM tokenKind(u, i) == "NAME" && tokenKind(u, i + 1) != ":" && tokenKind(u, i + 1) != "." && tokenKind(u, i - 1) != "."
              STAY HERE t = lexeme(u, i)
 -            WHAT IF THIS IS A DREAM pascalCase(t) && t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE

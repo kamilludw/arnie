@@ -101,6 +101,7 @@ class Project:
         self.groups = defaultdict(list)
         self.members = defaultdict(list)
         self.member_uses = []
+        self.constants = {}
         self.receivers = {}
         self.contracts = {}
         self.matches = {}
@@ -355,6 +356,9 @@ class Project:
                     if kind == "param" or words[0] == "REPEAT" or "HOW DO I LOOK" in parent:
                         scope += (first,)
                 self.declare(f, tok, ("module", module), scope)
+                if kind == "constant":
+                    self.constants[loc] = dict(definition=self.site(f, tok),
+                                               target=self.edits[f][tok.start][1], uses=[])
 
     def sequences(self, tokens, data, scratch):
         yield tokens
@@ -457,6 +461,12 @@ class Project:
                 if self.links[loc][0] != name:
                     raise ValueError(f"reference span mismatch for {name}")
                 self.edit(f, tok)
+                constant = self.constants.get(self.links[loc][1])
+                if constant:
+                    use = self.site(f, tok)
+                    constant["uses"].append(use)
+                    if i+1 < len(tokens) and tokens[i+1].text == "(":
+                        self.issues.append(dict(code="constant-call", sites=[constant["definition"], use]))
                 continue
             prev = tokens[i-1].text if i else ""
             following = tokens[i+1].text if i+1 < len(tokens) else ""
@@ -583,6 +593,7 @@ def main():
     parser.add_argument("value")
     parser.add_argument("--against", type=Path)
     parser.add_argument("--choices", type=Path, help="explicit declaration choices in JSON")
+    parser.add_argument("--constants", action="store_true", help="report constant declarations and resolved uses")
     parser.add_argument("--members", action="store_true", help="report original member links")
     parser.add_argument("--driver", action="store_true", help="validate with the private driver ABI")
     parser.add_argument("--compiler", type=Path, default=ROOT / "build/arnie")
@@ -596,6 +607,8 @@ def main():
     try:
         project = Project(Path(args.value), args.compiler, args.driver, args.choices)
         plan = project.preview(args.against)
+        if args.constants:
+            plan["constants"] = list(project.constants.values())
         if args.members:
             plan["members"] = project.member_uses
     except (ValueError, OSError) as error:

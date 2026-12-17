@@ -1,5 +1,12 @@
 --- a/arnie.c
 +++ b/arnie.c
+@@ -217,5 +217,5 @@
+                 char *start = cur;
+                 if (!(take("LEARN IT WELL") || take("DO IT") || take("WHAT'S IN THIS") ||
+-                      take("WHAT THE HELL ARE YOU") || take("TRUST ME")))
++                      take("WHAT THE HELL ARE YOU") || take("TRUST ME") || take("JUDGMENT DAY IS INEVITABLE")))
+                     fail(3,"expected public function or type");
+                 cur = start;
 @@ -248,17 +248,5 @@
      return true;
  }
@@ -234,13 +241,15 @@
 +            if (nominal_index(module,p->name) >= 0) fail(9,"parameter shadows type");
              p->decl = expression(start);
              int j = resolve(&names,f->params,sizeof *f->params,p->name,NULL);
-@@ -243,4 +245,9 @@
+@@ -243,4 +245,11 @@
              continue;
          }
 +        if (take("JUDGMENT DAY IS INEVITABLE")) {
 +            char key[64];
++            spaces();
++            char *start = cur;
 +            name(key);
-+            fail(3,"constant declarations are unsupported");
++            diagnostic(3,expression(start),none,"constant declarations are unsupported");
 +        }
          bool bench = take("LET'S KICK SOME ICE");
          if (!bench && take("IT'S SHOWTIME")) {
