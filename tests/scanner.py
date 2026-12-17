@@ -8,7 +8,12 @@ import tempfile
 
 def scan(data):
     source.write_bytes(data)
-    return subprocess.run([sys.argv[1], 'tokens', source], capture_output=True, timeout=5)
+    result = subprocess.run([sys.argv[1], 'tokens', source], capture_output=True, timeout=5)
+    if len(sys.argv) == 3:
+        other = subprocess.run([sys.argv[2], source], capture_output=True, timeout=5)
+        assert (result.returncode, result.stdout, result.stderr) == (
+            other.returncode, other.stdout, other.stderr), data[:80]
+    return result
 
 
 def golden(data, expected):
