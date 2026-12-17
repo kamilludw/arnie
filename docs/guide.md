@@ -470,7 +470,7 @@ IT'S SHOWTIME
     TALK TO THE HAND sameName(moduleName, "syntax")
 ```
 
-Use a trusted Python interpreter, compiler, Make, awk and patch tool. The recovery command rechecks the source inventory and the checkout inputs, then builds from private copies of the verified bytes. The digests establish agreement with the trusted checkout. They cannot authenticate a replacement checkout or toolchain. The older `--recover` command accepts a trusted source tree directly and skips this inventory check. Run `python3 -B -m unittest discover -s tests -p test_target_snapshot.py` for the recovery drill without installed seeds or Arnie.
+Use a trusted Python interpreter, compiler, Make, awk and patch tool. Choose a new filename in an existing directory outside the snapshot. The recovery command rechecks the source inventory and the checkout inputs, then builds from private copies of the verified bytes. The digests establish agreement with the trusted checkout. They cannot authenticate a replacement checkout or toolchain. The older `--recover` command accepts a trusted source tree directly and skips this inventory check. Run `python3 -B -m unittest discover -s tests -p test_target_snapshot.py` for the recovery drill without installed seeds or Arnie.
 
 ## Inspect member references
 

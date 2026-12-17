@@ -84,7 +84,7 @@ With `--recover DIRECTORY`, use the trusted uppercase scanner, driver and syntax
 
 The optional `--snapshot --choices FILE -o DIRECTORY` mode of `tools/target.py` requires reviewed input bytes and a new output directory. Export exactly the source names and SHA-256 digests identified by the trusted review. No timestamp, absolute path, executable or generated C file belongs in this snapshot.
 
-The `--verify-snapshot DIRECTORY` mode of `tools/target_c.py` verifies the external review, recovery kit and exact source inventory without invoking build tools. Reject missing, changed or additional snapshot entries, alternate casing and symbolic links. `--recover-snapshot DIRECTORY -o FILE` performs the same checks before compiling. It uses only verified copies of those inputs and requires a new output path outside the snapshot. On validation failure, return status 2 without publishing the requested output.
+The `--verify-snapshot DIRECTORY` mode of `tools/target_c.py` verifies the external review, recovery kit and exact source inventory without invoking build tools. Reject missing, changed or additional snapshot entries, alternate casing and symbolic links. `--recover-snapshot DIRECTORY -o FILE` performs the same checks before compiling. It uses only verified copies of those inputs and requires a new file in an existing directory outside the snapshot. Compare directory identities to reject aliases, including case variations on case-insensitive filesystems. On validation failure, return status 2 without publishing the requested output.
 
 ## Name listing
 
