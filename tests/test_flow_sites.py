@@ -1,0 +1,63 @@
+"""Verify locations against the legacy compiler and exercise both IR paths."""
+from pathlib import Path
+import subprocess
+import tempfile
+import unittest
+
+
+ENTRY = "IT'S SHOWTIME\n"
+OPTIONAL = ENTRY + """    LIQUID METAL total: int? = 1
+    WHAT IF THIS IS A DREAM total != NO CHANCE
+"""
+READ = "        TALK TO THE HAND total\n"
+PAIR = """WHAT THE HELL ARE YOU Problem
+    Missing
+
+LEARN IT WELL get(n: int) (int, Problem?)
+    TAKE IT BACK n, NO CHANCE
+
+""" + ENTRY
+CALL = "    LIQUID METAL value, issue = get(1 + 2)\n"
+
+
+class FlowLocations(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        self.path = Path(directory.name, 'flow.arn')
+
+    def compare(self, text):
+        self.path.write_bytes(text.replace("\n", "\r\n").encode())
+        for options in [("--json",), ()]:
+            with self.subTest(text=text, options=options):
+                def check(name):
+                    result = subprocess.run(["build/" + name, "check", self.path, *options],
+                                            capture_output=True, timeout=10)
+                    self.assertEqual((result.returncode, result.stdout), (1, b""), result)
+                    return result.stderr
+                self.assertEqual(check("arnie"), check("mixed"))
+
+    def test_proof_history(self):
+        for branch in ["", "        total = NO CHANCE\n",
+                       "        REPEAT NEGATIVE\n            ABORT MISSION\n",
+                       "        WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                       "            total = 42\n        I GUESS NOT\n            total = 24\n"]:
+            self.compare(OPTIONAL + branch + READ if branch else
+                         ENTRY + "    STAY HERE total: int? = 1\n" + READ[4:])
+        self.compare(OPTIONAL + "        total = 42\n"
+                     "        WHAT IF THIS IS A DREAM total != NO CHANCE\n"
+                     "            REPEAT\n    " + READ)
+
+    def test_result_reads(self):
+        for body in ["    TALK TO THE HAND value\n", "    value += 1\n",
+                     "    WHAT IF THIS IS A DREAM issue != NO CHANCE\n"
+                     "        TALK TO THE HAND value\n",
+                     "    WHAT IF THIS IS A DREAM issue == NO CHANCE\n"
+                     "        issue = NO CHANCE\n        TALK TO THE HAND value\n"]:
+            self.compare(PAIR + CALL + body)
+
+    def test_unchecked_error(self):
+        for body in ["", "    REPEAT\n        ABORT MISSION\n", "    issue = NO CHANCE\n"]:
+            self.compare(PAIR + CALL + body)
+        self.compare(PAIR + "    STAY HERE value, _ = get(1 + 2)\n")
+        self.compare(PAIR + "    REPEAT\n    " + CALL + "        GO ON\n")
