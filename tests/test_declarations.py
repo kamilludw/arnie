@@ -42,3 +42,8 @@ class Declarations(unittest.TestCase):
             with self.subTest(key=key):
                 self.reject("E017", body=f"STAY HERE m: {{{key}: int}} = {{}}")
         self.reject("E005", body='STAY HERE m = {"name" 1}')
+
+    def test_active_storage(self):
+        # Growing the active local table must fail before unused-local checks.
+        body = "\n    ".join(f"STAY HERE x{i} = 0" for i in range(2**18 + 1))
+        self.reject("E008", body=body)
