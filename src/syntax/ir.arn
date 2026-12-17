@@ -782,7 +782,7 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
 DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: string}, runtime: int, publicIr: bool) int
     STAY HERE optimized = action == "ir-opt"
     STAY HERE cases = action == "test-ir" || action == "bench-ir"
-    STAY HERE emitting = cases || action == "emit-ir"
+    STAY HERE emitting = cases || action == "emit-ir" || action == "cache-ir"
     LIQUID METAL signatures = builtinSignatures(publicIr)
     WHAT IF THIS IS A DREAM cases
         signatures = map.put(signatures, "@runner", action)
@@ -912,6 +912,22 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                 TAKE IT BACK reject(u, i, "invalid optimized IR")
         graphs = list.append(graphs, Graph(main = tokenKind(u, i) == "IT'S SHOWTIME", fn = fn, result = result, params = params, code = code))
     WHAT IF THIS IS A DREAM emitting
+        WHAT IF THIS IS A DREAM action == "cache-ir"
+            STAY HERE bits, missing = ioArgument(runtime)
+            WHAT IF THIS IS A DREAM missing != NO CHANCE
+                TAKE IT BACK 2
+            STAY HERE hits = bytes.encode(bits)
+            WHAT IF THIS IS A DREAM bytes.length(hits) != list.length(units)
+                TAKE IT BACK 2
+            LIQUID METAL previous = ""
+            REPEAT index, item in bodies
+                STAY HERE u = units[item.file]
+                WHAT IF THIS IS A DREAM previous != u.owner
+                    signatures = map.put(signatures, "module {index}", "{item.file}")
+                    previous = u.owner
+                WHAT IF THIS IS A DREAM bytes.at(hits, item.file) == 49
+                    signatures = map.put(signatures, "cached {index}", "yes")
+            TAKE IT BACK emitProgram(graphs, hosts, runtime + 1, signatures)
         TAKE IT BACK emitProgram(graphs, hosts, runtime, signatures)
     REPEAT index, g in graphs
         WHAT IF THIS IS A DREAM list.length(units) > 1

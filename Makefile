@@ -5,7 +5,7 @@ all: build/arnie
 
 .DELETE_ON_ERROR:
 ROOTS = src/scanner.arn src/driver.arn $(wildcard src/syntax/*.arn)
-HOST = src/independent.c src/query.h src/comparison.h src/report.h src/runner.h src/case_host.h src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
+HOST = src/independent.c src/cache_io.h src/cache_host.h build/version.inc src/query.h src/comparison.h src/report.h src/runner.h src/case_host.h src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 RUNTIME = src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h
 ROOTFLAGS = $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter
 
@@ -22,6 +22,10 @@ build/ir.inc: src/embed.awk $(RUNTIME)
 build/conformance.inc build/parity.inc: build/%.inc: src/%.py
 	mkdir -p build
 	python3 -c 'import pathlib; print(*pathlib.Path("$<").read_bytes(), 0, sep=",")' > $@
+
+build/version.inc: VERSION
+	mkdir -p build
+	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 
 build/host.inc: build/ir.inc build/conformance.inc build/parity.inc $(HOST) src/host.py
 	python3 src/host.py > $@
@@ -57,9 +61,8 @@ build/mixed: build/host.inc build/bootstrap src/driver.arn src/parity.py src/man
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/diagnostics.arn src/syntax/inspect.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap build src/scanner.arn -o $@
 
-build/bootstrap: build/ir.inc src/arnie.c src/report.h src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/query.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
+build/bootstrap: build/ir.inc src/arnie.c src/report.h src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/query.h src/modules.h src/cache.h src/cache_io.h build/version.inc src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 	mkdir -p build
-	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	awk -f src/embed.awk src/streams.h > build/streams.inc
 	awk -f src/embed.awk src/io.h > build/io.inc
 	awk -f src/embed.awk src/map_stats.h > build/map_stats.inc

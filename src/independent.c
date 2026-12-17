@@ -50,6 +50,9 @@ static bool discovering;
 #include "case_host.h"
 #include "comparison.h"
 
+static const char *cache_dir;
+#include "cache_io.h"
+
 // Keep the one-operand pass list shared by dispatch and usage.
 static const char *const passes[] = {
     "tokens", "parse", "ir", "ir-opt", "emit-ir", "scanner-ir", "driver-project-ir",
@@ -59,7 +62,8 @@ static const char *const passes[] = {
 
 int64_t driverUsage(void) {
     fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json]"
-          " | run FILE [-- ARG...] | build FILE [-o PATH]", stderr);
+          " | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR]"
+          " | explain FILE --cache DIR", stderr);
     for (int i=0; passes[i]; i++) fprintf(stderr," | %s FILE",passes[i]);
     fputs(" | describe FILE | context FILE | parity COMPILER FILE... | conformance [COMPILER] | fmt FILE [--check|--stdout]"
           " | test-ir FILE [--json] | bench-ir FILE [--json] | rebuild-c | --build-info\n",stderr);
@@ -81,15 +85,22 @@ static int translate(const char *action, bool capture) {
 #include "../build/ir.inc"
     };
     size_t count = sizeof runtime / sizeof *runtime;
-    char *args[4 + 2*MAX_FILES + sizeof runtime / sizeof *runtime] = {command_args[0],(char *)action};
+    char *args[5 + 2*MAX_FILES + sizeof runtime / sizeof *runtime] = {command_args[0],(char *)action};
+    char hits[MAX_FILES+1];
     int n;
     if (!strcmp(action,"driver-ir")) {
         args[1] = path;
         args[2] = "driver-ir";
         n = 3;
     } else {
-        n = graph_files(args,true);
+        n = graph_files(args,!cache_dir);
         args[n++] = "";
+        if (!strcmp(action,"cache-ir")) {
+            for (int i=0; i<input_count; i++)
+                hits[i] = entries[inputs[i].module].hit ? '1' : '0';
+            hits[input_count] = 0;
+            args[n++] = hits;
+        }
     }
     for (size_t i=0; i<count; i++) args[n++] = runtime[i];
     if (!capture) return arnie_tokens(n,args);
@@ -114,7 +125,12 @@ int64_t driverLink(void) {
     return launch(args,true) ? 2 : 0;
 }
 
-int64_t driverGenerate(void) { return translate("scanner-ir",true); }
+#include "cache_host.h"
+
+int64_t driverGenerate(void) {
+    return cache_dir ? cached_translation() : translate("scanner-ir",true);
+}
+int64_t driverFlush(void) { return fflush(stdout) || ferror(stdout) ? 2 : 0; }
 int64_t driverIr(void) {
     const char *action = command_args[1];
     if (rebuilding && !strcmp(action,"scanner-ir")) action = "rebuild-scanner";
@@ -251,7 +267,6 @@ int64_t driverFormat(void) {
 // The translated driver references the whole ABI. Reject unavailable services.
 #define UNSUPPORTED(name) int64_t name(void) { return driverUsage(); }
 UNSUPPORTED(driverLayout)
-UNSUPPORTED(driverFlush)
 int64_t driverField(int64_t i) { (void)i; return driverUsage(); }
 
 // Each translated root needs a fresh driver and input inventory. Stage both
@@ -272,7 +287,7 @@ static int append_root(char *action, char *file) {
     return fseek(output,0,SEEK_END) ? 2 : WEXITSTATUS(status);
 }
 
-static int rebuild(void) {
+static int rebuild_roots(void) {
     rebuilding = true;
     output = tmpfile();
     if (!output) return 2;
@@ -295,7 +310,7 @@ int main(int argc, char **argv) {
     if ((argc>=4 && !strcmp(argv[1],"parity")) ||
         ((argc==2 || argc==3) && !strcmp(argv[1],"conformance")))
         return arnie_driver(argc,argv);
-    if (argc==2 && !strcmp(argv[1],"rebuild-c")) return rebuild();
+    if (argc==2 && !strcmp(argv[1],"rebuild-c")) return rebuild_roots();
     if (argc<3) return driverUsage();
     if (!strcmp(argv[1],"test")) argv[1]="test-ir";
     if (!strcmp(argv[1],"bench")) argv[1]="bench-ir";
@@ -318,7 +333,18 @@ int main(int argc, char **argv) {
         if (!strcmp(action,"build") || !strcmp(action,"check")) valid=true;
         for (int i=0; passes[i]; i++) if (!strcmp(action,passes[i])) valid=true;
     }
-    if (argc==5 && !strcmp(action,"build") && !strcmp(argv[3],"-o")) valid=true;
+    bool build = !strcmp(action,"build");
+    bool named = build && argc>=5 && !strcmp(argv[3],"-o");
+    int next = named ? 5 : 3;
+    if (named && argc==next) valid=true;
+    explain = !strcmp(action,"explain");
+    if ((build || explain) && argc==next+2 &&
+        (!strcmp(argv[next],"--cache") || (build && !strcmp(argv[next],"--rebuild")))) {
+        rebuild = !strcmp(argv[next],"--rebuild");
+        cache_dir = argv[next+1];
+        if (!*cache_dir) return 2;
+        valid = true;
+    }
     if (!strcmp(action,"fmt")) {
         if (argc==4 && !strncmp(argv[2],"--",2)) {
             char *flag = argv[2];
@@ -333,7 +359,7 @@ int main(int argc, char **argv) {
     // enables the private host signatures.
     if (!strcmp(action,"emit-ir")) argv[1]="scanner-ir";
     if (!strcmp(action,"driver-c")) argv[1]="driver-project-ir";
-    destination = argc==5 ? argv[4] : "a.out";
+    destination = named ? argv[4] : "a.out";
     path = argv[2];
     int status = arnie_driver(argc,argv);
     if (output && fclose(output) && !status) status=2;

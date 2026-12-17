@@ -260,10 +260,10 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
 
 ## Index all headers before resolving any bodies.
 TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
-    STAY HERE status, _, _, _ = resolveProject(units, AFFIRMATIVE, {})
+    STAY HERE status, _, _, _ = resolveProject(units, AFFIRMATIVE, {}, NEGATIVE)
     TAKE IT BACK status
 
-DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}) (int, int, int, ResolutionStats)
+DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}, declarationsOnly: bool) (int, int, int, ResolutionStats)
     LIQUID METAL stats = ResolutionStats(probes = 0, dispatches = 0, branches = 0)
     LIQUID METAL globals: {string: Symbol} = {}
     LIQUID METAL unused: {string: string} = {}
@@ -305,6 +305,8 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
                 unused = map.put(unused, key, loc)
             WHAT IF THIS IS A DREAM listing
                 TALK TO THE HAND "{fieldLabel} {loc} {s} {declared}"
+    WHAT IF THIS IS A DREAM declarationsOnly
+        TAKE IT BACK 0, -1, -1, stats
     # Project checking diagnoses invalid initializers before unused names.
     LIQUID METAL fileIndex = -1
     LIQUID METAL unread = -1
