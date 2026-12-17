@@ -3,4 +3,453 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
     LIQUID METAL hosts: {string: string} = {}
     WHAT IF THIS IS A DREAM driver
         hosts = driverHosts()
-    TAKE IT BACK resolveProject(units, NEGATIVE, hosts)
+    WHAT IF THIS IS A DREAM resolveProject(units, NEGATIVE, hosts) != 0
+        TAKE IT BACK 1
+    LIQUID METAL table = collectLayouts(units, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
+    REPEAT ident, args in hosts
+        table = map.put(table, ident, " int")
+        table = map.put(table, "args {ident}", args)
+        table = map.put(table, "host {ident}", "yes")
+        table = map.put(table, "effect {ident}", "yes")
+    REPEAT host, result in {"ioArgument": " string IoError?", "ioRead": " bytes IoError?", "ioReader": " int IoError?", "ioWriter": " int IoError?", "ioReadChunk": " bytes IoError?"}
+        table = map.put(table, "@host.{host}", result)
+    LIQUID METAL bodies: [Body] = []
+    LIQUID METAL entry = NEGATIVE
+    LIQUID METAL library = NEGATIVE
+    REPEAT u in units
+        LIQUID METAL iface = ""
+        LIQUID METAL receiver = ""
+        REPEAT i, tok in u.tokens
+            STAY HERE k = tok.tag
+            WHAT IF THIS IS A DREAM k == "TURN IT ON" && u.owner == "."
+                library = AFFIRMATIVE
+            WHAT IF THIS IS A DREAM k == "WHAT THE HELL ARE YOU"
+                STAY HERE t = qualified(u, lexeme(u, i + 1))
+                REPEAT variant in parts(lookup(table, "names {t}"))
+                    STAY HERE payload = lookup(table, "member {t}{variant}")
+                    WHAT IF THIS IS A DREAM payload != ""
+                        STAY HERE key = "{t}.{unspace(variant)}"
+                        table = map.put(table, key, " {t}")
+                        table = map.put(table, "args {key}", payload)
+            WHAT IF THIS IS A DREAM k == "TRUST ME"
+                iface = qualified(u, lexeme(u, i + 1))
+                table = map.put(table, "kind {iface}", "interface")
+            WHAT IF THIS IS A DREAM k == "YOU ARE JOHN CONNOR"
+                STAY HERE sep = boundary(u, i, lineEnd(u, i), "for")
+                iface = nominal(u, i + 1, sep, table)
+                receiver = nominal(u, sep + 1, lineEnd(u, i), table)
+                table = map.put(table, "implements {receiver} {iface}", "yes")
+            WHAT IF THIS IS A DREAM k == "DEDENT" && (receiver == "" || tokenKind(u, i - 1) == "DEDENT")
+                iface = ""
+                receiver = ""
+            WHAT IF THIS IS A DREAM k == "IT'S SHOWTIME"
+                WHAT IF THIS IS A DREAM entry || u.owner != "."
+                    TAKE IT BACK reject(u, i, "invalid entry")
+                entry = AFFIRMATIVE
+            WHAT IF THIS IS A DREAM k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"
+                WHAT IF THIS IS A DREAM u.owner == "."
+                    library = AFFIRMATIVE
+            WHAT IF THIS IS A DREAM k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"
+                bodies = list.append(bodies, Body(file = u.index, start = i))
+            WHAT IF THIS IS A DREAM k != "LEARN IT WELL"
+                GO ON
+            STAY HERE ident = lexeme(u, i + 1)
+            LIQUID METAL fn = qualified(u, ident)
+            LIQUID METAL args = ""
+            WHAT IF THIS IS A DREAM iface != ""
+                fn = "{iface}.{ident}"
+                table = map.put(table, "method {fn}", iface)
+            WHAT IF THIS IS A DREAM receiver != ""
+                fn = "{receiver}.{ident}"
+                args = ""
+                table = map.put(table, "self {location(u, i)}", receiver)
+            STAY HERE end = lineEnd(u, i)
+            STAY HERE close = boundary(u, i + 3, end, ")")
+            LIQUID METAL j = i + 3
+            REPEAT j < close
+                STAY HERE stop = boundary(u, j, close, ",")
+                args = "{args} {resultType(u, j + 2, stop, table)}"
+                j = stop + 1
+            LIQUID METAL result = ""
+            j = close + 1
+            LIQUID METAL limit = end
+            WHAT IF THIS IS A DREAM tokenKind(u, j) == "("
+                j += 1
+                limit -= 1
+            REPEAT j < limit
+                STAY HERE stop = boundary(u, j, limit, ",")
+                result = "{result} {resultType(u, j, stop, table)}"
+                j = stop + 1
+            table = map.put(table, fn, result)
+            table = map.put(table, "args {fn}", args)
+            table = map.put(table, "fn {location(u, i)}", fn)
+            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "DO IT"
+                table = map.put(table, "effect {fn}", "yes")
+            WHAT IF THIS IS A DREAM receiver != "" || iface == ""
+                bodies = list.append(bodies, Body(file = u.index, start = i))
+    WHAT IF THIS IS A DREAM !entry && !library
+        TAKE IT BACK reject(units[0], 0, "missing entry")
+    REPEAT body in bodies
+        STAY HERE u = units[body.file]
+        STAY HERE i = body.start
+        STAY HERE k = tokenKind(u, i)
+        STAY HERE end = lineEnd(u, i)
+        LIQUID METAL result = i
+        LIQUID METAL env: {string: string} = {}
+        WHAT IF THIS IS A DREAM k == "LEARN IT WELL"
+            env = map.put(env, "@fn", lexeme(u, i + 1))
+            STAY HERE receiver = lookup(table, "self {location(u, i)}")
+            WHAT IF THIS IS A DREAM receiver != ""
+                env = map.put(env, "self", receiver)
+            STAY HERE close = boundary(u, i + 3, end, ")")
+            result = close + 1
+            LIQUID METAL j = i + 3
+            REPEAT j < close
+                STAY HERE stop = boundary(u, j, close, ",")
+                env = install(env, lexeme(u, j), resultType(u, j + 2, stop, table))
+                j = stop + 1
+        STAY HERE effects = k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || tokenKind(u, i - 1) == "DO IT"
+        STAY HERE c = Context(u = u, declarations = {}, result = result, effects = effects, hosts = hosts, table = table)
+        STAY HERE next, done, _ = block(c, env, end + 2, 0)
+        WHAT IF THIS IS A DREAM next < 0
+            STAY HERE _ = ioStderr(bytes.encode("{u.path}\n"))
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM !done && (k == "LEARN IT WELL" || k == "LET'S KICK SOME ICE")
+            TAKE IT BACK reject(u, i + 1, "missing return")
+    TAKE IT BACK projectEffects(units, bodies, table)
+
+# Seed only observed effects. Revisit callers until the call graph stabilises.
+DO IT LEARN IT WELL projectEffects(units: [Unit], bodies: [Body], table: {string: string}) int
+    LIQUID METAL reachable: {string: int} = {}
+    LIQUID METAL changed = AFFIRMATIVE
+    REPEAT changed
+        changed = NEGATIVE
+        REPEAT body in bodies
+            STAY HERE u = units[body.file]
+            STAY HERE i = body.start
+            STAY HERE fn = lookup(table, "fn {location(u, i)}")
+            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) != "DO IT" || reachable[fn] != NO CHANCE
+                GO ON
+            LIQUID METAL j = lineEnd(u, i) + 2
+            LIQUID METAL depth = 1
+            REPEAT depth > 0
+                STAY HERE k = tokenKind(u, j)
+                WHAT IF THIS IS A DREAM k == "INDENT"
+                    depth += 1
+                WHAT IF THIS IS A DREAM k == "DEDENT"
+                    depth -= 1
+                LIQUID METAL effect = k == "TALK TO THE HAND" || k == "HASTA LA VISTA, BABY"
+                WHAT IF THIS IS A DREAM k == "NAME" && tokenKind(u, j + 1) == "("
+                    LIQUID METAL begin = j
+                    WHAT IF THIS IS A DREAM tokenKind(u, j - 1) == "."
+                        begin -= 2
+                    STAY HERE callee = callName(u, begin, j + 1, table)
+                    effect = reachable[callee] != NO CHANCE || table["runtime {callee}"] != NO CHANCE || (table["effect {callee}"] != NO CHANCE && table["host {callee}"] != NO CHANCE)
+                WHAT IF THIS IS A DREAM effect
+                    reachable = map.put(reachable, fn, 1)
+                    changed = AFFIRMATIVE
+                    ABORT MISSION
+                j += 1
+    REPEAT body in bodies
+        STAY HERE u = units[body.file]
+        STAY HERE i = body.start
+        WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "DO IT" && reachable[lookup(table, "fn {location(u, i)}")] == NO CHANCE
+            TAKE IT BACK reject(u, i + 1, "E023 redundant effect")
+    TAKE IT BACK 0
+
+LEARN IT WELL unspace(text: string) string
+    STAY HERE data = bytes.encode(text)
+    WHAT IF THIS IS A DREAM bytes.length(data) > 0 && bytes.at(data, 0) == 32
+        STAY HERE rest = string.decode(bytes.slice(data, 1, bytes.length(data)))
+        WHAT IF THIS IS A DREAM rest != NO CHANCE
+            TAKE IT BACK rest
+    TAKE IT BACK text
+
+LEARN IT WELL invalidate(initial: {string: string}, ident: string) {string: string}
+    LIQUID METAL env = map.delete(initial, "fact {ident}")
+    REPEAT key, prior in initial
+        STAY HERE _ = prior
+        WHAT IF THIS IS A DREAM lookup(initial, "guard {key}") == ident
+            env = map.put(env, "guard {key}", "@lost")
+    TAKE IT BACK env
+
+DO IT LEARN IT WELL mismatch(u: Unit, i: int, end: int, code: string) string
+    STAY HERE _ = problem(u, i, end, code)
+    TAKE IT BACK ""
+
+DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
+    STAY HERE u = c.u
+    LIQUID METAL want = "optional"
+    WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == ":" && boundary(u, i, eq, ",") == eq
+        want = resultType(u, i + 2, eq, c.table)
+    STAY HERE actual = infer(c, initial, eq + 1, end, want, 0)
+    WHAT IF THIS IS A DREAM actual == ""
+        TAKE IT BACK initial, -1
+    WHAT IF THIS IS A DREAM actual == "void" || (want == "optional" && actual == "NO CHANCE")
+        TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
+    STAY HERE outputs = parts(" {actual}")
+    LIQUID METAL env = initial
+    LIQUID METAL pos = i
+    LIQUID METAL guard = ""
+    STAY HERE last = removeSuffix(unspace(outputs[list.length(outputs) - 1]), "?")
+    WHAT IF THIS IS A DREAM list.length(outputs) > 1 && lookup(c.table, "kind {last}") == "enum"
+        LIQUID METAL tail = i
+        REPEAT boundary(u, tail, eq, ",") < eq
+            tail = boundary(u, tail, eq, ",") + 1
+        guard = lexeme(u, tail)
+    REPEAT output in outputs
+        WHAT IF THIS IS A DREAM pos >= eq
+            TAKE IT BACK initial, problem(u, eq + 1, end, "E021")
+        STAY HERE stop = boundary(u, pos, eq, ",")
+        STAY HERE ident = lexeme(u, pos)
+        LIQUID METAL t = unspace(output)
+        WHAT IF THIS IS A DREAM stop > pos + 1
+            STAY HERE annotation = resultType(u, pos + 2, stop, c.table)
+            WHAT IF THIS IS A DREAM (!compatible(t, annotation) && c.table["implements {t} {annotation}"] == NO CHANCE) || (list.length(outputs) > 1 && t != annotation)
+                TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
+            t = annotation
+        WHAT IF THIS IS A DREAM ident != "_"
+            WHAT IF THIS IS A DREAM guard == "_"
+                TAKE IT BACK initial, problem(u, eq - 1, eq, "E020")
+            env = install(env, ident, t)
+            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
+                env = map.put(env, "mutable {ident}", ident)
+            WHAT IF THIS IS A DREAM guard == ident
+                env = map.put(env, "pending {ident}", "{pos}")
+            WHAT IF THIS IS A DREAM guard != "" && guard != ident
+                env = map.put(env, "guard {ident}", guard)
+        pos = stop + 1
+    WHAT IF THIS IS A DREAM pos < eq
+        TAKE IT BACK initial, problem(u, eq + 1, end, "E021")
+    TAKE IT BACK env, 0
+
+DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
+    STAY HERE u = c.u
+    STAY HERE split = splitExpr(u, i, end)
+    STAY HERE k = tokenKind(u, i)
+    WHAT IF THIS IS A DREAM split < end
+        STAY HERE op = tokenKind(u, split)
+        STAY HERE logic = op == "&&" || op == "||"
+        LIQUID METAL context = ""
+        WHAT IF THIS IS A DREAM absentLiteral(u, split + 1, end)
+            context = "optional"
+        STAY HERE left = infer(c, env, i, split, context, depth + 1)
+        WHAT IF THIS IS A DREAM left == ""
+            TAKE IT BACK ""
+        LIQUID METAL rightEnv = env
+        WHAT IF THIS IS A DREAM logic
+            rightEnv = proof(u, i, split, env, op == "&&")
+        STAY HERE right = infer(c, rightEnv, split + 1, end, left, depth + 1)
+        WHAT IF THIS IS A DREAM right == ""
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM op == "==" || op == "!="
+            WHAT IF THIS IS A DREAM (left == "NO CHANCE" && nullable(right)) || (right == "NO CHANCE" && nullable(left)) || (left == right && (scalar(" {left}") || lookup(c.table, "kind {left}") == "enum"))
+                TAKE IT BACK "bool"
+        WHAT IF THIS IS A DREAM logic && left == "bool" && right == left
+            TAKE IT BACK "bool"
+        WHAT IF THIS IS A DREAM !logic && left == right && (left == "int" || (left == "float" && op != "%"))
+            WHAT IF THIS IS A DREAM rank(op) == 4
+                TAKE IT BACK "bool"
+            TAKE IT BACK left
+        TAKE IT BACK mismatch(u, split + 1, end, "E010")
+    WHAT IF THIS IS A DREAM k == "-" || k == "!"
+        STAY HERE t = infer(c, env, i + 1, end, "", depth + 1)
+        WHAT IF THIS IS A DREAM t == "" || (k == "!" && t == "bool") || (k == "-" && (t == "int" || t == "float"))
+            TAKE IT BACK t
+        TAKE IT BACK mismatch(u, i + 1, end, "E010")
+    WHAT IF THIS IS A DREAM tokenKind(u, end - 2) == "." && k != "JOIN"
+        STAY HERE owner = compact(u, i, end - 2)
+        STAY HERE t = nominal(u, i, end - 2, c.table)
+        STAY HERE key = lexeme(u, end - 1)
+        WHAT IF THIS IS A DREAM lookup(c.table, "kind {t}") == "enum" && env[owner] == NO CHANCE
+            STAY HERE payload = c.table["member {t} {key}"]
+            WHAT IF THIS IS A DREAM payload != NO CHANCE
+                WHAT IF THIS IS A DREAM payload == ""
+                    TAKE IT BACK t
+            TAKE IT BACK mismatch(u, end - 1, end, "E024")
+        STAY HERE receiver = infer(c, env, i, end - 2, "", depth + 1)
+        WHAT IF THIS IS A DREAM receiver == ""
+            TAKE IT BACK ""
+        STAY HERE field = lookup(c.table, "member {receiver} {key}")
+        WHAT IF THIS IS A DREAM field == "" || lookup(c.table, "kind {receiver}") != "record"
+            TAKE IT BACK mismatch(u, end - 1, end, "E007")
+        TAKE IT BACK unspace(field)
+    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == "]"
+        LIQUID METAL open = end - 1
+        LIQUID METAL level = 1
+        REPEAT open > i && level > 0
+            open -= 1
+            WHAT IF THIS IS A DREAM tokenKind(u, open) == "["
+                level -= 1
+            WHAT IF THIS IS A DREAM tokenKind(u, open) == "]"
+                level += 1
+        WHAT IF THIS IS A DREAM open != i
+            STAY HERE collection = infer(c, env, i, open, "", depth + 1)
+            WHAT IF THIS IS A DREAM collection == ""
+                TAKE IT BACK ""
+            STAY HERE element = removeSuffix(collection, "[]")
+            STAY HERE prior = removeSuffix(collection, "[:]")
+            STAY HERE range = boundary(u, open + 1, end - 1, "..")
+            STAY HERE sub = infer(c, env, open + 1, range, "", depth + 1)
+            WHAT IF THIS IS A DREAM sub == ""
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM prior != "!" && sub == "string" && range == end - 1
+                TAKE IT BACK "{prior}?"
+            WHAT IF THIS IS A DREAM element != "!" && sub == "int"
+                WHAT IF THIS IS A DREAM range == end - 1
+                    TAKE IT BACK element
+                WHAT IF THIS IS A DREAM infer(c, env, range + 1, end - 1, "", depth + 1) == "int"
+                    TAKE IT BACK collection
+            TAKE IT BACK mismatch(u, open, end, "E010")
+    WHAT IF THIS IS A DREAM k == "[" || k == "\{"
+        LIQUID METAL suffix = "[]"
+        WHAT IF THIS IS A DREAM k == "\{"
+            suffix = "[:]"
+        LIQUID METAL expectedType = removeSuffix(want, suffix)
+        LIQUID METAL pos = i + 1
+        REPEAT pos < end - 1
+            STAY HERE stop = boundary(u, pos, end - 1, ",")
+            WHAT IF THIS IS A DREAM k == "\{"
+                STAY HERE colon = boundary(u, pos, stop, ":")
+                WHAT IF THIS IS A DREAM colon == stop || infer(c, env, pos, colon, "string", depth + 1) != "string"
+                    TAKE IT BACK mismatch(u, pos, stop, "E010")
+                pos = colon + 1
+            STAY HERE actual = infer(c, env, pos, stop, expectedType, depth + 1)
+            WHAT IF THIS IS A DREAM actual == ""
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM expectedType == "!"
+                expectedType = actual
+            WHAT IF THIS IS A DREAM actual != expectedType
+                TAKE IT BACK mismatch(u, pos, stop, "E010")
+            pos = stop + 1
+        WHAT IF THIS IS A DREAM expectedType == "!"
+            TAKE IT BACK mismatch(u, i, end, "E010")
+        TAKE IT BACK "{expectedType}{suffix}"
+    WHAT IF THIS IS A DREAM k == "("
+        TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
+    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == ")"
+        TAKE IT BACK projectCall(c, env, i, end, depth + 1)
+    WHAT IF THIS IS A DREAM k == "PART" || k == "STRING"
+        TAKE IT BACK "string"
+    WHAT IF THIS IS A DREAM k == "INT"
+        TAKE IT BACK "int"
+    WHAT IF THIS IS A DREAM k == "FLOAT"
+        TAKE IT BACK "float"
+    WHAT IF THIS IS A DREAM k == "AFFIRMATIVE" || k == "NEGATIVE"
+        TAKE IT BACK "bool"
+    WHAT IF THIS IS A DREAM k == "NO CHANCE"
+        TAKE IT BACK k
+    STAY HERE ident = lexeme(u, i)
+    STAY HERE guard = lookup(env, "guard {ident}")
+    WHAT IF THIS IS A DREAM guard != "" && lookup(env, "fact {guard}") != "absent"
+        TAKE IT BACK mismatch(u, i, end, "E010")
+    STAY HERE t = lookup(env, ident)
+    WHAT IF THIS IS A DREAM t == ""
+        TAKE IT BACK mismatch(u, i, end, "E007")
+    WHAT IF THIS IS A DREAM nullable(t) && want != t && want != "optional" && want != "NO CHANCE"
+        WHAT IF THIS IS A DREAM lookup(env, "fact {ident}") != "present"
+            TAKE IT BACK mismatch(u, i, end, "E010")
+        TAKE IT BACK removeSuffix(t, "?")
+    TAKE IT BACK t
+
+LEARN IT WELL callName(u: Unit, i: int, open: int, table: {string: string}) string
+    STAY HERE first = lexeme(u, i)
+    WHAT IF THIS IS A DREAM open == i + 1
+        STAY HERE key = qualified(u, first)
+        WHAT IF THIS IS A DREAM table[key] != NO CHANCE || table["kind {key}"] != NO CHANCE
+            TAKE IT BACK key
+        WHAT IF THIS IS A DREAM table["@host.{first}"] != NO CHANCE
+            TAKE IT BACK "@host.{first}"
+        TAKE IT BACK first
+    WHAT IF THIS IS A DREAM primitive(tokenKind(u, i)) || first == "list" || first == "map"
+        TAKE IT BACK compact(u, i, open)
+    WHAT IF THIS IS A DREAM table["import {u.owner}.{first}"] != NO CHANCE && open == i + 3
+        TAKE IT BACK nominal(u, i, open, table)
+    TAKE IT BACK "{nominal(u, i, open - 2, table)}.{lexeme(u, open - 1)}"
+
+DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: int, depth: int) string
+    STAY HERE u = c.u
+    LIQUID METAL open = end - 1
+    LIQUID METAL level = 1
+    REPEAT open > i && level > 0
+        open -= 1
+        WHAT IF THIS IS A DREAM tokenKind(u, open) == "("
+            level -= 1
+        WHAT IF THIS IS A DREAM tokenKind(u, open) == ")"
+            level += 1
+    WHAT IF THIS IS A DREAM open <= i
+        TAKE IT BACK mismatch(u, i, end, "E010")
+    STAY HERE table = c.table
+    STAY HERE first = lexeme(u, i)
+    LIQUID METAL fn = callName(u, i, open, table)
+    LIQUID METAL pos = open + 1
+    WHAT IF THIS IS A DREAM tokenKind(u, i) == "JOIN"
+        REPEAT pos < end - 1
+            STAY HERE stop = boundary(u, pos, end - 1, ",")
+            STAY HERE t = infer(c, env, pos, stop, "", depth)
+            WHAT IF THIS IS A DREAM t == ""
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM !scalar(" {t}")
+                TAKE IT BACK mismatch(u, pos, stop, "E010")
+            pos = stop + 1
+        TAKE IT BACK "string"
+    WHAT IF THIS IS A DREAM open > i + 1 && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")")
+        STAY HERE receiver = infer(c, env, i, open - 2, "", depth)
+        WHAT IF THIS IS A DREAM receiver == ""
+            TAKE IT BACK ""
+        fn = "{receiver}.{lexeme(u, open - 1)}"
+    WHAT IF THIS IS A DREAM !c.effects && (table["effect {fn}"] != NO CHANCE || table["runtime {fn}"] != NO CHANCE)
+        TAKE IT BACK mismatch(u, i, open + 1, "E018")
+    STAY HERE record = lookup(table, "kind {fn}") == "record"
+    LIQUID METAL result = unspace(lookup(table, fn))
+    LIQUID METAL args = lookup(table, "args {fn}")
+    WHAT IF THIS IS A DREAM table["method {fn}"] != NO CHANCE && env[first] == NO CHANCE
+        args = " {lookup(table, "method {fn}")}{args}"
+    WHAT IF THIS IS A DREAM record
+        result = fn
+        args = lookup(table, "names {fn}")
+    WHAT IF THIS IS A DREAM first == "list" || first == "map"
+        STAY HERE stop = boundary(u, pos, end - 1, ",")
+        STAY HERE sequence = infer(c, env, pos, stop, "", depth)
+        WHAT IF THIS IS A DREAM sequence == ""
+            TAKE IT BACK ""
+        LIQUID METAL item = removeSuffix(sequence, "[]")
+        WHAT IF THIS IS A DREAM first == "map"
+            item = removeSuffix(sequence, "[:]")
+        WHAT IF THIS IS A DREAM item == "!"
+            TAKE IT BACK mismatch(u, pos, stop, "E010")
+        pos = stop + 1
+        WHAT IF THIS IS A DREAM fn == "list.length" || fn == "map.length"
+            result = "int"
+        WHAT IF THIS IS A DREAM fn == "list.append"
+            result = sequence
+            args = " {item}"
+        WHAT IF THIS IS A DREAM fn == "map.put" || fn == "map.delete"
+            result = sequence
+            args = " string"
+            WHAT IF THIS IS A DREAM fn == "map.put"
+                args = " string {item}"
+    WHAT IF THIS IS A DREAM result == ""
+        TAKE IT BACK mismatch(u, i, open, "E019")
+    LIQUID METAL seen: {string: int} = {}
+    REPEAT param in parts(args)
+        WHAT IF THIS IS A DREAM pos >= end - 1
+            TAKE IT BACK mismatch(u, i, open, "E021")
+        STAY HERE stop = boundary(u, pos, end - 1, ",")
+        LIQUID METAL required = unspace(param)
+        WHAT IF THIS IS A DREAM record
+            STAY HERE key = lexeme(u, pos)
+            required = unspace(lookup(table, "member {fn} {key}"))
+            WHAT IF THIS IS A DREAM tokenKind(u, pos + 1) != "=" || required == "" || seen[key] != NO CHANCE
+                TAKE IT BACK mismatch(u, pos, pos + 1, "E010")
+            seen = map.put(seen, key, 1)
+            pos += 2
+        STAY HERE actual = infer(c, env, pos, stop, required, depth)
+        WHAT IF THIS IS A DREAM actual == ""
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM !compatible(actual, required) && table["implements {actual} {required}"] == NO CHANCE
+            TAKE IT BACK mismatch(u, pos, stop, "E010")
+        pos = stop + 1
+    WHAT IF THIS IS A DREAM pos < end - 1
+        TAKE IT BACK mismatch(u, i, open, "E021")
+    TAKE IT BACK result
