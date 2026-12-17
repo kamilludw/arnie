@@ -72,6 +72,8 @@ In this experiment, apply the proposed name grammar to each dot-separated import
 
 Report a malformed component at its original bytes with E004. A missing, empty or wrongly cased directory reports E007 over the import path. A cycle reports E009 at the path closing the cycle. A private member reports E007 at its name. An unknown qualified function reports E019 at its name. The same source checks apply before emitting C.
 
+The isolated compiler also accepts `check-driver FILE` and `driver-c FILE`. Only these explicit commands expose the private functions in `src/native.h`. Calls use the exact external spelling, require an effectful context and follow the existing parameter and result types. User declarations still follow the uppercase rule. A user function named `DRIVER_MARK` is distinct from the host function `driverMark`. Public checking and emission reject unresolved private calls with E019 regardless of filename or earlier commands. The private checker and emitter report the same JSON source diagnostics and emit no C on rejection.
+
 ## Name listing
 
 `arnie resolve FILE` accepts a file or module directory with the bootstrap import rules. File IDs start at zero in discovery order. Each location is `fileID:byte` at the identifier’s first UTF-8 byte, counting from zero. The command writes LF-terminated rows, first headers across the graph and then lexical declarations and references in file order.

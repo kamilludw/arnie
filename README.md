@@ -25,6 +25,8 @@ Review [explicit declaration choices](docs/guide.md#resolve-naming-collisions) w
 
 Try the [isolated uppercase compiler](docs/guide.md#try-the-uppercase-compiler) with `python3 tools/target.py -o build/target-arnie` after `make`. Run `build/target-arnie check tools/target/read_id.arn` for the single-file example. Check [uppercase imports](docs/guide.md#check-uppercase-imports) with `build/target-arnie check tools/target/modules`. The normal compiler still runs `examples/dispatchkind.arn` and `examples/dispatchmodule.arn`.
 
+To [check private driver calls](docs/guide.md#check-private-driver-calls), run `build/target-arnie check-driver tools/target/driver_probe.arn`. The public commands keep private host calls unavailable.
+
 Inspect [member references and private driver calls](docs/guide.md#inspect-member-references) with `python3 tools/naming.py preview examples/memberlinks.arn --members` or `python3 tools/naming.py check src/driver.arn --driver`.
 
 Run `build/arnie run examples/guarded.arn` to [use two results after checking one error](docs/guide.md#use-two-checked-results).

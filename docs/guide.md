@@ -284,7 +284,7 @@ build/read_id
 
 Checking succeeds silently. The program prints `42`. Open `tools/target/read_id.arn` to compare `USER(USER_ID = 42)` with `READ_ID(CURRENT_USER)`. Both names use uppercase letters. The declared record supplies the fields and the function signature supplies the argument type.
 
-This experiment leaves your files unchanged and reports source diagnostics as JSON on standard error. Use the migration preview for existing projects. Private driver compilation, formatting and seed rebuilds remain outside the experiment.
+This experiment leaves your files unchanged and reports source diagnostics as JSON on standard error. Use the migration preview for existing projects. The isolated compiler has no formatter or seed installation command.
 
 ## Check uppercase imports
 
@@ -310,6 +310,34 @@ build/dispatchmodule
 ```
 
 The preview has no edits, moves or issues. The compiled program prints `42`. The spelling of every imported directory must match exactly, even on a case-insensitive volume. A file operand selects only that root file. A directory operand selects its immediate regular `.arn` files. Imports in dependencies still start at the project root. The graph limit is 128 files.
+
+## Check private driver calls
+
+Run `build/arnie run examples/driverboundary.arn`. The program declares its own function and prints `42`.
+
+```text
+LEARN IT WELL driverMark(value: int) int
+    TAKE IT BACK value + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND driverMark(41)
+```
+
+Run `python3 tools/naming.py preview examples/driverboundary.arn`. The user function becomes `DRIVER_MARK` in the preview. In the compiler driver, `driverMark` is an external call and keeps its spelling. The public command `build/target-arnie check tools/target/driver_probe.arn` reports E019 at that call. To compile the probe for the private host, use the separate uppercase compiler built above.
+
+```sh
+build/target-arnie check-driver tools/target/driver_probe.arn
+build/target-arnie driver-c tools/target/driver_probe.arn > build/driver-probe.c
+cc -std=c17 -include src/native.h -Dmain=arnie_driver -c build/driver-probe.c -o build/driver-probe.o
+```
+
+This produces an object that needs the compiler host at link time. To exercise both real roots together, run the following test after `make`.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_target_driver.py
+```
+
+The test stages both previews in a temporary directory, checks the scanner publicly and requests private translation only for the driver. It links the two objects with the independent host. The resulting compiler still implements the existing grammar. It runs the original module example and regenerates both C translations from the original sources for byte comparison with the seeds. The test leaves the sources and seeds in place.
 
 ## Inspect member references
 
