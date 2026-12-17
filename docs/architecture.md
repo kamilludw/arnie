@@ -28,6 +28,10 @@ The independent host stages the Arnie formatter's output in a temporary stream a
 
 On dedent the resolver checks departing names from newest to oldest, preserving the first unused-binding diagnostic. It slices the surviving prefix once and rebuilds the local lookup table from those bindings. The project checker reads the existing environment when validating an initializer. It collects new names and optional-value metadata separately. The owning block applies the additions only after the whole declaration succeeds. This lets the runtime append to a uniquely owned map while preserving shared branch snapshots.
 
+The Arnie resolver uses a 32-bit rolling hash starting at 5381 and multiplying by 33 before adding each identifier byte. Each hash identifies an ordered bucket of live bindings. The resolver compares complete names until it finds a match or reaches the next empty slot. It records each comparison for references and duplicate checks. Rebuilding the retained prefix at dedent is index maintenance and contributes no probes. Many colliding names can make a lookup linear in the bucket size.
+
+The same resolver traverses every suite for ordinary checks and `check --stats`. It counts each match and each explicit arm at the corresponding indentation depth. Statistics accumulate across units. The project checker emits them only after type, scope and effect checks succeed. The independent host uses one list of single-operand passes for both usage and argument validation.
+
 ## Private driver calls
 
 The generated driver dispatches `driver-ir` directly to the scanner with runtime fragments supplied by the host. Arnie parses the file and builds the private signature table in `syntax/ir.arn`. It removes locally declared functions from that table before checking effects and arguments. The remaining names seed effect reachability, typed calls and C symbol lookup. Ordinary passes receive empty tables. The independent path skips the bootstrap checker. The ABI test reads both macros in `src/native.h` and links emitted C with typed stubs.
