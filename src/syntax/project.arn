@@ -3,7 +3,10 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
     LIQUID METAL hosts: {string: string} = {}
     WHAT IF THIS IS A DREAM driver
         hosts = driverHosts()
-    WHAT IF THIS IS A DREAM checkImports(units) != 0 || resolveProject(units, NEGATIVE, hosts) != 0
+    WHAT IF THIS IS A DREAM checkImports(units) != 0
+        TAKE IT BACK 1
+    STAY HERE resolution, fileIndex, unread = resolveProject(units, NEGATIVE, hosts)
+    WHAT IF THIS IS A DREAM resolution != 0
         TAKE IT BACK 1
     LIQUID METAL table = collectLayouts(units, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
     WHAT IF THIS IS A DREAM table["@unsupported"] != NO CHANCE
@@ -130,6 +133,8 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
             TAKE IT BACK 1
         WHAT IF THIS IS A DREAM !done && k == "LEARN IT WELL"
             TAKE IT BACK reject(u, i + 1, "missing return")
+    WHAT IF THIS IS A DREAM unread >= 0
+        TAKE IT BACK reject(units[fileIndex], unread, "unused binding")
     TAKE IT BACK projectEffects(units, bodies, table)
 
 # Seed only observed effects. Revisit callers until the call graph stabilises.
