@@ -229,7 +229,9 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE code, t = lowerExpr(f, env, begin + 1, end, input, NEGATIVE, depth + 1)
         TAKE IT BACK list.append(code, checkedSite(f, begin, end - 1, begin, "unary", k, t, t)), t
-    STAY HERE open = boundary(u, begin, end, "(")
+    LIQUID METAL open = boundary(u, begin, end, "(")
+    WHAT IF THIS IS A DREAM tokenKind(u, end - 1) == ")" && open < end && boundary(u, open + 1, end, ")") != end - 1
+        open = callOpening(u, begin, end)
     LIQUID METAL stopName = open
     WHAT IF THIS IS A DREAM tokenKind(u, end - 1) != ")"
         stopName = end
@@ -244,7 +246,7 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         WHAT IF THIS IS A DREAM t == ""
             TAKE IT BACK input, "!"
         TAKE IT BACK list.append(base, instruction("field", field, owner, t)), t
-    WHAT IF THIS IS A DREAM k == "("
+    WHAT IF THIS IS A DREAM k == "(" && open == begin
         STAY HERE nested, innerType = rawExpr(f, env, begin + 1, end - 1, input, tail, depth + 1, context)
         TAKE IT BACK nested, innerType
     WHAT IF THIS IS A DREAM open < end && tokenKind(u, end - 1) == ")"
@@ -266,9 +268,34 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
                     TAKE IT BACK input, "!"
         LIQUID METAL code = input
         LIQUID METAL args = ""
-        STAY HERE params = parts(lookup(f.signatures, "args {ident}"))
         LIQUID METAL index = 0
         LIQUID METAL i = open + 1
+        WHAT IF THIS IS A DREAM tokenKind(u, open - 2) == "." && open >= begin + 3 && !variant
+            STAY HERE memberName = lexeme(u, open - 1)
+            STAY HERE owner = nominal(u, begin, open - 2, f.signatures)
+            STAY HERE method = "{owner}.{memberName}"
+            STAY HERE selected = f.signatures["selected {method}"] != NO CHANCE
+            STAY HERE first = lexeme(u, begin)
+            WHAT IF THIS IS A DREAM selected
+                STAY HERE stop = boundary(u, i, end - 1, ",")
+                STAY HERE more, receiver = lowerExpr(f, env, i, stop, code, NEGATIVE, depth + 1)
+                WHAT IF THIS IS A DREAM receiver == "!"
+                    TAKE IT BACK input, "!"
+                ident = "{method}@{unspace(receiver)}"
+                code = more
+                args = receiver
+                index = 1
+                i = stop + 1
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM first != "list" && first != "map" && (env[first] != NO CHANCE || tokenKind(u, open - 3) == ")" || tokenKind(u, open - 3) == "]")
+                    STAY HERE more, receiver = lowerExpr(f, env, begin, open - 2, code, NEGATIVE, depth + 1)
+                    ident = lookup(f.signatures, "dispatch{receiver}.{memberName}")
+                    WHAT IF THIS IS A DREAM ident == "" || ident == "!"
+                        TAKE IT BACK input, "!"
+                    code = more
+                    args = receiver
+                    index = 1
+        STAY HERE params = parts(lookup(f.signatures, "args {ident}"))
         REPEAT i < end - 1
             STAY HERE stop = boundary(u, i, end - 1, ",")
             WHAT IF THIS IS A DREAM record
@@ -314,7 +341,7 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
     WHAT IF THIS IS A DREAM end != begin + 1
         TAKE IT BACK input, "!"
     STAY HERE ident = lexeme(u, begin)
-    WHAT IF THIS IS A DREAM k == "NAME"
+    WHAT IF THIS IS A DREAM k == "NAME" || k == "self"
         STAY HERE t = lookup(env, ident)
         WHAT IF THIS IS A DREAM t == ""
             TAKE IT BACK input, "!"
@@ -423,7 +450,7 @@ LEARN IT WELL lowerSuite(f: Frame, start: int, initial: {string: string}, outer:
             code = list.append(code, label(id))
         WHAT IF THIS IS A DREAM binding
             pos = boundary(u, i, end, "=") + 1
-        WHAT IF THIS IS A DREAM k == "NAME"
+        WHAT IF THIS IS A DREAM k == "NAME" || k == "self"
             pos = i
         WHAT IF THIS IS A DREAM assign
             pos += 2
@@ -710,6 +737,38 @@ LEARN IT WELL resultType(u: Unit, start: int, end: int, table: {string: string})
         TAKE IT BACK "{nominal(u, start, end - 1, table)}?"
     TAKE IT BACK nominal(u, start, end, table)
 
+# Method identities include the interface so qualified calls remain unique.
+LEARN IT WELL indexImplementation(u: Unit, start: int, initial: {string: string}) {string: string}
+    STAY HERE end = lineEnd(u, start)
+    STAY HERE sep = boundary(u, start, end, "for")
+    STAY HERE iface = nominal(u, start + 1, sep, initial)
+    STAY HERE receiver = nominal(u, sep + 1, end, initial)
+    LIQUID METAL table = initial
+    LIQUID METAL depth = 1
+    LIQUID METAL i = end + 2
+    REPEAT depth > 0 && i < list.length(u.tokens)
+        STAY HERE k = tokenKind(u, i)
+        WHAT IF THIS IS A DREAM k == "INDENT"
+            depth += 1
+        WHAT IF THIS IS A DREAM k == "DEDENT"
+            depth -= 1
+        WHAT IF THIS IS A DREAM depth == 1 && k == "LEARN IT WELL"
+            STAY HERE labelName = lexeme(u, i + 1)
+            STAY HERE method = "{iface}.{labelName}"
+            STAY HERE fn = "{method}@{receiver}"
+            STAY HERE key = "dispatch {receiver}.{labelName}"
+            LIQUID METAL chosen = fn
+            WHAT IF THIS IS A DREAM table[key] != NO CHANCE
+                chosen = "!"
+            table = map.put(table, key, chosen)
+            table = map.put(table, "self {location(u, i)}", receiver)
+            table = map.put(table, "concrete {location(u, i)}", fn)
+            table = map.put(table, "implementsMethod {fn}", method)
+            table = map.put(table, "selected {method}", iface)
+            table = map.put(table, "provided {location(u, start)}", "{lookup(table, "provided {location(u, start)}")} {i}")
+        i += 1
+    TAKE IT BACK table
+
 # Collect imports and nominal identities before resolving forward fields.
 LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr: bool) {string: string}
     LIQUID METAL table = initial
@@ -740,6 +799,10 @@ LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr:
                 table = map.put(table, "member {pair} r1", " IoError?")
     REPEAT u in units
         REPEAT i, tok in u.tokens
+            WHAT IF THIS IS A DREAM tok.tag == "TRUST ME"
+                table = map.put(table, "interface {qualified(u, lexeme(u, i + 1))}", "yes")
+            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR"
+                table = indexImplementation(u, i, table)
             WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
                 LIQUID METAL j = i + 1
                 LIQUID METAL owner = lexeme(u, j)
@@ -818,6 +881,14 @@ TURN IT ON DO IT LEARN IT WELL driverProgram(u: Unit) int
         TAKE IT BACK 1
     TAKE IT BACK lowerProgram([u], "emit-ir", hosts, 2, NEGATIVE)
 
+# A value of interface type still requires a tagged runtime representation.
+DO IT LEARN IT WELL unsupportedInterface(units: [Unit], signatures: {string: string}, iface: string, source: Unit, site: int) int
+    REPEAT u in units
+        REPEAT i, tok in u.tokens
+            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
+                TAKE IT BACK reject(u, i, "unsupported IR declaration")
+    TAKE IT BACK reject(source, site, "unsupported IR declaration")
+
 DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: string}, runtime: int, publicIr: bool) int
     STAY HERE optimized = action == "ir-opt"
     STAY HERE cases = action == "test-ir" || action == "bench-ir"
@@ -842,7 +913,10 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                 depth += 1
             WHAT IF THIS IS A DREAM tok.tag == "DEDENT"
                 depth -= 1
-            WHAT IF THIS IS A DREAM depth > 0 || tok.tag == "EOF" || tok.tag == "DO IT" || tok.tag == "TURN IT ON"
+            LIQUID METAL receiver = ""
+            WHAT IF THIS IS A DREAM depth == 1 && tok.tag == "LEARN IT WELL"
+                receiver = lookup(signatures, "self {location(u, i)}")
+            WHAT IF THIS IS A DREAM (depth > 0 && receiver == "") || tok.tag == "EOF" || tok.tag == "DO IT" || tok.tag == "TURN IT ON"
                 GO ON
             STAY HERE test = tok.tag == "COME OVER AND FIND OUT"
             STAY HERE bench = tok.tag == "LET'S KICK SOME ICE"
@@ -855,7 +929,9 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                 GO ON
             WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
                 bodies = list.append(bodies, Body(file = u.index, start = i))
-                STAY HERE ident = qualified(u, lexeme(u, i + 1))
+                LIQUID METAL ident = qualified(u, lexeme(u, i + 1))
+                WHAT IF THIS IS A DREAM receiver != ""
+                    ident = lookup(signatures, "concrete {location(u, i)}")
                 WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "TURN IT ON" || (tokenKind(u, i - 1) == "DO IT" && tokenKind(u, i - 2) == "TURN IT ON")
                     signatures = map.put(signatures, "public {ident}", "yes")
                 STAY HERE end = lineEnd(u, i)
@@ -878,21 +954,25 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                     signatures = map.put(signatures, "@layouts", "{lookup(signatures, "@layouts")} {t}")
                     signatures = map.put(signatures, "kind {t}", "record")
                     signatures = map.put(signatures, "names {t}", fields)
+                WHAT IF THIS IS A DREAM signatures["interface {t}"] != NO CHANCE
+                    TAKE IT BACK unsupportedInterface(units, signatures, t, u, i)
                 WHAT IF THIS IS A DREAM !valueType(signatures, " {t}") && t != "void"
                     TAKE IT BACK reject(u, i, "unsupported IR result")
                 LIQUID METAL params = ""
+                WHAT IF THIS IS A DREAM receiver != ""
+                    params = " {receiver}"
                 LIQUID METAL j = i + 3
                 REPEAT j < close
                     STAY HERE stop = boundary(u, j, close, ",")
                     STAY HERE arg = resultType(u, j + 2, stop, signatures)
+                    WHAT IF THIS IS A DREAM signatures["interface {arg}"] != NO CHANCE
+                        TAKE IT BACK unsupportedInterface(units, signatures, arg, u, j)
                     WHAT IF THIS IS A DREAM !valueType(signatures, " {arg}")
                         TAKE IT BACK reject(u, j, "unsupported IR parameter")
                     params = "{params} {arg}"
                     j = stop + 1
                 signatures = map.put(signatures, ident, " {t}")
                 signatures = map.put(signatures, "args {ident}", params)
-            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR"
-                TAKE IT BACK reject(u, i, "unsupported IR declaration")
     LIQUID METAL graphs: [Graph] = []
     REPEAT item in bodies
         STAY HERE u = units[item.file]
@@ -911,6 +991,9 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
         STAY HERE end = lineEnd(u, i)
         WHAT IF THIS IS A DREAM tokenKind(u, i) == "LEARN IT WELL"
             fn = qualified(u, lexeme(u, i + 1))
+            STAY HERE receiver = lookup(signatures, "self {location(u, i)}")
+            WHAT IF THIS IS A DREAM receiver != ""
+                fn = lookup(signatures, "concrete {location(u, i)}")
             STAY HERE close = boundary(u, i + 3, end, ")")
             result = resultType(u, close + 1, end, signatures)
             WHAT IF THIS IS A DREAM tokenKind(u, close + 1) == "("
@@ -927,6 +1010,10 @@ DO IT LEARN IT WELL lowerProgram(units: [Unit], action: string, hosts: {string: 
                 locals = list.append(locals, Slot(ident = ident, t = t))
                 code = list.append(code, instruction("param", ident, "", t))
                 stop = j - 1
+            WHAT IF THIS IS A DREAM receiver != ""
+                env = map.put(env, "self", " {receiver}")
+                locals = list.append(locals, Slot(ident = "self", t = " {receiver}"))
+                code = list.append(code, instruction("param", "self", "", " {receiver}"))
         STAY HERE f = Frame(u = u, fn = fn, result = result, signatures = signatures, publicIr = publicIr)
         STAY HERE body, next, stopped = lowerSuite(f, end + 2, env, locals, code, -1, 0)
         WHAT IF THIS IS A DREAM next < 0

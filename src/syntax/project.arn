@@ -68,12 +68,14 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
             WHAT IF THIS IS A DREAM iface != "" && receiver == ""
                 table = map.put(table, "methods {iface}", "{lookup(table, "methods {iface}")} {ident}")
                 fn = "{iface}.{ident}"
+                WHAT IF THIS IS A DREAM table["method {fn}"] != NO CHANCE
+                    TAKE IT BACK afterToken(u, i + 1, "E009", "duplicate method")
                 table = map.put(table, "method {fn}", iface)
-            WHAT IF THIS IS A DREAM receiver != ""
-                fn = "{receiver}.{ident}"
-                args = ""
-                table = map.put(table, "self {location(u, i)}", receiver)
-                table = map.put(table, "implementsMethod {fn}", "{iface}.{ident}")
+            STAY HERE implementation = lookup(table, "concrete {location(u, i)}")
+            WHAT IF THIS IS A DREAM implementation != ""
+                fn = implementation
+                WHAT IF THIS IS A DREAM table[fn] != NO CHANCE
+                    TAKE IT BACK afterToken(u, i + 1, "E009", "duplicate method")
             STAY HERE end = lineEnd(u, i)
             STAY HERE close = boundary(u, i + 3, end, ")")
             LIQUID METAL j = i + 3
@@ -493,8 +495,7 @@ LEARN IT WELL callName(u: Unit, i: int, open: int, table: {string: string}) stri
         TAKE IT BACK nominal(u, i, open, table)
     TAKE IT BACK "{nominal(u, i, open - 2, table)}.{lexeme(u, open - 1)}"
 
-DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: int, depth: int) string
-    STAY HERE u = c.u
+LEARN IT WELL callOpening(u: Unit, i: int, end: int) int
     LIQUID METAL open = end - 1
     LIQUID METAL level = 1
     REPEAT open > i && level > 0
@@ -503,6 +504,11 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
             level -= 1
         WHAT IF THIS IS A DREAM tokenKind(u, open) == ")"
             level += 1
+    TAKE IT BACK open
+
+DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: int, depth: int) string
+    STAY HERE u = c.u
+    STAY HERE open = callOpening(u, i, end)
     WHAT IF THIS IS A DREAM open <= i
         TAKE IT BACK mismatch(u, i, end, "E010")
     STAY HERE table = c.table
@@ -524,6 +530,14 @@ DO IT LEARN IT WELL projectCall(c: Context, env: {string: string}, i: int, end: 
         WHAT IF THIS IS A DREAM receiver == ""
             TAKE IT BACK ""
         fn = "{receiver}.{lexeme(u, open - 1)}"
+        WHAT IF THIS IS A DREAM lookup(table, "kind {receiver}") != "interface"
+            fn = lookup(table, "dispatch {fn}")
+            WHAT IF THIS IS A DREAM fn == "" || fn == "!"
+                LIQUID METAL message = "methods require an explicit implementation"
+                WHAT IF THIS IS A DREAM fn == "!"
+                    message = "ambiguous method"
+                STAY HERE _ = detail(u, open - 1, open, "E024", message, "", "", -1)
+                TAKE IT BACK ""
     WHAT IF THIS IS A DREAM !c.effects && (table["effect {fn}"] != NO CHANCE || table["runtime {fn}"] != NO CHANCE)
         STAY HERE _ = detail(u, i, open + 1, "E018", "pure function cannot perform I/O or call an effectful function. Add DO IT before LEARN IT WELL", "", "", -1)
         TAKE IT BACK ""
@@ -718,12 +732,19 @@ DO IT LEARN IT WELL checkDeclarations(units: [Unit], table: {string: string}) in
                 STAY HERE receiver = nominal(u, sep + 1, end, table)
                 WHAT IF THIS IS A DREAM lookup(table, "kind {iface}") != "interface" || (lookup(table, "kind {receiver}") != "record" && lookup(table, "kind {receiver}") != "enum")
                     TAKE IT BACK reject(u, i, "invalid implementation")
+                REPEAT site in parts(lookup(table, "provided {location(u, i)}"))
+                    STAY HERE j = int.parse(unspace(site))
+                    WHAT IF THIS IS A DREAM j != NO CHANCE
+                        STAY HERE dst = lookup(table, "concrete {location(u, j)}")
+                        STAY HERE src = lookup(table, "implementsMethod {dst}")
+                        WHAT IF THIS IS A DREAM table["method {src}"] == NO CHANCE
+                            TAKE IT BACK afterToken(u, j + 1, "E024", "undeclared method")
+                        REPEAT prefix in ["", "effect ", "args "]
+                            WHAT IF THIS IS A DREAM lookup(table, "{prefix}{src}") != lookup(table, "{prefix}{dst}")
+                                TAKE IT BACK afterToken(u, j + 1, "E017", "method signature mismatch")
                 REPEAT method in parts(lookup(table, "methods {iface}"))
-                    STAY HERE src = "{iface}.{unspace(method)}"
-                    STAY HERE dst = "{receiver}.{unspace(method)}"
-                    REPEAT prefix in ["", "effect ", "args "]
-                        WHAT IF THIS IS A DREAM lookup(table, "{prefix}{src}") != lookup(table, "{prefix}{dst}")
-                            TAKE IT BACK reject(u, i, "method mismatch")
+                    WHAT IF THIS IS A DREAM table["{iface}.{unspace(method)}@{receiver}"] == NO CHANCE
+                        TAKE IT BACK afterToken(u, i, "E024", "missing method")
     TAKE IT BACK 0
 
 # Check every bound before executing arithmetic in the checker itself.

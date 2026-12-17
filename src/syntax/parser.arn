@@ -239,8 +239,9 @@ DO IT LEARN IT WELL simple(start: Cursor) Cursor
             TAKE IT BACK node(start, p, "bind")
         TAKE IT BACK node(start, p, "mutable")
     STAY HERE op = tag(p)
-    WHAT IF THIS IS A DREAM k == "NAME" && (op == "=" || op == "+=" || op == "-=" || op == "*=" || op == "/=")
-        p = name(start)
+    WHAT IF THIS IS A DREAM (k == "NAME" || k == "self") && (op == "=" || op == "+=" || op == "-=" || op == "*=" || op == "/=")
+        WHAT IF THIS IS A DREAM k == "NAME"
+            p = name(start)
         TAKE IT BACK node(start, value(advance(p)), op)
     WHAT IF THIS IS A DREAM k == "NAME" || k == "self"
         p = expr(start, 7, 0)

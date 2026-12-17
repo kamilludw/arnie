@@ -549,6 +549,17 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
             LIQUID METAL args = callArgs(row.pop, base)
             WHAT IF THIS IS A DREAM allocationSite(ident) || ident == "bytes.at"
                 args = "{args},{row.site}"
+            STAY HERE method = layouts["implementsMethod {ident}"] != NO CHANCE
+            WHAT IF THIS IS A DREAM method
+                # Snapshot the typed receiver and arguments before reusing the
+                # first cell for the result. The callee borrows these values.
+                TALK TO THE HAND "\{"
+                args = ""
+                REPEAT n, t in parts(row.pop)
+                    TALK TO THE HAND "{cType(t)} v{n} = {cOperand(base + n, t)};"
+                    WHAT IF THIS IS A DREAM n > 0
+                        args = "{args},"
+                    args = "{args}v{n}"
             STAY HERE call = "{lookup(functions, ident)}({args})"
             WHAT IF THIS IS A DREAM layouts["runtime {ident}"] != NO CHANCE
                 STAY HERE host = "{lookup(layouts, "runtime {ident}")}({args})"
@@ -574,6 +585,8 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                     TALK TO THE HAND "{dest} = ({cType(row.push)})\{.Avalue=result{i}.value,.Apresent=result{i}.present\};"
                 I GUESS NOT
                     TALK TO THE HAND "{prefix}{call};"
+            WHAT IF THIS IS A DREAM method
+                TALK TO THE HAND "\}"
         WHAT IF THIS IS A DREAM mapOp(op)
             emitMap(row, base)
         WHAT IF THIS IS A DREAM listOp(op)
