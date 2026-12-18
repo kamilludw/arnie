@@ -376,6 +376,24 @@ The command first completes the offline checks. It then moves a temporary checko
 
 The standalone scanner, handwritten bootstrap and separately linked independent host each use legacy inputs. The replay runs the original `make test` target in full. It then runs the dedicated milestone inventory even when a script already ran through Make. The replay stops before the first test if Make would rebuild a launcher. It also rejects any launcher replacement or missing recipe command after execution. It does not invoke the full release gate or recursively run test discovery.
 
+## Run isolated discovery
+
+From the repository root run the following commands to exercise the scheduling controls and the complete verification target.
+
+```sh
+python3 -B -m unittest discover -s tests -p test_parallel.py
+make verify
+ls build/discovery
+```
+
+The preflight checks that each discovered test ID belongs to exactly one selection. Five independent directories receive copies of the same source, test fixtures and compiled executables. The scheduler checks their SHA-256 digests before launching the standard Python discovery command with verbose output and the appropriate name filters. Each worker inherits the build environment. Review its standard output and error files in `build/discovery`.
+
+Every selected test must succeed. Missing, duplicate or unexpected IDs, skips, expected failures and unsuccessful subprocesses fail verification. The runner compares the complete input inventory again afterward. The original discovery command remains available for a sequential run.
+
+```sh
+python3 -B -m unittest discover -s tests -p 'test_*.py'
+```
+
 ## Inventory the discovery tests
 
 From the repository root, use the following commands to inspect the ordinary discovery inventory and exercise its legacy group.
@@ -386,9 +404,9 @@ python3 -B tools/rehearse.py --discovery > build/discovery.json
 python3 -c 'import json; r=json.load(open("build/discovery.json")); print({k:len(v) for k,v in r["groups"].items()}); print(len(r["passed"]))'
 ```
 
-At this revision the report accounts for 308 cases across 72 modules. The staged run executes 222 legacy cases. These include the guide programs, golden examples, diagnostics and commands that copy the compiler to a fresh directory. The JSON lists each successful case by its full test ID.
+At this revision the report accounts for 311 cases across 73 modules. The staged run executes 222 legacy cases. These include the guide programs, golden examples, diagnostics and commands that copy the compiler to a fresh directory. The JSON lists each successful case by its full test ID.
 
-The inventory also identifies 22 checkout cases, 48 cases for separate uppercase or dual builds and 16 rehearsal cases. These remain in ordinary discovery. The staged run never starts another rehearsal. To run all groups from the ordinary checkout use `make verify`.
+The inventory also identifies 25 checkout cases, 48 cases for separate uppercase or dual builds and 16 rehearsal cases. These remain in ordinary discovery. The staged run never starts another rehearsal. To run all groups from the ordinary checkout use `make verify`.
 
 Review `tests/discovery_groups.json` when adding a test module. A missing, duplicated or stale assignment stops the rehearsal. Moving a rehearsal into the legacy group fails before test execution. A nested invocation of the rehearsal tool also fails before staging.
 
@@ -444,7 +462,7 @@ python3 -B tools/rehearse.py --assembled-discovery --choices tools/guide-choices
 python3 -c 'import json; r=json.load(open("build/assembled-discovery.json")); a=r["assembly"]; print(len(a["specification"]["headings"]),len(a["discovery"]["passed"]),len(r["passed"]),len(r["outer"]))'
 ```
 
-The current inventory prints `24 32 271 9`. The staged specification includes all language sections, with the identifier, import, enum and interface rules updated. Both temporary trees discover the same 308 cases. The uppercase checkout runs the documentation, roadmap and other checkout checks. The original fixtures run with explicit legacy compatibility, including the tests that build independent uppercase compilers. Four documentation cases run in both trees. The nine tests that launch rehearsals stay in the outer `make verify` run to prevent recursion. The report lists their IDs separately from successful executions.
+The current inventory prints `24 35 271 9`. The staged specification includes all language sections, with the identifier, import, enum and interface rules updated. Both temporary trees discover the same 311 cases. The uppercase checkout runs the documentation, roadmap and other checkout checks. The original fixtures run with explicit legacy compatibility, including the tests that build independent uppercase compilers. Four documentation cases run in both trees. The nine tests that launch rehearsals stay in the outer `make verify` run to prevent recursion. The report lists their IDs separately from successful executions.
 
 This command exercises discovery and the recovery drill. Use [the assembly command](#assemble-the-uppercase-checkout) for the historical scripts and shell commands.
 
@@ -458,7 +476,7 @@ python3 -B tests/candidate.py --plan > build/candidate-plan.json
 python3 -c 'import json; p=json.load(open("build/candidate-plan.json")); print(p["grammar"], p["compatibility"], p["version"], len(p["inventory"]))'
 ```
 
-The current plan prints `uppercase legacy 0.24.0 308`. It builds both grammar implementations, checks the source and seed identities, tests the two cache and manifest identities in both directions, and compares the complete test inventories. It also checks the [library showcase](./libraries.html) against the uppercase compiler.
+The current plan prints `uppercase legacy 0.24.0 311`. It builds both grammar implementations, checks the source and seed identities, tests the two cache and manifest identities in both directions, and compares the complete test inventories. It also checks the [library showcase](./libraries.html) against the uppercase compiler.
 
 For the complete rehearsal, run the command below. It repeats preflight before starting the long tests and may take an hour.
 

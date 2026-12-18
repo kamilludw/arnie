@@ -37,6 +37,8 @@ Run `python3 -B tools/rehearse.py --offline` after `make` to [test an offline up
 
 Run `python3 -B tools/rehearse.py --history` after `make` to [replay the historical milestones](docs/guide.md#replay-the-historical-milestones). It runs the offline rehearsal, the original `make test` target and all 62 unchanged milestone scripts in a separate legacy environment.
 
+Run `make verify` for the full suite with [isolated parallel discovery](docs/guide.md#run-isolated-discovery). The preflight reports the total inventory. Per-worker logs are in `build/discovery`.
+
 Run `python3 -B tools/rehearse.py --discovery` after `make` to [inventory the discovery tests](docs/guide.md#inventory-the-discovery-tests) and exercise their legacy compiler assumptions in a disposable checkout.
 
 Run `python3 -B tools/rehearse.py --guide --choices tools/guide-choices.json` after `make` to [compare 87 standalone guide programs and four module projects](docs/guide.md#rehearse-the-runnable-guide). Omit `--choices` to inspect the collisions before any program is staged.
