@@ -297,6 +297,31 @@ int main(int argc,char **argv) {
                 self.assertGreater(reads, n)
                 self.assertLess(reads, n * limit)
 
+    def test_parser_reads(self):
+        n = 512
+        for body, limit in [
+            ("".join(f"    STAY HERE X_{i} = {i}\n    STAY HERE _ = X_{i}\n" for i in range(n)), 52),
+            ('    STAY HERE X = 1\n' + '    TALK TO THE HAND "case {X}"\n' * n, 54),
+        ]:
+            with self.subTest(limit=limit):
+                counts = self.token_counts(body)
+                # A second spelling pass starts only after expansion.
+                reads = counts["SYNTAX.TARGET_NAMES"] + counts["SYNTAX.PROJECT"]
+                self.assertGreater(reads, n)
+                self.assertLess(reads, n * limit)
+
+    def test_parser_diagnostics(self):
+        self.source.write_bytes(b"IT'S SHOWTIME\n    TALK TO THE HAND (1 + )\n")
+        result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        error = json.loads(result.stdout or result.stderr)
+        self.assertEqual([error[key] for key in ("code", "message", "start", "end")],
+                         ["E003", "expected expression", 40, 41])
+        dump = subprocess.run(["build/arnie", "parse", self.source], capture_output=True)
+        self.assertEqual(dump.returncode, 1)
+        self.assertEqual(dump.stdout, b"0 INT 36 37 0\n1 entry 0 42 0\n")
+        self.assertEqual(dump.stderr, b"expected expression at byte 40\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
