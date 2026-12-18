@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 
+import incremental
 import rehearsal_roots
 
 
@@ -56,6 +57,7 @@ def check():
         path = Path("src", name)
         reject(path, path.read_bytes() + b" ")
     run("make", "-s")
+    incremental.check(root, ["src/" + name for name in info["source_sha256"]])
     if Path("build/bootstrap").exists():
         raise ValueError("unexpected bootstrap")
     for name in ("scanner.c", "driver.c"):
