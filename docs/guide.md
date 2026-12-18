@@ -386,9 +386,9 @@ python3 -B tools/rehearse.py --discovery > build/discovery.json
 python3 -c 'import json; r=json.load(open("build/discovery.json")); print({k:len(v) for k,v in r["groups"].items()}); print(len(r["passed"]))'
 ```
 
-At this revision the report accounts for 306 cases across 72 modules. The staged run executes 222 legacy cases. These include the guide programs, golden examples, diagnostics and commands that copy the compiler to a fresh directory. The JSON lists each successful case by its full test ID.
+At this revision the report accounts for 307 cases across 72 modules. The staged run executes 222 legacy cases. These include the guide programs, golden examples, diagnostics and commands that copy the compiler to a fresh directory. The JSON lists each successful case by its full test ID.
 
-The inventory also identifies 22 checkout cases, 48 cases for separate uppercase or dual builds and 14 rehearsal cases. These remain in ordinary discovery. The staged run never starts another rehearsal. To run all groups from the ordinary checkout use `make verify`.
+The inventory also identifies 22 checkout cases, 48 cases for separate uppercase or dual builds and 15 rehearsal cases. These remain in ordinary discovery. The staged run never starts another rehearsal. To run all groups from the ordinary checkout use `make verify`.
 
 Review `tests/discovery_groups.json` when adding a test module. A missing, duplicated or stale assignment stops the rehearsal. Moving a rehearsal into the legacy group fails before test execution. A nested invocation of the rehearsal tool also fails before staging.
 
@@ -419,6 +419,20 @@ python3 -c 'import json; m=json.load(open("build/guide-report.json"))["modules"]
 ```
 
 The original prints `42`. The report shows 12 formatting checks across both grammars, four empty repeat previews and six staged files. The module directory is `MATHS`. The filenames remain `add.arn` and `double.arn`. The four entries must print `12`, `24`, `26` and `42` respectively, matching the checked-in outputs. The runner deliberately tries the uppercase imports while the directory is still named `maths`. Each must report `E007` on the module name. It then moves the directory through an intermediate name in the temporary checkout.
+
+## Assemble the uppercase checkout
+
+Start with a normal build. Review the [guide choices](#rehearse-the-runnable-guide) before passing them to the assembler. Allow several minutes for the offline build, execution checks, fallback rebuild and historical replay.
+
+```sh
+make
+python3 -B tools/rehearse.py --assemble --choices tools/guide-choices.json > build/assembly.json
+python3 -c 'import json; r=json.load(open("build/assembly.json")); a=r["assembly"]; print(len(a["roots"]), len(a["seeds"]), a["examples"]["uppercase_runs"], a["guide"]["uppercase_runs"], len(r["milestones"]))'
+```
+
+The current inventory prints `12 2 109 87 62`. The temporary checkout holds both compiler roots, both generated translations, a staged grammar and naming specification, the examples and the guide. The five additional module fences must agree with the assembled example files. The report includes the accepted and rejected spellings, source and seed digests, executed commands and milestone script hashes.
+
+The command requires explicit choices. It removes the temporary checkout on exit. The ordinary build and the original guide retain legacy spelling. Run the separate [discovery rehearsal](#inventory-the-discovery-tests) to check discovery-only cases.
 
 ## Check incremental compiler builds
 
