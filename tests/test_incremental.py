@@ -7,6 +7,7 @@ import tempfile
 import unittest
 
 import incremental
+import recipe_links
 
 
 class Incremental(unittest.TestCase):
@@ -29,3 +30,4 @@ class Incremental(unittest.TestCase):
             result = subprocess.check_output([compiler, "run", Path("examples/namemode.arn").resolve()],
                                              cwd=tree)
             self.assertEqual(result, b"items 42\n")
+            recipe_links.check(tree, tree / "seed", uppercase=False)

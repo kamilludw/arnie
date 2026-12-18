@@ -5,6 +5,7 @@ from pathlib import Path
 import subprocess
 
 import incremental
+import recipe_links
 import rehearsal_roots
 
 
@@ -89,6 +90,7 @@ def check():
         raise ValueError("wrong example output")
     if b"E004" not in run("build/bootstrap", "check", "legacy.arn", status=1).stderr:
         raise ValueError("wrong fallback grammar")
+    recipe_links.check(root, root.parent / "reference", uppercase=True)
     print(json.dumps(dict(generator=info["generator"], source_checks=len(info["source_sha256"]),
                           seed_checks=5, regression_runs=2, fallback=True)))
 
