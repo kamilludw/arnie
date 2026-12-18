@@ -23,7 +23,8 @@ with tempfile.TemporaryDirectory() as tmp:
                    input=probe.encode(), check=True)
     start = "IT'S SHOWTIME\r\n    STAY HERE ITEM_2 = 42\r\n"
     for expression, count in [('ITEM_2', 1), ('"literal"', 1), ('"item {ITEM_2}"', 2)]:
-        src.write_bytes((start + f"    TALK TO THE HAND {expression}\r\n").encode())
+        use = "    STAY HERE _ = ITEM_2\r\n" if expression == '"literal"' else ""
+        src.write_bytes((start + use + f"    TALK TO THE HAND {expression}\r\n").encode())
         events = subprocess.check_output([exe, "check-arnie", ".", src], text=True).splitlines()
         visits = [int(row.split()[1]) for row in events if row.startswith("SYNTAX.TARGET_NAMES ")]
         parsed = int(next(row for row in events if row.startswith("SYNTAX.PARSE_PROJECT ")).split()[1])
