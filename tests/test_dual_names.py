@@ -6,6 +6,7 @@ import sys
 import tempfile
 import unittest
 
+from dual_cache import exercise as exercise_cache
 from dual_names import exercise
 
 
@@ -18,6 +19,7 @@ class DualNames(unittest.TestCase):
             subprocess.run(build, check=True, timeout=240)
             original = binary.read_bytes()
             exercise(binary)
+            exercise_cache(binary)
             for mode, source in [("--names=legacy", "examples/namemode.arn"),
                                  ("--names=uppercase", "tools/target/namemode.arn")]:
                 with self.subTest(mode=mode):
