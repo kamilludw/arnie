@@ -340,7 +340,32 @@ build/dual --names=uppercase run tools/target/namemode.arn
 
 Each run prints `items 42`. To inspect an original spelling error, run `build/dual --names=uppercase check examples/namemode.arn --json`. Expect status 1 and E004 at `nextValue`. A mode applies to the entire project, including imports. Put it before the command. Words after the run delimiter `--` remain program arguments.
 
-Uppercase mode supports `check`, `run`, `fmt`, `emit-c`, `check-driver`, `driver-c` and `--build-info`. The two driver commands are the only routes to private calls in this mode. Use `fmt FILE --stdout` for a preview. Formatting never migrates names. Profiling, cached builds and comparison commands remain outside this uppercase mode. The ordinary compiler and the C fallback keep their current grammar.
+Uppercase mode supports `check`, `run`, `build`, `explain`, `fmt`, `emit-c`, `check-driver`, `driver-c` and `--build-info`. The two driver commands are the only routes to private calls in this mode. Use `fmt FILE --stdout` for a preview. Formatting never migrates names. Profiling and comparison commands remain outside this uppercase mode. The ordinary compiler and the C fallback keep their current grammar.
+
+## Share a cache across naming modes
+
+The program in `examples/bothgrammars.arn` uses no user-defined names. Both grammars accept the same bytes and emit the same C.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND 6 * 7
+```
+
+Use the dual executable from the preceding section and a fresh cache directory.
+
+```sh
+src=examples/bothgrammars.arn
+cache=build/naming-cache
+build/dual --names=legacy build "$src" -o build/pair --cache "$cache" --manifest > build/legacy.json
+build/dual --names=uppercase explain "$src" --cache "$cache"
+build/dual --names=uppercase build "$src" -o build/pair --cache "$cache" --manifest > build/upper.json
+build/dual --names=uppercase explain "$src" --cache "$cache"
+build/dual --names=legacy explain "$src" --cache "$cache"
+build/dual --names=uppercase build "$src" -o build/pair --verify-manifest build/upper.json
+build/pair
+```
+
+Expect `miss root`, then two lines of `hit root`, then `42`. In the verification command, replace `build/upper.json` with `build/legacy.json`. The compiler reports `manifest mismatch: toolchain` and exits 1. The same rejection applies in the opposite direction. Legacy mode shares its cache and manifests with the ordinary compiler.
 
 ## Try the uppercase compiler
 
