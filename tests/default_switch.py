@@ -3,6 +3,7 @@ import argparse
 import json
 from pathlib import Path
 import subprocess
+import re
 
 from uppercase_cache import check_pair
 import unittest
@@ -20,7 +21,10 @@ def check(complete, sanitized):
     old = Path("tools/fixtures/examples/namemode.arn")
     assert run("build/arnie", "run", "tools/target/read_id.arn") == b"42\n"
     assert Path("examples/namemode.arn").read_bytes() == upper.read_bytes()
-    assert Path("VERSION").read_bytes() == b"0.24.0\n"
+    version = Path("VERSION").read_bytes()
+    heading = re.search(rb"^## (\d+\.\d+\.\d+) ", Path("docs/history.md").read_bytes(), re.M)
+    assert heading and version == heading[1] + b"\n"
+    run("python3", "-B", "tools/release.py")
     for command in ([], ["--names=uppercase"], ["--names=legacy"]):
         good, bad = (old, upper) if command == ["--names=legacy"] else (upper, old)
         assert run("build/arnie", *command, "run", good) == b"items 42\n"
