@@ -138,6 +138,53 @@ int main(int argc, char **argv) {
                 self.assertEqual(result.returncode, 1)
                 self.assertIn(b"E011", result.stderr)
 
+    def storage(self, mutable=False):
+        source = r'''
+#define main checker
+#include "seed/scanner.c"
+#undef main
+static size_t count, begin, body, strings;
+static void observe(const char *phase, size_t bytes) {
+    if (!phase && bytes) ++count;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) begin=count-arc_allocations;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) {
+        body=count;
+        strings=arc_allocations;
+    }
+}
+int main(int argc, char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%zu %zu\n",body-strings-begin,count-body-(arc_allocations-strings));
+    return status || !begin || !strings || arc_live;
+}
+'''
+        exe = self.exe.with_name("storage")
+        if not exe.exists():
+            subprocess.run(["cc", "-std=c17", "-I.", "-x", "c", "-", "-o", exe],
+                           input=source.encode(), check=True)
+        kind = "LIQUID METAL" if mutable else "STAY HERE"
+        body = "".join(f"    {kind} SLOT_{i} = {i}\n    STAY HERE _ = SLOT_{i}\n" for i in range(512))
+        self.source.write_text("IT'S SHOWTIME\n" + body)
+        return tuple(map(int, subprocess.check_output([exe, "check-arnie", ".", self.source]).split()))
+
+    def test_scalar_publication(self):
+        for mutable in (False, True):
+            with self.subTest(mutable=mutable):
+                _, body = self.storage(mutable)
+                self.assertGreater(body, 0)
+                self.assertLess(body, 128)
+
+    def test_scalar_facts(self):
+        start = "IT'S SHOWTIME\n    STAY HERE FIXED = 42\n    LIQUID METAL COPY = FIXED\n"
+        for line, code in (("FIXED += 1", b"E013"), ("TALK TO THE HAND COPY / (FIXED - 42)", b"E012")):
+            self.source.write_text(start + "    " + line + "\n    TALK TO THE HAND COPY\n")
+            bad = subprocess.run(["build/arnie", "check", self.source], capture_output=True)
+            self.assertEqual(bad.returncode, 1, bad)
+            self.assertIn(code, bad.stderr)
+        self.source.write_text(start + "    COPY += 1\n    TALK TO THE HAND COPY\n")
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"43\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
