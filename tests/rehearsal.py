@@ -82,11 +82,11 @@ def verify_reviews(legacy, staged):
     return reviews, choices
 
 
-def rehearse(binary, root):
+def rehearse(binary, root, *, checkout=None):
     controls(binary, root)
     sources = ROOT / "examples"
     goldens = ROOT / "tests/output"
-    legacy, staged = root / "legacy/examples", root / "uppercase/examples"
+    legacy, staged = root / "legacy/examples", (checkout or root / "uppercase") / "examples"
     programs = sorted(sources.glob("*.arn"))
     names = {p.stem for p in programs}
     assert len(programs) >= 109 and names == {p.stem for p in goldens.glob("*.txt")}

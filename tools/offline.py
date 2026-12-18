@@ -76,7 +76,7 @@ def prepare(tree, upper):
     compatibility(tree, kit)
 
 
-def run(work, choices, *, history=False, discovery=False):
+def run(work, choices, *, history=False, discovery=False, assembly=None):
     review = snapshot.review()
     snapshot.checked(choices, review["choices"])
     snapshot.inventory(ROOT, review["export"])
@@ -92,9 +92,14 @@ def run(work, choices, *, history=False, discovery=False):
     env = {"PATH": "/usr/bin:/bin", "PYTHONDONTWRITEBYTECODE": "1", "PYTHONNOUSERSITE": "1"}
     manifest = subprocess.check_output(["python3", "tools/reviewed_seed.py"], cwd=tree, env=env)
     (tree / "seed/manifest.json").write_bytes(manifest)
-    subprocess.run([sys.executable, "-B", ROOT / "tests/rehearsal_offline.py"],
+    flags = ["--assemble", assembly] if assembly else []
+    subprocess.run([sys.executable, "-B", ROOT / "tests/rehearsal_offline.py", *flags],
                    cwd=tree, env=env, check=True, stdout=subprocess.PIPE if history or discovery else None)
     if history or discovery:
         flags = ["--discovery"] if discovery else []
-        subprocess.run([sys.executable, "-B", ROOT / "tests/history_replay.py", *flags],
-                       cwd=tree, env=env, check=True)
+        result = subprocess.run([sys.executable, "-B", ROOT / "tests/history_replay.py", *flags],
+                                cwd=tree, env=env, check=True, stdout=subprocess.PIPE if assembly else None)
+        if assembly:
+            report = json.loads(result.stdout)
+            report["assembly"] = json.loads((work / "assembly.json").read_bytes())
+            print(json.dumps(report, sort_keys=True))

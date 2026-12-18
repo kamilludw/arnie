@@ -34,7 +34,7 @@ def reject_case(app, root):
     return codes
 
 
-def rehearse(guide, legacy, upper, app, execute):
+def rehearse(guide, legacy, upper, app, execute, assembled=None):
     bodies = FENCES.findall(guide)
     if len(bodies) != len(DOCUMENTED):
         raise ValueError("unreviewed guide module inventory")
@@ -78,6 +78,13 @@ def rehearse(guide, legacy, upper, app, execute):
     wrong_case = reject_case(app, upper)
     (upper / move["from"]).rename(upper / move["via"])
     (upper / move["via"]).rename(upper / move["to"])
+
+    if assembled is not None:
+        for name in FILES:
+            path = destination(name)
+            if not naming.exact(assembled, path) or (assembled / path).read_bytes() != migrated[name]:
+                raise ValueError(("assembled module differs from guide", path))
+        upper = assembled
 
     canonical = 0
     for name in FILES:

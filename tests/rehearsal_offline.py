@@ -3,6 +3,7 @@ import hashlib
 import json
 from pathlib import Path
 import subprocess
+import sys
 
 import offline_legacy
 import incremental
@@ -101,6 +102,12 @@ def check():
     Path("legacy.arn").write_text("IT'S SHOWTIME\n    STAY HERE value = 42\n    TALK TO THE HAND value\n")
     if b"E004" not in run("build/arnie", "check", "legacy.arn", status=1).stderr:
         raise ValueError("wrong grammar")
+    if sys.argv[1:2] == ["--assemble"]:
+        sys.path.insert(0, str(rehearsal_roots.ROOT / "tools"))
+        import assembly
+        report = assembly.run(root, Path(sys.argv[2]))
+        run("make", "-s", "seed-integrity")
+        (root.parent / "assembly.json").write_text(json.dumps(report))
     Path("build").rename(root.parent / "ordinary")
     Path("seed").rename(root.parent / "reference")
     Path("legacy/build").rename(root.parent / "legacy-build")

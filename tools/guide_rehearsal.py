@@ -47,7 +47,7 @@ def execute(app, directory, *args):
     return result.stdout
 
 
-def run(work, manifest):
+def run(work, manifest, *, checkout=None):
     original = GUIDE.read_bytes()
     fences = list(FENCES.finditer(original))
     sources = [digest(match[1]) for match in fences]
@@ -95,13 +95,22 @@ def run(work, manifest):
     programs = FENCES.findall((upper / "guide.md").read_bytes())
     if programs != [data for _, _, data in pending] or not programs:
         raise ValueError("changed guide inventory")
-    app = work / "arnie"
-    dual.build(app, ROOT / "tools/target/scanner-names.json", rehearsal=True)
+    if checkout is None:
+        app = work / "arnie"
+        dual.build(app, ROOT / "tools/target/scanner-names.json", rehearsal=True)
+    else:
+        app = checkout / "build/arnie"
     for base in (legacy, upper):
         (base / "examples").mkdir()
         (base / "examples/hello.arn").write_bytes((ROOT / "examples/hello.arn").read_bytes())
-    staged, modules = guide_projects.rehearse(staged, legacy / "examples", upper / "examples", app, execute)
+    staged, modules = guide_projects.rehearse(staged, legacy / "examples", upper / "examples", app, execute,
+                                              checkout / "examples" if checkout else None)
     (upper / "guide.md").write_bytes(staged)
+    if checkout:
+        guide = checkout / "docs/guide.md"
+        guide.write_bytes(staged)
+        if FENCES.findall(guide.read_bytes()) != programs:
+            raise ValueError("assembled guide differs")
     outputs = []
     for key, (relative, path, data) in zip(sources, pending):
         src, dst = legacy / relative, upper / relative
@@ -122,8 +131,11 @@ def run(work, manifest):
         outputs.append(digest(output))
     if GUIDE.read_bytes() != original:
         raise ValueError("guide changed")
-    print(json.dumps(dict(modules=modules, staged=len(programs), legacy_runs=len(outputs), uppercase_runs=len(outputs),
+    report = dict(modules=modules, staged=len(programs), legacy_runs=len(outputs), uppercase_runs=len(outputs),
                           repeat_previews=len(outputs), reviews=len(decisions), sources=sources, outputs=outputs,
                           choices=sum(len(rows) for _, _, rows in decisions.values()),
-                          changed=sum(digest(data) != key for data, key in zip(programs, sources)))))
+                          changed=sum(digest(data) != key for data, key in zip(programs, sources)))
+    if checkout:
+        return report
+    print(json.dumps(report))
     return 0
