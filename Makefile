@@ -179,7 +179,7 @@ clean:
 
 .PHONY: verify sanitize
 verify: test
-	python3 -B -m unittest discover -s tests -p 'test_*.py'
+	python3 -B tools/parallel.py python3 -B -m unittest discover -s tests -p 'test_*.py'
 	python3 tools/release.py
 
 sanitize:

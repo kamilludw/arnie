@@ -52,7 +52,7 @@ def stage(tree, upper):
     # compatibility tree. The staged root additionally tests its own build.
     text = make.read_text()
     recipe = text[text.index("test: build/arnie"):text.index("\nclean:")]
-    discover = "python3 -B -m unittest discover -s tests -p 'test_*.py'"
+    discover = "python3 -B tools/parallel.py python3 -B -m unittest discover -s tests -p 'test_*.py'"
     edit(make, ("include offline.mk", "include tools/offline.mk"),
          ('"$$(cat VERSION)"', '"$$(cat VERSION)+names.uppercase"'),
          (recipe, recipe.splitlines()[0] + """
@@ -178,11 +178,17 @@ def verify_root(tree, ids, plan):
     if process.returncode:
         print(text[-6000:], file=sys.stderr)
         process.check_returncode()
+    discover = "python3 -B -m unittest discover -s tests -p 'test_*.py'"
+    commands = re.findall(r"^cd compatibility && (?:python3 -B tools/parallel\.py )?" +
+                          re.escape(discover) + "$", text, re.M)
+    if len(commands) != 1:
+        raise ValueError("missing or repeated discovery command")
+    outer_command = commands[0]
     lines = iter(text.splitlines())
     for expected in ["python3 tests/seed.py", 'sh tests/milestones/0.24.0.sh "' + str(tree) + '/build/arnie"',
                      "python3 -B showcase/verify_report.py", "build/arnie check showcase/demo.arn",
                      "python3 -B tests/discovery_replay.py --assembled", *plan,
-                     "cd compatibility && python3 -B -m unittest discover -s tests -p 'test_*.py'",
+                     outer_command,
                      "python3 tools/release.py"]:
         if expected not in lines:
             raise ValueError(("missing verify command", expected))
@@ -192,7 +198,7 @@ def verify_root(tree, ids, plan):
     sections = re.split(r"^.*make -C compatibility test$", staged, maxsplit=1, flags=re.M)
     if len(sections) != 2:
         raise ValueError("missing compatibility submake")
-    outer = sections[1].split("cd compatibility && python3 -B -m unittest discover -s tests -p 'test_*.py'\n", 1)[1]
+    outer = sections[1].split(outer_command + "\n", 1)[1]
     counts = [re.findall(r"^Ran (\d+) tests in [^\n]+\n\nOK$", part, re.M)
               for part in (sections[0], outer.split("python3 tools/release.py\n", 1)[0])]
     discovery = json.loads((tree / "build/discovery.json").read_bytes())
