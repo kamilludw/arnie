@@ -10,6 +10,11 @@ ROOT = Path(__file__).resolve().parents[1]
 OVERLAY = ROOT / "tools/target"
 
 
+def uppercase_version():
+    """Use one grammar identity for stage zero and every translated host."""
+    return (ROOT / "VERSION").read_text().strip() + "+names.uppercase"
+
+
 def recover(tree, roots):
     """Bootstrap both trusted roots, then require a second self-translation."""
     src = tree / "src"
@@ -53,9 +58,10 @@ def build(output, roots=None):
         tree = Path(tmp)
         src = tree / "src"
         src.mkdir()
-        for path in (ROOT / "Makefile", ROOT / "VERSION", ROOT / "src/arnie.c",
+        for path in (ROOT / "Makefile", ROOT / "src/arnie.c",
                      ROOT / "src/embed.awk", *(ROOT / "src").glob("*.h")):
             shutil.copyfile(path, tree / path.relative_to(ROOT))
+        (tree / "VERSION").write_text(uppercase_version() + "\n")
         for path in [OVERLAY / "exact.h", *OVERLAY.glob("fallback*.h")]:
             shutil.copyfile(path, src / path.name)
         keywords = json.loads((ROOT / "docs/keywords.json").read_text())

@@ -1,5 +1,6 @@
 """Build the opt-in target compiler from a temporary Arnie tree."""
 import argparse
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -53,6 +54,8 @@ def stage(work, dest, choices):
 
 
 def self_host(work, dest, choices):
+    from target_c import uppercase_version
+
     stage(work, dest, choices)
     units = [("scanner", "check", "emit-c", ["-Dmain=arnie_tokens"]),
              ("driver", "check-driver", "driver-c",
@@ -67,6 +70,12 @@ def self_host(work, dest, choices):
         objects.append(work / (stem + ".o"))
         subprocess.run(["cc", "-std=c17", *flags, "-c", c, "-o", objects[-1]], check=True)
 
+    # cache_io.h reads ../build/version.inc for both the shared cache key
+    # and manifest toolchain. The dual builder reuses this staged host.
+    metadata = work.parent / "build"
+    metadata.mkdir()
+    (metadata / "version.inc").write_text("#define ARNIE_VERSION " + json.dumps(uppercase_version()) + "\n")
+    shutil.copyfile(ROOT / "src/cache_io.h", work / "cache_io.h")
     # Use the same exact-case inventory headers for the linked compiler.
     shutil.copyfile(ROOT / "src/independent.c", work / "independent.c")
     linked = dest / "arnie"
@@ -84,7 +93,8 @@ def build(output, choices=None):
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"output already exists: {output}")
     with tempfile.TemporaryDirectory() as tmp:
-        work = Path(tmp)
+        work = Path(tmp) / "src"
+        work.mkdir()
         prepare(work)
         if choices is not None:
             dest = work / "staged"

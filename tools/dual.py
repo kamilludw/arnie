@@ -1,6 +1,5 @@
 """Link both reviewed Arnie grammars into one opt-in executable."""
 import argparse
-import json
 from pathlib import Path
 import re
 import shutil
@@ -47,14 +46,6 @@ def build(output, choices):
                 raise ValueError(f"stale {unit} seed")
             compile_unit(source, entry, [*legacy, *flags])
         compile_unit(ROOT / "src/independent.c", "legacy_main", legacy)
-        # cache_io.h reads ../build/version.inc for both the shared key and
-        # the manifest's toolchain field. Scope this identity to the staged
-        # uppercase host. Legacy retains the exact default compiler identity.
-        version = (ROOT / "VERSION").read_text().strip() + "+names.uppercase"
-        metadata = work.parent / "build"
-        metadata.mkdir()
-        (metadata / "version.inc").write_text("#define ARNIE_VERSION " + json.dumps(version) + "\n")
-        shutil.copyfile(ROOT / "src/cache_io.h", work / "cache_io.h")
         compile_unit(work / "independent.c", "uppercase_main", [])
         exe = work / "dual"
         subprocess.run([*cc, ROOT / "tools/target/dual.c", *objects, "-o", exe], check=True)

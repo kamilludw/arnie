@@ -13,7 +13,7 @@
     "src/syntax/resolver.arn": "d2b36dbfa6d8e8694c9b92df72b6c91ec05caf36b706834f7554bfe52ac7a225",
     "src/syntax/verify.arn": "8e4bf8455cab7503351f668f45bea6110da5a5a673f62bec8fb0432427e41fa4",
     "tools/naming.py": "5164fc830fc7edf8880230fb6e39f6493d888b60ee55b5fd4c9cb2333854ea2d",
-    "tools/target.py": "65bfd7aa91d435e0105b16661ce1053114b9dc82da15500bb00b93ceb629c601",
+    "tools/target.py": "73ad85c9ec986e57a714ec152ad1488d457b68dc4573a3c368c75e551a1cf315",
     "tools/target/compiler.patch": "48cf3bb6cc13fc1f3634787e805d592473af071c4e4b4de8441987577889917d",
     "tools/target/driver.patch": "9563cbc157ecaa1c0bc4360d1e09391a5b78df327fb887ba0d2f1f8de8c9e383",
     "tools/target/names.arn": "6392da0c111c0f768b0d79e50330d8a1166c9a9f5653df8d079a26a97b88c30a"
@@ -72,7 +72,7 @@
     "tools/target/fallback_names.h": "2a865ad1cc8d68455f28186e8fe6dc46876784d086f129675a2ef46e3810bca6",
     "tools/target/fallback_types.h": "8b6ae297479d2e47a88ddb6125325585a0b172b4da3a3fa87dc3a1afd9e093d5",
     "tools/target/inventory.patch": "e938131ec1390367547ac18bee7b5d81fd0b602dc4b54b7d65363c1aecc490e5",
-    "tools/target_c.py": "f288c18c501e4da70fbb562af1b41996202e0b7d43854ab3ca614c6bccaf47e5"
+    "tools/target_c.py": "2b6852447b87981842a7b8341af0085bf48b12d836a8763613484dbee00c8f81"
   },
   "sources": {
     "SYNTAX/checker.arn": "c7da64bd98ef24349567551666d5c96ca794af541be59aafdf3abefb6477e9a5",
