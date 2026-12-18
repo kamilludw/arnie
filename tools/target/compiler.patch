@@ -164,7 +164,17 @@
 -            TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
          WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
              STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E019", "unknown function", "", "", -1)
-@@ -114,12 +112,16 @@
+@@ -71,5 +69,8 @@
+ LEARN IT WELL lineEnd(u: Unit, start: int) int
+     LIQUID METAL i = start
+-    REPEAT tokenKind(u, i) != "NL" && tokenKind(u, i) != "EOF"
++    REPEAT
++        STAY HERE kind = tokenKind(u, i)
++        WHAT IF THIS IS A DREAM kind == "NL" || kind == "EOF"
++            ABORT MISSION
+         i += 1
+     TAKE IT BACK i
+@@ -114,12 +115,16 @@
  # Each bucket contains a dense prefix of bindings. Compare full names so
  # distinct identifiers with the same hash remain independently addressable.
 -LEARN IT WELL probeLocal(parents: [BindingScope], locals: {string: Binding}, ident: string) (int?, string, int)
@@ -188,10 +198,9 @@
 +        firstKey = "{hash}"
      LIQUID METAL probes = 0
      # Search outer buckets first to preserve declaration and collision order.
-@@ -157,7 +159,15 @@
-         j += 1
+@@ -158,6 +163,14 @@
      TAKE IT BACK AFFIRMATIVE
-+
+
 +# First reads reuse the binding name. A later sibling may reuse that
 +# spelling, so disambiguate it by token in a separate key namespace.
 +LEARN IT WELL readKey(reads: {string: int}, ident: string, index: int) string
@@ -199,27 +208,82 @@
 +    WHAT IF THIS IS A DREAM first != NO CHANCE && first != index
 +        TAKE IT BACK ":{index}"
 +    TAKE IT BACK ident
-
++
  # Walk each suite with a stack of live declarations. Publication follows the initializer.
 -DO IT LEARN IT WELL resolveBody(u: Unit, units: [Unit], globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats) ({string: int}, int, int, ResolutionStats)
 +DO IT LEARN IT WELL resolveBody(u: Unit, units: [Unit], globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats, measured: bool) ({string: int}, int, int, ResolutionStats)
      LIQUID METAL probes = initial.probes
      LIQUID METAL dispatches = initial.dispatches
-@@ -193,5 +203,5 @@
+@@ -175,10 +188,13 @@
+     LIQUID METAL arms: [int] = []
+     LIQUID METAL i = 0
+-    REPEAT tokenKind(u, i) != "EOF"
+-        WHAT IF THIS IS A DREAM tokenKind(u, i) == "INDENT"
++    REPEAT
++        LIQUID METAL k = tokenKind(u, i)
++        WHAT IF THIS IS A DREAM k == "EOF" || k == ""
++            ABORT MISSION
++        WHAT IF THIS IS A DREAM k == "INDENT"
+             depth += 1
+             i += 1
+             GO ON
+-        WHAT IF THIS IS A DREAM tokenKind(u, i) == "DEDENT"
++        WHAT IF THIS IS A DREAM k == "DEDENT"
+             depth -= 1
+             i += 1
+@@ -193,5 +209,5 @@
                      remaining -= 1
                      STAY HERE last = live[remaining]
 -                    WHAT IF THIS IS A DREAM reads[location(u, last.token)] == NO CHANCE
 +                    WHAT IF THIS IS A DREAM reads[readKey(reads, last.name, last.token)] == NO CHANCE
                          WHAT IF THIS IS A DREAM listing
                              TAKE IT BACK imports, reject(u, last.token, "unused binding"), -1, initial
-@@ -226,4 +236,6 @@
+@@ -206,14 +222,14 @@
+                     parents = parents[0..count - 1]
+             GO ON
+-        STAY HERE end = lineEnd(u, i)
+-        WHAT IF THIS IS A DREAM tokenKind(u, i) == "TURN IT ON"
++        WHAT IF THIS IS A DREAM k == "TURN IT ON"
+             i += 1
+-        WHAT IF THIS IS A DREAM tokenKind(u, i) == "DO IT"
++            k = tokenKind(u, i)
++        WHAT IF THIS IS A DREAM k == "DO IT"
+             i += 1
+-        STAY HERE k = tokenKind(u, i)
++            k = tokenKind(u, i)
+         WHAT IF THIS IS A DREAM depth == 0
+             context = declarationKind(k)
+         WHAT IF THIS IS A DREAM k == "I HAVE DETAILED FILES" || (depth == 1 && context == "enum")
+-            i = end + 1
++            i = lineEnd(u, i) + 1
+             GO ON
+         STAY HERE arm = list.length(arms) > 0 && arms[list.length(arms) - 1] == depth
+@@ -226,4 +242,6 @@
          STAY HERE loop = k == "REPEAT" && (tokenKind(u, i + 2) == "in" || tokenKind(u, i + 2) == ",")
          STAY HERE bind = k == "STAY HERE" || k == "LIQUID METAL"
 +        # Hold the first target inline. Additional targets preserve source order.
 +        LIQUID METAL firstPending = Binding(name = "", depth = 0, token = -1)
          LIQUID METAL pending: [Binding] = []
          LIQUID METAL j = i
-@@ -245,5 +257,6 @@
+@@ -233,11 +251,14 @@
+             j += 1
+         LIQUID METAL targetsOpen = fn || loop || bind || arm
+-        REPEAT j < end
++        # Find the terminator during the same walk that resolves the line.
++        REPEAT
+             STAY HERE t = tokenKind(u, j)
+-            STAY HERE prev = tokenKind(u, j - 1)
+-            STAY HERE next = tokenKind(u, j + 1)
++            WHAT IF THIS IS A DREAM t == "NL" || t == "EOF" || t == ""
++                ABORT MISSION
+             WHAT IF THIS IS A DREAM t == "=" || t == ")" || t == "in"
+                 targetsOpen = NEGATIVE
+             WHAT IF THIS IS A DREAM t == "NAME"
++                STAY HERE prev = tokenKind(u, j - 1)
++                STAY HERE next = tokenKind(u, j + 1)
+                 STAY HERE s = lexeme(u, j)
+                 LIQUID METAL loc = ""
+@@ -245,5 +266,6 @@
                      loc = location(u, j)
                  WHAT IF THIS IS A DREAM targetsOpen && (prev == "(" || prev == "," || j == i + 1)
 -                    WHAT IF THIS IS A DREAM (fn || bind || loop) && u.style != 0 && !validTarget(u, j)
@@ -227,7 +291,17 @@
 +                        STAY HERE _ = spellingError(u, j, u.tokens[j].end)
                          TAKE IT BACK imports, 1, -1, initial
                      LIQUID METAL fieldLabel = "local"
-@@ -262,8 +275,12 @@
+@@ -253,5 +275,8 @@
+                     WHAT IF THIS IS A DREAM listing && next == ":"
+                         LIQUID METAL stop = j + 2
+-                        REPEAT stop < end && tokenKind(u, stop) != "," && tokenKind(u, stop) != ")" && tokenKind(u, stop) != "="
++                        REPEAT
++                            STAY HERE delimiter = tokenKind(u, stop)
++                            WHAT IF THIS IS A DREAM delimiter == "," || delimiter == ")" || delimiter == "=" || delimiter == "NL" || delimiter == "EOF" || delimiter == ""
++                                ABORT MISSION
+                             stop += 1
+                         declared = compact(u, j + 2, stop)
+@@ -262,8 +287,12 @@
                          WHAT IF THIS IS A DREAM !bind
                              scope += 1
 -                        pending = list.append(pending, Binding(name = s, depth = scope, token = j))
@@ -242,7 +316,7 @@
 +                        STAY HERE local, _, compared = probeLocal(parents, locals, s, measured)
                          probes += compared
                          WHAT IF THIS IS A DREAM local != NO CHANCE
-@@ -272,7 +289,7 @@
+@@ -272,7 +301,7 @@
                              WHAT IF THIS IS A DREAM next != "="
                                  # Replacing an existing entry would copy the read set.
 -                                STAY HERE use = location(u, local)
@@ -252,14 +326,14 @@
 +                                    reads = map.put(reads, use, local)
                          I GUESS NOT
                              STAY HERE key = "{u.owner}.{s}"
-@@ -282,4 +299,6 @@
+@@ -282,4 +311,6 @@
                                      TAKE IT BACK imports, reject(u, j, "unknown name"), -1, initial
                              I GUESS NOT
-+                                WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "(" && tokenKind(units[symbol.file], symbol.token - 1) == "JUDGMENT DAY IS INEVITABLE"
++                                WHAT IF THIS IS A DREAM next == "(" && tokenKind(units[symbol.file], symbol.token - 1) == "JUDGMENT DAY IS INEVITABLE"
 +                                    TAKE IT BACK imports, memberError(u, j, "E019", "constant is not callable"), -1, initial
                                  WHAT IF THIS IS A DREAM symbol.callable && next != "("
                                      TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
-@@ -295,10 +314,12 @@
+@@ -295,10 +326,12 @@
                                      WHAT IF THIS IS A DREAM item == NO CHANCE
                                          WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "("
 -                                            TAKE IT BACK imports, afterToken(u, j, "E019", "unknown module function"), -1, initial
@@ -276,7 +350,7 @@
 +                                        TAKE IT BACK imports, memberError(u, j, "E019", "constant is not callable"), -1, initial
                                      WHAT IF THIS IS A DREAM item.callable && tokenKind(u, j + 1) != "("
                                          TAKE IT BACK imports, reject(u, j, "expected call"), -1, initial
-@@ -306,10 +327,16 @@
+@@ -306,10 +339,16 @@
                                          TALK TO THE HAND "ref {location(u, j)} {memberName} {item.location}"
              j += 1
 -        REPEAT b in pending
@@ -295,7 +369,7 @@
 +            STAY HERE previous, slot, compared = probeLocal(parents, locals, b.name, measured)
              probes += compared
              WHAT IF THIS IS A DREAM previous != NO CHANCE
-@@ -320,5 +347,7 @@
+@@ -320,5 +359,7 @@
                      STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", reasonText, "", "", previous)
                      TAKE IT BACK imports, 1, -1, initial
 -            STAY HERE global = globals["{u.owner}.{b.name}"]
@@ -304,7 +378,19 @@
 +                global = globals["{u.owner}.{b.name}"]
              WHAT IF THIS IS A DREAM global != NO CHANCE
                  WHAT IF THIS IS A DREAM u.style != 0
-@@ -349,13 +378,10 @@
+@@ -332,9 +373,9 @@
+                 capacity *= 2
+                 WHAT IF THIS IS A DREAM capacity * 156 > 67108864
+-                    TAKE IT BACK imports, afterToken(u, end - 1, "E008", "declaration storage exhausted"), -1, initial
++                    TAKE IT BACK imports, afterToken(u, j - 1, "E008", "declaration storage exhausted"), -1, initial
+             active += 1
+             live = list.append(live, b)
+             locals = map.put(locals, slot, b)
+-        i = end + 1
++        i = j + 1
+     TAKE IT BACK imports, 0, unread, ResolutionStats(probes = probes, dispatches = dispatches, branches = branches)
+
+@@ -349,13 +390,10 @@
      STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
      WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
 -        WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, start + 1))
@@ -320,14 +406,24 @@
 +                STAY HERE _ = spellingError(u, j, u.tokens[j].end)
                  TAKE IT BACK 1
              WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
-@@ -384,5 +410,5 @@
+@@ -384,5 +422,5 @@
          WHAT IF THIS IS A DREAM tokenKind(u, i) == "NAME" && tokenKind(u, i + 1) != ":" && tokenKind(u, i + 1) != "." && tokenKind(u, i - 1) != "."
              STAY HERE t = lexeme(u, i)
 -            WHAT IF THIS IS A DREAM pascalCase(t) && t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
 +            WHAT IF THIS IS A DREAM t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
                  TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
          i += 1
-@@ -480,5 +506,5 @@
+@@ -423,6 +461,8 @@
+             WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "WHAT'S IN THIS" || k == "WHAT THE HELL ARE YOU"
+                 headers = list.append(headers, Body(file = u.index, start = i))
++            WHAT IF THIS IS A DREAM depth != 0
++                GO ON
+             STAY HERE fieldLabel = declarationKind(k)
+-            WHAT IF THIS IS A DREAM depth != 0 || fieldLabel == ""
++            WHAT IF THIS IS A DREAM fieldLabel == ""
+                 GO ON
+             STAY HERE effect = tokenKind(u, i - 1) == "DO IT"
+@@ -480,5 +520,5 @@
      LIQUID METAL unread = -1
      REPEAT u in units
 -        STAY HERE used, result, pending, totals = resolveBody(u, units, globals, listing, hosts, stats)

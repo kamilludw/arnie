@@ -68,7 +68,10 @@ DO IT LEARN IT WELL REJECT(U: UNIT, I: int, REASON: string) int
 
 LEARN IT WELL LINE_END(U: UNIT, START: int) int
     LIQUID METAL I = START
-    REPEAT TOKEN_KIND(U, I) != "NL" && TOKEN_KIND(U, I) != "EOF"
+    REPEAT
+        STAY HERE KIND = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM KIND == "NL" || KIND == "EOF"
+            ABORT MISSION
         I += 1
     TAKE IT BACK I
 
@@ -184,12 +187,15 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
     LIQUID METAL CONTEXT = ""
     LIQUID METAL ARMS: [int] = []
     LIQUID METAL I = 0
-    REPEAT TOKEN_KIND(U, I) != "EOF"
-        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "INDENT"
+    REPEAT
+        LIQUID METAL K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM K == "EOF" || K == ""
+            ABORT MISSION
+        WHAT IF THIS IS A DREAM K == "INDENT"
             DEPTH += 1
             I += 1
             GO ON
-        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "DEDENT"
+        WHAT IF THIS IS A DREAM K == "DEDENT"
             DEPTH -= 1
             I += 1
             REPEAT list.length(ARMS) > 0 && ARMS[list.length(ARMS) - 1] > DEPTH
@@ -215,16 +221,16 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     LOCALS = PARENTS[COUNT - 1].LOCALS
                     PARENTS = PARENTS[0..COUNT - 1]
             GO ON
-        STAY HERE END = LINE_END(U, I)
-        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "TURN IT ON"
+        WHAT IF THIS IS A DREAM K == "TURN IT ON"
             I += 1
-        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "DO IT"
+            K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM K == "DO IT"
             I += 1
-        STAY HERE K = TOKEN_KIND(U, I)
+            K = TOKEN_KIND(U, I)
         WHAT IF THIS IS A DREAM DEPTH == 0
             CONTEXT = DECLARATION_KIND(K)
         WHAT IF THIS IS A DREAM K == "I HAVE DETAILED FILES" || (DEPTH == 1 && CONTEXT == "enum")
-            I = END + 1
+            I = LINE_END(U, I) + 1
             GO ON
         STAY HERE ARM = list.length(ARMS) > 0 && ARMS[list.length(ARMS) - 1] == DEPTH
         WHAT IF THIS IS A DREAM ARM
@@ -244,13 +250,16 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
         WHAT IF THIS IS A DREAM ARM || (DEPTH == 1 && CONTEXT == "record")
             J += 1
         LIQUID METAL TARGETS_OPEN = FN || LOOP || BIND || ARM
-        REPEAT J < END
+        # Find the terminator during the same walk that resolves the line.
+        REPEAT
             STAY HERE T = TOKEN_KIND(U, J)
-            STAY HERE PREV = TOKEN_KIND(U, J - 1)
-            STAY HERE NEXT = TOKEN_KIND(U, J + 1)
+            WHAT IF THIS IS A DREAM T == "NL" || T == "EOF" || T == ""
+                ABORT MISSION
             WHAT IF THIS IS A DREAM T == "=" || T == ")" || T == "in"
                 TARGETS_OPEN = NEGATIVE
             WHAT IF THIS IS A DREAM T == "NAME"
+                STAY HERE PREV = TOKEN_KIND(U, J - 1)
+                STAY HERE NEXT = TOKEN_KIND(U, J + 1)
                 STAY HERE S = LEXEME(U, J)
                 LIQUID METAL LOC = ""
                 WHAT IF THIS IS A DREAM LISTING
@@ -265,7 +274,10 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                         FIELD_LABEL = "param"
                     WHAT IF THIS IS A DREAM LISTING && NEXT == ":"
                         LIQUID METAL STOP = J + 2
-                        REPEAT STOP < END && TOKEN_KIND(U, STOP) != "," && TOKEN_KIND(U, STOP) != ")" && TOKEN_KIND(U, STOP) != "="
+                        REPEAT
+                            STAY HERE DELIMITER = TOKEN_KIND(U, STOP)
+                            WHAT IF THIS IS A DREAM DELIMITER == "," || DELIMITER == ")" || DELIMITER == "=" || DELIMITER == "NL" || DELIMITER == "EOF" || DELIMITER == ""
+                                ABORT MISSION
                             STOP += 1
                         DECLARED = COMPACT(U, J + 2, STOP)
                     WHAT IF THIS IS A DREAM LISTING
@@ -298,7 +310,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                 WHAT IF THIS IS A DREAM !BUILTIN(S, NEXT) && HOSTS[S] == NO CHANCE
                                     TAKE IT BACK IMPORTS, REJECT(U, J, "unknown name"), -1, INITIAL
                             I GUESS NOT
-                                WHAT IF THIS IS A DREAM TOKEN_KIND(U, J + 1) == "(" && TOKEN_KIND(UNITS[SYMBOL.FILE], SYMBOL.TOKEN - 1) == "JUDGMENT DAY IS INEVITABLE"
+                                WHAT IF THIS IS A DREAM NEXT == "(" && TOKEN_KIND(UNITS[SYMBOL.FILE], SYMBOL.TOKEN - 1) == "JUDGMENT DAY IS INEVITABLE"
                                     TAKE IT BACK IMPORTS, MEMBER_ERROR(U, J, "E019", "constant is not callable"), -1, INITIAL
                                 WHAT IF THIS IS A DREAM SYMBOL.CALLABLE && NEXT != "("
                                     TAKE IT BACK IMPORTS, REJECT(U, J, "expected call"), -1, INITIAL
@@ -360,11 +372,11 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             WHAT IF THIS IS A DREAM ACTIVE == CAPACITY
                 CAPACITY *= 2
                 WHAT IF THIS IS A DREAM CAPACITY * 156 > 67108864
-                    TAKE IT BACK IMPORTS, AFTER_TOKEN(U, END - 1, "E008", "declaration storage exhausted"), -1, INITIAL
+                    TAKE IT BACK IMPORTS, AFTER_TOKEN(U, J - 1, "E008", "declaration storage exhausted"), -1, INITIAL
             ACTIVE += 1
             LIVE = list.append(LIVE, B)
             LOCALS = map.put(LOCALS, SLOT, B)
-        I = END + 1
+        I = J + 1
     TAKE IT BACK IMPORTS, 0, UNREAD, RESOLUTION_STATS(PROBES = PROBES, DISPATCHES = DISPATCHES, BRANCHES = BRANCHES)
 
 ## Index all headers before resolving any bodies.
@@ -448,8 +460,10 @@ DO IT LEARN IT WELL RESOLVE_PROJECT(UNITS: [UNIT], LISTING: bool, HOSTS: {string
                     NEEDS_ENTRY = NEGATIVE
             WHAT IF THIS IS A DREAM K == "LEARN IT WELL" || K == "WHAT'S IN THIS" || K == "WHAT THE HELL ARE YOU"
                 HEADERS = list.append(HEADERS, FUNCTION_BODY(FILE = U.INDEX, START = I))
+            WHAT IF THIS IS A DREAM DEPTH != 0
+                GO ON
             STAY HERE FIELD_LABEL = DECLARATION_KIND(K)
-            WHAT IF THIS IS A DREAM DEPTH != 0 || FIELD_LABEL == ""
+            WHAT IF THIS IS A DREAM FIELD_LABEL == ""
                 GO ON
             STAY HERE EFFECT = TOKEN_KIND(U, I - 1) == "DO IT"
             STAY HERE PUBLIC = TOKEN_KIND(U, I - 1) == "TURN IT ON" || (EFFECT && TOKEN_KIND(U, I - 2) == "TURN IT ON")
