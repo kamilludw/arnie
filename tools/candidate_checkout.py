@@ -54,6 +54,7 @@ def stage(tree, upper):
     text = make.read_text()
     recipe = text[text.index("test: build/arnie"):text.index("\nclean:")]
     edit(make, ("include offline.mk", "include tools/offline.mk"),
+         ("python3 tools/bench.py $(if", "python3 tools/bench.py --names uppercase $(if"),
          ('"$$(cat VERSION)"', '"$$(cat VERSION)+names.uppercase"'),
          (recipe, recipe.splitlines()[0] + """
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"

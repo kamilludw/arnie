@@ -12,23 +12,35 @@ import time
 from pathlib import Path
 
 
-def names(n):
+GRAMMARS = ("legacy", "uppercase")
+
+
+def identifier(word, grammar):
+    if grammar not in GRAMMARS:
+        raise ValueError(f"unknown identifier grammar {grammar!r}")
+    return word.upper() if grammar == "uppercase" else word
+
+
+def names(n, grammar="legacy"):
+    prefix = identifier("x", grammar)
     return ("IT'S SHOWTIME\n" +
-            ''.join(f'    STAY HERE x{i} = {i}\n' for i in range(n)) +
-            ''.join(f'    STAY HERE _ = x{i}\n' for i in range(n)))
+            ''.join(f'    STAY HERE {prefix}{i} = {i}\n' for i in range(n)) +
+            ''.join(f'    STAY HERE _ = {prefix}{i}\n' for i in range(n)))
 
 
-def kernel(n):
+def kernel(n, grammar="legacy"):
+    state = identifier("state", grammar)
+    counter = identifier("n", grammar)
     result = 1
     for _ in range(n):
         result = result * 48271 % 2147483647
     return f"""IT'S SHOWTIME
-    LIQUID METAL state = 1
-    LIQUID METAL n = {n}
-    REPEAT n > 0
-        state = state * 48271 % 2147483647
-        n -= 1
-    TALK TO THE HAND state
+    LIQUID METAL {state} = 1
+    LIQUID METAL {counter} = {n}
+    REPEAT {counter} > 0
+        {state} = {state} * 48271 % 2147483647
+        {counter} -= 1
+    TALK TO THE HAND {state}
 """, f'{result}\n'.encode()
 
 
@@ -63,24 +75,36 @@ print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
     return value if sys.platform=='darwin' else value*1024
 
 
-def measure(compilers, folder, repeats):
-    source, answer = kernel(3000000)
-    program = folder/'kernel.arn'
-    program.write_text(source)
-    tasks, reports = {}, {}
-    for key, exe in compilers.items():
+def measure(compilers, folder, repeats, grammars=None):
+    if grammars is None:
+        grammars = {key: "legacy" for key in compilers}
+    if grammars.keys() != compilers.keys():
+        raise ValueError("select a grammar for each measured compiler")
+    tasks, reports, inputs = {}, {}, {}
+    for index, (key, exe) in enumerate(compilers.items()):
+        # Each timed command must still see its own spelling after setup.
+        directory = folder / str(index)
+        directory.mkdir()
+        grammar = grammars[key]
+        source, answer = kernel(3000000, grammar)
+        program = directory / 'kernel.arn'
+        program.write_text(source)
+        inputs[program] = source.encode()
         binary = folder/key
         jobs = tasks[key] = {}
         for n in (500,1000,2000,4000):
-            path = folder/f'names-{n}.arn'
-            path.write_text(names(n))
+            path = directory/f'names-{n}.arn'
+            inputs[path] = names(n, grammar).encode()
+            path.write_bytes(inputs[path])
             jobs[f'check_{n}'] = ([exe,'check',path],b'')
         jobs['format_4000'] = ([exe,'fmt',path,'--check'],b'')
         jobs['native_build'] = ([exe,'build',program,'-o',binary],b'')
         jobs['runtime'] = ([binary],answer)
         emitted = subprocess.check_output([exe,'emit-c',program],timeout=60)
         run([exe,'emit-c',program],emitted)
-        reports[key] = dict(compiler_bytes=exe.stat().st_size, generated_c_bytes=len(emitted),
+        hashes = {p.name: hashlib.sha256(data).hexdigest() for p, data in inputs.items() if p.parent == directory}
+        reports[key] = dict(grammar=grammar, source_sha256=hashes,
+            compiler_bytes=exe.stat().st_size, generated_c_bytes=len(emitted),
             compiler_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), timings={})
     for task in tasks['candidate']:
         samples = {k:[] for k in compilers}
@@ -97,12 +121,17 @@ def measure(compilers, folder, repeats):
             report[task+'_peak_rss_bytes'] = rss(tasks[key][task][0])
         t = report['timings']
         report['doubling_ratio'] = round(t['check_4000']['median_ms']/t['check_2000']['median_ms'],3)
+    for path, data in inputs.items():
+        if path.read_bytes() != data:
+            raise RuntimeError(f"benchmark input changed: {path}")
     return reports
 
 
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--baseline',type=Path)
+    parser.add_argument('--names', choices=GRAMMARS, default="legacy", help="candidate source grammar")
+    parser.add_argument('--baseline-names', choices=GRAMMARS, help="baseline source grammar (default legacy)")
     parser.add_argument('--compiler',type=Path,default=Path('build/arnie'))
     parser.add_argument('--output',type=Path,default=Path('build/performance.json'))
     parser.add_argument('--samples',type=int,default=9)
@@ -110,10 +139,14 @@ def main():
     if args.samples < 5:
         parser.error('at least five samples required')
     compilers = {'candidate':args.compiler.resolve()}
+    grammars = {"candidate": args.names}
+    if args.baseline_names and not args.baseline:
+        parser.error("--baseline-names requires --baseline")
     if args.baseline:
+        grammars["baseline"] = args.baseline_names or "legacy"
         compilers['baseline'] = args.baseline.resolve()
     with tempfile.TemporaryDirectory() as d:
-        reports = measure(compilers,Path(d),args.samples)
+        reports = measure(compilers,Path(d),args.samples,grammars)
     warnings = []
     for task,row in reports['candidate']['timings'].items():
         print(f"{task:18} {row['median_ms']:8.3f} ms   MAD {row['mad_ms']:.3f} ms")
