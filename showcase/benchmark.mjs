@@ -7,6 +7,7 @@ import {readFileSync} from 'node:fs';
 const jobs = [
   ['parse','1.5 hours','', '5400000'],
   ['compare','1.4.0-rc.11','1.4.0-rc.2','1'],
+  ['satisfies','1.4.0','>=1.0.0 <2.0.0','true'],
   ['escape','total (USD) + tax?','', 'total \\(USD\\) \\+ tax\\?']
 ];
 const results=[];
