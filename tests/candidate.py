@@ -11,7 +11,10 @@ from rehearsal import snapshot
 if __name__ == "__main__":
     roots = [Path(name) for name in ("src", "seed", "showcase", "tests", "docs", "tools")]
     before = [snapshot(root) for root in roots]
-    ids = sorted(test.id() for test in cases(unittest.TestLoader().discover("tests", "test_*.py")))
+    sys.path.insert(0, str(Path.cwd()))
+    loader = unittest.TestLoader()
+    ids = sorted(test.id() for test in cases(loader.discover("tests", "test_*.py")))
+    assert not loader.errors, loader.errors
     assert len(set(ids)) == len(ids) >= 308
     mode = "--candidate-plan" if sys.argv[1:] == ["--plan"] else "--candidate"
     result = subprocess.run([sys.executable, "-B", "tools/rehearse.py", mode, "--choices", "tools/guide-choices.json"],
