@@ -59,13 +59,25 @@ def artifacts(compiler):
     return data
 
 
+def roots(scanner, driver):
+    return b'#ifdef ARNIE_SCANNER\n' + scanner + b'#else\n' + driver + b'#endif\n'
+
+
+def translate(compiler):
+    return roots(run(compiler, 'scanner-ir', 'src/scanner.arn'),
+                 run(compiler, 'driver-project-ir', 'src/driver.arn'))
+
+
 def main(tmp):
     base = tmp / 'fallback'
     base.mkdir()
     sp.run(['tar', '-xf', '-'], input=run('git', 'archive', BASE), cwd=base, check=True)
     sp.run(['make', 'independent'], cwd=base, check=True)
     old = base / 'build/independent'
-    mixed = base / 'build/arnie'
+    historical = base / 'build/arnie'
+    sp.run(['make', 'build/mixed'], check=True)
+    mixed = Path('build/mixed').resolve()
+    seed = roots(Path('seed/scanner.c').read_bytes(), Path('seed/driver.c').read_bytes())
     host = run('build/arnie', 'independent-host')
     source = tmp / 'source'
     for folder in ('src/syntax', 'examples', 'tests/output'):
@@ -73,18 +85,21 @@ def main(tmp):
     for name in ('src/scanner.arn', 'src/driver.arn', 'src/native.h', 'tests/independent.py', 'tests/rebuild.py'):
         shutil.copy(name, source / name)
     os.chdir(source)
-    initial = (b'#ifdef ARNIE_SCANNER\n' + run(old, 'scanner-ir', 'src/scanner.arn') +
-               b'#else\n' + run(old, 'driver-project-ir', 'src/driver.arn') + b'#endif\n')
+    # Both frozen links translate the same current inputs. Stage 1 executes
+    # those historical bytes, producing the current emitter's first bundle.
+    initial = translate(old)
+    compare({'roots.c': translate(historical)}, {'roots.c': initial})
     compiler = link(tmp / '1', initial, host)
-    previous = None
-    compare({'roots.c': initial}, {'roots.c': run(compiler, 'rebuild-c')})
+    previous = artifacts(compiler)
+    compare({'roots.c': seed}, {'roots.c': previous['roots.c']})
+    sp.run([sys.executable, 'tests/independent.py', mixed, compiler], check=True)
+    sp.run([sys.executable, 'tests/rebuild.py', compiler], check=True)
     for stage in ('2', '3'):
         bundle = run(compiler, 'rebuild-c')
         compiler = link(tmp / stage, bundle, host)
         current = artifacts(compiler)
         compare({'roots.c': bundle}, {'roots.c': current['roots.c']})
-        if previous is not None:
-            compare(previous, current)
+        compare(previous, current)
         previous = current
         print('Stage', stage, len(current), 'artifacts, roots', len(bundle),
               hashlib.sha256(bundle).hexdigest(), flush=True)
@@ -110,7 +125,7 @@ def main(tmp):
     # Relink with only the saved C and private header. No installed Arnie needed.
     recovery = link(tmp / 'offline', bundle, host)
     compare({'roots.c': bundle}, {'roots.c': run(recovery, 'rebuild-c')})
-    compare({'fallback': b'42\n'}, {'fallback': run(mixed, 'run', 'examples/linked.arn', cwd=base)})
+    compare({'fallback': b'42\n'}, {'fallback': run(historical, 'run', 'examples/linked.arn', cwd=base)})
     print('Offline link and fallback passed', BASE)
 
 

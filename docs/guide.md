@@ -2202,4 +2202,4 @@ build/next rebuild-c > build/next.c
 cmp build/roots.c build/next.c
 ```
 
-For the full rehearsal, run `make independent-check` with the 0.23.14 commit in local Git history. It uses temporary directories and leaves the default mixed compiler in place. Keep roots.c, independent.c and src/native.h together to repeat just the C link offline. Regenerating C also needs the compiler's Arnie source tree. See [what the comparison covers](./architecture.html#independent-fixed-point).
+For the full rehearsal, run `make independent-check` with the 0.23.14 commit in local Git history. The frozen compilers must agree on the stage 1 inputs. Every rebuilt compiler must reproduce both current seeds. Run `PYTHONPATH=. python3 -B tests/fixedpoint_transition.py` to repeat the rehearsal and execute the interface example with each compiler, including the offline link. Keep roots.c, independent.c and src/native.h together to repeat just the C link offline. Regenerating C also needs the compiler's Arnie source tree. See [what the comparison covers](./architecture.html#independent-fixed-point).
