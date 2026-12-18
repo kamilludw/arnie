@@ -31,6 +31,19 @@ def check(tree, names):
 
     if pending():
         raise ValueError("unexpected clean rebuild")
+    # A wildcard alone would drop a deleted dependency from Make's database.
+    for name in names:
+        if name.count("/") != 2:
+            continue
+        path = tree / name
+        hidden = path.with_suffix(".missing")
+        path.rename(hidden)
+        try:
+            result = subprocess.run(["make", "-n", "build/arnie"], cwd=tree, capture_output=True)
+            if result.returncode != 2 or name.encode() not in result.stderr:
+                raise ValueError(("missing dependency accepted", name, result.stderr))
+        finally:
+            hidden.rename(path)
     # Older versions of Make compare whole seconds. Never future-date inputs.
     time.sleep(max(0, int(compiler.stat().st_mtime) + 1 - time.time()))
     for name in names:
