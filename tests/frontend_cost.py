@@ -207,6 +207,45 @@ int main(int argc, char **argv) {
             message = json.loads(result.stderr)
             self.assertEqual((message["code"], message["line"]), (code, 5))
 
+    def test_keyword_work(self):
+        # Count initial-byte reads on constant strings through the first scan.
+        # Instrument a private copy, leaving both translations untouched.
+        text = Path("seed/scanner.c").read_text()
+        signature = "static int64_t at_byte(String *s, int64_t i, int line) {"
+        self.assertEqual(text.count(signature), 1)
+        instrumented = text.replace(signature, "static size_t initials;\n" + signature +
+                                    "\nif (!i && !s->refs) ++initials;")
+        wrapper = r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.TARGET_NAMES")) printf("%zu\n",initials);
+}
+int main(int argc,char **argv) {
+    checker_observe = observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("initials")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=(instrumented + wrapper).encode(), check=True)
+        names = [f"{letter}ITEM" for letter in "ABCDEFGHIJKLMNOPQRSTUVWXYZ"]
+        self.source.write_text("IT'S SHOWTIME\n" +
+                               "".join(f"    STAY HERE {x} = 1\n" for x in names) +
+                               "".join(f"    STAY HERE _ = {x}\n" for x in names))
+        initials = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+        self.assertGreater(initials, 0)
+        self.assertLess(initials, 10 * (1 + 4 * len(names)))
+
+    def test_keyword_vocabulary(self):
+        words = [entry["keyword"] for entry in json.loads(Path("docs/keywords.json").read_bytes())]
+        words += ["int", "float", "bool", "string", "bytes", "void", "self", "in", "for"]
+        for word in words:
+            for spelling, kind in [(word, "KEYWORD"), (word.split()[0].split("'")[0] + "_COUNT", "NAME")]:
+                self.source.write_bytes(spelling.encode() + b"\r\n")
+                tokens = subprocess.check_output(["build/arnie", "tokens", self.source], text=True)
+                self.assertEqual(tokens.splitlines()[0], f"{kind} 0 {len(spelling)}")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
