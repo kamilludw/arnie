@@ -93,15 +93,19 @@ def controls(tree, upper):
     command(tree, sys.executable, "-I", "-B", "tests/scanner.py", "build/arnie", "build/scanner")
 
 
-def make_test(tree):
-    launchers = [tree / "build" / name for name in ("arnie", "mixed")]
-    original = [path.read_bytes() for path in launchers]
+def check_fresh(tree):
     # Only for the nonexecuting timestamp query: the order-only phony
     # seed check is always pending. The dry run and real test both retain it.
     query = subprocess.run(["make", "-q", "-o", "seed-integrity", "build/arnie", "build/mixed"],
                            cwd=tree)
     if query.returncode:
         raise ValueError("legacy launcher would be rebuilt")
+
+
+def make_test(tree):
+    launchers = [tree / "build" / name for name in ("arnie", "mixed")]
+    original = [path.read_bytes() for path in launchers]
+    check_fresh(tree)
     plan = subprocess.check_output(["make", "-n", "test"], cwd=tree, text=True).splitlines()
     if any("unittest" in cmd and "discover" in cmd for cmd in plan):
         raise ValueError("recursive test discovery")
@@ -165,6 +169,7 @@ def history(staged, discovery=False):
     controls(tree, root / "tools/target/namemode.arn")
     if discovery:
         build = tree / "build"
+        check_fresh(tree)
         launch = snapshot(build)
         process = subprocess.run([sys.executable, "-B", "tests/discovery_replay.py"], cwd=tree,
                                  stdout=subprocess.PIPE, timeout=320)

@@ -2,6 +2,7 @@
 import argparse
 import hashlib
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -79,6 +80,8 @@ if __name__ == "__main__":
     mode.add_argument("--offline", action="store_true", help="test an empty uppercase Makefile build and fallback")
     mode.add_argument("--roots", action="store_true", help="rebuild both uppercase roots and recover from C")
     args = parser.parse_args()
+    if os.environ.get("ARNIE_DISCOVERY_REPLAY") == "1":
+        parser.error("nested rehearsal inside discovery replay")
     with tempfile.TemporaryDirectory() as tmp:
         if args.offline or args.history or args.discovery:
             import offline

@@ -1,5 +1,6 @@
 """Inventory ordinary discovery, then run only the reviewed legacy cases."""
 import json
+import os
 from pathlib import Path
 import sys
 import unittest
@@ -9,6 +10,9 @@ def classify(names, groups):
     assigned = {}
     for group, modules in groups.items():
         for module in modules:
+            if group == "legacy" and (module.startswith("test_rehearsal") or
+                                      module in ("test_discovery_replay", "test_history_replay")):
+                raise ValueError("recursive rehearsal assignment: " + module)
             if module in assigned:
                 raise ValueError("duplicated module: " + module)
             assigned[module] = group
@@ -38,6 +42,7 @@ class Results(unittest.TextTestResult):
 
 
 def run():
+    os.environ["ARNIE_DISCOVERY_REPLAY"] = "1"
     sys.path.insert(0, str(Path.cwd()))
     modules = json.loads(Path("tests/discovery_groups.json").read_bytes())
     assigned = classify([p.stem for p in Path("tests").glob("test_*.py")], modules)
