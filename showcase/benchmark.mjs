@@ -11,6 +11,7 @@ const jobs = [
 ];
 const results=[];
 for(const [op,a,b,answer] of jobs){
+  assert.equal(execFileSync("../build/demo",[op,a,b],{encoding:"utf8"}),answer+"\n");
   for(const repetitions of [1,100000]){
     const samples={arnie:[],node:[]};
     for(let i=0;i<10;i++){

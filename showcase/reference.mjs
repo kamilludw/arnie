@@ -5,6 +5,7 @@ function apply(){
   if(op==='compare')return String(api.compare(a,b));
   return String(api(a));
 }
+const times=Number(count);
 let sum=0;
-for(let i=0;i<Number(count);i++)sum+=apply().length;
+for(let i=0;i<times;i++)sum+=apply().length;
 console.log(sum);
