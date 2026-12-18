@@ -190,14 +190,22 @@
          WHAT IF THIS IS A DREAM result != 0
 --- a/syntax/project.arn
 +++ b/syntax/project.arn
-@@ -571,5 +571,5 @@
+@@ -314,4 +314,7 @@
+     # Keep the reverse index in the same scope as the bound names.
+     WHAT IF THIS IS A DREAM guardedNames != ""
++        # One marker shadows with its scope, even if a guard later becomes lost.
++        WHAT IF THIS IS A DREAM initial["@guarded"] == NO CHANCE
++            env = map.put(env, "@guarded", "yes")
+         env = map.put(env, "results {guard}", guardedNames)
+     TAKE IT BACK env, 0
+@@ -583,5 +586,5 @@
      WHAT IF THIS IS A DREAM open >= i + 3
          ownerType = nominal(u, i, open - 2, table)
 -        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE && pascalCase(lexeme(u, open - 1))
 +        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
          WHAT IF THIS IS A DREAM variant && result == ""
              WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
-@@ -681,13 +681,4 @@
+@@ -693,13 +696,4 @@
                  REPEAT j < lineEnd(u, i)
                      STAY HERE part = lexeme(u, j)
 -                    STAY HERE data = bytes.encode(part)
@@ -211,7 +219,7 @@
 -                        n += 1
                      WHAT IF THIS IS A DREAM module != ""
                          module = "{module}/"
-@@ -695,6 +686,6 @@
+@@ -707,6 +701,6 @@
                      j += 2
                  WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
 -                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
@@ -220,7 +228,7 @@
 +                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = i + 1))
                  deps = "{deps} {module}"
          pending = map.put(pending, u.owner, deps)
-@@ -726,5 +717,5 @@
+@@ -738,5 +732,5 @@
                          WHAT IF THIS IS A DREAM site == NO CHANCE
                              TAKE IT BACK 1
 -                        TAKE IT BACK afterToken(units[site.file], site.start, "E009", "import cycle")
@@ -229,14 +237,21 @@
                      ABORT MISSION
 --- a/syntax/diagnostics.arn
 +++ b/syntax/diagnostics.arn
-@@ -189,5 +189,5 @@
+@@ -152,4 +152,6 @@
+
+ DO IT LEARN IT WELL resultRead(u: Unit, env: {string: string}, i: int, ident: string, message: string) int
++    WHAT IF THIS IS A DREAM env["@guarded"] == NO CHANCE
++        TAKE IT BACK 0
+     STAY HERE guard = lookup(env, "guard {ident}")
+     WHAT IF THIS IS A DREAM guard == "" || lookup(env, "fact {guard}") == "absent"
+@@ -189,5 +191,5 @@
                      REPEAT open > 0 && tokenKind(u, open) != "(" && tokenKind(u, open) != "NL"
                          open -= 1
 -                    WHAT IF THIS IS A DREAM tokenKind(u, open - 1) == "NAME" && pascalCase(lexeme(u, open - 1))
 +                    WHAT IF THIS IS A DREAM tokenKind(u, open - 1) == "NAME"
                          TAKE IT BACK j
              WHAT IF THIS IS A DREAM prev == ","
-@@ -221,11 +221,7 @@
+@@ -221,11 +223,7 @@
              WHAT IF THIS IS A DREAM t.start == offset && t.tag == "(" && tokenKind(u, i - 1) == "NAME" && tokenKind(u, i - 2) != "."
                  STAY HERE ident = lexeme(u, i - 1)
 -                WHAT IF THIS IS A DREAM pascalCase(ident)
@@ -249,7 +264,7 @@
 +                    WHAT IF THIS IS A DREAM (other.tag == "LEARN IT WELL" || other.tag == "WHAT'S IN THIS") && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident
                          known = AFFIRMATIVE
                  WHAT IF THIS IS A DREAM !known
-@@ -273,5 +269,5 @@
+@@ -273,5 +271,5 @@
          WHAT IF THIS IS A DREAM rank(k) > 0 || k == "("
              code = "E004"
 -            message = "expected a lowerCamelCase name"
@@ -299,7 +314,15 @@
      STAY HERE _ = renderDiagnostic(u, at.start, at.end, "E003", "expected {p.problem}", "", "", -1)
 --- a/syntax/checker.arn
 +++ b/syntax/checker.arn
-@@ -154,5 +154,5 @@
+@@ -144,4 +144,7 @@
+             TAKE IT BACK mismatch(u, i, i + 1, "E011")
+         TAKE IT BACK "float"
++    # INT tokens contain only decimal digits. Up to 18 always fit in int64.
++    WHAT IF THIS IS A DREAM end == i + 1 && tokenKind(u, i) == "INT" && u.tokens[i].end - u.tokens[i].start <= 18
++        TAKE IT BACK "int"
+     LIQUID METAL number = lexeme(u, i)
+     WHAT IF THIS IS A DREAM end == i + 2
+@@ -154,5 +157,5 @@
      STAY HERE u = c.u
      WHAT IF THIS IS A DREAM i >= end && u.style != 0
 -        STAY HERE _ = detail(u, i, i, "E004", "expected a lowerCamelCase name", "", "", -1)

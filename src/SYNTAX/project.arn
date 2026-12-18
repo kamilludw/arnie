@@ -313,6 +313,9 @@ DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I:
         TAKE IT BACK INITIAL, TARGET_COUNT(C, EQ + 1, END, "E021")
     # Keep the reverse index in the same scope as the bound names.
     WHAT IF THIS IS A DREAM GUARDED_NAMES != ""
+        # One marker shadows with its scope, even if a guard later becomes lost.
+        WHAT IF THIS IS A DREAM INITIAL["@guarded"] == NO CHANCE
+            ENV = map.put(ENV, "@guarded", "yes")
         ENV = map.put(ENV, "results {GUARD}", GUARDED_NAMES)
     TAKE IT BACK ENV, 0
 

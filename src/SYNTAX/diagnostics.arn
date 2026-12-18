@@ -151,6 +151,8 @@ DO IT LEARN IT WELL OPTIONAL_READ(U: UNIT, I: int, FACT: string) int
     TAKE IT BACK REPORT_NOTES(U, U.TOKENS[I].START, U.TOKENS[I].END, "E010", "check against NO CHANCE before reading an optional", "", "", U, RELATED, NOTE_LABEL, -1, "")
 
 DO IT LEARN IT WELL RESULT_READ(U: UNIT, ENV: {string: string}, I: int, IDENT: string, MESSAGE: string) int
+    WHAT IF THIS IS A DREAM ENV["@guarded"] == NO CHANCE
+        TAKE IT BACK 0
     STAY HERE GUARD = LOOKUP(ENV, "guard {IDENT}")
     WHAT IF THIS IS A DREAM GUARD == "" || LOOKUP(ENV, "fact {GUARD}") == "absent"
         TAKE IT BACK 0

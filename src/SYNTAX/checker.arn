@@ -143,6 +143,9 @@ DO IT LEARN IT WELL CHECKED_LITERAL(U: UNIT, I: int, END: int) string
         WHAT IF THIS IS A DREAM FLOAT_BOUNDARY(LEXEME(U, I)) > 0
             TAKE IT BACK MISMATCH(U, I, I + 1, "E011")
         TAKE IT BACK "float"
+    # INT tokens contain only decimal digits. Up to 18 always fit in int64.
+    WHAT IF THIS IS A DREAM END == I + 1 && TOKEN_KIND(U, I) == "INT" && U.TOKENS[I].END - U.TOKENS[I].START <= 18
+        TAKE IT BACK "int"
     LIQUID METAL NUMBER = LEXEME(U, I)
     WHAT IF THIS IS A DREAM END == I + 2
         NUMBER = COMPACT(U, I, END)
