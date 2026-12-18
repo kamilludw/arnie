@@ -340,7 +340,7 @@ build/dual --names=uppercase run tools/target/namemode.arn
 
 Each run prints `items 42`. To inspect an original spelling error, run `build/dual --names=uppercase check examples/namemode.arn --json`. Expect status 1 and E004 at `nextValue`. A mode applies to the entire project, including imports. Put it before the command. Words after the run delimiter `--` remain program arguments.
 
-Uppercase mode supports `check`, `run`, `build`, `explain`, `fmt`, `parity`, `emit-c`, `check-driver`, `driver-c` and `--build-info`. The two driver commands are the only routes to private calls in this mode. Use `fmt FILE --stdout` for a preview. Formatting never migrates names. Profiling and conformance remain outside this uppercase mode. The ordinary compiler and the C fallback keep their current grammar.
+Uppercase mode supports `check`, `run`, `build`, `explain`, `fmt`, `parity`, `typecheck`, `conformance`, `emit-c`, `check-driver`, `driver-c` and `--build-info`. The two driver commands are the only routes to private calls in this mode. Use `fmt FILE --stdout` for a preview. Formatting never migrates names. Profiling remains outside this uppercase mode. The ordinary compiler and the C fallback keep their current grammar.
 
 ## Compare naming modes
 
@@ -363,6 +363,29 @@ build/dual --names=uppercase run tools/target/comparegrammar.arn
 Expect two reports of `parity: 1 inputs, 0 differences`, followed by `total 42`. Replace the second command's reference option with `--reference-names=legacy`. The candidate still checks uppercase source. The reference rejects that same file. Parity reports the differing commands and fields and exits 1.
 
 Use `--reference-names=native` for a standalone compiler, including the [standalone uppercase build](#rebuild-the-uppercase-compiler). This passes its ordinary arguments unchanged. The uppercase candidate requires an explicit reference mode. Compare only with trusted executables. A match can mean both compilers rejected the file, so run the example separately to check the result.
+
+## Check the uppercase corpus
+
+The optional-value case in `examples/grammarcheck.arn` is one of eleven legacy cases.
+
+```text
+IT'S SHOWTIME
+    STAY HERE x: int? = 42
+    WHAT IF THIS IS A DREAM x != NO CHANCE
+        TALK TO THE HAND x
+```
+
+The corresponding uppercase case in `tools/target/grammarcheck.arn` uses `X` in all three positions. Build the dual compiler as above. Use Python 3 and a C17 compiler to compare both checking paths and run the accepted programs.
+
+```sh
+build/dual --names=legacy conformance
+build/dual --names=uppercase conformance
+build/dual --names=uppercase run tools/target/grammarcheck.arn
+```
+
+Expect 11 cases, then 12 cases, each with an empty `divergences` array. The program prints `42`. The uppercase suite includes a deliberate legacy spelling error. Six accepted programs reach formatting and native execution, including one that overflows at runtime. Check individual failures with `check FILE --json` and `typecheck FILE` under the same selector.
+
+To compare another dual compiler, run `build/dual --names=uppercase conformance --candidate-names=uppercase build/dual` with the second executable in the last position. Selecting `--candidate-names=legacy` instead should report differences and exit 1. Pass a standalone compiler directly, without a candidate selector. The [uppercase standalone compiler](#rebuild-the-uppercase-compiler) and its recovered counterpart choose the uppercase cases automatically.
 
 ## Share a cache across naming modes
 
