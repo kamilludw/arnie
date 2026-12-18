@@ -482,6 +482,28 @@ build/uppercase/arnie run tools/target/selfround.arn
 
 Both comparisons should be silent. The final program prints `42`. Public `check` still reports E019 on the driver at `driverMark`. This build runs in isolation. Keep using the default compiler for existing projects and the supported recovery procedure for the checked-in seeds.
 
+## Reuse an uppercase build
+
+Use the standalone compiler from the preceding section, the optional dual executable and a fresh cache directory. This program in `examples/resumecache.arn` needs no user-defined identifiers, so both grammars can compile it.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND "rows {7 * 6}"
+```
+
+```sh
+src=examples/resumecache.arn
+cache=build/resume-cache
+build/arnie build "$src" -o build/rows --cache "$cache" --manifest > build/rows-legacy.json
+build/uppercase/arnie explain "$src" --cache "$cache"
+build/uppercase/arnie build "$src" -o build/rows --cache "$cache" --manifest > build/rows-upper.json
+build/dual --names=uppercase explain "$src" --cache "$cache"
+build/dual --names=uppercase build "$src" -o build/rows --verify-manifest build/rows-upper.json
+build/rows
+```
+
+Expect `miss root` on the legacy entry, then `hit root` on the uppercase entry and `rows 42`. Verifying `build/rows-legacy.json` with the uppercase compiler instead gives `manifest mismatch: toolchain` and status 1. The same isolation applies after recovery. Rebuild any pre-fix uppercase executable before sharing caches. Start with a fresh cache if an earlier compiler mixed entries.
+
 ## Recover the uppercase compiler
 
 Run `build/arnie run examples/restore.arn` to print `42`. The entry constructs a record and calls a function declared later in the file.
