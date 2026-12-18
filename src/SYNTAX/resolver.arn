@@ -155,6 +155,14 @@ DO IT LEARN IT WELL VALID_TARGET(U: UNIT, I: int) bool
         J += 1
     TAKE IT BACK AFFIRMATIVE
 
+# First reads reuse the binding name. A later sibling may reuse that
+# spelling, so disambiguate it by token in a separate key namespace.
+LEARN IT WELL READ_KEY(READS: {string: int}, IDENT: string, INDEX: int) string
+    STAY HERE FIRST = READS[IDENT]
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE && FIRST != INDEX
+        TAKE IT BACK ":{INDEX}"
+    TAKE IT BACK IDENT
+
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
 DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBAL_SYMBOL}, LISTING: bool, HOSTS: {string: string}, INITIAL: RESOLUTION_STATS) ({string: int}, int, int, RESOLUTION_STATS)
     LIQUID METAL PROBES = INITIAL.PROBES
@@ -190,7 +198,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 REPEAT REMAINING > 0 && UNREAD < 0
                     REMAINING -= 1
                     STAY HERE LAST = LIVE[REMAINING]
-                    WHAT IF THIS IS A DREAM READS[LOCATION(U, LAST.TOKEN)] == NO CHANCE
+                    WHAT IF THIS IS A DREAM READS[READ_KEY(READS, LAST.NAME, LAST.TOKEN)] == NO CHANCE
                         WHAT IF THIS IS A DREAM LISTING
                             TAKE IT BACK IMPORTS, REJECT(U, LAST.TOKEN, "unused binding"), -1, INITIAL
                         UNREAD = LAST.TOKEN
@@ -270,9 +278,9 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                 TALK TO THE HAND "ref {LOC} {S} {LOCATION(U, LOCAL)}"
                             WHAT IF THIS IS A DREAM NEXT != "="
                                 # Replacing an existing entry would copy the read set.
-                                STAY HERE USE = LOCATION(U, LOCAL)
+                                STAY HERE USE = READ_KEY(READS, S, LOCAL)
                                 WHAT IF THIS IS A DREAM READS[USE] == NO CHANCE
-                                    READS = map.put(READS, USE, 1)
+                                    READS = map.put(READS, USE, LOCAL)
                         I GUESS NOT
                             STAY HERE KEY = "{U.OWNER}.{S}"
                             STAY HERE SYMBOL = GLOBALS[KEY]

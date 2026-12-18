@@ -99,6 +99,7 @@ test: build/arnie build/independent build/mixed compatibility
 
 current-test: seed-check
 	python3 -B tests/spelling_cost.py
+	python3 -B tests/frontend_cost.py
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
 	python3 -B showcase/verify_report.py
 	build/arnie check showcase/demo.arn
