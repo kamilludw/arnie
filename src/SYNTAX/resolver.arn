@@ -111,14 +111,18 @@ WHAT'S IN THIS RESOLUTION_STATS
 
 # Each bucket contains a dense prefix of bindings. Compare full names so
 # distinct identifiers with the same hash remain independently addressable.
-LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LOCALS: {string: LOCAL_BINDING}, IDENT: string) (int?, string, int)
-    STAY HERE DATA = bytes.encode(IDENT)
+LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LOCALS: {string: LOCAL_BINDING}, IDENT: string, MEASURED: bool) (int?, string, int)
+    # Native maps already compare identifier bytes. Only the statistics
+    # command needs explicit collision buckets to count each comparison.
+    LIQUID METAL FIRST_KEY = IDENT
     LIQUID METAL HASH = 5381
-    LIQUID METAL J = 0
-    REPEAT J < bytes.length(DATA)
-        HASH = (HASH * 33 + bytes.at(DATA, J)) % 4294967296
-        J += 1
-    STAY HERE FIRST_KEY = "{HASH}"
+    WHAT IF THIS IS A DREAM MEASURED
+        STAY HERE DATA = bytes.encode(IDENT)
+        LIQUID METAL J = 0
+        REPEAT J < bytes.length(DATA)
+            HASH = (HASH * 33 + bytes.at(DATA, J)) % 4294967296
+            J += 1
+        FIRST_KEY = "{HASH}"
     LIQUID METAL PROBES = 0
     # Search outer buckets first to preserve declaration and collision order.
     LIQUID METAL LEVEL = 0
@@ -164,7 +168,7 @@ LEARN IT WELL READ_KEY(READS: {string: int}, IDENT: string, INDEX: int) string
     TAKE IT BACK IDENT
 
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
-DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBAL_SYMBOL}, LISTING: bool, HOSTS: {string: string}, INITIAL: RESOLUTION_STATS) ({string: int}, int, int, RESOLUTION_STATS)
+DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBAL_SYMBOL}, LISTING: bool, HOSTS: {string: string}, INITIAL: RESOLUTION_STATS, MEASURED: bool) ({string: int}, int, int, RESOLUTION_STATS)
     LIQUID METAL PROBES = INITIAL.PROBES
     LIQUID METAL DISPATCHES = INITIAL.DISPATCHES
     LIQUID METAL BRANCHES = INITIAL.BRANCHES
@@ -271,7 +275,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                         PENDING = list.append(PENDING, LOCAL_BINDING(NAME = S, DEPTH = SCOPE, TOKEN = J))
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM PREV != "." && !(NEXT == "=" && J != I)
-                        STAY HERE LOCAL, _, COMPARED = PROBE_LOCAL(PARENTS, LOCALS, S)
+                        STAY HERE LOCAL, _, COMPARED = PROBE_LOCAL(PARENTS, LOCALS, S, MEASURED)
                         PROBES += COMPARED
                         WHAT IF THIS IS A DREAM LOCAL != NO CHANCE
                             WHAT IF THIS IS A DREAM LISTING
@@ -321,7 +325,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 PARENTS = list.append(PARENTS, BINDING_SCOPE(LIVE = LIVE, LOCALS = LOCALS))
                 LIVE = []
                 LOCALS = {}
-            STAY HERE PREVIOUS, SLOT, COMPARED = PROBE_LOCAL(PARENTS, LOCALS, B.NAME)
+            STAY HERE PREVIOUS, SLOT, COMPARED = PROBE_LOCAL(PARENTS, LOCALS, B.NAME, MEASURED)
             PROBES += COMPARED
             WHAT IF THIS IS A DREAM PREVIOUS != NO CHANCE
                 WHAT IF THIS IS A DREAM U.STYLE != 0
@@ -330,7 +334,9 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                         REASON_TEXT = "duplicate parameter"
                     STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[B.TOKEN].START, U.TOKENS[B.TOKEN].END, "E009", REASON_TEXT, "", "", PREVIOUS)
                     TAKE IT BACK IMPORTS, 1, -1, INITIAL
-            STAY HERE GLOBAL = GLOBALS["{U.OWNER}.{B.NAME}"]
+            LIQUID METAL GLOBAL: GLOBAL_SYMBOL? = NO CHANCE
+            WHAT IF THIS IS A DREAM map.length(GLOBALS) > 0
+                GLOBAL = GLOBALS["{U.OWNER}.{B.NAME}"]
             WHAT IF THIS IS A DREAM GLOBAL != NO CHANCE
                 WHAT IF THIS IS A DREAM U.STYLE != 0
                     STAY HERE _ = REPORT_SITE(U, U.TOKENS[B.TOKEN].START, U.TOKENS[B.TOKEN].END, "E009", "duplicate or shadowed name", "", "", UNITS[GLOBAL.FILE], GLOBAL.TOKEN)
@@ -487,7 +493,7 @@ DO IT LEARN IT WELL RESOLVE_PROJECT(UNITS: [UNIT], LISTING: bool, HOSTS: {string
     LIQUID METAL FILE_INDEX = -1
     LIQUID METAL UNREAD = -1
     REPEAT U in UNITS
-        STAY HERE USED, RESULT, PENDING, TOTALS = RESOLVE_BODY(U, UNITS, GLOBALS, LISTING, HOSTS, STATS)
+        STAY HERE USED, RESULT, PENDING, TOTALS = RESOLVE_BODY(U, UNITS, GLOBALS, LISTING, HOSTS, STATS, ACTION == "check-stats")
         STATS = TOTALS
         WHAT IF THIS IS A DREAM RESULT != 0
             TAKE IT BACK RESULT, -1, -1, STATS
