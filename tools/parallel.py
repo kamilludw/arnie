@@ -71,7 +71,7 @@ def inputs():
 def parse(data, expected):
     # The standard verbose runner prints one heading per test. Older Python
     # versions omit the method suffix in the parenthesized class name.
-    rows = re.findall(r"^(\w+) \(([\w.]+)\)(?= |$)", data, re.M)
+    rows = re.findall(r"^(\w+) \((\w+(?:\.\w+)+)\)(?= \.\.\.|$)", data, re.M)
     ids = [owner.removesuffix("." + method) + "." + method for method, owner in rows]
     count = re.search(r"^Ran (\d+) tests? in [^\n]+\n\nOK\n\Z", data, re.M)
     if not count or int(count[1]) != len(expected):

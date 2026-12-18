@@ -17,6 +17,7 @@ import assembly
 import history_replay
 import rehearsal
 
+DISCOVER = "python3 -B tools/parallel.py python3 -B -m unittest discover -s tests -p 'test_*.py'"
 ENV = dict(PATH="/usr/bin:/bin", PYTHONDONTWRITEBYTECODE="1", PYTHONNOUSERSITE="1")
 
 
@@ -52,7 +53,6 @@ def stage(tree, upper):
     # compatibility tree. The staged root additionally tests its own build.
     text = make.read_text()
     recipe = text[text.index("test: build/arnie"):text.index("\nclean:")]
-    discover = "python3 -B tools/parallel.py python3 -B -m unittest discover -s tests -p 'test_*.py'"
     edit(make, ("include offline.mk", "include tools/offline.mk"),
          ('"$$(cat VERSION)"', '"$$(cat VERSION)+names.uppercase"'),
          (recipe, recipe.splitlines()[0] + """
@@ -61,7 +61,7 @@ def stage(tree, upper):
 	build/arnie check showcase/demo.arn
 	python3 -B tests/discovery_replay.py --assembled
 	$(MAKE) -C compatibility test
-"""), ("\t" + discover, "\tcd compatibility && " + discover))
+"""), ("\t" + DISCOVER, "\tcd compatibility && " + DISCOVER))
 
 
 def inventory(tree):
@@ -178,12 +178,9 @@ def verify_root(tree, ids, plan):
     if process.returncode:
         print(text[-6000:], file=sys.stderr)
         process.check_returncode()
-    discover = "python3 -B -m unittest discover -s tests -p 'test_*.py'"
-    commands = re.findall(r"^cd compatibility && (?:python3 -B tools/parallel\.py )?" +
-                          re.escape(discover) + "$", text, re.M)
-    if len(commands) != 1:
+    outer_command = "cd compatibility && " + DISCOVER
+    if text.splitlines().count(outer_command) != 1:
         raise ValueError("missing or repeated discovery command")
-    outer_command = commands[0]
     lines = iter(text.splitlines())
     for expected in ["python3 tests/seed.py", 'sh tests/milestones/0.24.0.sh "' + str(tree) + '/build/arnie"',
                      "python3 -B showcase/verify_report.py", "build/arnie check showcase/demo.arn",
