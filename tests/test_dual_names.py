@@ -8,6 +8,7 @@ import unittest
 
 from dual_cache import exercise as exercise_cache
 from dual_names import exercise
+from dual_parity import exercise as exercise_parity
 
 
 class DualNames(unittest.TestCase):
@@ -20,6 +21,7 @@ class DualNames(unittest.TestCase):
             original = binary.read_bytes()
             exercise(binary)
             exercise_cache(binary)
+            exercise_parity(binary)
             for mode, source in [("--names=legacy", "examples/namemode.arn"),
                                  ("--names=uppercase", "tools/target/namemode.arn")]:
                 with self.subTest(mode=mode):
