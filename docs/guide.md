@@ -340,7 +340,29 @@ build/dual --names=uppercase run tools/target/namemode.arn
 
 Each run prints `items 42`. To inspect an original spelling error, run `build/dual --names=uppercase check examples/namemode.arn --json`. Expect status 1 and E004 at `nextValue`. A mode applies to the entire project, including imports. Put it before the command. Words after the run delimiter `--` remain program arguments.
 
-Uppercase mode supports `check`, `run`, `build`, `explain`, `fmt`, `emit-c`, `check-driver`, `driver-c` and `--build-info`. The two driver commands are the only routes to private calls in this mode. Use `fmt FILE --stdout` for a preview. Formatting never migrates names. Profiling and comparison commands remain outside this uppercase mode. The ordinary compiler and the C fallback keep their current grammar.
+Uppercase mode supports `check`, `run`, `build`, `explain`, `fmt`, `parity`, `emit-c`, `check-driver`, `driver-c` and `--build-info`. The two driver commands are the only routes to private calls in this mode. Use `fmt FILE --stdout` for a preview. Formatting never migrates names. Profiling and conformance remain outside this uppercase mode. The ordinary compiler and the C fallback keep their current grammar.
+
+## Compare naming modes
+
+The legacy program in `examples/comparegrammar.arn` uses a variable inside a string.
+
+```text
+IT'S SHOWTIME
+    STAY HERE repeatCount = 6
+    TALK TO THE HAND "total {repeatCount * 7}"
+```
+
+Its uppercase counterpart in `tools/target/comparegrammar.arn` uses `REPEAT_COUNT` in both positions. The keyword prefix stays part of the name. With the preceding dual build, compare each file under a matching grammar.
+
+```sh
+build/dual --names=legacy parity --reference-names=native build/arnie examples/comparegrammar.arn
+build/dual --names=uppercase parity --reference-names=uppercase build/dual tools/target/comparegrammar.arn
+build/dual --names=uppercase run tools/target/comparegrammar.arn
+```
+
+Expect two reports of `parity: 1 inputs, 0 differences`, followed by `total 42`. Replace the second command's reference option with `--reference-names=legacy`. The candidate still checks uppercase source. The reference rejects that same file. Parity reports the differing commands and fields and exits 1.
+
+Use `--reference-names=native` for a standalone compiler, including the [standalone uppercase build](#rebuild-the-uppercase-compiler). This passes its ordinary arguments unchanged. The uppercase candidate requires an explicit reference mode. Compare only with trusted executables. A match can mean both compilers rejected the file, so run the example separately to check the result.
 
 ## Share a cache across naming modes
 
