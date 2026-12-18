@@ -315,6 +315,33 @@ python3 -B -m unittest discover -s tests -p test_naming_roots.py
 
 The test stages both proposed trees in temporary directories, requires an empty second preview with the same options and checks that the original source hashes stayed unchanged. It does not enable or compile the new grammar.
 
+## Select a naming convention
+
+The optional dual build includes both translated compilers. The default grammar still accepts the following program in `examples/namemode.arn`.
+
+```text
+LEARN IT WELL nextValue(currentValue: int) int
+    TAKE IT BACK currentValue + 1
+
+IT'S SHOWTIME
+    STAY HERE itemCount = 41
+    TALK TO THE HAND "items {nextValue(itemCount)}"
+```
+
+Compare it with `tools/target/namemode.arn`, where the interpolation calls `NEXT_VALUE(ITEM_COUNT)`. The string still starts with lowercase `items`. Build once using Python 3, `patch` and a C17 compiler. Choose an unused output path.
+
+```sh
+make
+python3 -B tools/dual.py --choices tools/target/scanner-names.json -o build/dual
+build/dual run examples/namemode.arn
+build/dual --names=legacy run examples/namemode.arn
+build/dual --names=uppercase run tools/target/namemode.arn
+```
+
+Each run prints `items 42`. To inspect an original spelling error, run `build/dual --names=uppercase check examples/namemode.arn --json`. Expect status 1 and E004 at `nextValue`. A mode applies to the entire project, including imports. Put it before the command. Words after the run delimiter `--` remain program arguments.
+
+Uppercase mode supports `check`, `run`, `fmt`, `emit-c`, `check-driver`, `driver-c` and `--build-info`. The two driver commands are the only routes to private calls in this mode. Use `fmt FILE --stdout` for a preview. Formatting never migrates names. Profiling, cached builds and comparison commands remain outside this uppercase mode. The ordinary compiler and the C fallback keep their current grammar.
+
 ## Try the uppercase compiler
 
 Run `build/arnie run examples/dispatchkind.arn` with the default compiler. It prints `42`. The record constructor uses a field label. The function takes the record as its argument.
