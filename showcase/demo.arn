@@ -34,6 +34,17 @@ IT'S SHOWTIME
         WHAT IF THIS IS A DREAM SECOND == NO CHANCE
             STAY HERE B, THIRD = ioArgument(2)
             WHAT IF THIS IS A DREAM THIRD == NO CHANCE
-                TALK TO THE HAND APPLY(OP, A, B)
+                STAY HERE COUNT, FOURTH = ioArgument(3)
+                WHAT IF THIS IS A DREAM FOURTH == NO CHANCE
+                    STAY HERE TIMES = int.parse(COUNT)
+                    WHAT IF THIS IS A DREAM TIMES != NO CHANCE
+                        LIQUID METAL SUM = 0
+                        LIQUID METAL I = 0
+                        REPEAT I < TIMES
+                            SUM = SUM + string.length(APPLY(OP, A, B))
+                            I = I + 1
+                        TALK TO THE HAND SUM
+                I GUESS NOT
+                    TALK TO THE HAND APPLY(OP, A, B)
             I GUESS NOT
                 TALK TO THE HAND APPLY(OP, A, "")

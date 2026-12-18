@@ -19,7 +19,7 @@ for(const [op,a,b,answer] of jobs){
         const start=performance.now();
         const out=engine==='node'
           ?execFileSync(process.execPath,['reference.mjs',...args])
-          :execFileSync('../build/bench',args);
+          :execFileSync('../build/demo',args);
         const ms=performance.now()-start;
         assert.equal(out.toString(),String(answer.length*repetitions)+'\n');
         if(i)samples[engine].push(ms);
