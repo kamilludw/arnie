@@ -39,6 +39,14 @@ def exercise(binary, standalone):
     assert run(*script, upper, binary) == expected
     assert run(standalone, "conformance") == expected
     assert run(*dual, standalone) == expected
+    candidate = "--candidate-names=uppercase"
+    assert run(*dual, candidate, binary) == expected
+    assert run(*script, upper, binary, candidate, binary) == expected
+    mismatch = run(*dual, "--candidate-names=legacy", binary, status=1)
+    assert any(row["case"] == "call" and row["phase"] == "run"
+               and row["differences"]["status"] == [0, 1] for row in mismatch["divergences"])
+    run(*dual, candidate, status=2)
+    run(*dual, "--candidate-names=unknown", binary, status=2)
     check_spelling([binary, upper])
     check_spelling([standalone])
     legacy = {"cases": 11, "divergences": []}
