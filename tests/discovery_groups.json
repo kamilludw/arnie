@@ -54,6 +54,7 @@
   "checkout": [
     "test_incremental",
     "test_macos",
+    "test_parallel",
     "test_performance",
     "test_production",
     "test_release",
