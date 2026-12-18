@@ -1,13 +1,67 @@
 --- a/scanner.arn
 +++ b/scanner.arn
-@@ -462,4 +462,6 @@
+@@ -23,12 +23,26 @@
+     TAKE IT BACK !part(peek(data, start + j))
+
+-# The fixed spelling is the token tag. Keep names separate so a keyword
+-# prefix never consumes part of an identifier.
+-LEARN IT WELL keyword(data: bytes, start: int, words: [string]) string
+-    STAY HERE initial = bytes.at(data, start)
+-    REPEAT word in words
+-        STAY HERE literal = bytes.encode(word)
+-        WHAT IF THIS IS A DREAM bytes.at(literal, 0) == initial && matches(data, start, literal)
++# Keep the vocabulary sorted by initial. Empty ranges represent letters
++# that cannot start a keyword. Include a sentinel after lowercase z.
++LEARN IT WELL keywordOffsets(words: [string]) [int]
++    LIQUID METAL offsets: [int] = []
++    LIQUID METAL initial = 65
++    LIQUID METAL pos = 0
++    REPEAT initial <= 123
++        REPEAT pos < list.length(words) && bytes.at(bytes.encode(words[pos]), 0) < initial
++            pos += 1
++        offsets = list.append(offsets, pos)
++        initial += 1
++    TAKE IT BACK offsets
++
++# Only letter tokens enter here. Preserve the word boundary after a match.
++LEARN IT WELL keyword(data: bytes, start: int, words: [string], offsets: [int]) string
++    STAY HERE initial = bytes.at(data, start) - 65
++    LIQUID METAL i = offsets[initial]
++    REPEAT i < offsets[initial + 1]
++        STAY HERE word = words[i]
++        WHAT IF THIS IS A DREAM matches(data, start, bytes.encode(word))
+             TAKE IT BACK word
++        i += 1
+     TAKE IT BACK ""
+
+@@ -186,6 +200,6 @@
+                 TAKE IT BACK tokens, fail(source, path, style, tokens, base, "utf8", line)
+             line = i
+-    STAY HERE commands = ["IT'S SHOWTIME", "I HAVE DETAILED FILES", "TURN IT ON", "LEARN IT WELL", "DO IT", "TAKE IT BACK", "STAY HERE", "LIQUID METAL", "JUDGMENT DAY IS INEVITABLE", "AFFIRMATIVE", "NEGATIVE", "NO CHANCE", "WHAT IF THIS IS A DREAM", "I GUESS NOT", "HOW DO I LOOK", "REPEAT", "ABORT MISSION", "GO ON", "WHAT'S IN THIS", "WHAT THE HELL ARE YOU", "TRUST ME", "YOU ARE JOHN CONNOR", "HE HAD TO SPLIT", "YOU'RE FIRED", "TALK TO THE HAND", "GIVE ME THE GODDAMN PAGE", "HASTA LA VISTA, BABY", "COME OVER AND FIND OUT", "NO FEAR", "LET'S KICK SOME ICE"]
+-    STAY HERE reserved = ["int", "float", "bool", "string", "bytes", "void", "self", "in", "for"]
++    STAY HERE commands = ["AFFIRMATIVE", "ABORT MISSION", "COME OVER AND FIND OUT", "DO IT", "GO ON", "GIVE ME THE GODDAMN PAGE", "HOW DO I LOOK", "HE HAD TO SPLIT", "HASTA LA VISTA, BABY", "IT'S SHOWTIME", "I HAVE DETAILED FILES", "I GUESS NOT", "JUDGMENT DAY IS INEVITABLE", "LEARN IT WELL", "LIQUID METAL", "LET'S KICK SOME ICE", "NEGATIVE", "NO CHANCE", "NO FEAR", "REPEAT", "STAY HERE", "TURN IT ON", "TAKE IT BACK", "TRUST ME", "TALK TO THE HAND", "WHAT IF THIS IS A DREAM", "WHAT'S IN THIS", "WHAT THE HELL ARE YOU", "YOU ARE JOHN CONNOR", "YOU'RE FIRED", "bool", "bytes", "float", "for", "int", "in", "string", "self", "void"]
++    STAY HERE offsets = keywordOffsets(commands)
+     LIQUID METAL first = AFFIRMATIVE
+     LIQUID METAL level = 0
+@@ -254,9 +268,5 @@
+             fresh = NEGATIVE
+         WHAT IF THIS IS A DREAM letter(c)
+-            LIQUID METAL word = ""
+-            WHAT IF THIS IS A DREAM c >= 97
+-                word = keyword(data, start, reserved)
+-            I GUESS NOT
+-                word = keyword(data, start, commands)
++            STAY HERE word = keyword(data, start, commands, offsets)
+             WHAT IF THIS IS A DREAM word != ""
+                 i += bytes.length(bytes.encode(word))
+@@ -462,4 +472,6 @@
      LIQUID METAL units: [syntax.Unit] = []
      REPEAT u in files
 +        WHAT IF THIS IS A DREAM syntax.targetNames(u) != 0
 +            TAKE IT BACK 1
          WHAT IF THIS IS A DREAM style != 0 && syntax.parseProject(u) != 0
              TAKE IT BACK 1
-@@ -469,5 +471,8 @@
+@@ -469,5 +481,8 @@
          WHAT IF THIS IS A DREAM error != 0
              TAKE IT BACK error
 -        units = list.append(units, syntax.Unit(owner = u.owner, path = u.path, data = u.data, tokens = expanded, index = u.index, style = style))
@@ -17,7 +71,8 @@
 +        units = list.append(units, checked)
      WHAT IF THIS IS A DREAM lowering
          WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
-@@ -490,4 +495,6 @@
+@@ -489,5 +504,7 @@
+         WHAT IF THIS IS A DREAM mode == "."
              WHAT IF THIS IS A DREAM path == "driver-c"
 -                TAKE IT BACK readUnits("driver-project-ir", 1)
 +                TAKE IT BACK readUnits("driver-project-ir", 2)
@@ -25,7 +80,8 @@
 +                TAKE IT BACK readUnits(path, 2)
              WHAT IF THIS IS A DREAM path == "check-json"
                  TAKE IT BACK readUnits("check-arnie", 2)
-@@ -515,4 +522,11 @@
+@@ -514,4 +531,11 @@
+                 TAKE IT BACK syntax.driverProgram(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
              WHAT IF THIS IS A DREAM mode == "typecheck"
 +                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 2)) != 0
 +                    TAKE IT BACK 1
@@ -36,7 +92,6 @@
 +                    TAKE IT BACK 1
                  WHAT IF THIS IS A DREAM syntax.parse(tokens, NEGATIVE) != 0
                      TAKE IT BACK 1
-                 TAKE IT BACK syntax.typecheck(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
 --- a/syntax/resolver.arn
 +++ b/syntax/resolver.arn
 @@ -44,6 +44,4 @@

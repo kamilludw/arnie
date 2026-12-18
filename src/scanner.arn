@@ -22,14 +22,28 @@ LEARN IT WELL MATCHES(DATA: bytes, START: int, WORD: bytes) bool
         J += 1
     TAKE IT BACK !PART(PEEK(DATA, START + J))
 
-# The fixed spelling is the token tag. Keep names separate so a keyword
-# prefix never consumes part of an identifier.
-LEARN IT WELL KEYWORD(DATA: bytes, START: int, WORDS: [string]) string
-    STAY HERE INITIAL = bytes.at(DATA, START)
-    REPEAT WORD in WORDS
-        STAY HERE LITERAL = bytes.encode(WORD)
-        WHAT IF THIS IS A DREAM bytes.at(LITERAL, 0) == INITIAL && MATCHES(DATA, START, LITERAL)
+# Keep the vocabulary sorted by initial. Empty ranges represent letters
+# that cannot start a keyword. Include a sentinel after lowercase z.
+LEARN IT WELL KEYWORD_OFFSETS(WORDS: [string]) [int]
+    LIQUID METAL OFFSETS: [int] = []
+    LIQUID METAL INITIAL = 65
+    LIQUID METAL POS = 0
+    REPEAT INITIAL <= 123
+        REPEAT POS < list.length(WORDS) && bytes.at(bytes.encode(WORDS[POS]), 0) < INITIAL
+            POS += 1
+        OFFSETS = list.append(OFFSETS, POS)
+        INITIAL += 1
+    TAKE IT BACK OFFSETS
+
+# Only letter tokens enter here. Preserve the word boundary after a match.
+LEARN IT WELL KEYWORD(DATA: bytes, START: int, WORDS: [string], OFFSETS: [int]) string
+    STAY HERE INITIAL = bytes.at(DATA, START) - 65
+    LIQUID METAL I = OFFSETS[INITIAL]
+    REPEAT I < OFFSETS[INITIAL + 1]
+        STAY HERE WORD = WORDS[I]
+        WHAT IF THIS IS A DREAM MATCHES(DATA, START, bytes.encode(WORD))
             TAKE IT BACK WORD
+        I += 1
     TAKE IT BACK ""
 
 LEARN IT WELL INSIDE(C: int, SET: bytes) bool
@@ -185,8 +199,8 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
             WHAT IF THIS IS A DREAM INVALID && string.decode(bytes.slice(DATA, LINE, I)) == NO CHANCE
                 TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "utf8", LINE)
             LINE = I
-    STAY HERE COMMANDS = ["IT'S SHOWTIME", "I HAVE DETAILED FILES", "TURN IT ON", "LEARN IT WELL", "DO IT", "TAKE IT BACK", "STAY HERE", "LIQUID METAL", "JUDGMENT DAY IS INEVITABLE", "AFFIRMATIVE", "NEGATIVE", "NO CHANCE", "WHAT IF THIS IS A DREAM", "I GUESS NOT", "HOW DO I LOOK", "REPEAT", "ABORT MISSION", "GO ON", "WHAT'S IN THIS", "WHAT THE HELL ARE YOU", "TRUST ME", "YOU ARE JOHN CONNOR", "HE HAD TO SPLIT", "YOU'RE FIRED", "TALK TO THE HAND", "GIVE ME THE GODDAMN PAGE", "HASTA LA VISTA, BABY", "COME OVER AND FIND OUT", "NO FEAR", "LET'S KICK SOME ICE"]
-    STAY HERE RESERVED = ["int", "float", "bool", "string", "bytes", "void", "self", "in", "for"]
+    STAY HERE COMMANDS = ["AFFIRMATIVE", "ABORT MISSION", "COME OVER AND FIND OUT", "DO IT", "GO ON", "GIVE ME THE GODDAMN PAGE", "HOW DO I LOOK", "HE HAD TO SPLIT", "HASTA LA VISTA, BABY", "IT'S SHOWTIME", "I HAVE DETAILED FILES", "I GUESS NOT", "JUDGMENT DAY IS INEVITABLE", "LEARN IT WELL", "LIQUID METAL", "LET'S KICK SOME ICE", "NEGATIVE", "NO CHANCE", "NO FEAR", "REPEAT", "STAY HERE", "TURN IT ON", "TAKE IT BACK", "TRUST ME", "TALK TO THE HAND", "WHAT IF THIS IS A DREAM", "WHAT'S IN THIS", "WHAT THE HELL ARE YOU", "YOU ARE JOHN CONNOR", "YOU'RE FIRED", "bool", "bytes", "float", "for", "int", "in", "string", "self", "void"]
+    STAY HERE OFFSETS = KEYWORD_OFFSETS(COMMANDS)
     LIQUID METAL FIRST = AFFIRMATIVE
     LIQUID METAL LEVEL = 0
     LIQUID METAL FRESH = AFFIRMATIVE
@@ -253,11 +267,7 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
             FIRST = NEGATIVE
             FRESH = NEGATIVE
         WHAT IF THIS IS A DREAM LETTER(C)
-            LIQUID METAL WORD = ""
-            WHAT IF THIS IS A DREAM C >= 97
-                WORD = KEYWORD(DATA, START, RESERVED)
-            I GUESS NOT
-                WORD = KEYWORD(DATA, START, COMMANDS)
+            STAY HERE WORD = KEYWORD(DATA, START, COMMANDS, OFFSETS)
             WHAT IF THIS IS A DREAM WORD != ""
                 I += bytes.length(bytes.encode(WORD))
                 WHAT IF THIS IS A DREAM PARSING

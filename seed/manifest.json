@@ -2,10 +2,10 @@
   "generation": "tools/target.py --self-host, reviewed uppercase grammar",
   "generator": "0.24.0+names.uppercase",
   "legacy_manifest_sha256": "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6",
-  "review_sha256": "5e30759865de47ba68e481b31614015f6326cdfb7f91dcfffd9ac86619bbbf59",
+  "review_sha256": "9bd42f1f8d49a331c41f260f840e18fee1180f31302ca9702ea79ecc78869fdc",
   "sha256": {
     "driver.c": "55edff89e577ab7629ab17a9fdc5f77863798b7335cf7c456d283549e0303acd",
-    "scanner.c": "4cb40a5140abaf86c7e88428101129e25c11a75962d75b59195552b022a0e9c5"
+    "scanner.c": "06e3fac69a791f662de88e194289bc36496b5323d72344f4ba5d902c5135d810"
   },
   "source_sha256": {
     "SYNTAX/checker.arn": "badfdd31895c0d0c3861dc77dbcfade91304ebbcbdfddf9a3bc0f2307d15fb96",
@@ -19,7 +19,7 @@
     "SYNTAX/resolver.arn": "0c6b1b6a7630ce326003b177313c0ff7bd7ebf4ff4ba626e43a807c0cdb49b0c",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
     "driver.arn": "b08b357e6a8ff6f21065507e494a49ee7e54d072bac7065aadc57c7f213ee1fb",
-    "scanner.arn": "8864af3ec9bebd307e58d7d25bb7affe561489922eb31637a88de7fc0e759827"
+    "scanner.arn": "eb7614bc321b631607e050a703cb6e4bf90f946b7f7460d181c37e2e91fbd010"
   },
   "target": "macOS ARM64, C17, POSIX",
   "translations": 2
