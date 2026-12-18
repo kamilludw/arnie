@@ -36,11 +36,18 @@ class GuideRehearsal(unittest.TestCase):
         report = json.loads(blocked.stdout)
         self.assertEqual(len(report["blocked"]), 12)
         self.assertEqual(report["staged"], 0)
+        self.assertEqual(len({row["program"] for row in report["blocked"]}), 12)
+        self.assertEqual(sum(len(row["additional"]) for row in report["blocked"]), 1)
         for item in report["blocked"]:
             body = programs[item["program"] - 1]
             self.assertEqual(item["sha256"], digest(body))
             self.assertEqual(item["code"], "collision")
             self.assertEqual(len(item["sites"]), 2)
+            for issue in item["additional"]:
+                self.assertEqual(issue["code"], "collision")
+                self.assertEqual(len(issue["sites"]), 2)
+                for site in issue["sites"]:
+                    self.assertEqual(body[site["start"]:site["end"]], site["name"].encode())
             for site in item["sites"]:
                 self.assertEqual(body[site["start"]:site["end"]], site["name"].encode())
         with tempfile.TemporaryDirectory() as tmp:
@@ -66,6 +73,7 @@ class GuideRehearsal(unittest.TestCase):
         self.assertEqual((p.returncode, p.stderr), (0, b""))
         report = json.loads(p.stdout)
         self.assertEqual(report["reviews"], 12)
+        self.assertEqual(report["choices"], 13)
         self.assertEqual(report["changed"], 84)
         for key in ("staged", "legacy_runs", "uppercase_runs", "repeat_previews"):
             self.assertEqual(report[key], len(programs))
