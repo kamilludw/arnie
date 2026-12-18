@@ -1,0 +1,10 @@
+--- a/Makefile
++++ b/Makefile
+@@ -4,0 +5 @@
++include offline.mk
+@@ -47 +48 @@
+-	$(CC) $(CFLAGS) -std=c17 src/default.c $@-scanner.o $@-driver.o -o $@
++	$(CC) $(CFLAGS) -std=c17 src/default.c $(LEGACY_NORMAL) $@-scanner.o $@-driver.o -o $@
+@@ -69 +70 @@
+-	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o build/driver.o -o $@
++	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c $(LEGACY_MIXED) build/scanner.o build/driver.o -o $@

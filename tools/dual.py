@@ -12,6 +12,12 @@ import target
 ROOT = target.ROOT
 
 
+def legacy_aliases(header):
+    symbols = re.findall(r"\bX\((driver\w+)\)", header)
+    symbols.extend(["arnie_driver", "arnie_tokens", "arnie_tokens_observe", "independent_main", "driverJson"])
+    return "".join(f"#define {s} legacy_{s}\n" for s in symbols)
+
+
 @contextmanager
 def linked(choices, *, rehearsal=False):
     subprocess.run(["python3", "-B", "tools/seed.py", "build/arnie"], cwd=ROOT, check=True)
@@ -26,10 +32,8 @@ def linked(choices, *, rehearsal=False):
         # Keep each private driver ABI, observer and module inventory local
         # to its own grammar. Both hosts use the original independent source.
         native = ROOT / "src/native.h"
-        symbols = re.findall(r"\bX\((driver\w+)\)", native.read_text())
-        symbols.extend(["arnie_driver", "arnie_tokens", "arnie_tokens_observe"])
         aliases = work / "legacy.h"
-        aliases.write_text("".join(f"#define {s} legacy_{s}\n" for s in symbols))
+        aliases.write_text(legacy_aliases(native.read_text()))
         legacy = ["-include", aliases]
         objects = [work / "scanner.o", work / "driver.o"]
         cc = ["cc", "-std=c17", "-iquote", ROOT / "src"]
