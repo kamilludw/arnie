@@ -138,6 +138,7 @@ class Snapshot(unittest.TestCase):
         self.assertEqual(contents(tree), before)
         self.assertEqual(contents(self.source), self.files)
         check_pair(self, ["build/arnie"], [self.exe], peer=[self.reference / "arnie"])
+        self.assertEqual(json.loads(self.command(self.exe, "conformance")), {"cases": 12, "divergences": []})
         self.assertEqual(self.command(self.exe, "run", "tools/target/modules"), b"42\n")
         for stem, action in (("driver", "driver-c"), ("scanner", "emit-c")):
             self.assertEqual(self.command(self.exe, action, self.source / (stem + ".arn")),

@@ -6,6 +6,19 @@ import sys
 import tempfile
 
 
+def check_spelling(compiler):
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp, "nested.arn")
+        original = b"""IT'S SHOWTIME\r
+    TALK TO THE HAND "text {oldName}"\r
+"""
+        source.write_bytes(original)
+        p = subprocess.run([*compiler, "typecheck", source], capture_output=True, timeout=20)
+        assert p.returncode == 1 and not p.stdout, (p.returncode, p.stderr)
+        error = json.loads(p.stderr)
+        assert error["code"] == "E004" and original[error["start"]:error["end"]] == b"oldName"
+
+
 def exercise(binary, standalone):
     binary, standalone = Path(binary).resolve(), Path(standalone).resolve()
     script = [sys.executable, "-B", "src/conformance.py"]
@@ -26,6 +39,8 @@ def exercise(binary, standalone):
     assert run(*script, upper, binary) == expected
     assert run(standalone, "conformance") == expected
     assert run(*dual, standalone) == expected
+    check_spelling([binary, upper])
+    check_spelling([standalone])
     legacy = {"cases": 11, "divergences": []}
     assert run(binary, "--names=legacy", "conformance") == legacy
     assert run(*script, "build/arnie") == legacy
