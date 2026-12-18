@@ -255,14 +255,19 @@ LEARN IT WELL verifiedTypes(code: [Instruction], result: string, params: string,
             WHAT IF THIS IS A DREAM stack == "!" || (op == "jump" && row.yes != row.no)
                 TAKE IT BACK NEGATIVE
             REPEAT dest in [row.yes, row.no]
-                STAY HERE locals = states["{dest}"]
-                STAY HERE values = stacks["{dest}"]
-                WHAT IF THIS IS A DREAM locals != NO CHANCE && getState(states, "{dest}") != slots
+                # The first edge fixes both signatures. Rewriting an existing
+                # map key would copy the entire table on every later edge.
+                STAY HERE destination = "{dest}"
+                STAY HERE locals = states[destination]
+                STAY HERE values = stacks[destination]
+                WHAT IF THIS IS A DREAM locals == NO CHANCE && values == NO CHANCE
+                    states = map.put(states, destination, slots)
+                    stacks = map.put(stacks, destination, stack)
+                    GO ON
+                WHAT IF THIS IS A DREAM locals == NO CHANCE || locals != slots
                     TAKE IT BACK NEGATIVE
-                WHAT IF THIS IS A DREAM values != NO CHANCE && getState(stacks, "{dest}") != stack
+                WHAT IF THIS IS A DREAM values == NO CHANCE || values != stack
                     TAKE IT BACK NEGATIVE
-                states = map.put(states, "{dest}", slots)
-                stacks = map.put(stacks, "{dest}", stack)
             closed = AFFIRMATIVE
             GO ON
         WHAT IF THIS IS A DREAM op == "release" || op == "end"
