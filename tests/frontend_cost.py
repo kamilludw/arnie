@@ -252,6 +252,51 @@ int main(int argc,char **argv) {
                 tokens = subprocess.check_output(["build/arnie", "tokens", self.source], text=True)
                 self.assertEqual(tokens.splitlines()[0], f"{kind} 0 {len(spelling)}")
 
+    @classmethod
+    def token_counts(cls, body):
+        # Read each generated token projection in a private observer build.
+        # Unlike timings this includes the same work on busy and idle systems.
+        if not hasattr(cls, "reader"):
+            source = Path("seed/scanner.c").read_text()
+            marker = " = ((ASYNTAX_46_TOKEN *)"
+            instrumented = "".join(("++reads; " if marker in line else "") + line
+                                   for line in source.splitlines(True))
+            wrapper = r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase) {printf("%s %zu\n",phase,reads);reads=0;}
+}
+int main(int argc,char **argv) {
+    checker_observe = observe;
+    int status = checker(argc,argv);
+    return status || arc_live;
+}
+'''
+            exe = cls.exe.with_name("reads")
+            subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                           input=("#include <stddef.h>\nstatic size_t reads;\n" +
+                                  instrumented + wrapper).encode(), check=True)
+            cls.reader = exe
+        cls.source.write_text("IT'S SHOWTIME\n" + body)
+        output = subprocess.check_output([cls.reader, "check-arnie", ".", cls.source], text=True)
+        counts = {}
+        for line in output.splitlines():
+            phase, value = line.split()
+            counts[phase] = counts.get(phase, 0) + int(value)
+        return counts
+
+    def test_resolution_reads(self):
+        n = 512
+        for body, limit in [
+            ("".join(f"    STAY HERE X_{i} = {i}\n    STAY HERE _ = X_{i}\n" for i in range(n)), 115),
+            ('    STAY HERE X = 1\n' + '    TALK TO THE HAND "case {X}"\n' * n, 110),
+        ]:
+            with self.subTest(limit=limit):
+                reads = self.token_counts(body)["SYNTAX.PROJECT_BODIES"]
+                self.assertGreater(reads, n)
+                self.assertLess(reads, n * limit)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
