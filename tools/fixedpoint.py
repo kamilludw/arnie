@@ -53,8 +53,9 @@ def artifacts(compiler):
     data = {'roots.c': run(compiler, 'rebuild-c')}
     for path in sorted(Path('examples').glob('*.arn')):
         data[str(path)] = run(compiler, 'fmt', path, '--stdout')
-        status = int(path.name == 'interfaces.arn')
-        data[str(path) + ('.err' if status else '.c')] = run(compiler, 'emit-c', path, status=status)
+        data[str(path) + '.c'] = run(compiler, 'emit-c', path)
+    interface = 'examples/interfaces.arn'
+    data[interface + '.err'] = run(compiler, 'scanner-ir', interface, status=1)
     return data
 
 
