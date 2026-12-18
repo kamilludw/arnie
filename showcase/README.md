@@ -24,7 +24,7 @@ build/demo escape 'total (USD) + tax?'
 
 ```
 
-The commands print 5400000, 2 minutes, 1.2.3, 1 and the escaped pattern. Omit the benchmark flag to run only the build and checks. Both builds run the same 1,478 differential cases, including 500 deterministic generated cases. The second build uses AddressSanitizer and UndefinedBehaviorSanitizer on emitted C. The script leaves fresh timings in build/library-results.json. Run `python3 -B showcase/verify_report.py` from a checkout containing the published report. It checks the published snapshot against the documentation.
+The commands print 5400000, 2 minutes, 1.2.3, 1 and the escaped pattern. Omit the benchmark flag to run only the build and checks. Both builds run the same 1,573 differential cases, including 500 deterministic generated cases. The second build uses AddressSanitizer and UndefinedBehaviorSanitizer on emitted C. The script leaves fresh timings in build/library-results.json. Run `python3 -B showcase/verify_report.py` from a checkout containing the published report. It checks the published snapshot against the documentation.
 
 ## Boundaries
 
@@ -36,3 +36,7 @@ The commands print 5400000, 2 minutes, 1.2.3, 1 and the escaped pattern. Omit th
 ## Adding another port
 
 Document the supported API, inspect the exact upstream license and retain all required notices. Pin and verify the reference. Start with failing behavioral tests, add differential and sanitizer coverage, then record paired timings, limits, source revision and raw data on the [benchmark page](../docs/libraries.md).
+
+## Fixture provenance
+
+[upstream.json](upstream.json) contains 75 duration inputs adapted from [ms tests](https://github.com/vercel/ms/blob/1c6264b795492e8fdecbc82cb8802fcfbfc08d26/tests.js) under the [MIT notice](notices/ms.txt) and 20 strict pairs from node-semver [comparisons](https://github.com/npm/node-semver/blob/a25789b09b1192fa8414c35f2cd679ae2e1d5192/test/fixtures/comparisons.js) and [equality](https://github.com/npm/node-semver/blob/a25789b09b1192fa8414c35f2cd679ae2e1d5192/test/fixtures/equality.js) under the [ISC notice](notices/semver.txt). The punctuation and hyphen cases in test.mjs use inputs from [the regex tests](https://github.com/sindresorhus/escape-string-regexp/blob/ba9a4473850cb367936417e97f1f2191b7cc67dd/test.js) under the [MIT notice](notices/escape-string-regexp.txt). The runner obtains expected results from the pinned packages.

@@ -40,4 +40,9 @@ for(let i=0;i<100;i++){
 const versions=[...ordered,'0.0.1','0.0.2','0.1.2','0.1.3','0.2.0','1.2.0','1.2.3','1.2.4','1.3.0','1.2.3-beta.1','2.1.0'];
 const ranges=['*','^1.0.0','^0.1.2','^0.0.1','~1.2.0','1.0.0','>1.0.0','<=1.0.0','>=1.0.0 <2.0.0','<1.2.3 || >=2.0.0','>=1.0.0-beta.2 <1.0.0','~1.2.3-beta.1','1.x','1.2.*','1.2.3 - 2.0.0'];
 for(const v of versions)for(const range of ranges)check(semver.satisfies(v,range),'satisfies',v,range);
+import {readFileSync} from 'node:fs';
+for(const [op,a,b] of JSON.parse(readFileSync(new URL('./upstream.json',import.meta.url)))){
+  if(op==='compare')check(semver.compare(a,b),op,a,b);
+  else check(ms(a,{long:op==='long'}),op,a);
+}
 console.log(count,'reference comparisons passed');
