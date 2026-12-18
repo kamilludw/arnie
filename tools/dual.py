@@ -11,7 +11,7 @@ import target
 ROOT = target.ROOT
 
 
-def build(output, choices):
+def build(output, choices, *, rehearsal=False):
     if output.exists() or output.is_symlink():
         raise FileExistsError(f"output already exists: {output}")
     subprocess.run(["python3", "-B", "tools/seed.py", "build/arnie"], cwd=ROOT, check=True)
@@ -48,7 +48,8 @@ def build(output, choices):
         compile_unit(ROOT / "src/independent.c", "legacy_main", [*legacy, '-DARNIE_DUAL_NAMES="legacy"'])
         compile_unit(work / "independent.c", "uppercase_main", ['-DARNIE_DUAL_NAMES="uppercase"'])
         exe = work / "dual"
-        subprocess.run([*cc, ROOT / "tools/target/dual.c", *objects, "-o", exe], check=True)
+        selector = ["-DARNIE_REHEARSAL"] if rehearsal else []
+        subprocess.run([*cc, *selector, ROOT / "tools/target/dual.c", *objects, "-o", exe], check=True)
         for unit, command in (("scanner", "emit-c"), ("driver", "driver-c")):
             for mode, sources, reference in (("legacy", ROOT / "src", ROOT / "seed"),
                                              ("uppercase", upper, upper)):

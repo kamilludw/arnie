@@ -42,38 +42,65 @@ def controls(binary, root):
             run(binary, root, *mode, "run", path, code=1, error=f"line 3: {reason}\n".encode())
 
 
-def preview(source, destination, review):
+def preview(source, destination, review=None, *, blocked=False):
     args = [sys.executable, "-B", ROOT / "tools/naming.py", "preview", source,
             "--against", destination]
-    if review.is_file():
+    if review:
         args.extend(["--choices", review])
     result = subprocess.run(args, capture_output=True, timeout=60)
-    assert not result.returncode and not result.stderr, (source, result.stdout[:800], result.stderr)
+    assert result.returncode == int(blocked) and not result.stderr, (source, result.stdout[:800], result.stderr)
     plan = json.loads(result.stdout)
-    assert not plan["issues"], plan
+    assert bool(plan["issues"]) == blocked, plan
     return plan
+
+
+def verify_reviews(legacy, staged):
+    reviews = {}
+    choices = 0
+    for file in [ROOT / "tools/example-names.json", *sorted((ROOT / "tools/example-choices").glob("*.json"))]:
+        rows = json.loads(file.read_bytes())
+        assert rows, file
+        name = rows[0]["path"]
+        assert Path(name).name == name and name not in reviews, file
+        source = legacy / name
+        original = source.read_bytes()
+        raw = preview(source, staged, blocked=True)
+        assert raw["files"] == {} and raw["moves"] == []
+        assert len(raw["issues"]) == len(rows)
+        sites = set()
+        for issue in raw["issues"]:
+            assert issue["code"] == "collision" and len(issue["sites"]) == 2
+            for site in issue["sites"]:
+                assert site["path"] == name
+                assert original[site["start"]:site["end"]] == site["name"].encode()
+                sites.add((site["name"], site["start"], site["end"]))
+        for row in rows:
+            assert row["path"] == name and row["sha256"] == hashlib.sha256(original).hexdigest()
+            sites.remove((row["name"], row["start"], row["end"]))
+        reviews[name] = file
+        choices += len(rows)
+    return reviews, choices
 
 
 def rehearse(binary, root):
     controls(binary, root)
     sources = ROOT / "examples"
     goldens = ROOT / "tests/output"
-    reviews = ROOT / "tools/example-choices"
     legacy, staged = root / "legacy/examples", root / "uppercase/examples"
     programs = sorted(sources.glob("*.arn"))
     names = {p.stem for p in programs}
     assert len(programs) >= 109 and names == {p.stem for p in goldens.glob("*.txt")}
-    assert {p.stem for p in reviews.glob("*.json")} <= names
     for file in sources.rglob("*.arn"):
         copy = legacy / file.relative_to(sources)
         copy.parent.mkdir(parents=True, exist_ok=True)
         copy.write_bytes(file.read_bytes())
     before = snapshot(legacy)
     staged.mkdir(parents=True)
-    counts = dict(examples=len(programs), reviews=0, repeat_previews=0, uppercase_runs=0, legacy_runs=0)
+    reviews, choices = verify_reviews(legacy, staged)
+    counts = dict(examples=len(programs), reviews=len(reviews), choices=choices,
+                  repeat_previews=0, uppercase_runs=0, legacy_runs=0)
     for entry in programs:
-        review = reviews / (entry.stem + ".json")
-        counts["reviews"] += int(review.is_file())
+        review = reviews.get(entry.name)
         plan = preview(legacy / entry.name, staged, review)
         for name, text in plan["files"].items():
             path = staged / name
@@ -84,7 +111,7 @@ def rehearse(binary, root):
     migrated = snapshot(staged)
     assert {Path(str(p.parent).upper()) / p.name for p in before} == set(migrated)
     for entry in programs:
-        review = reviews / (entry.stem + ".json")
+        review = reviews.get(entry.name)
         again = preview(legacy / entry.name, staged, review)
         assert again == dict(files={}, issues=[], moves=[]), (entry, again)
         counts["repeat_previews"] += 1
