@@ -6,7 +6,7 @@ section: ROADMAP
 
 The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 124 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
 
-The first 50 cover the language core and [self-hosting](./roadmap.html). At 0.26.0 we review the evidence for retiring the handwritten compiler. The remaining 74 describe a possible path from that review to a separate 1.0.0 compatibility decision. They are planning work until the review is complete.
+The first 50 cover the language core and [self-hosting](./roadmap.html). At 0.26.0 we review recovery using the permanently supported handwritten C compiler. The remaining 74 describe a possible path from that review to a separate 1.0.0 compatibility decision. They are planning work until the review is complete.
 
 ## Go as a reference
 

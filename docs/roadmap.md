@@ -4,7 +4,7 @@ section: ROADMAP
 ---
 # When Arnie compiles Arnie
 
-**Start writing the compiler in Arnie at 0.15.0. Make it the default at 0.24.0. Retire the handwritten C compiler at 0.26.0 only if the evidence supports it.** These are proposed version targets. Each transition has its own acceptance criteria.
+**Start writing the compiler in Arnie at 0.15.0. Make it the default at 0.24.0. Keep the handwritten C compiler as a permanently supported fallback.** These are proposed version targets. Each transition has its own acceptance criteria.
 
 [Milestone briefs](https://github.com/kludw/arnie/tree/main/milestones) · [What has shipped](./history.html) · [Build results](https://github.com/kludw/arnie/actions)
 
@@ -63,17 +63,17 @@ Check in a reproducible C translation of the Arnie compiler as a **seed**. Recor
 
 ## 0.25.0 · Rehearse rollback
 
-Ship a second consecutive self-hosted release. Build independently from the prior compiler and from the generated seed. Verify the fixed point and full macOS suite again. Run a recovery exercise in a disposable checkout using the final known-good fallback tag. Preserve a report with exact revisions, commands, hashes, timing and results for both releases.
+Ship a second consecutive self-hosted release. Build independently from the prior compiler and from the generated seed. Verify the fixed point and full macOS suite again. Run a recovery exercise in a disposable checkout using a known-good fallback tag. Preserve a report with exact revisions, commands, hashes, timing and results for both releases.
 
-## 0.26.0 · Retirement decision
+## 0.26.0 · Verify continued recovery
 
-Remove the handwritten compiler from the active tree only after both self-hosted releases pass every gate, the offline rebuild and rollback succeed, and the maintainer approves the evidence. A failure keeps the fallback in place. Do not retire it merely because the version number has arrived.
+The handwritten C compiler stays in the active tree as a supported recovery path. This supersedes the retirement proposal in the original 0.26.0 brief. Build it explicitly with `make fallback` and verify `build/bootstrap --build-info` reports all four components as C. Exercise it on current compiler sources and compare diagnostics and native program behavior. Keep exact C comparisons within each emitter family. A failed default translation must surface its error without retrying under another compiler.
 
-Keep the tagged fallback, generated seed, minimal native runtime and host C toolchain. The compiler implementation can be entirely Arnie while still emitting C. Eliminating the C backend or runtime is a separate project. If a released compiler fails, restore the last verified release in a clean checkout, regenerate the seed and repeat the comparison before resuming releases.
+Keep the tagged fallback, generated seed, minimal native runtime and host C toolchain. If a released compiler fails, restore the last verified release in a clean checkout, regenerate the seed and repeat the comparison before resuming releases.
 
 ## Performance and reliability between features
 
-The [full queue](https://github.com/kludw/arnie/tree/main/milestones) includes 24 original milestones, 26 engineering milestones and 14 additional compiler port releases through the retirement decision. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
+The [full queue](https://github.com/kludw/arnie/tree/main/milestones) includes 24 original milestones, 26 engineering milestones and 14 additional compiler port releases through the recovery review. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
 
 | Sequence | Engineering work |
 |---|---|
