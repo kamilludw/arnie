@@ -343,6 +343,21 @@ Each compiler runs the field access example in `tools/target/read_id.arn` and mu
 
 The temporary selector uses unqualified `rebuild-c` from the staged directory. Each new compiler must reproduce both C files exactly. Recovery uses a separate copy of the verified handwritten C kit and uppercase sources with no seeds. The command removes its staging directories on exit. It requires the ordinary build to prepare the initial dual compiler.
 
+## Build the uppercase compiler offline
+
+On macOS with Command Line Tools, start in the repository root.
+
+```sh
+make
+python3 -B tools/rehearse.py --offline
+```
+
+The first command provides the compiler used to prepare reviewed inputs. The second creates a disposable checkout and removes the temporary generator before invoking plain `make` there. The checkout starts with no build directory, object files or handwritten compiler. The build uses its own text files and system tools.
+
+The seed compiler and rebuilt compiler each run `tools/target/read_id.arn` and must print `42`. They also run the unchanged 0.24.0 milestone test. Each must select all twelve uppercase conformance cases, as must a fresh link from `independent-host`. The harness then moves the build and seed directories away, restores the staged handwritten source and runs `make fallback`. The C compiler must print the same answer and reject a lowercase variable.
+
+Look for `0.24.0+names.uppercase`, 12 source checks, 5 seed checks, 2 milestone runs and `fallback` set to true in the JSON report. The command leaves no installable compiler. It checks a clean build only. Incremental builds on case-sensitive volumes still need review because the ordinary Makefile lists lowercase `src/syntax` and the staged module is `src/SYNTAX`.
+
 ## Select a naming convention
 
 The optional dual build includes both translated compilers. The default grammar still accepts the following program in `examples/namemode.arn`.

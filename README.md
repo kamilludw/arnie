@@ -33,6 +33,8 @@ After `make`, run `python3 -B tools/rehearse.py` to [rehearse uppercase as the d
 
 Run `python3 -B tools/rehearse.py --roots` to [rebuild both uppercase compiler roots](docs/guide.md#rebuild-the-uppercase-roots) across three temporary links and check recovery from handwritten C.
 
+Run `python3 -B tools/rehearse.py --offline` after `make` to [test an offline uppercase build](docs/guide.md#build-the-uppercase-compiler-offline) with the ordinary Makefile, a freshly compiled host and a separate seedless C fallback.
+
 To [compare both naming conventions in one executable](docs/guide.md#select-a-naming-convention), run `python3 -B tools/dual.py --choices tools/target/scanner-names.json -o build/dual` after `make`. Try `build/dual --names=uppercase run tools/target/namemode.arn`. Omitting the selector keeps legacy spelling. [Compare naming modes](docs/guide.md#compare-naming-modes) with `build/dual --names=uppercase parity --reference-names=uppercase build/dual tools/target/comparegrammar.arn`. Both modes can [share one cache directory](docs/guide.md#share-a-cache-across-naming-modes) while keeping their entries and manifests separate. The [standalone uppercase compiler](docs/guide.md#reuse-an-uppercase-build) shares entries with the equivalent dual uppercase mode.
 
 Try the [isolated uppercase compiler](docs/guide.md#try-the-uppercase-compiler) with `python3 tools/target.py -o build/target-arnie` after `make`. Run `build/target-arnie check tools/target/read_id.arn` for the single-file example. Check [uppercase imports](docs/guide.md#check-uppercase-imports) with `build/target-arnie check tools/target/modules`. The normal compiler still runs `examples/dispatchkind.arn` and `examples/dispatchmodule.arn`.
