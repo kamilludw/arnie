@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `407e48030bfd1004cfd94c16832a2bb28a9881f9`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `234644b7bc2caaaad2e309cfe1613511ecdf5644`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -48,6 +48,8 @@ To recover without either seed, run `make fallback` and `build/bootstrap run exa
 Run `python3 -B tests/spelling_cost.py` after `make` to measure spelling passes and check diagnostic spans. Try `build/arnie run examples/namemode.arn` to exercise a function call inside a string. The scanner rechecks the expanded tokens so the same identifier rules apply within braces.
 
 Run `build/arnie fmt examples/namemode.arn --check` to check canonical spacing inside an interpolation. The formatter shares the keyword list with nested expressions. To inspect allocation growth separately in formatting and resolution, run `python3 -B tests/frontend_cost.py` after `make`. The test also checks that reading a name in one sibling scope leaves an unused declaration in another scope visible as E014.
+
+Run `build/arnie run examples/checked.arn` to print 42. The checked result becomes readable inside the successful error check. Move the print before the condition in a copy and run `build/arnie check COPY --json` to see E010 and its related sites. The body allocation tests in `python3 -B tests/frontend_cost.py` also cover integer boundaries.
 
 ## Choose the project grammar
 

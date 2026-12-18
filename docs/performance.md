@@ -6,6 +6,16 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Identifier reuse and body checking
+
+At `5e6f7be`, resolution sliced 8,000 uppercase identifier spans on the 4,000-binding input. An isolated scanner experiment retained the original source and slice per span until body checking finished, matching on source identity and half-open offsets. All 8,000 spans were reused. With ordinary string layout the prototype retained 237,780 bytes of string objects plus 262,144 bytes for 8,192 index slots. These are requested bytes, excluding allocator overhead and the shared input. The separate ARC-instrumented run reduced total string allocations from 24,047 to 16,047 with no leaks. The prototype was discarded.
+
+At `234644b`, without retaining a cache, the same workload also made 16,047 allocations with zero live strings at exit. The checker still slices the identifiers twice. It instead avoids constructing 4,000 guard keys for a scope without checked results and 4,000 temporary strings for integer tokens whose digit count guarantees they fit. Run `python3 -B tests/frontend_cost.py` to measure isolated increments and verify checked-error spans and integer boundaries.
+
+Three paired runs used `python3 -B tools/bench.py --baseline /path/to/5e6f7be/build/arnie --baseline-names uppercase`. Each had nine measured samples after warmup. Checking took 8.908–8.994 ms against 9.070–9.281 ms. Formatting took 16.049–16.509 ms against 16.575–16.749 ms. Peak check RSS ranges overlapped.
+
+Against v0.23.15 all four check sizes and formatting still triggered warnings. At 4,000 bindings the candidate took 8.845 ms to check and 15.965 ms to format against 3.353 and 9.964 ms. Peak check RSS was 4,636,672 versus 2,473,984 bytes. See [samples and host details](./body-timings.json). Next measure temporary map storage used when a single binding is handed from project binding to its enclosing scope.
+
 ## Local probe costs
 
 In a separate scanner built with `ARNIE_ARC_STATS`, tally each string allocation by line, column and byte range between entry to `SYNTAX.PROJECT` and `SYNTAX.PROJECT_BODIES`. On the 4,000-binding input at `05de5d4`, the resolver made 8,000 identifier slices, 8,000 decimal hash strings and 4,000 qualified keys for an empty global table. With 38 other allocations the total was 20,038. At `407e480` ordinary resolution used 8,038 allocations, retaining the same 8,000 slices. Explicit statistics still allocated the 8,000 hash strings needed by its counted bucket traversal. The [scope example](./guide.html#inspect-local-scope) explains what the counter measures.
