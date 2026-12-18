@@ -8,6 +8,8 @@ int uppercase_main(int, char **);
 static int usage(void) {
     fputs("usage: arnie [--names=legacy] COMMAND ...\n"
           "       arnie --names=uppercase check FILE [--json|--stats] | run FILE [-- ARG...]"
+          " | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]]"
+          " [--manifest|--verify-manifest JSON] | explain FILE --cache DIR"
           " | emit-c FILE [--jobs N] | fmt FILE [--stdout|--check]"
           " | check-driver FILE | driver-c FILE | --build-info\n", stderr);
     return 2;
@@ -24,10 +26,9 @@ int main(int argc, char **argv) {
     --argc;
     if (!upper) return legacy_main(argc, argv);
 
-    // Recursive comparisons would lose the selector. Cache and manifest
-    // commands also need a grammar identity before they can share storage.
+    // Recursive comparisons would lose the selector.
     const char *commands[] = {"check", "run", "emit-c", "fmt", "check-driver",
-                              "driver-c", "--build-info", NULL};
+                              "driver-c", "build", "explain", "--build-info", NULL};
     for (int i=0; commands[i]; ++i) {
         if (strcmp(argv[1], commands[i])) continue;
         if (argc == 4 && (!strcmp(argv[1], "emit-c") || !strcmp(argv[1], "driver-c"))
