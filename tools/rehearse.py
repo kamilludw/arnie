@@ -75,6 +75,8 @@ def roots(work, upper, hosts):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--guide", action="store_true", help="preview or rehearse the guide text programs")
+    parser.add_argument("--choices", type=Path, help="explicit guide review list")
     mode.add_argument("--discovery", action="store_true", help="inventory discovery and exercise the legacy cases")
     mode.add_argument("--history", action="store_true", help="run all unchanged milestones in a legacy environment")
     mode.add_argument("--offline", action="store_true", help="test an empty uppercase Makefile build and fallback")
@@ -83,6 +85,14 @@ if __name__ == "__main__":
     if os.environ.get("ARNIE_DISCOVERY_REPLAY") == "1":
         parser.error("nested rehearsal inside discovery replay")
     with tempfile.TemporaryDirectory() as tmp:
+        if args.guide:
+            import guide_rehearsal
+            try:
+                sys.exit(guide_rehearsal.run(Path(tmp), args.choices))
+            except (ValueError, OSError, subprocess.CalledProcessError) as exc:
+                parser.error(str(exc))
+        if args.choices is not None:
+            parser.error("--choices requires --guide")
         if args.offline or args.history or args.discovery:
             import offline
             offline.run(Path(tmp), CHOICES, history=args.history, discovery=args.discovery)

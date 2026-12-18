@@ -75,6 +75,7 @@
     "test_history_replay",
     "test_make_replay",
     "test_rehearsal",
+    "test_rehearsal_guide",
     "test_rehearsal_offline",
     "test_rehearsal_roots"
   ]

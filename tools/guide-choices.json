@@ -1,0 +1,14 @@
+[
+  "example-choices/snapshot.json",
+  "example-names.json",
+  "example-choices/tree.json",
+  "example-choices/records.json",
+  "example-choices/signal.json",
+  "example-choices/declarations.json",
+  "example-choices/strings.json",
+  "example-choices/accounting.json",
+  "example-choices/lists.json",
+  "example-choices/interfaces.json",
+  "example-choices/borrow.json",
+  "example-choices/field.json"
+]
