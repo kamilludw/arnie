@@ -1,3 +1,6 @@
+#ifndef ARNIE_EXACT_DIRECTORY_H
+#define ARNIE_EXACT_DIRECTORY_H
+
 // stat alone accepts a different spelling on a case-insensitive volume.
 static bool exact_directory(const char *parent, const char *name) {
     DIR *d = opendir(*parent ? parent : "/");
@@ -14,3 +17,5 @@ static bool exact_directory(const char *parent, const char *name) {
     closedir(d);
     return found;
 }
+
+#endif

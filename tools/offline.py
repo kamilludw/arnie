@@ -19,9 +19,10 @@ def prepare(tree, upper):
     for name in ("src/default.c", "src/host.py", "tools/seed.py", "tools/target_snapshot.py",
                  "tools/reviewed_seed.py", snapshot.REVIEW, "tests/milestones/0.24.0.sh"):
         files[name] = (ROOT / name).read_bytes()
-    # Both default.c and host.py consume this file. Carry grammar selection
-    # into the standalone host as well as the two ordinary links.
-    files["src/independent.c"] = b"#define ARNIE_UPPERCASE 1\n" + files["src/independent.c"]
+    # The mixed driver embeds comparison.h through arnie.c. The ordinary
+    # links and exported host consume the same runner through independent.c.
+    for host in ("src/independent.c", "src/arnie.c"):
+        files[host] = b"#define ARNIE_UPPERCASE 1\n" + files[host]
     files["VERSION"] = (uppercase_version() + "\n").encode()
     for name, data in kit.items():
         if name.startswith("tools/target/") and name.endswith(".h"):
