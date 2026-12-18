@@ -356,7 +356,21 @@ The first command provides the compiler used to prepare reviewed inputs. The sec
 
 The seed compiler and rebuilt compiler each run `tools/target/read_id.arn` and must print `42`. They also run the unchanged 0.24.0 milestone test. Each must select all twelve uppercase conformance cases, as must a fresh link from `independent-host`. The harness then moves the build and seed directories away, restores the staged handwritten source and runs `make fallback`. The C compiler must print the same answer and reject a lowercase variable.
 
-Look for `0.24.0+names.uppercase`, 12 source checks, 5 seed checks, 2 milestone runs and `fallback` set to true in the JSON report. The command leaves no installable compiler. It checks a clean build only. Incremental builds on case-sensitive volumes still need review because the ordinary Makefile lists lowercase `src/syntax` and the staged module is `src/SYNTAX`.
+Look for `0.24.0+names.uppercase`, 12 source checks, 5 seed checks, 2 milestone runs and `fallback` set to true in the JSON report. The command leaves no installable compiler.
+
+## Check incremental compiler builds
+
+Start at the repository root. To run the legacy example and check both sets of compiler dependencies, use the following commands.
+
+```sh
+make
+build/arnie run examples/namemode.arn
+PYTHONPATH=tests python3 -B -m unittest test_incremental test_rehearsal_offline
+```
+
+The example prints `items 42`. In separate temporary checkouts, the tests inspect the paths Make records for `build/arnie`, `build/mixed` and `build/scanner`. They touch all 11 legacy inputs and 12 uppercase inputs one at a time. After each touch, a dry run must schedule both translations. Restoring the timestamp must clear that work. Temporarily removing any required syntax file must produce a missing prerequisite error.
+
+Each checkout also touches `checker.arn` and completes a real rebuild. Both C outputs must still match the corresponding seeds. The offline test runs the uppercase field access example and checks for `42`. The tests compare literal directory spellings even when the filesystem accepts either case.
 
 ## Select a naming convention
 
