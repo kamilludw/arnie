@@ -96,6 +96,12 @@ def controls(tree, upper):
 def make_test(tree):
     launchers = [tree / "build" / name for name in ("arnie", "mixed")]
     original = [path.read_bytes() for path in launchers]
+    # Only for the nonexecuting timestamp query: the order-only phony
+    # seed check is always pending. The dry run and real test both retain it.
+    query = subprocess.run(["make", "-q", "-o", "seed-integrity", "build/arnie", "build/mixed"],
+                           cwd=tree)
+    if query.returncode:
+        raise ValueError("legacy launcher would be rebuilt")
     plan = subprocess.check_output(["make", "-n", "test"], cwd=tree, text=True).splitlines()
     if any("unittest" in cmd and "discover" in cmd for cmd in plan):
         raise ValueError("recursive test discovery")
@@ -135,11 +141,11 @@ def history(staged):
     # Build the real legacy prerequisites, including stage C, the mixed
     # scanner translation and the embedded runtime used by isolated probes.
     command(tree, "make", "-s", "build/arnie", "build/mixed")
-    launchers(staged, build)
     legacy = staged / "legacy"
     command(legacy, "make", "-s", "build/scanner")
     for name in ("bootstrap", "scanner"):
         shutil.copy(legacy / "build" / name, build / name)
+    launchers(staged, build)
     independent(tree)
     # Move the entire launch environment before use. No original working
     # directory or neighboring compiler from the generating checkout is needed.
