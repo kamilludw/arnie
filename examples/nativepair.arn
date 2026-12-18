@@ -1,0 +1,14 @@
+TRUST ME Price
+    LEARN IT WELL total() int
+
+WHAT'S IN THIS Order
+    units: int
+    cost: int
+
+YOU ARE JOHN CONNOR Price for Order
+    LEARN IT WELL total() int
+        TAKE IT BACK self.units * self.cost
+
+IT'S SHOWTIME
+    STAY HERE basket = Order(units = 6, cost = 7)
+    TALK TO THE HAND Price.total(basket)

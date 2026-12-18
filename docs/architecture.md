@@ -382,7 +382,7 @@ The independent host shares the file inventory, formatter callbacks and process 
 
 The opt-in host forks one child per root. Each starts with an empty inventory and enters the translated driver. Both write to one temporary stream with conditional directives between translations. The parent publishes that stream only after both children succeed.
 
-`make independent-check` builds the frozen 0.23.14 independent compiler from a local Git archive. Its separate scanner-ir and driver-project-ir translations seed stage 1 with the current exported host. Stage 1 generates stage 2, then stage 2 generates stage 3. The same C17 flags, host, private header and snapshot of Arnie inputs apply throughout. Each link compiles the same bundle twice. The check compares the input and regenerated C, formatter bytes and example translations, including the expected interface rejection. It runs both rebuilt compilers against golden outputs, the previous mixed compiler's experimental checks and invalid inputs with known byte positions.
+`make independent-check` builds the frozen 0.23.14 independent compiler from a local Git archive. Its separate scanner-ir and driver-project-ir translations seed stage 1 with the current exported host. Stage 1 generates stage 2, then stage 2 generates stage 3. The same C17 flags, host, private header and snapshot of Arnie inputs apply throughout. Each link compiles the same bundle twice. The check compares the input and regenerated C, formatter bytes and example translations, including public interface C and the restricted scanner-ir rejection. It runs both rebuilt compilers against golden outputs, the previous mixed compiler's experimental checks and invalid inputs with known byte positions.
 
 An instrumented link checks ARC reports for both components on each root. A clean link from saved C and the header must regenerate identical C. The older mixed compiler also runs its own example in a separate directory. Recovery is manual. No translation error switches compilers automatically. Shared runtime or compiler defects can survive a fixed point, and host binaries may vary across links.
 
@@ -391,7 +391,7 @@ An instrumented link checks ARC reports for both components on each root. A clea
 - The default build still uses the bootstrap to generate the first scanner. The experimental scanner translation depends on the C runtime and a file inventory supplied by the host.
 - `build/arnie emit-ir src/driver.arn` rejects private driver calls with E019. The private driver-ir command still checks a scalar subset. The full driver requires driver-project-ir and host definitions at link time.
 - In the mixed build, source validation, module loading, case title collection, native linking and process isolation still depend on C. The runtime headers implement file access, stream management, storage and the benchmark clock. The experimental commands leave default generator selection unchanged.
-- The independent `emit-c` command and case runners reject interface-valued signatures. The graph limit is 128 input files and expression lowering allows 128 recursive steps.
+- The restricted `scanner-ir` command and case runners reject interface-valued signatures. The graph limit is 128 input files and expression lowering allows 128 recursive steps.
 
 ## Native command driver
 
@@ -406,6 +406,8 @@ The release driver routes each validated action in src/driver.arn. The host reta
 On a JSON source error the checker supplies three spans and nullable fields. Arnie chooses the schema, numeric coordinates, related locations and field order. Host quoting preserves raw path bytes. Diagnostic rendering ends the failed command. Test and benchmark summaries retain their separate host encoders.
 
 Like conformance, parity launches an embedded Python script in isolated mode. Its reference is the executable the caller selects. The default and mixed hosts use the same comparison scripts. The default's verified IR emitter and the bootstrap's handwritten C emitter produce different source bytes. Parity counts these even if native behavior agrees. Run `build/bootstrap emit-c src/scanner.arn` and `build/bootstrap driver-c src/driver.arn` to reproduce the frozen compiler inputs. The syntax module is imported by the scanner.
+
+Repository tests compare mixed C with bootstrap C and default C with the separately linked independent compiler. Both compiler translations also match their checked-in seeds. Across emitters the fixture harness compares diagnostic bytes, formatting and exit status directly, then compiles and executes successful translations. It runs trusted fixtures only. The public parity command never executes a supplied program.
 
 ## Mixed compiler fixed point
 

@@ -1376,7 +1376,30 @@ build/reader
 
 Look for `pack` before the call to `measure`. It stores the Meter and a tag identifying its implementation. Inside `measure`, `dispatch` reads that tag to select the correct method. The compiler evaluates the receiver once. A copied interface value keeps any strings in the selected receiver alive.
 
-You can also use `build` with the usual cache and job options. On this candidate, `emit-c`, `scanner-ir` and the test and benchmark runners still reject interface parameters and results. Use `emit-ir` for standalone C in this case.
+You can also use `build` with the usual cache and job options. Use `emit-c` or `emit-ir` for standalone C. The restricted `scanner-ir` command and the test and benchmark runners still reject interface parameters and results.
+
+## Compare native programs
+
+Save this as `examples/nativepair.arn` or use the supplied file.
+
+```text
+TRUST ME Price
+    LEARN IT WELL total() int
+
+WHAT'S IN THIS Order
+    units: int
+    cost: int
+
+YOU ARE JOHN CONNOR Price for Order
+    LEARN IT WELL total() int
+        TAKE IT BACK self.units * self.cost
+
+IT'S SHOWTIME
+    STAY HERE basket = Order(units = 6, cost = 7)
+    TALK TO THE HAND Price.total(basket)
+```
+
+Run `make build/independent build/mixed` and then `python3 tests/parity.py`. Each compiler pair must agree on the C it produces. Across emitters the test compiles both translations and compares status, standard output and errors. Both programs print `42`. Try `build/arnie emit-c examples/interfaces.arn > build/interfaces.c` to inspect dispatch through a parameter. Compile with `cc -std=c17 build/interfaces.c -o build/interfaces` and run `build/interfaces` for three lines of `42`.
 
 ## Arguments and byte files
 
