@@ -77,7 +77,7 @@ def rehearse(binary, root):
         plan = preview(legacy / entry.name, staged, review)
         for name, text in plan["files"].items():
             path = staged / name
-            assert staged in path.resolve().parents, name
+            assert staged.resolve() in path.resolve().parents, name
             path.parent.mkdir(parents=True, exist_ok=True)
             with path.open("xb") as f:
                 f.write(text.encode())
