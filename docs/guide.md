@@ -362,19 +362,19 @@ Look for `0.24.0+names.uppercase`, 12 uppercase source checks, 5 uppercase seed 
 
 ## Replay the historical milestones
 
-Run the following from the repository root. The JSON report records the compiler operand and SHA-256 digest of each successful script.
+Run the following from the repository root. The JSON report records the expanded `make test` commands in order and the compiler operand and SHA-256 digest of each successful milestone script.
 
 ```sh
 make
 python3 -B tools/rehearse.py --history > build/history.json
-python3 -c 'import json; r=json.load(open("build/history.json")); print(r["default"], r["grammar"], len(r["milestones"]))'
+python3 -c 'import json; r=json.load(open("build/history.json")); print(r["default"], r["grammar"], len(r["make_test"]), len(r["milestones"]))'
 ```
 
-The current report prints `uppercase legacy 62`. The first word names the default of the staged compilers. The second names the grammar selected by the historical launchers. The count includes every shell script under `tests/milestones`, including the unchanged 0.24.0 regression. The rehearsal stops if any script fails. Compiler warnings from the scripts remain visible on stderr.
+The current report prints `uppercase legacy 89 62`. The first word names the default of the staged compilers. The second names the grammar selected by the historical launchers. Make issues 89 commands, including both seed comparisons, 28 Python commands, 51 shell commands and 8 formatter checks. The separate milestone count includes every shell script under `tests/milestones`, including the unchanged 0.24.0 regression. The rehearsal stops if any script fails. Compiler warnings from the scripts remain visible on stderr.
 
 The command first completes the offline checks. It then moves a temporary checkout containing the original examples, source and tests. Its `build/arnie` and `build/mixed` launchers pass `--names=legacy` on every invocation. The underlying executables still reject legacy declarations without that switch. Running each version of `namemode.arn` in the matching grammar must print `items 42`.
 
-The standalone scanner, handwritten bootstrap and separately linked independent host each use legacy inputs. This replay covers the milestone scripts and scanner fixtures. It does not invoke the full release gate or recursively run test discovery.
+The standalone scanner, handwritten bootstrap and separately linked independent host each use legacy inputs. The replay runs the original `make test` target in full. It then runs the dedicated milestone inventory even when a script already ran through Make. Any launcher replacement or missing recipe command fails the replay. It does not invoke the full release gate or recursively run test discovery.
 
 ## Check incremental compiler builds
 

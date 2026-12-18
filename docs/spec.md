@@ -92,7 +92,7 @@ In the temporary uppercase rehearsal, `rebuild-c` takes no additional arguments.
 
 The offline rehearsal records `0.24.0+names.uppercase` as the staged generator, together with the review digest, every reviewed source digest and the two translation digests. It rejects legacy provenance even when both C digests match. The staged seed, rebuilt compiler and exported host select the uppercase conformance corpus by default.
 
-In the offline rehearsal the staged seed, rebuilt and mixed compilers accept one leading `--names=legacy` or `--names=uppercase`. An absent selector means uppercase. A repeated or unknown selector, or a selector without a command, returns usage status 2. The selected compiler handles the whole invocation, including recursive conformance checks. A rejected input is never retried with another grammar.
+In the offline rehearsal the staged seed, rebuilt and mixed compilers accept one leading `--names=legacy` or `--names=uppercase`. An absent selector means uppercase. A repeated or unknown selector returns usage status 2. A valid selector without a command returns status 2 with the full usage message of the selected host. The selected compiler handles the whole invocation, including recursive conformance checks. A rejected input is never retried with another grammar.
 
 Compiler builds track the module paths as spelled on disk. Legacy roots use `src/syntax` and reviewed uppercase roots use `src/SYNTAX`. In both cases each required syntax file is a build prerequisite, including `names.arn` for the uppercase grammar.
 
