@@ -42,6 +42,11 @@ class Commands(unittest.TestCase):
         self.assertEqual(bad.returncode, 1)
         self.assertIn("stale file", json.loads(bad.stdout)["issues"][0]["message"])
 
+    def test_root_recipe(self):
+        # Suppress recursive recipes while inspecting the top-level test plan.
+        plan = subprocess.check_output(["make", "-n", "MAKE=:", "test"], text=True, timeout=30)
+        self.assertEqual(plan.splitlines().count("python3 -B tests/migration_commands.py"), 1)
+
     def test_showcase(self):
         script = Path("showcase/run.sh").read_text()
         for action in ("fmt", "check", "run", "build", "emit-c"):
