@@ -235,6 +235,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
         STAY HERE FN = K == "LEARN IT WELL"
         STAY HERE LOOP = K == "REPEAT" && (TOKEN_KIND(U, I + 2) == "in" || TOKEN_KIND(U, I + 2) == ",")
         STAY HERE BIND = K == "STAY HERE" || K == "LIQUID METAL"
+        # Hold the first target inline. Additional targets preserve source order.
+        LIQUID METAL FIRST_PENDING = LOCAL_BINDING(NAME = "", DEPTH = 0, TOKEN = -1)
         LIQUID METAL PENDING: [LOCAL_BINDING] = []
         LIQUID METAL J = I
         WHAT IF THIS IS A DREAM DECLARATION_KIND(K) != ""
@@ -272,7 +274,11 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                         LIQUID METAL SCOPE = DEPTH
                         WHAT IF THIS IS A DREAM !BIND
                             SCOPE += 1
-                        PENDING = list.append(PENDING, LOCAL_BINDING(NAME = S, DEPTH = SCOPE, TOKEN = J))
+                        STAY HERE NEXT_PENDING = LOCAL_BINDING(NAME = S, DEPTH = SCOPE, TOKEN = J)
+                        WHAT IF THIS IS A DREAM FIRST_PENDING.TOKEN < 0
+                            FIRST_PENDING = NEXT_PENDING
+                        I GUESS NOT
+                            PENDING = list.append(PENDING, NEXT_PENDING)
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM PREV != "." && !(NEXT == "=" && J != I)
                         STAY HERE LOCAL, _, COMPARED = PROBE_LOCAL(PARENTS, LOCALS, S, MEASURED)
@@ -320,7 +326,13 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                     WHAT IF THIS IS A DREAM LISTING
                                         TALK TO THE HAND "ref {LOCATION(U, J)} {MEMBER_NAME} {ITEM.LOCATION}"
             J += 1
-        REPEAT B in PENDING
+        # No target is visible until its whole initializer has resolved.
+        LIQUID METAL ORDINAL = 0
+        REPEAT FIRST_PENDING.TOKEN >= 0 && ORDINAL <= list.length(PENDING)
+            LIQUID METAL B = FIRST_PENDING
+            WHAT IF THIS IS A DREAM ORDINAL > 0
+                B = PENDING[ORDINAL - 1]
+            ORDINAL += 1
             WHAT IF THIS IS A DREAM list.length(LIVE) > 0 && LIVE[0].DEPTH < B.DEPTH
                 PARENTS = list.append(PARENTS, BINDING_SCOPE(LIVE = LIVE, LOCALS = LOCALS))
                 LIVE = []
