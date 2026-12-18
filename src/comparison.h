@@ -26,7 +26,13 @@ int64_t driverConformance(void) {
     static const char script[] = {
 #include "../build/conformance.inc"
     };
-    execlp("python3","python3","-I","-c",script,command_args[0],command_args[2],(char *)NULL);
+    execlp("python3","python3","-I","-c",script,
+#ifdef ARNIE_DUAL_NAMES
+           "--names=" ARNIE_DUAL_NAMES,
+#elif defined(ARNIE_UPPERCASE)
+           "--corpus=uppercase",
+#endif
+           command_args[0],command_args[2],(char *)NULL);
     perror("python3");
     return 2;
 }

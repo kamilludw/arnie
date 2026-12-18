@@ -51,18 +51,69 @@ LEARN IT WELL test(x: Flag) int
             TAKE IT BACK 1
 
 """ + show + "1\n"
+    yield from arithmetic(show)
+
+
+def uppercase_corpus():
+    entry = "IT'S SHOWTIME\n    "
+    show = entry + "TALK TO THE HAND "
+    yield "call", None, ("LEARN IT WELL TWICE(N: int) int\n    TAKE IT BACK N * 2\n\n"
+                         + show + "TWICE(21)\n")
+    yield "bad-type", None, entry + "STAY HERE X: int = NEGATIVE\n"
+    yield "overflow", None, ("LEARN IT WELL INC(N: int) int\n    TAKE IT BACK N + 1\n\n"
+                             + show + "INC(9223372036854775807)\n")
+    yield "guard", None, """WHAT THE HELL ARE YOU FAULT
+    EMPTY
+
+LEARN IT WELL READ() (int, FAULT?)
+    TAKE IT BACK 42, NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE ANSWER, ERR = READ()
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND ANSWER
+    TALK TO THE HAND ANSWER
+"""
+    yield "optional", None, entry + """STAY HERE X: int? = 42
+    WHAT IF THIS IS A DREAM X != NO CHANCE
+        TALK TO THE HAND X
+"""
+    yield "pure", None, """DO IT LEARN IT WELL LOG(N: int) void
+    TALK TO THE HAND N
+    TAKE IT BACK
+
+LEARN IT WELL F() void
+    LOG(3)
+    TAKE IT BACK
+
+""" + show + "1\n"
+    yield "match", None, """WHAT THE HELL ARE YOU FLAG
+    YES
+    NO
+
+LEARN IT WELL TEST(X: FLAG) int
+    HOW DO I LOOK X
+        YES
+            TAKE IT BACK 1
+
+""" + show + "1\n"
+    yield from arithmetic(show)
+    yield "spelling", None, entry + "STAY HERE oldName = 42\n    TALK TO THE HAND oldName\n"
+
+
+def arithmetic(show):
     for seed in (17, 31, 41, 53):
         n = (seed * 73 + 19) % 101
         operand = "AFFIRMATIVE" if seed == 53 else str(seed)
         yield f"seed-{seed}", seed, show + f"({n}+{operand})*2\n"
 
 
-def observe(exe, phase, path, reference):
+def observe(command, phase, path, reference):
     args = {"check": ["check", path, "--json"] if reference else ["typecheck", path],
             "fmt": ["fmt", path, "--stdout"], "run": ["run", path]}
-    p = subprocess.run([exe, *args[phase]], capture_output=True, timeout=30)
+    p = subprocess.run([*command, *args[phase]], capture_output=True, timeout=30)
     if p.returncode < 0 or p.returncode == 2 or p.returncode >= 128:
-        raise ValueError(f"{exe} {phase} {path} failed ({p.returncode}): {p.stderr!r}")
+        raise ValueError(f"{command[0]} {phase} {path} failed ({p.returncode}): {p.stderr!r}")
     result = {"status": p.returncode, "stdout": p.stdout.decode(errors="surrogateescape"),
               "stderr": p.stderr.decode(errors="surrogateescape")}
     if phase == "check":
@@ -78,9 +129,9 @@ def observe(exe, phase, path, reference):
     return result
 
 
-def compare(left, right):
+def compare(left, right, cases):
     failures = []
-    cases = list(corpus())
+    cases = list(cases)
     for name, seed, source in cases:
         path = Path(name + ".arn")
         for phase in ("check", "fmt", "run"):
@@ -107,11 +158,22 @@ def executable(arg):
 
 
 try:
-    reference = executable(sys.argv[1])
-    candidate = executable(sys.argv[-1])
+    args = sys.argv[1:]
+    selector = []
+    cases = corpus
+    if args and args[0] in ("--names=uppercase", "--names=legacy", "--corpus=uppercase"):
+        option = args.pop(0)
+        if option != "--names=legacy":
+            cases = uppercase_corpus
+        if option.startswith("--names="):
+            selector = [option]
+    if len(args) not in (1, 2):
+        raise ValueError("expected a compiler and optional external candidate")
+    reference = [executable(args[0]), *selector]
+    candidate = reference if len(args) == 1 else [executable(args[1])]
     with tempfile.TemporaryDirectory() as directory:
         os.chdir(directory)
-        sys.exit(compare(reference, candidate))
+        sys.exit(compare(reference, candidate, cases()))
 except (ValueError, OSError, subprocess.TimeoutExpired) as exc:
     print(f"conformance: {exc}", file=sys.stderr)
     sys.exit(2)

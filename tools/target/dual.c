@@ -12,7 +12,7 @@ static int usage(void) {
           " [--manifest|--verify-manifest JSON] | explain FILE --cache DIR"
           " | emit-c FILE [--jobs N] | fmt FILE [--stdout|--check]"
           " | parity --reference-names=uppercase|legacy|native COMPILER FILE..."
-          " | check-driver FILE | driver-c FILE | --build-info\n", stderr);
+          " | typecheck FILE | conformance [COMPILER] | check-driver FILE | driver-c FILE | --build-info\n", stderr);
     return 2;
 }
 
@@ -30,7 +30,8 @@ int main(int argc, char **argv) {
     if (!strcmp(argv[1], "parity") &&
         (argc < 5 || strncmp(argv[2], "--reference-names=", 18))) return usage();
     const char *commands[] = {"check", "run", "emit-c", "fmt", "check-driver",
-                              "driver-c", "build", "explain", "parity", "--build-info", NULL};
+                              "driver-c", "build", "explain", "parity", "typecheck",
+                              "conformance", "--build-info", NULL};
     for (int i=0; commands[i]; ++i) {
         if (strcmp(argv[1], commands[i])) continue;
         if (argc == 4 && (!strcmp(argv[1], "emit-c") || !strcmp(argv[1], "driver-c"))

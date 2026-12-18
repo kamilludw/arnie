@@ -25,6 +25,18 @@
 +                TAKE IT BACK readUnits(path, 2)
              WHAT IF THIS IS A DREAM path == "check-json"
                  TAKE IT BACK readUnits("check-arnie", 2)
+@@ -515,4 +522,11 @@
+             WHAT IF THIS IS A DREAM mode == "typecheck"
++                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 2)) != 0
++                    TAKE IT BACK 1
++                STAY HERE expanded, error = references(data, tokens, 0, AFFIRMATIVE, data, path, 2)
++                WHAT IF THIS IS A DREAM error != 0
++                    TAKE IT BACK error
++                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = expanded, index = 0, style = 2)) != 0
++                    TAKE IT BACK 1
+                 WHAT IF THIS IS A DREAM syntax.parse(tokens, NEGATIVE) != 0
+                     TAKE IT BACK 1
+                 TAKE IT BACK syntax.typecheck(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
 --- a/syntax/resolver.arn
 +++ b/syntax/resolver.arn
 @@ -44,6 +44,4 @@

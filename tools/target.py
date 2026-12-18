@@ -79,7 +79,7 @@ def self_host(work, dest, choices):
     # Use the same exact-case inventory headers for the linked compiler.
     shutil.copyfile(ROOT / "src/independent.c", work / "independent.c")
     linked = dest / "arnie"
-    subprocess.run(["cc", "-std=c17", "-iquote", ROOT / "src", work / "independent.c",
+    subprocess.run(["cc", "-std=c17", "-DARNIE_UPPERCASE", "-iquote", ROOT / "src", work / "independent.c",
                     *objects, "-o", linked], check=True)
     for stem, check, emit, _ in units:
         source = dest / (stem + ".arn")

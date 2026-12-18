@@ -46,7 +46,7 @@ def recover(tree, roots):
             subprocess.run(["cc", "-std=c17", *flags, "-c", c, "-o", objects[-1]], check=True)
         if stage != 2:
             compiler = tree / f"linked-{stage}"
-            subprocess.run(["cc", "-std=c17", src / "independent.c", *objects, "-o", compiler],
+            subprocess.run(["cc", "-std=c17", "-DARNIE_UPPERCASE", src / "independent.c", *objects, "-o", compiler],
                            check=True)
     return compiler
 
