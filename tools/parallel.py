@@ -61,7 +61,8 @@ def inventory():
 def inputs():
     for name in ("tools", "src", "tests", "examples", "docs", "seed", "showcase",
                  "milestones", ".github", "VERSION", "Makefile", "README.md",
-                 "build/arnie", "build/bootstrap", "build/mixed", "build/independent"):
+                 "build/arnie", "build/bootstrap", "build/mixed", "build/independent",
+                 "build/stage/scanner.c", "build/stage/driver.c", *Path("build").glob("*.inc")):
         base = Path(name)
         for file in base.rglob("*") if base.is_dir() else [base]:
             if file.is_file() and "__pycache__" not in file.parts and "_site" not in file.parts:
