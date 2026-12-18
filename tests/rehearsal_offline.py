@@ -106,6 +106,8 @@ def check():
         sys.path.insert(0, str(rehearsal_roots.ROOT / "tools"))
         import assembly
         report = assembly.run(root, Path(sys.argv[2]))
+        if sys.argv[3:] == ["--discovery"]:
+            report["discovery"] = assembly.discovery(root)
         run("make", "-s", "seed-integrity")
         (root.parent / "assembly.json").write_text(json.dumps(report))
     Path("build").rename(root.parent / "ordinary")

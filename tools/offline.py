@@ -93,13 +93,24 @@ def run(work, choices, *, history=False, discovery=False, assembly=None):
     manifest = subprocess.check_output(["python3", "tools/reviewed_seed.py"], cwd=tree, env=env)
     (tree / "seed/manifest.json").write_bytes(manifest)
     flags = ["--assemble", assembly] if assembly else []
+    if assembly and discovery:
+        flags.append("--discovery")
     subprocess.run([sys.executable, "-B", ROOT / "tests/rehearsal_offline.py", *flags],
                    cwd=tree, env=env, check=True, stdout=subprocess.PIPE if history or discovery else None)
     if history or discovery:
         flags = ["--discovery"] if discovery else []
+        if assembly and discovery:
+            flags.append("--assembled")
         result = subprocess.run([sys.executable, "-B", ROOT / "tests/history_replay.py", *flags],
                                 cwd=tree, env=env, check=True, stdout=subprocess.PIPE if assembly else None)
         if assembly:
             report = json.loads(result.stdout)
             report["assembly"] = json.loads((work / "assembly.json").read_bytes())
+            if discovery:
+                stage = report["assembly"]["discovery"]
+                if stage["groups"] != report["groups"] or stage["outer"] != report["outer"]:
+                    raise ValueError("assembled discovery inventory changed")
+                all_ids = {name for ids in report["groups"].values() for name in ids}
+                if set(stage["passed"] + report["passed"]) != all_ids - set(report["outer"]):
+                    raise ValueError("incomplete assembly discovery")
             print(json.dumps(report, sort_keys=True))

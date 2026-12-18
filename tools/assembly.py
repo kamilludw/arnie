@@ -1,7 +1,11 @@
 """Check the proposed default before dismantling the clean offline build."""
 import json
 import re
+import shutil
+import subprocess
+import sys
 
+import assembled_spec
 import guide_rehearsal
 import rehearsal
 import reviewed_seed
@@ -39,20 +43,15 @@ digit       = ? ASCII 0 through 9 ? ;""" + text[end:])
     grammar = docs / "grammar.ebnf"
     grammar.write_text(text)
     validate(grammar.read_text())
-    spec = docs / "spec.md"
-    spec.write_text(f"""# Staged identifier specification
-
-Use `{PATTERN}` for all user names including imports, qualifiers and types.
-Limit each to 63 bytes and exclude exact reserved tokens. A lone underscore
-is a discard. Preserve implicit self, primitives, builtins and external hosts.
-Resolve calls by declaration and syntax. Match module directories exactly.
-Use `--names=legacy` for the original rules.
-""")
-    return grammar.read_text(), re.compile(spec.read_text().split("`")[1])
+    spec = assembled_spec.stage(ROOT / "docs/spec.md", docs / "spec.md")
+    if spec["identifier"] != PATTERN or spec["limit"] != 63:
+        raise ValueError("staged grammar and specification disagree")
+    return grammar.read_text(), spec
 
 
 def probes(tree, app):
-    grammar, pattern = specification(tree)
+    grammar, spec = specification(tree)
+    pattern = re.compile(spec["identifier"])
     rejected = 0
     for symbol in RULES:
         damaged = re.sub(rf"^{symbol} += .* ;$", f"{symbol} = legacy ;", grammar, flags=re.M)
@@ -68,7 +67,7 @@ def probes(tree, app):
     for name in valid + invalid:
         data = f"IT'S SHOWTIME\n    STAY HERE {name} = 42\n    TALK TO THE HAND {name}\n"
         path.write_text(data)
-        if len(name) <= 63 and pattern.fullmatch(name):
+        if len(name) <= spec["limit"] and pattern.fullmatch(name):
             rehearsal.run(app, tree, "run", path, expected=b"42\n")
         else:
             result = rehearsal.run(app, tree, "check", path, "--json", code=1, error=None)
@@ -76,14 +75,14 @@ def probes(tree, app):
             start = data.index(name)
             if (error["code"], error["start"], error["end"]) != ("E004", start, start + len(name)):
                 raise ValueError((name, error))
-    return dict(valid=valid, invalid=invalid, rejected_mutations=rejected)
+    return dict(valid=valid, invalid=invalid, rejected_mutations=rejected), spec
 
 
 def run(tree, manifest):
     app = tree / "build/arnie"
     work = tree / "build/assembly"
     work.mkdir()
-    grammar = probes(tree, app)
+    grammar, spec = probes(tree, app)
     examples = rehearsal.rehearse(app, work, checkout=tree)
     guide = guide_rehearsal.run(work / "guide", manifest, checkout=tree)
     if not isinstance(guide, dict):
@@ -91,4 +90,29 @@ def run(tree, manifest):
     roots = {"src/" + name: value for name, value in snapshot.review()["sources"].items()}
     seeds = {"seed/" + name: value for name, value in reviewed_seed.HASHES.items()}
     snapshot.inventory(tree, {**roots, **seeds})
-    return dict(grammar=grammar, roots=roots, seeds=seeds, examples=examples, guide=guide)
+    return dict(grammar=grammar, specification=spec, roots=roots, seeds=seeds, examples=examples, guide=guide)
+
+
+def discovery(tree):
+    # Keep the assembled sources, tools and documentation intact while adding
+    # the original suite, its fixtures and the files read by checkout tests.
+    for folder in ("tests", "tools", "docs", "milestones"):
+        for source in (ROOT / folder).rglob("*"):
+            if not source.is_file() or "__pycache__" in source.parts:
+                continue
+            dest = tree / source.relative_to(ROOT)
+            if not dest.exists():
+                dest.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copy(source, dest)
+            elif folder == "tests" and source.read_bytes() != dest.read_bytes():
+                raise ValueError(("changed staged test", dest))
+    for name in ("README.md", ".github/workflows/bootstrap.yml"):
+        (tree / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy(ROOT / name, tree / name)
+    before = {folder: rehearsal.snapshot(tree / folder)
+              for folder in ("src", "seed", "tests", "docs", "examples", "tools", "milestones", ".github")}
+    subprocess.run([sys.executable, "-B", "tests/discovery_replay.py", "--assembled"],
+                   cwd=tree, check=True, timeout=240, stdout=subprocess.PIPE)
+    if any(rehearsal.snapshot(tree / folder) != items for folder, items in before.items()):
+        raise ValueError("assembled discovery modified inputs")
+    return json.loads((tree / "build/discovery.json").read_bytes())

@@ -132,7 +132,7 @@ def standalone(staged, tree):
         command(tree, "cc", "-std=c17", "tools/target/legacy_launch.c", *objects, "-o", "build/" + app)
 
 
-def history(staged, discovery=False):
+def history(staged, discovery=False, assembled=False):
     import json
     import shutil
     from rehearsal import snapshot
@@ -171,8 +171,9 @@ def history(staged, discovery=False):
         build = tree / "build"
         check_fresh(tree)
         launch = snapshot(build)
-        process = subprocess.run([sys.executable, "-B", "tests/discovery_replay.py"], cwd=tree,
-                                 stdout=subprocess.PIPE, timeout=320)
+        flags = ["--original"] if assembled else []
+        process = subprocess.run([sys.executable, "-B", "tests/discovery_replay.py", *flags], cwd=tree,
+                                 stdout=subprocess.PIPE, timeout=650 if assembled else 320)
         process.check_returncode()
         after = snapshot(build)
         if any(after.get(path) != data for path, data in launch.items()):
@@ -189,4 +190,5 @@ def history(staged, discovery=False):
 
 
 if __name__ == "__main__":
-    history(Path.cwd(), sys.argv[1:] == ["--discovery"])
+    history(Path.cwd(), sys.argv[1:2] == ["--discovery"],
+            sys.argv[1:] == ["--discovery", "--assembled"])
