@@ -246,28 +246,20 @@ DO IT LEARN IT WELL LIST_FAILURE(U: UNIT, I: int, END: int, MESSAGE: string, EXP
     TAKE IT BACK ""
 
 # Return only new entries. The caller owns the live environment.
-DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I: int, EQ: int, END: int) ({string: string}, int)
+DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I: int, EQ: int, END: int) ({string: string}, int, string)
     STAY HERE U = C.U
     LIQUID METAL WANT = "optional"
     WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) == ":" && BOUNDARY(U, I, EQ, ",") == EQ
         WANT = RESULT_TYPE(U, I + 2, EQ, C.TABLE)
     STAY HERE ACTUAL = INFER(C, INITIAL, EQ + 1, END, WANT, 0)
     WHAT IF THIS IS A DREAM ACTUAL == ""
-        TAKE IT BACK INITIAL, -1
+        TAKE IT BACK INITIAL, -1, ""
     WHAT IF THIS IS A DREAM ACTUAL == "void" || (WANT == "optional" && ACTUAL == "NO CHANCE")
-        TAKE IT BACK INITIAL, PROBLEM(U, EQ + 1, END, "E010")
+        TAKE IT BACK INITIAL, PROBLEM(U, EQ + 1, END, "E010"), ""
     # A single scalar cannot carry an optional proof or a checked error.
     WHAT IF THIS IS A DREAM EQ == I + 1 && PRIMITIVE(ACTUAL)
-        LIQUID METAL SINGLE_BINDING: {string: string} = {}
-        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) != "_"
-            STAY HERE TARGET_NAME = LEXEME(U, I)
-            SINGLE_BINDING = map.put(SINGLE_BINDING, TARGET_NAME, ACTUAL)
-            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "LIQUID METAL"
-                SINGLE_BINDING = map.put(SINGLE_BINDING, "mutable {TARGET_NAME}", TARGET_NAME)
-            I GUESS NOT
-                WHAT IF THIS IS A DREAM ACTUAL == "int" && INITIAL["@arithmetic"] != NO CHANCE
-                    SINGLE_BINDING = REMEMBER_INTEGER(U, INITIAL, SINGLE_BINDING, TARGET_NAME, EQ + 1, END)
-        TAKE IT BACK SINGLE_BINDING, 0
+        STAY HERE NO_ENTRIES: {string: string} = {}
+        TAKE IT BACK NO_ENTRIES, 0, ACTUAL
     # NO CHANCE is one contextual value, never a result sequence.
     LIQUID METAL OUTPUTS = PARTS(" {ACTUAL}")
     WHAT IF THIS IS A DREAM ACTUAL == "NO CHANCE"
@@ -285,18 +277,18 @@ DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I:
         GUARD = LEXEME(U, TAIL)
     REPEAT OUTPUT in OUTPUTS
         WHAT IF THIS IS A DREAM POS >= EQ
-            TAKE IT BACK INITIAL, TARGET_COUNT(C, EQ + 1, END, "E021")
+            TAKE IT BACK INITIAL, TARGET_COUNT(C, EQ + 1, END, "E021"), ""
         STAY HERE STOP = BOUNDARY(U, POS, EQ, ",")
         STAY HERE IDENT = LEXEME(U, POS)
         LIQUID METAL T = UNSPACE(OUTPUT)
         WHAT IF THIS IS A DREAM STOP > POS + 1
             STAY HERE ANNOTATION = RESULT_TYPE(U, POS + 2, STOP, C.TABLE)
             WHAT IF THIS IS A DREAM (!COMPATIBLE(T, ANNOTATION) && C.TABLE["implements {T} {ANNOTATION}"] == NO CHANCE) || (list.length(OUTPUTS) > 1 && T != ANNOTATION)
-                TAKE IT BACK INITIAL, DETAIL(U, EQ + 1, END, "E010", "initializer does not match type", ANNOTATION, T, POS)
+                TAKE IT BACK INITIAL, DETAIL(U, EQ + 1, END, "E010", "initializer does not match type", ANNOTATION, T, POS), ""
             T = ANNOTATION
         WHAT IF THIS IS A DREAM IDENT != "_"
             WHAT IF THIS IS A DREAM GUARD == "_"
-                TAKE IT BACK INITIAL, UNCHECKED_ERROR(U, TAIL)
+                TAKE IT BACK INITIAL, UNCHECKED_ERROR(U, TAIL), ""
             ENV = INSTALL(ENV, IDENT, T)
             WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "LIQUID METAL"
                 ENV = map.put(ENV, "mutable {IDENT}", IDENT)
@@ -310,14 +302,14 @@ DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I:
                 GUARDED_NAMES = "{GUARDED_NAMES} {IDENT}"
         POS = STOP + 1
     WHAT IF THIS IS A DREAM POS < EQ
-        TAKE IT BACK INITIAL, TARGET_COUNT(C, EQ + 1, END, "E021")
+        TAKE IT BACK INITIAL, TARGET_COUNT(C, EQ + 1, END, "E021"), ""
     # Keep the reverse index in the same scope as the bound names.
     WHAT IF THIS IS A DREAM GUARDED_NAMES != ""
         # One marker shadows with its scope, even if a guard later becomes lost.
         WHAT IF THIS IS A DREAM INITIAL["@guarded"] == NO CHANCE
             ENV = map.put(ENV, "@guarded", "yes")
         ENV = map.put(ENV, "results {GUARD}", GUARDED_NAMES)
-    TAKE IT BACK ENV, 0
+    TAKE IT BACK ENV, 0, ""
 
 DO IT LEARN IT WELL CHECK_ARITHMETIC(C: CHECK_CONTEXT, ENV: {string: string}, BEGIN: int, END: int, DEPTH: int, STRENGTH: int) string
     STAY HERE U = C.U

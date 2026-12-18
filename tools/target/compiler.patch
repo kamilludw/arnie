@@ -190,22 +190,79 @@
          WHAT IF THIS IS A DREAM result != 0
 --- a/syntax/project.arn
 +++ b/syntax/project.arn
-@@ -314,4 +314,7 @@
+@@ -247,5 +247,5 @@
+
+ # Return only new entries. The caller owns the live environment.
+-DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
++DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int, string)
+     STAY HERE u = c.u
+     LIQUID METAL want = "optional"
+@@ -254,19 +254,11 @@
+     STAY HERE actual = infer(c, initial, eq + 1, end, want, 0)
+     WHAT IF THIS IS A DREAM actual == ""
+-        TAKE IT BACK initial, -1
++        TAKE IT BACK initial, -1, ""
+     WHAT IF THIS IS A DREAM actual == "void" || (want == "optional" && actual == "NO CHANCE")
+-        TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
++        TAKE IT BACK initial, problem(u, eq + 1, end, "E010"), ""
+     # A single scalar cannot carry an optional proof or a checked error.
+     WHAT IF THIS IS A DREAM eq == i + 1 && primitive(actual)
+-        LIQUID METAL singleBinding: {string: string} = {}
+-        WHAT IF THIS IS A DREAM tokenKind(u, i) != "_"
+-            STAY HERE targetName = lexeme(u, i)
+-            singleBinding = map.put(singleBinding, targetName, actual)
+-            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
+-                singleBinding = map.put(singleBinding, "mutable {targetName}", targetName)
+-            I GUESS NOT
+-                WHAT IF THIS IS A DREAM actual == "int" && initial["@arithmetic"] != NO CHANCE
+-                    singleBinding = rememberInteger(u, initial, singleBinding, targetName, eq + 1, end)
+-        TAKE IT BACK singleBinding, 0
++        STAY HERE noEntries: {string: string} = {}
++        TAKE IT BACK noEntries, 0, actual
+     # NO CHANCE is one contextual value, never a result sequence.
+     LIQUID METAL outputs = parts(" {actual}")
+@@ -286,5 +278,5 @@
+     REPEAT output in outputs
+         WHAT IF THIS IS A DREAM pos >= eq
+-            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
++            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021"), ""
+         STAY HERE stop = boundary(u, pos, eq, ",")
+         STAY HERE ident = lexeme(u, pos)
+@@ -293,9 +285,9 @@
+             STAY HERE annotation = resultType(u, pos + 2, stop, c.table)
+             WHAT IF THIS IS A DREAM (!compatible(t, annotation) && c.table["implements {t} {annotation}"] == NO CHANCE) || (list.length(outputs) > 1 && t != annotation)
+-                TAKE IT BACK initial, detail(u, eq + 1, end, "E010", "initializer does not match type", annotation, t, pos)
++                TAKE IT BACK initial, detail(u, eq + 1, end, "E010", "initializer does not match type", annotation, t, pos), ""
+             t = annotation
+         WHAT IF THIS IS A DREAM ident != "_"
+             WHAT IF THIS IS A DREAM guard == "_"
+-                TAKE IT BACK initial, uncheckedError(u, tail)
++                TAKE IT BACK initial, uncheckedError(u, tail), ""
+             env = install(env, ident, t)
+             WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
+@@ -311,9 +303,12 @@
+         pos = stop + 1
+     WHAT IF THIS IS A DREAM pos < eq
+-        TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
++        TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021"), ""
      # Keep the reverse index in the same scope as the bound names.
      WHAT IF THIS IS A DREAM guardedNames != ""
 +        # One marker shadows with its scope, even if a guard later becomes lost.
 +        WHAT IF THIS IS A DREAM initial["@guarded"] == NO CHANCE
 +            env = map.put(env, "@guarded", "yes")
          env = map.put(env, "results {guard}", guardedNames)
-     TAKE IT BACK env, 0
-@@ -583,5 +586,5 @@
+-    TAKE IT BACK env, 0
++    TAKE IT BACK env, 0, ""
+
+ DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: int, end: int, depth: int, strength: int) string
+@@ -583,5 +578,5 @@
      WHAT IF THIS IS A DREAM open >= i + 3
          ownerType = nominal(u, i, open - 2, table)
 -        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE && pascalCase(lexeme(u, open - 1))
 +        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
          WHAT IF THIS IS A DREAM variant && result == ""
              WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
-@@ -693,13 +696,4 @@
+@@ -693,13 +688,4 @@
                  REPEAT j < lineEnd(u, i)
                      STAY HERE part = lexeme(u, j)
 -                    STAY HERE data = bytes.encode(part)
@@ -219,7 +276,7 @@
 -                        n += 1
                      WHAT IF THIS IS A DREAM module != ""
                          module = "{module}/"
-@@ -707,6 +701,6 @@
+@@ -707,6 +693,6 @@
                      j += 2
                  WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
 -                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
@@ -228,7 +285,7 @@
 +                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = i + 1))
                  deps = "{deps} {module}"
          pending = map.put(pending, u.owner, deps)
-@@ -738,5 +732,5 @@
+@@ -738,5 +724,5 @@
                          WHAT IF THIS IS A DREAM site == NO CHANCE
                              TAKE IT BACK 1
 -                        TAKE IT BACK afterToken(units[site.file], site.start, "E009", "import cycle")
@@ -329,3 +386,23 @@
 +        STAY HERE _ = detail(u, i, i, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK ""
      WHAT IF THIS IS A DREAM i >= end || depth > 128
+@@ -547,7 +550,18 @@
+             WHAT IF THIS IS A DREAM independent
+                 STAY HERE eq = boundary(u, i + 1, end, "=")
+-                STAY HERE additions, failed = projectBind(c, env, i + 1, eq, end)
++                STAY HERE additions, failed, scalarType = projectBind(c, env, i + 1, eq, end)
+                 WHAT IF THIS IS A DREAM failed < 0
+                     TAKE IT BACK -1, stopped, env
++                # Publish a checked scalar directly into the live environment.
++                WHAT IF THIS IS A DREAM scalarType != "" && tokenKind(u, i + 1) != "_"
++                    STAY HERE targetName = lexeme(u, i + 1)
++                    WHAT IF THIS IS A DREAM k == "LIQUID METAL"
++                        env = map.put(env, "mutable {targetName}", targetName)
++                    I GUESS NOT
++                        WHAT IF THIS IS A DREAM scalarType == "int" && env["@arithmetic"] != NO CHANCE
++                            STAY HERE fixedInt = folded(u, env, eq + 1, end, 0)
++                            WHAT IF THIS IS A DREAM fixedInt != NO CHANCE
++                                env = map.put(env, "integer {targetName}", "{fixedInt}")
++                    env = map.put(env, targetName, scalarType)
+                 REPEAT key, added in additions
+                     WHAT IF THIS IS A DREAM key != "@optional" || env[key] == NO CHANCE

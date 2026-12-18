@@ -549,9 +549,20 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
         WHAT IF THIS IS A DREAM K == "STAY HERE" || K == "LIQUID METAL"
             WHAT IF THIS IS A DREAM INDEPENDENT
                 STAY HERE EQ = BOUNDARY(U, I + 1, END, "=")
-                STAY HERE ADDITIONS, FAILED = PROJECT_BIND(C, ENV, I + 1, EQ, END)
+                STAY HERE ADDITIONS, FAILED, SCALAR_TYPE = PROJECT_BIND(C, ENV, I + 1, EQ, END)
                 WHAT IF THIS IS A DREAM FAILED < 0
                     TAKE IT BACK -1, STOPPED, ENV
+                # Publish a checked scalar directly into the live environment.
+                WHAT IF THIS IS A DREAM SCALAR_TYPE != "" && TOKEN_KIND(U, I + 1) != "_"
+                    STAY HERE TARGET_NAME = LEXEME(U, I + 1)
+                    WHAT IF THIS IS A DREAM K == "LIQUID METAL"
+                        ENV = map.put(ENV, "mutable {TARGET_NAME}", TARGET_NAME)
+                    I GUESS NOT
+                        WHAT IF THIS IS A DREAM SCALAR_TYPE == "int" && ENV["@arithmetic"] != NO CHANCE
+                            STAY HERE FIXED_INT = FOLDED(U, ENV, EQ + 1, END, 0)
+                            WHAT IF THIS IS A DREAM FIXED_INT != NO CHANCE
+                                ENV = map.put(ENV, "integer {TARGET_NAME}", "{FIXED_INT}")
+                    ENV = map.put(ENV, TARGET_NAME, SCALAR_TYPE)
                 REPEAT KEY, ADDED in ADDITIONS
                     WHAT IF THIS IS A DREAM KEY != "@optional" || ENV[KEY] == NO CHANCE
                         ENV = map.put(ENV, KEY, ADDED)

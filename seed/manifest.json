@@ -2,20 +2,20 @@
   "generation": "tools/target.py --self-host, reviewed uppercase grammar",
   "generator": "0.24.0+names.uppercase",
   "legacy_manifest_sha256": "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6",
-  "review_sha256": "6415966bfb4ec087542c4635719377fcecd4d72b21eda31c2164540248a9e791",
+  "review_sha256": "e6c8a8129cfe0b9467a3d865c1630279058c9f95ef02437164ca4adf4904d7f7",
   "sha256": {
     "driver.c": "55edff89e577ab7629ab17a9fdc5f77863798b7335cf7c456d283549e0303acd",
-    "scanner.c": "95c2d878758211c3b7cddd5f224f4d59ff0fa94e3edde0804eec53f84c6a2a95"
+    "scanner.c": "430a8640b0d343b7ff054714e4c71d1ba8a60f86d0c441636a835affd01f2eba"
   },
   "source_sha256": {
-    "SYNTAX/checker.arn": "d9cdb0e73309cf1809fd240415668e1e7f6f178b9e251257a3e663bf6eed0277",
+    "SYNTAX/checker.arn": "badfdd31895c0d0c3861dc77dbcfade91304ebbcbdfddf9a3bc0f2307d15fb96",
     "SYNTAX/diagnostics.arn": "e9b585521d3b960a7ecc8e98323be1f895303306252c0169a322a889976751ac",
     "SYNTAX/emitter.arn": "adaf2e02b21a72f3695113be098f3529fc5224b13e7b9129c76be758f43bde17",
     "SYNTAX/inspect.arn": "aa4a301ad2dda484f5d022149a7e73123c49e9d88e0fd5aabc7bce559eb529e8",
     "SYNTAX/ir.arn": "135f0479e94ba723ce915895f603e79266f4c059bf8a9b1648b08f1799da8bfe",
     "SYNTAX/names.arn": "ffc7b7e20775850f1bc8296e88ab918f21fdedead4aa36279d98025fd3045710",
     "SYNTAX/parser.arn": "301d1901657a7cef98cd91b1ad31647b3102b1f604f777a51843ad6545121510",
-    "SYNTAX/project.arn": "187ddfa81c3c77c788c6108dfecd047b754447619cb4725afa722b162815c8e0",
+    "SYNTAX/project.arn": "68430ca6ea46954914d8b164dc98f82db293ffa73f1599afc4608b28bd0a6a7b",
     "SYNTAX/resolver.arn": "7c323b4c26c1f32a0f1073628d67c51aba4271f84bbca5b6e88fad4c9a5f9c51",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
     "driver.arn": "b08b357e6a8ff6f21065507e494a49ee7e54d072bac7065aadc57c7f213ee1fb",
