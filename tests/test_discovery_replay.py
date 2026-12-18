@@ -62,7 +62,8 @@ class DiscoveryReplay(unittest.TestCase):
         from discovery_replay import cases
         roots = [Path(name) for name in ("src", "seed", "docs", "examples", "tests")]
         before = [snapshot(root) for root in roots]
-        ids = {test.id() for test in cases(unittest.defaultTestLoader.discover("tests", "test_*.py"))}
+        # A parent unittest -k filter must never narrow the expected inventory.
+        ids = {test.id() for test in cases(unittest.TestLoader().discover("tests", "test_*.py"))}
         cmd = [sys.executable, "-B", "tools/rehearse.py", "--assembled-discovery",
                "--choices", "tools/guide-choices.json"]
         result = subprocess.run(cmd, capture_output=True, timeout=1000)
