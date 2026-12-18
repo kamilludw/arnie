@@ -167,10 +167,16 @@ try:
             cases = uppercase_corpus
         if option.startswith("--names="):
             selector = [option]
+    candidate_selector = []
+    if selector and len(args) >= 2 and args[1].startswith("--candidate-names="):
+        choice = args.pop(1).split("=", 1)[1]
+        if choice not in ("uppercase", "legacy") or len(args) != 2:
+            raise ValueError("expected --candidate-names=uppercase|legacy COMPILER")
+        candidate_selector = ["--names=" + choice]
     if len(args) not in (1, 2):
         raise ValueError("expected a compiler and optional external candidate")
     reference = [executable(args[0]), *selector]
-    candidate = reference if len(args) == 1 else [executable(args[1])]
+    candidate = reference if len(args) == 1 else [executable(args[1]), *candidate_selector]
     with tempfile.TemporaryDirectory() as directory:
         os.chdir(directory)
         sys.exit(compare(reference, candidate, cases()))

@@ -356,6 +356,11 @@ int main(int argc, char **argv) {
         return puts("driver=arnie scanner=arnie checker=arnie emitter=arnie")==EOF || fflush(stdout) ? 2 : 0;
     command_args = argv;
     command_count = argc;
+#ifdef ARNIE_DUAL_NAMES
+    if (argc==4 && !strcmp(argv[1],"conformance") &&
+        !strncmp(argv[2],"--candidate-names=",18))
+        return arnie_driver(argc,argv);
+#endif
     if ((argc>=4 && !strcmp(argv[1],"parity")) ||
         ((argc==2 || argc==3) && !strcmp(argv[1],"conformance")))
         return arnie_driver(argc,argv);

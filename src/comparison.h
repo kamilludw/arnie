@@ -32,7 +32,8 @@ int64_t driverConformance(void) {
 #elif defined(ARNIE_UPPERCASE)
            "--corpus=uppercase",
 #endif
-           command_args[0],command_args[2],(char *)NULL);
+           command_args[0],command_args[2],
+           command_count==4 ? command_args[3] : (char *)NULL,(char *)NULL);
     perror("python3");
     return 2;
 }

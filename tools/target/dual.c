@@ -12,7 +12,8 @@ static int usage(void) {
           " [--manifest|--verify-manifest JSON] | explain FILE --cache DIR"
           " | emit-c FILE [--jobs N] | fmt FILE [--stdout|--check]"
           " | parity --reference-names=uppercase|legacy|native COMPILER FILE..."
-          " | typecheck FILE | conformance [COMPILER] | check-driver FILE | driver-c FILE | --build-info\n", stderr);
+          " | typecheck FILE | conformance [[--candidate-names=uppercase|legacy] COMPILER]"
+          " | check-driver FILE | driver-c FILE | --build-info\n", stderr);
     return 2;
 }
 
