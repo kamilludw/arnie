@@ -64,14 +64,58 @@
 +            STAY HERE word = keyword(data, start, commands, offsets)
              WHAT IF THIS IS A DREAM word != ""
                  i += bytes.length(bytes.encode(word))
-@@ -366,5 +379,5 @@
+@@ -364,15 +377,23 @@
+     TAKE IT BACK tokens, 0
+
++# Only an unescaped opening brace can require a new top-level token list.
++LEARN IT WELL hasInterpolation(data: bytes, tokens: [syntax.Token]) bool
++    REPEAT t in tokens
++        WHAT IF THIS IS A DREAM t.tag == "STRING"
++            LIQUID METAL i = t.start + 1
++            REPEAT i < t.end - 1
++                STAY HERE c = bytes.at(data, i)
++                WHAT IF THIS IS A DREAM c == 123
++                    TAKE IT BACK AFFIRMATIVE
++                WHAT IF THIS IS A DREAM c == 92
++                    i += 1
++                i += 1
++    TAKE IT BACK NEGATIVE
++
  # Resolution needs names only. IR also needs ordered literal fragments and
  # delimiters. Keep every nested expression in the original byte coordinates.
 -DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int, lowering: bool, source: bytes, path: string, style: int) ([syntax.Token], int)
+-    # Only nested fragments need rebasing. Without strings the original
+-    # token list already has every required token in source coordinates.
+-    WHAT IF THIS IS A DREAM base == 0
+-        LIQUID METAL first = 0
+-        REPEAT first < list.length(tokens) && tokens[first].tag != "STRING"
+-            first += 1
+-        WHAT IF THIS IS A DREAM first == list.length(tokens)
+-            TAKE IT BACK tokens, 0
 +DO IT LEARN IT WELL references(data: bytes, tokens: [syntax.Token], base: int, lowering: bool, source: bytes, path: string, style: int, commands: [string], offsets: [int]) ([syntax.Token], int)
-     # Only nested fragments need rebasing. Without strings the original
-     # token list already has every required token in source coordinates.
-@@ -411,8 +424,8 @@
++    WHAT IF THIS IS A DREAM base == 0 && !hasInterpolation(data, tokens)
++        TAKE IT BACK tokens, 0
+     LIQUID METAL result: [syntax.Token] = []
+     REPEAT t in tokens
+@@ -388,4 +409,5 @@
+         LIQUID METAL depth = 0
+         LIQUID METAL begin = i
++        LIQUID METAL nested = NEGATIVE
+         REPEAT i < t.end - 1
+             STAY HERE c = peek(data, i)
+@@ -394,4 +416,5 @@
+                 GO ON
+             WHAT IF THIS IS A DREAM c == 34
++                nested = AFFIRMATIVE
+                 STAY HERE after, _ = quoted(data, i, 1)
+                 i = after
+@@ -406,4 +429,5 @@
+                         result = list.append(result, syntax.Token(tag = ",", start = base + i, end = base + i + 1))
+                     begin = spaces(data, i + 1)
++                    nested = NEGATIVE
+                 depth += 1
+             WHAT IF THIS IS A DREAM c == 125
+@@ -411,12 +435,20 @@
                  WHAT IF THIS IS A DREAM depth == 0
                      STAY HERE fragment = bytes.slice(data, begin, i)
 -                    STAY HERE inner, failed = scan(fragment, AFFIRMATIVE, path, style, source, base + begin)
@@ -79,23 +123,39 @@
                      WHAT IF THIS IS A DREAM failed != 0
                          TAKE IT BACK result, failed
 -                    STAY HERE expanded, status = references(fragment, inner, base + begin, lowering, source, path, style)
-+                    STAY HERE expanded, status = references(fragment, inner, base + begin, lowering, source, path, style, commands, offsets)
-                     WHAT IF THIS IS A DREAM status != 0
-                         TAKE IT BACK result, status
-@@ -432,4 +445,5 @@
+-                    WHAT IF THIS IS A DREAM status != 0
+-                        TAKE IT BACK result, status
+-                    REPEAT item in expanded
+-                        result = list.append(result, item)
++                    WHAT IF THIS IS A DREAM nested
++                        STAY HERE expanded, status = references(fragment, inner, base + begin, lowering, source, path, style, commands, offsets)
++                        WHAT IF THIS IS A DREAM status != 0
++                            TAKE IT BACK result, status
++                        REPEAT item in expanded
++                            result = list.append(result, item)
++                    I GUESS NOT
++                        # No inner string requires expansion. Shift each token once.
++                        STAY HERE origin = base + begin
++                        REPEAT rawToken in inner
++                            STAY HERE partToken: syntax.Token = rawToken
++                            WHAT IF THIS IS A DREAM partToken.tag != "NL" && partToken.tag != "EOF"
++                                result = list.append(result, syntax.Token(tag = partToken.tag, start = origin + partToken.start, end = origin + partToken.end))
+                     WHAT IF THIS IS A DREAM lowering
+                         result = list.append(result, syntax.Token(tag = ",", start = base + i, end = base + i + 1))
+@@ -432,4 +464,5 @@
 
  DO IT LEARN IT WELL readUnits(request: string, style: int) int
 +    STAY HERE commands, offsets = vocabulary()
      LIQUID METAL action = request
      WHAT IF THIS IS A DREAM request == "program-ir"
-@@ -453,5 +467,5 @@
+@@ -453,5 +486,5 @@
          WHAT IF THIS IS A DREAM problem != NO CHANCE
              TAKE IT BACK 2
 -        STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style, data, 0)
 +        STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style, data, 0, commands, offsets)
          WHAT IF THIS IS A DREAM status != 0
              TAKE IT BACK 1
-@@ -462,12 +476,17 @@
+@@ -462,12 +495,17 @@
      LIQUID METAL units: [syntax.Unit] = []
      REPEAT u in files
 +        WHAT IF THIS IS A DREAM syntax.targetNames(u) != 0
@@ -115,7 +175,7 @@
 +        units = list.append(units, checked)
      WHAT IF THIS IS A DREAM lowering
          WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
-@@ -489,5 +508,7 @@
+@@ -489,5 +527,7 @@
          WHAT IF THIS IS A DREAM mode == "."
              WHAT IF THIS IS A DREAM path == "driver-c"
 -                TAKE IT BACK readUnits("driver-project-ir", 1)
@@ -124,20 +184,20 @@
 +                TAKE IT BACK readUnits(path, 2)
              WHAT IF THIS IS A DREAM path == "check-json"
                  TAKE IT BACK readUnits("check-arnie", 2)
-@@ -500,4 +521,5 @@
+@@ -500,4 +540,5 @@
              WHAT IF THIS IS A DREAM path == "driver-project-ir" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir"
                  TAKE IT BACK readUnits(path, 0)
 +    STAY HERE commands, offsets = vocabulary()
      STAY HERE data, problem = ioRead(path)
      WHAT IF THIS IS A DREAM problem != NO CHANCE
-@@ -506,5 +528,5 @@
+@@ -506,5 +547,5 @@
      WHAT IF THIS IS A DREAM absent == NO CHANCE
          WHAT IF THIS IS A DREAM mode == "driver-ir" || mode == "parse" || mode == "typecheck"
 -            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0, data, 0)
 +            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0, data, 0, commands, offsets)
              WHAT IF THIS IS A DREAM result != 0
                  TAKE IT BACK result
-@@ -514,9 +536,16 @@
+@@ -514,9 +555,16 @@
                  TAKE IT BACK syntax.driverProgram(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
              WHAT IF THIS IS A DREAM mode == "typecheck"
 +                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 2)) != 0

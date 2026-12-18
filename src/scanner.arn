@@ -376,17 +376,25 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
         TALK TO THE HAND "EOF {SIZE} {SIZE}"
     TAKE IT BACK TOKENS, 0
 
+# Only an unescaped opening brace can require a new top-level token list.
+LEARN IT WELL HAS_INTERPOLATION(DATA: bytes, TOKENS: [SYNTAX.TOKEN]) bool
+    REPEAT T in TOKENS
+        WHAT IF THIS IS A DREAM T.TAG == "STRING"
+            LIQUID METAL I = T.START + 1
+            REPEAT I < T.END - 1
+                STAY HERE C = bytes.at(DATA, I)
+                WHAT IF THIS IS A DREAM C == 123
+                    TAKE IT BACK AFFIRMATIVE
+                WHAT IF THIS IS A DREAM C == 92
+                    I += 1
+                I += 1
+    TAKE IT BACK NEGATIVE
+
 # Resolution needs names only. IR also needs ordered literal fragments and
 # delimiters. Keep every nested expression in the original byte coordinates.
 DO IT LEARN IT WELL REFERENCES(DATA: bytes, TOKENS: [SYNTAX.TOKEN], BASE: int, LOWERING: bool, SOURCE: bytes, PATH: string, STYLE: int, COMMANDS: [string], OFFSETS: [int]) ([SYNTAX.TOKEN], int)
-    # Only nested fragments need rebasing. Without strings the original
-    # token list already has every required token in source coordinates.
-    WHAT IF THIS IS A DREAM BASE == 0
-        LIQUID METAL FIRST = 0
-        REPEAT FIRST < list.length(TOKENS) && TOKENS[FIRST].TAG != "STRING"
-            FIRST += 1
-        WHAT IF THIS IS A DREAM FIRST == list.length(TOKENS)
-            TAKE IT BACK TOKENS, 0
+    WHAT IF THIS IS A DREAM BASE == 0 && !HAS_INTERPOLATION(DATA, TOKENS)
+        TAKE IT BACK TOKENS, 0
     LIQUID METAL RESULT: [SYNTAX.TOKEN] = []
     REPEAT T in TOKENS
         WHAT IF THIS IS A DREAM BASE > 0 && (T.TAG == "NL" || T.TAG == "EOF")
@@ -400,12 +408,14 @@ DO IT LEARN IT WELL REFERENCES(DATA: bytes, TOKENS: [SYNTAX.TOKEN], BASE: int, L
         LIQUID METAL I = T.START + 1
         LIQUID METAL DEPTH = 0
         LIQUID METAL BEGIN = I
+        LIQUID METAL NESTED = NEGATIVE
         REPEAT I < T.END - 1
             STAY HERE C = PEEK(DATA, I)
             WHAT IF THIS IS A DREAM C == 92
                 I += 2
                 GO ON
             WHAT IF THIS IS A DREAM C == 34
+                NESTED = AFFIRMATIVE
                 STAY HERE AFTER, _ = QUOTED(DATA, I, 1)
                 I = AFTER
                 GO ON
@@ -418,6 +428,7 @@ DO IT LEARN IT WELL REFERENCES(DATA: bytes, TOKENS: [SYNTAX.TOKEN], BASE: int, L
                         RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = "PART", START = BASE + LITERAL, END = BASE + I))
                         RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = ",", START = BASE + I, END = BASE + I + 1))
                     BEGIN = SPACES(DATA, I + 1)
+                    NESTED = NEGATIVE
                 DEPTH += 1
             WHAT IF THIS IS A DREAM C == 125
                 DEPTH -= 1
@@ -426,11 +437,19 @@ DO IT LEARN IT WELL REFERENCES(DATA: bytes, TOKENS: [SYNTAX.TOKEN], BASE: int, L
                     STAY HERE INNER, FAILED = SCAN(FRAGMENT, AFFIRMATIVE, PATH, STYLE, SOURCE, BASE + BEGIN, COMMANDS, OFFSETS)
                     WHAT IF THIS IS A DREAM FAILED != 0
                         TAKE IT BACK RESULT, FAILED
-                    STAY HERE EXPANDED, STATUS = REFERENCES(FRAGMENT, INNER, BASE + BEGIN, LOWERING, SOURCE, PATH, STYLE, COMMANDS, OFFSETS)
-                    WHAT IF THIS IS A DREAM STATUS != 0
-                        TAKE IT BACK RESULT, STATUS
-                    REPEAT ITEM in EXPANDED
-                        RESULT = list.append(RESULT, ITEM)
+                    WHAT IF THIS IS A DREAM NESTED
+                        STAY HERE EXPANDED, STATUS = REFERENCES(FRAGMENT, INNER, BASE + BEGIN, LOWERING, SOURCE, PATH, STYLE, COMMANDS, OFFSETS)
+                        WHAT IF THIS IS A DREAM STATUS != 0
+                            TAKE IT BACK RESULT, STATUS
+                        REPEAT ITEM in EXPANDED
+                            RESULT = list.append(RESULT, ITEM)
+                    I GUESS NOT
+                        # No inner string requires expansion. Shift each token once.
+                        STAY HERE ORIGIN = BASE + BEGIN
+                        REPEAT RAW_TOKEN in INNER
+                            STAY HERE PART_TOKEN: SYNTAX.TOKEN = RAW_TOKEN
+                            WHAT IF THIS IS A DREAM PART_TOKEN.TAG != "NL" && PART_TOKEN.TAG != "EOF"
+                                RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = PART_TOKEN.TAG, START = ORIGIN + PART_TOKEN.START, END = ORIGIN + PART_TOKEN.END))
                     WHAT IF THIS IS A DREAM LOWERING
                         RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = ",", START = BASE + I, END = BASE + I + 1))
                         LITERAL = I + 1
