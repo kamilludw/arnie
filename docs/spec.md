@@ -98,6 +98,8 @@ Compiler builds track the module paths as spelled on disk. Legacy roots use `src
 
 The staged mixed driver selects the same uppercase conformance corpus as the independent host. The legacy mixed driver retains the original corpus. The standalone scanner checks files under its compiled grammar.
 
+The guide rehearsal requires an explicit review list to resolve collisions. It rejects stale source fingerprints and declaration spans. A blocked preview reports each program once with all its collision sites and emits no staged guide.
+
 The discovery rehearsal links a standalone legacy entry for each compiler so the selected grammar survives executable relocation. Ordinary discovery retains every test module. The staged run rejects recursive rehearsal assignments before executing the selected tests.
 
 The historical replay selects legacy mode for the complete run. Its normal and mixed launchers prepend one `--names=legacy` selector and forward all operands. The compiler never derives the grammar from the path, script name or source contents.

@@ -39,6 +39,8 @@ Run `python3 -B tools/rehearse.py --history` after `make` to [replay the histori
 
 Run `python3 -B tools/rehearse.py --discovery` after `make` to [inventory the discovery tests](docs/guide.md#inventory-the-discovery-tests) and exercise their legacy compiler assumptions in a disposable checkout.
 
+Run `python3 -B tools/rehearse.py --guide --choices tools/guide-choices.json` after `make` to [compare all 87 runnable guide programs](docs/guide.md#rehearse-the-runnable-guide). Omit `--choices` to inspect the collisions before any program is staged.
+
 Check [incremental compiler builds](docs/guide.md#check-incremental-compiler-builds) in both grammars with `PYTHONPATH=tests python3 -B -m unittest test_incremental test_rehearsal_offline` after `make`. Both tests touch files only in disposable trees.
 
 Run `make build/scanner build/mixed` to [try the standalone scanner and mixed compiler](docs/guide.md#try-the-scanner-and-mixed-compiler). The offline rehearsal builds both again from uppercase sources without any seeds in the staged checkout.

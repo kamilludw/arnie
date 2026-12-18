@@ -386,11 +386,26 @@ python3 -B tools/rehearse.py --discovery > build/discovery.json
 python3 -c 'import json; r=json.load(open("build/discovery.json")); print({k:len(v) for k,v in r["groups"].items()}); print(len(r["passed"]))'
 ```
 
-At this revision the report accounts for 304 cases across 71 modules. The staged run executes 222 legacy cases. These include the guide programs, golden examples, diagnostics and commands that copy the compiler to a fresh directory. The JSON lists each successful case by its full test ID.
+At this revision the report accounts for 306 cases across 72 modules. The staged run executes 222 legacy cases. These include the guide programs, golden examples, diagnostics and commands that copy the compiler to a fresh directory. The JSON lists each successful case by its full test ID.
 
-The inventory also identifies 22 checkout cases, 48 cases for separate uppercase or dual builds and 12 rehearsal cases. These remain in ordinary discovery. The staged run never starts another rehearsal. To run all groups from the ordinary checkout use `make verify`.
+The inventory also identifies 22 checkout cases, 48 cases for separate uppercase or dual builds and 14 rehearsal cases. These remain in ordinary discovery. The staged run never starts another rehearsal. To run all groups from the ordinary checkout use `make verify`.
 
 Review `tests/discovery_groups.json` when adding a test module. A missing, duplicated or stale assignment stops the rehearsal. Moving a rehearsal into the legacy group fails before test execution. A nested invocation of the rehearsal tool also fails before staging.
+
+## Rehearse the runnable guide
+
+From the repository root, run `make` and then `python3 -B tools/rehearse.py --guide`. The preview returns status 1 and stages nothing when choices are missing. Inspect the two declaration sites for each collision. The `additional` list holds any further pairs in the same program.
+
+All 12 blocked programs match reviewed examples byte for byte. For instance, [the declaration example](#resolve-naming-collisions) keeps `USER_ID` for `userId` and assigns `ACCOUNT_ID` to `userID`. The batch example has two different declarations called `batch`. The review chooses `INPUT_BATCH` for the parameter and `SAMPLE_BATCH` for the local binding. The review list names the existing choice files explicitly. A changed digest or declaration span invalidates a choice.
+
+To run the reviewed migration in a temporary directory, use the following commands.
+
+```sh
+python3 -B tools/rehearse.py --guide --choices tools/guide-choices.json > build/guide-report.json
+python3 -c 'import json; r=json.load(open("build/guide-report.json")); print(r["staged"], r["changed"], r["choices"], r["repeat_previews"])'
+```
+
+The current report prints `87 84 13 87`. The temporary guide contains 87 runnable programs. The migration changes 84 of them using 13 reviewed declaration choices. All 87 second previews must be empty. The runner checks canonical formatting and compares the exact output of each program in the two grammars with no arguments and empty standard input. It records the original source and output hashes in guide order. The published guide stays unchanged.
 
 ## Check incremental compiler builds
 
