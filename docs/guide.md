@@ -330,6 +330,19 @@ The first program prints `user 18, account 24`. The preview shows `USER_ID` and 
 
 The rehearsal uses Python 3, `patch` and a C17 compiler. At this revision, a successful report contains 109 examples, 15 reviews, 16 choices, 109 empty repeat previews and 109 successful runs per grammar. It also checks formatting, opposite-grammar rejection and the exact overflow and division-by-zero reports. The compiler and both working trees are temporary. The script takes no output path and leaves the checked-in sources, seeds and installed defaults alone.
 
+## Rebuild the uppercase roots
+
+From the repository root, run the following to test a disposable copy of `src` and `seed` with the reviewed uppercase spellings.
+
+```sh
+make
+python3 -B tools/rehearse.py --roots
+```
+
+Each compiler runs the field access example in `tools/target/read_id.arn` and must print `42`. The harness captures that output. Its JSON report shows three stages, `recovered` set to true, four successful milestone runs, two seed and two source tamper checks, and the SHA-256 of the rebuilt C bundle. An altered seed must fail comparison. An invalid root must fail before any C reaches stdout, even when the scanner already translated successfully.
+
+The temporary selector uses unqualified `rebuild-c` from the staged directory. Each new compiler must reproduce both C files exactly. Recovery uses a separate copy of the verified handwritten C kit and uppercase sources with no seeds. The command removes its staging directories on exit. It requires the ordinary build to prepare the initial dual compiler.
+
 ## Select a naming convention
 
 The optional dual build includes both translated compilers. The default grammar still accepts the following program in `examples/namemode.arn`.
