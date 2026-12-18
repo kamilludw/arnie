@@ -49,6 +49,13 @@ class Comparisons(unittest.TestCase):
         self.invoke("parity", ref, self.root / "missing", status=2)
         self.invoke("parity", ref, status=2)
 
+    def test_standalone_parity_keeps_its_input(self):
+        result = subprocess.run(["python3", "-B", "src/parity.py", self.exe,
+                                 "/usr/bin/true", self.path], capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stdout)
+        self.assertIn(b"emit-c " + bytes(self.path) + b" stdout differs", result.stdout)
+        self.assertIn(b"parity: 1 inputs,", result.stdout)
+
     def test_invalid_initializer_before_unused(self):
         bad = b"IT'S SHOWTIME\n    STAY HERE unused: int = NEGATIVE\n"
         self.path.write_bytes(bad)
