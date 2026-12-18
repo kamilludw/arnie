@@ -11,7 +11,7 @@ import candidate_checkout as candidate
 
 
 class Transcript(unittest.TestCase):
-    def read(self, staged, outer):
+    def read(self, staged, outer, launcher="python3 -B tools/parallel.py "):
         with tempfile.TemporaryDirectory() as tmp:
             tree = Path(tmp) / "root"
             for build in (tree / "build", tree / "compatibility/build"):
@@ -27,7 +27,7 @@ class Transcript(unittest.TestCase):
                      "python3 -B showcase/verify_report.py", "build/arnie check showcase/demo.arn",
                      "python3 -B tests/discovery_replay.py --assembled", summary(staged),
                      "/usr/bin/make -C compatibility test", "python3 tests/runtime_ir.py", summary(6),
-                     "cd compatibility && python3 -B -m unittest discover -s tests -p 'test_*.py'",
+                     "cd compatibility && " + launcher + "python3 -B -m unittest discover -s tests -p 'test_*.py'",
                      summary(outer), "python3 tools/release.py"]
             (tree / "output").write_text("\n".join(lines) + "\n")
             (tree / "Makefile").write_text("verify:\n\t@cat output\n")
@@ -36,6 +36,10 @@ class Transcript(unittest.TestCase):
 
     def test_extra_summary(self):
         self.assertEqual(self.read(2, 3)["outer"], 3)
+
+    def test_old_recipe(self):
+        with self.assertRaisesRegex(ValueError, "discovery command"):
+            self.read(2, 3, launcher="")
 
     def test_count_mismatch(self):
         for pair in ((1, 3), (2, 1), (3, 2)):

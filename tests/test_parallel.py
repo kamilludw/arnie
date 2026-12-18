@@ -53,9 +53,16 @@ class Case(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
 
     def test_accounting(self):
-        from tools.parallel import account
+        from tools.parallel import account, parse
         expected = ["test_a.T.test_one", "test_b.T.test_two"]
         account(expected, [expected[:1], expected[1:]])
+        noisy = ("test_one (test_a.T) ... compiler diagnostics\nwarning (unused) in module\nok\n"
+                 "test_two (test_b.T.test_two) ... ok\nRan 2 tests in 0.12s\n\nOK\n")
+        self.assertEqual(parse(noisy, expected), expected)
+        for bad in (noisy.replace("test_a.T", "unknown.T"), noisy.replace("test_one", "test_two"),
+                    noisy.replace("Ran 2", "Ran 1"), noisy.replace("OK", "OK (skipped=1)")):
+            with self.assertRaises(ValueError):
+                parse(bad, expected)
         for batches in ([expected, expected[:1]], [expected[:1]], [expected, ["unknown"]],
                         [expected[:1], expected[:1]], [[], []]):
             with self.assertRaises(ValueError):
