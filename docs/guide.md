@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `a93eebf23adf6dda1dba1eb62f939e42ccfae6b1`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `f8073ff5462bc5d92c16a7cac3d61fd1c4a9034f`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1512,6 +1512,14 @@ IT'S SHOWTIME
 Pass exactly two strings to `string.concat`. The compiler manages their lifetimes automatically.
 
 ## Interpolate values
+
+Check the interpolation example in both grammars. The braces around the name are escaped literals. The score and comparison use separate expressions whose diagnostics point back into the original string.
+
+```sh
+build/arnie check examples/interpolation.arn
+build/arnie run examples/interpolation.arn
+build/arnie --names=legacy run tools/fixtures/examples/interpolation.arn
+```
 
 Run `./build/arnie run examples/interpolation.arn` to print `{Zoë} scored 10. Ready? AFFIRMATIVE`.
 

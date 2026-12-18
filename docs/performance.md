@@ -6,6 +6,26 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Token reads and interpolation
+
+Compare `c0b44c5` and `f8073ff` on Apple silicon. On the 4,000-binding case the parser called `LOOK` 120,013 times, down from 176,013. Project resolution and indexing called `TOKEN_KIND` 64,006 times, down from 216,018. These counts come from counters inserted at function entry in private copies of the two scanner translations. The separate regression in `tests/frontend_cost.py` counts all indexed token reads in each phase, including direct span reads. Those totals fell from 272,020 to 160,018 in parsing and from 584,062 to 432,051 in resolution. No per-token cache was added.
+
+[Raw paired measurements](./token-timings.json) contain three runs against the previous candidate and one against v0.23.15. Reproduce the former with `python3 -B tools/bench.py --baseline /path/to/c0b44c5/build/arnie --baseline-names uppercase`. Median check times over 4,000 bindings were 7.894–7.979 ms against 8.462–8.592 ms. Formatting overlapped at 15.376–15.838 ms against 15.701–16.046 ms. Peak check RSS rose slightly to 4,603,904–4,636,672 bytes from 4,554,752–4,571,136.
+
+Separate workloads used nine alternating samples after warmup for each uninstrumented checker. Peak RSS is the median from separate `/usr/bin/time -l` runs. The phase samples in the artifact use an instrumented scanner. Each row names the next phase, followed by elapsed CPU milliseconds and request counts and bytes for other storage, strings, lists and maps.
+
+| Workload | Before ms | After ms | Before peak bytes | After peak bytes |
+| --- | ---: | ---: | ---: | ---: |
+| 12,000 plain strings | 7.574 | 6.746 | 4,898,816 | 3,997,696 |
+| 1,500 interpolated local reads | 4.100 | 3.994 | 3,080,192 | 3,080,192 |
+| 1,500 arithmetic interpolations | 5.060 | 4.718 | 3,260,416 | 3,244,032 |
+| 1,500 strings with nested interpolation | 9.071 | 8.646 | 3,883,008 | 3,866,624 |
+| Candidate scanner root | 26.881 | 25.775 | 7,241,728 | 7,241,728 |
+
+In the plain-string case the parse and expansion phase requested 104 cumulative bytes of list storage, down from 3,145,448. The arithmetic input printed `"case {X + 1}"` repeatedly with `X` bound to 1. The nested case combined a reference, a quoted interpolation and arithmetic. With nested strings, body checking still called `TOKEN_KIND` 414,031 times and took 3.465 ms. Measure repeated reads in the expression checker next, alongside storage retained by token lists.
+
+Against v0.23.15, checks at 1,000, 2,000 and 4,000 bindings and formatting still triggered warnings. At 4,000 bindings the check took 8.206 versus 3.424 ms, formatting took 15.249 versus 9.930 ms and peak check RSS was 4,603,904 versus 2,473,984 bytes.
+
 ## Scanner and binding storage
 
 A separate instrumented scanner counted storage requests by kind at the phase boundaries for 4,000 bindings. Compare `8afe711` with `a93eebf`. The body checker made 44 map backing requests for 262,720 bytes, down from 16,044 requests for 1,030,720 bytes. Both made 8,004 string allocations in that phase. The resolution phase made 15 list requests for 196,384 bytes, down from 8,015 for 484,384 bytes. It still made 8,038 string allocations and 168 map requests. The byte totals sum requests including growth. They do not measure peak resident memory.
