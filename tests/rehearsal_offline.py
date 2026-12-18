@@ -28,6 +28,18 @@ def reject(path, data):
         path.write_bytes(original)
 
 
+def reject_extra(target):
+    path = Path("legacy/src/syntax/unreviewed.arn")
+    with path.open("xb") as source:
+        source.write(b"# extra source\n")
+    try:
+        p = run("make", "-s", target, status=2)
+        if b"unreviewed legacy sources" not in p.stderr:
+            raise ValueError(p.stderr)
+    finally:
+        path.unlink()
+
+
 def check():
     root = Path.cwd()
     if Path("build").exists() or list(root.rglob("*.o")) or Path("src/arnie.c").exists():
@@ -62,6 +74,7 @@ def check():
                  "legacy/src/scanner.arn", "legacy/src/driver.arn", "legacy/src/syntax/checker.arn"):
         source = Path(name)
         reject(source, source.read_bytes() + b" ")
+    reject_extra("seed-integrity")
     if Path("legacy/src/arnie.c").exists():
         raise ValueError("unexpected handwritten legacy compiler")
     run("make", "-s")
@@ -100,6 +113,7 @@ def check():
         raise ValueError("wrong example output")
     if b"E004" not in run("build/bootstrap", "check", "legacy.arn", status=1).stderr:
         raise ValueError("wrong fallback grammar")
+    reject_extra("legacy/build/bootstrap")
     recipe_links.check(root, root.parent / "reference", uppercase=True)
     offline_legacy.exercise(root / "build/mixed", True)
     print(json.dumps(dict(generator=info["generator"], source_checks=len(info["source_sha256"]),
