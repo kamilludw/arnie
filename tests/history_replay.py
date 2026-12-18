@@ -34,7 +34,7 @@ def launchers(staged, build):
     """Select legacy for an entire process. Forward every original operand."""
     import shutil
 
-    build.mkdir()
+    build.mkdir(exist_ok=True)
     originals = {"arnie": staged.parent / "ordinary/arnie", "mixed": staged / "build/mixed"}
     for name, source in originals.items():
         shutil.copy(source, build / (name + "-dual"))
@@ -62,7 +62,7 @@ def independent(tree):
         data = command(tree, compiler, mode, "src/" + unit + ".arn")
         if data != (tree / "seed" / (unit + ".c")).read_bytes():
             raise ValueError(("legacy translation changed", unit))
-        source = tree / "build" / (unit + ".c")
+        source = tree / "build" / ("independent-" + unit + ".c")
         source.write_bytes(data)
         obj = source.with_suffix(".o")
         command(tree, "cc", "-std=c17", *flags, "-Dmain=" + entry, "-c", source, "-o", obj)
@@ -93,6 +93,28 @@ def controls(tree, upper):
     command(tree, sys.executable, "-I", "-B", "tests/scanner.py", "build/arnie", "build/scanner")
 
 
+def make_test(tree):
+    launchers = [tree / "build" / name for name in ("arnie", "mixed")]
+    original = [path.read_bytes() for path in launchers]
+    plan = subprocess.check_output(["make", "-n", "test"], cwd=tree, text=True).splitlines()
+    if any("unittest" in cmd and "discover" in cmd for cmd in plan):
+        raise ValueError("recursive test discovery")
+    result = subprocess.run(["make", "test"], cwd=tree, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, text=True, timeout=360)
+    if result.returncode:
+        sys.stderr.write(result.stdout)
+        result.check_returncode()
+    if [path.read_bytes() for path in launchers] != original:
+        raise ValueError("legacy launcher replaced")
+    # Make echoes the expanded recipe lines in order. Preserve quotes,
+    # repeated commands and the distinct compiler operands.
+    lines = iter(result.stdout.splitlines())
+    for cmd in plan:
+        if cmd not in lines:
+            raise ValueError(("missing recipe", cmd))
+    return plan
+
+
 def history(staged):
     import json
     import shutil
@@ -101,15 +123,18 @@ def history(staged):
     root = Path(__file__).resolve().parents[1]
     tree = staged.parent / "replay"
     tree.mkdir()
-    for path in ("src", "examples", "tests/milestones"):
-        shutil.copytree(root / path, tree / path)
+    for path in ("src", "examples", "tests", "tools"):
+        shutil.copytree(root / path, tree / path, ignore=shutil.ignore_patterns("__pycache__"))
     shutil.copytree(staged.parent / "reference/legacy", tree / "seed")
-    for name in ("Makefile", "VERSION", "tests/scanner.py", "tests/emitter_compat.py", "docs/keywords.json"):
+    for name in ("Makefile", "VERSION", "docs/keywords.json"):
         dest = tree / name
         dest.parent.mkdir(exist_ok=True)
         shutil.copyfile(root / name, dest)
     original = snapshot(tree)
     build = tree / "build"
+    # Build the real legacy prerequisites, including stage C, the mixed
+    # scanner translation and the embedded runtime used by isolated probes.
+    command(tree, "make", "-s", "build/arnie", "build/mixed")
     launchers(staged, build)
     legacy = staged / "legacy"
     command(legacy, "make", "-s", "build/scanner")
@@ -120,10 +145,11 @@ def history(staged):
     # directory or neighboring compiler from the generating checkout is needed.
     tree = tree.rename(staged.parent / "historical")
     controls(tree, root / "tools/target/namemode.arn")
+    commands = make_test(tree)
     reports = replay(tree)
     if {p: data for p, data in snapshot(tree).items() if p.parts[0] != "build"} != original:
         raise ValueError("replay modified its inputs")
-    print(json.dumps(dict(grammar="legacy", default="uppercase", milestones=reports,
+    print(json.dumps(dict(grammar="legacy", default="uppercase", milestones=reports, make_test=commands,
                           single_grammar=["bootstrap", "independent", "scanner"]), sort_keys=True))
 
 
