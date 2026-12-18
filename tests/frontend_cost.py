@@ -322,6 +322,52 @@ int main(int argc,char **argv) {
         self.assertEqual(dump.stdout, b"0 INT 36 37 0\n1 entry 0 42 0\n")
         self.assertEqual(dump.stderr, b"expected expression at byte 40\n")
 
+    def test_fragment_storage(self):
+        # Compare capacity changes from parse entry until project indexing.
+        # Plain strings need no second token buffer. A simple interpolation
+        # should only allocate the scanner's fragment, stack and output.
+        text = Path("seed/scanner.c").read_text()
+        wrapper = r'''
+#undef main
+static size_t initial;
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PARSE_PROJECT")) initial = list_capacity_changes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) printf("%zu\n",list_capacity_changes-initial);
+}
+int main(int argc,char **argv) {
+    checker_observe = observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("growth")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-DARNIE_LIST_STATS",
+                        "-x", "c", "-", "-o", exe], input=(text + wrapper).encode(), check=True)
+        def growth(expr):
+            self.source.write_text("IT'S SHOWTIME\n    STAY HERE X = 1\n    TALK TO THE HAND X\n" +
+                                   f"    TALK TO THE HAND {expr}\n" * 512)
+            result = subprocess.run([exe, "check-arnie", ".", self.source],
+                                    check=True, capture_output=True)
+            return int(result.stdout)
+        for literal in ('"text"', r'"escaped \{X\}"'):
+            with self.subTest(literal=literal):
+                self.assertEqual(growth(literal), growth("1"))
+        self.assertLess(growth('"value {X}"'), 512 * 3 + 32)
+
+    def test_fragment_spans(self):
+        body = ("IT'S SHOWTIME\r\n    STAY HERE X = 3\r\n"
+                '    TALK TO THE HAND "first {X} then {"inner {X}"} end {X + 1}"\r\n')
+        self.source.write_bytes(body.encode())
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]),
+                         b"first 3 then inner 3 end 4\n")
+        bad = body.replace("inner {X}", "inner {UNKNOWN}")
+        self.source.write_bytes(bad.encode())
+        result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        error = json.loads(result.stderr)
+        offset = bad.index("UNKNOWN")
+        self.assertEqual((error["code"], error["start"], error["end"]), ("E007", offset, offset + 7))
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
