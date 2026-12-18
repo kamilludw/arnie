@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 import dual
+import reviewed_seed
 import target_snapshot as snapshot
 
 ROOT = dual.ROOT
@@ -39,10 +40,7 @@ def roots(work, upper, hosts):
     src, seeds = tree / "src", tree / "seed"
     snapshot.write_new(src, snapshot.inventory(upper, snapshot.review()["sources"]))
     snapshot.verify(src)
-    hashes = {
-        "scanner.c": "c4939fccb4317d174ecbb09b3e2ec167595589d7fd7aa68aa87599cdbd3c6f97",
-        "driver.c": "43700638772ba9a76d488a9f4477203a42ad0fdeeaba32706b1756af9480fc25",
-    }
+    hashes = reviewed_seed.HASHES
     snapshot.write_new(seeds, snapshot.inventory(upper, hashes))
     script = "milestones/0.24.0.sh"
     snapshot.write_new(tree / "tests", {script: (ROOT / "tests" / script).read_bytes()})
@@ -75,9 +73,15 @@ def roots(work, upper, hosts):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--roots", action="store_true", help="rebuild both uppercase roots and recover from C")
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--offline", action="store_true", help="test an empty uppercase Makefile build and fallback")
+    mode.add_argument("--roots", action="store_true", help="rebuild both uppercase roots and recover from C")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
+        if args.offline:
+            import offline
+            offline.run(Path(tmp), CHOICES)
+            sys.exit(0)
         if args.roots:
             with dual.linked(CHOICES, rehearsal=True) as (_, upper, hosts):
                 roots(Path(tmp), upper, hosts)
