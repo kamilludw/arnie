@@ -121,7 +121,14 @@ def make_test(tree):
     return plan
 
 
-def history(staged):
+def standalone(staged, tree):
+    for app, folder, prefix in (("arnie", staged.parent / "ordinary", "legacy"),
+                                ("mixed", staged / "build", "mixed")):
+        objects = [folder / (prefix + "-" + name + ".o") for name in ("host", "scanner", "driver")]
+        command(tree, "cc", "-std=c17", "tools/target/legacy_launch.c", *objects, "-o", "build/" + app)
+
+
+def history(staged, discovery=False):
     import json
     import shutil
     from rehearsal import snapshot
@@ -136,6 +143,9 @@ def history(staged):
         dest = tree / name
         dest.parent.mkdir(exist_ok=True)
         shutil.copyfile(root / name, dest)
+    if discovery:
+        shutil.copyfile(root / "README.md", tree / "README.md")
+        shutil.copytree(root / "docs", tree / "docs", dirs_exist_ok=True)
     original = snapshot(tree)
     build = tree / "build"
     # Build the real legacy prerequisites, including stage C, the mixed
@@ -146,18 +156,32 @@ def history(staged):
     for name in ("bootstrap", "scanner"):
         shutil.copy(legacy / "build" / name, build / name)
     launchers(staged, build)
+    if discovery:
+        standalone(staged, tree)
     independent(tree)
     # Move the entire launch environment before use. No original working
     # directory or neighboring compiler from the generating checkout is needed.
     tree = tree.rename(staged.parent / "historical")
     controls(tree, root / "tools/target/namemode.arn")
-    commands = make_test(tree)
-    reports = replay(tree)
+    if discovery:
+        build = tree / "build"
+        launch = snapshot(build)
+        process = subprocess.run([sys.executable, "-B", "tests/discovery_replay.py"], cwd=tree,
+                                 stdout=subprocess.PIPE, timeout=320)
+        process.check_returncode()
+        after = snapshot(build)
+        if any(after.get(path) != data for path, data in launch.items()):
+            raise ValueError("launcher changed")
+        report = json.loads((build / "discovery.json").read_bytes())
+    else:
+        commands = make_test(tree)
+        reports = replay(tree)
+        report = dict(grammar="legacy", default="uppercase", milestones=reports, make_test=commands,
+                      single_grammar=["bootstrap", "independent", "scanner"])
     if {p: data for p, data in snapshot(tree).items() if p.parts[0] != "build"} != original:
         raise ValueError("replay modified its inputs")
-    print(json.dumps(dict(grammar="legacy", default="uppercase", milestones=reports, make_test=commands,
-                          single_grammar=["bootstrap", "independent", "scanner"]), sort_keys=True))
+    print(json.dumps(report, sort_keys=True))
 
 
 if __name__ == "__main__":
-    history(Path.cwd())
+    history(Path.cwd(), sys.argv[1:] == ["--discovery"])

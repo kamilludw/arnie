@@ -74,14 +74,15 @@ def roots(work, upper, hosts):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--discovery", action="store_true", help="inventory discovery and exercise the legacy cases")
     mode.add_argument("--history", action="store_true", help="run all unchanged milestones in a legacy environment")
     mode.add_argument("--offline", action="store_true", help="test an empty uppercase Makefile build and fallback")
     mode.add_argument("--roots", action="store_true", help="rebuild both uppercase roots and recover from C")
     args = parser.parse_args()
     with tempfile.TemporaryDirectory() as tmp:
-        if args.offline or args.history:
+        if args.offline or args.history or args.discovery:
             import offline
-            offline.run(Path(tmp), CHOICES, history=args.history)
+            offline.run(Path(tmp), CHOICES, history=args.history, discovery=args.discovery)
             sys.exit(0)
         if args.roots:
             with dual.linked(CHOICES, rehearsal=True) as (_, upper, hosts):

@@ -1,0 +1,61 @@
+"""Inventory ordinary discovery, then run only the reviewed legacy cases."""
+import json
+from pathlib import Path
+import sys
+import unittest
+
+
+def classify(names, groups):
+    assigned = {}
+    for group, modules in groups.items():
+        for module in modules:
+            if module in assigned:
+                raise ValueError("duplicated module: " + module)
+            assigned[module] = group
+    if set(names) - assigned.keys():
+        raise ValueError(("unclassified modules", set(names) - assigned.keys()))
+    if assigned.keys() - set(names):
+        raise ValueError(("stale modules", assigned.keys() - set(names)))
+    return assigned
+
+
+def cases(suite):
+    for item in suite:
+        if isinstance(item, unittest.TestSuite):
+            yield from cases(item)
+        else:
+            yield item
+
+
+class Results(unittest.TextTestResult):
+    def __init__(self, *args):
+        super().__init__(*args)
+        self.passed = []
+
+    def addSuccess(self, test):
+        self.passed.append(test.id())
+        super().addSuccess(test)
+
+
+def run():
+    sys.path.insert(0, str(Path.cwd()))
+    modules = json.loads(Path("tests/discovery_groups.json").read_bytes())
+    assigned = classify([p.stem for p in Path("tests").glob("test_*.py")], modules)
+    groups = {name: [] for name in modules}
+    selected = unittest.TestSuite()
+    for test in cases(unittest.defaultTestLoader.discover("tests", "test_*.py")):
+        group = assigned[test.id().split(".")[0]]
+        groups[group].append(test.id())
+        if group == "legacy":
+            selected.addTest(test)
+    all_ids = [name for ids in groups.values() for name in ids]
+    if len(all_ids) != len(set(all_ids)) or set(assigned) != {s.split(".")[0] for s in all_ids}:
+        raise ValueError("duplicate or missing discovered tests")
+    result = unittest.TextTestRunner(resultclass=Results).run(selected)
+    if not result.wasSuccessful() or result.passed != groups["legacy"]:
+        raise SystemExit("legacy discovery replay incomplete")
+    Path("build/discovery.json").write_text(json.dumps(dict(groups=groups, passed=result.passed)))
+
+
+if __name__ == "__main__":
+    run()
