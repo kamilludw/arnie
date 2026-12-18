@@ -52,6 +52,19 @@ python3 tools/seed.py
 
 To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. The branch remains blocked on compatibility and performance checks.
 
+## Check a divisor
+
+Run `build/arnie run examples/quotient.arn`. It prints `42`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE count: int = 3
+    STAY HERE divisor = count - 1
+    TALK TO THE HAND 84 / divisor
+```
+
+In a copy, change `count - 1` to `count - 3`. The checker can now prove that `divisor` is zero and reports E012 at the end of the division. Remainder uses the same check. A mutable binding can change after initialization, so its initial value alone cannot prove a fault.
+
 ## Look up a price
 
 A sale changes the price of a pear. Check the original price before reading it and test for a missing plum. Updating a price preserves the order of the fruit.

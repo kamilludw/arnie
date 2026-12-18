@@ -9,6 +9,8 @@ IT'S SHOWTIME
 
 [Version history](docs/history.md) · [Milestones](milestones/README.md) · [Documentation](https://kludw.github.io/arnie/) · [Manifesto](docs/manifesto.md) · [Keyword reference](docs/keywords.md)
 
+Run `build/arnie run examples/quotient.arn` to see how the checker [tracks an immutable divisor](docs/guide.md#check-a-divisor).
+
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
 ## Build from source

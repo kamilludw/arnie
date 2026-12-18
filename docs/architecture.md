@@ -60,6 +60,10 @@ Verification accepts a stripped checkout with Python, the verifier, its review a
 
 When changing the compiler or overlays, review the changed inputs, choices and resulting source bytes before revising the inventory and its pinned digest. Existing snapshots are revision-specific. No command automatically approves new hashes. Reproduce the checks with `python3 -B -m unittest discover -s tests -p test_target_snapshot.py`.
 
+## Immutable arithmetic
+
+The project scan marks bodies containing arithmetic. Only those bodies retain known integer values in their lexical type environment. The checker records values after checking immutable initializers and reads them when folding later expressions. An unknown operand stops folding. The existing depth bound and signed overflow checks also apply to these values. Nested blocks inherit the environment, and a binding leaves scope with its value.
+
 ## Token storage
 
 The scanner reuses literal strings for keyword and operator tags. It tests the complete keyword boundary and handles two-byte operators first. Tokens still store byte offsets into the original source. The project checker selects its expression path before decoding a name and passes the same spelling to the checked-result guard. Layout discovery skips spelling and lookup for names outside the `io` and `Io` prefixes. It still checks for the exact name `IoError` or a public host signature. If a host with another prefix is added to `builtinSignatures`, extend this filter in `collectLayouts` too.
