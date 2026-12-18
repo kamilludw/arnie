@@ -92,6 +92,7 @@ compatibility:
 
 test: build/arnie build/independent build/mixed compatibility
 	python3 -B tests/default_switch.py --complete $(if $(filter -fsanitize=%,$(CFLAGS)),--sanitized)
+	python3 -B tests/migration_commands.py
 	$(MAKE) current-test & current=$$!; \
 	$(MAKE) historical-test; historical=$$?; \
 	wait $$current && exit $$historical
