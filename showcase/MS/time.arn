@@ -1,0 +1,90 @@
+LEARN IT WELL UNIT(NAME: string) int
+    WHAT IF THIS IS A DREAM NAME == "" || NAME == "ms" || NAME == "msec" || NAME == "msecs" || NAME == "millisecond" || NAME == "milliseconds"
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM NAME == "s" || NAME == "sec" || NAME == "secs" || NAME == "second" || NAME == "seconds"
+        TAKE IT BACK 1000
+    WHAT IF THIS IS A DREAM NAME == "m" || NAME == "min" || NAME == "mins" || NAME == "minute" || NAME == "minutes"
+        TAKE IT BACK 60000
+    WHAT IF THIS IS A DREAM NAME == "h" || NAME == "hr" || NAME == "hrs" || NAME == "hour" || NAME == "hours"
+        TAKE IT BACK 3600000
+    WHAT IF THIS IS A DREAM NAME == "d" || NAME == "day" || NAME == "days"
+        TAKE IT BACK 86400000
+    WHAT IF THIS IS A DREAM NAME == "w" || NAME == "week" || NAME == "weeks"
+        TAKE IT BACK 604800000
+    WHAT IF THIS IS A DREAM NAME == "y" || NAME == "yr" || NAME == "yrs" || NAME == "year" || NAME == "years"
+        TAKE IT BACK 31557600000
+    TAKE IT BACK 0
+
+## Parse a signed duration, returning milliseconds or absence on invalid input.
+TURN IT ON LEARN IT WELL PARSE(TEXT: string) float?
+    STAY HERE DATA = bytes.encode(TEXT)
+    STAY HERE N = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM N == 0 || N > 100
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL I = 0
+    STAY HERE MINUS = bytes.at(DATA, 0) == 45
+    WHAT IF THIS IS A DREAM MINUS
+        I = 1
+    LIQUID METAL POINT = NEGATIVE
+    LIQUID METAL DIGITS = 0
+    LIQUID METAL VALUE = 0.0
+    LIQUID METAL SCALE = 1.0
+    REPEAT I < N && ((bytes.at(DATA, I) >= 48 && bytes.at(DATA, I) <= 57) || bytes.at(DATA, I) == 46)
+        STAY HERE C = bytes.at(DATA, I)
+        WHAT IF THIS IS A DREAM C == 46
+            WHAT IF THIS IS A DREAM POINT
+                TAKE IT BACK NO CHANCE
+            POINT = AFFIRMATIVE
+            DIGITS = 0
+        I GUESS NOT
+            VALUE = VALUE * 10.0 + float.fromInt(C - 48)
+            DIGITS = DIGITS + 1
+            WHAT IF THIS IS A DREAM POINT
+                SCALE = SCALE * 10.0
+        I = I + 1
+    WHAT IF THIS IS A DREAM DIGITS == 0
+        TAKE IT BACK NO CHANCE
+    REPEAT I < N && bytes.at(DATA, I) == 32
+        I = I + 1
+    LIQUID METAL SUFFIX = bytes.encode("")
+    REPEAT I < N
+        LIQUID METAL C = bytes.at(DATA, I)
+        WHAT IF THIS IS A DREAM C >= 65 && C <= 90
+            C = C + 32
+        SUFFIX = bytes.concat(SUFFIX, bytes.fromInt(C))
+        I = I + 1
+    STAY HERE NAME = string.decode(SUFFIX)
+    WHAT IF THIS IS A DREAM NAME != NO CHANCE
+        STAY HERE FACTOR = UNIT(NAME)
+        WHAT IF THIS IS A DREAM FACTOR > 0
+            WHAT IF THIS IS A DREAM MINUS
+                VALUE = 0.0 - VALUE
+            TAKE IT BACK VALUE / SCALE * float.fromInt(FACTOR)
+    TAKE IT BACK NO CHANCE
+
+LEARN IT WELL RENDER(N: int, SIZE: int, SHORT: string, WORD: string, LONG: bool) string
+    LIQUID METAL Q = N / SIZE
+    STAY HERE R = N % SIZE
+    WHAT IF THIS IS A DREAM R * 2 >= SIZE
+        Q = Q + 1
+    WHAT IF THIS IS A DREAM R * 2 < 0 - SIZE
+        Q = Q - 1
+    WHAT IF THIS IS A DREAM LONG
+        WHAT IF THIS IS A DREAM N >= SIZE + SIZE / 2 || N <= 0 - SIZE - SIZE / 2
+            TAKE IT BACK "{Q} {WORD}s"
+        TAKE IT BACK "{Q} {WORD}"
+    TAKE IT BACK "{Q}{SHORT}"
+
+## Format integer milliseconds using the largest applicable unit up to days.
+TURN IT ON LEARN IT WELL FORMAT(N: int, LONG: bool) string
+    WHAT IF THIS IS A DREAM N >= 86400000 || N <= -86400000
+        TAKE IT BACK RENDER(N, 86400000, "d", "day", LONG)
+    WHAT IF THIS IS A DREAM N >= 3600000 || N <= -3600000
+        TAKE IT BACK RENDER(N, 3600000, "h", "hour", LONG)
+    WHAT IF THIS IS A DREAM N >= 60000 || N <= -60000
+        TAKE IT BACK RENDER(N, 60000, "m", "minute", LONG)
+    WHAT IF THIS IS A DREAM N >= 1000 || N <= -1000
+        TAKE IT BACK RENDER(N, 1000, "s", "second", LONG)
+    WHAT IF THIS IS A DREAM LONG
+        TAKE IT BACK "{N} ms"
+    TAKE IT BACK "{N}ms"

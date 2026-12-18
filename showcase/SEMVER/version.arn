@@ -1,0 +1,137 @@
+LEARN IT WELL DIGIT(C: int) bool
+    TAKE IT BACK C >= 48 && C <= 57
+
+LEARN IT WELL LETTER(C: int) bool
+    TAKE IT BACK (C >= 65 && C <= 90) || (C >= 97 && C <= 122)
+
+LEARN IT WELL TOKEN(DATA: bytes, START: int, CORE: bool, BUILD: bool) int
+    LIQUID METAL I = START
+    LIQUID METAL NUMERIC = AFFIRMATIVE
+    REPEAT I < bytes.length(DATA)
+        STAY HERE C = bytes.at(DATA, I)
+        WHAT IF THIS IS A DREAM DIGIT(C)
+            I = I + 1
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM CORE || (C != 45 && !LETTER(C))
+                TAKE IT BACK END_TOKEN(DATA, START, I, NUMERIC, CORE, BUILD)
+            NUMERIC = NEGATIVE
+            I = I + 1
+    TAKE IT BACK END_TOKEN(DATA, START, I, NUMERIC, CORE, BUILD)
+
+LEARN IT WELL END_TOKEN(DATA: bytes, START: int, END: int, NUMERIC: bool, CORE: bool, BUILD: bool) int
+    WHAT IF THIS IS A DREAM START == END
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM NUMERIC && !BUILD && END - START > 1 && bytes.at(DATA, START) == 48
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM CORE
+        WHAT IF THIS IS A DREAM END - START > 16
+            TAKE IT BACK -1
+        WHAT IF THIS IS A DREAM END - START == 16
+            STAY HERE LIMIT = bytes.encode("9007199254740991")
+            LIQUID METAL J = 0
+            REPEAT J < 16
+                STAY HERE D = bytes.at(DATA, START + J) - bytes.at(LIMIT, J)
+                WHAT IF THIS IS A DREAM D > 0
+                    TAKE IT BACK -1
+                WHAT IF THIS IS A DREAM D < 0
+                    TAKE IT BACK END
+                J = J + 1
+    TAKE IT BACK END
+
+## Validate a version and return its precedence spelling without build metadata.
+TURN IT ON LEARN IT WELL VALID(TEXT: string) string?
+    STAY HERE DATA = bytes.encode(TEXT)
+    STAY HERE N = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM N == 0 || N > 256
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL START = 0
+    WHAT IF THIS IS A DREAM bytes.at(DATA, 0) == 118
+        START = 1
+    LIQUID METAL I = TOKEN(DATA, START, AFFIRMATIVE, NEGATIVE)
+    LIQUID METAL PART = 1
+    REPEAT PART < 3
+        WHAT IF THIS IS A DREAM I < 0 || I >= N || bytes.at(DATA, I) != 46
+            TAKE IT BACK NO CHANCE
+        I = TOKEN(DATA, I + 1, AFFIRMATIVE, NEGATIVE)
+        PART = PART + 1
+    WHAT IF THIS IS A DREAM I < 0
+        TAKE IT BACK NO CHANCE
+    LIQUID METAL END = N
+    LIQUID METAL BUILD = NEGATIVE
+    LIQUID METAL FIRST = AFFIRMATIVE
+    REPEAT I < N
+        STAY HERE C = bytes.at(DATA, I)
+        WHAT IF THIS IS A DREAM C == 43 && !BUILD
+            BUILD = AFFIRMATIVE
+            END = I
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM (FIRST && C != 45) || (!FIRST && C != 46)
+                TAKE IT BACK NO CHANCE
+        I = TOKEN(DATA, I + 1, NEGATIVE, BUILD)
+        WHAT IF THIS IS A DREAM I < 0
+            TAKE IT BACK NO CHANCE
+        FIRST = NEGATIVE
+    TAKE IT BACK string.decode(bytes.slice(DATA, START, END))
+
+LEARN IT WELL BOUND(DATA: bytes, START: int, CORE: bool) int
+    LIQUID METAL I = START
+    REPEAT I < bytes.length(DATA) && bytes.at(DATA, I) != 46 && (!CORE || bytes.at(DATA, I) != 45)
+        I = I + 1
+    TAKE IT BACK I
+
+LEARN IT WELL NUMBER(DATA: bytes, START: int, END: int) bool
+    LIQUID METAL I = START
+    REPEAT I < END
+        WHAT IF THIS IS A DREAM !DIGIT(bytes.at(DATA, I))
+            TAKE IT BACK NEGATIVE
+        I = I + 1
+    TAKE IT BACK AFFIRMATIVE
+
+LEARN IT WELL ORDER(A: bytes, B: bytes) int
+    LIQUID METAL I = 0
+    LIQUID METAL J = 0
+    LIQUID METAL PART = 0
+    REPEAT I < bytes.length(A) && J < bytes.length(B)
+        STAY HERE X = BOUND(A, I, PART < 3)
+        STAY HERE Y = BOUND(B, J, PART < 3)
+        STAY HERE LEFT = NUMBER(A, I, X)
+        STAY HERE RIGHT = NUMBER(B, J, Y)
+        WHAT IF THIS IS A DREAM LEFT && !RIGHT
+            TAKE IT BACK -1
+        WHAT IF THIS IS A DREAM RIGHT && !LEFT
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM LEFT && X - I != Y - J
+            WHAT IF THIS IS A DREAM X - I < Y - J
+                TAKE IT BACK -1
+            TAKE IT BACK 1
+        REPEAT I < X && J < Y
+            WHAT IF THIS IS A DREAM bytes.at(A, I) < bytes.at(B, J)
+                TAKE IT BACK -1
+            WHAT IF THIS IS A DREAM bytes.at(A, I) > bytes.at(B, J)
+                TAKE IT BACK 1
+            I = I + 1
+            J = J + 1
+        WHAT IF THIS IS A DREAM I < X
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM J < Y
+            TAKE IT BACK -1
+        I = X + 1
+        J = Y + 1
+        PART = PART + 1
+    LIQUID METAL SIGN = 1
+    WHAT IF THIS IS A DREAM PART == 3
+        SIGN = -1
+    WHAT IF THIS IS A DREAM I < bytes.length(A)
+        TAKE IT BACK SIGN
+    WHAT IF THIS IS A DREAM J < bytes.length(B)
+        TAKE IT BACK 0 - SIGN
+    TAKE IT BACK 0
+
+## Compare precedence and return minus one, zero or one for two valid versions.
+TURN IT ON LEARN IT WELL COMPARE(A: string, B: string) int?
+    STAY HERE LEFT = VALID(A)
+    STAY HERE RIGHT = VALID(B)
+    WHAT IF THIS IS A DREAM LEFT != NO CHANCE
+        WHAT IF THIS IS A DREAM RIGHT != NO CHANCE
+            TAKE IT BACK ORDER(bytes.encode(LEFT), bytes.encode(RIGHT))
+    TAKE IT BACK NO CHANCE
