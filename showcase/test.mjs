@@ -23,3 +23,4 @@ for(const a of ordered)for(const b of ordered)check(semver.compare(a,b),'compare
 for(const v of [...ordered,'v1.2.3','0.0.0','1.2.3-0','1.2.3-a-1+build.0','1.2.3-01','1.2.3+001','1.2','1..0','01.1.0','1.2.3-','1.2.3+','1.2.3-a..b','1.2.3+_','2.0.0+foo+bar','1.0.0-β','','9007199254740992.0.0','1.2.3-'+'x'.repeat(251)])check(semver.valid(v),'valid',v);
 for(const s of ['','café 東京 🦋','a\nb\tc','foo/bar','[a-z]+$','\\x2d','foo - bar','-','\\ ^ $ * + ? . ( ) | { } [ ]',...Array.from({length:127},(_,i)=>String.fromCharCode(i+1))])check(escape(s),'escape',s);
 console.log(count,'reference comparisons passed');
+for(const v of ['  1.2.3 ','\t1.0.0-rc.1\n','  v2.0.0+data','  ',' v'])check(semver.valid(v),'valid',v);
