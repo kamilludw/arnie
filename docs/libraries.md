@@ -74,6 +74,8 @@ The host was an Apple M6 running macOS 27.3 on arm64, with Node.js v26.15.0 and 
 
 The harness discards one warm-up pair per workload and alternates launch order. Every process repeats a fixed input. Each runner sums the lengths of its ASCII results. The harness checks each sum against the expected value. Repeated input favors hot code paths. The timings include the two runtimes' different startup and optimization costs. They cannot predict performance on arbitrary inputs or in a long-running service.
 
+The current runner uses `build/arnie` directly. New measurements go to `build/library-results.json` and leave the published samples intact.
+
 In a separate checkout of [the measured revision](https://github.com/kludw/arnie/commit/780aa712e664ac784324e8e08a86b21cb14ef52f), run the following from the repository root.
 
 ```sh

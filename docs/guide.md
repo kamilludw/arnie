@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `2de8e36cf6ea582ba0661dc3c71b47297fab4a90`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -231,12 +231,18 @@ Check is silent on success by default. With `--json` it writes a success object 
 
 ## Preview uppercase names
 
-The following migration walkthroughs reproduce the transition from an earlier checkout. Run their shell commands from the reconstructed legacy tree after preparing it from the repository root. The runnable program blocks show the finished spelling. Return to the repository root for **Choose a local name**.
+Run these checks from the repository root. The first two report the original `USER_ID` and `METER` collisions and exit 1. The preview applies the reviewed declaration choice in memory. The last two checks read the migrated files and report no issues.
 
 ```sh
 make compatibility
-cd build/compatibility
+python3 -B tools/naming.py check tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py check tools/fixtures/examples/interfaces.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py preview tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie --choices tools/example-names.json
+python3 -B tools/naming.py check examples/namechoices.arn
+python3 -B tools/naming.py check examples/interfaces.arn
 ```
+
+The choice contains a byte range and digest for the original file. Reusing it on the migrated example produces a stale-file error.
 
 Run `build/arnie run examples/naming.arn`. This program prints 42 under the current grammar.
 
@@ -256,16 +262,16 @@ The proposed spelling for `currentUser` is `CURRENT_USER`. To inspect the change
 
 ```sh
 python3 tools/naming.py name HTTP_2
-python3 tools/naming.py check examples/naming.arn
-python3 tools/naming.py preview examples/naming.arn
-python3 tools/naming.py preview examples/cached.arn
+python3 -B tools/naming.py check tools/fixtures/examples/naming.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py preview tools/fixtures/examples/naming.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py preview tools/fixtures/examples/cached.arn --compiler build/compatibility/build/arnie
 ```
 
 The JSON preview gives complete proposed file contents under `files` and ordered, two-step directory moves under `moves`. A move from `maths` to `MATHS` goes through a temporary sibling name so the change is visible on a case-insensitive volume. This command performs neither writes to the project nor moves. Filenames such as `double.arn` stay unchanged. The preview can contain private source text.
 
-Run `python3 tools/naming.py check examples/interfaces.arn` to see two declarations that would both become `METER`. The command exits 1 and reports both byte ranges. Review each collision and supply an explicit choice for the declaration you want to disambiguate. Any issue blocks the entire preview. A clean migration check means the tool can propose edits. The uppercase program still fails with E004 on both compiler paths, so keep the original files.
+Run `python3 -B tools/naming.py check tools/fixtures/examples/interfaces.arn --compiler build/compatibility/build/arnie` to see two declarations that would both become `METER`. The command exits 1 and reports both byte ranges. Review each collision and supply an explicit choice for the declaration you want to disambiguate. Any issue blocks the entire preview. A clean migration check means the tool can propose edits. Use the default compiler to check the converted files. Keep the originals for comparison.
 
-If you have a separate copy containing proposed edits, run `python3 tools/naming.py preview examples/naming.arn --against PATH_TO_COPY`. Use the original project as the first argument and the directory containing the copy as the second. An exact match of planned files and module paths gives empty `files` and `moves`. This comparison does not compile the copy or inspect unrelated files. Keep using ordinary `fmt` for formatting. It never proposes or applies naming changes.
+If you have a separate copy containing proposed edits, run `python3 -B tools/naming.py preview tools/fixtures/examples/naming.arn --compiler build/compatibility/build/arnie --against PATH_TO_COPY`. Use the original project as the first argument and the directory containing the copy as the second. An exact match of planned files and module paths gives empty `files` and `moves`. This comparison does not compile the copy or inspect unrelated files. Keep using ordinary `fmt` for formatting. It never proposes or applies naming changes.
 
 ## Resolve naming collisions
 
@@ -278,23 +284,23 @@ IT'S SHOWTIME
     TALK TO THE HAND "user {USER_ID}, account {ACCOUNT_ID}"
 ```
 
-Both identifiers would become `USER_ID`. Run `python3 tools/naming.py check examples/namechoices.arn` to see the original sites. Review `tools/example-names.json`. It chooses `ACCOUNT_ID` for the second declaration, whose original bytes occupy the half-open range 54 to 60. Verify the file digest and compare the preview with the program above.
+In the original file both `userId` and `userID` would become `USER_ID`. Run `python3 -B tools/naming.py check tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie` to see the original sites. Review `tools/example-names.json`. It chooses `ACCOUNT_ID` for the second declaration, whose original bytes occupy the half-open range 54 to 60. Verify the file digest and compare the preview with the program above.
 
 ```sh
-shasum -a 256 examples/namechoices.arn
-python3 tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json
+shasum -a 256 tools/fixtures/examples/namechoices.arn
+python3 -B tools/naming.py preview tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie --choices tools/example-names.json
 ```
 
 The interpolation reads `USER_ID` and `ACCOUNT_ID`. The source files stay untouched. To prepare a choice, copy a declaration’s `path`, `start`, `end` and `name` from the diagnostic, add the original file’s `sha256` and the intended `target`, and save the rows as a JSON array. Use the path exactly as reported. After any source edit, verify the declaration again before updating its hash. A stale choice, a duplicate declaration row or another collision blocks the whole preview.
 
 ### Review example collisions
 
-In `examples/declarations.arn`, both the parameter and the local variable named `batch` would become `BATCH`, which is also the proposed name for the record type. Review the two byte ranges and the source digest in `tools/example-choices/declarations.json`. The parameter becomes `INPUT_BATCH` and the local becomes `SAMPLE_BATCH`. The type stays `BATCH`.
+In `tools/fixtures/examples/declarations.arn`, both the parameter and the local variable named `batch` would become `BATCH`, which is also the proposed name for the record type. Review the two byte ranges and the source digest in `tools/example-choices/declarations.json`. The parameter becomes `INPUT_BATCH` and the local becomes `SAMPLE_BATCH`. The type stays `BATCH`.
 
 ```sh
-shasum -a 256 examples/declarations.arn
-python3 tools/naming.py preview examples/declarations.arn --choices tools/example-choices/declarations.json
-python3 tools/naming.py preview examples/selection.arn --choices tools/example-choices/selection.json --members
+shasum -a 256 tools/fixtures/examples/declarations.arn
+python3 -B tools/naming.py preview tools/fixtures/examples/declarations.arn --compiler build/compatibility/build/arnie --choices tools/example-choices/declarations.json
+python3 -B tools/naming.py preview tools/fixtures/examples/selection.arn --compiler build/compatibility/build/arnie --choices tools/example-choices/selection.json --members
 ```
 
 The second project has two methods named `pick`. Inspect the separate owners `First` and `Last`. Only the local `pair` needs a choice. Each of the fourteen files under `tools/example-choices/` applies to its own example and must be passed explicitly. The earlier `namechoices.arn` example keeps its separate review file.
@@ -314,9 +320,15 @@ IT'S SHOWTIME
     TALK TO THE HAND TOTAL(SAMPLE_BATCH)
 ```
 
-After `make`, run `python3 -B -m unittest discover -s tests -p test_naming_examples.py`. This stages all fourteen projects in temporary directories, checks the original hashes, verifies that a second preview is empty and checks the formatted bytes and program outputs. The uppercase compiler also runs `tools/target/reviewed.arn`.
+Run `(cd build/compatibility && python3 -B -m unittest discover -s tests -p test_naming_examples.py)`. This stages all fourteen projects in temporary directories, checks the original hashes, verifies that a second preview is empty and checks the formatted bytes and program outputs. The uppercase compiler also runs `tools/target/reviewed.arn`.
 
 ### Review the compiler roots
+
+The remaining migration walkthroughs reproduce historical steps from the original source tree. Run their shell commands from `build/compatibility`. The runnable program blocks show the finished spelling. Return to the repository root for **Choose a local name**.
+
+```sh
+cd build/compatibility
+```
 
 The scanner requires ten proposed choices in `tools/scanner-names.json`. For example, `enumLayout` becomes `COMPUTE_ENUM_LAYOUT` while `EnumLayout` keeps the default `ENUM_LAYOUT`. The private driver requires no choices.
 

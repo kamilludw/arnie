@@ -12,7 +12,7 @@ This document defines the intended language. The [bootstrap profile](./guide.htm
 
 ## Independent compiler
 
-`make independent` adds `build/independent`. Its identity line is `driver=arnie scanner=arnie checker=arnie emitter=arnie`. The default and mixed compilers' `independent-host` takes no operands and writes the complete C17 host source to stdout. The host uses POSIX services. The default executable now uses this independent command set. It also accepts `driver-c FILE` for private driver translation with human-readable diagnostics. Ordinary emit-c rejects undeclared host calls. The source grammar is unchanged. Legacy command descriptions below apply to build/mixed where they exceed this list.
+`make independent` adds `build/independent`. Its identity line is `driver=arnie scanner=arnie checker=arnie emitter=arnie`. The default and mixed compilers' `independent-host` takes no operands and writes the complete C17 host source to stdout. The host uses POSIX services. The default executable now uses this independent command set. It also accepts `driver-c FILE` for private driver translation with human-readable diagnostics. Ordinary emit-c rejects undeclared host calls. Default source programs use uppercase user identifiers. A leading `--names=legacy` selects the previous project grammar for the normal and mixed drivers. Legacy command descriptions below apply to build/mixed where they exceed this list.
 
 From the source root, `build/independent rebuild-c` takes no operands. It writes a C17 conditional with the exact scanner-ir translation of src/scanner.arn under `#ifdef ARNIE_SCANNER` and the driver-project-ir translation of src/driver.arn under `#else`. It closes with `#endif`. Each directive ends in LF. Translation occurs in this order and neither unit is published until both succeed. Invalid source returns 1 with its original diagnostic. Bad arguments or detected host I/O failures return 2. The bundle excludes the host and private header.
 
@@ -57,6 +57,19 @@ This syntax pass follows the bootstrap profile with the [documented limits](./gu
 Each user identifier must match `[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*` with a 63-byte limit. Exclude exact keyword tokens. A single underscore remains a discard. Accept `X`, `USER_ID`, `HTTP_2` and `READ_FILE`. Reject `_NAME`, `NAME_`, `SOME__NAME`, `2FAST`, `userId`, `UserId` and `REPEAT`. The preview preserves conforming constants such as `HTTP2URL`. Use `--names=legacy` to select the earlier grammar explicitly.
 
 This rule covers import components, qualifiers, types, variants, functions, methods, fields, constants, parameters, local bindings, loop targets and match bindings. References in expressions, including interpolations, follow the corresponding names. Preserve `self`, built-in types and operations, test descriptions, comments and literal text. For each conflicting pair report the candidate spelling and both original names, paths and half-open byte ranges. The planner never selects a winner or adds a suffix.
+
+Run these checks from the repository root. The first two report the original `USER_ID` and `METER` collisions and exit 1. The preview applies the reviewed declaration choice in memory. The last two checks read the migrated files and report no issues.
+
+```sh
+make compatibility
+python3 -B tools/naming.py check tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py check tools/fixtures/examples/interfaces.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py preview tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie --choices tools/example-names.json
+python3 -B tools/naming.py check examples/namechoices.arn
+python3 -B tools/naming.py check examples/interfaces.arn
+```
+
+The choice contains a byte range and digest for the original file. Reusing it on the migrated example produces a stale-file error.
 
 The migration commands `check` and `preview` accept `--members` to include original `field`, `variant` and `method` links. Each entry has a declared owner name and two sites, `use` and `definition`. Each site contains the relative path, name and half-open byte span. Constructor labels and match arms count as uses. Intrinsics, implicit `self` and external calls have no user member definition. The separate `--driver` option requests private validation for a single migration command. It confers no private privileges on public checking, name listing or emission.
 

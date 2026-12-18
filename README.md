@@ -33,13 +33,20 @@ build/arnie --names=legacy run tools/fixtures/examples/namemode.arn
 
 ### Reproduce the migration
 
-For the historical migration commands below, first run `make compatibility` and `cd build/compatibility`. This isolated tree contains the original source programs, grammar and discovery inputs. Return to the repository root to work on the uppercase compiler.
+Run these checks from the repository root. The first two report the original `USER_ID` and `METER` collisions and exit 1. The preview applies the reviewed declaration choice in memory. The last two checks read the migrated files and report no issues.
 
-Run `python3 tools/naming.py preview examples/naming.arn` for a [read-only naming migration preview](docs/guide.md#preview-uppercase-names). Both compiler paths still use the current naming rules.
+```sh
+make compatibility
+python3 -B tools/naming.py check tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py check tools/fixtures/examples/interfaces.arn --compiler build/compatibility/build/arnie
+python3 -B tools/naming.py preview tools/fixtures/examples/namechoices.arn --compiler build/compatibility/build/arnie --choices tools/example-names.json
+python3 -B tools/naming.py check examples/namechoices.arn
+python3 -B tools/naming.py check examples/interfaces.arn
+```
 
-Review [explicit declaration choices](docs/guide.md#resolve-naming-collisions) with `python3 tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json`. The planner never loads a choice file automatically.
+The choice contains a byte range and digest for the original file. Reusing it on the migrated example produces a stale-file error.
 
-Review [example collisions](docs/guide.md#review-example-collisions) with `python3 tools/naming.py preview examples/declarations.arn --choices tools/example-choices/declarations.json`. Run `build/arnie run examples/reviewed.arn` to see two bindings with distinct names.
+See the [migration walkthrough](docs/guide.md#preview-uppercase-names) for additional examples. Run the historical rehearsal commands below from `build/compatibility` after `make compatibility`. Return to the repository root for current development.
 
 After `make`, run `python3 -B tools/rehearse.py` to [rehearse uppercase as the default](docs/guide.md#rehearse-the-uppercase-default) in temporary directories. It checks the reviewed migrations and runs every example under both grammars. The normal compiler keeps its current default.
 

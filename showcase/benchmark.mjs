@@ -33,4 +33,4 @@ for(const [op,a,b,answer] of jobs){
 const get=(bin,...args)=>execFileSync(bin,args,{encoding:'utf8'}).trim();
 console.log(JSON.stringify({cpu:os.cpus()[0].model,arch:os.arch(),system:get('sw_vers','-productVersion'),
   node:process.version,cc:get('cc','--version').split('\n')[0],
-  source:get('git','rev-parse','HEAD'),compiler:createHash('sha256').update(readFileSync('../build/upper')).digest('hex'),results},null,2));
+  source:get('git','rev-parse','HEAD'),compiler:createHash('sha256').update(readFileSync('../build/arnie')).digest('hex'),results},null,2));

@@ -1,6 +1,6 @@
 # Arnie library ports
 
-These independent Arnie implementations exercise selected APIs of three npm libraries. They are examples for the experimental uppercase compiler. They are unaffiliated with the upstream projects.
+These independent Arnie implementations exercise selected APIs of three npm libraries. They are examples for the uppercase default compiler. They are unaffiliated with the upstream projects.
 
 | Module | Supported behavior | Reference and license |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Retain the corresponding notices when copying these ports. Reference packages ar
 
 ## Reproduce
 
-Use macOS on Apple silicon with the developer tools, Python 3 and Node.js 26. From the repository root at the benchmark revision, run the following.
+Use macOS on Apple silicon with the developer tools, Python 3 and Node.js 26. The current runner uses `build/arnie` directly and records its digest in `build/library-results.json`. The [published measurements](../docs/libraries.md) were collected with the staged compiler at `780aa712e664ac784324e8e08a86b21cb14ef52f`. Use that revision in a separate checkout to reproduce the historical setup. For a fresh run, use the current repository root.
 
 ```sh
 sh showcase/run.sh --bench
