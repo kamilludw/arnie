@@ -3,6 +3,8 @@ from pathlib import Path
 import subprocess
 import tempfile
 
+from emitter_compat import compare
+
 a = Path("build/arnie").resolve()
 ref = Path("build/bootstrap").resolve()
 with tempfile.TemporaryDirectory() as tmp:
@@ -12,7 +14,12 @@ with tempfile.TemporaryDirectory() as tmp:
         file = Path(tmp, f'odd "name {i}.arn')
         file.write_bytes(("IT'S SHOWTIME\r\n  " + body).encode())
         fixtures.append(file)
-    subprocess.run([a, "parity", ref, *fixtures], check=True)
+    subprocess.run(["build/mixed", "parity", ref, *fixtures], check=True)
+    subprocess.run([a, "parity", "build/independent", *fixtures], check=True)
+    for source in fixtures:
+        golden = Path("tests/output", source.stem + ".txt")
+        expected = golden.read_bytes() if source.parent == Path("examples") else None
+        compare(a, ref, source, expected=expected)
     first = subprocess.check_output([a, "fmt-driver", "src/driver.arn"])
     assert first == subprocess.check_output([ref, "fmt-driver", "src/driver.arn"])
     copy = Path(tmp, "copy.arn")

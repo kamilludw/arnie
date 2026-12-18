@@ -36,7 +36,8 @@ class InterfaceIR(unittest.TestCase):
 
     def test_example(self):
         self.program(Path("examples/interfaces.arn").read_text(), Path("tests/output/interfaces.txt").read_bytes())
-        self.assertIn(b"unsupported IR declaration", self.invoke("emit-c", 1))
+        self.assertIn(b"unsupported IR declaration", self.invoke("scanner-ir", 1))
+        self.assertEqual(self.invoke("emit-c"), self.invoke("emit-ir"))
 
     def test_shared_receivers(self):
         sources = Path("tests/interfaces.sh").read_text().split("<<'ARN'\n")[1:4]

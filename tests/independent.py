@@ -21,9 +21,10 @@ for path in sorted(Path("examples").glob("*.arn")):
     run(independent, "check", path)
     assert run(independent, "fmt", path, "--stdout") == run(mixed, "fmt", path, "--stdout")
     if path.name == "interfaces.arn":
-        assert b"unsupported IR declaration" in run(independent, "emit-c", path, status=1)
-        continue
-    assert run(independent, "emit-c", path) == run(mixed, "scanner-ir", path)
+        assert b"unsupported IR declaration" in run(independent, "scanner-ir", path, status=1)
+        assert run(independent, "emit-c", path) == run(mixed, "emit-ir", path)
+    else:
+        assert run(independent, "emit-c", path) == run(mixed, "scanner-ir", path)
     assert run(independent, "run", path) == Path("tests/output", path.stem + ".txt").read_bytes()
 assert run(independent, "run", "examples/arguments.arn", "--", "abc") == b"abc\n"
 with tempfile.TemporaryDirectory() as tmp:

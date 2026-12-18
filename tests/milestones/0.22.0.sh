@@ -14,8 +14,15 @@ for f in src/scanner.arn src/syntax/*.arn; do
     "$a" fmt "$d/$f" --stdout > "$d/second" && cmp "$d/first" "$d/second" || exit 2
 done
 printf "IT'S SHOWTIME\n  TALK TO THE HAND missing\n" > "$d/bad.arn" || exit 2
+peer=$ref
+if [ "$("$a" --build-info 2>/dev/null)" = 'driver=arnie scanner=arnie checker=arnie emitter=arnie' ]; then
+    build/mixed parity "$ref" src/scanner.arn "$d/bad.arn" > "$d/report" 2>"$d/log" &&
+        [ ! -s "$d/log" ] && grep -qx 'parity: 2 inputs, 0 differences' "$d/report" || exit 2
+    python3 tests/emitter_compat.py "$a" "$ref" "$d/bad.arn" || exit 2
+    peer="$PWD/build/independent"
+fi
 status=0
-"$a" parity "$ref" src/scanner.arn "$d/bad.arn" > "$d/report" 2>"$d/log" || status=$?
+"$a" parity "$peer" src/scanner.arn "$d/bad.arn" > "$d/report" 2>"$d/log" || status=$?
 if [ "$status" = 2 ] && grep -q '^usage: arnie ' "$d/log"; then
     echo 'RED: compiler has no parity command for formatter, artifacts and diagnostic comparisons'
     exit 1

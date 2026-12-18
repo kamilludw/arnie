@@ -141,4 +141,5 @@ IT'S SHOWTIME
         self.src.write_text(METER.replace("IT'S SHOWTIME",
             "LEARN IT WELL use(x: Reader) int\n    TAKE IT BACK x.read(2)\n\nIT'S SHOWTIME"))
         self.cli("check")
-        self.assertIn(b"unsupported IR declaration", self.cli("emit-c", 1))
+        self.assertIn(b"unsupported IR declaration", self.cli("scanner-ir", 1))
+        self.assertEqual(self.cli("emit-c"), self.cli("emit-ir"))
