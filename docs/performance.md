@@ -6,6 +6,14 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Project resolution and formatting
+
+At `03a27ca`, on the 4,000-binding program, scanner ARC allocations from project entry to body checking fell from 28,038 to 20,038. A separate driver observer recorded 18 formatter allocation requests for 835 bytes, down from 48,018 for 4,032,835 bytes. Those counts exclude the scanner that validates the formatted result. Run `python3 -B tests/frontend_cost.py` after building to check growth in both phases.
+
+Three paired runs against `5b44ef1` used `python3 -B tools/bench.py --baseline /path/to/5b44ef1/build/arnie --baseline-names uppercase`. Each measured nine alternating samples after warmup. The 4,000-binding check medians were 9.892–10.112 ms against 10.367–10.537 ms. Formatting took 17.148–17.662 ms against 19.212–19.685 ms. Peak check RSS ranges overlapped. [Download the measurements and host details](./frontend-timings.json).
+
+Against v0.23.15 the four check sizes and formatting still triggered warnings. Checking 4,000 bindings took 9.789 versus 3.369 ms. Formatting took 17.621 versus 9.916 ms. Peak check RSS was 4,784,128 versus 2,473,984 bytes. The next experiment should count temporary hash keys during local probes and separate those costs from identifier decoding.
+
 ## Uppercase name validation
 
 At `35ef6cb` the 4,000-binding check made 44,047 scanner ARC allocations, down from 60,047 at `7b3152d`. The phase observer found two scans of the same tokens, each allocating 8,000 strings. The new implementation checks original byte ranges once on this input. Run `python3 -B tests/spelling_cost.py` after building for the allocation and interpolation controls.
