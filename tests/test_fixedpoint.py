@@ -10,3 +10,14 @@ class AllocationCheck(unittest.TestCase):
                        row + row.replace(b"bytes=0", b"bytes=1"), b"warning\n" + row * 2):
             with self.assertRaises(ValueError):
                 verify_counts(report)
+
+
+class InterfaceArtifacts(unittest.TestCase):
+    def test_public_translation_and_restricted_diagnostic(self):
+        from tools.fixedpoint import artifacts, run
+        source = "examples/interfaces.arn"
+        compiler = "build/arnie"
+        stage = artifacts(compiler)
+        self.assertEqual(stage[source + ".c"], run(compiler, "emit-ir", source))
+        self.assertEqual(stage[source + ".err"], run(compiler, "scanner-ir", source, status=1))
+        self.assertIn(b"unsupported IR declaration", stage[source + ".err"])
