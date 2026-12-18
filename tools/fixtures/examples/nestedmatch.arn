@@ -1,0 +1,18 @@
+WHAT THE HELL ARE YOU Switch
+    Off
+    On
+
+LEARN IT WELL lights(left: Switch, right: Switch) int
+    HOW DO I LOOK left
+        Off
+            TAKE IT BACK 0
+        On
+            HOW DO I LOOK right
+                Off
+                    TAKE IT BACK 1
+                On
+                    TAKE IT BACK 2
+
+IT'S SHOWTIME
+    TALK TO THE HAND lights(Switch.Off, Switch.On)
+    TALK TO THE HAND lights(Switch.On, Switch.On)

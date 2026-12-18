@@ -1,11 +1,26 @@
 {
-  "generator": "0.23.15",
-  "revision": "6db3b0a574615f95790b1205f7d9f46c6bd88ff5",
+  "generation": "tools/target.py --self-host, reviewed uppercase grammar",
+  "generator": "0.24.0+names.uppercase",
+  "legacy_manifest_sha256": "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6",
+  "review_sha256": "738ab68b862ca5101bb10a4af8faae1337dddeafca0071c441a9ecdf813b2d5b",
   "sha256": {
-    "driver.c": "82f7486d33d662f3a1a1c4d349cd09e620e812094a6e8af5708e28321c34a966",
-    "scanner.c": "4cb76af11fbefc35a6eb0fd9911116850550dd0b019af4d7439bcb045450138f"
+    "driver.c": "43700638772ba9a76d488a9f4477203a42ad0fdeeaba32706b1756af9480fc25",
+    "scanner.c": "c4939fccb4317d174ecbb09b3e2ec167595589d7fd7aa68aa87599cdbd3c6f97"
   },
-  "source_revision": "d7c2c9c7ac5b459fc0a27b68dc3901631ba72af8",
+  "source_sha256": {
+    "SYNTAX/checker.arn": "c7da64bd98ef24349567551666d5c96ca794af541be59aafdf3abefb6477e9a5",
+    "SYNTAX/diagnostics.arn": "32666271ed3a6888c082bb55dab018b8d3c59a0905026341895465a39b74a393",
+    "SYNTAX/emitter.arn": "adaf2e02b21a72f3695113be098f3529fc5224b13e7b9129c76be758f43bde17",
+    "SYNTAX/inspect.arn": "aa4a301ad2dda484f5d022149a7e73123c49e9d88e0fd5aabc7bce559eb529e8",
+    "SYNTAX/ir.arn": "135f0479e94ba723ce915895f603e79266f4c059bf8a9b1648b08f1799da8bfe",
+    "SYNTAX/names.arn": "2750aabf74a4f801b33814b8e491175608cb070a1ef0be77081120de8f51cc90",
+    "SYNTAX/parser.arn": "301d1901657a7cef98cd91b1ad31647b3102b1f604f777a51843ad6545121510",
+    "SYNTAX/project.arn": "25110645199babb00db9be34bddbf9a01f66b50a6f1a4e62b178bbddae4606cd",
+    "SYNTAX/resolver.arn": "ca0d6b5d9452fdcf5581a8ffabfe4d348c969f310be2b2196b129f0100313e8e",
+    "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
+    "driver.arn": "801b113287654a6d088db48d86e3ddf49f8538bbf7dc6a28b5ed29451b220ab8",
+    "scanner.arn": "5516c897e0575f127689f99e64b6ea4de044018de72c57bd1c4cee264653e408"
+  },
   "target": "macOS ARM64, C17, POSIX",
   "translations": 2
 }

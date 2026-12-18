@@ -1,0 +1,17 @@
+WHAT THE HELL ARE YOU Signal
+    Idle
+    Ready(int)
+    Done
+
+DO IT LEARN IT WELL readSignal() Signal
+    TALK TO THE HAND "read"
+    TAKE IT BACK Signal.Ready(42)
+
+IT'S SHOWTIME
+    HOW DO I LOOK readSignal()
+        Done
+            TALK TO THE HAND "done"
+        Ready(value)
+            TALK TO THE HAND value
+        Idle
+            TALK TO THE HAND "idle"

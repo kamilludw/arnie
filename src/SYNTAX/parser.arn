@@ -1,0 +1,491 @@
+## Significant token with a half-open original byte span.
+TURN IT ON WHAT'S IN THIS TOKEN
+    TAG: string
+    START: int
+    END: int
+
+WHAT'S IN THIS PARSE_CURSOR
+    TOKENS: [TOKEN]
+    POS: int
+    COUNT: int
+    PROBLEM: string
+    ERRORS: int
+    DUMP: bool
+
+LEARN IT WELL LOOK(P: PARSE_CURSOR, AHEAD: int) string
+    WHAT IF THIS IS A DREAM P.PROBLEM != "" || P.POS + AHEAD >= list.length(P.TOKENS)
+        TAKE IT BACK ""
+    TAKE IT BACK P.TOKENS[P.POS + AHEAD].TAG
+
+LEARN IT WELL TAG(P: PARSE_CURSOR) string
+    TAKE IT BACK LOOK(P, 0)
+
+LEARN IT WELL ADVANCE(P: PARSE_CURSOR) PARSE_CURSOR
+    WHAT IF THIS IS A DREAM P.PROBLEM != "" || TAG(P) == "EOF"
+        TAKE IT BACK P
+    TAKE IT BACK PARSE_CURSOR(DUMP = P.DUMP, TOKENS = P.TOKENS, POS = P.POS + 1, COUNT = P.COUNT, PROBLEM = "", ERRORS = P.ERRORS)
+
+LEARN IT WELL EXPECTED(P: PARSE_CURSOR, WHAT: string) PARSE_CURSOR
+    WHAT IF THIS IS A DREAM P.PROBLEM != ""
+        TAKE IT BACK P
+    TAKE IT BACK PARSE_CURSOR(DUMP = P.DUMP, TOKENS = P.TOKENS, POS = P.POS, COUNT = P.COUNT, PROBLEM = WHAT, ERRORS = P.ERRORS)
+
+LEARN IT WELL NEED(P: PARSE_CURSOR, WANTED: string) PARSE_CURSOR
+    WHAT IF THIS IS A DREAM TAG(P) != WANTED
+        TAKE IT BACK EXPECTED(P, WANTED)
+    TAKE IT BACK ADVANCE(P)
+
+# Postorder makes every subtree a contiguous range of node indices.
+DO IT LEARN IT WELL NODE(START: PARSE_CURSOR, P: PARSE_CURSOR, KIND: string) PARSE_CURSOR
+    WHAT IF THIS IS A DREAM P.PROBLEM != ""
+        TAKE IT BACK P
+    STAY HERE LO = START.TOKENS[START.POS].START
+    STAY HERE HI = P.TOKENS[P.POS - 1].END
+    WHAT IF THIS IS A DREAM P.DUMP
+        TALK TO THE HAND "{P.COUNT} {KIND} {LO} {HI} {START.COUNT}"
+    TAKE IT BACK PARSE_CURSOR(DUMP = P.DUMP, TOKENS = P.TOKENS, POS = P.POS, COUNT = P.COUNT + 1, PROBLEM = "", ERRORS = P.ERRORS)
+
+DO IT LEARN IT WELL NAME(P: PARSE_CURSOR) PARSE_CURSOR
+    TAKE IT BACK NODE(P, NEED(P, "NAME"), "NAME")
+
+LEARN IT WELL PRIMITIVE(K: string) bool
+    TAKE IT BACK K == "int" || K == "string" || K == "bytes" || K == "float" || K == "bool"
+
+LEARN IT WELL RANK(OP: string) int
+    WHAT IF THIS IS A DREAM OP == ".."
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM OP == "||"
+        TAKE IT BACK 2
+    WHAT IF THIS IS A DREAM OP == "&&"
+        TAKE IT BACK 3
+    WHAT IF THIS IS A DREAM OP == "==" || OP == "!=" || OP == "<" || OP == ">" || OP == "<=" || OP == ">="
+        TAKE IT BACK 4
+    WHAT IF THIS IS A DREAM OP == "+" || OP == "-"
+        TAKE IT BACK 5
+    WHAT IF THIS IS A DREAM OP == "*" || OP == "/" || OP == "%"
+        TAKE IT BACK 6
+    TAKE IT BACK 0
+
+DO IT LEARN IT WELL ITEMS(START: PARSE_CURSOR, CLOSE: string, DEPTH: int) PARSE_CURSOR
+    LIQUID METAL P = ADVANCE(START)
+    WHAT IF THIS IS A DREAM TAG(P) == CLOSE
+        TAKE IT BACK ADVANCE(P)
+    STAY HERE NAMED = CLOSE == ")" && TAG(P) == "NAME" && LOOK(P, 1) == "="
+    LIQUID METAL PAIRS = NEGATIVE
+    REPEAT
+        STAY HERE BEFORE = P
+        WHAT IF THIS IS A DREAM NAMED
+            P = NEED(NAME(P), "=")
+        P = EXPR(P, 1, DEPTH + 1)
+        WHAT IF THIS IS A DREAM CLOSE == "\}" && BEFORE.POS == START.POS + 1
+            PAIRS = TAG(P) == ":" || P.ERRORS < 0
+        WHAT IF THIS IS A DREAM PAIRS
+            WHAT IF THIS IS A DREAM P.ERRORS < 0 && TAG(P) != ":"
+                TAKE IT BACK EXPECTED(P, "':' after map key")
+            P = EXPR(NEED(P, ":"), 1, DEPTH + 1)
+            P = NODE(BEFORE, P, "pair")
+        WHAT IF THIS IS A DREAM NAMED
+            P = NODE(BEFORE, P, "field")
+        WHAT IF THIS IS A DREAM TAG(P) != ","
+            ABORT MISSION
+        P = ADVANCE(P)
+    TAKE IT BACK NEED(P, CLOSE)
+
+DO IT LEARN IT WELL ATOM(START: PARSE_CURSOR, DEPTH: int) PARSE_CURSOR
+    STAY HERE K = TAG(START)
+    LIQUID METAL P = ADVANCE(START)
+    WHAT IF THIS IS A DREAM K == "("
+        P = EXPR(P, 1, DEPTH + 1)
+        TAKE IT BACK NODE(START, NEED(P, ")"), "group")
+    WHAT IF THIS IS A DREAM K == "["
+        TAKE IT BACK NODE(START, ITEMS(START, "]", DEPTH), "list")
+    WHAT IF THIS IS A DREAM K == "\{"
+        TAKE IT BACK NODE(START, ITEMS(START, "\}", DEPTH), "map")
+    WHAT IF THIS IS A DREAM K == "NAME" || K == "INT" || K == "FLOAT" || K == "STRING" || K == "self" || K == "AFFIRMATIVE" || K == "NEGATIVE"
+        TAKE IT BACK NODE(START, P, K)
+    WHAT IF THIS IS A DREAM K == "NO CHANCE"
+        TAKE IT BACK NODE(START, P, "none")
+    WHAT IF THIS IS A DREAM PRIMITIVE(K) && TAG(P) == "."
+        TAKE IT BACK NODE(START, P, K)
+    WHAT IF THIS IS A DREAM K == "GIVE ME THE GODDAMN PAGE"
+        TAKE IT BACK NODE(START, NEED(NEED(P, "("), ")"), "input")
+    TAKE IT BACK EXPECTED(START, "expression")
+
+DO IT LEARN IT WELL EXPR(START: PARSE_CURSOR, MINIMUM: int, DEPTH: int) PARSE_CURSOR
+    WHAT IF THIS IS A DREAM DEPTH > 256
+        TAKE IT BACK EXPECTED(START, "shallower expression")
+    STAY HERE K = TAG(START)
+    LIQUID METAL P = START
+    WHAT IF THIS IS A DREAM K == "-" || K == "!"
+        P = EXPR(ADVANCE(P), 7, DEPTH + 1)
+        P = NODE(START, P, "unary{K}")
+    I GUESS NOT
+        P = ATOM(START, DEPTH)
+        REPEAT
+            WHAT IF THIS IS A DREAM TAG(P) == "."
+                P = NAME(ADVANCE(P))
+                P = NODE(START, P, "member")
+                GO ON
+            WHAT IF THIS IS A DREAM TAG(P) == "("
+                P = ITEMS(P, ")", DEPTH)
+                P = NODE(START, P, "call")
+                GO ON
+            WHAT IF THIS IS A DREAM TAG(P) == "["
+                P = EXPR(ADVANCE(P), 1, DEPTH + 1)
+                P = NODE(START, NEED(P, "]"), "index")
+                GO ON
+            ABORT MISSION
+    LIQUID METAL PREVIOUS = 0
+    REPEAT RANK(TAG(P)) >= MINIMUM
+        STAY HERE OP = TAG(P)
+        STAY HERE POWER = RANK(OP)
+        WHAT IF THIS IS A DREAM POWER == PREVIOUS && (POWER == 1 || POWER == 4)
+            TAKE IT BACK EXPECTED(P, "non-chained operator")
+        P = EXPR(ADVANCE(P), POWER + 1, DEPTH + 1)
+        P = NODE(START, P, OP)
+        PREVIOUS = POWER
+    TAKE IT BACK P
+
+DO IT LEARN IT WELL PATH(START: PARSE_CURSOR) PARSE_CURSOR
+    LIQUID METAL P = NAME(START)
+    REPEAT TAG(P) == "."
+        P = NAME(ADVANCE(P))
+    TAKE IT BACK P
+
+DO IT LEARN IT WELL TYPE_REF(START: PARSE_CURSOR) PARSE_CURSOR
+    LIQUID METAL P = START
+    STAY HERE K = TAG(P)
+    WHAT IF THIS IS A DREAM K == "[" || K == "\{"
+        WHAT IF THIS IS A DREAM P.ERRORS < 0 && K == "\{" && LOOK(P, 1) != "string"
+            TAKE IT BACK EXPECTED(ADVANCE(P), "string map key type")
+        P = TYPE_REF(ADVANCE(P))
+        WHAT IF THIS IS A DREAM K == "["
+            WHAT IF THIS IS A DREAM P.ERRORS < 0 && P.POS > 0 && P.TOKENS[P.POS - 1].TAG == "?"
+                TAKE IT BACK EXPECTED(P, "list element type")
+            P = NEED(P, "]")
+        I GUESS NOT
+            P = TYPE_REF(NEED(P, ":"))
+            P = NEED(P, "\}")
+    I GUESS NOT
+        WHAT IF THIS IS A DREAM PRIMITIVE(K)
+            P = ADVANCE(P)
+        I GUESS NOT
+            P = PATH(P)
+    WHAT IF THIS IS A DREAM TAG(P) == "?"
+        P = ADVANCE(P)
+    TAKE IT BACK NODE(START, P, "type")
+
+DO IT LEARN IT WELL TARGET(START: PARSE_CURSOR, REQUIRED: bool) PARSE_CURSOR
+    LIQUID METAL P = START
+    WHAT IF THIS IS A DREAM TAG(P) == "_"
+        P = ADVANCE(P)
+    I GUESS NOT
+        P = NAME(P)
+    WHAT IF THIS IS A DREAM P.ERRORS < 0 && REQUIRED && TAG(P) != ":"
+        TAKE IT BACK EXPECTED(P, "parameter type")
+    WHAT IF THIS IS A DREAM REQUIRED || (TAG(START) != "_" && TAG(P) == ":")
+        P = TYPE_REF(NEED(P, ":"))
+    TAKE IT BACK NODE(START, P, "target")
+
+DO IT LEARN IT WELL TARGETS(START: PARSE_CURSOR, REQUIRED: bool) PARSE_CURSOR
+    LIQUID METAL P = TARGET(START, REQUIRED)
+    REPEAT TAG(P) == ","
+        P = TARGET(ADVANCE(P), REQUIRED)
+    TAKE IT BACK P
+
+DO IT LEARN IT WELL TYPES(START: PARSE_CURSOR, MULTIPLE: bool) PARSE_CURSOR
+    LIQUID METAL P = TYPE_REF(ADVANCE(START))
+    WHAT IF THIS IS A DREAM MULTIPLE
+        P = TYPE_REF(NEED(P, ","))
+    REPEAT TAG(P) == ","
+        P = TYPE_REF(ADVANCE(P))
+    TAKE IT BACK NEED(P, ")")
+
+DO IT LEARN IT WELL SIGNATURE(START: PARSE_CURSOR) PARSE_CURSOR
+    LIQUID METAL P = START
+    WHAT IF THIS IS A DREAM TAG(P) == "DO IT"
+        P = ADVANCE(P)
+    P = NAME(NEED(P, "LEARN IT WELL"))
+    P = NEED(P, "(")
+    WHAT IF THIS IS A DREAM TAG(P) != ")"
+        P = TARGETS(P, AFFIRMATIVE)
+    P = NEED(P, ")")
+    WHAT IF THIS IS A DREAM TAG(P) == "void"
+        TAKE IT BACK ADVANCE(P)
+    WHAT IF THIS IS A DREAM TAG(P) == "("
+        TAKE IT BACK TYPES(P, AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM P.ERRORS < 0 && (TAG(P) == "NL" || TAG(P) == "EOF")
+        TAKE IT BACK EXPECTED(P, "result type")
+    TAKE IT BACK TYPE_REF(P)
+
+DO IT LEARN IT WELL VALUE(P: PARSE_CURSOR) PARSE_CURSOR
+    TAKE IT BACK EXPR(P, 1, 0)
+
+DO IT LEARN IT WELL SIMPLE(START: PARSE_CURSOR) PARSE_CURSOR
+    STAY HERE K = TAG(START)
+    LIQUID METAL P = ADVANCE(START)
+    WHAT IF THIS IS A DREAM K == "TALK TO THE HAND"
+        TAKE IT BACK NODE(START, VALUE(P), "print")
+    WHAT IF THIS IS A DREAM K == "HASTA LA VISTA, BABY"
+        TAKE IT BACK NODE(START, VALUE(P), "exit")
+    WHAT IF THIS IS A DREAM K == "NO FEAR"
+        TAKE IT BACK NODE(START, VALUE(P), "assert")
+    WHAT IF THIS IS A DREAM K == "GO ON"
+        TAKE IT BACK NODE(START, P, "continue")
+    WHAT IF THIS IS A DREAM K == "ABORT MISSION"
+        TAKE IT BACK NODE(START, P, "break")
+    WHAT IF THIS IS A DREAM K == "YOU'RE FIRED"
+        TAKE IT BACK NODE(START, NAME(P), "drop")
+    WHAT IF THIS IS A DREAM K == "TAKE IT BACK"
+        WHAT IF THIS IS A DREAM TAG(P) != "NL"
+            P = VALUE(P)
+            REPEAT TAG(P) == ","
+                P = VALUE(ADVANCE(P))
+        TAKE IT BACK NODE(START, P, "return")
+    WHAT IF THIS IS A DREAM K == "STAY HERE" || K == "LIQUID METAL"
+        P = TARGETS(P, NEGATIVE)
+        P = VALUE(NEED(P, "="))
+        WHAT IF THIS IS A DREAM K == "STAY HERE"
+            TAKE IT BACK NODE(START, P, "bind")
+        TAKE IT BACK NODE(START, P, "mutable")
+    STAY HERE OP = TAG(P)
+    WHAT IF THIS IS A DREAM (K == "NAME" || K == "self") && (OP == "=" || OP == "+=" || OP == "-=" || OP == "*=" || OP == "/=")
+        WHAT IF THIS IS A DREAM K == "NAME"
+            P = NAME(START)
+        TAKE IT BACK NODE(START, VALUE(ADVANCE(P)), OP)
+    WHAT IF THIS IS A DREAM K == "NAME" || K == "self"
+        P = EXPR(START, 7, 0)
+        WHAT IF THIS IS A DREAM P.ERRORS < 0 && TAG(P) == "=" && P.POS >= 2 && P.TOKENS[P.POS - 2].TAG == "."
+            TAKE IT BACK EXPECTED(P, "immutable field")
+        WHAT IF THIS IS A DREAM P.TOKENS[P.POS - 1].TAG == ")"
+            TAKE IT BACK NODE(START, P, "invoke")
+    TAKE IT BACK EXPECTED(START, "statement")
+
+DO IT LEARN IT WELL STATEMENT(START: PARSE_CURSOR, DEPTH: int) PARSE_CURSOR
+    STAY HERE K = TAG(START)
+    LIQUID METAL P = ADVANCE(START)
+    WHAT IF THIS IS A DREAM K == "WHAT IF THIS IS A DREAM"
+        P = SUITE(VALUE(P), "body", DEPTH)
+        WHAT IF THIS IS A DREAM TAG(P) == "I GUESS NOT"
+            STAY HERE OTHER = P
+            P = SUITE(ADVANCE(P), "body", DEPTH)
+            P = NODE(OTHER, P, "otherwise")
+        TAKE IT BACK NODE(START, P, "branch")
+    WHAT IF THIS IS A DREAM K == "HOW DO I LOOK"
+        TAKE IT BACK NODE(START, SUITE(VALUE(P), "arms", DEPTH), "match")
+    WHAT IF THIS IS A DREAM K == "HE HAD TO SPLIT"
+        TAKE IT BACK NODE(START, SUITE(P, "bindings", DEPTH), "parallel")
+    WHAT IF THIS IS A DREAM K == "REPEAT"
+        WHAT IF THIS IS A DREAM TAG(P) == "NAME" && (LOOK(P, 1) == "in" || LOOK(P, 1) == ",")
+            P = NAME(P)
+            WHAT IF THIS IS A DREAM TAG(P) == ","
+                P = NAME(ADVANCE(P))
+            P = VALUE(NEED(P, "in"))
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM TAG(P) != "NL"
+                P = VALUE(P)
+        TAKE IT BACK NODE(START, SUITE(P, "body", DEPTH), "loop")
+    TAKE IT BACK NEED(SIMPLE(START), "NL")
+
+DO IT LEARN IT WELL MEMBER(START: PARSE_CURSOR, CONTEXT: string, DEPTH: int) PARSE_CURSOR
+    LIQUID METAL P = START
+    WHAT IF THIS IS A DREAM CONTEXT == "body"
+        TAKE IT BACK STATEMENT(P, DEPTH)
+    WHAT IF THIS IS A DREAM CONTEXT == "bindings"
+        WHAT IF THIS IS A DREAM TAG(P) != "STAY HERE" && TAG(P) != "LIQUID METAL"
+            TAKE IT BACK EXPECTED(P, "binding")
+        TAKE IT BACK NEED(SIMPLE(P), "NL")
+    WHAT IF THIS IS A DREAM CONTEXT == "methods"
+        TAKE IT BACK NEED(NODE(START, SIGNATURE(P), "method"), "NL")
+    WHAT IF THIS IS A DREAM CONTEXT == "functions"
+        P = SUITE(SIGNATURE(P), "body", DEPTH)
+        TAKE IT BACK NODE(START, P, "function")
+    WHAT IF THIS IS A DREAM P.ERRORS < 0 && CONTEXT == "variants" && (TAG(P) == "AFFIRMATIVE" || TAG(P) == "NEGATIVE")
+        TAKE IT BACK EXPECTED(P, "variant name")
+    P = NAME(P)
+    WHAT IF THIS IS A DREAM CONTEXT == "fields"
+        P = TYPE_REF(NEED(P, ":"))
+        TAKE IT BACK NEED(NODE(START, P, "field"), "NL")
+    WHAT IF THIS IS A DREAM CONTEXT == "variants"
+        WHAT IF THIS IS A DREAM TAG(P) == "("
+            WHAT IF THIS IS A DREAM P.ERRORS < 0 && !PRIMITIVE(LOOK(P, 1))
+                TAKE IT BACK EXPECTED(ADVANCE(P), "scalar payload")
+            P = TYPES(P, NEGATIVE)
+        TAKE IT BACK NEED(NODE(START, P, "variant"), "NL")
+    WHAT IF THIS IS A DREAM TAG(P) == "("
+        WHAT IF THIS IS A DREAM P.ERRORS < 0 && LOOK(P, 1) == ")"
+            P = ADVANCE(P)
+        I GUESS NOT
+            P = TARGETS(ADVANCE(P), NEGATIVE)
+        P = NEED(P, ")")
+    # Preserve a final arm header for project checking. Its variant and
+    # bindings are checked before a missing suite is diagnosed.
+    WHAT IF THIS IS A DREAM P.ERRORS < 0 && TAG(P) == "NL" && LOOK(P, 1) == "DEDENT"
+        TAKE IT BACK ADVANCE(P)
+    TAKE IT BACK NODE(START, SUITE(P, "body", DEPTH), "arm")
+
+# Skip a damaged header and its indented body, leaving sibling tokens intact.
+DO IT LEARN IT WELL RECOVER(P: PARSE_CURSOR) PARSE_CURSOR
+    WHAT IF THIS IS A DREAM P.PROBLEM == "" || P.ERRORS < 0 || P.ERRORS >= 16
+        TAKE IT BACK P
+    STAY HERE OFFSET = P.TOKENS[P.POS].START
+    STAY HERE _ = ioStderr(bytes.encode("expected {P.PROBLEM} at byte {OFFSET}\n"))
+    STAY HERE ERRORS = P.ERRORS + 1
+    # Keep the last error pending so all enclosing suites unwind.
+    WHAT IF THIS IS A DREAM ERRORS == 16
+        TAKE IT BACK PARSE_CURSOR(DUMP = P.DUMP, TOKENS = P.TOKENS, POS = P.POS, COUNT = P.COUNT, PROBLEM = P.PROBLEM, ERRORS = ERRORS)
+    LIQUID METAL Q = PARSE_CURSOR(DUMP = P.DUMP, TOKENS = P.TOKENS, POS = P.POS, COUNT = P.COUNT, PROBLEM = "", ERRORS = ERRORS)
+    # A missing INDENT already points to the next logical line.
+    WHAT IF THIS IS A DREAM P.PROBLEM == "INDENT"
+        TAKE IT BACK Q
+    REPEAT TAG(Q) != "EOF" && TAG(Q) != "DEDENT" && TAG(Q) != "NL" && TAG(Q) != "INDENT"
+        Q = ADVANCE(Q)
+    WHAT IF THIS IS A DREAM TAG(Q) == "NL"
+        Q = ADVANCE(Q)
+    WHAT IF THIS IS A DREAM TAG(Q) == "INDENT"
+        LIQUID METAL NESTING = 1
+        Q = ADVANCE(Q)
+        REPEAT NESTING > 0 && TAG(Q) != "EOF"
+            WHAT IF THIS IS A DREAM TAG(Q) == "INDENT"
+                NESTING += 1
+            WHAT IF THIS IS A DREAM TAG(Q) == "DEDENT"
+                NESTING -= 1
+            Q = ADVANCE(Q)
+    TAKE IT BACK Q
+
+DO IT LEARN IT WELL SUITE(START: PARSE_CURSOR, CONTEXT: string, DEPTH: int) PARSE_CURSOR
+    WHAT IF THIS IS A DREAM DEPTH >= 128
+        TAKE IT BACK EXPECTED(START, "shallower block")
+    LIQUID METAL P = NEED(NEED(START, "NL"), "INDENT")
+    REPEAT P.PROBLEM == "" && TAG(P) != "DEDENT" && TAG(P) != "EOF"
+        P = RECOVER(MEMBER(P, CONTEXT, DEPTH + 1))
+    TAKE IT BACK NEED(P, "DEDENT")
+
+DO IT LEARN IT WELL DECLARATION(START: PARSE_CURSOR) PARSE_CURSOR
+    LIQUID METAL P = ADVANCE(START)
+    STAY HERE FIRST = TAG(START)
+    WHAT IF THIS IS A DREAM FIRST == "IT'S SHOWTIME"
+        TAKE IT BACK NODE(START, SUITE(P, "body", 0), "entry")
+    WHAT IF THIS IS A DREAM FIRST == "COME OVER AND FIND OUT" || FIRST == "LET'S KICK SOME ICE"
+        P = SUITE(NEED(P, "STRING"), "body", 0)
+        WHAT IF THIS IS A DREAM FIRST == "COME OVER AND FIND OUT"
+            TAKE IT BACK NODE(START, P, "test")
+        TAKE IT BACK NODE(START, P, "benchmark")
+    WHAT IF THIS IS A DREAM FIRST == "YOU ARE JOHN CONNOR"
+        P = PATH(P)
+        P = PATH(NEED(P, "for"))
+        TAKE IT BACK NODE(START, SUITE(P, "functions", 0), "implementation")
+    WHAT IF THIS IS A DREAM FIRST != "TURN IT ON"
+        P = START
+    STAY HERE K = TAG(P)
+    WHAT IF THIS IS A DREAM K == "LEARN IT WELL" || K == "DO IT"
+        P = SUITE(SIGNATURE(P), "body", 0)
+        TAKE IT BACK NODE(START, P, "function")
+    WHAT IF THIS IS A DREAM K == "JUDGMENT DAY IS INEVITABLE"
+        P = NAME(ADVANCE(P))
+        P = VALUE(NEED(P, "="))
+        TAKE IT BACK NEED(NODE(START, P, "constant"), "NL")
+    WHAT IF THIS IS A DREAM K == "WHAT'S IN THIS"
+        TAKE IT BACK NODE(START, SUITE(NAME(ADVANCE(P)), "fields", 0), "record")
+    WHAT IF THIS IS A DREAM K == "WHAT THE HELL ARE YOU"
+        TAKE IT BACK NODE(START, SUITE(NAME(ADVANCE(P)), "variants", 0), "enum")
+    WHAT IF THIS IS A DREAM K == "TRUST ME"
+        TAKE IT BACK NODE(START, SUITE(NAME(ADVANCE(P)), "methods", 0), "interface")
+    TAKE IT BACK EXPECTED(P, "declaration")
+
+## Validate and optionally print indexed syntax rows for one file ending in an EOF token.
+TURN IT ON DO IT LEARN IT WELL PARSE(TOKENS: [TOKEN], DUMP: bool) int
+    STAY HERE P = PARSE_FILE(TOKENS, DUMP, 0)
+    WHAT IF THIS IS A DREAM P.ERRORS > 0
+        TAKE IT BACK 1
+    STAY HERE SIZE = TOKENS[P.POS].END
+    WHAT IF THIS IS A DREAM P.DUMP
+        TALK TO THE HAND "{P.COUNT} module 0 {SIZE} 0"
+    TAKE IT BACK 0
+
+# Normal parsing recovers. Project diagnostics use only the first failure.
+DO IT LEARN IT WELL PARSE_FILE(TOKENS: [TOKEN], DUMP: bool, ERRORS: int) PARSE_CURSOR
+    LIQUID METAL P = PARSE_CURSOR(DUMP = DUMP, TOKENS = TOKENS, POS = 0, COUNT = 0, PROBLEM = "", ERRORS = ERRORS)
+    REPEAT TAG(P) == "I HAVE DETAILED FILES"
+        STAY HERE START = P
+        P = PATH(ADVANCE(P))
+        P = RECOVER(NEED(NODE(START, P, "import"), "NL"))
+    REPEAT P.PROBLEM == "" && TAG(P) != "EOF"
+        P = RECOVER(DECLARATION(P))
+        WHAT IF THIS IS A DREAM TAG(P) == "DEDENT"
+            P = RECOVER(EXPECTED(ADVANCE(P), "top-level declaration"))
+    TAKE IT BACK P
+
+## Validate the token stream and locate the first syntax error in its unit.
+TURN IT ON DO IT LEARN IT WELL PARSE_PROJECT(U: UNIT) int
+    STAY HERE P = PARSE_FILE(U.TOKENS, NEGATIVE, -1)
+    WHAT IF THIS IS A DREAM P.PROBLEM == ""
+        TAKE IT BACK 0
+    STAY HERE AT = U.TOKENS[P.POS]
+    WHAT IF THIS IS A DREAM P.PROBLEM == "immutable field"
+        STAY HERE _ = DETAIL(U, P.POS, P.POS, "E013", "record fields are immutable", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM P.PROBLEM == "list element type"
+        TAKE IT BACK AFTER_TOKEN(U, P.POS - 2, "E017", "expected [T] with scalar, record or enum elements")
+    WHAT IF THIS IS A DREAM P.PROBLEM == "INDENT" && TOKEN_KIND(U, P.POS - 3) == "WHAT'S IN THIS"
+        STAY HERE INDEX = P.POS - 2
+        STAY HERE KEY = LEXEME(U, INDEX)
+        WHAT IF THIS IS A DREAM !TARGET_SPELLING(KEY)
+            STAY HERE _ = DETAIL(U, INDEX, INDEX, "E004", "expected an uppercase identifier", "", "", -1)
+            TAKE IT BACK 1
+        REPEAT I, TOK in U.TOKENS
+            WHAT IF THIS IS A DREAM I >= INDEX - 1
+                ABORT MISSION
+            WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS" && LEXEME(U, I + 1) == KEY
+                STAY HERE _ = DETAIL(U, INDEX, INDEX + 1, "E009", "duplicate record", "", "", I + 1)
+                TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM P.PROBLEM == "scalar payload"
+        TAKE IT BACK AFTER_TOKEN(U, P.POS - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
+    WHAT IF THIS IS A DREAM P.PROBLEM == "variant name"
+        TAKE IT BACK SPELLING_ERROR(U, P.POS, AT.END)
+    WHAT IF THIS IS A DREAM P.PROBLEM == "parameter type"
+        TAKE IT BACK AFTER_TOKEN(U, P.POS - 1, "E017", "parameter requires an explicit type")
+    WHAT IF THIS IS A DREAM P.PROBLEM == "result type"
+        TAKE IT BACK AFTER_TOKEN(U, P.POS - 1, "E017", "declare an explicit result type (int, float, bool, string, bytes or void)")
+    WHAT IF THIS IS A DREAM P.PROBLEM == "string map key type"
+        TAKE IT BACK AFTER_TOKEN(U, P.POS - 1, "E017", "expected string map key type")
+    WHAT IF THIS IS A DREAM P.PROBLEM == "':' after map key"
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.START, "E005", "expected {P.PROBLEM}", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM P.PROBLEM == "NAME"
+        WHAT IF THIS IS A DREAM AT.TAG == "void" && TOKEN_KIND(U, P.POS - 1) == ":"
+            STAY HERE _ = DETAIL(U, P.POS, P.POS, "E017", "expected int, float, bool, string or bytes", "", "", -1)
+            TAKE IT BACK 1
+        TAKE IT BACK SPELLING_ERROR(U, P.POS, AT.END)
+    WHAT IF THIS IS A DREAM P.PROBLEM == "expression" && RESERVED_OPERAND(U, P.POS)
+        TAKE IT BACK SPELLING_ERROR(U, P.POS, AT.END)
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, P.POS - 1) == "_" && AT.START == U.TOKENS[P.POS - 1].END && AT.TAG == "NAME"
+        STAY HERE POINT = U.TOKENS[P.POS - 1].START
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, POINT, POINT, "E004", "expected an uppercase identifier", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM P.PROBLEM == "NL" && !(AT.TAG == "?" && TOKEN_KIND(U, P.POS - 1) == "?")
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.START, "E003", "unexpected text after statement", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM AT.TAG == "I HAVE DETAILED FILES"
+        TAKE IT BACK AFTER_TOKEN(U, P.POS, "E003", "imports must come before declarations")
+    WHAT IF THIS IS A DREAM AT.TAG == "INDENT"
+        TAKE IT BACK AFTER_TOKEN(U, P.POS, "E002", "unexpected top-level indentation")
+    WHAT IF THIS IS A DREAM AT.TAG == "?" && TOKEN_KIND(U, P.POS - 1) == "?"
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.END, AT.END, "E017", "nested optionals are unsupported", "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM P.PROBLEM == "INDENT"
+        LIQUID METAL POINT = AT.START
+        WHAT IF THIS IS A DREAM POINT == bytes.length(U.DATA) && POINT > 0
+            POINT -= 1
+            REPEAT POINT > 0 && bytes.at(U.DATA, POINT - 1) != 10
+                POINT -= 1
+        LIQUID METAL MESSAGE = "expected an indented block"
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, P.POS - 3) == "WHAT'S IN THIS"
+            MESSAGE = "expected an indented field"
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, POINT, POINT, "E002", MESSAGE, "", "", -1)
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM P.PROBLEM == "expression" && (AT.TAG == "NL" || AT.TAG == "EOF" || AT.TAG == "]" || AT.TAG == ".." || AT.TAG == ".")
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.START, "E004", "expected an uppercase identifier", "", "", -1)
+        TAKE IT BACK 1
+    STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.END, "E003", "expected {P.PROBLEM}", "", "", -1)
+    TAKE IT BACK 1

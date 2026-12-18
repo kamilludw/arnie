@@ -82,7 +82,9 @@ print(json.dumps(ids))"""
 
 def populate(tree):
     compat = tree / "compatibility"
-    files = run(ROOT, "git", "ls-files", "-z").decode().split("\0")[:-1]
+    index = ROOT / ".compatibility-inputs"
+    names = index.read_text() if index.exists() else run(ROOT, "git", "ls-files", "-z").decode()
+    files = names.split("\0")[:-1]
     for name in files:
         source = ROOT / name
         destination = compat / name

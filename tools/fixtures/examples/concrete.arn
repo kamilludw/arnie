@@ -1,0 +1,19 @@
+TRUST ME Printer
+    DO IT LEARN IT WELL show() void
+    LEARN IT WELL next() Counter
+
+WHAT'S IN THIS Counter
+    count: int
+
+YOU ARE JOHN CONNOR Printer for Counter
+    DO IT LEARN IT WELL show() void
+        TALK TO THE HAND self.count
+        TAKE IT BACK
+    LEARN IT WELL next() Counter
+        TAKE IT BACK Counter(count = self.count + 1)
+
+IT'S SHOWTIME
+    STAY HERE c = Counter(count = 1)
+    Printer.show(c)
+    STAY HERE after = c.next().next()
+    after.show()

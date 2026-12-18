@@ -1,7 +1,7 @@
-LEARN IT WELL sameName(expected: string, observed: string) bool
-    TAKE IT BACK expected == observed
+LEARN IT WELL SAME_NAME(EXPECTED: string, OBSERVED: string) bool
+    TAKE IT BACK EXPECTED == OBSERVED
 
 IT'S SHOWTIME
-    STAY HERE moduleName = "SYNTAX"
-    TALK TO THE HAND sameName(moduleName, "SYNTAX")
-    TALK TO THE HAND sameName(moduleName, "syntax")
+    STAY HERE MODULE_NAME = "SYNTAX"
+    TALK TO THE HAND SAME_NAME(MODULE_NAME, "SYNTAX")
+    TALK TO THE HAND SAME_NAME(MODULE_NAME, "syntax")

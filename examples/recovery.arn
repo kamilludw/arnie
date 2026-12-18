@@ -1,8 +1,8 @@
-LEARN IT WELL twice(x: int) int
-    TAKE IT BACK x * 2
+LEARN IT WELL TWICE(X: int) int
+    TAKE IT BACK X * 2
 
-LEARN IT WELL next(y: int) int
-    TAKE IT BACK y + 1
+LEARN IT WELL NEXT(Y: int) int
+    TAKE IT BACK Y + 1
 
 IT'S SHOWTIME
-    TALK TO THE HAND next(twice(20))
+    TALK TO THE HAND NEXT(TWICE(20))

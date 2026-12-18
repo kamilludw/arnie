@@ -1,6 +1,6 @@
 IT'S SHOWTIME
-    STAY HERE action, missing = ioArgument(0)
-    WHAT IF THIS IS A DREAM missing != NO CHANCE
+    STAY HERE ACTION, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING != NO CHANCE
         TALK TO THE HAND "Choose a command"
     I GUESS NOT
-        TALK TO THE HAND "Running {action}"
+        TALK TO THE HAND "Running {ACTION}"

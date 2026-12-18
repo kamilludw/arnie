@@ -1,6 +1,6 @@
 ## Return the next number.
-TURN IT ON LEARN IT WELL nextNumber(n: int) int
-    TAKE IT BACK n + 1
+TURN IT ON LEARN IT WELL NEXT_NUMBER(N: int) int
+    TAKE IT BACK N + 1
 
 IT'S SHOWTIME
-    TALK TO THE HAND nextNumber(41)
+    TALK TO THE HAND NEXT_NUMBER(41)

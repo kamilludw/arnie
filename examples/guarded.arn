@@ -1,14 +1,14 @@
-WHAT THE HELL ARE YOU Trouble
-    Empty
+WHAT THE HELL ARE YOU TROUBLE
+    EMPTY
 
-LEARN IT WELL split(n: int) (int, int, Trouble?)
-    TAKE IT BACK n / 2, n % 2, NO CHANCE
+LEARN IT WELL SPLIT(N: int) (int, int, TROUBLE?)
+    TAKE IT BACK N / 2, N % 2, NO CHANCE
 
 IT'S SHOWTIME
-    LIQUID METAL halves, spare, err = split(9)
-    LIQUID METAL total = 0
-    WHAT IF THIS IS A DREAM err == NO CHANCE
-        total += halves * 2
-        total += spare
-        err = NO CHANCE
-    TALK TO THE HAND total
+    LIQUID METAL HALVES, SPARE, ERR = SPLIT(9)
+    LIQUID METAL TOTAL = 0
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TOTAL += HALVES * 2
+        TOTAL += SPARE
+        ERR = NO CHANCE
+    TALK TO THE HAND TOTAL

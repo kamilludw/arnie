@@ -73,11 +73,5 @@ def build(output, choices, *, rehearsal=False):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-o", required=True, type=Path, help="new executable")
-    parser.add_argument("--choices", required=True, type=Path, help="reviewed scanner choices")
-    args = parser.parse_args()
-    try:
-        build(args.o, args.choices)
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        parser.exit(2, f"{exc}\n")
+    from compatibility import historical
+    historical(__file__)

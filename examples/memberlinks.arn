@@ -1,9 +1,9 @@
-WHAT'S IN THIS Basket
-    length: int
+WHAT'S IN THIS BASKET
+    LENGTH: int
 
-WHAT'S IN THIS Holder
-    list: Basket
+WHAT'S IN THIS HOLDER
+    LIST: BASKET
 
 IT'S SHOWTIME
-    STAY HERE obj = Holder(list = Basket(length = 3))
-    TALK TO THE HAND "{obj.list.length} {list.length([1, 2])}"
+    STAY HERE OBJ = HOLDER(LIST = BASKET(LENGTH = 3))
+    TALK TO THE HAND "{OBJ.LIST.LENGTH} {list.length([1, 2])}"

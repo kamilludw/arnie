@@ -1,0 +1,68 @@
+static bool map_element(Type t) {
+    return t < RECORD || (t < LIST && !interface_type(t) && !records[t-RECORD].enumeration);
+}
+
+static Value map_insert(Value m, Value key, Value item) {
+    if (!map_element(item.type)) fail(10,"expected scalar or record map value");
+    if (m.type == VOID) m.type = MAP+item.type;
+    if (item.type != m.type-MAP) mismatch(10,item,m.type-MAP,none,"wrong map value type");
+    Value result = {.type=m.type,.id=++temp};
+    emit("Map v%d = map_put(v%d,v%d,&v%d,sizeof v%d,%d);\n",
+         result.id,m.id,key.id,item.id,item.id,item.type);
+    return result;
+}
+
+static Value map_literal(Type context) {
+    Value m = {.type=VOID,.id=++temp};
+    emit("Map v%d = {0};\n",m.id);
+    if (take("}")) {
+        if (context < MAP) fail(10,"empty map requires a map type");
+        m.type = context;
+    } else {
+        do {
+            Value key = read_value(expr(1));
+            expect(key,STR);
+            if (!take(":")) fail(5,"expected ':' after map key");
+            Value next = map_insert(m,key,read_value(expr(1)));
+            ownership(m,false);
+            m = next;
+        } while (take(","));
+        if (!take("}")) fail(5,"expected '}' after map entries");
+    }
+    temporary(m);
+    return m;
+}
+
+static Value map_builtin(Type context, bool put, bool del) {
+    Value m = read_value(expected_expr(1,put || del ? context : VOID));
+    if (m.type < MAP) diagnostic(10,m.at,none,"expected a map");
+    Value result;
+    if (put || del) {
+        if (!take(",")) fail(21,"expected key after map");
+        Value key = read_value(expr(1));
+        expect(key,STR);
+        if (del) {
+            result = (Value){.type=m.type,.id=++temp};
+            emit("Map v%d = map_delete(v%d,v%d);\n",result.id,m.id,key.id);
+        } else {
+            if (!take(",")) fail(21,"expected value after map key");
+            result = map_insert(m,key,read_value(expr(1)));
+        }
+        temporary(result);
+    } else {
+        result = (Value){.type=INT,.id=++temp};
+        emit("int64_t v%d = v%d.length;\n",result.id,m.id);
+    }
+    if (!take(")")) fail(21,"expected ')' after map arguments");
+    return result;
+}
+
+static Value map_lookup(Value m) {
+    Value key = read_value(expr(1));
+    expect(key,STR);
+    if (!take("]")) fail(5,"expected ']' after map key");
+    Value v = {.type=wrapped(m.type-MAP),.id=++temp};
+    emit("%s v%d = {0}; v%d.present = map_get(v%d,v%d,&v%d.value);\n",
+         ctype_name(v.type),v.id,v.id,m.id,key.id,v.id);
+    return v;
+}

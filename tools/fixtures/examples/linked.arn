@@ -1,0 +1,5 @@
+LEARN IT WELL area(width: int, height: int) int
+    TAKE IT BACK width * height
+
+IT'S SHOWTIME
+    TALK TO THE HAND area(6, 7)

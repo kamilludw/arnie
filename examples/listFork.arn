@@ -1,6 +1,6 @@
 IT'S SHOWTIME
-    LIQUID METAL values = [1, 2, 3]
-    STAY HERE before = values
-    values = list.append(values, 4)
-    TALK TO THE HAND list.length(before)
-    TALK TO THE HAND values[3]
+    LIQUID METAL VALUES = [1, 2, 3]
+    STAY HERE BEFORE = VALUES
+    VALUES = list.append(VALUES, 4)
+    TALK TO THE HAND list.length(BEFORE)
+    TALK TO THE HAND VALUES[3]

@@ -1,10 +1,10 @@
 IT'S SHOWTIME
-    STAY HERE prices = {"apple": 30, "pear": 45}
-    STAY HERE sale = map.put(prices, "pear", 40)
-    STAY HERE original = prices["pear"]
-    WHAT IF THIS IS A DREAM original != NO CHANCE
-        TALK TO THE HAND original
-    TALK TO THE HAND sale["plum"] == NO CHANCE
-    REPEAT fruit, price in sale
-        TALK TO THE HAND fruit
-        TALK TO THE HAND price
+    STAY HERE PRICES = {"apple": 30, "pear": 45}
+    STAY HERE SALE = map.put(PRICES, "pear", 40)
+    STAY HERE ORIGINAL = PRICES["pear"]
+    WHAT IF THIS IS A DREAM ORIGINAL != NO CHANCE
+        TALK TO THE HAND ORIGINAL
+    TALK TO THE HAND SALE["plum"] == NO CHANCE
+    REPEAT FRUIT, PRICE in SALE
+        TALK TO THE HAND FRUIT
+        TALK TO THE HAND PRICE

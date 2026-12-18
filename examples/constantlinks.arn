@@ -1,4 +1,4 @@
 IT'S SHOWTIME
-    STAY HERE limit = 41
-    STAY HERE nextId = limit + 1
-    TALK TO THE HAND nextId
+    STAY HERE LIMIT = 41
+    STAY HERE NEXT_ID = LIMIT + 1
+    TALK TO THE HAND NEXT_ID

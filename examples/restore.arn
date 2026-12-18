@@ -1,9 +1,9 @@
-WHAT'S IN THIS SavedValue
-    amount: int
+WHAT'S IN THIS SAVED_VALUE
+    AMOUNT: int
 
 IT'S SHOWTIME
-    STAY HERE saved = SavedValue(amount = 41)
-    TALK TO THE HAND restoreValue(saved)
+    STAY HERE SAVED = SAVED_VALUE(AMOUNT = 41)
+    TALK TO THE HAND RESTORE_VALUE(SAVED)
 
-LEARN IT WELL restoreValue(input: SavedValue) int
-    TAKE IT BACK input.amount + 1
+LEARN IT WELL RESTORE_VALUE(INPUT: SAVED_VALUE) int
+    TAKE IT BACK INPUT.AMOUNT + 1

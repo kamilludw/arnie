@@ -1,0 +1,755 @@
+WHAT'S IN THIS CHECK_CONTEXT
+    U: UNIT
+    UNITS: [UNIT]
+    DECLARATIONS: {string: int}
+    RESULT: int
+    EFFECTS: bool
+    HOSTS: {string: string}
+    TABLE: {string: string}
+
+DO IT LEARN IT WELL PROBLEM(U: UNIT, I: int, END: int, CODE: string) int
+    TAKE IT BACK DETAIL(U, I, END, CODE, "", "", "", -1)
+
+DO IT LEARN IT WELL DETAIL(U: UNIT, I: int, END: int, CODE: string, REASON: string, REQUIRED: string, ACTUAL: string, RELATED: int) int
+    LIQUID METAL BEGIN = U.TOKENS[I].START
+    WHAT IF THIS IS A DREAM I == END && TOKEN_KIND(U, I - 1) == ","
+        BEGIN = U.TOKENS[I - 1].END
+    LIQUID METAL FINISH = BEGIN
+    WHAT IF THIS IS A DREAM END > I
+        FINISH = U.TOKENS[END - 1].END
+    WHAT IF THIS IS A DREAM U.STYLE != 0
+        WHAT IF THIS IS A DREAM CODE == "E011"
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "FLOAT" && END == I + 1
+                TAKE IT BACK RENDER_DIAGNOSTIC(U, FINISH, FINISH, CODE, "float literal out of range", "", "", -1)
+            WHAT IF THIS IS A DREAM (TOKEN_KIND(U, I) == "INT" && I + 1 == END) || (TOKEN_KIND(U, I) == "-" && I + 2 == END)
+                TAKE IT BACK RENDER_DIAGNOSTIC(U, FINISH, FINISH, CODE, "integer literal out of range", "", "", -1)
+            TAKE IT BACK RENDER_DIAGNOSTIC(U, FINISH, FINISH, CODE, "integer overflow", "", "", -1)
+        WHAT IF THIS IS A DREAM CODE == "E012"
+            TAKE IT BACK RENDER_DIAGNOSTIC(U, FINISH, FINISH, CODE, "division by zero", "", "", -1)
+        LIQUID METAL MESSAGE = REASON
+        WHAT IF THIS IS A DREAM MESSAGE == ""
+            MESSAGE = "invalid expression"
+            WHAT IF THIS IS A DREAM CODE == "E015"
+                MESSAGE = "unreachable statement"
+            WHAT IF THIS IS A DREAM CODE == "E016"
+                MESSAGE = "{LEXEME(U, I)} requires REPEAT"
+            WHAT IF THIS IS A DREAM CODE == "E010"
+                MESSAGE = "type mismatch"
+        TAKE IT BACK RENDER_DIAGNOSTIC(U, BEGIN, FINISH, CODE, MESSAGE, REQUIRED, ACTUAL, RELATED)
+    STAY HERE _ = ioStderr(bytes.encode("\{\"code\":\"{CODE}\",\"start\":{BEGIN},\"end\":{FINISH}\}\n"))
+    TAKE IT BACK -1
+
+LEARN IT WELL LOOKUP(M: {string: string}, IDENT: string) string
+    STAY HERE ITEM = M[IDENT]
+    WHAT IF THIS IS A DREAM ITEM != NO CHANCE
+        TAKE IT BACK ITEM
+    TAKE IT BACK ""
+
+# Find a separator outside nested calls and collection literals.
+LEARN IT WELL BOUNDARY(U: UNIT, START: int, END: int, WANTED: string) int
+    LIQUID METAL I = START
+    LIQUID METAL DEPTH = 0
+    REPEAT I < END
+        STAY HERE K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM DEPTH == 0 && K == WANTED
+            TAKE IT BACK I
+        WHAT IF THIS IS A DREAM K == "(" || K == "[" || K == "\{"
+            DEPTH += 1
+        WHAT IF THIS IS A DREAM K == ")" || K == "]" || K == "\}"
+            DEPTH -= 1
+        I += 1
+    TAKE IT BACK END
+
+LEARN IT WELL NULLABLE(T: string) bool
+    STAY HERE DATA = bytes.encode(T)
+    STAY HERE N = bytes.length(DATA)
+    TAKE IT BACK N > 0 && bytes.at(DATA, N - 1) == 63
+
+LEARN IT WELL COMPATIBLE(ACTUAL: string, EXPECTED_TYPE: string) bool
+    TAKE IT BACK EXPECTED_TYPE == "" || ACTUAL == EXPECTED_TYPE || EXPECTED_TYPE == "{ACTUAL}?" || (ACTUAL == "NO CHANCE" && NULLABLE(EXPECTED_TYPE))
+
+LEARN IT WELL PROOF(U: UNIT, START: int, END: int, INITIAL: {string: string}, YES: bool) {string: string}
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, START) == "!"
+        TAKE IT BACK PROOF(U, START + 1, END, INITIAL, !YES)
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, START) == "(" && TOKEN_KIND(U, END - 1) == ")"
+        TAKE IT BACK PROOF(U, START + 1, END - 1, INITIAL, YES)
+    STAY HERE OP = TOKEN_KIND(U, START + 1)
+    WHAT IF THIS IS A DREAM END - START != 3 || (OP != "==" && OP != "!=")
+        TAKE IT BACK INITIAL
+    LIQUID METAL IDENT = ""
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, START) == "NO CHANCE"
+        IDENT = LEXEME(U, START + 2)
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, START + 2) == "NO CHANCE"
+        IDENT = LEXEME(U, START)
+    WHAT IF THIS IS A DREAM IDENT == ""
+        TAKE IT BACK INITIAL
+    STAY HERE CHECKED = map.delete(INITIAL, "pending {IDENT}")
+    WHAT IF THIS IS A DREAM (OP == "==") == YES
+        TAKE IT BACK map.put(CHECKED, "fact {IDENT}", "absent")
+    TAKE IT BACK map.put(CHECKED, "fact {IDENT}", "present")
+
+# Compare decimal digits at the same place value. Absent trailing digits
+# on either side are zero, including an arbitrarily long fractional tail.
+LEARN IT WELL COMPARE_DIGITS(DATA: bytes, START: int, END: int, LIMIT: bytes) int
+    LIQUID METAL J = 0
+    REPEAT START + J < END || J < bytes.length(LIMIT)
+        LIQUID METAL A = 48
+        LIQUID METAL B = 48
+        WHAT IF THIS IS A DREAM START + J < END
+            A = bytes.at(DATA, START + J)
+        WHAT IF THIS IS A DREAM J < bytes.length(LIMIT)
+            B = bytes.at(LIMIT, J)
+        WHAT IF THIS IS A DREAM A != B
+            TAKE IT BACK A - B
+        J += 1
+    TAKE IT BACK 0
+
+# The grammar permits unsigned decimal digits around one point. Classify
+# overflow as 1 and rounding to zero as -1. Other literals use C17 rounding.
+LEARN IT WELL FLOAT_BOUNDARY(TEXT: string) int
+    STAY HERE DATA = bytes.encode(TEXT)
+    STAY HERE END = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM END < 311
+        TAKE IT BACK 0
+    LIQUID METAL FIRST = 0
+    REPEAT FIRST < END && bytes.at(DATA, FIRST) == 48
+        FIRST += 1
+    LIQUID METAL POINT = FIRST
+    REPEAT POINT < END && bytes.at(DATA, POINT) != 46
+        POINT += 1
+    # Halfway from the largest finite double to 2^1024 is the integer
+    # 2^1024 - 2^970. Ties round up. The fraction cannot change this test.
+    WHAT IF THIS IS A DREAM POINT - FIRST > 309
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM POINT - FIRST == 309
+        STAY HERE HIGH = bytes.encode("179769313486231580793728971405303415079934132710037826936173778980444968292764750946649017977587207096330286416692887910946555547851940402630657488671505820681908902000708383676273854845817711531764475730270069855571366959622842914819860834936475292719074168444365510704342711559699508093042880177904174497792")
+        WHAT IF THIS IS A DREAM COMPARE_DIGITS(DATA, FIRST, POINT, HIGH) >= 0
+            TAKE IT BACK 1
+    # Half the smallest subnormal is 2^-1075 = 5^1075 / 10^1075.
+    # The first 323 fractional digits are zero. Ties round to even zero.
+    WHAT IF THIS IS A DREAM FIRST == POINT && END > POINT + 324
+        LIQUID METAL I = POINT + 1
+        REPEAT I < POINT + 324
+            WHAT IF THIS IS A DREAM bytes.at(DATA, I) != 48
+                TAKE IT BACK 0
+            I += 1
+        STAY HERE LOW = bytes.encode("24703282292062327208828439643411068618252990130716238221279284125033775363510437593264991818081799618989828234772285886546332835517796989819938739800539093906315035659515570226392290858392449105184435931802849936536152500319370457678249219365623669863658480757001585769269903706311928279558551332927834338409351978015531246597263579574622766465272827220056374006485499977096599470454020828166226237857393450736339007967761930577506740176324673600968951340535537458516661134223766678604162159680461914467291840300530057530849048765391711386591646239524912623653881879636239373280423891018672348497668235089863388587925628302755995657524455507255189313690836254779186948667994968324049705821028513185451396213837722826145437693412532098591327667236328125")
+        WHAT IF THIS IS A DREAM COMPARE_DIGITS(DATA, I, END, LOW) <= 0
+            TAKE IT BACK -1
+    TAKE IT BACK 0
+
+DO IT LEARN IT WELL CHECKED_LITERAL(U: UNIT, I: int, END: int) string
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "FLOAT"
+        WHAT IF THIS IS A DREAM FLOAT_BOUNDARY(LEXEME(U, I)) > 0
+            TAKE IT BACK MISMATCH(U, I, I + 1, "E011")
+        TAKE IT BACK "float"
+    LIQUID METAL NUMBER = LEXEME(U, I)
+    WHAT IF THIS IS A DREAM END == I + 2
+        NUMBER = COMPACT(U, I, END)
+    WHAT IF THIS IS A DREAM int.parse(NUMBER) == NO CHANCE
+        TAKE IT BACK MISMATCH(U, I, END, "E011")
+    TAKE IT BACK "int"
+
+DO IT LEARN IT WELL INFER(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: int, WANT: string, DEPTH: int) string
+    STAY HERE U = C.U
+    WHAT IF THIS IS A DREAM I >= END && U.STYLE != 0
+        STAY HERE _ = DETAIL(U, I, I, "E004", "expected an uppercase identifier", "", "", -1)
+        TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM I >= END || DEPTH > 128
+        STAY HERE _ = PROBLEM(U, I, I + 1, "E008")
+        TAKE IT BACK ""
+    WHAT IF THIS IS A DREAM map.length(C.TABLE) > 0
+        TAKE IT BACK PROJECT_EXPR(C, ENV, I, END, WANT, DEPTH)
+    STAY HERE K = TOKEN_KIND(U, I)
+    STAY HERE IDENT = LEXEME(U, I)
+    STAY HERE OPERATORS = ["||", "&&", "==", "!=", "<", ">", "<=", ">=", "+", "-", "*", "/", "%"]
+    REPEAT OP in OPERATORS
+        STAY HERE SPLIT = BOUNDARY(U, I, END, OP)
+        WHAT IF THIS IS A DREAM SPLIT > I && SPLIT < END
+            STAY HERE LOGIC = OP == "||" || OP == "&&"
+            STAY HERE COMPARE = OP == "==" || OP == "!="
+            LIQUID METAL EXPECTED_LEFT = ""
+            WHAT IF THIS IS A DREAM LOGIC
+                EXPECTED_LEFT = "bool"
+            WHAT IF THIS IS A DREAM COMPARE && TOKEN_KIND(U, SPLIT + 1) == "NO CHANCE"
+                EXPECTED_LEFT = "optional"
+            STAY HERE LEFT = INFER(C, ENV, I, SPLIT, EXPECTED_LEFT, DEPTH + 1)
+            WHAT IF THIS IS A DREAM LEFT == ""
+                TAKE IT BACK ""
+            STAY HERE ARITHMETIC = OP == "+" || OP == "-" || OP == "*" || OP == "/" || OP == "%"
+            WHAT IF THIS IS A DREAM (ARITHMETIC && LEFT != "int" && LEFT != "float") || (LOGIC && LEFT != "bool")
+                STAY HERE _ = PROBLEM(U, I, SPLIT, "E010")
+                TAKE IT BACK ""
+            LIQUID METAL RIGHT_ENV = ENV
+            WHAT IF THIS IS A DREAM LOGIC
+                RIGHT_ENV = PROOF(U, I, SPLIT, ENV, OP == "&&")
+            STAY HERE RIGHT = INFER(C, RIGHT_ENV, SPLIT + 1, END, LEFT, DEPTH + 1)
+            WHAT IF THIS IS A DREAM RIGHT == ""
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM (LOGIC && LEFT != "bool") || (LEFT != "NO CHANCE" && !COMPATIBLE(RIGHT, LEFT))
+                STAY HERE _ = PROBLEM(U, SPLIT + 1, END, "E010")
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM ARITHMETIC
+                TAKE IT BACK LEFT
+            TAKE IT BACK "bool"
+    WHAT IF THIS IS A DREAM K == "("
+        TAKE IT BACK INFER(C, ENV, I + 1, END - 1, WANT, DEPTH + 1)
+    WHAT IF THIS IS A DREAM K == "-" && TOKEN_KIND(U, I + 1) == "INT" && END == I + 2
+        TAKE IT BACK CHECKED_LITERAL(U, I, END)
+    WHAT IF THIS IS A DREAM K == "-" || K == "!"
+        STAY HERE OPERAND = INFER(C, ENV, I + 1, END, WANT, DEPTH + 1)
+        WHAT IF THIS IS A DREAM OPERAND != "" && ((K == "!" && OPERAND != "bool") || (K == "-" && OPERAND != "int" && OPERAND != "float"))
+            STAY HERE _ = PROBLEM(U, I + 1, END, "E010")
+            TAKE IT BACK ""
+        TAKE IT BACK OPERAND
+    WHAT IF THIS IS A DREAM K == "INT" || K == "FLOAT"
+        TAKE IT BACK CHECKED_LITERAL(U, I, END)
+    WHAT IF THIS IS A DREAM K == "STRING"
+        TAKE IT BACK "string"
+    WHAT IF THIS IS A DREAM K == "AFFIRMATIVE" || K == "NEGATIVE"
+        TAKE IT BACK "bool"
+    WHAT IF THIS IS A DREAM K == "NO CHANCE"
+        TAKE IT BACK K
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) == "."
+        TAKE IT BACK IDENT
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) == "("
+        STAY HERE HOST_ARGS = C.HOSTS[IDENT]
+        WHAT IF THIS IS A DREAM HOST_ARGS != NO CHANCE
+            WHAT IF THIS IS A DREAM !C.EFFECTS
+                STAY HERE _ = PROBLEM(U, I, I + 2, "E018")
+                TAKE IT BACK ""
+            STAY HERE ARG = I + 2
+            STAY HERE STOP = BOUNDARY(U, ARG, END - 1, ",")
+            WHAT IF THIS IS A DREAM (HOST_ARGS == "") != (ARG == END - 1) || STOP < END - 1
+                STAY HERE _ = PROBLEM(U, I, I + 1, "E021")
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM HOST_ARGS != ""
+                STAY HERE ACTUAL = INFER(C, ENV, ARG, STOP, "int", DEPTH + 1)
+                WHAT IF THIS IS A DREAM ACTUAL == ""
+                    TAKE IT BACK ""
+                WHAT IF THIS IS A DREAM ACTUAL != "int"
+                    STAY HERE _ = PROBLEM(U, ARG, STOP, "E010")
+                    TAKE IT BACK ""
+            TAKE IT BACK "int"
+        STAY HERE FN = C.DECLARATIONS[IDENT]
+        WHAT IF THIS IS A DREAM FN == NO CHANCE
+            STAY HERE _ = PROBLEM(U, I, I + 1, "E007")
+            TAKE IT BACK ""
+        WHAT IF THIS IS A DREAM !C.EFFECTS && TOKEN_KIND(U, FN - 2) == "DO IT"
+            STAY HERE _ = PROBLEM(U, I, I + 2, "E018")
+            TAKE IT BACK ""
+        LIQUID METAL PARAM = FN + 2
+        STAY HERE CLOSE = BOUNDARY(U, PARAM, LINE_END(U, FN), ")")
+        LIQUID METAL ARG = I + 2
+        REPEAT ARG < END - 1 && PARAM < CLOSE
+            STAY HERE STOP = BOUNDARY(U, ARG, END - 1, ",")
+            STAY HERE NEXT = BOUNDARY(U, PARAM, CLOSE, ",")
+            STAY HERE REQUIRED = COMPACT(U, PARAM + 2, NEXT)
+            STAY HERE ACTUAL = INFER(C, ENV, ARG, STOP, REQUIRED, DEPTH + 1)
+            WHAT IF THIS IS A DREAM ACTUAL == ""
+                TAKE IT BACK ""
+            WHAT IF THIS IS A DREAM !COMPATIBLE(ACTUAL, REQUIRED)
+                STAY HERE _ = PROBLEM(U, ARG, STOP, "E010")
+                TAKE IT BACK ""
+            ARG = STOP + 1
+            PARAM = NEXT + 1
+        WHAT IF THIS IS A DREAM ARG < END - 1 || PARAM < CLOSE
+            STAY HERE _ = PROBLEM(U, I, I + 1, "E021")
+            TAKE IT BACK ""
+        TAKE IT BACK COMPACT(U, CLOSE + 1, LINE_END(U, FN))
+    STAY HERE GUARD = LOOKUP(ENV, "guard {IDENT}")
+    WHAT IF THIS IS A DREAM GUARD != "" && LOOKUP(ENV, "fact {GUARD}") != "absent"
+        STAY HERE _ = PROBLEM(U, I, I + 1, "E010")
+        TAKE IT BACK ""
+    STAY HERE T = LOOKUP(ENV, IDENT)
+    WHAT IF THIS IS A DREAM T == ""
+        STAY HERE _ = PROBLEM(U, I, I + 1, "E007")
+        TAKE IT BACK ""
+    STAY HERE BASE = LOOKUP(ENV, "base {IDENT}")
+    WHAT IF THIS IS A DREAM BASE != "" && WANT != T && WANT != "optional" && WANT != "NO CHANCE"
+        WHAT IF THIS IS A DREAM LOOKUP(ENV, "fact {IDENT}") != "present"
+            STAY HERE _ = PROBLEM(U, I, I + 1, "E010")
+            TAKE IT BACK ""
+        TAKE IT BACK BASE
+    TAKE IT BACK T
+
+LEARN IT WELL INSTALL(ENV: {string: string}, IDENT: string, T: string) {string: string}
+    LIQUID METAL RESULT = map.put(ENV, IDENT, T)
+    STAY HERE DATA = bytes.encode(T)
+    STAY HERE N = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM N > 0 && bytes.at(DATA, N - 1) == 63
+        STAY HERE BASE = string.decode(bytes.slice(DATA, 0, N - 1))
+        WHAT IF THIS IS A DREAM BASE != NO CHANCE
+            RESULT = map.put(RESULT, "base {IDENT}", BASE)
+            # Presence proofs and checked-result guards both require an
+            # optional binding. Keep one marker per environment.
+            WHAT IF THIS IS A DREAM RESULT["@optional"] == NO CHANCE
+                RESULT = map.put(RESULT, "@optional", "yes")
+    TAKE IT BACK RESULT
+
+# A checked error removes an obligation. Retain it if either edge still owes it.
+LEARN IT WELL MERGE_FACTS(INITIAL: {string: string}, LEFT: {string: string}, RIGHT: {string: string}) {string: string}
+    # Only facts about outer bindings can survive a join.
+    WHAT IF THIS IS A DREAM INITIAL["@optional"] == NO CHANCE
+        TAKE IT BACK INITIAL
+    LIQUID METAL RESULT = INITIAL
+    REPEAT KEY, PRIOR in INITIAL
+        STAY HERE _ = PRIOR
+        WHAT IF THIS IS A DREAM LOOKUP(LEFT, "guard {KEY}") == "@lost" || LOOKUP(RIGHT, "guard {KEY}") == "@lost"
+            RESULT = map.put(RESULT, "guard {KEY}", "@lost")
+        STAY HERE A = LOOKUP(LEFT, "fact {KEY}")
+        STAY HERE B = LOOKUP(RIGHT, "fact {KEY}")
+        RESULT = map.delete(RESULT, "fact {KEY}")
+        # A numeric fact points to the first continuing loss of presence.
+        WHAT IF THIS IS A DREAM (A == B && A != "") || int.parse(A) != NO CHANCE
+            RESULT = map.put(RESULT, "fact {KEY}", A)
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM int.parse(B) != NO CHANCE
+                RESULT = map.put(RESULT, "fact {KEY}", B)
+        WHAT IF THIS IS A DREAM LEFT[KEY] == NO CHANCE && RIGHT[KEY] == NO CHANCE
+            RESULT = map.delete(RESULT, KEY)
+    TAKE IT BACK RESULT
+
+DO IT LEARN IT WELL BIND_VALUES(C: CHECK_CONTEXT, INITIAL: {string: string}, I: int, END: int) ({string: string}, int)
+    STAY HERE U = C.U
+    STAY HERE EQ = BOUNDARY(U, I, END, "=")
+    LIQUID METAL WANT = "optional"
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) == ":"
+        WANT = COMPACT(U, I + 2, EQ)
+    STAY HERE ACTUAL = INFER(C, INITIAL, EQ + 1, END, WANT, 0)
+    WHAT IF THIS IS A DREAM ACTUAL == ""
+        TAKE IT BACK INITIAL, -1
+    LIQUID METAL ENV = INITIAL
+    LIQUID METAL POS = I
+    LIQUID METAL OUTPUT = 0
+    LIQUID METAL LIMIT = 0
+    LIQUID METAL GUARD = ""
+    STAY HERE FN = C.DECLARATIONS[LEXEME(U, EQ + 1)]
+    WHAT IF THIS IS A DREAM FN != NO CHANCE
+        LIMIT = LINE_END(U, FN) - 1
+        STAY HERE FIRST = BOUNDARY(U, FN + 2, LIMIT, ")") + 1
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, FIRST) == "("
+            OUTPUT = FIRST + 1
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, LIMIT - 1) == "?" && C.DECLARATIONS["enum {LEXEME(U, LIMIT - 2)}"] != NO CHANCE
+                LIQUID METAL LAST = I
+                REPEAT BOUNDARY(U, LAST, EQ, ",") < EQ
+                    LAST = BOUNDARY(U, LAST, EQ, ",") + 1
+                GUARD = LEXEME(U, LAST)
+    WHAT IF THIS IS A DREAM GUARD == "_"
+        LIQUID METAL J = I
+        REPEAT J < EQ
+            WHAT IF THIS IS A DREAM LEXEME(U, J) != "_"
+                TAKE IT BACK INITIAL, PROBLEM(U, EQ - 1, EQ, "E020")
+            J = BOUNDARY(U, J, EQ, ",") + 1
+    REPEAT POS < EQ
+        STAY HERE IDENT = LEXEME(U, POS)
+        STAY HERE STOP = BOUNDARY(U, POS, EQ, ",")
+        LIQUID METAL T = ACTUAL
+        WHAT IF THIS IS A DREAM OUTPUT > 0
+            STAY HERE COMMA = BOUNDARY(U, OUTPUT, LIMIT, ",")
+            WHAT IF THIS IS A DREAM (COMMA == LIMIT) != (STOP == EQ) || OUTPUT >= LIMIT
+                TAKE IT BACK INITIAL, PROBLEM(U, EQ + 1, END, "E021")
+            T = COMPACT(U, OUTPUT, COMMA)
+            OUTPUT = COMMA + 1
+        WHAT IF THIS IS A DREAM STOP > POS + 1
+            STAY HERE ANNOTATION = COMPACT(U, POS + 2, STOP)
+            WHAT IF THIS IS A DREAM !COMPATIBLE(T, ANNOTATION)
+                TAKE IT BACK INITIAL, PROBLEM(U, EQ + 1, END, "E010")
+            T = ANNOTATION
+        WHAT IF THIS IS A DREAM IDENT != "_"
+            ENV = INSTALL(ENV, IDENT, T)
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "LIQUID METAL"
+                ENV = map.put(ENV, "mutable {IDENT}", IDENT)
+            WHAT IF THIS IS A DREAM GUARD == IDENT
+                ENV = map.put(ENV, "pending {IDENT}", "{POS}")
+            WHAT IF THIS IS A DREAM GUARD != "" && GUARD != IDENT
+                ENV = map.put(ENV, "guard {IDENT}", GUARD)
+        POS = STOP + 1
+    TAKE IT BACK ENV, 0
+
+DO IT LEARN IT WELL OBLIGATIONS(U: UNIT, ENV: {string: string}, START: int) int
+    WHAT IF THIS IS A DREAM ENV["@optional"] == NO CHANCE
+        TAKE IT BACK 0
+    REPEAT IDENT, PRIOR in ENV
+        STAY HERE _ = PRIOR
+        STAY HERE INDEX = int.parse(LOOKUP(ENV, "pending {IDENT}"))
+        WHAT IF THIS IS A DREAM INDEX != NO CHANCE
+            WHAT IF THIS IS A DREAM INDEX >= START
+                TAKE IT BACK UNCHECKED_ERROR(U, INDEX)
+    TAKE IT BACK 0
+
+# Only a complete self call can supply several results in tail position.
+# infer has already checked the arguments before this shape test.
+LEARN IT WELL SELF_CALL(U: UNIT, BEGIN: int, END: int, FN: string) bool
+    LIQUID METAL FIRST = BEGIN
+    LIQUID METAL LAST = END
+    REPEAT FIRST < LAST && TOKEN_KIND(U, FIRST) == "(" && TOKEN_KIND(U, LAST - 1) == ")"
+        FIRST += 1
+        LAST -= 1
+    TAKE IT BACK FIRST + 2 < LAST && TOKEN_KIND(U, FIRST) == "NAME" && LEXEME(U, FIRST) == FN && TOKEN_KIND(U, FIRST + 1) == "(" && BOUNDARY(U, FIRST + 2, LAST, ")") == LAST - 1
+
+DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: int, LOOP: int) (int, bool, {string: string})
+    STAY HERE U = C.U
+    LIQUID METAL ENV = INITIAL
+    LIQUID METAL I = START
+    LIQUID METAL STOPPED = NEGATIVE
+    REPEAT TOKEN_KIND(U, I) != "DEDENT" && TOKEN_KIND(U, I) != "EOF"
+        STAY HERE END = LINE_END(U, I)
+        STAY HERE K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM STOPPED
+            TAKE IT BACK PROBLEM(U, I, END, "E015"), STOPPED, ENV
+        STAY HERE INDEPENDENT = map.length(C.TABLE) > 0
+        WHAT IF THIS IS A DREAM INDEPENDENT && K == "REPEAT"
+            REPEAT VARIABLE, PRIOR in ENV
+                STAY HERE _ = PRIOR
+                WHAT IF THIS IS A DREAM ENV["mutable {VARIABLE}"] != NO CHANCE
+                    STAY HERE PENDING = int.parse(LOOKUP(ENV, "pending {VARIABLE}"))
+                    WHAT IF THIS IS A DREAM PENDING != NO CHANCE
+                        TAKE IT BACK UNCHECKED_ERROR(U, PENDING), STOPPED, ENV
+                    ENV = INVALIDATE(ENV, VARIABLE, I)
+            STAY HERE SEP = BOUNDARY(U, I, END, "in")
+            WHAT IF THIS IS A DREAM SEP < END
+                STAY HERE SEQUENCE = INFER(C, ENV, SEP + 1, END, "", 0)
+                WHAT IF THIS IS A DREAM SEQUENCE == ""
+                    TAKE IT BACK -1, STOPPED, ENV
+                LIQUID METAL ITEM = REMOVE_SUFFIX(SEQUENCE, "[]")
+                LIQUID METAL KEY = "int"
+                WHAT IF THIS IS A DREAM ITEM == "!"
+                    ITEM = REMOVE_SUFFIX(SEQUENCE, "[:]")
+                    KEY = "string"
+                WHAT IF THIS IS A DREAM ITEM == "!"
+                    TAKE IT BACK PROBLEM(U, SEP + 1, END, "E010"), STOPPED, ENV
+                LIQUID METAL LOCAL = INSTALL(ENV, LEXEME(U, SEP - 1), ITEM)
+                WHAT IF THIS IS A DREAM SEP == I + 4
+                    LOCAL = INSTALL(LOCAL, LEXEME(U, I + 1), KEY)
+                STAY HERE AFTER, _, _ = BLOCK(C, LOCAL, END + 2, END + 2)
+                WHAT IF THIS IS A DREAM AFTER < 0
+                    TAKE IT BACK -1, STOPPED, ENV
+                I = AFTER
+                GO ON
+        WHAT IF THIS IS A DREAM K == "WHAT IF THIS IS A DREAM" || K == "REPEAT"
+            WHAT IF THIS IS A DREAM I + 1 < END
+                STAY HERE COND = INFER(C, ENV, I + 1, END, "bool", 0)
+                WHAT IF THIS IS A DREAM COND == ""
+                    TAKE IT BACK -1, STOPPED, ENV
+                WHAT IF THIS IS A DREAM COND != "bool"
+                    TAKE IT BACK DETAIL(U, I + 1, END, "E010", "expected bool", "bool", COND, -1), STOPPED, ENV
+            LIQUID METAL INNER = LOOP
+            WHAT IF THIS IS A DREAM K == "REPEAT"
+                INNER = END + 2
+            STAY HERE NEXT, DONE, LEFT = BLOCK(C, PROOF(U, I + 1, END, ENV, AFFIRMATIVE), END + 2, INNER)
+            WHAT IF THIS IS A DREAM NEXT < 0
+                TAKE IT BACK -1, STOPPED, ENV
+            WHAT IF THIS IS A DREAM K == "REPEAT"
+                STOPPED = I + 1 == END && BOUNDARY(U, END, NEXT, "ABORT MISSION") == NEXT
+                I = NEXT
+                GO ON
+            LIQUID METAL RIGHT = PROOF(U, I + 1, END, ENV, NEGATIVE)
+            I = NEXT
+            LIQUID METAL OTHER = NEGATIVE
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "I GUESS NOT"
+                STAY HERE AFTER, EXITS, FACTS = BLOCK(C, RIGHT, I + 3, LOOP)
+                WHAT IF THIS IS A DREAM AFTER < 0
+                    TAKE IT BACK -1, STOPPED, ENV
+                RIGHT = FACTS
+                OTHER = EXITS
+                I = AFTER
+            STOPPED = DONE && OTHER
+            WHAT IF THIS IS A DREAM DONE
+                ENV = RIGHT
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM OTHER
+                    ENV = LEFT
+                I GUESS NOT
+                    ENV = MERGE_FACTS(ENV, LEFT, RIGHT)
+            GO ON
+        WHAT IF THIS IS A DREAM K == "HOW DO I LOOK"
+            STAY HERE T = INFER(C, ENV, I + 1, END, "", 0)
+            WHAT IF THIS IS A DREAM T == ""
+                TAKE IT BACK -1, STOPPED, ENV
+            WHAT IF THIS IS A DREAM INDEPENDENT && LOOKUP(C.TABLE, "kind {T}") != "enum"
+                STAY HERE _ = LIST_FAILURE(U, I + 1, END, "expected an enum", "", "", NEGATIVE)
+                TAKE IT BACK -1, STOPPED, ENV
+            LIQUID METAL SEEN: {string: int} = {}
+            LIQUID METAL ARM = END + 2
+            STOPPED = AFFIRMATIVE
+            LIQUID METAL JOINED = ENV
+            REPEAT TOKEN_KIND(U, ARM) != "DEDENT"
+                STAY HERE VARIANT = LEXEME(U, ARM)
+                STAY HERE PREVIOUS = SEEN[VARIANT]
+                WHAT IF THIS IS A DREAM PREVIOUS != NO CHANCE
+                    TAKE IT BACK DETAIL(U, ARM, ARM + 1, "E009", "duplicate match arm", "", "", PREVIOUS), STOPPED, ENV
+                SEEN = map.put(SEEN, VARIANT, ARM)
+                STAY HERE FINISH = LINE_END(U, ARM)
+                LIQUID METAL LOCAL = ENV
+                LIQUID METAL ARG = ARM + 2
+                WHAT IF THIS IS A DREAM INDEPENDENT
+                    STAY HERE PAYLOAD = C.TABLE["member {T} {VARIANT}"]
+                    WHAT IF THIS IS A DREAM PAYLOAD == NO CHANCE
+                        TAKE IT BACK MEMBER_DIAGNOSTIC(C, ARM, ARM + 1, T, "", "E024", "unknown variant in match", "", ""), STOPPED, ENV
+                    WHAT IF THIS IS A DREAM PAYLOAD == "" && FINISH > ARM + 1
+                        STAY HERE _ = SHAPE_FAILURE(U, ARM + 1, "unit variant takes no parentheses")
+                        TAKE IT BACK -1, STOPPED, ENV
+                    REPEAT FIELD in PARTS(PAYLOAD)
+                        WHAT IF THIS IS A DREAM ARG >= FINISH - 1
+                            LIQUID METAL POINT = FINISH - 1
+                            WHAT IF THIS IS A DREAM ARG == FINISH && FINISH > ARM + 3
+                                POINT -= 1
+                            STAY HERE _ = SHAPE_FAILURE(U, POINT, "wrong binding count")
+                            TAKE IT BACK -1, STOPPED, ENV
+                        STAY HERE COMMA = BOUNDARY(U, ARG, FINISH - 1, ",")
+                        WHAT IF THIS IS A DREAM COMMA > ARG + 1 && FIELD != " {COMPACT(U, ARG + 2, COMMA)}"
+                            TAKE IT BACK MEMBER_DIAGNOSTIC(C, ARG, ARG + 1, T, VARIANT, "E010", "payload type mismatch", COMPACT(U, ARG + 2, COMMA), UNSPACE(FIELD)), STOPPED, ENV
+                        LOCAL = INSTALL(LOCAL, LEXEME(U, ARG), UNSPACE(FIELD))
+                        ARG = COMMA + 1
+                    WHAT IF THIS IS A DREAM ARG < FINISH - 1
+                        STAY HERE _ = SHAPE_FAILURE(U, ARG - 2, "wrong binding count or missing ')'")
+                        TAKE IT BACK -1, STOPPED, ENV
+                I GUESS NOT
+                    STAY HERE DEF = C.DECLARATIONS["{T}.{VARIANT}"]
+                    WHAT IF THIS IS A DREAM DEF == NO CHANCE
+                        TAKE IT BACK PROBLEM(U, ARM, ARM + 1, "E024"), STOPPED, ENV
+                    LIQUID METAL FIELD = DEF + 2
+                    REPEAT ARG < FINISH - 1 && FIELD < LINE_END(U, DEF) - 1
+                        LOCAL = INSTALL(LOCAL, LEXEME(U, ARG), LEXEME(U, FIELD))
+                        ARG = BOUNDARY(U, ARG, FINISH, ",") + 1
+                        FIELD += 2
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, FINISH + 1) != "INDENT"
+                    TAKE IT BACK DETAIL(U, FINISH + 1, FINISH + 1, "E002", "expected an indented block", "", "", -1), STOPPED, ENV
+                STAY HERE NEXT, DONE, FACTS = BLOCK(C, LOCAL, FINISH + 2, LOOP)
+                WHAT IF THIS IS A DREAM NEXT < 0
+                    TAKE IT BACK -1, STOPPED, ENV
+                WHAT IF THIS IS A DREAM !DONE
+                    WHAT IF THIS IS A DREAM STOPPED
+                        JOINED = FACTS
+                    I GUESS NOT
+                        JOINED = MERGE_FACTS(ENV, JOINED, FACTS)
+                    STOPPED = NEGATIVE
+                ARM = NEXT
+            LIQUID METAL COUNT = C.DECLARATIONS["enum {T}"]
+            WHAT IF THIS IS A DREAM INDEPENDENT
+                STAY HERE NAMES = PARTS(LOOKUP(C.TABLE, "names {T}"))
+                COUNT = list.length(NAMES)
+                WHAT IF THIS IS A DREAM map.length(SEEN) != list.length(NAMES)
+                    STAY HERE UNREAD = C.DECLARATIONS["@unread"]
+                    WHAT IF THIS IS A DREAM UNREAD != NO CHANCE
+                        WHAT IF THIS IS A DREAM UNREAD > END && UNREAD < ARM
+                            TAKE IT BACK DETAIL(U, UNREAD, UNREAD + 1, "E014", "unused local", "", "", -1), STOPPED, ENV
+                    REPEAT KEY in NAMES
+                        WHAT IF THIS IS A DREAM SEEN[UNSPACE(KEY)] == NO CHANCE
+                            TAKE IT BACK MEMBER_DIAGNOSTIC(C, I + 1, END, T, UNSPACE(KEY), "E024", "missing match arm", "", ""), STOPPED, ENV
+            WHAT IF THIS IS A DREAM COUNT == NO CHANCE || map.length(SEEN) != COUNT
+                TAKE IT BACK PROBLEM(U, I + 1, END, "E024"), STOPPED, ENV
+            ENV = MERGE_FACTS(ENV, JOINED, JOINED)
+            I = ARM + 1
+            GO ON
+        WHAT IF THIS IS A DREAM K == "STAY HERE" || K == "LIQUID METAL"
+            WHAT IF THIS IS A DREAM INDEPENDENT
+                STAY HERE EQ = BOUNDARY(U, I + 1, END, "=")
+                STAY HERE ADDITIONS, FAILED = PROJECT_BIND(C, ENV, I + 1, EQ, END)
+                WHAT IF THIS IS A DREAM FAILED < 0
+                    TAKE IT BACK -1, STOPPED, ENV
+                REPEAT KEY, ADDED in ADDITIONS
+                    WHAT IF THIS IS A DREAM KEY != "@optional" || ENV[KEY] == NO CHANCE
+                        ENV = map.put(ENV, KEY, ADDED)
+            I GUESS NOT
+                STAY HERE UPDATED, STATUS = BIND_VALUES(C, ENV, I + 1, END)
+                WHAT IF THIS IS A DREAM STATUS < 0
+                    TAKE IT BACK -1, STOPPED, ENV
+                ENV = UPDATED
+            I = END + 1
+            GO ON
+        WHAT IF THIS IS A DREAM K == "TAKE IT BACK"
+            STOPPED = AFFIRMATIVE
+            LIQUID METAL POS = I + 1
+            LIQUID METAL RESULT = C.RESULT
+            STAY HERE KIND = TOKEN_KIND(U, RESULT)
+            WHAT IF THIS IS A DREAM KIND == "IT'S SHOWTIME"
+                TAKE IT BACK DETAIL(U, I, I + 1, "E022", "TAKE IT BACK requires a function", "", "", -1), STOPPED, ENV
+            WHAT IF THIS IS A DREAM (KIND == "void") != (POS == END)
+                LIQUID METAL DECL = RESULT
+                REPEAT DECL > 0 && TOKEN_KIND(U, DECL - 1) != "LEARN IT WELL"
+                    DECL -= 1
+                WHAT IF THIS IS A DREAM POS == END && DECL > 0
+                    TAKE IT BACK DETAIL(U, I, I + 1, "E022", "expected a return value", COMPACT(U, RESULT, LINE_END(U, RESULT)), "void", DECL), STOPPED, ENV
+                TAKE IT BACK PROBLEM(U, I, I + 1, "E022"), STOPPED, ENV
+            LIQUID METAL LIMIT = LINE_END(U, RESULT)
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, RESULT) == "("
+                RESULT += 1
+                LIMIT -= 1
+            REPEAT POS < END
+                STAY HERE STOP = BOUNDARY(U, POS, END, ",")
+                STAY HERE COMMA = BOUNDARY(U, RESULT, LIMIT, ",")
+                LIQUID METAL REQUIRED = COMPACT(U, RESULT, BOUNDARY(U, RESULT, COMMA, ")"))
+                WHAT IF THIS IS A DREAM INDEPENDENT
+                    REQUIRED = RESULT_TYPE(U, RESULT, COMMA, C.TABLE)
+                    WHAT IF THIS IS A DREAM KIND == "LET'S KICK SOME ICE"
+                        REQUIRED = "int"
+                STAY HERE ACTUAL = INFER(C, ENV, POS, STOP, REQUIRED, 0)
+                WHAT IF THIS IS A DREAM ACTUAL == ""
+                    TAKE IT BACK -1, STOPPED, ENV
+                WHAT IF THIS IS A DREAM ACTUAL == "NO CHANCE" && !NULLABLE(REQUIRED)
+                    TAKE IT BACK PROBLEM(U, POS, STOP, "E010"), STOPPED, ENV
+                WHAT IF THIS IS A DREAM INDEPENDENT && KIND == "(" && POS == I + 1 && STOP == END && SELF_CALL(U, POS, STOP, LOOKUP(ENV, "@fn"))
+                    ABORT MISSION
+                WHAT IF THIS IS A DREAM !COMPATIBLE(ACTUAL, REQUIRED) && C.TABLE["implements {ACTUAL} {REQUIRED}"] == NO CHANCE
+                    TAKE IT BACK PROBLEM(U, POS, STOP, "E022"), STOPPED, ENV
+                WHAT IF THIS IS A DREAM COMMA == LIMIT && STOP < END
+                    TAKE IT BACK PROBLEM(U, STOP + 1, STOP + 1, "E022"), STOPPED, ENV
+                WHAT IF THIS IS A DREAM COMMA < LIMIT && STOP == END
+                    TAKE IT BACK PROBLEM(U, END, END, "E022"), STOPPED, ENV
+                WHAT IF THIS IS A DREAM STOP == END && STOP == POS + 1
+                    ENV = map.delete(ENV, "pending {LEXEME(U, POS)}")
+                RESULT = COMMA + 1
+                POS = STOP + 1
+            WHAT IF THIS IS A DREAM OBLIGATIONS(U, ENV, 0) < 0
+                TAKE IT BACK -1, STOPPED, ENV
+            I = END + 1
+            GO ON
+        WHAT IF THIS IS A DREAM K == "GO ON" || K == "ABORT MISSION"
+            WHAT IF THIS IS A DREAM LOOP == 0
+                TAKE IT BACK PROBLEM(U, I, I + 1, "E016"), STOPPED, ENV
+            WHAT IF THIS IS A DREAM OBLIGATIONS(U, ENV, LOOP) < 0
+                TAKE IT BACK -1, STOPPED, ENV
+            STOPPED = AFFIRMATIVE
+            I = END + 1
+            GO ON
+        LIQUID METAL POS = I
+        LIQUID METAL WANT = ""
+        STAY HERE IDENT = LEXEME(U, I)
+        WHAT IF THIS IS A DREAM INDEPENDENT && K == "NO FEAR"
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, C.RESULT) != "COME OVER AND FIND OUT"
+                TAKE IT BACK PROBLEM(U, I, I + 1, "E003"), STOPPED, ENV
+            WANT = "bool"
+            POS += 1
+        WHAT IF THIS IS A DREAM INDEPENDENT && K == "HASTA LA VISTA, BABY"
+            WANT = "int"
+            STOPPED = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM K == "TALK TO THE HAND" || (INDEPENDENT && K == "HASTA LA VISTA, BABY")
+            WHAT IF THIS IS A DREAM !C.EFFECTS
+                TAKE IT BACK PROBLEM(U, I, I + 1, "E018"), STOPPED, ENV
+            POS += 1
+        STAY HERE ASSIGNMENT = TOKEN_KIND(U, I + 1)
+        WHAT IF THIS IS A DREAM ASSIGNMENT == "=" || (INDEPENDENT && (ASSIGNMENT == "+=" || ASSIGNMENT == "-=" || ASSIGNMENT == "*=" || ASSIGNMENT == "/="))
+            WHAT IF THIS IS A DREAM ENV[IDENT] == NO CHANCE
+                TAKE IT BACK PROBLEM(U, I, I + 1, "E007"), STOPPED, ENV
+            WHAT IF THIS IS A DREAM ENV["mutable {IDENT}"] == NO CHANCE
+                TAKE IT BACK DETAIL(U, I, I + 1, "E013", "immutable binding, declare with LIQUID METAL to reassign", "", "", PRIOR_BINDING(U, I)), STOPPED, ENV
+            WANT = LOOKUP(ENV, IDENT)
+            WHAT IF THIS IS A DREAM INDEPENDENT
+                STAY HERE PENDING = int.parse(LOOKUP(ENV, "pending {IDENT}"))
+                WHAT IF THIS IS A DREAM PENDING != NO CHANCE
+                    TAKE IT BACK UNCHECKED_ERROR(U, PENDING), STOPPED, ENV
+                WHAT IF THIS IS A DREAM ASSIGNMENT != "=" && RESULT_READ(U, ENV, I, IDENT, "unchecked result") < 0
+                    TAKE IT BACK -1, STOPPED, ENV
+                WHAT IF THIS IS A DREAM ASSIGNMENT != "=" && NULLABLE(WANT)
+                    STAY HERE FACT = LOOKUP(ENV, "fact {IDENT}")
+                    WHAT IF THIS IS A DREAM FACT != "present"
+                        TAKE IT BACK OPTIONAL_READ(U, I, FACT), STOPPED, ENV
+                    WANT = REMOVE_SUFFIX(WANT, "?")
+                WHAT IF THIS IS A DREAM ASSIGNMENT != "=" && WANT != "int" && WANT != "float"
+                    TAKE IT BACK PROBLEM(U, I, I + 1, "E010"), STOPPED, ENV
+            POS += 2
+        STAY HERE ACTUAL = INFER(C, ENV, POS, END, WANT, 0)
+        WHAT IF THIS IS A DREAM ACTUAL == ""
+            TAKE IT BACK -1, STOPPED, ENV
+        WHAT IF THIS IS A DREAM INDEPENDENT && K == "TALK TO THE HAND" && ACTUAL == "bytes"
+            STAY HERE _ = LIST_FAILURE(U, POS, END, "decode bytes before printing", "", "", AFFIRMATIVE)
+            TAKE IT BACK -1, STOPPED, ENV
+        WHAT IF THIS IS A DREAM INDEPENDENT && K == "TALK TO THE HAND" && !SCALAR(" {ACTUAL}")
+            STAY HERE CATEGORY = LOOKUP(C.TABLE, "kind {ACTUAL}")
+            WHAT IF THIS IS A DREAM CATEGORY == "enum" || (CATEGORY == "record" && !NULLABLE(ACTUAL))
+                LIQUID METAL MESSAGE = "cannot print a record. Select a field"
+                WHAT IF THIS IS A DREAM CATEGORY == "enum"
+                    MESSAGE = "cannot print an enum"
+                STAY HERE _ = LIST_FAILURE(U, POS, END, MESSAGE, "", "", AFFIRMATIVE)
+                TAKE IT BACK -1, STOPPED, ENV
+            TAKE IT BACK PROBLEM(U, POS, END, "E010"), STOPPED, ENV
+        WHAT IF THIS IS A DREAM POS == I && (INDEPENDENT || TOKEN_KIND(U, I + 1) == "(") && ACTUAL != "void"
+            WHAT IF THIS IS A DREAM INDEPENDENT && list.length(PARTS(" {ACTUAL}")) > 1
+                TAKE IT BACK TARGET_COUNT(C, I, END, "E020"), STOPPED, ENV
+            TAKE IT BACK PROBLEM(U, I, I + 1, "E020"), STOPPED, ENV
+        WHAT IF THIS IS A DREAM !COMPATIBLE(ACTUAL, WANT) && C.TABLE["implements {ACTUAL} {WANT}"] == NO CHANCE
+            TAKE IT BACK PROBLEM(U, POS, END, "E010"), STOPPED, ENV
+        WHAT IF THIS IS A DREAM WANT != ""
+            WHAT IF THIS IS A DREAM INDEPENDENT && POS == I + 2
+                ENV = INVALIDATE(ENV, IDENT, I)
+            I GUESS NOT
+                ENV = map.delete(ENV, "fact {IDENT}")
+        I = END + 1
+    WHAT IF THIS IS A DREAM !STOPPED && OBLIGATIONS(U, ENV, START) < 0
+        TAKE IT BACK -1, STOPPED, ENV
+    TAKE IT BACK I + 1, STOPPED, MERGE_FACTS(INITIAL, ENV, ENV)
+
+## Compare semantic checks on a parsed file.
+TURN IT ON DO IT LEARN IT WELL TYPECHECK(U: UNIT) int
+    TAKE IT BACK CHECK_UNIT(U, {})
+
+DO IT LEARN IT WELL CHECK_UNIT(U: UNIT, HOSTS: {string: string}) int
+    LIQUID METAL DECLARATIONS: {string: int} = {}
+    LIQUID METAL BODIES: [int] = []
+    REPEAT I, T in U.TOKENS
+        WHAT IF THIS IS A DREAM T.TAG == "LEARN IT WELL"
+            DECLARATIONS = map.put(DECLARATIONS, LEXEME(U, I + 1), I + 1)
+            BODIES = list.append(BODIES, I)
+        WHAT IF THIS IS A DREAM T.TAG == "IT'S SHOWTIME"
+            BODIES = list.append(BODIES, I)
+        WHAT IF THIS IS A DREAM T.TAG == "WHAT THE HELL ARE YOU"
+            STAY HERE IDENT = LEXEME(U, I + 1)
+            LIQUID METAL J = LINE_END(U, I) + 2
+            LIQUID METAL COUNT = 0
+            REPEAT TOKEN_KIND(U, J) != "DEDENT"
+                DECLARATIONS = map.put(DECLARATIONS, "{IDENT}.{LEXEME(U, J)}", J)
+                COUNT += 1
+                J = LINE_END(U, J) + 1
+            DECLARATIONS = map.put(DECLARATIONS, "enum {IDENT}", COUNT)
+    REPEAT I in BODIES
+        STAY HERE MAIN = TOKEN_KIND(U, I) == "IT'S SHOWTIME"
+        STAY HERE EFFECTS = MAIN || TOKEN_KIND(U, I - 1) == "DO IT"
+        LIQUID METAL ENV: {string: string} = {}
+        STAY HERE END = LINE_END(U, I)
+        LIQUID METAL RESULT = I
+        WHAT IF THIS IS A DREAM !MAIN
+            LIQUID METAL PARAM = I + 3
+            STAY HERE CLOSE = BOUNDARY(U, PARAM, END, ")")
+            REPEAT PARAM < CLOSE
+                STAY HERE NEXT = BOUNDARY(U, PARAM, CLOSE, ",")
+                ENV = INSTALL(ENV, LEXEME(U, PARAM), COMPACT(U, PARAM + 2, NEXT))
+                PARAM = NEXT + 1
+            RESULT = CLOSE + 1
+        STAY HERE C = CHECK_CONTEXT(U = U, UNITS = [U], DECLARATIONS = DECLARATIONS, RESULT = RESULT, EFFECTS = EFFECTS, HOSTS = HOSTS, TABLE = {})
+        STAY HERE NEXT, DONE, _ = BLOCK(C, ENV, END + 2, 0)
+        WHAT IF THIS IS A DREAM NEXT < 0
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM !MAIN && !DONE
+            STAY HERE _ = PROBLEM(U, I + 1, I + 2, "E022")
+            TAKE IT BACK 1
+    # Compute the least fixed point, so a pure call cycle cannot justify DO IT.
+    LIQUID METAL REACHABLE: {string: int} = {}
+    REPEAT IDENT, HOST_ARGS in HOSTS
+        STAY HERE _ = HOST_ARGS
+        REACHABLE = map.put(REACHABLE, IDENT, 1)
+    LIQUID METAL CHANGED = AFFIRMATIVE
+    REPEAT CHANGED
+        CHANGED = NEGATIVE
+        REPEAT I in BODIES
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) != "DO IT" || REACHABLE[LEXEME(U, I + 1)] != NO CHANCE
+                GO ON
+            LIQUID METAL J = LINE_END(U, I) + 2
+            LIQUID METAL DEPTH = 1
+            REPEAT DEPTH > 0
+                STAY HERE K = TOKEN_KIND(U, J)
+                WHAT IF THIS IS A DREAM K == "INDENT"
+                    DEPTH += 1
+                WHAT IF THIS IS A DREAM K == "DEDENT"
+                    DEPTH -= 1
+                WHAT IF THIS IS A DREAM K == "TALK TO THE HAND" || (K == "NAME" && TOKEN_KIND(U, J + 1) == "(" && REACHABLE[LEXEME(U, J)] != NO CHANCE)
+                    REACHABLE = map.put(REACHABLE, LEXEME(U, I + 1), I)
+                    CHANGED = AFFIRMATIVE
+                    ABORT MISSION
+                J += 1
+    REPEAT I in BODIES
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "DO IT" && REACHABLE[LEXEME(U, I + 1)] == NO CHANCE
+            STAY HERE _ = PROBLEM(U, I + 1, I + 2, "E023")
+            TAKE IT BACK 1
+    TAKE IT BACK 0

@@ -1,4 +1,4 @@
 IT'S SHOWTIME
-    STAY HERE count: int = 3
-    STAY HERE divisor = count - 1
-    TALK TO THE HAND 84 / divisor
+    STAY HERE COUNT: int = 3
+    STAY HERE DIVISOR = COUNT - 1
+    TALK TO THE HAND 84 / DIVISOR

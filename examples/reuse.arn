@@ -1,5 +1,5 @@
 IT'S SHOWTIME
-    STAY HERE start = 20
-    LIQUID METAL total = start
-    total += start
-    TALK TO THE HAND total + 2
+    STAY HERE START = 20
+    LIQUID METAL TOTAL = START
+    TOTAL += START
+    TALK TO THE HAND TOTAL + 2

@@ -2,6 +2,7 @@ CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
 GENERATOR ?= build/bootstrap
 .PHONY: all test clean
 all: build/arnie
+include tools/offline.mk
 
 .DELETE_ON_ERROR:
 # Enumerate the parent first. A literal directory in a glob can retain
@@ -36,7 +37,7 @@ build/conformance.inc build/parity.inc build/manifest.inc: build/%.inc: src/%.py
 
 build/version.inc: VERSION
 	mkdir -p build
-	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
+	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)+names.uppercase" > build/version.inc
 
 build/host.inc: build/ir.inc build/conformance.inc build/parity.inc build/manifest.inc $(HOST) src/host.py
 	python3 src/host.py > $@
@@ -44,7 +45,7 @@ build/host.inc: build/ir.inc build/conformance.inc build/parity.inc build/manife
 define link_roots
 	$(CC) $(ROOTFLAGS) -Dmain=arnie_tokens -c $(1)/scanner.c -o $@-scanner.o
 	$(CC) $(ROOTFLAGS) -include src/native.h -Dmain=arnie_driver -c $(1)/driver.c -o $@-driver.o
-	$(CC) $(CFLAGS) -std=c17 src/default.c $@-scanner.o $@-driver.o -o $@
+	$(CC) $(CFLAGS) -std=c17 src/default.c $(LEGACY_NORMAL) $@-scanner.o $@-driver.o -o $@
 endef
 
 build/seed: seed/scanner.c seed/driver.c build/host.inc src/default.c | seed-integrity
@@ -66,12 +67,12 @@ build/mixed: build/host.inc build/bootstrap $(ROOTS) src/parity.py src/manifest.
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
 	$(GENERATOR) driver-c src/driver.arn > build/driver.c
 	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -include src/native.h -Dmain=arnie_driver -c build/driver.c -o build/driver.o
-	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o build/driver.o -o $@
+	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c $(LEGACY_MIXED) build/scanner.o build/driver.o -o $@
 
 build/scanner: build/bootstrap $(SCANNER_SOURCES)
 	build/bootstrap build src/scanner.arn -o $@
 
-build/bootstrap: build/ir.inc src/arnie.c src/report.h src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/query.h src/modules.h src/cache.h src/cache_io.h build/version.inc src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
+build/bootstrap: src/fallback_names.h src/fallback_types.h src/fallback_calls.h src/keywords.inc src/exact.h build/ir.inc src/arnie.c src/report.h src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/query.h src/modules.h src/cache.h src/cache_io.h build/version.inc src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 	mkdir -p build
 	awk -f src/embed.awk src/streams.h > build/streams.inc
 	awk -f src/embed.awk src/io.h > build/io.inc
@@ -84,102 +85,36 @@ build/bootstrap: build/ir.inc src/arnie.c src/report.h src/io.h src/streams.h sr
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
-test: build/arnie build/independent build/mixed seed-check
+.PHONY: compatibility current-test historical-test
+compatibility:
+	python3 -B tools/compatibility.py
+	$(MAKE) -C build/compatibility build/arnie build/mixed build/independent
+
+test: build/arnie build/independent build/mixed compatibility
+	python3 -B tests/default_switch.py --complete $(if $(filter -fsanitize=%,$(CFLAGS)),--sanitized)
+	$(MAKE) current-test & current=$$!; \
+	$(MAKE) historical-test; historical=$$?; \
+	wait $$current && exit $$historical
+
+current-test: seed-check
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.23.15.sh "$(CURDIR)/build/independent"
-	python3 tests/rebuild.py build/independent
-	sh tests/milestones/0.23.14.sh "$(CURDIR)/build/arnie"
-	python3 tests/independent.py build/mixed build/independent
-	python3 tests/independent.py build/arnie build/independent
-	sh tests/milestones/0.23.13.sh "$(CURDIR)/build/arnie"
-	python3 tests/driver_project_ir.py build/arnie $(filter -fsanitize=% -fno-sanitize-recover=%,$(CFLAGS))
-	sh tests/milestones/0.23.12.sh "$(CURDIR)/build/arnie"
-	python3 tests/scanner_ir.py build/arnie
-	sh tests/milestones/0.23.11.sh "$(CURDIR)/build/arnie"
-	python3 tests/project.py build/arnie
-	build/arnie fmt src/syntax/project.arn --check
-	sh tests/milestones/0.23.10.sh "$(CURDIR)/build/arnie"
-	python3 tests/runtime_ir.py build/arnie
-	python3 tests/runtime_names.py build/arnie
-	sh tests/milestones/0.23.9.sh "$(CURDIR)/build/arnie"
-	python3 tests/strings_ir.py build/arnie
-	sh tests/milestones/0.23.8.sh "$(CURDIR)/build/arnie"
-	python3 tests/maps_ir.py build/arnie
-	sh tests/milestones/0.23.7.sh "$(CURDIR)/build/arnie"
-	python3 tests/lists_ir.py build/arnie
-	sh tests/milestones/0.23.6.sh "$(CURDIR)/build/arnie"
-	python3 tests/results_ir.py build/arnie
-	sh tests/milestones/0.23.5.sh "$(CURDIR)/build/arnie"
-	python3 tests/aggregate_ir.py build/arnie
-	sh tests/milestones/0.23.4.sh "$(CURDIR)/build/arnie"
-	python3 tests/module_ir.py build/arnie
-	sh tests/milestones/0.23.3.sh "$(CURDIR)/build/arnie"
-	python3 tests/driver_ir.py build/arnie
-	sh tests/check.sh
-	sh tests/milestones/0.23.2.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.23.1.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.23.0.sh "$(CURDIR)/build/arnie"
-	sh tests/manifest.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.22.1.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.22.0.sh "$(CURDIR)/build/arnie"
-	python3 tests/parity.py
-	sh tests/milestones/0.21.0.sh "$(CURDIR)/build/arnie"
-	python3 tests/driver.py build/arnie
-	sh tests/milestones/0.14.1.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.14.2.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.14.3.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.15.0.sh "$(CURDIR)/build/arnie"
-	python3 tests/scanner.py build/arnie
-	sh tests/milestones/0.16.0.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.16.1.sh "$(CURDIR)/build/arnie"
-	python3 tests/parser.py build/arnie
-	sh tests/milestones/0.17.0.sh "$(CURDIR)/build/arnie"
-	python3 tests/resolve.py build/arnie
-	sh tests/milestones/0.18.0.sh "$(CURDIR)/build/arnie"
-	python3 tests/checker.py build/arnie
-	sh tests/milestones/0.19.0.sh "$(CURDIR)/build/arnie"
-	python3 tests/ir.py build/arnie
-	sh tests/milestones/0.20.0.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.20.1.sh "$(CURDIR)/build/arnie"
-	python3 tests/emitter.py build/arnie
-	build/arnie fmt src/syntax/emitter.arn --check
-	sh tests/milestones/0.19.1.sh "$(CURDIR)/build/arnie"
-	build/arnie fmt src/syntax/ir.arn --check
-	build/arnie fmt src/syntax/verify.arn --check
-	python3 tests/conformance.py build/arnie
-	build/arnie fmt src/syntax/checker.arn --check
-	build/arnie fmt src/syntax/resolver.arn --check
-	build/arnie fmt src/syntax/parser.arn --check
-	build/arnie fmt src/scanner.arn --check
-	sh tests/functions.sh
-	sh tests/format.sh
-	sh tests/records.sh
-	sh tests/interfaces.sh
-	sh tests/enums.sh
-	sh tests/match.sh
-	sh tests/optional.sh
-	sh tests/returns.sh
-	sh tests/arc.sh
-	sh tests/accounting.sh
-	sh tests/interpolation.sh
-	sh tests/bytes.sh
-	sh tests/io.sh
-	sh tests/floats.sh
-	sh tests/lists.sh
-	sh tests/maps.sh
-	python3 tests/map_cycles.py build/arnie --small
-	python3 tests/dispatch.py build/arnie
-	sh tests/storage.sh
+	python3 -B showcase/verify_report.py
+	build/arnie check showcase/demo.arn
+	python3 -B tests/discovery_replay.py --assembled
+
+historical-test:
+	$(MAKE) -C build/compatibility test
 
 clean:
-	rm -rf build/stage
+	rm -rf build/stage build/compatibility build/legacy
+	rm -f build/legacy-*.o build/mixed-*.o build/legacy-scanner.c build/legacy-driver.c build/version.inc
 	rm -f build/seed build/seed-*.o build/arnie-*.o build/mixed build/ir.inc
 	rm -f build/host.inc build/independent build/independent.c build/independent-scanner.[co] build/independent-driver.[co]
 	rm -f build/manifest.inc build/parity.inc build/driver.c build/driver.o build/conformance.inc build/arnie build/bootstrap build/scanner build/scanner.c build/scanner.o
 
 .PHONY: verify sanitize
 verify: test
-	python3 -B tools/parallel.py python3 -B -m unittest discover -s tests -p 'test_*.py'
+	cd build/compatibility && python3 -B tools/parallel.py python3 -B -m unittest discover -s tests -p 'test_*.py'
 	python3 tools/release.py
 
 sanitize:
@@ -189,15 +124,16 @@ sanitize:
 
 .PHONY: bench
 bench: build/arnie
-	python3 tools/bench.py $(if $(BASELINE),--baseline "$(BASELINE)")
+	python3 tools/bench.py --names uppercase $(if $(BASELINE),--baseline "$(BASELINE)")
 
 .PHONY: self-check
-self-check:
-	python3 -B tools/selfcheck.py
+self-check: compatibility
+	cd build/compatibility && python3 -B tools/selfcheck.py
 
 .PHONY: self-profile
-self-profile: build/arnie
-	python3 -B -m tools.selfprofile
+self-profile: build/arnie compatibility
+	cd build/compatibility && python3 -B -m tools.selfprofile
+	cp build/compatibility/build/self-profile.json build/
 
 .PHONY: independent
 independent: build/independent
@@ -211,5 +147,5 @@ build/independent: build/arnie
 	$(CC) $(CFLAGS) -std=c17 build/independent.c build/independent-scanner.o build/independent-driver.o -o $@
 
 .PHONY: independent-check
-independent-check: build/arnie
-	python3 -B -m tools.fixedpoint
+independent-check: build/arnie seed-check compatibility
+	cd build/compatibility && python3 -B -m tools.fixedpoint

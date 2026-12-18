@@ -1,0 +1,279 @@
+# Render the same qualified types used by the checker in source notation.
+LEARN IT WELL INSPECTION_TYPE(ITEM: string) string
+    STAY HERE T = UNSPACE(ITEM)
+    STAY HERE ELEMENT = REMOVE_SUFFIX(T, "[]")
+    WHAT IF THIS IS A DREAM ELEMENT != "!"
+        TAKE IT BACK ENCODED_TEXT("[{ELEMENT}]")
+    STAY HERE MAP_VALUE = REMOVE_SUFFIX(T, "[:]")
+    WHAT IF THIS IS A DREAM MAP_VALUE != "!"
+        TAKE IT BACK ENCODED_TEXT("\{string: {MAP_VALUE}\}")
+    TAKE IT BACK ENCODED_TEXT(T)
+
+LEARN IT WELL INSPECTION_TYPES(TYPE_ITEMS: [string]) string
+    LIQUID METAL OUT = "["
+    LIQUID METAL SEP = ""
+    REPEAT ITEM in TYPE_ITEMS
+        OUT = "{OUT}{SEP}{INSPECTION_TYPE(ITEM)}"
+        SEP = ","
+    TAKE IT BACK "{OUT}]"
+
+LEARN IT WELL JSON_FLAG(FLAG: bool) string
+    WHAT IF THIS IS A DREAM FLAG
+        TAKE IT BACK "true"
+    TAKE IT BACK "false"
+
+LEARN IT WELL INSPECTION_SIGNATURE(U: UNIT, I: int, TABLE: {string: string}) string
+    STAY HERE FN = LOOKUP(TABLE, "fn {LOCATION(U, I)}")
+    STAY HERE EFFECT = JSON_FLAG(TOKEN_KIND(U, I - 1) == "DO IT")
+    LIQUID METAL OUT = ",\"effect\":{EFFECT},\"params\":["
+    LIQUID METAL J = I + 3
+    STAY HERE CLOSE = BOUNDARY(U, J, LINE_END(U, I), ")")
+    LIQUID METAL SEP = ""
+    REPEAT ITEM in PARTS(LOOKUP(TABLE, "args {FN}"))
+        OUT = "{OUT}{SEP}\{\"name\":{ENCODED_TEXT(LEXEME(U, J))},\"type\":{INSPECTION_TYPE(ITEM)}\}"
+        J = BOUNDARY(U, J, CLOSE, ",") + 1
+        SEP = ","
+    STAY HERE RESULTS = PARTS(LOOKUP(TABLE, FN))
+    LIQUID METAL ERROR = "null"
+    WHAT IF THIS IS A DREAM list.length(RESULTS) > 1
+        STAY HERE BASE = REMOVE_SUFFIX(UNSPACE(RESULTS[list.length(RESULTS) - 1]), "?")
+        WHAT IF THIS IS A DREAM LOOKUP(TABLE, "kind {BASE}") == "enum"
+            ERROR = ENCODED_TEXT(BASE)
+    TAKE IT BACK "{OUT}],\"results\":{INSPECTION_TYPES(RESULTS)},\"error\":{ERROR}"
+
+LEARN IT WELL INSPECTION_MEMBERS(U: UNIT, I: int, KIND: string, TABLE: {string: string}) string
+    WHAT IF THIS IS A DREAM KIND == "function"
+        TAKE IT BACK INSPECTION_SIGNATURE(U, I, TABLE)
+    LIQUID METAL SEP = ""
+    LIQUID METAL OUT = ",\"fields\":["
+    WHAT IF THIS IS A DREAM KIND == "interface"
+        OUT = ",\"methods\":["
+        LIQUID METAL J = LINE_END(U, I) + 2
+        REPEAT J < list.length(U.TOKENS) && TOKEN_KIND(U, J) != "DEDENT"
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, J) == "LEARN IT WELL"
+                OUT = "{OUT}{SEP}\{\"name\":{ENCODED_TEXT(LEXEME(U, J + 1))}{INSPECTION_SIGNATURE(U, J, TABLE)}\}"
+                SEP = ","
+            J += 1
+        TAKE IT BACK "{OUT}]"
+    WHAT IF THIS IS A DREAM KIND == "enum"
+        OUT = ",\"variants\":["
+    STAY HERE T = QUALIFIED(U, LEXEME(U, I + 1))
+    REPEAT FIELD in PARTS(LOOKUP(TABLE, "names {T}"))
+        STAY HERE ITEM = LOOKUP(TABLE, "member {T}{FIELD}")
+        OUT = "{OUT}{SEP}\{\"name\":{ENCODED_TEXT(UNSPACE(FIELD))},"
+        WHAT IF THIS IS A DREAM KIND == "enum"
+            OUT = "{OUT}\"payload\":{INSPECTION_TYPES(PARTS(ITEM))}\}"
+        I GUESS NOT
+            OUT = "{OUT}\"type\":{INSPECTION_TYPE(ITEM)}\}"
+        SEP = ","
+    TAKE IT BACK "{OUT}]"
+
+DO IT LEARN IT WELL INSPECTION_WRITE(TEXT: string) int
+    STAY HERE WRITE_ERROR = ioStdout(bytes.encode(TEXT))
+    WHAT IF THIS IS A DREAM WRITE_ERROR != NO CHANCE
+        TAKE IT BACK 2
+    TAKE IT BACK 0
+
+# Reserve the longer closing sequence before writing any whole symbol.
+DO IT LEARN IT WELL INSPECT_PROJECT(UNITS: [UNIT], TABLE: {string: string}, API: bool, OPTIONS: int) int
+    STAY HERE OWNER, BAD_OWNER = ioArgument(OPTIONS)
+    WHAT IF THIS IS A DREAM BAD_OWNER != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE WANTED, BAD_NAME = ioArgument(OPTIONS + 1)
+    WHAT IF THIS IS A DREAM BAD_NAME != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE LIMIT, BAD_LIMIT = ioArgument(OPTIONS + 2)
+    WHAT IF THIS IS A DREAM BAD_LIMIT != NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE BUDGET = int.parse(LIMIT)
+    WHAT IF THIS IS A DREAM BUDGET == NO CHANCE
+        TAKE IT BACK 2
+    STAY HERE HEAD = "\{\"version\":1,\"symbols\":["
+    STAY HERE TAIL = "],\"truncated\":false\}\n"
+    LIQUID METAL LEFT = BUDGET - bytes.length(bytes.encode(HEAD)) - bytes.length(bytes.encode(TAIL))
+    WHAT IF THIS IS A DREAM INSPECTION_WRITE(HEAD) != 0
+        TAKE IT BACK 2
+    LIQUID METAL SEP = ""
+    REPEAT GROUP in ["types", "interface", "function"]
+        REPEAT U in UNITS
+            WHAT IF THIS IS A DREAM OWNER != "" && OWNER != U.OWNER
+                GO ON
+            LIQUID METAL DEPTH = 0
+            REPEAT I, TOK in U.TOKENS
+                WHAT IF THIS IS A DREAM TOK.TAG == "INDENT"
+                    DEPTH += 1
+                WHAT IF THIS IS A DREAM TOK.TAG == "DEDENT"
+                    DEPTH -= 1
+                WHAT IF THIS IS A DREAM DEPTH != 0
+                    GO ON
+                STAY HERE KIND = DECLARATION_KIND(TOK.TAG)
+                WHAT IF THIS IS A DREAM KIND != GROUP && !(GROUP == "types" && (KIND == "record" || KIND == "enum"))
+                    GO ON
+                STAY HERE PREV = TOKEN_KIND(U, I - 1)
+                STAY HERE VISIBLE = PREV == "TURN IT ON" || (PREV == "DO IT" && TOKEN_KIND(U, I - 2) == "TURN IT ON")
+                STAY HERE IDENT = LEXEME(U, I + 1)
+                WHAT IF THIS IS A DREAM (API && !VISIBLE) || (WANTED != "" && IDENT != WANTED)
+                    GO ON
+                STAY HERE SYMBOL = "{SEP}\{\"module\":{ENCODED_TEXT(U.OWNER)},\"kind\":{ENCODED_TEXT(KIND)},\"name\":{ENCODED_TEXT(IDENT)},\"public\":{JSON_FLAG(VISIBLE)}{INSPECTION_MEMBERS(U, I, KIND, TABLE)}\}"
+                STAY HERE SIZE = bytes.length(bytes.encode(SYMBOL))
+                WHAT IF THIS IS A DREAM SIZE > LEFT
+                    TAKE IT BACK INSPECTION_WRITE("],\"truncated\":true\}\n")
+                WHAT IF THIS IS A DREAM INSPECTION_WRITE(SYMBOL) != 0
+                    TAKE IT BACK 2
+                LEFT -= SIZE
+                SEP = ","
+    TAKE IT BACK INSPECTION_WRITE(TAIL)
+
+WHAT'S IN THIS ENUM_LAYOUT
+    SIZE: int
+    ALIGNMENT: int
+    TAG: int
+    PAYLOAD: int
+    OFFSET: int
+
+LEARN IT WELL ALIGNED_SIZE(SIZE: int, ALIGNMENT: int) int
+    TAKE IT BACK SIZE + (ALIGNMENT - SIZE % ALIGNMENT) % ALIGNMENT
+
+# On the supported 64-bit target, every scalar except bool occupies eight
+# bytes. A variant is a struct and the payload is their shared union.
+LEARN IT WELL COMPUTE_ENUM_LAYOUT(T: string, NAMES: [string], TABLE: {string: string}) ENUM_LAYOUT
+    LIQUID METAL TAG_SIZE = 1
+    WHAT IF THIS IS A DREAM list.length(NAMES) > 256
+        TAG_SIZE = 2
+    WHAT IF THIS IS A DREAM list.length(NAMES) > 65536
+        TAG_SIZE = 4
+    LIQUID METAL PAYLOAD = 0
+    LIQUID METAL ALIGNMENT = 1
+    REPEAT ALT in NAMES
+        LIQUID METAL SIZE = 0
+        LIQUID METAL MEMBER_ALIGN = 1
+        REPEAT ARG in PARTS(LOOKUP(TABLE, "member{T}{ALT}"))
+            STAY HERE WIDTH = ENUM_FIELD_WIDTH(ARG)
+            SIZE = ALIGNED_SIZE(SIZE, WIDTH) + WIDTH
+            WHAT IF THIS IS A DREAM WIDTH > MEMBER_ALIGN
+                MEMBER_ALIGN = WIDTH
+        SIZE = ALIGNED_SIZE(SIZE, MEMBER_ALIGN)
+        WHAT IF THIS IS A DREAM SIZE > PAYLOAD
+            PAYLOAD = SIZE
+        WHAT IF THIS IS A DREAM MEMBER_ALIGN > ALIGNMENT
+            ALIGNMENT = MEMBER_ALIGN
+    PAYLOAD = ALIGNED_SIZE(PAYLOAD, ALIGNMENT)
+    STAY HERE OFFSET = ALIGNED_SIZE(TAG_SIZE, ALIGNMENT)
+    WHAT IF THIS IS A DREAM TAG_SIZE > ALIGNMENT
+        ALIGNMENT = TAG_SIZE
+    TAKE IT BACK ENUM_LAYOUT(SIZE = ALIGNED_SIZE(OFFSET + PAYLOAD, ALIGNMENT), ALIGNMENT = ALIGNMENT, TAG = TAG_SIZE, PAYLOAD = PAYLOAD, OFFSET = OFFSET)
+
+LEARN IT WELL ENUM_FIELD_WIDTH(T: string) int
+    WHAT IF THIS IS A DREAM T == " bool"
+        TAKE IT BACK 1
+    TAKE IT BACK 8
+
+DO IT LEARN IT WELL LAYOUT_REPORT(UNITS: [UNIT], TABLE: {string: string}) int
+    REPEAT U in UNITS
+        REPEAT I, TOK in U.TOKENS
+            WHAT IF THIS IS A DREAM TOK.TAG == "WHAT THE HELL ARE YOU"
+                STAY HERE IDENT = LEXEME(U, I + 1)
+                STAY HERE T = " {QUALIFIED(U, IDENT)}"
+                STAY HERE SHAPE = COMPUTE_ENUM_LAYOUT(T, PARTS(LOOKUP(TABLE, "names{T}")), TABLE)
+                TALK TO THE HAND "{IDENT} size={SHAPE.SIZE} align={SHAPE.ALIGNMENT} tag={SHAPE.TAG} payload={SHAPE.PAYLOAD} offset={SHAPE.OFFSET}"
+    TAKE IT BACK 0
+
+# Two unsigned 32-bit halves cover the target's full size_t range. One
+# additional high bit signals overflow. All alignments divide 2^32.
+WHAT'S IN THIS RECORD_SIZE
+    HIGH: int
+    LOW: int
+    ALIGNMENT: int
+
+LEARN IT WELL FIXED_SIZE(WIDTH: int, ALIGNMENT: int) RECORD_SIZE
+    TAKE IT BACK RECORD_SIZE(HIGH = 0, LOW = WIDTH, ALIGNMENT = ALIGNMENT)
+
+LEARN IT WELL APPEND_SIZE(BASE: RECORD_SIZE, FIELD: RECORD_SIZE) RECORD_SIZE
+    STAY HERE SUM = ALIGNED_SIZE(BASE.LOW, FIELD.ALIGNMENT) + FIELD.LOW
+    LIQUID METAL ALIGNMENT = BASE.ALIGNMENT
+    WHAT IF THIS IS A DREAM FIELD.ALIGNMENT > ALIGNMENT
+        ALIGNMENT = FIELD.ALIGNMENT
+    TAKE IT BACK RECORD_SIZE(HIGH = BASE.HIGH + FIELD.HIGH + SUM / 4294967296, LOW = SUM % 4294967296, ALIGNMENT = ALIGNMENT)
+
+WHAT'S IN THIS RECORD_VISIT
+    OWNER: string
+    FIELD: int
+    SIZE: RECORD_SIZE
+
+# Follow ownership through collections as well as inline fields. Once a
+# record is complete every occurrence reuses its size, even in another unit.
+DO IT LEARN IT WELL RECORD_STORAGE(UNITS: [UNIT], TABLE: {string: string}) int
+    LIQUID METAL SITES: {string: FUNCTION_BODY} = {}
+    LIQUID METAL COMPLETE: {string: RECORD_SIZE} = {}
+    REPEAT SOURCE in UNITS
+        REPEAT INDEX, TOK in SOURCE.TOKENS
+            WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS"
+                SITES = map.put(SITES, QUALIFIED(SOURCE, LEXEME(SOURCE, INDEX + 1)), FUNCTION_BODY(FILE = SOURCE.INDEX, START = INDEX + 1))
+            WHAT IF THIS IS A DREAM TOK.TAG == "WHAT THE HELL ARE YOU"
+                STAY HERE IDENT = QUALIFIED(SOURCE, LEXEME(SOURCE, INDEX + 1))
+                STAY HERE SHAPE = COMPUTE_ENUM_LAYOUT(" {IDENT}", PARTS(LOOKUP(TABLE, "names {IDENT}")), TABLE)
+                COMPLETE = map.put(COMPLETE, IDENT, FIXED_SIZE(SHAPE.SIZE, SHAPE.ALIGNMENT))
+    LIQUID METAL STARTED: {string: int} = {}
+    REPEAT ROOT, FIRST in SITES
+        WHAT IF THIS IS A DREAM COMPLETE[ROOT] != NO CHANCE
+            GO ON
+        LIQUID METAL PARENTS: [RECORD_VISIT] = []
+        LIQUID METAL OWNER = ROOT
+        LIQUID METAL FIELD = FIRST.START + 3
+        LIQUID METAL SIZE = FIXED_SIZE(0, 1)
+        STARTED = map.put(STARTED, OWNER, 1)
+        REPEAT
+            STAY HERE SITE = SITES[OWNER]
+            WHAT IF THIS IS A DREAM SITE == NO CHANCE
+                TAKE IT BACK 1
+            STAY HERE U = UNITS[SITE.FILE]
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, FIELD) == "DEDENT"
+                SIZE = APPEND_SIZE(SIZE, FIXED_SIZE(0, SIZE.ALIGNMENT))
+                WHAT IF THIS IS A DREAM SIZE.HIGH >= 4294967296
+                    STAY HERE _ = DETAIL(U, SITE.START, SITE.START + 1, "E008", "record layout overflow", "", "", -1)
+                    TAKE IT BACK 1
+                COMPLETE = map.put(COMPLETE, OWNER, SIZE)
+                STAY HERE COUNT = list.length(PARENTS)
+                WHAT IF THIS IS A DREAM COUNT == 0
+                    ABORT MISSION
+                STAY HERE PARENT = PARENTS[COUNT - 1]
+                PARENTS = PARENTS[0..COUNT - 1]
+                OWNER = PARENT.OWNER
+                FIELD = PARENT.FIELD
+                SIZE = PARENT.SIZE
+                GO ON
+            STAY HERE T = UNSPACE(LOOKUP(TABLE, "member {OWNER} {LEXEME(U, FIELD)}"))
+            LIQUID METAL CHILD = T
+            REPEAT SUFFIX in ["?", "[]", "[:]"]
+                STAY HERE BASE = REMOVE_SUFFIX(T, SUFFIX)
+                WHAT IF THIS IS A DREAM BASE != "!"
+                    CHILD = BASE
+                    ABORT MISSION
+            STAY HERE KNOWN = COMPLETE[CHILD]
+            STAY HERE SITE_INFO = SITES[CHILD]
+            WHAT IF THIS IS A DREAM SITE_INFO != NO CHANCE
+                WHAT IF THIS IS A DREAM KNOWN == NO CHANCE
+                    WHAT IF THIS IS A DREAM STARTED[CHILD] != NO CHANCE
+                        STAY HERE _ = REPORT_SITE(U, U.TOKENS[FIELD].START, U.TOKENS[FIELD].END, "E017", "cyclic record ownership", "", "", UNITS[SITE_INFO.FILE], SITE_INFO.START)
+                        TAKE IT BACK 1
+                    PARENTS = list.append(PARENTS, RECORD_VISIT(OWNER = OWNER, FIELD = FIELD, SIZE = SIZE))
+                    OWNER = CHILD
+                    FIELD = SITE_INFO.START + 3
+                    SIZE = FIXED_SIZE(0, 1)
+                    STARTED = map.put(STARTED, OWNER, 1)
+                    GO ON
+            LIQUID METAL WIDTH = FIXED_SIZE(8, 8)
+            WHAT IF THIS IS A DREAM KNOWN != NO CHANCE
+                WIDTH = KNOWN
+            WHAT IF THIS IS A DREAM NULLABLE(T)
+                WIDTH = APPEND_SIZE(FIXED_SIZE(4, 4), WIDTH)
+                WIDTH = APPEND_SIZE(WIDTH, FIXED_SIZE(0, WIDTH.ALIGNMENT))
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM T != CHILD
+                    WIDTH = FIXED_SIZE(16, 8)
+            SIZE = APPEND_SIZE(SIZE, WIDTH)
+            WHAT IF THIS IS A DREAM SIZE.HIGH >= 4294967296
+                STAY HERE _ = DETAIL(U, FIELD, FIELD + 1, "E008", "record layout overflow", "", "", -1)
+                TAKE IT BACK 1
+            FIELD = LINE_END(U, FIELD) + 1
+    TAKE IT BACK 0

@@ -3,7 +3,7 @@
 #include "independent.c"
 #undef main
 
-int main(int argc, char **argv) {
+int uppercase_main(int argc, char **argv) {
     if (argc == 2 && !strcmp(argv[1], "independent-host")) {
         static const unsigned char host[] = {
 #include "../build/host.inc"
@@ -12,3 +12,5 @@ int main(int argc, char **argv) {
     }
     return independent_main(argc, argv);
 }
+
+#include "offline_selector.h"

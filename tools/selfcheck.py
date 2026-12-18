@@ -53,7 +53,9 @@ def main():
         sp.run(["make", "build/bootstrap"], cwd=base, check=True)
 
         source = Path(tmp, "source")
-        for name in sp.check_output(["git", "ls-files", "-z"]).decode().split("\0")[:-1]:
+        inventory = Path(".compatibility-inputs")
+        names = inventory.read_text() if inventory.exists() else sp.check_output(["git", "ls-files", "-z"]).decode()
+        for name in names.split("\0")[:-1]:
             dest = source / name
             dest.parent.mkdir(parents=True, exist_ok=True)
             shutil.copy2(name, dest)

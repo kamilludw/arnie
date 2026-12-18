@@ -1,0 +1,305 @@
+# Offsets are bytes in the original input. A CR before LF belongs to its line.
+LEARN IT WELL POSITION(DATA: bytes, OFFSET: int) (int, int)
+    LIQUID METAL ROW = 1
+    LIQUID METAL COLUMN = 1
+    LIQUID METAL J = 0
+    REPEAT J < OFFSET
+        COLUMN += 1
+        WHAT IF THIS IS A DREAM bytes.at(DATA, J) == 10
+            ROW += 1
+            COLUMN = 1
+        J += 1
+    TAKE IT BACK ROW, COLUMN
+
+LEARN IT WELL ENCODED_TEXT(TEXT: string) string
+    STAY HERE DATA = bytes.encode(TEXT)
+    LIQUID METAL RESULT = "\""
+    LIQUID METAL START = 0
+    LIQUID METAL J = 0
+    REPEAT J <= bytes.length(DATA)
+        LIQUID METAL C = -1
+        WHAT IF THIS IS A DREAM J < bytes.length(DATA)
+            C = bytes.at(DATA, J)
+        WHAT IF THIS IS A DREAM C < 32 || C == 34 || C == 92
+            STAY HERE PIECE = string.decode(bytes.slice(DATA, START, J))
+            WHAT IF THIS IS A DREAM PIECE != NO CHANCE
+                RESULT = "{RESULT}{PIECE}"
+            WHAT IF THIS IS A DREAM C == 34
+                RESULT = "{RESULT}\\\""
+            WHAT IF THIS IS A DREAM C == 92
+                RESULT = "{RESULT}\\\\"
+            WHAT IF THIS IS A DREAM C >= 0 && C < 32
+                STAY HERE DIGITS = bytes.encode("0123456789abcdef")
+                STAY HERE DIGIT = string.decode(bytes.slice(DIGITS, C % 16, C % 16 + 1))
+                WHAT IF THIS IS A DREAM DIGIT != NO CHANCE
+                    RESULT = "{RESULT}\\u00{C / 16}{DIGIT}"
+            START = J + 1
+        J += 1
+    TAKE IT BACK "{RESULT}\""
+
+LEARN IT WELL OPTIONAL_TEXT(TEXT: string) string
+    WHAT IF THIS IS A DREAM TEXT == ""
+        TAKE IT BACK "null"
+    TAKE IT BACK ENCODED_TEXT(TEXT)
+
+LEARN IT WELL COORDINATES(ROW: int, COLUMN: int, START: int, END: int) string
+    TAKE IT BACK "\"line\":{ROW},\"column\":{COLUMN},\"start\":{START},\"end\":{END}"
+
+LEARN IT WELL SUGGESTION(CODE: string, MESSAGE: string) string
+    WHAT IF THIS IS A DREAM CODE == "E007"
+        TAKE IT BACK "Declare the name in this scope before using it."
+    WHAT IF THIS IS A DREAM CODE == "E009"
+        TAKE IT BACK "Choose a different name."
+    WHAT IF THIS IS A DREAM CODE == "E010"
+        TAKE IT BACK "Use a value of the expected type."
+    WHAT IF THIS IS A DREAM CODE == "E013"
+        TAKE IT BACK "Create a new binding for the changed value."
+    WHAT IF THIS IS A DREAM CODE == "E014"
+        TAKE IT BACK "Read the value or use _ to discard it."
+    WHAT IF THIS IS A DREAM CODE == "E015"
+        TAKE IT BACK "Remove the unreachable statement."
+    WHAT IF THIS IS A DREAM CODE == "E016"
+        TAKE IT BACK "Move the statement inside REPEAT."
+    WHAT IF THIS IS A DREAM CODE == "E018"
+        TAKE IT BACK "Add DO IT before LEARN IT WELL."
+    WHAT IF THIS IS A DREAM CODE == "E019"
+        TAKE IT BACK "Check the function name and declaration."
+    WHAT IF THIS IS A DREAM CODE == "E021"
+        TAKE IT BACK "Match the argument count to the signature."
+    WHAT IF THIS IS A DREAM CODE == "E023"
+        TAKE IT BACK "Remove DO IT."
+    WHAT IF THIS IS A DREAM CODE == "E022"
+        WHAT IF THIS IS A DREAM MESSAGE == "TAKE IT BACK requires a function"
+            TAKE IT BACK "Move TAKE IT BACK inside a function."
+        TAKE IT BACK "Return a value of the declared type."
+    TAKE IT BACK ""
+
+DO IT LEARN IT WELL RENDER_DIAGNOSTIC(U: UNIT, START: int, END: int, CODE: string, MESSAGE: string, EXPECTED_TYPE: string, ACTUAL: string, RELATED: int) int
+    TAKE IT BACK REPORT_SITE(U, START, END, CODE, MESSAGE, EXPECTED_TYPE, ACTUAL, U, RELATED)
+
+DO IT LEARN IT WELL REPORT_SITE(U: UNIT, START: int, END: int, CODE: string, MESSAGE: string, EXPECTED_TYPE: string, ACTUAL: string, ORIGIN: UNIT, RELATED: int) int
+    TAKE IT BACK REPORT_NOTES(U, START, END, CODE, MESSAGE, EXPECTED_TYPE, ACTUAL, ORIGIN, RELATED, "declared here", -1, SUGGESTION(CODE, MESSAGE))
+
+DO IT LEARN IT WELL REPORT_NOTES(U: UNIT, START: int, END: int, CODE: string, MESSAGE: string, EXPECTED_TYPE: string, ACTUAL: string, ORIGIN: UNIT, RELATED: int, NOTE_LABEL: string, GUARD_INDEX: int, HINT: string) int
+    STAY HERE ROW, COLUMN = POSITION(U.DATA, START)
+    LIQUID METAL INFO = ""
+    LIQUID METAL NOTE = ""
+    WHAT IF THIS IS A DREAM RELATED >= 0
+        STAY HERE T = ORIGIN.TOKENS[RELATED]
+        STAY HERE LINE, COL = POSITION(ORIGIN.DATA, T.START)
+        INFO = "\{{COORDINATES(LINE, COL, T.START, T.END)}\}"
+        WHAT IF THIS IS A DREAM ORIGIN.INDEX != U.INDEX
+            INFO = "\{\"file\":{ENCODED_TEXT(ORIGIN.PATH)},{COORDINATES(LINE, COL, T.START, T.END)}\}"
+        NOTE = "{ORIGIN.PATH}:{LINE}:{COL}: {NOTE_LABEL}\n"
+    WHAT IF THIS IS A DREAM GUARD_INDEX >= 0
+        STAY HERE STOP = LINE_END(U, GUARD_INDEX)
+        STAY HERE EQ = BOUNDARY(U, GUARD_INDEX, STOP, "=")
+        WHAT IF THIS IS A DREAM EQ + 1 < STOP
+            STAY HERE BEGIN = U.TOKENS[EQ + 1].START
+            STAY HERE LINE, COL = POSITION(U.DATA, BEGIN)
+            WHAT IF THIS IS A DREAM INFO != ""
+                INFO = "{INFO},"
+            INFO = "{INFO}\{{COORDINATES(LINE, COL, BEGIN, U.TOKENS[STOP - 1].END)}\}"
+            NOTE = "{NOTE}{U.PATH}:{LINE}:{COL}: produced here\n"
+    LIQUID METAL OUT = ""
+    WHAT IF THIS IS A DREAM U.STYLE == 2
+        OUT = "\{\"version\":2,\"code\":\"{CODE}\",\"file\":{ENCODED_TEXT(U.PATH)},{COORDINATES(ROW, COLUMN, START, END)},\"message\":{ENCODED_TEXT(MESSAGE)},\"related\":[{INFO}],\"expected\":{OPTIONAL_TEXT(EXPECTED_TYPE)},\"received\":{OPTIONAL_TEXT(ACTUAL)},\"suggestion\":{OPTIONAL_TEXT(HINT)}\}\n"
+    I GUESS NOT
+        OUT = "{U.PATH}:{ROW}:{COLUMN}: {CODE}: {MESSAGE}\n"
+        WHAT IF THIS IS A DREAM U.OWNER != "."
+            OUT = "{OUT}in module {U.OWNER} at byte {START}\n"
+        WHAT IF THIS IS A DREAM EXPECTED_TYPE != ""
+            OUT = "{OUT}expected {EXPECTED_TYPE}, received {ACTUAL}\n"
+        OUT = "{OUT}{NOTE}"
+        WHAT IF THIS IS A DREAM HINT != ""
+            OUT = "{OUT}help: {HINT}\n"
+    STAY HERE _ = ioStderr(bytes.encode(OUT))
+    TAKE IT BACK -1
+
+DO IT LEARN IT WELL TARGET_COUNT(C: CHECK_CONTEXT, BEGIN: int, END: int, CODE: string) int
+    STAY HERE U = C.U
+    WHAT IF THIS IS A DREAM U.STYLE == 0
+        WHAT IF THIS IS A DREAM CODE == "E020"
+            TAKE IT BACK PROBLEM(U, BEGIN, BEGIN + 1, CODE)
+        TAKE IT BACK PROBLEM(U, BEGIN, END, CODE)
+    STAY HERE OPEN = BOUNDARY(U, BEGIN, END, "(")
+    WHAT IF THIS IS A DREAM OPEN <= BEGIN || OPEN == END
+        TAKE IT BACK PROBLEM(U, BEGIN, END, CODE)
+    STAY HERE FN = CALL_NAME(U, BEGIN, OPEN, C.TABLE)
+    TAKE IT BACK CALL_DIAGNOSTIC(C, FN, OPEN, CODE, "bind exactly one target per result", "Add a name or _ for each result.")
+
+DO IT LEARN IT WELL CALL_DIAGNOSTIC(C: CHECK_CONTEXT, FN: string, OPEN: int, CODE: string, MESSAGE: string, HINT: string) int
+    STAY HERE U = C.U
+    STAY HERE CALLEE = U.TOKENS[OPEN - 1]
+    REPEAT ORIGIN in C.UNITS
+        REPEAT I, T in ORIGIN.TOKENS
+            WHAT IF THIS IS A DREAM T.TAG == "LEARN IT WELL" && LOOKUP(C.TABLE, "fn {LOCATION(ORIGIN, I)}") == FN
+                TAKE IT BACK REPORT_NOTES(U, CALLEE.START, CALLEE.END, CODE, MESSAGE, "", "", ORIGIN, I + 1, "declared here", -1, HINT)
+    TAKE IT BACK REPORT_NOTES(U, CALLEE.START, CALLEE.END, CODE, MESSAGE, "", "", U, -1, "", -1, HINT)
+
+DO IT LEARN IT WELL OPTIONAL_READ(U: UNIT, I: int, FACT: string) int
+    WHAT IF THIS IS A DREAM U.STYLE == 0
+        TAKE IT BACK PROBLEM(U, I, I + 1, "E010")
+    LIQUID METAL NOTE_LABEL = "declared here"
+    LIQUID METAL RELATED = PRIOR_BINDING(U, I)
+    STAY HERE LOSS = int.parse(FACT)
+    WHAT IF THIS IS A DREAM LOSS != NO CHANCE
+        RELATED = LOSS
+        NOTE_LABEL = "reassignment invalidated optional proof here"
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, LOSS) == "REPEAT"
+            NOTE_LABEL = "loop invalidated optional proof here"
+    TAKE IT BACK REPORT_NOTES(U, U.TOKENS[I].START, U.TOKENS[I].END, "E010", "check against NO CHANCE before reading an optional", "", "", U, RELATED, NOTE_LABEL, -1, "")
+
+DO IT LEARN IT WELL RESULT_READ(U: UNIT, ENV: {string: string}, I: int, IDENT: string, MESSAGE: string) int
+    STAY HERE GUARD = LOOKUP(ENV, "guard {IDENT}")
+    WHAT IF THIS IS A DREAM GUARD == "" || LOOKUP(ENV, "fact {GUARD}") == "absent"
+        TAKE IT BACK 0
+    STAY HERE GUARD_INDEX = int.parse(LOOKUP(ENV, "origin {IDENT}"))
+    WHAT IF THIS IS A DREAM U.STYLE != 0
+        WHAT IF THIS IS A DREAM GUARD_INDEX != NO CHANCE
+            TAKE IT BACK REPORT_NOTES(U, U.TOKENS[I].START, U.TOKENS[I].END, "E010", MESSAGE, "", "", U, GUARD_INDEX, "error bound here", GUARD_INDEX, "")
+    TAKE IT BACK PROBLEM(U, I, I + 1, "E010")
+
+DO IT LEARN IT WELL UNCHECKED_ERROR(U: UNIT, I: int) int
+    WHAT IF THIS IS A DREAM U.STYLE == 0
+        TAKE IT BACK PROBLEM(U, I, I + 1, "E020")
+    LIQUID METAL MESSAGE = "unchecked error. Test against NO CHANCE or return it"
+    WHAT IF THIS IS A DREAM LEXEME(U, I) == "_"
+        MESSAGE = "cannot discard the error while retaining results"
+    TAKE IT BACK REPORT_NOTES(U, U.TOKENS[I].START, U.TOKENS[I].END, "E020", MESSAGE, "", "", U, -1, "", I, "")
+
+LEARN IT WELL PRIOR_BINDING(U: UNIT, I: int) int
+    STAY HERE IDENT = LEXEME(U, I)
+    LIQUID METAL J = I - 1
+    LIQUID METAL DEPTH = 0
+    REPEAT J > 0
+        STAY HERE K = TOKEN_KIND(U, J)
+        WHAT IF THIS IS A DREAM K == "DEDENT"
+            DEPTH += 1
+        WHAT IF THIS IS A DREAM K == "INDENT" && DEPTH > 0
+            DEPTH -= 1
+        WHAT IF THIS IS A DREAM DEPTH == 0 && K == "NAME" && LEXEME(U, J) == IDENT
+            STAY HERE PREV = TOKEN_KIND(U, J - 1)
+            WHAT IF THIS IS A DREAM PREV == "STAY HERE" || PREV == "LIQUID METAL" || TOKEN_KIND(U, J + 1) == ":"
+                TAKE IT BACK J
+            WHAT IF THIS IS A DREAM PREV == "(" || PREV == ","
+                STAY HERE LIMIT = LINE_END(U, J)
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, LIMIT + 1) == "INDENT" && TOKEN_KIND(U, LIMIT - 1) == ")"
+                    LIQUID METAL OPEN = J - 1
+                    REPEAT OPEN > 0 && TOKEN_KIND(U, OPEN) != "(" && TOKEN_KIND(U, OPEN) != "NL"
+                        OPEN -= 1
+                    WHAT IF THIS IS A DREAM TOKEN_KIND(U, OPEN - 1) == "NAME"
+                        TAKE IT BACK J
+            WHAT IF THIS IS A DREAM PREV == ","
+                LIQUID METAL FIRST = J - 2
+                REPEAT FIRST > 0 && TOKEN_KIND(U, FIRST) != "=" && TOKEN_KIND(U, FIRST) != "NL"
+                    WHAT IF THIS IS A DREAM TOKEN_KIND(U, FIRST) == "STAY HERE" || TOKEN_KIND(U, FIRST) == "LIQUID METAL"
+                        TAKE IT BACK J
+                    FIRST -= 1
+        J -= 1
+    TAKE IT BACK -1
+
+LEARN IT WELL PARAMETER_SITE(U: UNIT, FN: string, ORDINAL: int) int
+    REPEAT I, T in U.TOKENS
+        WHAT IF THIS IS A DREAM T.TAG == "LEARN IT WELL" && QUALIFIED(U, LEXEME(U, I + 1)) == FN
+            STAY HERE END = BOUNDARY(U, I + 3, LINE_END(U, I), ")")
+            LIQUID METAL J = I + 3
+            LIQUID METAL N = 0
+            REPEAT J < END
+                WHAT IF THIS IS A DREAM N == ORDINAL
+                    TAKE IT BACK J
+                J = BOUNDARY(U, J, END, ",") + 1
+                N += 1
+    TAKE IT BACK -1
+
+## Report a scan failure using the incomplete token stream and original bytes.
+TURN IT ON DO IT LEARN IT WELL LEXICAL(U: UNIT, REASON: string, OFFSET: int) int
+    # When an unfinished call already names an unknown function, diagnose
+    # the callee before the missing argument list terminator.
+    WHAT IF THIS IS A DREAM REASON == "delimiter"
+        REPEAT I, T in U.TOKENS
+            WHAT IF THIS IS A DREAM T.START == OFFSET && T.TAG == "(" && TOKEN_KIND(U, I - 1) == "NAME" && TOKEN_KIND(U, I - 2) != "."
+                STAY HERE IDENT = LEXEME(U, I - 1)
+                LIQUID METAL KNOWN = BUILTIN(IDENT, "(")
+                REPEAT J, OTHER in U.TOKENS
+                    WHAT IF THIS IS A DREAM (OTHER.TAG == "LEARN IT WELL" || OTHER.TAG == "WHAT'S IN THIS") && J + 1 < list.length(U.TOKENS) && LEXEME(U, J + 1) == IDENT
+                        KNOWN = AFFIRMATIVE
+                WHAT IF THIS IS A DREAM !KNOWN
+                    STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[I - 1].START, U.TOKENS[I - 1].END, "E019", "unknown function", "", "", -1)
+                    TAKE IT BACK 1
+    LIQUID METAL CODE = "E003"
+    WHAT IF THIS IS A DREAM REASON == "utf8" || REASON == "nul"
+        CODE = "E001"
+    WHAT IF THIS IS A DREAM REASON == "indent"
+        CODE = "E002"
+    WHAT IF THIS IS A DREAM REASON == "delimiter"
+        CODE = "E005"
+    LIQUID METAL MESSAGE = REASON
+    WHAT IF THIS IS A DREAM REASON == "decimal"
+        CODE = "E005"
+        MESSAGE = "expected digits after decimal point"
+    WHAT IF THIS IS A DREAM REASON == "exponent"
+        CODE = "E005"
+        MESSAGE = "expected decimal float without exponent"
+    WHAT IF THIS IS A DREAM REASON == "utf8"
+        MESSAGE = "invalid UTF-8"
+    WHAT IF THIS IS A DREAM REASON == "nul"
+        MESSAGE = "oversized line or NUL byte"
+    WHAT IF THIS IS A DREAM REASON == "indent"
+        MESSAGE = "indent with four spaces per level"
+    WHAT IF THIS IS A DREAM REASON == "top-indent"
+        CODE = "E002"
+        MESSAGE = "unexpected top-level indentation"
+    STAY HERE TEXTS = {"string": "unterminated string", "escape": "invalid string escape", "brace": "unexpected string brace", "empty": "expected interpolation expression", "interpolation": "expected '\}' after interpolation"}
+    STAY HERE TEXT = TEXTS[REASON]
+    WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+        CODE = "E006"
+        MESSAGE = TEXT
+    LIQUID METAL POINT = OFFSET
+    WHAT IF THIS IS A DREAM REASON == "delimiter" && list.length(U.TOKENS) > 0
+        STAY HERE LAST = list.length(U.TOKENS) - 1
+        POINT = U.TOKENS[LAST].END
+        REPEAT POINT < bytes.length(U.DATA) && bytes.at(U.DATA, POINT) == 32
+            POINT += 1
+        WHAT IF THIS IS A DREAM bytes.at(U.DATA, OFFSET) == 40
+            MESSAGE = "missing closing parenthesis"
+        WHAT IF THIS IS A DREAM bytes.at(U.DATA, OFFSET) == 91
+            MESSAGE = "expected ']' after elements"
+        STAY HERE K = TOKEN_KIND(U, LAST)
+        WHAT IF THIS IS A DREAM RANK(K) > 0 || K == "("
+            CODE = "E004"
+            MESSAGE = "expected an uppercase identifier"
+    WHAT IF THIS IS A DREAM POINT > bytes.length(U.DATA)
+        POINT = bytes.length(U.DATA)
+    STAY HERE _ = RENDER_DIAGNOSTIC(U, POINT, POINT, CODE, MESSAGE, "", "", -1)
+    TAKE IT BACK 1
+
+# Report an insertion point after a complete name or declaration keyword.
+DO IT LEARN IT WELL AFTER_TOKEN(U: UNIT, I: int, CODE: string, MESSAGE: string) int
+    WHAT IF THIS IS A DREAM U.STYLE == 0
+        TAKE IT BACK REJECT(U, I, MESSAGE)
+    STAY HERE POINT = U.TOKENS[I].END
+    STAY HERE _ = RENDER_DIAGNOSTIC(U, POINT, POINT, CODE, MESSAGE, "", "", -1)
+    TAKE IT BACK 1
+
+# Resolve declaration spans only when reporting an error. A member lookup
+# uses the module-qualified owner and never borrows another type's field.
+DO IT LEARN IT WELL MEMBER_DIAGNOSTIC(C: CHECK_CONTEXT, I: int, END: int, T: string, KEY: string, CODE: string, MESSAGE: string, REQUIRED: string, ACTUAL: string) int
+    STAY HERE U = C.U
+    WHAT IF THIS IS A DREAM U.STYLE != 0
+        REPEAT ORIGIN in C.UNITS
+            REPEAT J, TOK in ORIGIN.TOKENS
+                WHAT IF THIS IS A DREAM (TOK.TAG == "WHAT'S IN THIS" || TOK.TAG == "WHAT THE HELL ARE YOU") && QUALIFIED(ORIGIN, LEXEME(ORIGIN, J + 1)) == T
+                    LIQUID METAL SITE = J + 1
+                    WHAT IF THIS IS A DREAM KEY != ""
+                        SITE = J + 4
+                        REPEAT TOKEN_KIND(ORIGIN, SITE) != "DEDENT" && LEXEME(ORIGIN, SITE) != KEY
+                            SITE = LINE_END(ORIGIN, SITE) + 1
+                        WHAT IF THIS IS A DREAM TOKEN_KIND(ORIGIN, SITE) == "DEDENT"
+                            SITE = J + 1
+                    TAKE IT BACK REPORT_SITE(U, U.TOKENS[I].START, U.TOKENS[END - 1].END, CODE, MESSAGE, REQUIRED, ACTUAL, ORIGIN, SITE)
+    TAKE IT BACK DETAIL(U, I, END, CODE, MESSAGE, REQUIRED, ACTUAL, -1)
+
+DO IT LEARN IT WELL SHAPE_FAILURE(U: UNIT, I: int, MESSAGE: string) string
+    STAY HERE _ = AFTER_TOKEN(U, I, "E024", MESSAGE)
+    TAKE IT BACK ""

@@ -88,7 +88,7 @@ static Type parse_type(bool result) {
     if (map && (!take("string") || !take(":"))) fail(17,"expected string map key type");
     bool list = !map && take("[");
     Type t = scalar_type();
-    if (t == VOID && (capital() || qualified_type())) t = record_type();
+    if (t == VOID && word(*cur) && (strncmp(cur,"void",4) || word(cur[4]))) t = record_type();
     if (interface_type(t) && (list || map || take("?"))) fail(17,"expected a concrete element type");
     if (map) {
         if (t == VOID || (t >= RECORD && records[t-RECORD].enumeration) || !take("}") || take("?"))
@@ -165,6 +165,7 @@ static void signature(Implementation *block) {
     } else {
         f->public = exported;
         if (imported(module,f->name)) fail(9,"function shadows import");
+        if (nominal_index(module,f->name) >= 0) fail(9,"function shadows type");
         Function *prior = lookup(f->name);
         if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
     }
@@ -180,6 +181,7 @@ static void signature(Implementation *block) {
             start = cur;
             if (take("_")) strcpy(p->name,"_");
             else name(p->name);
+            if (nominal_index(module,p->name) >= 0) fail(9,"parameter shadows type");
             p->decl = expression(start);
             int j = resolve(&names,f->params,sizeof *f->params,p->name,NULL);
             if (j >= 0 && p->name[0] != '_')
@@ -241,6 +243,13 @@ static void collect(void) {
                 }
             }
             continue;
+        }
+        if (take("JUDGMENT DAY IS INEVITABLE")) {
+            char key[64];
+            spaces();
+            char *start = cur;
+            name(key);
+            diagnostic(3,expression(start),none,"constant declarations are unsupported");
         }
         bool bench = take("LET'S KICK SOME ICE");
         if (!bench && take("IT'S SHOWTIME")) {

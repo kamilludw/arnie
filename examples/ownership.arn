@@ -1,10 +1,10 @@
-LEARN IT WELL pick(a: string, b: string, n: int) string
-    STAY HERE copy = a
-    WHAT IF THIS IS A DREAM n == 0
-        TAKE IT BACK copy
-    TAKE IT BACK pick(b, a, n - 1)
+LEARN IT WELL PICK(A: string, B: string, N: int) string
+    STAY HERE COPY = A
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK COPY
+    TAKE IT BACK PICK(B, A, N - 1)
 
 IT'S SHOWTIME
-    STAY HERE shared = string.concat("a", "b")
-    TALK TO THE HAND pick(shared, "other", 3)
-    TALK TO THE HAND shared
+    STAY HERE SHARED = string.concat("a", "b")
+    TALK TO THE HAND PICK(SHARED, "other", 3)
+    TALK TO THE HAND SHARED

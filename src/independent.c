@@ -1,3 +1,4 @@
+#define ARNIE_UPPERCASE 1
 // POSIX host for the two translated roots. No bootstrap compiler passes.
 #define _DARWIN_C_SOURCE
 #define _POSIX_C_SOURCE 200809L

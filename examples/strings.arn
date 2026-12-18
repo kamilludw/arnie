@@ -1,11 +1,11 @@
-WHAT'S IN THIS Label
-    text: string
+WHAT'S IN THIS LABEL
+    TEXT: string
 
-LEARN IT WELL greet(name: string) Label
-    STAY HERE message = string.concat("Hello, ", name)
-    TAKE IT BACK Label(text = message)
+LEARN IT WELL GREET(NAME: string) LABEL
+    STAY HERE MESSAGE = string.concat("Hello, ", NAME)
+    TAKE IT BACK LABEL(TEXT = MESSAGE)
 
 IT'S SHOWTIME
-    STAY HERE label = greet("Ada")
-    TALK TO THE HAND string.concat(label.text, "!")
-    TALK TO THE HAND label.text
+    STAY HERE GREETING = GREET("Ada")
+    TALK TO THE HAND string.concat(GREETING.TEXT, "!")
+    TALK TO THE HAND GREETING.TEXT

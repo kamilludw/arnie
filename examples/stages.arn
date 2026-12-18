@@ -1,3 +1,3 @@
 IT'S SHOWTIME
-    STAY HERE stages = [1, 2, 3]
-    TALK TO THE HAND stages[1] + stages[2]
+    STAY HERE STAGES = [1, 2, 3]
+    TALK TO THE HAND STAGES[1] + STAGES[2]

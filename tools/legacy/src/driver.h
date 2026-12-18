@@ -1,0 +1,329 @@
+#include <sys/stat.h>
+#include <sys/wait.h>
+#include <unistd.h>
+#include "profile.h"
+
+static void compile(void) {
+    if (benchmarking) emit("#define _POSIX_C_SOURCE 200809L\n");
+    emit("%s",
+#include "../build/runtime.inc"
+    );
+    emit("%s","#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
+    );
+    if (testing || benchmarking) emit("%s",
+          "static int column; static size_t start,end;\n"
+          "static void location(int c,size_t a,size_t b){column=c;start=a;end=b;}\n"
+          "static void failure(int line,int kind){fprintf(stderr,\"%d %d %zu %zu %d\\n\","
+          "line,column,start,end,kind);exit(1);}\n");
+    emit("%s",
+          "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
+          "  int64_t out; int err=checked(op,a,b,&out);\n"
+    );
+    if (testing || benchmarking) emit("  if(err) failure(line,err);\n");
+    else emit("%s","  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"
+          "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n");
+    emit("  return out;\n}\n");
+    if (benchmarking) {
+        emit("enum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",WARMUPS,SAMPLES,BATCH);
+        emit("%s",
+#include "../build/benchmark.inc"
+        );
+    }
+    emit("%s",
+#include "../build/strings.inc"
+    );
+    emit("static void bounds(int line){");
+    if (testing || benchmarking) emit("failure(line,3);");
+    else emit("fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
+    emit("}\n");
+    if (cache_dir) prepare_cache();
+    Phase declarations = {0};
+    uint64_t start = 0;
+    if (profiling) {
+        allocation_calls = requested_bytes = 0;
+        start = profile_clock();
+    }
+    collect();
+    if (profiling) {
+        declarations = finish_phase(start);
+        start = profile_clock();
+    }
+    if (cache_dir) lookup_cache();
+    if (!explain) {
+        bodies();
+        check_imports();
+        if (profiling) print_profile(declarations,finish_phase(start));
+        if (cache_dir) save_cache();
+    } else fclose(shared_key);
+    for (int i=1; i<input_count; i++) fclose(inputs[i].stream);
+    source = inputs[0].stream;
+    if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
+    free(line);
+}
+
+#include "process.h"
+static bool report_jobs;
+
+#ifdef ARNIE_TOKENS
+#include "usage.h"
+#else
+int64_t driverUsage(void) {
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | --build-info\n",stderr);
+    return 2;
+}
+#endif
+
+static bool folder;
+
+int64_t driverOpen(void) {
+    struct stat root;
+    folder = !stat(path,&root) && S_ISDIR(root.st_mode);
+    if (folder) start_inputs(true);
+    else {
+        source=fopen(path,"rb");
+        if (!source) { perror(path); return 2; }
+        start_inputs(false);
+    }
+    return 0;
+}
+
+int64_t driverCheck(void) {
+    compile();
+    if (report_jobs) fprintf(stderr,"{\"peak_jobs\":%d}\n",peak_jobs);
+    fclose(source);
+    return 0;
+}
+
+int64_t driverGenerate(void) {
+    output=tmpfile();
+    if (!output) { perror("tmpfile"); return 2; }
+    return driverCheck();
+}
+
+int64_t driverStats(void) {
+    printf("{\"name_probes\":%" PRIu64 ",\"emitted_bytes\":%" PRIu64
+           ",\"match_dispatches\":%" PRIu64 ",\"match_branches\":%" PRIu64 "}\n",
+           name_probes,emitted_bytes,match_dispatches,match_branches);
+    return fflush(stdout) || ferror(stdout) ? 2 : 0;
+}
+
+int64_t driverJson(void) {
+    puts("{\"version\":2,\"errors\":[]}");
+    return fflush(stdout) || ferror(stdout) ? 2 : 0;
+}
+
+#ifdef ARNIE_TOKENS
+#include "manifest.h"
+#else
+int64_t driverLink(void) { return native_link(); }
+#endif
+
+#include "runner.h"
+#include "format.h"
+#include "context.h"
+
+#ifdef ARNIE_TOKENS
+static char **command_args;
+static int command_count;
+#endif
+static Query query;
+static bool dry, preview;
+
+int64_t driverFormat(void) {
+    if (preview && !strcmp(path,"-")) {
+        path = "<stdin>";
+        source = stdin;
+    } else source=fopen(path,"rb");
+    if (!source) { perror(path); return 2; }
+    return format_file(dry,preview);
+}
+
+#ifdef ARNIE_TOKENS
+int arnie_tokens(int argc, char **argv);
+int64_t driverCases(void) { return run_tests(program); }
+int64_t driverInspect(void) { return report_symbols(query); }
+int64_t driverFlush(void) { return fflush(stdout) || ferror(stdout) ? 2 : 0; }
+int64_t driverLayout(void) { print_layouts(); return driverFlush(); }
+
+#include "comparison.h"
+
+int64_t driverScan(void) {
+    char **argv = command_args;
+    if (!strcmp(argv[1],"tokens")) return arnie_tokens(2,argv+1);
+    return arnie_tokens(3,(char *[]){argv[0],argv[2],argv[1],NULL});
+}
+
+#include "inventory.h"
+
+int64_t driverResolve(void) {
+    char *args[3 + 2*MAX_FILES] = {command_args[0],command_args[1]};
+    if (!strcmp(command_args[1],"resolve")) {
+        do next_line(); while (level >= 0);
+    } else project_files(false);
+    return arnie_tokens(graph_files(args,true),args);
+}
+
+int64_t driverIr(void) {
+    char **argv = command_args;
+    char *runtime[] = {
+#include "../build/ir.inc"
+        ,NULL};
+    char *args[3 + 2*MAX_FILES + sizeof runtime / sizeof *runtime] = {argv[0],argv[1]};
+    int n;
+    if (!strcmp(argv[1],"driver-ir")) {
+        args[1] = argv[2];
+        args[2] = argv[1];
+        n = 3;
+    } else {
+        bool independent = !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir");
+        if (independent) project_files(false);
+        n = graph_files(args,independent);
+        args[n++] = "";
+    }
+    bool cases = testing || benchmarking;
+    if (cases || !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir") || !strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"emit-ir"))
+        for (int i=0; runtime[i]; i++) args[n++] = runtime[i];
+    if (!cases) return arnie_tokens(n,args);
+    // Isolate the generated translation from the parent's case report.
+    output = tmpfile();
+    if (!output || fflush(stdout)) return 2;
+    pid_t child = fork();
+    if (!child) {
+        if (dup2(fileno(output),STDOUT_FILENO)<0) _exit(2);
+        if (benchmarking)
+            printf("#define _POSIX_C_SOURCE 200809L\nenum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",
+                   WARMUPS,SAMPLES,BATCH);
+        int status = arnie_tokens(n,args);
+        _exit(fflush(stdout) || ferror(stdout) ? 2 : status);
+    }
+    int status;
+    if (child<0 || waitpid(child,&status,0)<0 || !WIFEXITED(status)) return 2;
+    return WEXITSTATUS(status);
+}
+#endif
+
+int main(int argc, char **argv) {
+    if (argc>=2 && !strcmp(argv[1],"--build-info")) {
+        if (argc!=2) return driverUsage();
+#ifdef ARNIE_TOKENS
+        const char *info = "driver=arnie scanner=arnie checker=c emitter=c";
+#else
+        const char *info = "driver=c scanner=c checker=c emitter=c";
+#endif
+        return puts(info)==EOF || fflush(stdout)==EOF ? 2 : 0;
+    }
+#ifdef ARNIE_TOKENS
+    if (argc==2 && !strcmp(argv[1],"independent-host")) {
+        static const unsigned char host[] = {
+#include "../build/host.inc"
+        };
+        return fwrite(host,1,sizeof host,stdout)!=sizeof host || fflush(stdout) ? 2 : 0;
+    }
+    command_args = argv;
+    command_count = argc;
+    if ((argc>=4 && !strcmp(argv[1],"parity")) ||
+        ((argc==2 || argc==3) && !strcmp(argv[1],"conformance")) ||
+        (argc==3 && (!strcmp(argv[1],"tokens") || !strcmp(argv[1],"parse") || !strcmp(argv[1],"typecheck"))))
+        return arnie_driver(argc,argv);
+#endif
+    query.api = argc>=3 && !strcmp(argv[1],"describe");
+    bool inspect = query.api || (argc>=3 && !strcmp(argv[1],"context"));
+    if (inspect) {
+        if (!query_options(&query,argc,argv)) {
+            fputs("expected [--module PATH] [--name NAME] [--bytes N >= 64]\n",stderr);
+            return 2;
+        }
+        argc = 3;
+    }
+    bool fmt = argc>=3 && !strcmp(argv[1],"fmt");
+    bool before = fmt && argc==4 && !strncmp(argv[2],"--",2);
+    const char *flag = fmt && argc==4 ? argv[before ? 2 : 3] : "";
+    dry = !strcmp(flag,"--check");
+    driver_source = argc==3 && !strcmp(argv[1],"fmt-driver");
+    fmt |= driver_source;
+    preview = driver_source || !strcmp(flag,"--stdout");
+    bool resolve = argc==3 && (!strcmp(argv[1],"resolve") || !strcmp(argv[1],"check-arnie") || !strcmp(argv[1],"check-driver") || !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir"));
+    bool ir = argc==3 && (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
+    bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
+    bool run = argc>=3 && !strcmp(argv[1],"run");
+    bool build = argc>=3 && !strcmp(argv[1],"build");
+    bool show = argc>=3 && !strcmp(argv[1],"emit-c");
+    profiling = argc==4 && (show || !strcmp(argv[1],"driver-c")) && !strcmp(argv[3],"--profile");
+    if (profiling) argc--;
+    if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
+#ifdef ARNIE_TOKENS
+    if (build && (argc=manifest_options(argc,argv))<0) return driverUsage();
+#endif
+    report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
+                       !strcmp(argv[argc-3],"--jobs");
+    if (report_jobs) argc--;
+    if ((build || show) && argc>=5 && !strcmp(argv[argc-2],"--jobs")) {
+        const char *n = argv[argc-1];
+        jobs = 0;
+        while (*n >= '0' && *n <= '9' && jobs <= MAX_JOBS) jobs = jobs*10 + (*n++ - '0');
+        if (*n || !jobs || jobs > MAX_JOBS) {
+            fprintf(stderr,"--jobs expects 1 through %d\n",MAX_JOBS);
+            return 2;
+        }
+        argc -= 2;
+    }
+    explain = argc == 5 && !strcmp(argv[1],"explain") && !strcmp(argv[3],"--cache");
+    if (explain || (build && (argc == 5 || argc == 7) &&
+        (!strcmp(argv[argc-2],"--cache") || !strcmp(argv[argc-2],"--rebuild")))) {
+        rebuild = !strcmp(argv[argc-2],"--rebuild");
+        cache_dir = argv[argc-1];
+        if (!*cache_dir) return 2;
+        argc -= 2;
+    }
+    bool layout = argc==3 && !strcmp(argv[1],"layout");
+    testing = argc>=3 && !strcmp(argv[1],"test");
+    benchmarking = argc>=3 && !strcmp(argv[1],"bench");
+#ifdef ARNIE_TOKENS
+    testing |= argc>=3 && !strcmp(argv[1],"test-ir");
+    benchmarking |= argc>=3 && !strcmp(argv[1],"bench-ir");
+#endif
+    json = (check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json");
+    bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
+    bool named = build && argc==5 && !strcmp(argv[3],"-o");
+    if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) ||
+        (argc!=3 && !run && !named && !stats && !json && !dry && !preview)) return driverUsage();
+    path=argv[before ? 3 : 2];
+    destination=named ? argv[4] : "a.out";
+    if (run) arguments=argv+(argc==3 ? 2 : 3);
+#ifndef ARNIE_TOKENS
+    if (run && argc>3 && strcmp(argv[3],"--")) return driverUsage();
+#endif
+#ifdef ARNIE_TOKENS
+    int status=arnie_driver(argc,argv);
+    if (output && fclose(output) && !status) status=2;
+    return status;
+#else
+    if (fmt) return driverFormat();
+    if (driverOpen() || resolve) return 2;
+    if (inspect || check || layout) driverCheck();
+    else if (driverGenerate()) return 2;
+    if (ir) return 2;
+    if (inspect) return report_symbols(query);
+    int rc=0;
+    if (explain) {
+        if (fflush(stdout) || ferror(stdout)) rc=2;
+    } else if (layout) {
+        print_layouts();
+        if (fflush(stdout) || ferror(stdout)) rc=2;
+    } else if (check) {
+        if (stats) rc=driverStats();
+        if (json) rc=driverJson();
+    } else if (show) rc=driverPublish();
+    else if (run || testing || benchmarking) {
+        if (driverTemporary()) return 2;
+        rc=driverLink();
+        if (!rc) rc=run ? driverExecute() : run_tests(program);
+        if (driverCleanup() && !rc) rc=2;
+    } else {
+        if (driverDestination()) return 2;
+        rc=driverLink();
+    }
+    if (output) fclose(output);
+    return rc;
+#endif
+}

@@ -1,13 +1,13 @@
-WHAT THE HELL ARE YOU Problem
-    Missing
+WHAT THE HELL ARE YOU PROBLEM
+    MISSING
 
-LEARN IT WELL pair(n: int) (int, int, Problem?)
-    TAKE IT BACK n, n + 1, NO CHANCE
+LEARN IT WELL PAIR(N: int) (int, int, PROBLEM?)
+    TAKE IT BACK N, N + 1, NO CHANCE
 
 IT'S SHOWTIME
-    STAY HERE _, left, first = pair(10)
-    STAY HERE right, _, second = pair(20)
-    WHAT IF THIS IS A DREAM first == NO CHANCE
-        TALK TO THE HAND left
-    WHAT IF THIS IS A DREAM second == NO CHANCE
-        TALK TO THE HAND right
+    STAY HERE _, LEFT, FIRST = PAIR(10)
+    STAY HERE RIGHT, _, SECOND = PAIR(20)
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        TALK TO THE HAND LEFT
+    WHAT IF THIS IS A DREAM SECOND == NO CHANCE
+        TALK TO THE HAND RIGHT

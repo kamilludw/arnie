@@ -76,25 +76,5 @@ def build(output, roots=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-o", type=Path, help="new executable path")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--verify-snapshot", type=Path, help="check a reviewed source snapshot without compiling")
-    mode.add_argument("--recover-snapshot", type=Path, help="verify and recover from a reviewed snapshot")
-    mode.add_argument("--recover", type=Path, help="rebuild from trusted uppercase root sources")
-    args = parser.parse_args()
-    try:
-        if args.verify_snapshot:
-            if args.o:
-                parser.error("--verify-snapshot takes no output")
-            from target_snapshot import verify
-            verify(args.verify_snapshot)
-        elif not args.o:
-            parser.error("a fresh executable path is required with -o")
-        elif args.recover_snapshot:
-            from target_snapshot import recover_verified
-            recover_verified(args.recover_snapshot, args.o)
-        else:
-            build(args.o, args.recover)
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        parser.exit(2, f"{exc}\n")
+    from compatibility import historical
+    historical(__file__, compiler=False)

@@ -1,0 +1,1272 @@
+// Arnie stage zero. Fail-fast checker and native compiler.
+#define _DARWIN_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#include <ctype.h>
+#include <errno.h>
+#include <inttypes.h>
+#include <stdbool.h>
+#include <stdarg.h>
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include "runtime.h"
+
+static FILE *source, *output;
+static const char *path;
+static char *line, *cur;
+static size_t cap;
+static int row, level, temp, depth;
+static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps;
+static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
+
+static void emit(const char *fmt, ...) {
+    if (!output) return;
+    va_list args;
+    va_start(args,fmt);
+    int n = vfprintf(output,fmt,args);
+    va_end(args);
+    if (n < 0) { perror("generated C"); exit(2); }
+    emitted_bytes += (uint64_t)n;
+}
+
+#include "report.h"
+static void quote(const char *p) { quoted(stderr,p); }
+
+static size_t line_start, next_start;
+static const Span none = {0};
+
+static Span span(const char *start, size_t length) {
+    size_t offset = (size_t)(start-line);
+    return (Span){row,(int)offset+1,line_start+offset,line_start+offset+length};
+}
+
+static Span expression(const char *start) {
+    char *end = cur;
+    while (end > start && end[-1] == ' ') --end;
+    return span(start,(size_t)(end-start));
+}
+
+static int local_line(int n);
+static const char *filename(int n);
+
+#ifdef ARNIE_TOKENS
+int arnie_driver(int argc, char **argv);
+static Span locations[3];
+static int diagnostic_code;
+static const char *fields[7];
+
+int64_t driverField(int64_t i) {
+    if (i < 12) {
+        Span s = locations[i/4];
+        switch (i%4) {
+        case 0: return s.line ? local_line(s.line) : 0;
+        case 1: return s.column;
+        case 2: return s.start;
+        default: return s.end;
+        }
+    }
+    if (i == 12) return diagnostic_code;
+    if (i == 15) return fields[0] != fields[3];
+    if (fields[i-13]) quote(fields[i-13]);
+    else fputs("null",stderr);
+    return 0;
+}
+#else
+static void coordinates(Span at) {
+    fprintf(stderr,"\"line\":%d,\"column\":%d,\"start\":%zu,\"end\":%zu",
+            local_line(at.line),at.column,at.start,at.end);
+}
+
+#endif
+
+static _Noreturn void report_at(const char *label, Span producer, int code, Span at, Span related, const char *msg,
+                             const char *expected, const char *received, const char *hint) {
+    if (json) {
+#ifdef ARNIE_TOKENS
+        locations[0] = at;
+        locations[1] = related;
+        locations[2] = producer;
+        diagnostic_code = code;
+        fields[0] = filename(at.line);
+        fields[1] = msg;
+        fields[3] = related.line ? filename(related.line) : NULL;
+        fields[4] = expected;
+        fields[5] = received;
+        fields[6] = hint;
+        arnie_driver(2,(char *[]){"arnie","render",NULL});
+#else
+        fprintf(stderr, "{\"version\":2,\"code\":\"E%03d\",\"file\":", code);
+        quote(filename(at.line));
+        fputc(',',stderr);
+        coordinates(at);
+        fputs(",\"message\":",stderr);
+        quote(msg);
+        fputs(",\"related\":[",stderr);
+        if (related.line) {
+            fputc('{',stderr);
+            if (filename(related.line) != filename(at.line)) {
+                fputs("\"file\":",stderr);
+                quote(filename(related.line));
+                fputc(',',stderr);
+            }
+            coordinates(related);
+            fputc('}',stderr);
+        }
+        if (producer.line) {
+            if (related.line) fputc(',',stderr);
+            fputc('{',stderr);
+            coordinates(producer);
+            fputc('}',stderr);
+        }
+        fputs("],\"expected\":",stderr);
+        if (expected) quote(expected); else fputs("null",stderr);
+        fputs(",\"received\":",stderr);
+        if (received) quote(received); else fputs("null",stderr);
+        fputs(",\"suggestion\":",stderr);
+        if (hint) quote(hint); else fputs("null",stderr);
+        fputs("}\n", stderr);
+#endif
+    } else {
+        fprintf(stderr,"%s:%d:%d: E%03d: %s\n",filename(at.line),local_line(at.line),at.column,code,msg);
+        if (expected) fprintf(stderr,"expected %s, received %s\n",expected,received);
+        if (related.line) fprintf(stderr,"%s:%d:%d: %s\n",filename(related.line),local_line(related.line),related.column,label);
+        if (producer.line) fprintf(stderr,"%s:%d:%d: produced here\n",filename(producer.line),local_line(producer.line),producer.column);
+        if (hint) fprintf(stderr,"help: %s\n",hint);
+    }
+    exit(1);
+}
+
+static _Noreturn void report(int code, Span at, Span related, const char *msg,
+                             const char *expected, const char *received, const char *hint) {
+    report_at("declared here",none,code,at,related,msg,expected,received,hint);
+}
+
+static _Noreturn void diagnostic(int code, Span at, Span related, const char *msg) {
+    const char *hint = NULL;
+    switch (code) {
+        case 7: hint = "Declare the name in this scope before using it."; break;
+        case 9: hint = "Choose a different name."; break;
+        case 13: hint = "Create a new binding for the changed value."; break;
+        case 14: hint = "Read the value or use _ to discard it."; break;
+        case 15: hint = "Remove the unreachable statement."; break;
+        case 16: hint = "Move the statement inside REPEAT."; break;
+        case 18: hint = "Add DO IT before LEARN IT WELL."; break;
+        case 19: hint = "Check the function name and declaration."; break;
+        case 21: hint = "Match the argument count to the signature."; break;
+        case 23: hint = "Remove DO IT."; break;
+    }
+    report(code,at,related,msg,NULL,NULL,hint);
+}
+
+static _Noreturn void fail(int code, const char *msg) {
+    Span at = cur ? span(cur,0) : (Span){row ? row : 1,1,line_start,line_start};
+    diagnostic(code,at,none,msg);
+}
+
+static void spaces(void);
+static bool more(void);
+static void name(char *);
+#include <limits.h>
+#include "storage.h"
+static bool take(const char *);
+#include "modules.h"
+
+static int worker_module = -1;
+static const char *cache_dir;
+static void cache_declaration(void);
+
+static void next_line(void) {
+    bool doc = false;
+    exported = false;
+    for (;;) {
+        ssize_t len;
+        while ((len = getline(&line, &cap, source)) >= 0) {
+            line_start = next_start;
+            next_start += (size_t)len;
+            row++;
+            cur = line;
+            if (len > 65536 || memchr(line, 0, len)) fail(1, "oversized line or NUL byte");
+            if (len && line[len-1] == '\n') line[--len] = 0;
+            if (len && line[len-1] == '\r') line[--len] = 0;
+            if (utf8_length((unsigned char *)line,(size_t)len) < 0) fail(1,"invalid UTF-8");
+            while (*cur == ' ') cur++;
+            if (!*cur || *cur == '#') {
+                doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
+                continue;
+            }
+            if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
+            if (strchr(cur,'[')) has_lists = true;
+            if (strchr(cur,'{')) has_maps = has_optional = true;
+            if (strchr(cur,'?')) has_optional = true;
+            level = (int)(cur-line)/4;
+            if (!level && take("I HAVE DETAILED FILES")) {
+                if (discovering && cache_dir) cache_declaration();
+                if (discovering) add_import();
+                doc = false;
+                continue;
+            }
+            if (discovering) {
+                if (level && !inputs[input].declarations) fail(2,"unexpected top-level indentation");
+                inputs[input].declarations = true;
+            }
+            if (!level && take("TURN IT ON")) {
+                if (!doc) fail(3,"public declaration requires a preceding ## documentation comment");
+                exported = true;
+                if (!module) library = true;
+                spaces();
+                char *start = cur;
+                if (!(take("LEARN IT WELL") || take("DO IT") || take("WHAT'S IN THIS") ||
+                      take("WHAT THE HELL ARE YOU") || take("TRUST ME")))
+                    fail(3,"expected public function or type");
+                cur = start;
+            }
+            if (discovering && cache_dir) cache_declaration();
+            return;
+        }
+        cur = NULL;
+        if (ferror(source)) { perror(path); exit(2); }
+        if (input+1 == input_count ||
+            (worker_module >= 0 && inputs[input+1].module != worker_module)) break;
+        select_input(input+1);
+        doc = false;
+    }
+    level = -1;
+}
+
+static void spaces(void) { while (*cur == ' ') cur++; }
+static bool more(void) { spaces(); return *cur && *cur != '#'; }
+static void end(void) {
+    if (more()) fail(3, "unexpected text after statement");
+    next_line();
+}
+static bool word(char c) { return isalnum((unsigned char)c) || c == '_'; }
+static bool take(const char *s) {
+    spaces();
+    size_t n = strlen(s);
+    if (strncmp(cur, s, n) || (word(s[n-1]) && word(cur[n]))) return false;
+    cur += n;
+    return true;
+}
+static void name(char *buf) {
+    spaces();
+    if (*cur < 'a' || *cur > 'z') fail(4, "expected a lowerCamelCase name");
+    size_t n = 0;
+    while (word(*cur)) {
+        if (*cur == '_' || n >= 63) fail(4, "expected a lowerCamelCase name of at most 63 bytes");
+        buf[n++] = *cur++;
+    }
+    buf[n] = 0;
+    const char *reserved[] = {"int","float","string","bool","bytes","void","self","in","for",NULL};
+    for (int i=0; reserved[i]; i++)
+        if (!strcmp(buf, reserved[i])) fail(4, "reserved name");
+}
+
+typedef int Type;
+// Optional T is encoded as -1-T. void? is reserved for untyped absence.
+enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, ABSENT = -1-VOID };
+static bool buffer_type(Type t) { return t == STR || t == BYTES; }
+static Type wrapped(Type t) { return -1-t; }
+typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
+// A positive flow is a one-based witness index, shared by nested snapshots.
+typedef int Flow;
+enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
+       REPLACED = -4, NEW_PRESENT = -5, NO_PATH = -6, MAYBE_REPLACED = -7 };
+
+static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
+static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
+typedef struct { Span at; bool loop; } Witness;
+typedef struct { char name[64]; Value v; Flow flow; bool mut, read; int previous_optional, guard, error_origin; } Local;
+
+static Witness *witnesses;
+static int witness_count, witness_capacity;
+
+static Flow save_witness(Span at, bool loop) {
+    if (witness_count == witness_capacity)
+        witnesses = grow(witnesses,&witness_capacity,sizeof *witnesses);
+    witnesses[witness_count++] = (Witness){at,loop};
+    return witness_count;
+}
+
+static Local *locals;
+
+static void check_result(const Local *l, Span use, const char *msg) {
+    if (!l->guard) return;
+    const Local *error = &locals[l->guard-1];
+    if (error->flow != CLEAR)
+        report_at("error bound here",witnesses[error->error_origin-1].at,10,use,error->v.at,msg,NULL,NULL,NULL);
+}
+
+static int count, local_capacity;
+static Index local_names;
+// Intrusive stack of optional slots, stable across local table growth.
+static int last_optional = -1, optional_count;
+
+static void push_local(const char *s, Local l) {
+    if (count == local_capacity) locals = grow(locals,&local_capacity,sizeof *locals);
+    strcpy(l.name,s);
+    if (l.v.type < 0) {
+        l.previous_optional = last_optional;
+        last_optional = count;
+        optional_count++;
+    }
+    locals[count] = l;
+    insert_name(&local_names,locals,sizeof *locals,count++);
+}
+
+static Local *pop_local(void) {
+    Local *l = &locals[--count];
+    if (l->v.type < 0) {
+        last_optional = l->previous_optional;
+        optional_count--;
+    }
+    local_names.heads[bucket(l->name,local_names.capacity)] = local_names.links[count];
+    return l;
+}
+
+static Local *find(const char *s) {
+    int i = resolve(&local_names,locals,sizeof *locals,s,&name_probes);
+    return i < 0 ? NULL : &locals[i];
+}
+static const char *type_name(Type t);
+static const char *ctype_name(Type t);
+static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char *msg) {
+    report(code,v.at,decl,msg,type_name(t),type_name(v.type),"Use a value of the expected type.");
+}
+
+static void expect(Value v, Type t) {
+    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : t == STR ? "expected string" : t == BYTES ? "expected bytes" : t == FLOAT ? "expected float" : "expected int");
+}
+static Value number(int64_t x, Type t) {
+    Value v = { t, ++temp, true, x,none,0 };
+    if (x == INT64_MIN) emit("int64_t v%d = INT64_MIN;\n", v.id);
+    else emit("int64_t v%d = %" PRId64 "LL;\n", v.id, x);
+    return v;
+}
+// An optional reference carries its one-based local slot. Direct comparisons
+// reuse the signed slot to mark which branch proves presence.
+static Value read_value(Value v) {
+    if (v.type >= 0) return v;
+    if (v.type == ABSENT) diagnostic(10,v.at,none,"NO CHANCE requires an optional type");
+    Local *l = v.fact ? &locals[v.fact-1] : NULL;
+    if (!l || (l->flow != PRESENT && l->flow != NEW_PRESENT)) {
+        const char *msg = "check against NO CHANCE before reading an optional";
+        if (l && l->flow > UNKNOWN) {
+            Witness w = witnesses[l->flow-1];
+            const char *label = w.loop ? "loop invalidated optional proof here"
+                                                      : "reassignment invalidated optional proof here";
+            report_at(label,none,10,v.at,w.at,msg,NULL,NULL,NULL);
+        }
+        diagnostic(10,v.at,l ? l->v.at : none,msg);
+    }
+    Value out = {.type=wrapped(v.type),.id=++temp,.at=v.at};
+    emit("%s v%d = v%d.value;\n",ctype_name(out.type),out.id,v.id);
+    return out;
+}
+
+static Value convert_interface(Value v, Type t);
+static Value contextual(Value v, Type t) {
+    if (t >= 0) return convert_interface(read_value(v),t);
+    if (v.type != ABSENT && v.type != wrapped(t)) return v;
+    Value out = {.type=t,.id=++temp,.at=v.at};
+    if (v.type == ABSENT) emit("%s v%d = {0};\n",ctype_name(t),out.id);
+    else emit("%s v%d = {1,v%d};\n",ctype_name(t),out.id,v.id);
+    return out;
+}
+
+static Value arithmetic(Value a, char op, Value b, const char *start) {
+    a = read_value(a);
+    b = read_value(b);
+    if (a.type == FLOAT) {
+        expect(b,FLOAT);
+        if (op == '%') fail(10,"remainder requires int");
+        Value v = {.type=FLOAT,.id=++temp};
+        emit("double v%d = v%d %c v%d;\n",v.id,a.id,op,b.id);
+        return v;
+    }
+    expect(a, INT);
+    expect(b, INT);
+    if ((op == '/' || op == '%') && b.known && !b.value) fail(12, "division by zero");
+    if (a.known && b.known) {
+        int64_t x;
+        if (checked(op, a.value, b.value, &x)) fail(11, "integer overflow");
+        return number(x, INT);
+    }
+    Value v = { INT, ++temp, false, 0,none,0 };
+    if (testing || benchmarking) {
+        Span at = expression(start);
+        emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
+    }
+    emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,row);
+    return v;
+}
+
+static Value expected_expr(int min, Type context);
+static Value expr(int min) { return expected_expr(min,VOID); }
+#include "records.h"
+static size_t literal(char *dst) {
+    size_t length = 0;
+    while (*cur && *cur != '"') {
+        if (*cur == '{' && !dst) return length;
+        if (*cur == '{' || *cur == '}') fail(6, "unexpected string brace");
+        unsigned char c = *cur++;
+        if (c == '\\') {
+            c = *cur++;
+            if (c == 'n') c = '\n';
+            else if (c == 't') c = '\t';
+            else if (c == 'r') c = '\r';
+            else if (!c || !strchr("\"\\{}",c)) fail(6, "invalid string escape");
+        }
+        length++;
+        if (dst) *dst++ = (char)c;
+        else emit("\\%03o", (unsigned)c);
+    }
+    if (!*cur) fail(6, "unterminated string");
+    if (dst) { cur++; *dst = 0; }
+    return length;
+}
+
+#include "arc.h"
+#include "functions.h"
+
+// Save part ids across nested expressions. Every effect runs in a separate
+// statement before the final array of borrowed byte pointers is assembled.
+static Value string_expression(const char *start) {
+    int *parts = NULL, count = 0, capacity = 0;
+    while (true) {
+        Value v;
+        if (*cur != '{') {
+            v = (Value){.type=STR,.id=++temp};
+            emit("static String literal%d = {0,\"",v.id);
+            size_t n = literal(NULL);
+            emit("\",%zu}; String *v%d = &literal%d;\n",n,v.id,v.id);
+            if (!count && *cur == '"') { cur++; return v; }
+        } else {
+            cur++;
+            spaces();
+            if (!*cur || *cur == '}' || (*cur == '"' && !cur[1]))
+                fail(6,"expected interpolation expression");
+            v = read_value(expr(1));
+            if (!take("}")) fail(6,"expected '}' after interpolation");
+            if (v.type != STR && v.type != BOOL && v.type != FLOAT && v.type != INT)
+                diagnostic(10,v.at,none,"expected string, bool, float or int in interpolation");
+        }
+        int id = ++temp;
+        if (v.type == STR) emit("Part part%d = view(v%d);\n",id,v.id);
+        else if (v.type == BOOL)
+            emit("Part part%d = text_part(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",id,v.id);
+        else if (v.type == FLOAT)
+            emit("char tmp%d[32]; Part part%d = float_part(tmp%d,v%d);\n",id,id,id,v.id);
+        else
+            emit("char tmp%d[21]; Part part%d = decimal(tmp%d,v%d);\n",id,id,id,v.id);
+        if (count == capacity) parts = grow(parts,&capacity,sizeof *parts);
+        parts[count++] = id;
+        if (*cur == '"') { cur++; break; }
+    }
+    Value result = {.type=STR,.id=++temp};
+    Span site = expression(start);
+    emit("Part parts%d[] = {",result.id);
+    for (int i=0; i<count; ++i) emit("part%d,",parts[i]);
+    resize(parts,capacity,0,sizeof *parts);
+    emit("}; String *v%d = build_string(parts%d,%d,%d,%d,%zu,%zu);\n",
+         result.id,result.id,count,site.line,site.column,site.start,site.end);
+    temporary(result);
+    return result;
+}
+
+// All operands become temporaries before the generated runtime call.
+static Value builtin(Type scope, const char *start) {
+    typedef struct {
+        Type scope;
+        const char *name, *runtime;
+        Type result, args[3];
+        int arity;
+        bool checked, allocates;
+    } Builtin;
+    static const Builtin calls[] = {
+        {STR,"concat","concat",STR,{STR,STR},2,false,true},
+        {STR,"length","codepoints",INT,{STR},1,false,false},
+        {STR,"decode","decode",-1-STR,{BYTES},1,false,false},
+        {STR,"fromInt","from_int",STR,{INT},1,false,true},
+        {FLOAT,"fromInt","to_float",FLOAT,{INT},1,false,false},
+        {INT,"fromFloat","to_int",-1-INT,{FLOAT},1,false,false},
+        {STR,"fromFloat","from_float",STR,{FLOAT},1,false,true},
+        {INT,"parse","parse_int",-1-INT,{STR},1,false,false},
+        {BYTES,"encode","encode",BYTES,{STR},1,false,false},
+        {BYTES,"length","byte_length",INT,{BYTES},1,false,false},
+        {BYTES,"concat","concat",BYTES,{BYTES,BYTES},2,false,true},
+        {BYTES,"fromInt","octet",BYTES,{INT},1,true,true},
+        {BYTES,"at","at_byte",INT,{BYTES,INT},2,true,false},
+        {BYTES,"slice","slice",BYTES,{BYTES,INT,INT},3,true,true}
+    };
+    if (!take(".")) fail(4,"expected a built-in operation");
+    const Builtin *op = NULL;
+    for (size_t i=0; i<sizeof calls/sizeof *calls; ++i)
+        if (calls[i].scope == scope && take(calls[i].name)) { op = &calls[i]; break; }
+    if (!op || !take("(")) fail(4,"expected a built-in call");
+    Value args[3];
+    for (int i=0; i<op->arity; ++i) {
+        if ((i && !take(",")) || take(")")) fail(21,"missing built-in argument");
+        args[i] = read_value(expr(1));
+        expect(args[i],op->args[i]);
+    }
+    if (!take(")")) fail(21,"expected ')' after built-in arguments");
+    Value v = {.type=op->result,.id=++temp};
+    Span site = expression(start);
+    if (op->checked && (testing || benchmarking))
+        emit("location(%d,%zu,%zu);\n",site.column,site.start,site.end);
+    emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,op->runtime);
+    for (int i=0; i<op->arity; ++i) emit("%sv%d",i ? "," : "",args[i].id);
+    if (op->checked) emit(",%d",site.line);
+    if (op->allocates) emit(",%d,%d,%zu,%zu",site.line,site.column,site.start,site.end);
+    emit(");\n");
+    temporary(v);
+    return v;
+}
+
+#include "map_expr.h"
+#include "list_expr.h"
+
+static Value atom(Type context) {
+    if (take("{")) return map_literal(context);
+    if (take("[")) return list_literal(context);
+    if (take("(")) {
+        Value v = expected_expr(1,context);
+        if (!take(")")) fail(5, "missing closing parenthesis");
+        return v;
+    }
+    if (take("NO CHANCE")) return (Value){.type=ABSENT};
+    if (take("AFFIRMATIVE")) return number(1, BOOL);
+    if (take("NEGATIVE")) return number(0, BOOL);
+    if (take("!")) {
+        Value v = read_value(expr(6));
+        expect(v, BOOL);
+        int id = ++temp;
+        emit("int64_t v%d = !v%d;\n", id, v.id);
+        return (Value){BOOL,id,v.known,!v.value,none,-v.fact};
+    }
+    char *prefix = cur;
+    bool minus = take("-");
+    spaces();
+    if (isdigit((unsigned char)*cur)) {
+        char *dot = cur + strspn(cur,"0123456789");
+        if (*dot == '.' && dot[1] != '.') {
+            char *end = dot + 1 + strspn(dot+1,"0123456789");
+            if (end == dot+1) fail(5,"expected digits after decimal point");
+            double x = strtod(cur,&cur);
+            if (cur != end) fail(5,"expected decimal float without exponent");
+            if (!isfinite(x)) fail(11,"float literal out of range");
+            Value v = {.type=FLOAT,.id=++temp};
+            emit("double v%d = %a;\n",v.id,minus ? -x : x);
+            return v;
+        }
+        errno = 0;
+        uint64_t n = strtoull(cur, &cur, 10);
+        if (errno || n > (uint64_t)INT64_MAX + minus) fail(11, "integer literal out of range");
+        if (n > INT64_MAX) return number(INT64_MIN, INT);
+        return number(minus ? -(int64_t)n : (int64_t)n, INT);
+    }
+    if (minus) {
+        Value a = read_value(expr(6));
+        if (a.type == FLOAT) {
+            Value v = {.type=FLOAT,.id=++temp};
+            emit("double v%d = -v%d;\n",v.id,a.id);
+            return v;
+        }
+        return arithmetic(number(0, INT), '-', a, prefix);
+    }
+    if (take("\"")) return string_expression(prefix);
+    if (take("map") && take(".")) {
+        bool put = take("put");
+        bool del = !put && take("delete");
+        if ((put || del || take("length")) && take("(")) return map_builtin(context,put,del);
+    }
+    cur = prefix;
+    if (take("list") && take(".")) {
+        // A field of a local named list remains valid without a call.
+        char *member = cur;
+        if ((take("length") || take("append")) && take("(")) {
+            cur = member;
+            return list_builtin(context);
+        }
+    }
+    cur = prefix;
+    if (take("string")) return builtin(STR,prefix);
+    if (take("bytes")) return builtin(BYTES,prefix);
+    if (take("float")) return builtin(FLOAT,prefix);
+    if (take("int")) return builtin(INT,prefix);
+    if (capital() || qualified_type()) {
+        char *save = cur;
+        Type t = record_type();
+        if (interface_type(t)) return qualified(t,false);
+        cur = save;
+        return construct();
+    }
+    char *start = cur;
+    char s[64];
+    if (current && current->contract && take("self")) strcpy(s,"self");
+    else name(s);
+    if (imported(module,s)) return module_call(s,start,false,0,NULL);
+    if (take("(")) return call(s,start,false,0);
+    Local *l = find(s);
+    if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
+    check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
+    l->read = true;
+    Value v = l->v;
+    v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
+    return v;
+}
+
+// Only the original error can establish success. Rechecking a replacement
+// may prove its own presence but cannot unlock the other results.
+static void prove(int fact) {
+    if (!fact) return;
+    Local *l = &locals[abs(fact)-1];
+    if (replaced(l->flow))
+        l->flow = fact > 0 ? NEW_PRESENT : REPLACED;
+    else if (fact > 0) l->flow = PRESENT;
+    else if (l->error_origin) l->flow = CLEAR;
+}
+
+static Value expected_expr(int min, Type context) {
+    if (++depth > 128) fail(8, "expression nesting exceeds bootstrap limit");
+    spaces();
+    char *start = cur;
+    Value a = atom(context);
+    for (;;) {
+        if (take("[")) { a = subscript(a,start); continue; }
+        if (cur[0] != '.' || cur[1] == '.') break;
+        cur++;
+        a.at = span(start,(size_t)(cur-start-1));
+        a = read_value(a);
+        spaces();
+        char *member = cur, s[64];
+        name(s);
+        a = take("(") ? method_call(0,a,member,s,false) : read_field(a,s);
+    }
+    bool compared = false;
+    static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};
+    static const int prec[] = {1,2,3,3,3,3,3,3,4,4,5,5,5};
+    for (;;) {
+        a.at = expression(start);
+        spaces();
+        int i=0;
+        while (ops[i] && strncmp(cur,ops[i],strlen(ops[i]))) i++;
+        if (!ops[i] || prec[i] < min) break;
+        const char *op = ops[i];
+        cur += strlen(op);
+        if (prec[i] < 3) {
+            a = read_value(a);
+            expect(a,BOOL);
+            int id = ++temp;
+            emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,i ? "" : "!",id);
+            int proof = i ? a.fact : -a.fact;
+            Flow saved = proof ? locals[abs(proof)-1].flow : UNKNOWN;
+            prove(proof);
+            int base = owner_count;
+            Value b = read_value(expr(prec[i]+1));
+            if (proof) locals[abs(proof)-1].flow = saved;
+            expect(b,BOOL);
+            drop_temporaries(base);
+            emit("v%d = v%d; }\n",id,b.id);
+            a = (Value){BOOL,id,false,0,none,0};
+        } else if (prec[i] == 3) {
+            if (compared) fail(10,"comparisons cannot chain");
+            compared = true;
+            Value b = expr(4);
+            if (a.type == ABSENT || b.type == ABSENT) {
+                Value ref = a.type == ABSENT ? b : a;
+                if (i > 3 || ref.type >= 0 || ref.type == ABSENT)
+                    diagnostic(10,ref.at,none,"compare NO CHANCE with an optional using == or !=");
+                int id = ++temp;
+                emit("int64_t v%d = %sv%d.present;\n",id,i == 2 ? "!" : "",ref.id);
+                a = (Value){.type=BOOL,.id=id,.fact=i == 2 ? -ref.fact : ref.fact};
+                continue;
+            }
+            a = read_value(a);
+            b = read_value(b);
+            if (i > 3 && a.type != INT && a.type != FLOAT) mismatch(10,a,INT,none,"incompatible comparison");
+            if (a.type >= LIST) fail(10,"incompatible comparison");
+            if (a.type >= RECORD && !records[a.type-RECORD].enumeration) fail(10,"incompatible comparison");
+            if (a.type != b.type) mismatch(10,b,a.type,none,"incompatible comparison");
+            int id = ++temp;
+            if (a.type >= RECORD)
+                emit("int64_t v%d = %sequal%s(v%d,v%d);\n",id,*op == '!' ? "!" : "",ctype_name(a.type),a.id,b.id);
+            else if (buffer_type(a.type)) emit("int64_t v%d = %ssame(v%d,v%d);\n",id,*op == '!' ? "!" : "",a.id,b.id);
+            else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
+            a = (Value){BOOL,id,false,0,none,0};
+        } else {
+            Value b = expr(prec[i]+1);
+            a = arithmetic(a,*op,b,start);
+        }
+    }
+    depth--;
+    return a;
+}
+
+static void check_name(const char *s, Span decl) {
+    if (imported(module,s)) diagnostic(9,decl,none,"local shadows import");
+    Local *prior = find(s);
+    Function *fn = lookup(s);
+    if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
+}
+
+static Parameter target(void) {
+    spaces();
+    char *start = cur;
+    Parameter t = {.type=VOID};
+    if (take("_")) strcpy(t.name,"_");
+    else name(t.name);
+    t.decl = expression(start);
+    if (t.name[0] != '_' && take(":")) t.type = parse_type(false);
+    return t;
+}
+
+static void destructure(bool mut, Parameter first) {
+    int capacity = 0, n = 1;
+    Parameter *targets = grow(NULL,&capacity,sizeof *targets);
+    targets[0] = first;
+    do {
+        if (n == capacity) targets = grow(targets,&capacity,sizeof *targets);
+        targets[n++] = target();
+    } while (take(","));
+    if (!take("=")) fail(3,"binding needs an initializer");
+    spaces();
+    char *start = cur;
+    char s[64];
+    name(s);
+    Function *f;
+    Value bundle;
+    if (imported(module,s)) bundle = module_call(s,start,false,n,&f);
+    else {
+        if (!take("(")) fail(21,"expected a multi-result call");
+        f = callable(s);
+        bundle = call(s,start,false,n);
+    }
+    Type last = wrapped(f->results[n-1]);
+    bool fallible = last >= RECORD && records[last-RECORD].enumeration;
+    int base = count;
+    for (int i=0; i<n; i++) {
+        Parameter t = targets[i];
+        bool error = fallible && i == n-1;
+        if (t.name[0] == '_') {
+            if (managed(f->results[i])) {
+                Value unused = {.type=f->results[i],.id=++temp};
+                emit("%s v%d = v%d.r%d;\n",ctype_name(unused.type),unused.id,bundle.id,i);
+                ownership(unused,false);
+            }
+            if (error && count != base)
+                report_at(NULL,expression(start),20,t.decl,none,
+                          "cannot discard the error while retaining results",NULL,NULL,NULL);
+            continue;
+        }
+        check_name(t.name,t.decl);
+        Value v = {.type=f->results[i],.id=++temp,.at=t.decl};
+        if (t.type != VOID && t.type != v.type) mismatch(10,v,t.type,f->decl,"result type does not match target");
+        emit("%s v%d = v%d.r%d;\n",ctype_name(v.type),v.id,bundle.id,i);
+        if (error) for (int j=base; j<count; j++) locals[j].guard = count+1;
+        push_local(t.name,(Local){.v=v,.mut=mut,.error_origin=error ? save_witness(expression(start),false) : 0});
+    }
+    if (count == base) emit("(void)v%d;\n",bundle.id);
+    resize(targets,capacity,0,sizeof *targets);
+}
+
+static void binding(bool mut) {
+    Parameter t = target();
+    if (take(",")) { destructure(mut,t); return; }
+    if (!take("=")) fail(3,"binding needs an initializer");
+    if (t.name[0] == '_') {
+        if (mut) fail(4,"expected a lowerCamelCase name");
+        Value v = expr(1);
+        if (v.type == ABSENT) read_value(v);
+        emit("(void)v%d;\n",v.id);
+        return;
+    }
+    const char *s = t.name;
+    Span decl = t.decl;
+    check_name(s,decl);
+    Type annotation = t.type;
+    Value v = expected_expr(1,annotation);
+    if (annotation != VOID) v = contextual(v,annotation);
+    else if (v.type == ABSENT) read_value(v);
+    if (annotation != VOID && v.type != annotation) mismatch(10,v,annotation,decl,"initializer does not match type");
+    int id = ++temp;
+    emit("%s v%d = v%d;\n",ctype_name(v.type),id,v.id);
+    v.id = id;
+    ownership(v,true);
+    if (mut) v.known = false;
+    v.at = decl;
+    push_local(s,(Local){.v=v,.mut=mut});
+}
+
+static void require_checked(Local *l) {
+    if (l->error_origin && unchecked(l->flow))
+        report_at(NULL,witnesses[l->error_origin-1].at,20,l->v.at,none,
+                  "unchecked error. Test against NO CHANCE or return it",NULL,NULL,NULL);
+}
+
+static void assign(void) {
+    char *start = cur;
+    char s[64];
+    if (current && current->contract && take("self")) strcpy(s,"self");
+    else name(s);
+    Local *l = find(s);
+    if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
+    if (take("(")) { call(s,start,true,0); return; }
+    if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
+    if (take(".")) {
+        spaces();
+        char *member = cur;
+        name(s);
+        if (take("(")) {
+            check_result(l,expression(start),"unchecked result");
+            l->read = true;
+            Value v = l->v;
+            v.fact = (int)(l-locals)+1;
+            method_call(0,read_value(v),member,s,true);
+            return;
+        }
+        fail(13,"record fields are immutable");
+    }
+    if (!l->mut) diagnostic(13,span(start,strlen(s)),l->v.at,"immutable binding, declare with LIQUID METAL to reassign");
+    spaces();
+    char op = 0;
+    if (*cur && strchr("+-*/",*cur)) op = *cur++;
+    if (*cur != '=' || cur[1] == '=') fail(3,"expected assignment");
+    cur++;
+    Value v = expected_expr(1,l->v.type);
+    if (op) {
+        check_result(l,span(start,strlen(s)),"unchecked result");
+        l->read = true;
+        Value lhs = l->v;
+        if (lhs.type < 0) lhs.fact = (int)(l-locals)+1;
+        lhs.at = span(start,strlen(s));
+        v = arithmetic(lhs,op,v,start);
+    }
+    v = contextual(v,l->v.type);
+    require_checked(l);
+    if (l->error_origin) l->flow = REPLACED;
+    else if (l->flow == PRESENT) l->flow = save_witness(span(start,strlen(s)),false);
+    if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
+    ownership(v,true);
+    ownership(l->v,false);
+    emit("v%d = v%d;\n",l->v.id,v.id);
+}
+
+static void leave_scope(int start) {
+    while (count > start) {
+        Local *l = pop_local();
+        require_checked(l);
+        if (!l->read) diagnostic(14,l->v.at,none,"unused local");
+    }
+}
+
+static void pattern(Value subject, Field *f, int index) {
+    bool args = take("(");
+    if (args && !f->arity) fail(24,"unit variant takes no parentheses");
+    if (!args && f->arity) fail(24,"wrong binding count");
+    for (int i=0; i<f->arity; i++) {
+        if ((i && !take(",")) || take(")")) fail(24,"wrong binding count");
+        if (take("_")) continue;
+        char s[64], *start = cur;
+        name(s);
+        Value v = {.type=f->payload[i],.id=++temp,.at=expression(start)};
+        check_name(s,v.at);
+        if (take(":")) {
+            Type annotation = parse_type(false);
+            if (annotation != v.type) mismatch(10,v,annotation,f->decl,"payload type mismatch");
+        }
+        emit("%s v%d = v%d.data.a%d.p%d;\n",ctype_name(v.type),v.id,subject.id,index,i);
+        ownership(v,true);
+        push_local(s,(Local){.v=v});
+    }
+    if (args && !take(")")) fail(24,"wrong binding count or missing ')'");
+}
+
+typedef struct { int base, label; } Loop;
+
+static void check_exit(int base) {
+    for (int i=last_optional; i>=base; i=locals[i].previous_optional)
+        require_checked(&locals[i]);
+}
+
+static bool suite(int indent, Loop *loop_exit);
+
+// Each branch starts from the same entry facts. Intersect only paths
+// reaching the join. Store positions, since a nested binding may grow locals.
+typedef struct { Flow entry, joined; } Fact;
+
+static Fact *fork_facts(void) {
+    Fact *facts = resize(NULL,0,optional_count,sizeof *facts);
+    int n = 0;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional)
+        facts[n++] = (Fact){locals[i].flow,NO_PATH};
+    return facts;
+}
+
+static void finish_path(Fact *facts, bool stopped) {
+    int n = 0;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional) {
+        // Keep the first continuing witness, preferring a concrete loss over unknown.
+        Flow path = locals[i].flow;
+        Flow *joined = &facts[n].joined;
+        if (!stopped && *joined != path) {
+            if (*joined == NO_PATH) *joined = path;
+            else if (locals[i].error_origin) {
+                // Any unchecked path keeps the obligation. Any replacement
+                // breaks the link to the original success values.
+                bool pending = unchecked(path) || unchecked(*joined);
+                if (replaced(path) || replaced(*joined))
+                    *joined = pending ? MAYBE_REPLACED : REPLACED;
+                else *joined = pending ? UNKNOWN : CHECKED;
+            } else if (path != PRESENT && *joined <= UNKNOWN) *joined = path;
+        }
+        locals[i].flow = facts[n++].entry;
+    }
+}
+
+static void join_facts(Fact *facts) {
+    int n = 0;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional)
+        locals[i].flow = facts[n++].joined;
+    resize(facts,optional_count,0,sizeof *facts);
+}
+
+static void forget_mutable(Span loop) {
+    Flow loss = UNKNOWN;
+    for (int i=last_optional; i>=0; i=locals[i].previous_optional) {
+        if (locals[i].mut && locals[i].error_origin) {
+            require_checked(&locals[i]);
+            locals[i].flow = REPLACED;
+        } else if (locals[i].mut && locals[i].flow == PRESENT) {
+            if (!loss) loss = save_witness(loop,true);
+            locals[i].flow = loss;
+        }
+    }
+}
+
+static bool match(int indent, Loop *loop_exit) {
+    Value subject = read_value(expr(1));
+    if (subject.type < RECORD || subject.type >= LIST || !records[subject.type-RECORD].enumeration)
+        diagnostic(10,subject.at,none,"expected an enum");
+    Record *r = &records[subject.type-RECORD];
+    Span *seen = resize(NULL,0,r->size,sizeof *seen);
+    end();
+    if (level != indent) fail(2,"expected an indented match arm");
+    bool stopped = true;
+    Fact *facts = fork_facts();
+    match_dispatches++;
+    // All arms need the same scrutinee cleanup. Keep it in a synthetic
+    // local so jumps out of an arm follow ordinary scope unwinding.
+    int subject_base = count;
+    if (managed(subject.type)) {
+        int id = ++temp;
+        emit("%s v%d = v%d;\n",ctype_name(subject.type),id,subject.id);
+        subject.id = id;
+        ownership(subject,true);
+        push_local("_",(Local){.v=subject,.read=true});
+    }
+    drop_temporaries(0);
+    emit("switch (v%d.tag) {\n",subject.id);
+    while (level == indent) {
+        char key[64], *start = cur;
+        pascal(key);
+        Span arm = expression(start);
+        int index = field_index(r,key);
+        if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
+        if (seen[index].line) diagnostic(9,arm,seen[index],"duplicate match arm");
+        seen[index] = arm;
+        match_branches++;
+        emit("case %d: {\n",index);
+        int base = count;
+        pattern(subject,&r->fields[index],index);
+        end();
+        bool exits = suite(indent+1,loop_exit);
+        if (!exits) {
+            stopped = false;
+            drop_locals(base);
+            emit("break;\n");
+        }
+        leave_scope(base);
+        finish_path(facts,exits);
+        emit("}\n");
+    }
+    for (int i=0; i<r->size; i++)
+        if (!seen[i].line) diagnostic(24,subject.at,r->fields[i].decl,"missing match arm");
+    join_facts(facts);
+    resize(seen,r->size,0,sizeof *seen);
+    emit("default: abort();\n}\n");
+    if (!stopped) drop_locals(subject_base);
+    leave_scope(subject_base);
+    return stopped;
+}
+
+// Look ahead without consuming the first name of a boolean condition.
+static bool iteration_header(void) {
+    char *p = cur;
+    if (!islower((unsigned char)*p)) return false;
+    while (word(*p)) p++;
+    p += strspn(p," ");
+    return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
+}
+
+static void iteration_binding(Parameter p, Value v) {
+    check_name(p.name,p.decl);
+    v.at = p.decl;
+    ownership(v,true);
+    push_local(p.name,(Local){.v=v});
+}
+
+static void iteration(int indent) {
+    Parameter first = target(), item = first;
+    bool pair = take(",");
+    if (pair) item = target();
+    if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
+        fail(3,"expected name or index, name followed by in");
+    Value input = read_value(expr(1));
+    if (input.type < LIST) diagnostic(10,input.at,none,"iteration requires a list");
+    int base = count;
+    Value snapshot = {.type=input.type,.id=++temp};
+    emit("%s v%d = v%d;\n",ctype_name(input.type),snapshot.id,input.id);
+    ownership(snapshot,true);
+    push_local("_",(Local){.v=snapshot,.read=true});
+    drop_temporaries(0);
+    Loop exits = {.base=count};
+    Value index = {.type=INT,.id=++temp};
+    emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
+    if (pair) {
+        Value key = index;
+        if (input.type >= MAP) {
+            key = (Value){.type=STR,.id=++temp};
+            emit("String *v%d = v%d.store->keys[v%d];\n",key.id,snapshot.id,index.id);
+        }
+        iteration_binding(first,key);
+    }
+    iteration_binding(item,list_item(snapshot,index.id));
+    end();
+    if (!suite(indent+1,&exits)) drop_locals(exits.base);
+    leave_scope(exits.base);
+    emit("}\n");
+    if (exits.label) emit("exit%d: ;\n",exits.label);
+    drop_locals(base);
+    leave_scope(base);
+}
+
+static bool suite(int indent, Loop *loop_exit) {
+    if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
+    if (level != indent) fail(2,"expected an indented block");
+    int start = count;
+    bool stopped = false;
+    while (level >= indent) {
+        if (level != indent) fail(2,"unexpected indentation");
+        if (stopped) diagnostic(15,span(cur,strlen(cur)),none,"unreachable statement");
+        if (take("WHAT IF THIS IS A DREAM")) {
+            Value cond = read_value(expr(1));
+            expect(cond,BOOL);
+            drop_temporaries(0);
+            emit("if (v%d) {\n",cond.id);
+            end();
+            Fact *facts = fork_facts();
+            prove(cond.fact);
+            bool left = suite(indent+1,loop_exit);
+            finish_path(facts,left);
+            prove(-cond.fact);
+            bool right = false;
+            emit("}\n");
+            if (level == indent && take("I GUESS NOT")) {
+                emit("else {\n");
+                end();
+                right = suite(indent+1,loop_exit);
+                emit("}\n");
+            }
+            finish_path(facts,right);
+            join_facts(facts);
+            stopped = left && right;
+            continue;
+        }
+        if (take("HOW DO I LOOK")) {
+            stopped = match(indent+1,loop_exit);
+            continue;
+        }
+        if (take("REPEAT")) {
+            forget_mutable(expression(cur-strlen("REPEAT")));
+            Fact *facts = fork_facts();
+            bool conditional = more();
+            if (conditional && iteration_header()) {
+                iteration(indent);
+                finish_path(facts,true);
+                resize(facts,optional_count,0,sizeof *facts);
+                continue;
+            }
+            emit("for (;;) {\n");
+            Loop exits = {.base=count};
+            if (conditional) {
+                Value cond = read_value(expr(1));
+                expect(cond,BOOL);
+                prove(cond.fact);
+                drop_temporaries(0);
+                emit("if (!v%d) break;\n",cond.id);
+            }
+            end();
+            suite(indent+1,&exits);
+            finish_path(facts,true);
+            resize(facts,optional_count,0,sizeof *facts);
+            stopped = !conditional && !exits.label;
+            emit("}\n");
+            if (exits.label) emit("exit%d: ;\n",exits.label);
+            continue;
+        }
+        if (take("TAKE IT BACK")) {
+            return_statement();
+            check_exit(0);
+            stopped = true;
+        } else if (take("STAY HERE")) binding(false);
+        else if (take("LIQUID METAL")) binding(true);
+        else if (take("NO FEAR")) {
+            if (!in_test) fail(3,"NO FEAR requires a test block");
+            Value v = read_value(expr(1));
+            expect(v,BOOL);
+            Span at = v.at;
+            emit("if (!v%d) {location(%d,%zu,%zu); failure(%d,0);}\n",
+                 v.id,at.column,at.start,at.end,at.line);
+        }
+        else if (take("TALK TO THE HAND")) {
+            require_effect(indent*4+1);
+            if (current) current->uses_io = true;
+            Value v = read_value(expr(1));
+            if (v.type >= MAP) fail(10,"cannot print a map");
+            if (v.type >= LIST) fail(10,"cannot print a list");
+            if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
+            if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
+            if (v.type == BYTES) fail(10,"decode bytes before printing");
+            if (v.type == STR) emit("fwrite(v%d->bytes,1,v%d->length,stdout); putchar(10);\n",v.id,v.id);
+            else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
+            else if (v.type == FLOAT) emit("puts(float_part((char[32]){0},v%d).bytes);\n",v.id);
+            else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
+        } else if (take("ABORT MISSION")) {
+            if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
+            // A switch can intervene between the statement and REPEAT.
+            check_exit(loop_exit->base);
+            drop_locals(loop_exit->base);
+            if (!loop_exit->label) loop_exit->label = ++temp;
+            emit("goto exit%d;\n",loop_exit->label);
+            stopped = true;
+        } else if (take("GO ON")) {
+            if (!loop_exit) diagnostic(16,expression(cur-strlen("GO ON")),none,"GO ON requires REPEAT");
+            check_exit(loop_exit->base);
+            drop_locals(loop_exit->base);
+            emit("continue;\n");
+            stopped = true;
+        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();
+        else if (has_interfaces && (capital() || qualified_type())) {
+            Type t = record_type();
+            if (!interface_type(t)) fail(3,"expected interface");
+            qualified(t,true);
+        }
+        else fail(3,"unknown or unsupported statement");
+        drop_temporaries(0);
+        end();
+    }
+    if (!stopped) drop_locals(start);
+    leave_scope(start);
+    return stopped;
+}
+#include "cache.h"
+
+static void emit_bodies(void) {
+    int index = 0, test_index = 0, active = -1;
+    if (worker_module >= 0) {
+        int first = 0;
+        while (inputs[first].module != worker_module) first++;
+        row = inputs[first].base;
+        select_input(first);
+        while (index < function_count && functions[index].decl.line <= row) index++;
+    }
+    next_line();
+    int previous = -1;
+    while (level >= 0) {
+        if (module != previous) {
+            temp = 0;
+            previous = module;
+        }
+        if (cache_dir && active != module) {
+            if (active >= 0) entries[active].end = ftell(output);
+            active = module;
+            entries[active].start = ftell(output);
+            if (entries[active].start < 0) cache_error();
+            if (entries[active].hit) {
+                while (index < function_count && inputs[origin(functions[index].decl.line)].module == active) {
+                    functions[index].uses_io = functions[index].effect;
+                    index++;
+                }
+                do next_line(); while (level >= 0 && module == active);
+                continue;
+            }
+        }
+        if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
+        if (take("TRUST ME")) { skip_record(); continue; }
+        if (take("YOU ARE JOHN CONNOR")) { next_line(); continue; }
+        witness_count = 0;
+        bool bench = take("LET'S KICK SOME ICE");
+        if (bench || row == entry_line || take("COME OVER AND FIND OUT")) {
+            Function workload = {.result=INT,.decl=expression(line)};
+            current = bench ? &workload : NULL;
+            in_test = !bench && row != entry_line;
+            FILE *saved = output;
+            if (module || in_test != testing || bench != benchmarking) output = NULL;
+            if (bench || in_test) {
+                if (output) emit("static %s test%d(void){\n",bench ? "int64_t" : "int",test_index++);
+            }
+            else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n");
+            else emit("int main(void){\n");
+            if (has_streams) emit("int64_t ioMark = ioSerial;\n");
+            next_line();
+            if (!suite(1,NULL) && bench)
+                diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
+            if (has_streams) emit("ioCleanup(ioMark);\n");
+            current = NULL;
+            if (!bench && !in_test && has_lists)
+                emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","
+                     "list_copied_bytes,list_capacity_changes,10);\n#endif\n");
+            if (!bench && !in_test && io_error)
+                emit("#ifdef ARNIE_ARC_STATS\nif(arc_report())return 1;\n#endif\nreturn ioExit;\n");
+            else if (!bench && !in_test) emit("#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\n");
+            emit("return 0;\n}\n");
+            in_test = false;
+            output = saved;
+        } else {
+            if (index >= function_count || functions[index].decl.line != row) fail(3,"unexpected declaration");
+            current = &functions[index++];
+            prototype(current,true);
+            emit(" {\n");
+            for (int i=0; i<count; i++) ownership(locals[i].v,true);
+            if (has_streams) emit("int64_t ioMark = ioSerial;\n");
+            emit("restart: ;\n");
+            next_line();
+            if (!suite(current->contract ? 2 : 1,NULL))
+                diagnostic(22,current->decl,none,"function can reach its end. Add TAKE IT BACK on every path");
+            while (count) {
+                Local *p = pop_local();
+                if (!p->read && p->name[0] != '_') diagnostic(14,p->v.at,none,"unused parameter. Use _ to ignore it explicitly");
+            }
+            emit("}\n");
+        }
+    }
+    if (active >= 0 && (entries[active].end = ftell(output)) < 0) cache_error();
+}
+
+#include "jobs.h"
+
+static void bodies(void) {
+    if (jobs > 1 && module_count > 1) parallel_bodies();
+    else {
+        peak_jobs = 1;
+        emit_bodies();
+    }
+    validate_effects();
+    if (testing || benchmarking) {
+        emit("int main(int argc,char **argv){if(argc!=2)return 2;switch(atoi(argv[1])){\n");
+        for (int i=0; i<test_count; i++) emit(benchmarking ? "case %d:return measure(test%d);\n" : "case %d:return test%d();\n",i,i);
+        emit("default:return 2;}}\n");
+    }
+}
+#include "driver.h"

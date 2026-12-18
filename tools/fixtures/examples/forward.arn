@@ -1,0 +1,8 @@
+LEARN IT WELL readValue(box: Box) int
+    TAKE IT BACK box.value
+
+WHAT'S IN THIS Box
+    value: int
+
+IT'S SHOWTIME
+    TALK TO THE HAND readValue(Box(value = 42))

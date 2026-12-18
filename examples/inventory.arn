@@ -1,10 +1,10 @@
-WHAT'S IN THIS Counter
-    current: int
+WHAT'S IN THIS COUNTER
+    CURRENT: int
 
 ## Return the starting count.
-TURN IT ON LEARN IT WELL initial() int
-    STAY HERE counter = Counter(current = 42)
-    TAKE IT BACK counter.current
+TURN IT ON LEARN IT WELL INITIAL() int
+    STAY HERE START_COUNTER = COUNTER(CURRENT = 42)
+    TAKE IT BACK START_COUNTER.CURRENT
 
 IT'S SHOWTIME
-    TALK TO THE HAND initial()
+    TALK TO THE HAND INITIAL()

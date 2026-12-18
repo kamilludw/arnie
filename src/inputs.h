@@ -42,7 +42,7 @@ static void directory(int id, const char *skip) {
         inputs[input_count++] = (Input){.file=file,.module=id,.base=INT_MAX};
     }
     closedir(d);
-    if (!skip && first == input_count) fail(7,"empty module");
+    if (!id && !skip && first == input_count) fail(7,"empty module");
     qsort(inputs+first,(size_t)(input_count-first),sizeof *inputs,compare_files);
     for (int i=first; i<input_count; i++) {
         inputs[i].stream = fopen(inputs[i].file,"rb");

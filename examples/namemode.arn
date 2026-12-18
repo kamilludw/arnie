@@ -1,6 +1,6 @@
-LEARN IT WELL nextValue(currentValue: int) int
-    TAKE IT BACK currentValue + 1
+LEARN IT WELL NEXT_VALUE(CURRENT_VALUE: int) int
+    TAKE IT BACK CURRENT_VALUE + 1
 
 IT'S SHOWTIME
-    STAY HERE itemCount = 41
-    TALK TO THE HAND "items {nextValue(itemCount)}"
+    STAY HERE ITEM_COUNT = 41
+    TALK TO THE HAND "items {NEXT_VALUE(ITEM_COUNT)}"

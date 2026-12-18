@@ -1,0 +1,887 @@
+LEARN IT WELL ALLOCATION_SITE(IDENT: string) bool
+    TAKE IT BACK IDENT == "string.concat" || IDENT == "bytes.concat" || IDENT == "bytes.slice" || IDENT == "bytes.fromInt" || IDENT == "string.fromInt" || IDENT == "string.fromFloat"
+
+# Preserve the checked operator line and the full allocation span.
+LEARN IT WELL LOCATED(U: UNIT, FIRST: int, LAST: int, OP: string, IDENT: string, POP: string, PUSH: string) INSTRUCTION
+    STAY HERE START = U.TOKENS[FIRST].START
+    LIQUID METAL LINE = 1
+    LIQUID METAL COLUMN = 1
+    LIQUID METAL I = 0
+    REPEAT I < START
+        COLUMN += 1
+        WHAT IF THIS IS A DREAM bytes.at(U.DATA, I) == 10
+            LINE += 1
+            COLUMN = 1
+        I += 1
+    LIQUID METAL SITE = "{LINE}"
+    WHAT IF THIS IS A DREAM OP == "assert" || OP == "join" || ALLOCATION_SITE(IDENT)
+        SITE = "{LINE},{COLUMN},{START},{U.TOKENS[LAST].END}"
+    WHAT IF THIS IS A DREAM IDENT == "bytes.slice" || IDENT == "bytes.fromInt"
+        SITE = "{LINE},{SITE}"
+    TAKE IT BACK INSTRUCTION(OP = OP, NAME = IDENT, POP = POP, PUSH = PUSH, YES = -1, NO = -1, SITE = SITE)
+
+# The runner consumes a full span. Ordinary programs use the operator line.
+LEARN IT WELL CHECKED_SITE(F: FRAME, FIRST: int, LAST: int, OPERATOR: int, OP: string, IDENT: string, POP: string, PUSH: string) INSTRUCTION
+    WHAT IF THIS IS A DREAM F.SIGNATURES["@runner"] == NO CHANCE
+        WHAT IF THIS IS A DREAM OP == "call"
+            TAKE IT BACK LOCATED(F.U, FIRST, LAST, OP, IDENT, POP, PUSH)
+        TAKE IT BACK LOCATED(F.U, OPERATOR, OPERATOR, OP, IDENT, POP, PUSH)
+    STAY HERE SPAN = LOCATED(F.U, FIRST, LAST, "assert", "", "", "")
+    LIQUID METAL SITE = "at({SPAN.SITE})"
+    WHAT IF THIS IS A DREAM IDENT == "bytes.slice" || IDENT == "bytes.fromInt"
+        SITE = "{SITE},{SPAN.SITE}"
+    WHAT IF THIS IS A DREAM ALLOCATION_SITE(IDENT) && IDENT != "bytes.slice" && IDENT != "bytes.fromInt"
+        SITE = SPAN.SITE
+    TAKE IT BACK INSTRUCTION(OP = OP, NAME = IDENT, POP = POP, PUSH = PUSH, YES = -1, NO = -1, SITE = SITE)
+
+# Encode separators independently of source spelling and C keywords.
+LEARN IT WELL C_IDENT(T: string) string
+    STAY HERE DATA = bytes.encode(T)
+    LIQUID METAL OUT = "A"
+    LIQUID METAL I = 1
+    REPEAT I < bytes.length(DATA)
+        STAY HERE C = bytes.at(DATA, I)
+        WHAT IF THIS IS A DREAM C == 46 || C == 47 || C == 95 || C == 63
+            OUT = "{OUT}_{C}_"
+        I GUESS NOT
+            STAY HERE LETTER_TEXT = string.decode(bytes.slice(DATA, I, I + 1))
+            WHAT IF THIS IS A DREAM LETTER_TEXT != NO CHANCE
+                OUT = "{OUT}{LETTER_TEXT}"
+        I += 1
+    TAKE IT BACK OUT
+
+LEARN IT WELL ARC_CALL(T: string, ARG: string, MODE: string) string
+    WHAT IF THIS IS A DREAM REMOVE_SUFFIX(T, "[:]") != "!"
+        TAKE IT BACK "arcMap({ARG},{MODE});"
+    WHAT IF THIS IS A DREAM REMOVE_SUFFIX(T, "[]") != "!"
+        TAKE IT BACK "arcList({ARG},{MODE});"
+    WHAT IF THIS IS A DREAM AGGREGATE(T)
+        TAKE IT BACK "arc{C_IDENT(T)}({ARG},{MODE});"
+    WHAT IF THIS IS A DREAM MANAGED(T)
+        TAKE IT BACK "arc({ARG},{MODE});"
+    TAKE IT BACK ""
+
+LEARN IT WELL C_TYPE(T: string) string
+    WHAT IF THIS IS A DREAM REMOVE_SUFFIX(T, "[:]") != "!"
+        TAKE IT BACK "Map"
+    WHAT IF THIS IS A DREAM REMOVE_SUFFIX(T, "[]") != "!"
+        TAKE IT BACK "List"
+    WHAT IF THIS IS A DREAM AGGREGATE(T)
+        TAKE IT BACK C_IDENT(T)
+    WHAT IF THIS IS A DREAM T == " void"
+        TAKE IT BACK "void"
+    WHAT IF THIS IS A DREAM MANAGED(T)
+        TAKE IT BACK "String *"
+    WHAT IF THIS IS A DREAM T == " float"
+        TAKE IT BACK "double"
+    TAKE IT BACK "int64_t"
+
+LEARN IT WELL C_OPERAND(N: int, T: string) string
+    WHAT IF THIS IS A DREAM REMOVE_SUFFIX(T, "[:]") != "!"
+        TAKE IT BACK "s{N}.map"
+    WHAT IF THIS IS A DREAM REMOVE_SUFFIX(T, "[]") != "!"
+        TAKE IT BACK "s{N}.list"
+    WHAT IF THIS IS A DREAM AGGREGATE(T)
+        TAKE IT BACK "s{N}.{C_IDENT(T)}"
+    WHAT IF THIS IS A DREAM MANAGED(T)
+        TAKE IT BACK "s{N}.p"
+    WHAT IF THIS IS A DREAM T == " float"
+        TAKE IT BACK "s{N}.f"
+    TAKE IT BACK "s{N}.i"
+
+LEARN IT WELL C_SIGNATURE(G: GRAPH, SYMBOL: string) string
+    LIQUID METAL ARGS = ""
+    LIQUID METAL J = 1
+    REPEAT J < list.length(G.CODE) && G.CODE[J].OP == "param"
+        WHAT IF THIS IS A DREAM J > 1
+            ARGS = ",{ARGS}"
+        ARGS = "{C_TYPE(G.CODE[J].PUSH)} v{J}{ARGS}"
+        J += 1
+    WHAT IF THIS IS A DREAM ARGS == ""
+        ARGS = "void"
+    TAKE IT BACK "static {C_TYPE(" {G.RESULT}")} {SYMBOL}({ARGS})"
+
+# Decode the validated token, then quote every byte as a fixed-width octal.
+LEARN IT WELL C_QUOTED(TEXT: string) (string, int)
+    STAY HERE DATA = bytes.encode(TEXT)
+    LIQUID METAL I = 1
+    LIQUID METAL SIZE = 0
+    LIQUID METAL OUT = ""
+    REPEAT I < bytes.length(DATA) - 1
+        LIQUID METAL C = bytes.at(DATA, I)
+        I += 1
+        WHAT IF THIS IS A DREAM C == 92
+            C = bytes.at(DATA, I)
+            I += 1
+            WHAT IF THIS IS A DREAM C == 110
+                C = 10
+            WHAT IF THIS IS A DREAM C == 114
+                C = 13
+            WHAT IF THIS IS A DREAM C == 116
+                C = 9
+        OUT = "{OUT}\\{C / 64}{C / 8 % 8}{C % 8}"
+        SIZE += 1
+    TAKE IT BACK OUT, SIZE
+
+DO IT LEARN IT WELL C_CONSTANT(ROW: INSTRUCTION, ID: int, DEST: string) void
+    STAY HERE LIT = ROW.NAME
+    WHAT IF THIS IS A DREAM ROW.PUSH == " string"
+        STAY HERE DATA, SIZE = C_QUOTED(LIT)
+        TALK TO THE HAND "static String literal{ID} = \{0,\"{DATA}\",{SIZE}\}; {DEST} = &literal{ID};"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.PUSH == " bool"
+        LIQUID METAL N = 0
+        WHAT IF THIS IS A DREAM LIT == "AFFIRMATIVE"
+            N = 1
+        TALK TO THE HAND "{DEST} = {N};"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.PUSH == " float"
+        WHAT IF THIS IS A DREAM FLOAT_BOUNDARY(LIT) < 0
+            TALK TO THE HAND "{DEST} = 0.0;"
+        I GUESS NOT
+            TALK TO THE HAND "{DEST} = {LIT};"
+        TAKE IT BACK
+    STAY HERE DATA = bytes.encode(LIT)
+    LIQUID METAL FIRST = 0
+    REPEAT FIRST + 1 < bytes.length(DATA) && bytes.at(DATA, FIRST) == 48
+        FIRST += 1
+    STAY HERE NUMBER = string.decode(bytes.slice(DATA, FIRST, bytes.length(DATA)))
+    WHAT IF THIS IS A DREAM NUMBER != NO CHANCE
+        WHAT IF THIS IS A DREAM NUMBER == "9223372036854775808"
+            TALK TO THE HAND "{DEST} = INT64_MIN;"
+        I GUESS NOT
+            TALK TO THE HAND "{DEST} = {NUMBER}LL;"
+
+    TAKE IT BACK
+
+LEARN IT WELL C_ARITY(SEQUENCE: string) int
+    STAY HERE DATA = bytes.encode(SEQUENCE)
+    LIQUID METAL N = 0
+    LIQUID METAL I = 0
+    REPEAT I < bytes.length(DATA)
+        WHAT IF THIS IS A DREAM bytes.at(DATA, I) == 32
+            N += 1
+        I += 1
+    TAKE IT BACK N
+
+LEARN IT WELL CALL_ARGS(SEQUENCE: string, BASE: int) string
+    STAY HERE DATA = bytes.encode(SEQUENCE)
+    LIQUID METAL BEGIN = 0
+    LIQUID METAL I = 1
+    LIQUID METAL ARGS = ""
+    LIQUID METAL N = BASE
+    REPEAT I <= bytes.length(DATA)
+        WHAT IF THIS IS A DREAM I == bytes.length(DATA) || bytes.at(DATA, I) == 32
+            STAY HERE T = string.decode(bytes.slice(DATA, BEGIN, I))
+            WHAT IF THIS IS A DREAM T != NO CHANCE
+                WHAT IF THIS IS A DREAM N > BASE
+                    ARGS = "{ARGS},"
+                ARGS = "{ARGS}{C_OPERAND(N, T)}"
+            BEGIN = I
+            N += 1
+        I += 1
+    TAKE IT BACK ARGS
+
+LEARN IT WELL MINIMUM_LITERAL(G: GRAPH, I: int) bool
+    TAKE IT BACK G.CODE[I].OP == "unary" && G.CODE[I - 1].OP == "const" && HAS_SLOT(G.CODE[I - 1].NAME, "9223372036854775808")
+
+DO IT LEARN IT WELL C_OPERATION(ROW: INSTRUCTION, BASE: int, MINIMUM: bool) void
+    STAY HERE OP = ROW.NAME
+    STAY HERE DEST = C_OPERAND(BASE, ROW.PUSH)
+    STAY HERE UNARY = ROW.OP == "unary"
+    LIQUID METAL T = ROW.PUSH
+    WHAT IF THIS IS A DREAM ROW.POP == " string string" || ROW.POP == " bytes bytes"
+        LIQUID METAL NEGATE = ""
+        WHAT IF THIS IS A DREAM OP == "!="
+            NEGATE = "!"
+        TALK TO THE HAND "{DEST} = {NEGATE}same(s{BASE}.p,s{BASE + 1}.p);"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.POP == " float float"
+        T = " float"
+    STAY HERE A = C_OPERAND(BASE, T)
+    STAY HERE B = C_OPERAND(BASE + 1, T)
+    WHAT IF THIS IS A DREAM T == " int"
+        WHAT IF THIS IS A DREAM UNARY
+            WHAT IF THIS IS A DREAM !MINIMUM
+                TALK TO THE HAND "{DEST} = calc('-',0,{A},{ROW.SITE});"
+        I GUESS NOT
+            TALK TO THE HAND "{DEST} = calc('{OP}',{A},{B},{ROW.SITE});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM UNARY
+        TALK TO THE HAND "{DEST} = {OP}{A};"
+    I GUESS NOT
+        TALK TO THE HAND "{DEST} = {A} {OP} {B};"
+
+    TAKE IT BACK
+
+DO IT LEARN IT WELL PRINT_VALUE(T: string, LIT: string) void
+    WHAT IF THIS IS A DREAM MANAGED(T)
+        TALK TO THE HAND "fwrite({LIT}->bytes,1,{LIT}->length,stdout); putchar(10);"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM T == " bool"
+        TALK TO THE HAND "puts({LIT} ? \"AFFIRMATIVE\" : \"NEGATIVE\");"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM T == " float"
+        TALK TO THE HAND "puts(float_part((char[32])\{0\},{LIT}).bytes);"
+        TAKE IT BACK
+    TALK TO THE HAND "printf(\"%lld\\n\",(long long){LIT});"
+    TAKE IT BACK
+
+# A record keeps declaration order even when arguments arrive in another
+# order. Only the active union member participates in ARC and equality.
+DO IT LEARN IT WELL EMIT_LAYOUT(T: string, LAYOUTS: {string: string}) void
+    STAY HERE SYMBOL = C_IDENT(T)
+    STAY HERE NAMES = PARTS(LOOKUP(LAYOUTS, "names{T}"))
+    TALK TO THE HAND "typedef struct \{"
+    WHAT IF THIS IS A DREAM LOOKUP(LAYOUTS, "kind{T}") == "record"
+        REPEAT FIELD in NAMES
+            TALK TO THE HAND "{C_TYPE(LOOKUP(LAYOUTS, "member{T}{FIELD}"))} {C_IDENT(FIELD)};"
+        TALK TO THE HAND "\} {SYMBOL};"
+        TALK TO THE HAND "static void arc{SYMBOL}({SYMBOL} x,int mode)\{"
+        WHAT IF THIS IS A DREAM REMOVE_SUFFIX(T, "?") != "!"
+            TALK TO THE HAND "if(!x.Apresent)return;"
+        REPEAT FIELD in NAMES
+            TALK TO THE HAND ARC_CALL(LOOKUP(LAYOUTS, "member{T}{FIELD}"), "x.{C_IDENT(FIELD)}", "mode")
+        TALK TO THE HAND "\}"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM LOOKUP(LAYOUTS, "kind{T}") == "interface"
+        TALK TO THE HAND "size_t tag; union \{"
+        REPEAT I, RECEIVER in NAMES
+            TALK TO THE HAND "{C_TYPE(RECEIVER)} a{I};"
+        TALK TO THE HAND "\} data; \} {SYMBOL};"
+        TALK TO THE HAND "static void arc{SYMBOL}({SYMBOL} x,int mode)\{switch(x.tag)\{"
+        REPEAT I, RECEIVER in NAMES
+            TALK TO THE HAND "case {I}: {ARC_CALL(RECEIVER, "x.data.a{I}", "mode")} break;"
+        TALK TO THE HAND "default:abort();\}\}"
+        TAKE IT BACK
+    STAY HERE SHAPE = COMPUTE_ENUM_LAYOUT(T, NAMES, LAYOUTS)
+    TALK TO THE HAND "uint{SHAPE.TAG * 8}_t tag;"
+    WHAT IF THIS IS A DREAM SHAPE.PAYLOAD != 0
+        TALK TO THE HAND "union \{"
+    LIQUID METAL RELEASE = ""
+    LIQUID METAL EQUAL = ""
+    REPEAT I, ALT in NAMES
+        STAY HERE ARGS = PARTS(LOOKUP(LAYOUTS, "member{T}{ALT}"))
+        STAY HERE KEY = "a{I}"
+        WHAT IF THIS IS A DREAM list.length(ARGS) == 0
+            GO ON
+        RELEASE = "{RELEASE}case {I}:"
+        EQUAL = "{EQUAL}case {I}: return 1"
+        TALK TO THE HAND "struct \{"
+        REPEAT J, ARG in ARGS
+            LIQUID METAL FIELD_TYPE = C_TYPE(ARG)
+            WHAT IF THIS IS A DREAM ENUM_FIELD_WIDTH(ARG) == 1
+                FIELD_TYPE = "uint8_t"
+            TALK TO THE HAND "{FIELD_TYPE} p{J};"
+            STAY HERE FIELD = "data.{KEY}.p{J}"
+            RELEASE = "{RELEASE}{ARC_CALL(ARG, "x.{FIELD}", "mode")}"
+            WHAT IF THIS IS A DREAM MANAGED(ARG)
+                EQUAL = "{EQUAL} && same(x.{FIELD},y.{FIELD})"
+            I GUESS NOT
+                EQUAL = "{EQUAL} && x.{FIELD} == y.{FIELD}"
+        TALK TO THE HAND "\} {KEY};"
+        RELEASE = "{RELEASE}break;"
+        EQUAL = "{EQUAL};"
+    WHAT IF THIS IS A DREAM SHAPE.PAYLOAD != 0
+        TALK TO THE HAND "\} data;"
+    TALK TO THE HAND "\} {SYMBOL};"
+    STAY HERE ORDINAL = LAYOUTS["ordinal{T}"]
+    WHAT IF THIS IS A DREAM ORDINAL != NO CHANCE
+        TALK TO THE HAND "typedef {SYMBOL} Enum{ORDINAL};"
+    TALK TO THE HAND "static void arc{SYMBOL}({SYMBOL} x,int mode)\{switch(x.tag)\{{RELEASE}\}\}"
+    TALK TO THE HAND "static int eq{SYMBOL}({SYMBOL} x,{SYMBOL} y)\{if(x.tag!=y.tag)return 0;switch(x.tag)\{{EQUAL}default:return 1;\}\}"
+    TAKE IT BACK
+
+DO IT LEARN IT WELL EMIT_LAYOUTS(LAYOUTS: {string: string}) string
+    STAY HERE ALL = PARTS(LOOKUP(LAYOUTS, "@layouts"))
+    LIQUID METAL DONE: {string: bool} = {}
+    LIQUID METAL CELLS = ""
+    REPEAT map.length(DONE) < list.length(ALL)
+        REPEAT T in ALL
+            WHAT IF THIS IS A DREAM DONE[T] != NO CHANCE
+                GO ON
+            LIQUID METAL READY = AFFIRMATIVE
+            WHAT IF THIS IS A DREAM LOOKUP(LAYOUTS, "kind{T}") == "record" || LOOKUP(LAYOUTS, "kind{T}") == "interface"
+                REPEAT FIELD in PARTS(LOOKUP(LAYOUTS, "names{T}"))
+                    STAY HERE ARG = LOOKUP(LAYOUTS, "member{T}{FIELD}")
+                    WHAT IF THIS IS A DREAM AGGREGATE(ARG) && REMOVE_SUFFIX(ARG, "[]") == "!" && REMOVE_SUFFIX(ARG, "[:]") == "!" && DONE[ARG] == NO CHANCE
+                        READY = NEGATIVE
+            WHAT IF THIS IS A DREAM READY
+                EMIT_LAYOUT(T, LAYOUTS)
+                CELLS = "{CELLS}{C_IDENT(T)} {C_IDENT(T)};"
+                DONE = map.put(DONE, T, AFFIRMATIVE)
+    TAKE IT BACK CELLS
+
+LEARN IT WELL TAG_INDEX(LAYOUTS: {string: string}, T: string, ALT: string) int
+    REPEAT I, KEY in PARTS(LOOKUP(LAYOUTS, "names{T}"))
+        WHAT IF THIS IS A DREAM KEY == " {ALT}"
+            TAKE IT BACK I
+    TAKE IT BACK -1
+
+DO IT LEARN IT WELL EMIT_AGGREGATE(ROW: INSTRUCTION, BASE: int, LAYOUTS: {string: string}) void
+    STAY HERE DEST = C_OPERAND(BASE, ROW.PUSH)
+    WHAT IF THIS IS A DREAM ROW.OP == "equal"
+        LIQUID METAL NEGATE = ""
+        WHAT IF THIS IS A DREAM ROW.NAME == "!="
+            NEGATE = "!"
+        TALK TO THE HAND "{DEST} = {NEGATE}eq{C_IDENT(ROW.SITE)}({CALL_ARGS(ROW.POP, BASE)});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.OP == "pack"
+        STAY HERE TAG_NUMBER = TAG_INDEX(LAYOUTS, ROW.PUSH, ROW.NAME)
+        TALK TO THE HAND "\{{C_TYPE(ROW.POP)} payload = {C_OPERAND(BASE, ROW.POP)}; {DEST} = ({C_TYPE(ROW.PUSH)})\{.tag={TAG_NUMBER},.data.a{TAG_NUMBER}=payload\};\}"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.OP == "field"
+        # Both operands share one union cell. Stage the field before
+        # overwriting its owner to avoid partially overlapping struct copies.
+        TALK TO THE HAND "\{{C_TYPE(ROW.PUSH)} projected = {C_OPERAND(BASE, ROW.POP)}.{C_IDENT(" {ROW.NAME}")}; {DEST} = projected;\}"
+        TAKE IT BACK
+    LIQUID METAL ARGS = ""
+    STAY HERE FIELDS = PARTS(ROW.NAME)
+    LIQUID METAL VARIANT_INDEX = -1
+    WHAT IF THIS IS A DREAM ROW.OP == "variant"
+        VARIANT_INDEX = TAG_INDEX(LAYOUTS, ROW.PUSH, ROW.NAME)
+        ARGS = ".tag={VARIANT_INDEX},"
+    REPEAT J, ARG in PARTS(ROW.POP)
+        LIQUID METAL KEY = "data.a{VARIANT_INDEX}.p{J}"
+        WHAT IF THIS IS A DREAM ROW.OP == "record"
+            KEY = C_IDENT(FIELDS[J])
+        ARGS = "{ARGS}.{KEY}={C_OPERAND(BASE + J, ARG)},"
+    TALK TO THE HAND "{DEST} = ({C_TYPE(ROW.PUSH)})\{{ARGS}\};"
+    TAKE IT BACK
+
+DO IT LEARN IT WELL EMIT_MAP(ROW: INSTRUCTION, BASE: int) void
+    STAY HERE T = ROW.NAME
+    STAY HERE DEST = C_OPERAND(BASE, ROW.PUSH)
+    STAY HERE SOURCE = "s{BASE}.map"
+    STAY HERE KEY = "s{BASE + 1}.p"
+    STAY HERE INDEX = "s{BASE + 1}.i"
+    STAY HERE INFO = "sizeof({C_TYPE(T)}),tag{C_IDENT(T)}"
+    WHAT IF THIS IS A DREAM ROW.OP == "map"
+        WHAT IF THIS IS A DREAM ROW.POP == ""
+            TALK TO THE HAND "{DEST} = (Map)\{0\};"
+        I GUESS NOT
+            TALK TO THE HAND "{DEST} = map_put((Map)\{0\},s{BASE}.p,&{C_OPERAND(BASE + 1, T)},{INFO});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.OP == "map.put"
+        TALK TO THE HAND "{DEST} = map_put({SOURCE},{KEY},&{C_OPERAND(BASE + 2, T)},{INFO});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.OP == "map.delete"
+        TALK TO THE HAND "{DEST} = map_delete({SOURCE},{KEY});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.OP == "map.length"
+        TALK TO THE HAND "{DEST} = {SOURCE}.length;"
+        TAKE IT BACK
+    # Stage the optional before overwriting the source cell.
+    WHAT IF THIS IS A DREAM ROW.OP == "map.get"
+        TALK TO THE HAND "\{ {C_TYPE(ROW.PUSH)} found = \{0\}; found.Apresent = map_get({SOURCE},{KEY},&found.Avalue); {DEST} = found; \}"
+    I GUESS NOT
+        TALK TO THE HAND "if ({INDEX} < 0 || {INDEX} >= {SOURCE}.length) abort();"
+        WHAT IF THIS IS A DREAM ROW.OP == "map.key"
+            TALK TO THE HAND "{DEST} = {SOURCE}.store->keys[{INDEX}];"
+        I GUESS NOT
+            TALK TO THE HAND "{DEST} = (({C_TYPE(T)} *){SOURCE}.store->items)[{INDEX}];"
+    TAKE IT BACK
+
+# A subscript borrows its source until the projected value is secured.
+DO IT LEARN IT WELL EMIT_LIST(ROW: INSTRUCTION, BASE: int, RUNNER: bool) void
+    STAY HERE DEST = C_OPERAND(BASE, ROW.PUSH)
+    STAY HERE T = ROW.NAME
+    STAY HERE SOURCE = "s{BASE}.list"
+    STAY HERE WIDTH = "sizeof({C_TYPE(T)})"
+    STAY HERE TYPE_TAG = "tag{C_IDENT(T)}"
+    WHAT IF THIS IS A DREAM ROW.OP == "length"
+        TALK TO THE HAND "{DEST} = {SOURCE}.length;"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.OP == "list"
+        WHAT IF THIS IS A DREAM ROW.POP == ""
+            TALK TO THE HAND "{DEST} = (List)\{0\};"
+        I GUESS NOT
+            TALK TO THE HAND "{DEST} = list_append((List)\{0\},&{C_OPERAND(BASE, T)},{WIDTH},{TYPE_TAG});"
+        TAKE IT BACK
+    WHAT IF THIS IS A DREAM ROW.OP == "append"
+        TALK TO THE HAND "{DEST} = list_append({SOURCE},&{C_OPERAND(BASE + 1, T)},{WIDTH},{TYPE_TAG});"
+        TAKE IT BACK
+    STAY HERE LO = "s{BASE + 1}.i"
+    STAY HERE HI = "s{BASE + 2}.i"
+    LIQUID METAL INVALID = "{LO} >= {SOURCE}.length"
+    WHAT IF THIS IS A DREAM ROW.OP == "slice"
+        INVALID = "{HI} < {LO} || {HI} > {SOURCE}.length"
+    WHAT IF THIS IS A DREAM RUNNER
+        TALK TO THE HAND "if ({LO} < 0 || {INVALID}) failure({ROW.SITE},4);"
+    I GUESS NOT
+        TALK TO THE HAND "if ({LO} < 0 || {INVALID}) \{fprintf(stderr,\"line {ROW.SITE}: list range out of bounds\\n\");exit(1);\}"
+    WHAT IF THIS IS A DREAM ROW.OP == "slice"
+        TALK TO THE HAND "{DEST} = list_copy({SOURCE},{LO},{HI},{HI}-{LO},{WIDTH},{TYPE_TAG});"
+    I GUESS NOT
+        TALK TO THE HAND "{DEST} = (({C_TYPE(T)} *){SOURCE}.store->items)[{LO}];"
+    TAKE IT BACK
+
+# Expressions have already run. Each numeric conversion uses its own
+# scratch buffer until build_string has copied the complete parts array.
+DO IT LEARN IT WELL EMIT_JOIN(ROW: INSTRUCTION, BASE: int, DEST: string) void
+    STAY HERE SEGMENTS = PARTS(ROW.POP)
+    TALK TO THE HAND "{DEST} = build_string(((Part[])\{"
+    REPEAT I, T in SEGMENTS
+        STAY HERE OPERAND = C_OPERAND(BASE + I, T)
+        WHAT IF THIS IS A DREAM T == " string"
+            TALK TO THE HAND "view({OPERAND}),"
+        WHAT IF THIS IS A DREAM T == " int"
+            TALK TO THE HAND "decimal((char[21])\{0\},{OPERAND}),"
+        WHAT IF THIS IS A DREAM T == " float"
+            TALK TO THE HAND "float_part((char[32])\{0\},{OPERAND}),"
+        WHAT IF THIS IS A DREAM T == " bool"
+            TALK TO THE HAND "text_part({OPERAND}?\"AFFIRMATIVE\":\"NEGATIVE\"),"
+    TALK TO THE HAND "\}),{list.length(SEGMENTS)},{ROW.SITE});"
+    TAKE IT BACK
+
+# IR evaluation has already sequenced the receiver and arguments. Snapshot
+# the receiver before the selected body reuses its cell for the result.
+DO IT LEARN IT WELL EMIT_DISPATCH(ROW: INSTRUCTION, BASE: int, FUNCTIONS: {string: string}, LAYOUTS: {string: string}) void
+    STAY HERE ARGS = PARTS(ROW.POP)
+    STAY HERE IFACE = ARGS[0]
+    LIQUID METAL REST = ""
+    REPEAT N, ARG in ARGS
+        WHAT IF THIS IS A DREAM N > 0
+            REST = "{REST},{C_OPERAND(BASE + N, ARG)}"
+    LIQUID METAL PREFIX = ""
+    WHAT IF THIS IS A DREAM ROW.PUSH != ""
+        PREFIX = "{C_OPERAND(BASE, ROW.PUSH)} = "
+    TALK TO THE HAND "\{{C_TYPE(IFACE)} receiver = {C_OPERAND(BASE, IFACE)}; switch(receiver.tag)\{"
+    REPEAT N, CONCRETE in PARTS(LOOKUP(LAYOUTS, "names{IFACE}"))
+        STAY HERE FN = LOOKUP(FUNCTIONS, "{ROW.NAME}@{UNSPACE(CONCRETE)}")
+        TALK TO THE HAND "case {N}: {PREFIX}{FN}(receiver.data.a{N}{REST}); break;"
+    TALK TO THE HAND "default:abort();\}\}"
+    TAKE IT BACK
+
+# Stack heights are static. Every forward edge fixes the height at its label,
+# including a short circuit inside an argument list.
+DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool, LISTS: bool, LAYOUTS: {string: string}) void
+    STAY HERE IO = LAYOUTS["kind IoError"] != NO CHANCE
+    WHAT IF THIS IS A DREAM IO
+        TALK TO THE HAND "int64_t mark = ioSerial;"
+    LIQUID METAL DEPTHS = {"0": 0}
+    LIQUID METAL SLOTS: {string: string} = {}
+    LIQUID METAL BORROWED: {string: int} = {}
+    LIQUID METAL TEMPS: {string: string} = {}
+    LIQUID METAL HEIGHT = 0
+    LIQUID METAL DECLARED = 0
+    LIQUID METAL DIRECT = ""
+    LIQUID METAL RELEASES = ""
+    REPEAT I, ROW in G.CODE
+        STAY HERE OP = ROW.OP
+        STAY HERE IDENT = ROW.NAME
+        STAY HERE SLOT = LOOKUP(SLOTS, IDENT)
+        WHAT IF THIS IS A DREAM OP == "param"
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "block"
+            WHAT IF THIS IS A DREAM I == 0
+                # The caller keeps arguments alive through the call. A tail
+                # restart replaces them, so it still needs owning slots.
+                LIQUID METAL RESTART = NEGATIVE
+                LIQUID METAL REPLACED: {string: int} = {}
+                REPEAT STEP in G.CODE
+                    WHAT IF THIS IS A DREAM STEP.OP == "store" && REPLACED[STEP.NAME] == NO CHANCE
+                        REPLACED = map.put(REPLACED, STEP.NAME, 1)
+                    WHAT IF THIS IS A DREAM STEP.OP == "tail"
+                        RESTART = AFFIRMATIVE
+                        ABORT MISSION
+                LIQUID METAL J = 1
+                REPEAT J < list.length(G.CODE) && G.CODE[J].OP == "param"
+                    STAY HERE PARAM_SLOT = "v{J}"
+                    SLOTS = map.put(SLOTS, G.CODE[J].NAME, PARAM_SLOT)
+                    WHAT IF THIS IS A DREAM MANAGED(G.CODE[J].PUSH)
+                        WHAT IF THIS IS A DREAM RESTART || REPLACED[G.CODE[J].NAME] != NO CHANCE
+                            TALK TO THE HAND ARC_CALL(G.CODE[J].PUSH, PARAM_SLOT, "1")
+                        I GUESS NOT
+                            BORROWED = map.put(BORROWED, PARAM_SLOT, 1)
+                    J += 1
+                WHAT IF THIS IS A DREAM RESTART
+                    TALK TO THE HAND "restart: ;"
+            STAY HERE DEPTH = DEPTHS["{ROW.YES}"]
+            WHAT IF THIS IS A DREAM DEPTH != NO CHANCE
+                HEIGHT = DEPTH
+            TALK TO THE HAND "block{ROW.YES}: ;"
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "release" || OP == "release-old"
+            WHAT IF THIS IS A DREAM BORROWED[SLOT] == NO CHANCE
+                RELEASES = "{RELEASES}{ARC_CALL(ROW.POP, SLOT, "0")}"
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "end"
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "case"
+            STAY HERE OWNER = LOOKUP(SLOTS, ROW.SITE)
+            WHAT IF THIS IS A DREAM G.CODE[I - 1].OP != "case"
+                LIQUID METAL N = I
+                REPEAT G.CODE[N].OP == "case"
+                    REPEAT DECLARED < C_ARITY(G.CODE[N].PUSH)
+                        TALK TO THE HAND "Cell s{DECLARED};"
+                        DECLARED += 1
+                    N += 1
+                TALK TO THE HAND "switch ({OWNER}.tag)\{"
+            STAY HERE VARIANT_INDEX = TAG_INDEX(LAYOUTS, ROW.POP, IDENT)
+            TALK TO THE HAND "case {VARIANT_INDEX}:"
+            REPEAT J, ARG in PARTS(ROW.PUSH)
+                TALK TO THE HAND "{C_OPERAND(J, ARG)} = {OWNER}.data.a{VARIANT_INDEX}.p{J};"
+            DEPTHS = map.put(DEPTHS, "{ROW.YES}", C_ARITY(ROW.PUSH))
+            TALK TO THE HAND "goto block{ROW.YES};"
+            WHAT IF THIS IS A DREAM G.CODE[I + 1].OP != "case"
+                TALK TO THE HAND "default:abort();\}"
+            GO ON
+        STAY HERE TRANSFER = OP == "return" || OP == "tail"
+        STAY HERE STORE = OP == "store" || OP == "bind"
+        STAY HERE LIMIT = HEIGHT
+        HEIGHT -= C_ARITY(ROW.POP)
+        WHAT IF THIS IS A DREAM OP == "bind" || OP == "branch"
+            HEIGHT -= 1
+        WHAT IF THIS IS A DREAM TRANSFER
+            HEIGHT = 0
+        STAY HERE BASE = HEIGHT
+        STAY HERE DEST = C_OPERAND(BASE, ROW.PUSH)
+        WHAT IF THIS IS A DREAM ROW.PUSH != "" && OP != "bind"
+            HEIGHT += 1
+            WHAT IF THIS IS A DREAM HEIGHT > DECLARED
+                TALK TO THE HAND "Cell s{BASE};"
+                DECLARED += 1
+        WHAT IF THIS IS A DREAM OP == "tail"
+            REPEAT J, PARAM in G.CODE
+                WHAT IF THIS IS A DREAM J > LIMIT
+                    ABORT MISSION
+                WHAT IF THIS IS A DREAM J > 0 && MANAGED(PARAM.PUSH)
+                    TALK TO THE HAND ARC_CALL(PARAM.PUSH, C_OPERAND(LIMIT - J, PARAM.PUSH), "1")
+        WHAT IF THIS IS A DREAM (STORE && (MANAGED(ROW.PUSH) || MANAGED(ROW.POP))) || (OP == "return" && MANAGED(" {G.RESULT}"))
+            LIQUID METAL T = " {G.RESULT}"
+            WHAT IF THIS IS A DREAM STORE
+                T = "{ROW.POP}{ROW.PUSH}"
+            TALK TO THE HAND ARC_CALL(T, C_OPERAND(BASE, T), "1")
+        WHAT IF THIS IS A DREAM RELEASES != ""
+            TALK TO THE HAND RELEASES
+            RELEASES = ""
+        WHAT IF THIS IS A DREAM OP == "jump" || OP == "branch"
+            DEPTHS = map.put(DEPTHS, "{ROW.YES}", HEIGHT)
+            DEPTHS = map.put(DEPTHS, "{ROW.NO}", HEIGHT)
+            WHAT IF THIS IS A DREAM OP == "jump"
+                TALK TO THE HAND "goto block{ROW.YES};"
+            I GUESS NOT
+                TALK TO THE HAND "if (s{BASE}.i) goto block{ROW.YES}; else goto block{ROW.NO};"
+        WHAT IF THIS IS A DREAM OP == "bind"
+            SLOTS = map.put(SLOTS, IDENT, "v{I}")
+            TALK TO THE HAND "{C_TYPE(ROW.PUSH)} v{I} = {DEST};"
+        WHAT IF THIS IS A DREAM OP == "store"
+            TALK TO THE HAND "{SLOT} = {C_OPERAND(BASE, ROW.POP)};"
+        WHAT IF THIS IS A DREAM OP == "none"
+            TALK TO THE HAND "{DEST} = ({C_TYPE(ROW.PUSH)})\{0\};"
+        WHAT IF THIS IS A DREAM OP == "const"
+            C_CONSTANT(ROW, I, DEST)
+        WHAT IF THIS IS A DREAM OP == "retain" || OP == "load"
+            WHAT IF THIS IS A DREAM G.CODE[I + 1].OP == "print"
+                DIRECT = SLOT
+            I GUESS NOT
+                TALK TO THE HAND "{DEST} = {SLOT};"
+        WHAT IF THIS IS A DREAM OP == "assert"
+            TALK TO THE HAND "if(!{C_OPERAND(BASE, ROW.POP)})failure(at({ROW.SITE}),0);"
+        WHAT IF THIS IS A DREAM OP == "print"
+            WHAT IF THIS IS A DREAM DIRECT == ""
+                DIRECT = C_OPERAND(BASE, ROW.POP)
+            PRINT_VALUE(ROW.POP, DIRECT)
+            DIRECT = ""
+        WHAT IF THIS IS A DREAM OP == "binary" || OP == "unary"
+            C_OPERATION(ROW, BASE, MINIMUM_LITERAL(G, I))
+        WHAT IF THIS IS A DREAM OP == "join"
+            EMIT_JOIN(ROW, BASE, DEST)
+        WHAT IF THIS IS A DREAM OP == "dispatch"
+            EMIT_DISPATCH(ROW, BASE, FUNCTIONS, LAYOUTS)
+        STAY HERE ALLOCATION = OP == "call" && ALLOCATION_SITE(IDENT)
+        WHAT IF THIS IS A DREAM OP == "call"
+            LIQUID METAL PREFIX = ""
+            WHAT IF THIS IS A DREAM ROW.PUSH != ""
+                PREFIX = "{DEST} = "
+            LIQUID METAL ARGS = CALL_ARGS(ROW.POP, BASE)
+            WHAT IF THIS IS A DREAM ALLOCATION || IDENT == "bytes.at"
+                ARGS = "{ARGS},{ROW.SITE}"
+            STAY HERE METHOD = LAYOUTS["implementsMethod {IDENT}"] != NO CHANCE
+            WHAT IF THIS IS A DREAM METHOD
+                # Snapshot the typed receiver and arguments before reusing the
+                # first cell for the result. The callee borrows these values.
+                TALK TO THE HAND "\{"
+                ARGS = ""
+                REPEAT N, T in PARTS(ROW.POP)
+                    TALK TO THE HAND "{C_TYPE(T)} v{N} = {C_OPERAND(BASE + N, T)};"
+                    WHAT IF THIS IS A DREAM N > 0
+                        ARGS = "{ARGS},"
+                    ARGS = "{ARGS}v{N}"
+            STAY HERE CALL = "{LOOKUP(FUNCTIONS, IDENT)}({ARGS})"
+            WHAT IF THIS IS A DREAM LAYOUTS["runtime {IDENT}"] != NO CHANCE
+                STAY HERE HOST = "{LOOKUP(LAYOUTS, "runtime {IDENT}")}({ARGS})"
+                WHAT IF THIS IS A DREAM ROW.PUSH == ""
+                    TALK TO THE HAND "{HOST};"
+                I GUESS NOT
+                    WHAT IF THIS IS A DREAM ROW.PUSH == " IoError?"
+                        TALK TO THE HAND "#ifdef SIGPIPE\nvoid (*saved{I})(int) = signal(SIGPIPE,SIG_IGN);\n#endif"
+                        TALK TO THE HAND "{DEST} = {HOST};"
+                        TALK TO THE HAND "#ifdef SIGPIPE\nif(!{DEST}.Apresent && saved{I}!=SIG_ERR)signal(SIGPIPE,saved{I});\n#endif"
+                    I GUESS NOT
+                        LIQUID METAL WRAPPER = "IoResult"
+                        WHAT IF THIS IS A DREAM ROW.PUSH == " __handle"
+                            WRAPPER = "IoHandle"
+                        TALK TO THE HAND "{WRAPPER} result{I} = {HOST};"
+                        TALK TO THE HAND "{DEST} = ({C_TYPE(ROW.PUSH)})\{result{I}.r0,result{I}.r1\};"
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM IDENT == "string.decode" || IDENT == "int.parse" || IDENT == "int.fromFloat"
+                    LIQUID METAL WRAPPER = "OptInt"
+                    WHAT IF THIS IS A DREAM IDENT == "string.decode"
+                        WRAPPER = "OptString"
+                    TALK TO THE HAND "{WRAPPER} result{I} = {CALL};"
+                    TALK TO THE HAND "{DEST} = ({C_TYPE(ROW.PUSH)})\{.Avalue=result{I}.value,.Apresent=result{I}.present\};"
+                I GUESS NOT
+                    WHAT IF THIS IS A DREAM ALLOCATION
+                        # The owner survives reuse of the operand cell.
+                        TALK TO THE HAND "String *v{I} = {CALL};"
+                        TALK TO THE HAND "{DEST} = v{I};"
+                    I GUESS NOT
+                        TALK TO THE HAND "{PREFIX}{CALL};"
+            WHAT IF THIS IS A DREAM METHOD
+                TALK TO THE HAND "\}"
+        WHAT IF THIS IS A DREAM MAP_OP(OP)
+            EMIT_MAP(ROW, BASE)
+        WHAT IF THIS IS A DREAM LIST_OP(OP)
+            EMIT_LIST(ROW, BASE, LAYOUTS["@runner"] != NO CHANCE)
+        STAY HERE CONSTRUCTION = OP == "record" || OP == "variant" || OP == "field" || OP == "pack"
+        WHAT IF THIS IS A DREAM CONSTRUCTION || OP == "equal"
+            EMIT_AGGREGATE(ROW, BASE, LAYOUTS)
+        # Follow only projections rooted in a borrowed parameter. Other
+        # owners can disappear before the projected operand is consumed
+        # (for example, when unpacking a multiple-result call).
+        STAY HERE PROJECTION = OP == "field" || OP == "index" || OP == "map.get" || OP == "map.key" || OP == "map.value"
+        STAY HERE BORROW = PROJECTION && LOOKUP(TEMPS, "{BASE}") == "parameter"
+        WHAT IF THIS IS A DREAM (CONSTRUCTION || PROJECTION) && !BORROW && MANAGED(ROW.PUSH)
+            TALK TO THE HAND ARC_CALL(ROW.PUSH, DEST, "1")
+        # Calls borrow inputs. Release each consumed temporary by its saved
+        # pointer, even when the result overwrote the first argument cell.
+        LIQUID METAL J = BASE
+        REPEAT J < LIMIT
+            STAY HERE TMP = LOOKUP(TEMPS, "{J}")
+            WHAT IF THIS IS A DREAM TMP != ""
+                WHAT IF THIS IS A DREAM TMP != "parameter"
+                    TALK TO THE HAND TMP
+                TEMPS = map.put(TEMPS, "{J}", "")
+            J += 1
+        WHAT IF THIS IS A DREAM (OP == "retain" && BORROWED[SLOT] != NO CHANCE) || (BORROW && MANAGED(ROW.PUSH))
+            TEMPS = map.put(TEMPS, "{BASE}", "parameter")
+        WHAT IF THIS IS A DREAM (OP == "call" || OP == "dispatch" || OP == "join" || CONSTRUCTION || MAP_OP(OP) || LIST_OP(OP)) && !BORROW && MANAGED(ROW.PUSH)
+            LIQUID METAL OWNER = "v{I}"
+            WHAT IF THIS IS A DREAM !ALLOCATION
+                OWNER = "tmp{I}"
+                TALK TO THE HAND "{C_TYPE(ROW.PUSH)} {OWNER} = {DEST};"
+            TEMPS = map.put(TEMPS, "{BASE}", ARC_CALL(ROW.PUSH, OWNER, "0"))
+        WHAT IF THIS IS A DREAM IO && (OP == "tail" || OP == "return")
+            TALK TO THE HAND "ioCleanup(mark);"
+        WHAT IF THIS IS A DREAM OP == "tail"
+            J = 1
+            REPEAT J <= LIMIT
+                TALK TO THE HAND "v{J} = {C_OPERAND(LIMIT - J, G.CODE[J].PUSH)};"
+                J += 1
+            TALK TO THE HAND "goto restart;"
+        WHAT IF THIS IS A DREAM OP == "return"
+            WHAT IF THIS IS A DREAM MAIN
+                WHAT IF THIS IS A DREAM LISTS
+                    TALK TO THE HAND "#if defined(ARNIE_LIST_STATS) && !defined(main)\nfprintf(stderr,\"LIST copied_bytes=%zu capacity_changes=%zu\\n\",list_copied_bytes,list_capacity_changes);\n#endif"
+                WHAT IF THIS IS A DREAM IO
+                    TALK TO THE HAND "#ifdef ARNIE_ARC_STATS\nif(arc_report()) return 1;\n#endif\nreturn ioExit;"
+                I GUESS NOT
+                    TALK TO THE HAND "#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\nreturn 0;"
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM G.RESULT == "void"
+                    TALK TO THE HAND "return;"
+                I GUESS NOT
+                    STAY HERE T = " {G.RESULT}"
+                    TALK TO THE HAND "return {C_OPERAND(0, T)};"
+    TALK TO THE HAND "\}"
+    TAKE IT BACK
+
+DO IT LEARN IT WELL EMIT_PROGRAM(GRAPHS: [GRAPH], HOSTS: {string: string}, RUNTIME: int, LAYOUTS: {string: string}) int
+    STAY HERE RUNNER = LOOKUP(LAYOUTS, "@runner")
+    LIQUID METAL NEEDS = {"base": 1}
+    WHAT IF THIS IS A DREAM RUNNER == "bench-ir"
+        NEEDS = map.put(NEEDS, "benchmark", 1)
+    STAY HERE IO = LAYOUTS["kind IoError"] != NO CHANCE
+    WHAT IF THIS IS A DREAM IO
+        REPEAT FEATURE in ["arc", "unicode", "part", "float", "concat"]
+            NEEDS = map.put(NEEDS, FEATURE, 1)
+    LIQUID METAL TAGS: {string: int} = {}
+    REPEAT T in PARTS(LOOKUP(LAYOUTS, "@layouts"))
+        REPEAT FIELD in PARTS(LOOKUP(LAYOUTS, "names{T}"))
+            WHAT IF THIS IS A DREAM REMOVE_SUFFIX(LOOKUP(LAYOUTS, "member{T}{FIELD}"), "[:]") != "!"
+                NEEDS = map.put(NEEDS, "maps", 1)
+            WHAT IF THIS IS A DREAM REMOVE_SUFFIX(LOOKUP(LAYOUTS, "member{T}{FIELD}"), "[]") != "!"
+                NEEDS = map.put(NEEDS, "lists", 1)
+    WHAT IF THIS IS A DREAM LOOKUP(LAYOUTS, "@layouts") != ""
+        NEEDS = map.put(NEEDS, "same", 1)
+        NEEDS = map.put(NEEDS, "arc", 1)
+    REPEAT G in GRAPHS
+        REPEAT I, ROW in G.CODE
+            WHAT IF THIS IS A DREAM REMOVE_SUFFIX(ROW.PUSH, "[]") != "!" || LIST_OP(ROW.OP)
+                NEEDS = map.put(NEEDS, "lists", 1)
+                NEEDS = map.put(NEEDS, "arc", 1)
+            WHAT IF THIS IS A DREAM REMOVE_SUFFIX(ROW.PUSH, "[:]") != "!" || MAP_OP(ROW.OP)
+                NEEDS = map.put(NEEDS, "maps", 1)
+                NEEDS = map.put(NEEDS, "same", 1)
+                NEEDS = map.put(NEEDS, "arc", 1)
+            WHAT IF THIS IS A DREAM (MAP_OP(ROW.OP) || LIST_OP(ROW.OP)) && TAGS[ROW.NAME] == NO CHANCE
+                TAGS = map.put(TAGS, ROW.NAME, map.length(TAGS))
+            WHAT IF THIS IS A DREAM ROW.OP == "binary" || ROW.OP == "unary"
+                WHAT IF THIS IS A DREAM ROW.PUSH == " int" && !MINIMUM_LITERAL(G, I)
+                    NEEDS = map.put(NEEDS, "calc", 1)
+                WHAT IF THIS IS A DREAM ROW.POP == " string string" || ROW.POP == " bytes bytes"
+                    NEEDS = map.put(NEEDS, "same", 1)
+            WHAT IF THIS IS A DREAM ROW.OP == "print" && ROW.POP == " float"
+                NEEDS = map.put(NEEDS, "part", 1)
+                NEEDS = map.put(NEEDS, "float", 1)
+            WHAT IF THIS IS A DREAM ROW.OP == "join"
+                NEEDS = map.put(NEEDS, "part", 1)
+                NEEDS = map.put(NEEDS, "concat", 1)
+                NEEDS = map.put(NEEDS, "arc", 1)
+                REPEAT T in PARTS(ROW.POP)
+                    WHAT IF THIS IS A DREAM T == " int"
+                        NEEDS = map.put(NEEDS, "decimal", 1)
+                    WHAT IF THIS IS A DREAM T == " bool" || T == " float"
+                        NEEDS = map.put(NEEDS, "float", 1)
+            WHAT IF THIS IS A DREAM ROW.OP == "call"
+                WHAT IF THIS IS A DREAM ALLOCATION_SITE(ROW.NAME)
+                    NEEDS = map.put(NEEDS, "part", 1)
+                    NEEDS = map.put(NEEDS, "concat", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "bytes.fromInt" || ROW.NAME == "bytes.slice" || ROW.NAME == "string.fromInt" || ROW.NAME == "string.fromFloat"
+                    NEEDS = map.put(NEEDS, "site", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "bytes.fromInt"
+                    NEEDS = map.put(NEEDS, "octet", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "bytes.slice"
+                    NEEDS = map.put(NEEDS, "slice", 1)
+                    NEEDS = map.put(NEEDS, "length", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "string.fromInt"
+                    NEEDS = map.put(NEEDS, "decimal", 1)
+                    NEEDS = map.put(NEEDS, "from_int", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "string.fromFloat"
+                    NEEDS = map.put(NEEDS, "float", 1)
+                    NEEDS = map.put(NEEDS, "from_float", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "string.length" || ROW.NAME == "string.decode"
+                    NEEDS = map.put(NEEDS, "unicode", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "string.decode"
+                    NEEDS = map.put(NEEDS, "decode", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "float.fromInt"
+                    NEEDS = map.put(NEEDS, "to_float", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "int.fromFloat"
+                    NEEDS = map.put(NEEDS, "to_int", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "int.parse"
+                    NEEDS = map.put(NEEDS, "parse_int", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "bytes.encode" || ROW.NAME == "string.decode"
+                    NEEDS = map.put(NEEDS, "encode", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "bytes.at"
+                    NEEDS = map.put(NEEDS, "bounds", 1)
+                    NEEDS = map.put(NEEDS, "length", 1)
+                WHAT IF THIS IS A DREAM ROW.NAME == "bytes.length"
+                    NEEDS = map.put(NEEDS, "length", 1)
+            WHAT IF THIS IS A DREAM MANAGED(ROW.PUSH) && (ROW.OP == "call" || ROW.OP == "param" || ROW.OP == "bind")
+                NEEDS = map.put(NEEDS, "arc", 1)
+            WHAT IF THIS IS A DREAM ROW.OP == "return" && MANAGED(" {G.RESULT}")
+                NEEDS = map.put(NEEDS, "arc", 1)
+    TALK TO THE HAND "#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>"
+    WHAT IF THIS IS A DREAM NEEDS["lists"] != NO CHANCE || NEEDS["maps"] != NO CHANCE
+        TALK TO THE HAND "static void element_arc(int,void *,int);"
+    WHAT IF THIS IS A DREAM RUNNER != ""
+        TALK TO THE HAND "static int col; static size_t start,end;"
+        TALK TO THE HAND "static int at(int l,int c,size_t a,size_t b)\{col=c;start=a;end=b;return l;\}"
+        TALK TO THE HAND "static void failure(int l,int k)\{fprintf(stderr,\"%d %d %zu %zu %d%c\",l,col,start,end,k,10);exit(1);\}"
+    WHAT IF THIS IS A DREAM NEEDS["decode"] != NO CHANCE
+        TALK TO THE HAND "typedef struct \{int present; struct String *value;\} OptString;"
+    WHAT IF THIS IS A DREAM NEEDS["parse_int"] != NO CHANCE || NEEDS["to_int"] != NO CHANCE
+        TALK TO THE HAND "#include <stdint.h>\ntypedef struct \{int present; int64_t value;\} OptInt;"
+    WHAT IF THIS IS A DREAM NEEDS["bounds"] != NO CHANCE || NEEDS["slice"] != NO CHANCE || NEEDS["octet"] != NO CHANCE
+        WHAT IF THIS IS A DREAM RUNNER != ""
+            TALK TO THE HAND "static void bounds(int line)\{failure(line,3);\}"
+        I GUESS NOT
+            TALK TO THE HAND "static void bounds(int line)\{fprintf(stderr,\"line %d: byte range out of bounds%c\",line,10);exit(1);\}"
+    LIQUID METAL HELPERS = ""
+    LIQUID METAL INDEX = RUNTIME
+    REPEAT AFFIRMATIVE
+        STAY HERE FEATURE, DONE = ioArgument(INDEX)
+        WHAT IF THIS IS A DREAM DONE != NO CHANCE
+            ABORT MISSION
+        STAY HERE FRAGMENT, MISSING = ioArgument(INDEX + 1)
+        WHAT IF THIS IS A DREAM MISSING != NO CHANCE
+            TAKE IT BACK 2
+        WHAT IF THIS IS A DREAM FEATURE == "io" && IO
+            HELPERS = "{HELPERS}{FRAGMENT}"
+        WHAT IF THIS IS A DREAM NEEDS[FEATURE] != NO CHANCE
+            TALK TO THE HAND FRAGMENT
+        INDEX += 2
+    LIQUID METAL CELLS = EMIT_LAYOUTS(LAYOUTS)
+    WHAT IF THIS IS A DREAM IO
+        TALK TO THE HAND "typedef {C_TYPE(" IoError?")} OptIoError;"
+        REPEAT I, ALT in ["Argument", "Encoding", "Path", "Open", "Read", "Write"]
+            TALK TO THE HAND "static const OptIoError io{ALT}Error = \{.Apresent=1,.Avalue.tag={I}\};"
+        TALK TO THE HAND HELPERS
+    WHAT IF THIS IS A DREAM NEEDS["lists"] != NO CHANCE
+        CELLS = "{CELLS}List list;"
+    WHAT IF THIS IS A DREAM NEEDS["maps"] != NO CHANCE
+        CELLS = "{CELLS}Map map;"
+    WHAT IF THIS IS A DREAM NEEDS["lists"] != NO CHANCE || NEEDS["maps"] != NO CHANCE
+        REPEAT T, N in TAGS
+            TALK TO THE HAND "enum \{ tag{C_IDENT(T)} = {N} \};"
+        TALK TO THE HAND "static void element_arc(int type,void *item,int mode)\{switch(type)\{"
+        REPEAT T, N in TAGS
+            TALK TO THE HAND "case {N}: {ARC_CALL(T, "*({C_TYPE(T)} *)item", "mode")}break;"
+        TALK TO THE HAND "default:abort();\}\}"
+    TALK TO THE HAND "typedef union \{ int64_t i; double f; String *p; {CELLS}\} Cell;"
+    WHAT IF THIS IS A DREAM NEEDS["calc"] != NO CHANCE
+        TALK TO THE HAND "static int64_t calc(char op,int64_t a,int64_t b,int line)\{"
+        TALK TO THE HAND "int64_t out; int err=checked(op,a,b,&out);"
+        WHAT IF THIS IS A DREAM RUNNER != ""
+            TALK TO THE HAND "if(err)failure(line,err);"
+        I GUESS NOT
+            TALK TO THE HAND "if(err)\{fprintf(stderr,\"line %d: %s\\n\",line,err==2?\"division by zero\":\"integer overflow\"); exit(1);\}"
+        TALK TO THE HAND "return out;\}"
+    LIQUID METAL FUNCTIONS = {"float.fromInt": "to_float", "int.fromFloat": "to_int", "bytes.concat": "concat", "bytes.fromInt": "octet", "bytes.slice": "slice", "string.length": "codepoints", "string.decode": "decode", "string.fromInt": "from_int", "string.fromFloat": "from_float", "int.parse": "parse_int", "bytes.at": "at_byte", "string.concat": "concat", "bytes.encode": "encode", "bytes.length": "byte_length"}
+    REPEAT IDENT, HOST_ARGS in HOSTS
+        STAY HERE _ = HOST_ARGS
+        FUNCTIONS = map.put(FUNCTIONS, IDENT, IDENT)
+    REPEAT I, G in GRAPHS
+        WHAT IF THIS IS A DREAM !G.MAIN
+            STAY HERE SYMBOL = "fn{I}"
+            FUNCTIONS = map.put(FUNCTIONS, G.FN, SYMBOL)
+            TALK TO THE HAND "{C_SIGNATURE(G, SYMBOL)};"
+    REPEAT I, G in GRAPHS
+        STAY HERE MODULE = LAYOUTS["module {I}"]
+        WHAT IF THIS IS A DREAM MODULE != NO CHANCE
+            TALK TO THE HAND "#module {MODULE}"
+        WHAT IF THIS IS A DREAM LAYOUTS["cached {I}"] != NO CHANCE
+            GO ON
+        STAY HERE MAIN = G.MAIN
+        WHAT IF THIS IS A DREAM MAIN
+            WHAT IF THIS IS A DREAM IO
+                TALK TO THE HAND "int main(int argc,char **argv)\{ioCount=argc-1; ioArgs=argv+1;"
+            I GUESS NOT
+                TALK TO THE HAND "int main(void)\{"
+        I GUESS NOT
+            TALK TO THE HAND "{C_SIGNATURE(G, LOOKUP(FUNCTIONS, G.FN))} \{"
+        WHAT IF THIS IS A DREAM LAYOUTS["public {G.FN}"] != NO CHANCE
+            TALK TO THE HAND "ARNIE_ENTER(\"{G.FN}\");"
+        EMIT_BODY(G, FUNCTIONS, MAIN, NEEDS["lists"] != NO CHANCE, LAYOUTS)
+    WHAT IF THIS IS A DREAM RUNNER != ""
+        # A query with no index lists the selected names without running any case.
+        TALK TO THE HAND "int main(int argc,char **argv)\{if(argc==1)\{"
+        REPEAT G in GRAPHS
+            STAY HERE TITLE = LAYOUTS["case {G.FN}"]
+            WHAT IF THIS IS A DREAM TITLE != NO CHANCE
+                STAY HERE ENCODED, SIZE = C_QUOTED(TITLE)
+                TALK TO THE HAND "if(fwrite(\"{ENCODED}\",1,{SIZE + 1},stdout)!={SIZE + 1})return 2;"
+        TALK TO THE HAND "return fflush(stdout)?2:0;\}if(argc!=2)return 2;switch(atoi(argv[1]))\{"
+        LIQUID METAL N = 0
+        REPEAT G in GRAPHS
+            WHAT IF THIS IS A DREAM LAYOUTS["case {G.FN}"] != NO CHANCE
+                STAY HERE SYMBOL = LOOKUP(FUNCTIONS, G.FN)
+                WHAT IF THIS IS A DREAM RUNNER == "bench-ir"
+                    TALK TO THE HAND "case {N}:return measure({SYMBOL});"
+                I GUESS NOT
+                    TALK TO THE HAND "case {N}:{SYMBOL}();return 0;"
+                N += 1
+        TALK TO THE HAND "default:return 2;\}\}"
+    TAKE IT BACK 0

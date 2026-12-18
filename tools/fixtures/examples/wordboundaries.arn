@@ -1,0 +1,7 @@
+LEARN IT WELL repeatCount(_: int) int
+    TAKE IT BACK 42
+
+IT'S SHOWTIME
+    STAY HERE affirmative1 = repeatCount(0)
+    STAY HERE _ = affirmative1
+    TALK TO THE HAND "userId {affirmative1}"

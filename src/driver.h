@@ -244,7 +244,9 @@ int main(int argc, char **argv) {
     preview = driver_source || !strcmp(flag,"--stdout");
     bool resolve = argc==3 && (!strcmp(argv[1],"resolve") || !strcmp(argv[1],"check-arnie") || !strcmp(argv[1],"check-driver") || !strcmp(argv[1],"scanner-ir") || !strcmp(argv[1],"driver-project-ir"));
     bool ir = argc==3 && (!strcmp(argv[1],"driver-ir") || !strcmp(argv[1],"ir") || !strcmp(argv[1],"ir-opt") || !strcmp(argv[1],"emit-ir"));
-    bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
+    bool private_check = (argc==3 || (argc==4 && !strcmp(argv[3],"--json"))) && !strcmp(argv[1],"check-driver");
+    if (private_check) { resolve = false; driver_source = true; }
+    bool check = private_check || ir || (argc>=3 && !strcmp(argv[1],"check"));
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");

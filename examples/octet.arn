@@ -1,7 +1,7 @@
 IT'S SHOWTIME
-    STAY HERE data = bytes.encode("🦋")
-    STAY HERE first = bytes.at(data, 0)
-    STAY HERE part = bytes.slice(data, 0, 1)
-    TALK TO THE HAND "First byte {first} of {bytes.length(data)}"
-    WHAT IF THIS IS A DREAM string.decode(part) == NO CHANCE
+    STAY HERE DATA = bytes.encode("🦋")
+    STAY HERE FIRST = bytes.at(DATA, 0)
+    STAY HERE PART = bytes.slice(DATA, 0, 1)
+    TALK TO THE HAND "First byte {FIRST} of {bytes.length(DATA)}"
+    WHAT IF THIS IS A DREAM string.decode(PART) == NO CHANCE
         TALK TO THE HAND "Incomplete character"

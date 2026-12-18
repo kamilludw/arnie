@@ -1,0 +1,6 @@
+LEARN IT WELL nextValue(currentValue: int) int
+    TAKE IT BACK currentValue + 1
+
+IT'S SHOWTIME
+    STAY HERE itemCount = 41
+    TALK TO THE HAND "items {nextValue(itemCount)}"

@@ -1,14 +1,14 @@
-TRUST ME Price
-    LEARN IT WELL total() int
+TRUST ME PRICE
+    LEARN IT WELL TOTAL() int
 
-WHAT'S IN THIS Order
-    units: int
-    cost: int
+WHAT'S IN THIS ORDER
+    UNITS: int
+    COST: int
 
-YOU ARE JOHN CONNOR Price for Order
-    LEARN IT WELL total() int
-        TAKE IT BACK self.units * self.cost
+YOU ARE JOHN CONNOR PRICE for ORDER
+    LEARN IT WELL TOTAL() int
+        TAKE IT BACK self.UNITS * self.COST
 
 IT'S SHOWTIME
-    STAY HERE basket = Order(units = 6, cost = 7)
-    TALK TO THE HAND Price.total(basket)
+    STAY HERE BASKET = ORDER(UNITS = 6, COST = 7)
+    TALK TO THE HAND PRICE.TOTAL(BASKET)

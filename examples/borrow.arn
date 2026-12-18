@@ -1,9 +1,9 @@
-WHAT'S IN THIS Shelf
-    titles: [string]
+WHAT'S IN THIS SHELF
+    TITLES: [string]
 
-LEARN IT WELL firstTitle(shelf: Shelf) string
-    TAKE IT BACK shelf.titles[0]
+LEARN IT WELL FIRST_TITLE(SOURCE_SHELF: SHELF) string
+    TAKE IT BACK SOURCE_SHELF.TITLES[0]
 
 IT'S SHOWTIME
-    STAY HERE name = firstTitle(Shelf(titles = [string.concat("North", " Star")]))
-    TALK TO THE HAND name
+    STAY HERE NAME = FIRST_TITLE(SHELF(TITLES = [string.concat("North", " Star")]))
+    TALK TO THE HAND NAME

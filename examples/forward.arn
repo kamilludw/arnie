@@ -1,8 +1,8 @@
-LEARN IT WELL readValue(box: Box) int
-    TAKE IT BACK box.value
+LEARN IT WELL READ_VALUE(INPUT_BOX: BOX) int
+    TAKE IT BACK INPUT_BOX.VALUE
 
-WHAT'S IN THIS Box
-    value: int
+WHAT'S IN THIS BOX
+    VALUE: int
 
 IT'S SHOWTIME
-    TALK TO THE HAND readValue(Box(value = 42))
+    TALK TO THE HAND READ_VALUE(BOX(VALUE = 42))

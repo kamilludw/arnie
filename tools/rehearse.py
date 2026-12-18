@@ -73,52 +73,7 @@ def roots(work, upper, hosts):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--candidate-plan", action="store_true", help="preflight a complete candidate checkout")
-    mode.add_argument("--candidate", action="store_true", help="run make verify from the complete candidate root")
-    mode.add_argument("--assembled-discovery", action="store_true", help="discover tests in both assembled grammars")
-    mode.add_argument("--assemble", action="store_true", help="stage the complete corpus and replay history")
-    mode.add_argument("--guide", action="store_true", help="preview or rehearse the guide text programs")
-    parser.add_argument("--choices", type=Path, help="explicit guide review list")
-    mode.add_argument("--discovery", action="store_true", help="inventory discovery and exercise the legacy cases")
-    mode.add_argument("--history", action="store_true", help="run all unchanged milestones in a legacy environment")
-    mode.add_argument("--offline", action="store_true", help="test an empty uppercase Makefile build and fallback")
-    mode.add_argument("--roots", action="store_true", help="rebuild both uppercase roots and recover from C")
-    args = parser.parse_args()
     if os.environ.get("ARNIE_DISCOVERY_REPLAY") == "1":
-        parser.error("nested rehearsal inside discovery replay")
-    with tempfile.TemporaryDirectory() as tmp:
-        if args.candidate or args.candidate_plan:
-            if not args.choices:
-                parser.error("candidate rehearsal requires --choices")
-            import candidate_checkout
-            candidate_checkout.candidate(Path(tmp).resolve(), CHOICES, args.choices.resolve(), args.candidate)
-            sys.exit(0)
-        if args.assemble or args.assembled_discovery:
-            if not args.choices:
-                parser.error(("--assemble" if args.assemble else "--assembled-discovery") + " requires --choices")
-            import offline
-            offline.run(Path(tmp), CHOICES, history=args.assemble, discovery=args.assembled_discovery,
-                        assembly=args.choices.resolve())
-            sys.exit(0)
-        if args.guide:
-            import guide_rehearsal
-            try:
-                sys.exit(guide_rehearsal.run(Path(tmp), args.choices))
-            except (ValueError, OSError, subprocess.CalledProcessError) as exc:
-                parser.error(str(exc))
-        if args.choices is not None:
-            parser.error("--choices requires --guide")
-        if args.offline or args.history or args.discovery:
-            import offline
-            offline.run(Path(tmp), CHOICES, history=args.history, discovery=args.discovery)
-            sys.exit(0)
-        if args.roots:
-            with dual.linked(CHOICES, rehearsal=True) as (_, upper, hosts):
-                roots(Path(tmp), upper, hosts)
-            sys.exit(0)
-        compiler = Path(tmp) / "arnie"
-        dual.build(compiler, CHOICES, rehearsal=True)
-        result = subprocess.run([sys.executable, "-I", "-B", dual.ROOT / "tests/rehearsal.py", compiler])
-        sys.exit(result.returncode)
+        argparse.ArgumentParser().error("nested rehearsal inside discovery replay")
+    from compatibility import historical
+    historical(__file__)

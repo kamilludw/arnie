@@ -1,337 +1,338 @@
-WHAT THE HELL ARE YOU Boundary
-    First
-    Name
-    Upper
-    Operand
-    Open
-    Close
-    Prefix
-    Symbol
+WHAT THE HELL ARE YOU BOUNDARY
+    FIRST
+    NAME
+    UPPER
+    OPERAND
+    OPEN
+    CLOSE
+    PREFIX
+    SYMBOL
 
-LEARN IT WELL lower(c: int) bool
-    TAKE IT BACK c >= 97 && c <= 122
+LEARN IT WELL LOWER(C: int) bool
+    TAKE IT BACK C >= 97 && C <= 122
 
-LEARN IT WELL digit(c: int) bool
-    TAKE IT BACK c >= 48 && c <= 57
+LEARN IT WELL DIGIT(C: int) bool
+    TAKE IT BACK C >= 48 && C <= 57
 
-LEARN IT WELL word(c: int) bool
-    TAKE IT BACK lower(c) || digit(c) || c == 95 || (c >= 65 && c <= 90)
+LEARN IT WELL WORD(C: int) bool
+    TAKE IT BACK LOWER(C) || DIGIT(C) || C == 95 || (C >= 65 && C <= 90)
 
-DO IT LEARN IT WELL fault(code: int, offset: int) int
-    STAY HERE _ = driverMark(offset)
-    TAKE IT BACK driverFault(code)
+DO IT LEARN IT WELL FAULT(CODE: int, OFFSET: int) int
+    STAY HERE _ = driverMark(OFFSET)
+    TAKE IT BACK driverFault(CODE)
 
-DO IT LEARN IT WELL spaces(start: int) int
-    LIQUID METAL i = start
-    REPEAT driverPeek(i) == 32 || driverPeek(i) == 9
-        i += 1
-    TAKE IT BACK i
+DO IT LEARN IT WELL SPACES(START: int) int
+    LIQUID METAL I = START
+    REPEAT driverPeek(I) == 32 || driverPeek(I) == 9
+        I += 1
+    TAKE IT BACK I
 
-DO IT LEARN IT WELL begins(start: int, text: string) bool
-    STAY HERE data = bytes.encode(text)
-    LIQUID METAL i = 0
-    REPEAT i < bytes.length(data)
-        WHAT IF THIS IS A DREAM driverPeek(start + i) != bytes.at(data, i)
+DO IT LEARN IT WELL BEGINS(START: int, TEXT: string) bool
+    STAY HERE DATA = bytes.encode(TEXT)
+    LIQUID METAL I = 0
+    REPEAT I < bytes.length(DATA)
+        WHAT IF THIS IS A DREAM driverPeek(START + I) != bytes.at(DATA, I)
             TAKE IT BACK NEGATIVE
-        i += 1
+        I += 1
     TAKE IT BACK AFFIRMATIVE
 
-DO IT LEARN IT WELL fields(start: int) bool
-    LIQUID METAL i = spaces(start)
-    WHAT IF THIS IS A DREAM !lower(driverPeek(i))
-        TAKE IT BACK NEGATIVE
-    REPEAT word(driverPeek(i))
-        i += 1
-    i = spaces(i)
-    TAKE IT BACK driverPeek(i) == 61 && driverPeek(i + 1) != 61
-
-DO IT LEARN IT WELL put(c: int) void
-    STAY HERE _ = driverPut(c)
+DO IT LEARN IT WELL PUT(C: int) void
+    STAY HERE _ = driverPut(C)
     TAKE IT BACK
 
 # Copy literal bytes without interpreting escapes. Re-enter token mode at a brace.
-DO IT LEARN IT WELL literal(start: int, depth: int) int
-    LIQUID METAL i = start
-    REPEAT driverPeek(i) != 0
-        STAY HERE c = driverPeek(i)
-        put(c)
-        i += 1
-        WHAT IF THIS IS A DREAM c == 34
-            TAKE IT BACK i
-        WHAT IF THIS IS A DREAM c == 92 && driverPeek(i) != 0
-            put(driverPeek(i))
-            i += 1
-        WHAT IF THIS IS A DREAM c == 123
-            WHAT IF THIS IS A DREAM depth >= 128
-                TAKE IT BACK fault(8, i - 1)
-            i = tokens(i, NEGATIVE, depth + 1)
-            put(125)
-            i += 1
-    TAKE IT BACK fault(6, i)
+DO IT LEARN IT WELL LITERAL(START: int, DEPTH: int) int
+    LIQUID METAL I = START
+    REPEAT driverPeek(I) != 0
+        STAY HERE C = driverPeek(I)
+        PUT(C)
+        I += 1
+        WHAT IF THIS IS A DREAM C == 34
+            TAKE IT BACK I
+        WHAT IF THIS IS A DREAM C == 92 && driverPeek(I) != 0
+            PUT(driverPeek(I))
+            I += 1
+        WHAT IF THIS IS A DREAM C == 123
+            WHAT IF THIS IS A DREAM DEPTH >= 128
+                TAKE IT BACK FAULT(8, I - 1)
+            I = TOKENS(I, NEGATIVE, DEPTH + 1)
+            PUT(125)
+            I += 1
+    TAKE IT BACK FAULT(6, I)
 
-DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
-    STAY HERE signature = begins(start, "TURN ") || begins(start, "LEARN") || begins(start, "DO ")
-    LIQUID METAL prev = Boundary.First
-    LIQUID METAL braces = 0
-    LIQUID METAL i = spaces(start)
-    REPEAT driverPeek(i) != 0
-        STAY HERE c = driverPeek(i)
-        WHAT IF THIS IS A DREAM depth > 0 && braces == 0 && c == 125
-            TAKE IT BACK i
-        WHAT IF THIS IS A DREAM c == 35
-            WHAT IF THIS IS A DREAM depth > 0
-                TAKE IT BACK fault(7, i)
-            WHAT IF THIS IS A DREAM prev != Boundary.First
-                put(32)
-                put(32)
-            REPEAT driverPeek(i) != 0
-                put(driverPeek(i))
-                i += 1
-            TAKE IT BACK i
-        LIQUID METAL tight = prev == Boundary.First || prev == Boundary.Open || prev == Boundary.Prefix
-        LIQUID METAL kind = Boundary.Symbol
-        LIQUID METAL end = i + 1
-        STAY HERE next = driverPeek(end)
-        WHAT IF THIS IS A DREAM word(c)
-            REPEAT word(driverPeek(end)) || driverPeek(end) == 39
-                end += 1
-            WHAT IF THIS IS A DREAM !(end - i == 2 && begins(i, "in"))
-                kind = Boundary.Upper
-                WHAT IF THIS IS A DREAM lower(c) || c == 95 || prev == Boundary.Prefix || (prev == Boundary.First && variant)
-                    kind = Boundary.Name
-                WHAT IF THIS IS A DREAM digit(c) || (end - i == 11 && begins(i, "AFFIRMATIVE")) || (end - i == 8 && begins(i, "NEGATIVE"))
-                    kind = Boundary.Operand
-        WHAT IF THIS IS A DREAM c == 46
-            tight = AFFIRMATIVE
-            kind = Boundary.Prefix
-        WHAT IF THIS IS A DREAM c == 123
-            braces += 1
-            kind = Boundary.Open
-        WHAT IF THIS IS A DREAM c == 125
-            braces -= 1
-        WHAT IF THIS IS A DREAM c == 91
-            tight = tight || prev == Boundary.Name || (prev == Boundary.Close && !signature)
-            kind = Boundary.Open
-        WHAT IF THIS IS A DREAM c == 40
-            tight = tight || prev == Boundary.Name || (prev == Boundary.Upper && fields(end))
-            kind = Boundary.Open
-        WHAT IF THIS IS A DREAM c == 41 || c == 93 || c == 125
-            tight = AFFIRMATIVE
-            kind = Boundary.Close
-        WHAT IF THIS IS A DREAM c == 44 || c == 58 || c == 63
-            tight = AFFIRMATIVE
-        WHAT IF THIS IS A DREAM (next == 61 && (c == 43 || c == 45 || c == 42 || c == 47 || c == 61 || c == 60 || c == 62 || c == 33)) || ((c == 38 || c == 124) && next == c)
-            end += 1
+DO IT LEARN IT WELL TOKENS(START: int, VARIANT: bool, DEPTH: int) int
+    STAY HERE COMMANDS = ["IT'S SHOWTIME", "I HAVE DETAILED FILES", "TURN IT ON", "LEARN IT WELL", "DO IT", "TAKE IT BACK", "STAY HERE", "LIQUID METAL", "JUDGMENT DAY IS INEVITABLE", "AFFIRMATIVE", "NEGATIVE", "NO CHANCE", "WHAT IF THIS IS A DREAM", "I GUESS NOT", "HOW DO I LOOK", "REPEAT", "ABORT MISSION", "GO ON", "WHAT'S IN THIS", "WHAT THE HELL ARE YOU", "TRUST ME", "YOU ARE JOHN CONNOR", "HE HAD TO SPLIT", "YOU'RE FIRED", "TALK TO THE HAND", "GIVE ME THE GODDAMN PAGE", "HASTA LA VISTA, BABY", "COME OVER AND FIND OUT", "NO FEAR", "LET'S KICK SOME ICE"]
+    STAY HERE SIGNATURE = BEGINS(START, "TURN IT ON ") || BEGINS(START, "LEARN IT WELL ") || BEGINS(START, "DO IT ")
+    LIQUID METAL PREV = BOUNDARY.FIRST
+    LIQUID METAL BRACES = 0
+    LIQUID METAL I = SPACES(START)
+    REPEAT driverPeek(I) != 0
+        STAY HERE C = driverPeek(I)
+        WHAT IF THIS IS A DREAM DEPTH > 0 && BRACES == 0 && C == 125
+            TAKE IT BACK I
+        WHAT IF THIS IS A DREAM C == 35
+            WHAT IF THIS IS A DREAM DEPTH > 0
+                TAKE IT BACK FAULT(7, I)
+            WHAT IF THIS IS A DREAM PREV != BOUNDARY.FIRST
+                PUT(32)
+                PUT(32)
+            REPEAT driverPeek(I) != 0
+                PUT(driverPeek(I))
+                I += 1
+            TAKE IT BACK I
+        LIQUID METAL TIGHT = PREV == BOUNDARY.FIRST || PREV == BOUNDARY.OPEN || PREV == BOUNDARY.PREFIX
+        LIQUID METAL KIND = BOUNDARY.SYMBOL
+        LIQUID METAL END = I + 1
+        STAY HERE NEXT = driverPeek(END)
+        WHAT IF THIS IS A DREAM WORD(C)
+            REPEAT WORD(driverPeek(END)) || driverPeek(END) == 39
+                END += 1
+            WHAT IF THIS IS A DREAM !(END - I == 2 && BEGINS(I, "in"))
+                KIND = BOUNDARY.NAME
+                WHAT IF THIS IS A DREAM DIGIT(C)
+                    KIND = BOUNDARY.OPERAND
+                # Consume whole keywords. An uppercase name may start with one.
+                WHAT IF THIS IS A DREAM C >= 65 && C <= 90 && PREV != BOUNDARY.PREFIX && !(PREV == BOUNDARY.FIRST && VARIANT)
+                    REPEAT KEYWORD in COMMANDS
+                        STAY HERE PHRASE = bytes.encode(KEYWORD)
+                        STAY HERE AFTER = I + bytes.length(PHRASE)
+                        WHAT IF THIS IS A DREAM bytes.at(PHRASE, 0) == C && !WORD(driverPeek(AFTER)) && BEGINS(I, KEYWORD)
+                            END = AFTER
+                            KIND = BOUNDARY.UPPER
+                            WHAT IF THIS IS A DREAM KEYWORD == "AFFIRMATIVE" || KEYWORD == "NEGATIVE" || KEYWORD == "NO CHANCE"
+                                KIND = BOUNDARY.OPERAND
+                            ABORT MISSION
+        WHAT IF THIS IS A DREAM C == 46
+            TIGHT = AFFIRMATIVE
+            KIND = BOUNDARY.PREFIX
+        WHAT IF THIS IS A DREAM C == 123
+            BRACES += 1
+            KIND = BOUNDARY.OPEN
+        WHAT IF THIS IS A DREAM C == 125
+            BRACES -= 1
+        WHAT IF THIS IS A DREAM C == 91
+            TIGHT = TIGHT || PREV == BOUNDARY.NAME || (PREV == BOUNDARY.CLOSE && !SIGNATURE)
+            KIND = BOUNDARY.OPEN
+        WHAT IF THIS IS A DREAM C == 40
+            TIGHT = TIGHT || PREV == BOUNDARY.NAME
+            KIND = BOUNDARY.OPEN
+        WHAT IF THIS IS A DREAM C == 41 || C == 93 || C == 125
+            TIGHT = AFFIRMATIVE
+            KIND = BOUNDARY.CLOSE
+        WHAT IF THIS IS A DREAM C == 44 || C == 58 || C == 63
+            TIGHT = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM (NEXT == 61 && (C == 43 || C == 45 || C == 42 || C == 47 || C == 61 || C == 60 || C == 62 || C == 33)) || ((C == 38 || C == 124) && NEXT == C)
+            END += 1
         I GUESS NOT
-            WHAT IF THIS IS A DREAM c == 33 || (c == 45 && prev != Boundary.Operand && prev != Boundary.Name && prev != Boundary.Close)
-                kind = Boundary.Prefix
-        WHAT IF THIS IS A DREAM !tight || (prev == Boundary.Prefix && c == 45)
-            put(32)
-        REPEAT i < end
-            put(driverPeek(i))
-            i += 1
-        WHAT IF THIS IS A DREAM c == 34
-            i = literal(i, depth)
-            kind = Boundary.Operand
-        prev = kind
-        i = spaces(i)
-    WHAT IF THIS IS A DREAM depth > 0
-        TAKE IT BACK fault(7, i)
-    TAKE IT BACK i
+            WHAT IF THIS IS A DREAM C == 33 || (C == 45 && PREV != BOUNDARY.OPERAND && PREV != BOUNDARY.NAME && PREV != BOUNDARY.CLOSE)
+                KIND = BOUNDARY.PREFIX
+        WHAT IF THIS IS A DREAM !TIGHT || (PREV == BOUNDARY.PREFIX && C == 45)
+            PUT(32)
+        REPEAT I < END
+            PUT(driverPeek(I))
+            I += 1
+        WHAT IF THIS IS A DREAM C == 34
+            I = LITERAL(I, DEPTH)
+            KIND = BOUNDARY.OPERAND
+        PREV = KIND
+        I = SPACES(I)
+    WHAT IF THIS IS A DREAM DEPTH > 0
+        TAKE IT BACK FAULT(7, I)
+    TAKE IT BACK I
 
-DO IT LEARN IT WELL formatSource() int
-    LIQUID METAL widths = [0]
-    LIQUID METAL variants = [NEGATIVE]
-    LIQUID METAL any = NEGATIVE
-    LIQUID METAL blank = NEGATIVE
-    LIQUID METAL topComment = NEGATIVE
-    LIQUID METAL siblings = 1
+DO IT LEARN IT WELL FORMAT_SOURCE() int
+    LIQUID METAL WIDTHS = [0]
+    LIQUID METAL VARIANTS = [NEGATIVE]
+    LIQUID METAL ANY = NEGATIVE
+    LIQUID METAL BLANK = NEGATIVE
+    LIQUID METAL TOP_COMMENT = NEGATIVE
+    LIQUID METAL SIBLINGS = 1
     REPEAT driverLine() != 0
         WHAT IF THIS IS A DREAM driverPeek(0) == 0
-            blank = AFFIRMATIVE
+            BLANK = AFFIRMATIVE
         I GUESS NOT
-            LIQUID METAL width = 0
-            REPEAT driverPeek(width) == 32
-                width += 1
-            WHAT IF THIS IS A DREAM driverPeek(width) == 9
-                TAKE IT BACK fault(2, width)
-            STAY HERE comment = driverPeek(width) == 35
-            LIQUID METAL d = list.length(widths) - 1
-            REPEAT d > 0 && widths[d] > width
-                d -= 1
-            WHAT IF THIS IS A DREAM width > widths[d]
-                WHAT IF THIS IS A DREAM !comment && d + 1 < list.length(widths)
-                    TAKE IT BACK fault(3, width)
-                d += 1
-                WHAT IF THIS IS A DREAM d > 128
-                    TAKE IT BACK fault(9, width)
-            STAY HERE header = driverHeader()
-            WHAT IF THIS IS A DREAM d == 0 && header == 1
-                siblings = 0
-            WHAT IF THIS IS A DREAM any && (blank || (d == 0 && !topComment))
-                put(10)
-            LIQUID METAL j = 0
-            REPEAT j < d * 4
-                put(32)
-                j += 1
-            STAY HERE _ = tokens(width, d > 0 && variants[d - 1], 0)
-            put(10)
-            WHAT IF THIS IS A DREAM !comment
-                STAY HERE variant = (d == 0 && header == 2) || (d > 0 && header == 3)
-                WHAT IF THIS IS A DREAM list.length(widths) != d + 1 || widths[d] != width || variants[d] != variant
-                    widths = list.append(widths[0..d], width)
-                    variants = list.append(variants[0..d], variant)
-            any = AFFIRMATIVE
-            blank = NEGATIVE
-            topComment = comment && d == 0
-    TAKE IT BACK siblings
+            LIQUID METAL WIDTH = 0
+            REPEAT driverPeek(WIDTH) == 32
+                WIDTH += 1
+            WHAT IF THIS IS A DREAM driverPeek(WIDTH) == 9
+                TAKE IT BACK FAULT(2, WIDTH)
+            STAY HERE COMMENT = driverPeek(WIDTH) == 35
+            LIQUID METAL D = list.length(WIDTHS) - 1
+            REPEAT D > 0 && WIDTHS[D] > WIDTH
+                D -= 1
+            WHAT IF THIS IS A DREAM WIDTH > WIDTHS[D]
+                WHAT IF THIS IS A DREAM !COMMENT && D + 1 < list.length(WIDTHS)
+                    TAKE IT BACK FAULT(3, WIDTH)
+                D += 1
+                WHAT IF THIS IS A DREAM D > 128
+                    TAKE IT BACK FAULT(9, WIDTH)
+            STAY HERE HEADER = driverHeader()
+            WHAT IF THIS IS A DREAM D == 0 && HEADER == 1
+                SIBLINGS = 0
+            WHAT IF THIS IS A DREAM ANY && (BLANK || (D == 0 && !TOP_COMMENT))
+                PUT(10)
+            LIQUID METAL J = 0
+            REPEAT J < D * 4
+                PUT(32)
+                J += 1
+            STAY HERE _ = TOKENS(WIDTH, D > 0 && VARIANTS[D - 1], 0)
+            PUT(10)
+            WHAT IF THIS IS A DREAM !COMMENT
+                STAY HERE VARIANT = (D == 0 && HEADER == 2) || (D > 0 && HEADER == 3)
+                WHAT IF THIS IS A DREAM list.length(WIDTHS) != D + 1 || WIDTHS[D] != WIDTH || VARIANTS[D] != VARIANT
+                    WIDTHS = list.append(WIDTHS[0..D], WIDTH)
+                    VARIANTS = list.append(VARIANTS[0..D], VARIANT)
+            ANY = AFFIRMATIVE
+            BLANK = NEGATIVE
+            TOP_COMMENT = COMMENT && D == 0
+    TAKE IT BACK SIBLINGS
 
-DO IT LEARN IT WELL writeError(s: string) void
-    STAY HERE _ = ioStderr(bytes.encode(s))
+DO IT LEARN IT WELL WRITE_ERROR(S: string) void
+    STAY HERE _ = ioStderr(bytes.encode(S))
     TAKE IT BACK
 
-DO IT LEARN IT WELL location(base: int) void
-    STAY HERE row = driverField(base)
-    STAY HERE column = driverField(base + 1)
-    STAY HERE start = driverField(base + 2)
-    STAY HERE end = driverField(base + 3)
-    writeError("\"line\":{row},\"column\":{column},\"start\":{start},\"end\":{end}")
+DO IT LEARN IT WELL LOCATION(BASE: int) void
+    STAY HERE ROW = driverField(BASE)
+    STAY HERE COLUMN = driverField(BASE + 1)
+    STAY HERE START = driverField(BASE + 2)
+    STAY HERE END = driverField(BASE + 3)
+    WRITE_ERROR("\"line\":{ROW},\"column\":{COLUMN},\"start\":{START},\"end\":{END}")
     TAKE IT BACK
 
 # The host quotes raw bytes for paths and nullable fields.
-DO IT LEARN IT WELL renderError() int
-    STAY HERE code = driverField(12)
-    writeError("\{\"version\":2,\"code\":\"E")
-    WHAT IF THIS IS A DREAM code < 100
-        writeError("0")
-    WHAT IF THIS IS A DREAM code < 10
-        writeError("0")
-    writeError("{code}\",\"file\":")
+DO IT LEARN IT WELL RENDER_ERROR() int
+    STAY HERE CODE = driverField(12)
+    WRITE_ERROR("\{\"version\":2,\"code\":\"E")
+    WHAT IF THIS IS A DREAM CODE < 100
+        WRITE_ERROR("0")
+    WHAT IF THIS IS A DREAM CODE < 10
+        WRITE_ERROR("0")
+    WRITE_ERROR("{CODE}\",\"file\":")
     STAY HERE _ = driverField(13)
-    writeError(",")
-    location(0)
-    writeError(",\"message\":")
+    WRITE_ERROR(",")
+    LOCATION(0)
+    WRITE_ERROR(",\"message\":")
     STAY HERE _ = driverField(14)
-    writeError(",\"related\":[")
-    STAY HERE related = driverField(4) != 0
-    WHAT IF THIS IS A DREAM related
-        writeError("\{")
+    WRITE_ERROR(",\"related\":[")
+    STAY HERE RELATED = driverField(4) != 0
+    WHAT IF THIS IS A DREAM RELATED
+        WRITE_ERROR("\{")
         WHAT IF THIS IS A DREAM driverField(15) != 0
-            writeError("\"file\":")
+            WRITE_ERROR("\"file\":")
             STAY HERE _ = driverField(16)
-            writeError(",")
-        location(4)
-        writeError("\}")
+            WRITE_ERROR(",")
+        LOCATION(4)
+        WRITE_ERROR("\}")
     WHAT IF THIS IS A DREAM driverField(8) != 0
-        WHAT IF THIS IS A DREAM related
-            writeError(",")
-        writeError("\{")
-        location(8)
-        writeError("\}")
-    writeError("],\"expected\":")
+        WHAT IF THIS IS A DREAM RELATED
+            WRITE_ERROR(",")
+        WRITE_ERROR("\{")
+        LOCATION(8)
+        WRITE_ERROR("\}")
+    WRITE_ERROR("],\"expected\":")
     STAY HERE _ = driverField(17)
-    writeError(",\"received\":")
+    WRITE_ERROR(",\"received\":")
     STAY HERE _ = driverField(18)
-    writeError(",\"suggestion\":")
+    WRITE_ERROR(",\"suggestion\":")
     STAY HERE _ = driverField(19)
-    writeError("\}\n")
+    WRITE_ERROR("\}\n")
     TAKE IT BACK 1
 
-DO IT LEARN IT WELL runProgram(run: bool) int
-    STAY HERE created = driverTemporary()
-    WHAT IF THIS IS A DREAM created != 0
-        TAKE IT BACK created
-    LIQUID METAL status = driverLink()
-    WHAT IF THIS IS A DREAM status == 0
-        WHAT IF THIS IS A DREAM run
-            status = driverExecute()
+DO IT LEARN IT WELL RUN_PROGRAM(RUN: bool) int
+    STAY HERE CREATED = driverTemporary()
+    WHAT IF THIS IS A DREAM CREATED != 0
+        TAKE IT BACK CREATED
+    LIQUID METAL STATUS = driverLink()
+    WHAT IF THIS IS A DREAM STATUS == 0
+        WHAT IF THIS IS A DREAM RUN
+            STATUS = driverExecute()
         I GUESS NOT
-            status = driverCases()
-    STAY HERE cleanup = driverCleanup()
-    WHAT IF THIS IS A DREAM status == 0
-        TAKE IT BACK cleanup
-    TAKE IT BACK status
+            STATUS = driverCases()
+    STAY HERE CLEANUP = driverCleanup()
+    WHAT IF THIS IS A DREAM STATUS == 0
+        TAKE IT BACK CLEANUP
+    TAKE IT BACK STATUS
 
-DO IT LEARN IT WELL command() int
-    STAY HERE action, missing = ioArgument(0)
-    WHAT IF THIS IS A DREAM missing != NO CHANCE
+DO IT LEARN IT WELL COMMAND() int
+    STAY HERE ACTION, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING != NO CHANCE
         TAKE IT BACK 2
-    WHAT IF THIS IS A DREAM action == "render"
-        TAKE IT BACK renderError()
-    WHAT IF THIS IS A DREAM action == "format"
-        TAKE IT BACK formatSource()
-    WHAT IF THIS IS A DREAM action == "fmt" || action == "fmt-driver"
+    WHAT IF THIS IS A DREAM ACTION == "render"
+        TAKE IT BACK RENDER_ERROR()
+    WHAT IF THIS IS A DREAM ACTION == "format"
+        TAKE IT BACK FORMAT_SOURCE()
+    WHAT IF THIS IS A DREAM ACTION == "fmt" || ACTION == "fmt-driver"
         TAKE IT BACK driverFormat()
-    WHAT IF THIS IS A DREAM action == "tokens" || action == "parse" || action == "typecheck"
+    WHAT IF THIS IS A DREAM ACTION == "tokens" || ACTION == "parse" || ACTION == "typecheck"
         TAKE IT BACK driverScan()
-    WHAT IF THIS IS A DREAM action == "parity"
+    WHAT IF THIS IS A DREAM ACTION == "parity"
         TAKE IT BACK driverParity()
-    WHAT IF THIS IS A DREAM action == "conformance"
+    WHAT IF THIS IS A DREAM ACTION == "conformance"
         TAKE IT BACK driverConformance()
-    WHAT IF THIS IS A DREAM action == "run"
-        STAY HERE delimiter, absent = ioArgument(2)
-        WHAT IF THIS IS A DREAM absent != NO CHANCE
-            WHAT IF THIS IS A DREAM absent != IoError.Argument
+    WHAT IF THIS IS A DREAM ACTION == "run"
+        STAY HERE DELIMITER, ABSENT = ioArgument(2)
+        WHAT IF THIS IS A DREAM ABSENT != NO CHANCE
+            WHAT IF THIS IS A DREAM ABSENT != IoError.Argument
                 TAKE IT BACK driverUsage()
         I GUESS NOT
-            WHAT IF THIS IS A DREAM delimiter != "--"
+            WHAT IF THIS IS A DREAM DELIMITER != "--"
                 TAKE IT BACK driverUsage()
-    WHAT IF THIS IS A DREAM action == "driver-ir"
+    WHAT IF THIS IS A DREAM ACTION == "driver-ir"
         TAKE IT BACK driverIr()
-    STAY HERE opened = driverOpen()
-    WHAT IF THIS IS A DREAM opened != 0
-        TAKE IT BACK opened
-    WHAT IF THIS IS A DREAM action == "scanner-ir" || action == "driver-project-ir"
+    STAY HERE OPENED = driverOpen()
+    WHAT IF THIS IS A DREAM OPENED != 0
+        TAKE IT BACK OPENED
+    WHAT IF THIS IS A DREAM ACTION == "scanner-ir" || ACTION == "driver-project-ir"
         TAKE IT BACK driverIr()
-    WHAT IF THIS IS A DREAM action == "resolve" || action == "check-arnie" || action == "check-driver"
+    WHAT IF THIS IS A DREAM ACTION == "resolve" || ACTION == "check-arnie" || ACTION == "check-driver"
         TAKE IT BACK driverResolve()
-    WHAT IF THIS IS A DREAM action == "describe" || action == "context"
-        STAY HERE checked = driverCheck()
-        WHAT IF THIS IS A DREAM checked != 0
-            TAKE IT BACK checked
+    WHAT IF THIS IS A DREAM ACTION == "describe" || ACTION == "context"
+        STAY HERE CHECKED = driverCheck()
+        WHAT IF THIS IS A DREAM CHECKED != 0
+            TAKE IT BACK CHECKED
         TAKE IT BACK driverInspect()
-    WHAT IF THIS IS A DREAM action == "layout"
-        STAY HERE checked = driverCheck()
-        WHAT IF THIS IS A DREAM checked != 0
-            TAKE IT BACK checked
+    WHAT IF THIS IS A DREAM ACTION == "layout"
+        STAY HERE CHECKED = driverCheck()
+        WHAT IF THIS IS A DREAM CHECKED != 0
+            TAKE IT BACK CHECKED
         TAKE IT BACK driverLayout()
-    WHAT IF THIS IS A DREAM action == "ir" || action == "ir-opt" || action == "emit-ir"
+    WHAT IF THIS IS A DREAM ACTION == "ir" || ACTION == "ir-opt" || ACTION == "emit-ir"
         STAY HERE _ = driverCheck()
         TAKE IT BACK driverIr()
-    WHAT IF THIS IS A DREAM action == "check"
-        STAY HERE flag, absent = ioArgument(2)
-        STAY HERE result = driverCheck()
-        WHAT IF THIS IS A DREAM absent != NO CHANCE
-            TAKE IT BACK result
-        WHAT IF THIS IS A DREAM result != 0
-            TAKE IT BACK result
-        WHAT IF THIS IS A DREAM flag == "--stats"
+    WHAT IF THIS IS A DREAM ACTION == "check"
+        STAY HERE FLAG, ABSENT = ioArgument(2)
+        STAY HERE RESULT = driverCheck()
+        WHAT IF THIS IS A DREAM ABSENT != NO CHANCE
+            TAKE IT BACK RESULT
+        WHAT IF THIS IS A DREAM RESULT != 0
+            TAKE IT BACK RESULT
+        WHAT IF THIS IS A DREAM FLAG == "--stats"
             TAKE IT BACK driverStats()
-        STAY HERE err = ioStdout(bytes.encode("\{\"version\":2,\"errors\":[]\}\n"))
-        WHAT IF THIS IS A DREAM err != NO CHANCE
+        STAY HERE ERR = ioStdout(bytes.encode("\{\"version\":2,\"errors\":[]\}\n"))
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
             TAKE IT BACK 2
         TAKE IT BACK 0
-    WHAT IF THIS IS A DREAM action == "test-ir" || action == "bench-ir"
-        STAY HERE checked = driverCheck()
-        WHAT IF THIS IS A DREAM checked != 0
-            TAKE IT BACK checked
-        STAY HERE lowered = driverIr()
-        WHAT IF THIS IS A DREAM lowered != 0
-            TAKE IT BACK lowered
-        TAKE IT BACK runProgram(NEGATIVE)
-    STAY HERE generated = driverGenerate()
-    WHAT IF THIS IS A DREAM generated != 0
-        TAKE IT BACK generated
-    WHAT IF THIS IS A DREAM action == "emit-c" || action == "driver-c"
+    WHAT IF THIS IS A DREAM ACTION == "test-ir" || ACTION == "bench-ir"
+        STAY HERE CHECKED = driverCheck()
+        WHAT IF THIS IS A DREAM CHECKED != 0
+            TAKE IT BACK CHECKED
+        STAY HERE LOWERED = driverIr()
+        WHAT IF THIS IS A DREAM LOWERED != 0
+            TAKE IT BACK LOWERED
+        TAKE IT BACK RUN_PROGRAM(NEGATIVE)
+    STAY HERE GENERATED = driverGenerate()
+    WHAT IF THIS IS A DREAM GENERATED != 0
+        TAKE IT BACK GENERATED
+    WHAT IF THIS IS A DREAM ACTION == "emit-c" || ACTION == "driver-c"
         TAKE IT BACK driverPublish()
-    WHAT IF THIS IS A DREAM action == "build"
-        STAY HERE valid = driverDestination()
-        WHAT IF THIS IS A DREAM valid != 0
-            TAKE IT BACK valid
+    WHAT IF THIS IS A DREAM ACTION == "build"
+        STAY HERE VALID = driverDestination()
+        WHAT IF THIS IS A DREAM VALID != 0
+            TAKE IT BACK VALID
         TAKE IT BACK driverLink()
-    WHAT IF THIS IS A DREAM action == "explain"
+    WHAT IF THIS IS A DREAM ACTION == "explain"
         TAKE IT BACK driverFlush()
-    TAKE IT BACK runProgram(action == "run")
+    TAKE IT BACK RUN_PROGRAM(ACTION == "run")
 
 IT'S SHOWTIME
-    ioStatus(command())
+    ioStatus(COMMAND())

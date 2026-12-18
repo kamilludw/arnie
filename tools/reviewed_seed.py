@@ -1,4 +1,4 @@
-"""Provenance for the two disposable uppercase translations."""
+"""Provenance for the checked-in uppercase translations."""
 import json
 import sys
 from pathlib import Path
@@ -26,11 +26,11 @@ def verify_legacy(review):
 
 def verify_legacy_sources(review):
     expected = legacy_sources(review)
-    snapshot.inventory(Path("legacy"), expected)
-    actual = {p.relative_to("legacy").as_posix() for p in Path("legacy/src").rglob("*.arn")}
+    snapshot.inventory(Path("tools/legacy"), expected)
+    actual = {p.relative_to("tools/legacy").as_posix() for p in Path("tools/legacy/src").rglob("*.arn")}
     if actual != set(expected):
         raise ValueError("unreviewed legacy sources")
-    snapshot.checked(Path("legacy/VERSION"), review["recovery"]["VERSION"])
+    snapshot.checked(Path("tools/legacy/VERSION"), review["recovery"]["VERSION"])
 
 
 def manifest():
@@ -39,7 +39,7 @@ def manifest():
         verify_legacy(review)
         snapshot.inventory(Path("src"), review["sources"])
         snapshot.inventory(Path("seed"), HASHES)
-        version = Path("VERSION").read_bytes()
+        version = Path("tools/legacy/VERSION").read_bytes().removesuffix(b"\n") + b"+names.uppercase\n"
         if version != b"0.24.0+names.uppercase\n":
             raise ValueError("unexpected generator")
         paths = {p.relative_to("src").as_posix() for p in Path("src").rglob("*.arn")}

@@ -130,7 +130,7 @@ def measure(compilers, folder, repeats, grammars=None):
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument('--baseline',type=Path)
-    parser.add_argument('--names', choices=GRAMMARS, default="legacy", help="candidate source grammar")
+    parser.add_argument('--names', choices=GRAMMARS, default="uppercase", help="candidate source grammar")
     parser.add_argument('--baseline-names', choices=GRAMMARS, help="baseline source grammar (default legacy)")
     parser.add_argument('--compiler',type=Path,default=Path('build/arnie'))
     parser.add_argument('--output',type=Path,default=Path('build/performance.json'))

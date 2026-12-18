@@ -1,9 +1,9 @@
-WHAT'S IN THIS ParcelInfo
-    parcelId: int
+WHAT'S IN THIS PARCEL_INFO
+    PARCEL_ID: int
 
-LEARN IT WELL fetch(item: ParcelInfo) int
-    TAKE IT BACK item.parcelId
+LEARN IT WELL FETCH(ITEM: PARCEL_INFO) int
+    TAKE IT BACK ITEM.PARCEL_ID
 
 IT'S SHOWTIME
-    STAY HERE package = ParcelInfo(parcelId = 42)
-    TALK TO THE HAND fetch(package)
+    STAY HERE PACKAGE = PARCEL_INFO(PARCEL_ID = 42)
+    TALK TO THE HAND FETCH(PACKAGE)

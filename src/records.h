@@ -60,57 +60,7 @@ static const char *ctype_name(Type t) {
     return t == VOID ? "void" : buffer_type(t) ? "String *" : "int64_t";
 }
 
-static bool capital(void) { return *cur >= 'A' && *cur <= 'Z'; }
-
-static void pascal(char key[64]) {
-    spaces();
-    if (!capital()) fail(4,"expected a PascalCase name");
-    char *start = cur;
-    while (word(*cur)) {
-        if (*cur == '_' || cur-start >= 63) fail(4,"expected a PascalCase name of at most 63 bytes");
-        cur++;
-    }
-    memcpy(key,start,(size_t)(cur-start));
-    key[cur-start] = 0;
-}
-
-static int record_index(void) {
-    char key[64];
-    pascal(key);
-    if (io_error && !strcmp(key,"IoError")) return io_error-RECORD;
-    for (int i=resolve(&record_names,records,sizeof *records,key,NULL); i>=0; i=record_names.links[i]-1)
-        if (!strcmp(records[i].name,key) && inputs[origin(records[i].decl.line)].module == module) return i;
-    return -1;
-}
-
-static bool qualified_type(void) {
-    if (!islower((unsigned char)*cur)) return false;
-    const char *p = cur;
-    while (word(*p)) p++;
-    p += strspn(p," ");
-    if (*p++ != '.') return false;
-    p += strspn(p," ");
-    return isupper((unsigned char)*p);
-}
-
-static Type record_type(void) {
-    spaces();
-    int owner = module;
-    if (qualified_type()) {
-        char alias[64];
-        name(alias);
-        Import *edge = imported(module,alias);
-        if (!edge) fail(7,"unknown module");
-        edge->used = true;
-        module = edge->target;
-        take(".");
-    }
-    int i = record_index();
-    if (i >= 0 && owner != module && !records[i].public) fail(7,"private type");
-    module = owner;
-    if (i < 0) fail(17,"unknown record type");
-    return RECORD+i;
-}
+#include "fallback_types.h"
 
 static int field_index(Record *r, const char *s) {
     return resolve(&r->names,r->fields,sizeof *r->fields,s,NULL);
@@ -351,7 +301,6 @@ static void collect_records(void) {
         if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);
         spaces();
         char *start = cur;
-        if (take("AFFIRMATIVE") || take("NEGATIVE") || take("IoError")) fail(4,"reserved name");
         int previous = record_index();
         if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,enumeration || records[previous].enumeration ? "duplicate type" : "duplicate record");
         Record *r = &records[record_count];
@@ -383,8 +332,7 @@ static void collect_records(void) {
             Field *f = &r->fields[r->size];
             start = cur;
             if (enumeration) {
-                if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
-                pascal(f->name);
+                name(f->name);
             } else name(f->name);
             f->decl = expression(start);
             int prior = field_index(r,f->name);
@@ -447,7 +395,7 @@ static void skip_record(void) {
 static Value construct_enum(Type t, Record *r) {
     if (!take(".")) fail(24,"expected '.' before variant");
     char key[64];
-    pascal(key);
+    variant_name(t,key);
     int index = field_index(r,key);
     if (index < 0) fail(24,"unknown variant");
     Field *f = &r->fields[index];
@@ -476,7 +424,7 @@ static Value construct(void) {
         do {
             char s[64];
             spaces();
-            if (!islower((unsigned char)*cur)) fail(24,"record requires named fields");
+            if (!isalpha((unsigned char)*cur) && *cur != '_') fail(24,"record requires named fields");
             name(s);
             if (!take("=") || *cur == '=') fail(24,"record requires named fields");
             int i = field_index(r,s);

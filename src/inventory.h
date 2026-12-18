@@ -1,3 +1,5 @@
+#include "exact.h"
+
 static int graph_files(char **args, bool close_files) {
     int n = 2;
     for (int i=0; i<input_count; i++) {
@@ -20,11 +22,14 @@ static void project_files(bool defer_missing) {
             char *dir = modules[0].directory;
             for (;;) {
                 p += strspn(p," ");
-                size_t n = strspn(p,"abcdefghijklmnopqrstuvwxyz0123456789");
+                size_t n = strspn(p,"ABCDEFGHIJKLMNOPQRSTUVWXYZ_0123456789");
                 if (!n || n>63) break;
                 char component[64] = {0};
                 memcpy(component,p,n);
-                dir = join(dir,component);
+                if (!exact_directory(dir,component)) break;
+                char *next = join(dir,component);
+                if (dir != modules[0].directory) free(dir);
+                dir = next;
                 p += n;
                 p += strspn(p," ");
                 if (*p=='.') { p++; continue; }
@@ -39,9 +44,11 @@ static void project_files(bool defer_missing) {
                     if (id==MAX_FILES) fail(8,"module graph exceeds 128 modules");
                     modules[module_count++].directory = dir;
                     directory(id,NULL);
+                    dir = NULL;
                 }
                 break;
             }
+            if (dir != modules[0].directory) free(dir);
         }
         if (ferror(inputs[i].stream)) { perror(inputs[i].file); exit(2); }
     }

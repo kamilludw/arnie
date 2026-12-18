@@ -18,6 +18,7 @@ static bool discovering, exported, library;
 
 static char *path_buffer(int n) { return resize(NULL,0,n,1); }
 #include "inputs.h"
+#include "exact.h"
 
 static int origin(int n) {
     int i = input_count-1;
@@ -54,14 +55,14 @@ static void add_import(void) {
     Import edge = {0};
     spaces();
     char *start = cur;
+    bool found = true;
     do {
         name(edge.alias);
-        if (strpbrk(edge.alias,"ABCDEFGHIJKLMNOPQRSTUVWXYZ") ||
-            !strcmp(edge.alias,"list") || !strcmp(edge.alias,"map"))
-            fail(4,"expected lowercase module name other than list or map");
+        found = found && exact_directory(dir,edge.alias);
         dir = join(dir,edge.alias);
     } while (take("."));
     edge.at = expression(start);
+    if (!found) diagnostic(7,edge.at,none,"cannot open imported module");
     if (more()) fail(3,"unexpected text after import");
     if (imported(module,edge.alias)) fail(9,"duplicate import name");
     int target = 1;

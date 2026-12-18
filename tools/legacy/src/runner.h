@@ -1,0 +1,120 @@
+static int64_t median(int64_t values[SAMPLES]) {
+    for (int i=1; i<SAMPLES; i++) {
+        int64_t n = values[i];
+        int j = i;
+        while (j && values[j-1]>n) {
+            values[j] = values[j-1];
+            j--;
+        }
+        values[j] = n;
+    }
+    return values[SAMPLES/2];
+}
+
+static int report_measurement(FILE *capture) {
+    int64_t checksum, samples[SAMPLES];
+    if (fscanf(capture,"%" SCNd64,&checksum)!=1) return 2;
+    if (json) printf(",\"checksum\":%" PRId64 ",\"warmups\":%d,\"operations_per_sample\":%d,"
+                     "\"operations\":%d,\"samples_ns\":[",checksum,WARMUPS,BATCH,BATCH*SAMPLES);
+    for (int j=0; j<SAMPLES; j++) {
+        if (fscanf(capture,"%" SCNd64,&samples[j])!=1 || samples[j]<0) return 2;
+        if (json) printf("%s%" PRId64,j ? "," : "",samples[j]);
+    }
+    int64_t mid = median(samples);
+    for (int j=0; j<SAMPLES; j++) samples[j] = llabs(samples[j]-mid);
+    int64_t mad = median(samples);
+    if (json) printf("],\"median_ns\":%" PRId64 ",\"mad_ns\":%" PRId64 "}",mid,mad);
+    else printf("%d operations/sample, median %" PRId64 " ns, MAD %" PRId64
+                " ns, checksum %" PRId64 "\n",BATCH,mid,mad,checksum);
+    return ferror(capture) || ferror(stdout) ? 2 : 0;
+}
+
+// Each child writes program output and private failure metadata separately.
+// Seekable files avoid a pipe's capacity limit while waiting for the child.
+static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
+    char index[32];
+    snprintf(index,sizeof index,"%d",i);
+    pid_t pid = fork();
+    if (!pid) {
+        if (dup2(fileno(capture),STDOUT_FILENO)<0 || dup2(fileno(details),STDERR_FILENO)<0)
+            _exit(2);
+        execl(dest,dest,index,(char *)NULL);
+        _exit(2);
+    }
+    int status;
+    if (pid<0 || waitpid(pid,&status,0)<0 || fseek(capture,0,SEEK_SET)) return 2;
+    bool passed = WIFEXITED(status) && !WEXITSTATUS(status);
+    Span at = {0};
+    int kind = -1;
+    const char *message = "abnormal termination";
+    if (!passed && WIFEXITED(status)) {
+        if (WEXITSTATUS(status)!=1 || fseek(details,0,SEEK_SET) ||
+            fscanf(details,"%d %d %zu %zu %d",&at.line,&at.column,&at.start,&at.end,&kind)!=5)
+            return 2;
+        message = kind == 0 ? "expected AFFIRMATIVE, received NEGATIVE" :
+                  kind == 4 ? "list range out of bounds" :
+                  kind == 3 ? "byte range out of bounds" :
+                  kind == 2 ? "division by zero" : "integer overflow";
+    }
+    if (benchmarking && passed) {
+        if (json) {
+            if (i) putchar(',');
+            fputs("{\"name\":",stdout);
+            quoted(stdout,test_names[i]);
+        } else {
+            quoted(stdout,test_names[i]);
+            putchar(' ');
+        }
+        return report_measurement(capture);
+    }
+    if (json) {
+        if (i) putchar(',');
+        fputs("{\"name\":",stdout);
+        quoted(stdout,test_names[i]);
+        printf(",\"passed\":%s",passed ? "true" : "false");
+        if (!passed) {
+            fputs(",\"message\":",stdout);
+            quoted(stdout,message);
+            if (at.line) printf(",\"line\":%d,\"column\":%d,\"start\":%zu,\"end\":%zu",
+                                at.line,at.column,at.start,at.end);
+            if (!kind) fputs(",\"expected\":true,\"actual\":false",stdout);
+        }
+        fputs(",\"output\":\"",stdout);
+    } else {
+        fputs(passed ? "PASS " : "FAIL ",stdout);
+        for (const char *p=test_names[i]; *p; p++) {
+            if (*p == '\n') fputs("\\n",stdout);
+            else if (*p == '\r') fputs("\\r",stdout);
+            else escaped(stdout,*p);
+        }
+        putchar('\n');
+        if (at.line) printf("%s:%d:%d: ",path,at.line,at.column);
+        if (!passed) puts(message);
+    }
+    int c;
+    while ((c=fgetc(capture))!=EOF) {
+        if (json) escaped(stdout,(unsigned char)c);
+        else putchar(c);
+    }
+    if (json) fputs("\"}",stdout);
+    return ferror(capture) || ferror(stdout) ? 2 : !passed;
+}
+
+static int run_tests(const char *dest) {
+    int failed = 0;
+    if (json) fputs(benchmarking ? "{\"benchmarks\":[" : "{\"tests\":[",stdout);
+    for (int i=0; i<test_count; i++) {
+        FILE *capture = tmpfile(), *details = tmpfile();
+        int result = capture && details ? run_case(dest,i,capture,details) : 2;
+        if (capture) fclose(capture);
+        if (details) fclose(details);
+        if (result == 2) {
+            fputs("cannot execute or capture test\n",stderr);
+            return 2;
+        }
+        failed += result;
+    }
+    printf(json ? "],\"passed\":%d,\"failed\":%d}\n" : "%d passed, %d failed\n",
+           test_count-failed,failed);
+    return fflush(stdout) || ferror(stdout) ? 2 : failed != 0;
+}

@@ -1,6 +1,6 @@
-LEARN IT WELL roster(name: string) {string: int}
-    TAKE IT BACK map.put({}, name, 1)
+LEARN IT WELL ROSTER(NAME: string) {string: int}
+    TAKE IT BACK map.put({}, NAME, 1)
 
 IT'S SHOWTIME
-    STAY HERE members = roster("Sam")
-    TALK TO THE HAND map.length(members)
+    STAY HERE MEMBERS = ROSTER("Sam")
+    TALK TO THE HAND map.length(MEMBERS)

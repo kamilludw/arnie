@@ -1,0 +1,9 @@
+WHAT'S IN THIS ParcelInfo
+    parcelId: int
+
+LEARN IT WELL fetch(item: ParcelInfo) int
+    TAKE IT BACK item.parcelId
+
+IT'S SHOWTIME
+    STAY HERE package = ParcelInfo(parcelId = 42)
+    TALK TO THE HAND fetch(package)

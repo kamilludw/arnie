@@ -1,5 +1,5 @@
-LEARN IT WELL driverMark(value: int) int
-    TAKE IT BACK value + 1
+LEARN IT WELL DRIVER_MARK(VALUE: int) int
+    TAKE IT BACK VALUE + 1
 
 IT'S SHOWTIME
-    TALK TO THE HAND driverMark(41)
+    TALK TO THE HAND DRIVER_MARK(41)

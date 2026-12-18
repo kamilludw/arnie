@@ -11,7 +11,6 @@ static void collect_interfaces(void) {
         if (level || !take("TRUST ME")) { next_line(); continue; }
         spaces();
         char *start = cur;
-        if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
         int previous = record_index();
         if (previous >= 0) diagnostic(9,expression(start),records[previous].decl,"duplicate type");
         if (record_count == record_capacity) records = grow(records,&record_capacity,sizeof *records);

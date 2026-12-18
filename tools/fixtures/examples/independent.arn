@@ -1,0 +1,6 @@
+LEARN IT WELL twice(n: int) int
+    TAKE IT BACK n * 2
+
+IT'S SHOWTIME
+    STAY HERE numbers = [20, 21]
+    TALK TO THE HAND twice(numbers[1])

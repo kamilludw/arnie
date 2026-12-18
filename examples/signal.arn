@@ -1,14 +1,14 @@
-WHAT'S IN THIS Reading
-    signal: Signal
+WHAT'S IN THIS READING
+    SIGNAL: SIGNAL
 
-WHAT THE HELL ARE YOU Signal
-    Offline
-    Online(int)
+WHAT THE HELL ARE YOU SIGNAL
+    OFFLINE
+    ONLINE(int)
 
 IT'S SHOWTIME
-    STAY HERE reading = Reading(signal = Signal.Online(42))
-    HOW DO I LOOK reading.signal
-        Offline
+    STAY HERE CURRENT_READING = READING(SIGNAL = SIGNAL.ONLINE(42))
+    HOW DO I LOOK CURRENT_READING.SIGNAL
+        OFFLINE
             TALK TO THE HAND "offline"
-        Online(value)
-            TALK TO THE HAND value
+        ONLINE(VALUE)
+            TALK TO THE HAND VALUE

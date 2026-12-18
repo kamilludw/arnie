@@ -1,0 +1,453 @@
+// Collect all signatures before checking bodies, including forward and recursive calls.
+typedef struct { char name[64]; Type type; Span decl; } Parameter;
+typedef struct {
+    char name[64];
+    Span decl;
+    int arity, id;
+    Type contract;
+    char method[64];
+    bool public, effect, uses_io;
+    int *callers, caller_count, caller_capacity;
+    Type result, *results;
+    int result_count, result_capacity;
+    Parameter *params;
+    int capacity;
+} Function;
+
+static Function *functions, *current;
+static int function_capacity;
+static Index function_names;
+static int function_count, entry_line;
+static char *tail_start;
+static bool tail_jump;
+
+static Function *lookup_in(int owner, const char *s) {
+    for (int i=resolve(&function_names,functions,sizeof *functions,s,NULL); i>=0; i=function_names.links[i]-1)
+        if (!strcmp(functions[i].name,s) && inputs[origin(functions[i].decl.line)].module == owner)
+            return &functions[i];
+    return NULL;
+}
+
+static Function *lookup(const char *s) { return lookup_in(module,s); }
+
+#include "native.h"
+static bool driver_source;
+
+// User functions take precedence. Host calls reuse argument and result checks.
+static Function *callable(const char *s) {
+    Function *user = lookup(s);
+    if (user) return user;
+    if (driver_source) {
+#define HOST(fn) {.name=#fn,.id=-1,.effect=true,.result=INT},
+        static Parameter number[] = {{.type=INT}};
+#define INDEXED(fn) {.name=#fn,.id=-1,.effect=true,.arity=1,.params=number,.result=INT},
+        static Function adapter[] = {DRIVER_CALLS(HOST) DRIVER_INDEXED(INDEXED)};
+#undef INDEXED
+#undef HOST
+        for (size_t i=0; i<sizeof adapter/sizeof *adapter; i++)
+            if (!strcmp(s,adapter[i].name)) return &adapter[i];
+    }
+    if (!io_error) return NULL;
+    static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
+    static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
+    static Type handle[2] = {INT};
+    static Type argument[2] = {STR}, read_file[2] = {BYTES};
+    static Function host[] = {
+        {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
+        {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioReadChunk",.arity=2,.params=chunk,.results=read_file,.result_count=2},
+        {.name="ioWriteChunk",.arity=2,.params=send},
+        {.name="ioClose",.arity=1,.params=index},
+        {.name="ioWrite",.arity=2,.params=file},
+        {.name="ioStdout",.arity=1,.params=file+1},
+        {.name="ioStderr",.arity=1,.params=file+1},
+        {.name="ioStatus",.arity=1,.params=index,.result=VOID}
+    };
+    for (size_t i=0; i<sizeof host/sizeof *host; i++) {
+        Function *f = &host[i];
+        if (strcmp(s,f->name)) continue;
+        f->id = -1;
+        f->effect = true;
+        if (f->results) {
+            f->results[1] = wrapped(io_error);
+            f->result = f->results[0];
+        } else if (f->result != VOID) f->result = wrapped(io_error);
+        return f;
+    }
+    return NULL;
+}
+
+static bool interface_type(Type t) {
+    return t >= RECORD && t < LIST && records[t-RECORD].interface;
+}
+
+static Type parse_type(bool result) {
+    bool map = take("{");
+    if (map && (!take("string") || !take(":"))) fail(17,"expected string map key type");
+    bool list = !map && take("[");
+    Type t = scalar_type();
+    if (t == VOID && (capital() || qualified_type())) t = record_type();
+    if (interface_type(t) && (list || map || take("?"))) fail(17,"expected a concrete element type");
+    if (map) {
+        if (t == VOID || (t >= RECORD && records[t-RECORD].enumeration) || !take("}") || take("?"))
+            fail(17,"expected {string: T} with scalar or record values");
+        return MAP+t;
+    }
+    if (list) {
+        if (t == VOID || !take("]") || take("?")) fail(17,"expected [T] with scalar, record or enum elements");
+        return LIST+t;
+    }
+    if (t != VOID) {
+        if (!take("?")) return t;
+        if (take("?"))
+            fail(17,"nested optionals are unsupported");
+        return wrapped(t);
+    }
+    if (result && take("void")) return VOID;
+    fail(17,result ? "declare an explicit result type (int, float, bool, string, bytes or void)"
+                   : "expected int, float, bool, string or bytes");
+}
+
+static void prototype(Function *f, bool definition) {
+    if (f->result_count) emit("static Results%d fn%d(",f->id,f->id);
+    else emit("static %s fn%d(",ctype_name(f->result),f->id);
+    if (!f->arity) emit("void");
+    for (int i=0; i<f->arity; i++) {
+        Parameter *p = &f->params[i];
+        emit("%s%s",i ? "," : "",ctype_name(p->type));
+        if (definition) {
+            push_local(p->name,(Local){.read=f->contract && !i,.v={p->type,++temp,false,0,p->decl,0}});
+            emit(" v%d",temp);
+        }
+    }
+    emit(")");
+}
+
+typedef struct {
+    Type contract, receiver;
+    Span decl;
+    Function *requirements;
+    int size, capacity;
+    int first;
+} Implementation;
+static Implementation *blocks;
+static int block_count, block_capacity;
+
+static void signature(Implementation *block) {
+    bool abstract = block && block->contract == block->receiver;
+    Function *f;
+    if (abstract) {
+        if (block->size == block->capacity)
+            block->requirements = grow(block->requirements,&block->capacity,sizeof *f);
+        f = &block->requirements[block->size++];
+    } else {
+        if (function_count == function_capacity) functions = grow(functions,&function_capacity,sizeof *functions);
+        f = &functions[function_count];
+        f->id = function_count++;
+    }
+    f->effect = take("DO IT");
+    if (!take("LEARN IT WELL")) fail(3,"expected LEARN IT WELL or IT'S SHOWTIME");
+    spaces();
+    char *start = cur;
+    name(block ? f->method : f->name);
+    f->decl = expression(start);
+    if (block) {
+        f->contract = block->contract;
+        f->params = grow(NULL,&f->capacity,sizeof *f->params);
+        f->params[f->arity++] = (Parameter){"self",block->receiver,f->decl};
+        for (int i=0; i<block->size-abstract; i++) {
+            Function *prior = abstract ? &block->requirements[i] : &functions[block->first+i];
+            if (!strcmp(f->method,prior->method)) diagnostic(9,f->decl,prior->decl,"duplicate method");
+        }
+        if (!abstract) block->size++;
+    } else {
+        f->public = exported;
+        if (imported(module,f->name)) fail(9,"function shadows import");
+        Function *prior = lookup(f->name);
+        if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
+    }
+    if (!abstract) insert_name(&function_names,functions,sizeof *functions,f->id);
+    if (!take("(")) fail(17,"expected parameter list");
+    if (!take(")")) {
+        Index names = {0};
+        if (block) insert_name(&names,f->params,sizeof *f->params,0);
+        do {
+            if (f->arity == f->capacity) f->params = grow(f->params,&f->capacity,sizeof *f->params);
+            Parameter *p = &f->params[f->arity];
+            spaces();
+            start = cur;
+            if (take("_")) strcpy(p->name,"_");
+            else name(p->name);
+            p->decl = expression(start);
+            int j = resolve(&names,f->params,sizeof *f->params,p->name,NULL);
+            if (j >= 0 && p->name[0] != '_')
+                diagnostic(9,p->decl,f->params[j].decl,"duplicate parameter");
+            insert_name(&names,f->params,sizeof *f->params,f->arity);
+            if (!take(":")) fail(17,"parameter requires an explicit type");
+            p->type = parse_type(false);
+            f->arity++;
+        } while (take(","));
+        release_index(&names);
+        if (!take(")")) fail(5,"expected ')' after parameters");
+    }
+    if (take("(")) {
+        if (block) fail(17,"methods require a single result or void");
+        emit("typedef struct {\n");
+        do {
+            if (f->result_count == f->result_capacity)
+                f->results = grow(f->results,&f->result_capacity,sizeof *f->results);
+            Type t = parse_type(false);
+            emit("%s r%d;\n",ctype_name(t),f->result_count);
+            f->results[f->result_count++] = t;
+        } while (take(","));
+        if (f->result_count < 2 || !take(")")) fail(17,"expected two or more result types and ')'");
+        emit("} Results%d;\n",f->id);
+        f->result = f->results[0];
+    } else f->result = parse_type(true);
+    if (abstract) { f->uses_io = f->effect; return; }
+    prototype(f,false);
+    emit(";\n");
+}
+
+#include "interfaces.h"
+
+static bool has_cases;
+static char **test_names;
+static int test_count, test_capacity;
+
+static void collect(void) {
+    collect_records();
+    if (has_interfaces) collect_interfaces();
+    int block = 0;
+    next_line();
+    while (level >= 0) {
+        if (level) fail(2,"unexpected top-level indentation");
+        if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
+        if (take("TRUST ME") || take("YOU ARE JOHN CONNOR")) {
+            if (block >= block_count) fail(17,"unknown interface");
+            Implementation *b = &blocks[block++];
+            b->first = function_count;
+            next_line();
+            if (level != 1) fail(2,"expected method signature");
+            while (level > 0) {
+                if (level != 1) fail(2,"unexpected method indentation");
+                signature(b);
+                end();
+                if (b->receiver != b->contract) {
+                    if (level != 2) fail(2,"expected method body");
+                    while (level > 1) next_line();
+                }
+            }
+            continue;
+        }
+        bool bench = take("LET'S KICK SOME ICE");
+        if (!bench && take("IT'S SHOWTIME")) {
+            if (module) fail(9,"entry point in imported module");
+            if (entry_line) fail(9,"duplicate entry point");
+            entry_line = row;
+        } else if (bench || take("COME OVER AND FIND OUT")) {
+            if (!module) has_cases = true;
+            if (!take("\"")) fail(3,bench ? "expected a quoted benchmark name" : "expected a quoted test name");
+            if (test_count == test_capacity)
+                test_names = grow(test_names,&test_capacity,sizeof *test_names);
+            char *title = resize(NULL,0,(int)strlen(cur)+1,1);
+            literal(title);
+            if (!module && bench == benchmarking) test_names[test_count++] = title;
+        } else signature(NULL);
+        end();
+        if (level != 1) fail(2,"expected an indented block");
+        while (level > 0) next_line();
+    }
+    validate_interfaces();
+    if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
+    if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");
+    if (!entry_line && !testing && !benchmarking && ((!library && !has_cases) || output)) fail(3,"expected IT'S SHOWTIME");
+    for (int i=0; i<function_count; i++) {
+        Function *f = &functions[i];
+        int owner = inputs[origin(f->decl.line)].module;
+        for (int j=0; j<f->arity; j++) {
+            Function *prior = lookup_in(owner,f->params[j].name);
+            if (prior) diagnostic(9,f->params[j].decl,prior->decl,"parameter shadows a function");
+            if (imported(owner,f->params[j].name)) diagnostic(9,f->params[j].decl,none,"parameter shadows import");
+        }
+    }
+    rewind_records();
+}
+
+static void require_effect(int col) {
+    if (current && !current->effect)
+        diagnostic(18,span(line+col-1,(size_t)(cur-(line+col-1))),current->decl,"pure function cannot perform I/O or call an effectful function. Add DO IT before LEARN IT WELL");
+}
+
+// Parentheses around a direct return call do not change its tail position.
+static bool closes_return(void) {
+    const char *p = cur;
+    while (*p == ' ' || *p == ')') ++p;
+    return !*p || *p == '#';
+}
+
+static Value invoke(Function *f, const char *s, char *start, bool statement, int targets, Value receiver) {
+    int col = (int)(start-line)+1;
+    Span use = span(start,strlen(s));
+    if (!f) diagnostic(19,use,none,"unknown function");
+    if ((targets != f->result_count || (statement && f->result_count)) &&
+        !(f == current && start == tail_start && f->result_count))
+        report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
+               NULL,NULL,"Add a name or _ for each result.");
+    if (f->effect) require_effect(col);
+    if (current && f->effect && (f->id < 0 || interface_type(receiver.type))) current->uses_io = true;
+    else if (current && f->effect) {
+        if (f->caller_count == f->caller_capacity)
+            f->callers = grow(f->callers,&f->caller_capacity,sizeof *f->callers);
+        f->callers[f->caller_count++] = current->id;
+    }
+    if (statement && f->result != VOID)
+        diagnostic(20,use,f->decl,"unused result. Bind it or discard it with STAY HERE _ =");
+    if (!statement && f->result == VOID)
+        diagnostic(20,use,f->decl,"void call cannot be used as a value");
+    int *args = resize(NULL,0,f->arity,sizeof(int)), n = 0;
+    if (f->contract) args[n++] = receiver.id;
+    if (!take(")")) {
+        do {
+            if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
+            Value arg = contextual(expected_expr(1,f->params[n].type),f->params[n].type);
+            if (arg.type != f->params[n].type)
+                mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
+            args[n++] = arg.id;
+        } while (take(","));
+        if (!take(")")) fail(5,"expected ')' after arguments");
+    }
+    if (n != f->arity) diagnostic(21,use,f->decl,"too few arguments");
+    if (f == current && start == tail_start && closes_return()) {
+        // Snapshot every argument before overwriting any parameter, including swaps.
+        int first = temp+1;
+        for (int i=0; i<n; i++)
+            emit("%s v%d = v%d;\n",ctype_name(f->params[i].type),++temp,args[i]);
+        for (int i=0; i<n; i++)
+            ownership((Value){.type=f->params[i].type,.id=first+i},true);
+        unwind();
+        for (int i=0; i<n; i++) emit("v%d = v%d;\n",locals[i].v.id,first+i);
+        emit("goto restart;\n");
+        resize(args,n,0,sizeof(int));
+        tail_jump = true;
+        return (Value){.type=f->result};
+    }
+    if (targets != f->result_count) diagnostic(21,use,f->decl,"expected a direct multi-result call");
+    Value v = {.type=f->result};
+    // Only a checked output operation needs to convert a broken pipe to IoError.Write.
+    bool writes = f->id < 0 && f->result == wrapped(io_error);
+    if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
+    if (!statement) {
+        v.id = ++temp;
+        if (targets && f->id < 0) emit("%s v%d = ",v.type == INT ? "IoHandle" : "IoResult",v.id);
+        else if (targets) emit("Results%d v%d = ",f->id,v.id);
+        else emit("%s v%d = ",ctype_name(v.type),v.id);
+    }
+    if (f->id < 0) emit("%s(",f->name);
+    else emit("fn%d(",f->id);
+    for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
+    emit(");\n");
+    if (writes) emit("#ifdef SIGPIPE\nif(!v%d.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,v.id,v.id);
+    resize(args,n,0,sizeof(int));
+    if (!targets) temporary(v);
+    return v;
+}
+
+static Value module_call(char *alias, char *start, bool statement, int targets, Function **resolved) {
+    Import *edge = imported(module,alias);
+    if (!take(".")) fail(3,"expected qualified name");
+    char key[64];
+    name(key);
+    Function *f = lookup_in(edge->target,key);
+    if (!f) fail(19,"unknown module function");
+    if (!f->public) fail(7,"private function");
+    if (!take("(")) fail(5,"expected call");
+    if (resolved) *resolved = f;
+    edge->used = true;
+    return invoke(f,alias,start,statement,targets,(Value){0});
+}
+
+static Value call(const char *s, char *start, bool statement, int targets) {
+    return invoke(callable(s),s,start,statement,targets,(Value){0});
+}
+
+static Value method_call(Type contract, Value receiver, char *start, char *s, bool statement) {
+    Function *f = method(contract,receiver.type,s);
+    if (!f) fail(24,"methods require an explicit implementation");
+    return invoke(f,s,start,statement,0,receiver);
+}
+
+static Value qualified(Type contract, bool statement) {
+    if (!take(".")) fail(24,"expected interface method");
+    spaces();
+    char *start = cur, s[64];
+    name(s);
+    if (!take("(")) fail(5,"expected receiver");
+    Value receiver = read_value(expr(1));
+    if (!take(",")) {
+        if (*cur != ')') fail(5,"expected comma or ')'");
+    } else if (!more() || *cur == ')') fail(5,"expected argument");
+    return method_call(contract,receiver,start,s,statement);
+}
+
+static void return_statement(void) {
+    Span keyword = expression(cur-strlen("TAKE IT BACK"));
+    if (!current) report(22,keyword,none,"TAKE IT BACK requires a function",
+                         NULL,NULL,"Move TAKE IT BACK inside a function.");
+    if (current->result == VOID) {
+        if (more()) report(22,keyword,current->decl,"void function requires bare TAKE IT BACK",
+                           NULL,NULL,"Remove the return value.");
+        unwind();
+        emit("return;\n");
+        return;
+    }
+    if (!more()) report(22,keyword,current->decl,"expected a return value",
+                        type_name(current->result),"void","Return a value of the declared type.");
+    tail_start = cur;
+    while (*tail_start == '(' || *tail_start == ' ') tail_start++;
+    tail_jump = false;
+    if (current->result_count) emit("Results%d result%d;\n",current->id,++temp);
+    int result = temp;
+    int n = current->result_count ? current->result_count : 1;
+    for (int i=0; i<n; i++) {
+        if ((i && !take(",")) || !more()) fail(22,"too few return values");
+        Type t = current->result_count ? current->results[i] : current->result;
+        Value v = expected_expr(1,t);
+        tail_start = NULL;
+        if (tail_jump) return;
+        v = contextual(v,t);
+        if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
+        if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
+            locals[v.fact-1].flow = CHECKED;
+        ownership(v,true);
+        if (i == n-1) unwind();
+        if (current->result_count) emit("result%d.r%d = v%d;\n",result,i,v.id);
+        else emit("return v%d;\n",v.id);
+    }
+    if (take(",")) fail(22,"too many return values");
+    if (current->result_count) emit("return result%d;\n",result);
+}
+
+// Propagate actual effects through the call graph, including recursive cycles.
+static void validate_effects(void) {
+    int *queue = resize(NULL,0,function_count,sizeof(int)), end_index = 0;
+    for (int i=0; i<function_count; i++)
+        if (functions[i].uses_io) queue[end_index++] = i;
+    for (int j=0; j<end_index; j++) {
+        Function *callee = &functions[queue[j]];
+        for (int k=0; k<callee->caller_count; k++) {
+            int i = callee->callers[k];
+            Function *f = &functions[i];
+            if (!f->uses_io) {
+                f->uses_io = true;
+                queue[end_index++] = i;
+            }
+        }
+    }
+    resize(queue,function_count,0,sizeof(int));
+    for (int i=0; i<function_count; i++)
+        if (functions[i].effect && !functions[i].uses_io)
+            diagnostic(23,functions[i].decl,none,"unnecessary DO IT. No effect is reachable from this function");
+}

@@ -23,6 +23,18 @@ Run `make independent-check` for the [independent fixed point and offline rebuil
 
 This 0.24.0 candidate uses Python 3, awk and the checked-in C seed to build both compiler roots offline. Run `make seed-check` for the isolated rebuild and recovery drill. [See the instructions](docs/guide.md#rebuild-the-default-from-the-seed).
 
+The default now uses [uppercase user identifiers](docs/guide.md#choose-the-project-grammar). Both examples below print `items 42`. The compiler requires an explicit selection for legacy programs.
+
+```sh
+make
+build/arnie run examples/namemode.arn
+build/arnie --names=legacy run tools/fixtures/examples/namemode.arn
+```
+
+### Reproduce the migration
+
+For the historical migration commands below, first run `make compatibility` and `cd build/compatibility`. This isolated tree contains the original source programs, grammar and discovery inputs. Return to the repository root to work on the uppercase compiler.
+
 Run `python3 tools/naming.py preview examples/naming.arn` for a [read-only naming migration preview](docs/guide.md#preview-uppercase-names). Both compiler paths still use the current naming rules.
 
 Review [explicit declaration choices](docs/guide.md#resolve-naming-collisions) with `python3 tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json`. The planner never loads a choice file automatically.

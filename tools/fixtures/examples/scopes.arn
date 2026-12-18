@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE price = 12
+    WHAT IF THIS IS A DREAM price > 10
+        STAY HERE discount = 2
+        TALK TO THE HAND price - discount
+    TALK TO THE HAND price

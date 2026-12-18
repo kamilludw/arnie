@@ -1,0 +1,10 @@
+WHAT'S IN THIS Counter
+    current: int
+
+## Return the starting count.
+TURN IT ON LEARN IT WELL initial() int
+    STAY HERE counter = Counter(current = 42)
+    TAKE IT BACK counter.current
+
+IT'S SHOWTIME
+    TALK TO THE HAND initial()

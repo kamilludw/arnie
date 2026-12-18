@@ -1,0 +1,13 @@
+WHAT THE HELL ARE YOU Light
+    Off
+    On
+
+WHAT THE HELL ARE YOU Reply
+    Empty
+    Pair(bool, int)
+    Text(string)
+    Flags(bool, bool)
+
+IT'S SHOWTIME
+    TALK TO THE HAND Light.On != Light.Off
+    TALK TO THE HAND Reply.Flags(AFFIRMATIVE, NEGATIVE) != Reply.Empty

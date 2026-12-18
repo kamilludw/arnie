@@ -1,4 +1,4 @@
 IT'S SHOWTIME
-    STAY HERE userId = 18
-    STAY HERE userID = 24
-    TALK TO THE HAND "user {userId}, account {userID}"
+    STAY HERE USER_ID = 18
+    STAY HERE ACCOUNT_ID = 24
+    TALK TO THE HAND "user {USER_ID}, account {ACCOUNT_ID}"

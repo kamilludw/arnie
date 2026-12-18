@@ -1,0 +1,327 @@
+# Operand signatures are space-prefixed sequences of qualified type names.
+WHAT'S IN THIS INSTRUCTION
+    OP: string
+    NAME: string
+    POP: string
+    PUSH: string
+    YES: int
+    NO: int
+    SITE: string
+
+LEARN IT WELL MAKE_INSTRUCTION(OP: string, IDENT: string, POP: string, PUSH: string) INSTRUCTION
+    TAKE IT BACK INSTRUCTION(OP = OP, NAME = IDENT, POP = POP, PUSH = PUSH, SITE = "", YES = -1, NO = -1)
+
+LEARN IT WELL EDGE(OP: string, YES: int, NO: int) INSTRUCTION
+    TAKE IT BACK INSTRUCTION(OP = OP, NAME = "", POP = "", PUSH = "", YES = YES, NO = NO, SITE = "")
+
+LEARN IT WELL LABEL(ID: int) INSTRUCTION
+    TAKE IT BACK EDGE("block", ID, ID)
+
+LEARN IT WELL UNSPACE(TEXT: string) string
+    STAY HERE DATA = bytes.encode(TEXT)
+    WHAT IF THIS IS A DREAM bytes.length(DATA) > 0 && bytes.at(DATA, 0) == 32
+        STAY HERE REST = string.decode(bytes.slice(DATA, 1, bytes.length(DATA)))
+        WHAT IF THIS IS A DREAM REST != NO CHANCE
+            TAKE IT BACK REST
+    TAKE IT BACK TEXT
+
+# Split signatures while retaining the leading space on each element.
+LEARN IT WELL PARTS(SEQUENCE: string) [string]
+    LIQUID METAL PIECES: [string] = []
+    STAY HERE DATA = bytes.encode(SEQUENCE)
+    LIQUID METAL START = 0
+    LIQUID METAL I = 1
+    REPEAT I <= bytes.length(DATA)
+        WHAT IF THIS IS A DREAM I == bytes.length(DATA) || bytes.at(DATA, I) == 32
+            STAY HERE ITEM = string.decode(bytes.slice(DATA, START, I))
+            WHAT IF THIS IS A DREAM ITEM != NO CHANCE
+                PIECES = list.append(PIECES, ITEM)
+            START = I
+        I += 1
+    TAKE IT BACK PIECES
+
+LEARN IT WELL AGGREGATE(T: string) bool
+    TAKE IT BACK T != "" && T != " void" && !SCALAR(T)
+
+LEARN IT WELL MANAGED(T: string) bool
+    TAKE IT BACK AGGREGATE(T) || T == " string" || T == " bytes"
+
+LEARN IT WELL REMOVE_SUFFIX(TEXT: string, SUFFIX: string) string
+    STAY HERE DATA = bytes.encode(TEXT)
+    STAY HERE SIZE = bytes.length(DATA)
+    STAY HERE SPLIT = SIZE - bytes.length(bytes.encode(SUFFIX))
+    WHAT IF THIS IS A DREAM SPLIT >= 0 && bytes.slice(DATA, SPLIT, SIZE) == bytes.encode(SUFFIX)
+        STAY HERE PREFIX = string.decode(bytes.slice(DATA, 0, SPLIT))
+        WHAT IF THIS IS A DREAM PREFIX != NO CHANCE
+            TAKE IT BACK PREFIX
+    TAKE IT BACK "!"
+
+LEARN IT WELL SCALAR(T: string) bool
+    TAKE IT BACK T == " int" || T == " float" || T == " bool" || T == " string" || T == " bytes"
+
+LEARN IT WELL VALUE_TYPE(LAYOUTS: {string: string}, T: string) bool
+    STAY HERE MAP_ITEM = REMOVE_SUFFIX(T, "[:]")
+    WHAT IF THIS IS A DREAM MAP_ITEM != "!"
+        TAKE IT BACK REMOVE_SUFFIX(MAP_ITEM, "?") == "!" && (SCALAR(MAP_ITEM) || GET_STATE(LAYOUTS, "kind{MAP_ITEM}") == "record")
+    STAY HERE ELEMENT = REMOVE_SUFFIX(T, "[]")
+    WHAT IF THIS IS A DREAM ELEMENT != "!"
+        TAKE IT BACK REMOVE_SUFFIX(ELEMENT, "?") == "!" && (SCALAR(ELEMENT) || LAYOUTS["kind{ELEMENT}"] != NO CHANCE)
+    TAKE IT BACK SCALAR(T) || LAYOUTS["kind{T}"] != NO CHANCE
+
+LEARN IT WELL LIST_OP(OP: string) bool
+    TAKE IT BACK OP == "list" || OP == "append" || OP == "length" || OP == "index" || OP == "slice"
+
+LEARN IT WELL MAP_OP(OP: string) bool
+    TAKE IT BACK OP == "map" || OP == "map.put" || OP == "map.delete" || OP == "map.length" || OP == "map.get" || OP == "map.key" || OP == "map.value"
+
+LEARN IT WELL VALID_SHAPE(ROW: INSTRUCTION, RESULT: string, LAYOUTS: {string: string}) bool
+    STAY HERE OP = ROW.OP
+    STAY HERE A = ROW.POP
+    STAY HERE B = ROW.PUSH
+    STAY HERE IDENT = ROW.NAME
+    WHAT IF THIS IS A DREAM OP == "block" || OP == "branch" || OP == "jump"
+        TAKE IT BACK A == "" && B == "" && ROW.YES >= 0 && ROW.NO >= 0 && (OP == "branch" || ROW.YES == ROW.NO)
+    WHAT IF THIS IS A DREAM ROW.YES != -1 || ROW.NO != -1
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM MAP_OP(OP)
+        STAY HERE TABLE = "{IDENT}[:]"
+        WHAT IF THIS IS A DREAM !VALUE_TYPE(LAYOUTS, TABLE)
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM OP == "map"
+            TAKE IT BACK (A == "" || A == " string{IDENT}") && B == TABLE
+        WHAT IF THIS IS A DREAM OP == "map.put"
+            TAKE IT BACK A == "{TABLE} string{IDENT}" && B == TABLE
+        WHAT IF THIS IS A DREAM OP == "map.delete"
+            TAKE IT BACK A == "{TABLE} string" && B == TABLE
+        WHAT IF THIS IS A DREAM OP == "map.length"
+            TAKE IT BACK A == TABLE && B == " int"
+        WHAT IF THIS IS A DREAM OP == "map.get"
+            TAKE IT BACK A == "{TABLE} string" && B == "{IDENT}?" && VALUE_TYPE(LAYOUTS, B)
+        WHAT IF THIS IS A DREAM OP == "map.key"
+            TAKE IT BACK A == "{TABLE} int" && B == " string"
+        TAKE IT BACK A == "{TABLE} int" && B == IDENT
+    WHAT IF THIS IS A DREAM LIST_OP(OP)
+        STAY HERE SEQUENCE = "{IDENT}[]"
+        WHAT IF THIS IS A DREAM !VALUE_TYPE(LAYOUTS, SEQUENCE)
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM OP == "list"
+            TAKE IT BACK (A == "" || A == IDENT) && B == SEQUENCE
+        WHAT IF THIS IS A DREAM OP == "append"
+            TAKE IT BACK A == "{SEQUENCE}{IDENT}" && B == SEQUENCE
+        WHAT IF THIS IS A DREAM OP == "length"
+            TAKE IT BACK A == SEQUENCE && B == " int"
+        WHAT IF THIS IS A DREAM OP == "index"
+            TAKE IT BACK A == "{SEQUENCE} int" && B == IDENT
+        TAKE IT BACK A == "{SEQUENCE} int int" && B == SEQUENCE
+    WHAT IF THIS IS A DREAM OP == "record"
+        STAY HERE NAMES = PARTS(IDENT)
+        WHAT IF THIS IS A DREAM GET_STATE(LAYOUTS, "kind{B}") != "record" || list.length(NAMES) != list.length(PARTS(GET_STATE(LAYOUTS, "names{B}")))
+            TAKE IT BACK NEGATIVE
+        LIQUID METAL ARGS = ""
+        LIQUID METAL USED: {string: bool} = {}
+        REPEAT FIELD in NAMES
+            STAY HERE T = GET_STATE(LAYOUTS, "member{B}{FIELD}")
+            WHAT IF THIS IS A DREAM USED[FIELD] != NO CHANCE || !VALUE_TYPE(LAYOUTS, T)
+                TAKE IT BACK NEGATIVE
+            USED = map.put(USED, FIELD, AFFIRMATIVE)
+            ARGS = "{ARGS}{T}"
+        TAKE IT BACK ARGS == A
+    WHAT IF THIS IS A DREAM OP == "pack"
+        TAKE IT BACK GET_STATE(LAYOUTS, "kind{B}") == "interface" && A == " {IDENT}" && GET_STATE(LAYOUTS, "member{B}{A}") == A && (GET_STATE(LAYOUTS, "kind{A}") == "record" || GET_STATE(LAYOUTS, "kind{A}") == "enum")
+    WHAT IF THIS IS A DREAM OP == "variant"
+        TAKE IT BACK GET_STATE(LAYOUTS, "kind{B}") == "enum" && LAYOUTS["member{B} {IDENT}"] != NO CHANCE && GET_STATE(LAYOUTS, "member{B} {IDENT}") == A
+    WHAT IF THIS IS A DREAM OP == "field"
+        TAKE IT BACK GET_STATE(LAYOUTS, "kind{A}") == "record" && GET_STATE(LAYOUTS, "member{A} {IDENT}") == B && VALUE_TYPE(LAYOUTS, B)
+    WHAT IF THIS IS A DREAM OP == "equal"
+        TAKE IT BACK GET_STATE(LAYOUTS, "kind{ROW.SITE}") == "enum" && A == "{ROW.SITE}{ROW.SITE}" && B == " bool" && (IDENT == "==" || IDENT == "!=")
+    WHAT IF THIS IS A DREAM OP == "none"
+        TAKE IT BACK A == "" && REMOVE_SUFFIX(B, "?") != "!" && VALUE_TYPE(LAYOUTS, B)
+    WHAT IF THIS IS A DREAM OP == "const"
+        TAKE IT BACK A == "" && SCALAR(B) && IDENT != ""
+    WHAT IF THIS IS A DREAM OP == "assert"
+        TAKE IT BACK A == " bool" && B == "" && ROW.SITE != ""
+    WHAT IF THIS IS A DREAM OP == "print"
+        TAKE IT BACK SCALAR(A) && B == ""
+    WHAT IF THIS IS A DREAM OP == "return"
+        TAKE IT BACK A == "" && B == "" && ((RESULT == "" && IDENT == "void") || (VALUE_TYPE(LAYOUTS, RESULT) && RESULT == " {IDENT}"))
+    WHAT IF THIS IS A DREAM OP == "tail"
+        TAKE IT BACK A == "" && B == "" && IDENT != ""
+    WHAT IF THIS IS A DREAM OP == "unary"
+        TAKE IT BACK A == B && ((IDENT == "!" && A == " bool") || (IDENT == "-" && (A == " int" || A == " float")))
+    WHAT IF THIS IS A DREAM OP == "binary"
+        WHAT IF THIS IS A DREAM IDENT == "+" || IDENT == "-" || IDENT == "*" || IDENT == "/" || IDENT == "%"
+            TAKE IT BACK A == "{B}{B}" && (B == " int" || B == " float")
+        WHAT IF THIS IS A DREAM IDENT != "==" && IDENT != "!=" && IDENT != "<" && IDENT != ">" && IDENT != "<=" && IDENT != ">="
+            TAKE IT BACK NEGATIVE
+        TAKE IT BACK B == " bool" && (A == " int int" || A == " float float" || A == " bool bool" || A == " string string" || A == " bytes bytes")
+    WHAT IF THIS IS A DREAM OP == "join"
+        STAY HERE SEGMENTS = PARTS(A)
+        REPEAT I, T in SEGMENTS
+            WHAT IF THIS IS A DREAM !SCALAR(T) || T == " bytes" || (I % 2 == 0 && T != " string")
+                TAKE IT BACK NEGATIVE
+        TAKE IT BACK B == " string" && list.length(SEGMENTS) >= 3 && list.length(SEGMENTS) % 2 == 1
+    WHAT IF THIS IS A DREAM OP == "call" || OP == "dispatch"
+        STAY HERE DECLARED = GET_STATE(LAYOUTS, IDENT)
+        WHAT IF THIS IS A DREAM OP == "dispatch"
+            STAY HERE IFACE = GET_STATE(LAYOUTS, "selected {IDENT}")
+            STAY HERE ARGS = PARTS(A)
+            STAY HERE RECEIVERS = GET_STATE(LAYOUTS, "names {IFACE}")
+            WHAT IF THIS IS A DREAM GET_STATE(LAYOUTS, "kind {IFACE}") != "interface" || RECEIVERS == "" || list.length(ARGS) == 0 || ARGS[0] != " {IFACE}"
+                TAKE IT BACK NEGATIVE
+            LIQUID METAL REST = ""
+            REPEAT N, ITEM in ARGS
+                WHAT IF THIS IS A DREAM N != 0
+                    REST = "{REST}{ITEM}"
+            REPEAT RECEIVER in PARTS(RECEIVERS)
+                STAY HERE FN = "{IDENT}@{UNSPACE(RECEIVER)}"
+                WHAT IF THIS IS A DREAM GET_STATE(LAYOUTS, "implementsMethod {FN}") != IDENT || GET_STATE(LAYOUTS, "args {FN}") != "{RECEIVER}{REST}" || GET_STATE(LAYOUTS, FN) != DECLARED
+                    TAKE IT BACK NEGATIVE
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM LAYOUTS["selected {IDENT}"] != NO CHANCE
+                TAKE IT BACK NEGATIVE
+        TAKE IT BACK LAYOUTS["args {IDENT}"] != NO CHANCE && GET_STATE(LAYOUTS, "args {IDENT}") == A && ((DECLARED == " void" && B == "") || (DECLARED == B && VALUE_TYPE(LAYOUTS, B)))
+    WHAT IF THIS IS A DREAM OP == "param" || OP == "bind" || OP == "load" || OP == "retain"
+        TAKE IT BACK A == "" && VALUE_TYPE(LAYOUTS, B) && IDENT != ""
+    WHAT IF THIS IS A DREAM OP == "release-old"
+        TAKE IT BACK MANAGED(A) && B == ""
+    TAKE IT BACK VALUE_TYPE(LAYOUTS, A) && B == ""
+
+# Forward layout guarantees that every block is introduced by at least one
+# predecessor. Back edges must reproduce its complete entry state.
+LEARN IT WELL VERIFIED(CODE: [INSTRUCTION], RESULT: string, PARAMS: string) bool
+    TAKE IT BACK VERIFIED_TYPES(CODE, RESULT, PARAMS, {})
+
+LEARN IT WELL VERIFIED_TYPES(CODE: [INSTRUCTION], RESULT: string, PARAMS: string, LAYOUTS: {string: string}) bool
+    LIQUID METAL DISPATCH = ""
+    LIQUID METAL COVERED: {string: bool} = {}
+    LIQUID METAL STATES: {string: string} = {"0": ""}
+    LIQUID METAL STACKS: {string: string} = {"0": ""}
+    LIQUID METAL SEEN: {string: bool} = {}
+    LIQUID METAL SLOTS = ""
+    LIQUID METAL STACK = ""
+    LIQUID METAL CLOSED = AFFIRMATIVE
+    LIQUID METAL PENDING = PARAMS
+    LIQUID METAL REPLACING = ""
+    REPEAT ROW in CODE
+        STAY HERE OP = ROW.OP
+        # A contiguous dispatch group transfers the active payload to each
+        # fresh successor. No case can fall through or reuse another target.
+        WHAT IF THIS IS A DREAM OP == "case"
+            STAY HERE T = ROW.POP
+            STAY HERE KEY = "member{T} {ROW.NAME}"
+            STAY HERE DEST_KEY = "{ROW.YES}"
+            WHAT IF THIS IS A DREAM CLOSED || STACK != "" || PENDING != "" || REPLACING != "" || ROW.YES < 0 || ROW.NO != ROW.YES || STATES[DEST_KEY] != NO CHANCE
+                TAKE IT BACK NEGATIVE
+            WHAT IF THIS IS A DREAM GET_STATE(LAYOUTS, "kind{T}") != "enum" || LAYOUTS[KEY] == NO CHANCE || GET_STATE(LAYOUTS, KEY) != ROW.PUSH || COVERED[KEY] != NO CHANCE
+                TAKE IT BACK NEGATIVE
+            WHAT IF THIS IS A DREAM DISPATCH == ""
+                DISPATCH = "{ROW.SITE}{T}"
+            WHAT IF THIS IS A DREAM DISPATCH != "{ROW.SITE}{T}" || !HAS_SLOT("{SLOTS} ", " {DISPATCH} ")
+                TAKE IT BACK NEGATIVE
+            COVERED = map.put(COVERED, KEY, AFFIRMATIVE)
+            STATES = map.put(STATES, DEST_KEY, SLOTS)
+            STACKS = map.put(STACKS, DEST_KEY, ROW.PUSH)
+            WHAT IF THIS IS A DREAM map.length(COVERED) == list.length(PARTS(GET_STATE(LAYOUTS, "names{T}")))
+                CLOSED = AFFIRMATIVE
+                COVERED = {}
+                DISPATCH = ""
+            GO ON
+        WHAT IF THIS IS A DREAM DISPATCH != "" || !VALID_SHAPE(ROW, RESULT, LAYOUTS) || (PENDING != "" && OP != "param" && OP != "block")
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM REPLACING != "" && (OP != "store" || REPLACING != "{ROW.NAME}{ROW.POP}")
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM OP == "release-old"
+            REPLACING = "{ROW.NAME}{ROW.POP}"
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "store"
+            WHAT IF THIS IS A DREAM MANAGED(ROW.POP) != (REPLACING != "")
+                TAKE IT BACK NEGATIVE
+            REPLACING = ""
+        WHAT IF THIS IS A DREAM OP == "block"
+            STAY HERE LOCALS = STATES["{ROW.YES}"]
+            STAY HERE VALUES = STACKS["{ROW.YES}"]
+            WHAT IF THIS IS A DREAM !CLOSED || LOCALS == NO CHANCE || VALUES == NO CHANCE || SEEN["{ROW.YES}"] != NO CHANCE
+                TAKE IT BACK NEGATIVE
+            SLOTS = GET_STATE(STATES, "{ROW.YES}")
+            STACK = GET_STATE(STACKS, "{ROW.YES}")
+            SEEN = map.put(SEEN, "{ROW.YES}", AFFIRMATIVE)
+            CLOSED = NEGATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM CLOSED
+            TAKE IT BACK NEGATIVE
+        WHAT IF THIS IS A DREAM OP == "jump" || OP == "branch"
+            WHAT IF THIS IS A DREAM OP == "branch"
+                STACK = REMOVE_SUFFIX(STACK, " bool")
+            WHAT IF THIS IS A DREAM STACK == "!" || (OP == "jump" && ROW.YES != ROW.NO)
+                TAKE IT BACK NEGATIVE
+            REPEAT DEST in [ROW.YES, ROW.NO]
+                # The first edge fixes both signatures. Rewriting an existing
+                # map key would copy the entire table on every later edge.
+                STAY HERE DESTINATION = "{DEST}"
+                STAY HERE LOCALS = STATES[DESTINATION]
+                STAY HERE VALUES = STACKS[DESTINATION]
+                WHAT IF THIS IS A DREAM LOCALS == NO CHANCE && VALUES == NO CHANCE
+                    STATES = map.put(STATES, DESTINATION, SLOTS)
+                    STACKS = map.put(STACKS, DESTINATION, STACK)
+                    GO ON
+                WHAT IF THIS IS A DREAM LOCALS == NO CHANCE || LOCALS != SLOTS
+                    TAKE IT BACK NEGATIVE
+                WHAT IF THIS IS A DREAM VALUES == NO CHANCE || VALUES != STACK
+                    TAKE IT BACK NEGATIVE
+            CLOSED = AFFIRMATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "release" || OP == "end"
+            WHAT IF THIS IS A DREAM MANAGED(ROW.POP) != (OP == "release")
+                TAKE IT BACK NEGATIVE
+            SLOTS = REMOVE_SUFFIX(SLOTS, " {ROW.NAME}{ROW.POP}")
+            WHAT IF THIS IS A DREAM SLOTS == "!"
+                TAKE IT BACK NEGATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "param" || OP == "bind"
+            WHAT IF THIS IS A DREAM OP == "param"
+                PENDING = REMOVE_SUFFIX(PENDING, ROW.PUSH)
+            I GUESS NOT
+                STACK = REMOVE_SUFFIX(STACK, ROW.PUSH)
+            WHAT IF THIS IS A DREAM PENDING == "!" || STACK == "!"
+                TAKE IT BACK NEGATIVE
+            SLOTS = "{SLOTS} {ROW.NAME}{ROW.PUSH}"
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "return" || OP == "tail"
+            WHAT IF THIS IS A DREAM SLOTS != "" || (OP == "return" && STACK != RESULT) || (OP == "tail" && STACK != PARAMS)
+                TAKE IT BACK NEGATIVE
+            CLOSED = AFFIRMATIVE
+            GO ON
+        WHAT IF THIS IS A DREAM OP == "load" || OP == "retain" || OP == "store"
+            LIQUID METAL T = ROW.PUSH
+            WHAT IF THIS IS A DREAM OP == "store"
+                T = ROW.POP
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM MANAGED(T) != (OP == "retain")
+                    TAKE IT BACK NEGATIVE
+            WHAT IF THIS IS A DREAM !HAS_SLOT("{SLOTS} ", " {ROW.NAME}{T} ")
+                TAKE IT BACK NEGATIVE
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM !MAP_OP(OP) && !LIST_OP(OP) && OP != "none" && OP != "record" && OP != "variant" && OP != "field" && OP != "equal" && OP != "join" && OP != "const" && OP != "call" && OP != "pack" && OP != "dispatch" && OP != "binary" && OP != "unary" && OP != "print" && OP != "assert" && OP != "discard"
+                TAKE IT BACK NEGATIVE
+        STACK = REMOVE_SUFFIX(STACK, ROW.POP)
+        WHAT IF THIS IS A DREAM STACK == "!"
+            TAKE IT BACK NEGATIVE
+        STACK = "{STACK}{ROW.PUSH}"
+    TAKE IT BACK CLOSED && PENDING == "" && map.length(SEEN) == map.length(STATES)
+
+LEARN IT WELL HAS_SLOT(TEXT: string, PART: string) bool
+    STAY HERE DATA = bytes.encode(TEXT)
+    STAY HERE NEEDLE = bytes.encode(PART)
+    STAY HERE N = bytes.length(NEEDLE)
+    LIQUID METAL I = 0
+    REPEAT I + N <= bytes.length(DATA)
+        WHAT IF THIS IS A DREAM bytes.slice(DATA, I, I + N) == NEEDLE
+            TAKE IT BACK AFFIRMATIVE
+        I += 1
+    TAKE IT BACK NEGATIVE
+
+LEARN IT WELL GET_STATE(TABLE: {string: string}, KEY: string) string
+    STAY HERE ITEM = TABLE[KEY]
+    WHAT IF THIS IS A DREAM ITEM != NO CHANCE
+        TAKE IT BACK ITEM
+    TAKE IT BACK ""

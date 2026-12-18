@@ -1,0 +1,42 @@
+// Locals and parameters own their references. Expression projections borrow
+// until the statement ends. Calls and interpolation introduce new owners.
+static bool managed(Type t) {
+    if (t < 0) t = wrapped(t);
+    return t >= LIST || buffer_type(t) || (t >= RECORD && records[t-RECORD].managed);
+}
+
+static void ownership(Value v, bool retain) {
+    if (!output || !managed(v.type)) return;
+    Type t = v.type;
+    const char *field = "";
+    if (t < 0) {
+        emit("if (v%d.present) ",v.id);
+        t = wrapped(t);
+        field = ".value";
+    }
+    emit("arc%s(v%d%s,%d);\n",buffer_type(t) ? "" : ctype_name(t),v.id,field,retain);
+}
+
+static void drop_locals(int base) {
+    if (output) for (int i=count; i>base; --i) ownership(locals[i-1].v,false);
+}
+
+static Value *owners;
+static int owner_count, owner_capacity;
+
+static void temporary(Value v) {
+    if (!output || !managed(v.type)) return;
+    if (owner_count == owner_capacity)
+        owners = grow(owners,&owner_capacity,sizeof *owners);
+    owners[owner_count++] = v;
+}
+
+static void drop_temporaries(int base) {
+    while (owner_count > base) ownership(owners[--owner_count],false);
+}
+
+static void unwind(void) {
+    if (has_streams) emit("ioCleanup(ioMark);\n");
+    drop_temporaries(0);
+    drop_locals(0);
+}

@@ -107,20 +107,5 @@ def build(output, choices=None):
 
 
 if __name__ == "__main__":
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("-o", required=True, type=Path, help="new executable or self-host directory")
-    mode = parser.add_mutually_exclusive_group()
-    mode.add_argument("--snapshot", action="store_true", help="export only reviewed uppercase sources")
-    mode.add_argument("--self-host", action="store_true", help="stage and reproduce both uppercase roots")
-    parser.add_argument("--choices", type=Path, help="explicit scanner choices for the target overlay")
-    args = parser.parse_args()
-    if (args.self_host or args.snapshot) != bool(args.choices):
-        parser.error("pair --choices with --self-host or --snapshot")
-    try:
-        if args.snapshot:
-            from target_snapshot import export
-            export(args.o, args.choices, overlay, stage)
-        else:
-            build(args.o, args.choices)
-    except (OSError, ValueError, subprocess.CalledProcessError) as exc:
-        parser.exit(2, f"{exc}\n")
+    from compatibility import historical
+    historical(__file__)

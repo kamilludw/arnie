@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE source = "# café 東京 🦋"
+    STAY HERE data = bytes.encode(source)
+    TALK TO THE HAND bytes.length(data)
+    TALK TO THE HAND string.length(source)
+    STAY HERE word = string.decode(bytes.slice(data, 2, 7))
+    WHAT IF THIS IS A DREAM word != NO CHANCE
+        TALK TO THE HAND word
+    STAY HERE n = int.parse("-42")
+    WHAT IF THIS IS A DREAM n != NO CHANCE
+        TALK TO THE HAND string.fromInt(n)

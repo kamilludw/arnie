@@ -1,0 +1,14 @@
+WHAT'S IN THIS Reading
+    signal: Signal
+
+WHAT THE HELL ARE YOU Signal
+    Offline
+    Online(int)
+
+IT'S SHOWTIME
+    STAY HERE reading = Reading(signal = Signal.Online(42))
+    HOW DO I LOOK reading.signal
+        Offline
+            TALK TO THE HAND "offline"
+        Online(value)
+            TALK TO THE HAND value

@@ -1,13 +1,13 @@
-WHAT THE HELL ARE YOU Switches
-    Off
-    Panel(bool, bool, bool)
+WHAT THE HELL ARE YOU SWITCHES
+    OFF
+    PANEL(bool, bool, bool)
 
-LEARN IT WELL middle(state: Switches) bool
-    HOW DO I LOOK state
-        Off
+LEARN IT WELL MIDDLE(STATE: SWITCHES) bool
+    HOW DO I LOOK STATE
+        OFF
             TAKE IT BACK NEGATIVE
-        Panel(_, enabled, _)
-            TAKE IT BACK enabled
+        PANEL(_, ENABLED, _)
+            TAKE IT BACK ENABLED
 
 IT'S SHOWTIME
-    TALK TO THE HAND middle(Switches.Panel(NEGATIVE, AFFIRMATIVE, NEGATIVE))
+    TALK TO THE HAND MIDDLE(SWITCHES.PANEL(NEGATIVE, AFFIRMATIVE, NEGATIVE))

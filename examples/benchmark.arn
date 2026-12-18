@@ -1,13 +1,13 @@
-LEARN IT WELL checksum(n: int) int
-    LIQUID METAL i = 0
-    LIQUID METAL sum = 0
-    REPEAT i < n
-        sum += i
-        i += 1
-    TAKE IT BACK sum
+LEARN IT WELL CHECKSUM(N: int) int
+    LIQUID METAL I = 0
+    LIQUID METAL SUM = 0
+    REPEAT I < N
+        SUM += I
+        I += 1
+    TAKE IT BACK SUM
 
 LET'S KICK SOME ICE "sum to 999"
-    TAKE IT BACK checksum(1000)
+    TAKE IT BACK CHECKSUM(1000)
 
 IT'S SHOWTIME
-    TALK TO THE HAND checksum(1000)
+    TALK TO THE HAND CHECKSUM(1000)

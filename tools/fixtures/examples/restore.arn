@@ -1,0 +1,9 @@
+WHAT'S IN THIS SavedValue
+    amount: int
+
+IT'S SHOWTIME
+    STAY HERE saved = SavedValue(amount = 41)
+    TALK TO THE HAND restoreValue(saved)
+
+LEARN IT WELL restoreValue(input: SavedValue) int
+    TAKE IT BACK input.amount + 1

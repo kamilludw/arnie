@@ -1,9 +1,9 @@
 IT'S SHOWTIME
-    LIQUID METAL x = string.concat("a", "b")
-    x = x
-    STAY HERE _ = x
+    LIQUID METAL X = string.concat("a", "b")
+    X = X
+    STAY HERE _ = X
     STAY HERE _ = !(2 < 3)
-    TALK TO THE HAND x
-    LIQUID METAL n = 41
-    n += 0
-    TALK TO THE HAND n + 1
+    TALK TO THE HAND X
+    LIQUID METAL N = 41
+    N += 0
+    TALK TO THE HAND N + 1

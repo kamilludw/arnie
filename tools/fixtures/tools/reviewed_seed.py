@@ -1,0 +1,72 @@
+"""Provenance for the two disposable uppercase translations."""
+import json
+import sys
+from pathlib import Path
+
+import target_snapshot as snapshot
+
+LEGACY_MANIFEST = "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6"
+HASHES = {
+    "scanner.c": "c4939fccb4317d174ecbb09b3e2ec167595589d7fd7aa68aa87599cdbd3c6f97",
+    "driver.c": "43700638772ba9a76d488a9f4477203a42ad0fdeeaba32706b1756af9480fc25",
+}
+
+
+def legacy_sources(review):
+    return {name: digest for name, digest in review["export"].items()
+            if name.startswith("src/") and name.endswith(".arn")}
+
+
+def verify_legacy(review):
+    folder = Path("seed/legacy")
+    data = snapshot.checked(folder / "manifest.json", LEGACY_MANIFEST)
+    snapshot.inventory(folder, json.loads(data)["sha256"])
+    verify_legacy_sources(review)
+
+
+def verify_legacy_sources(review):
+    expected = legacy_sources(review)
+    snapshot.inventory(Path("legacy"), expected)
+    actual = {p.relative_to("legacy").as_posix() for p in Path("legacy/src").rglob("*.arn")}
+    if actual != set(expected):
+        raise ValueError("unreviewed legacy sources")
+    snapshot.checked(Path("legacy/VERSION"), review["recovery"]["VERSION"])
+
+
+def manifest():
+    try:
+        review = snapshot.review()
+        verify_legacy(review)
+        snapshot.inventory(Path("src"), review["sources"])
+        snapshot.inventory(Path("seed"), HASHES)
+        version = Path("VERSION").read_bytes()
+        if version != b"0.24.0+names.uppercase\n":
+            raise ValueError("unexpected generator")
+        paths = {p.relative_to("src").as_posix() for p in Path("src").rglob("*.arn")}
+        if paths != set(review["sources"]):
+            raise ValueError("unreviewed sources")
+    except (ValueError, OSError) as exc:
+        raise SystemExit("seed manifest mismatch: " + str(exc)) from exc
+    data = {
+        "generator": version.decode().strip(),
+        "generation": "tools/target.py --self-host, reviewed uppercase grammar",
+        "legacy_manifest_sha256": LEGACY_MANIFEST,
+        "review_sha256": snapshot.REVIEW_SHA256,
+        "source_sha256": review["sources"],
+        "translations": len(HASHES),
+        "target": "macOS ARM64, C17, POSIX",
+        "sha256": HASHES,
+    }
+    return json.dumps(data, indent=2, sort_keys=True) + "\n"
+
+
+if __name__ == "__main__":
+    if sys.argv[1:] == ["--legacy-sources"]:
+        try:
+            verify_legacy_sources(snapshot.review())
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+    elif len(sys.argv) == 1:
+        print(manifest(), end="")
+    else:
+        raise SystemExit("usage: reviewed_seed.py [--legacy-sources]")

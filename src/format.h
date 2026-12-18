@@ -3,19 +3,10 @@
 #ifndef ARNIE_TOKENS
 typedef enum { FIRST, IDENT, UPPER, OPERAND, OPEN, CLOSE, PREFIX, SYMBOL } TokenKind;
 
-// Named arguments distinguish a constructor from grouping after a keyword.
-static bool starts_fields(const char *p) {
-    p += strspn(p," \t");
-    if (!islower((unsigned char)*p)) return false;
-    while (word(*p)) p++;
-    p += strspn(p," \t");
-    return p[0] == '=' && p[1] != '=';
-}
-
 static void format_tokens(FILE *dst, bool variant_line, int nesting) {
     int braces = 0;
     TokenKind prev = FIRST;
-    bool signature = !strncmp(cur,"TURN ",5) || !strncmp(cur,"LEARN",5) || !strncmp(cur,"DO ",3);
+    bool signature = !strncmp(cur,"TURN IT ON ",11) || !strncmp(cur,"LEARN IT WELL ",14) || !strncmp(cur,"DO IT ",6);
     for (;;) {
         while (*cur == ' ' || *cur == '\t') cur++;
         if (nesting && !braces && *cur == '}') return;
@@ -52,12 +43,17 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
         } else if (word(c)) {
             while (word(*cur) || *cur == '\'') cur++;
             if (cur-start == 2 && !strncmp(start,"in",2)) kind = SYMBOL;
-            else if (islower((unsigned char)c) || c == '_') kind = IDENT;
-            else if (isdigit((unsigned char)c) ||
-                     (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
-                     (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
-            else if (prev == PREFIX || (prev == FIRST && variant_line)) kind = IDENT;
-            else kind = UPPER;
+            else if (isdigit((unsigned char)c)) kind = OPERAND;
+            else {
+                const char *phrase = prev == PREFIX || (prev == FIRST && variant_line)
+                                     ? NULL : keyword_at(start);
+                if (!phrase) kind = IDENT;
+                else {
+                    cur = (char *)start + strlen(phrase);
+                    kind = !strcmp(phrase,"AFFIRMATIVE") || !strcmp(phrase,"NEGATIVE") ||
+                           !strcmp(phrase,"NO CHANCE") ? OPERAND : UPPER;
+                }
+            }
         } else if (c == '.') {
             tight = true;
             kind = PREFIX;
@@ -72,7 +68,7 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
             if (prev == IDENT || (prev == CLOSE && !signature)) tight = true;
             kind = OPEN;
         } else if (c == '(') {
-            if (prev == IDENT || (prev == UPPER && starts_fields(cur))) tight = true;
+            if (prev == IDENT) tight = true;
             kind = OPEN;
         } else if (c == ')' || c == ']' || c == ',' || c == ':' || c == '?') {
             tight = true;

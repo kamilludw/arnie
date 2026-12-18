@@ -1,0 +1,4 @@
+IT'S SHOWTIME
+    STAY HERE integer = 7
+    STAY HERE ioReaderCount = integer + 1
+    TALK TO THE HAND "count {ioReaderCount}"

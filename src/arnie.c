@@ -1,3 +1,7 @@
+#ifdef ARNIE_TOKENS
+#define main uppercase_main
+#endif
+#define ARNIE_UPPERCASE 1
 // Arnie stage zero. Fail-fast checker and native compiler.
 #define _DARWIN_C_SOURCE
 #define _POSIX_C_SOURCE 200809L
@@ -216,7 +220,7 @@ static void next_line(void) {
                 spaces();
                 char *start = cur;
                 if (!(take("LEARN IT WELL") || take("DO IT") || take("WHAT'S IN THIS") ||
-                      take("WHAT THE HELL ARE YOU") || take("TRUST ME")))
+                      take("WHAT THE HELL ARE YOU") || take("TRUST ME") || take("JUDGMENT DAY IS INEVITABLE")))
                     fail(3,"expected public function or type");
                 cur = start;
             }
@@ -247,19 +251,7 @@ static bool take(const char *s) {
     cur += n;
     return true;
 }
-static void name(char *buf) {
-    spaces();
-    if (*cur < 'a' || *cur > 'z') fail(4, "expected a lowerCamelCase name");
-    size_t n = 0;
-    while (word(*cur)) {
-        if (*cur == '_' || n >= 63) fail(4, "expected a lowerCamelCase name of at most 63 bytes");
-        buf[n++] = *cur++;
-    }
-    buf[n] = 0;
-    const char *reserved[] = {"int","float","string","bool","bytes","void","self","in","for",NULL};
-    for (int i=0; reserved[i]; i++)
-        if (!strcmp(buf, reserved[i])) fail(4, "reserved name");
-}
+#include "fallback_names.h"
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
@@ -427,6 +419,7 @@ static size_t literal(char *dst) {
 
 #include "arc.h"
 #include "functions.h"
+#include "fallback_calls.h"
 
 // Save part ids across nested expressions. Every effect runs in a separate
 // statement before the final array of borrowed byte pointers is assembled.
@@ -549,6 +542,11 @@ static Value atom(Type context) {
     spaces();
     if (isdigit((unsigned char)*cur)) {
         char *dot = cur + strspn(cur,"0123456789");
+        if (word(*dot)) {
+            char *end = dot;
+            while (word(*end)) end++;
+            invalid_name(span(cur,(size_t)(end-cur)),false);
+        }
         if (*dot == '.' && dot[1] != '.') {
             char *end = dot + 1 + strspn(dot+1,"0123456789");
             if (end == dot+1) fail(5,"expected digits after decimal point");
@@ -594,7 +592,7 @@ static Value atom(Type context) {
     if (take("bytes")) return builtin(BYTES,prefix);
     if (take("float")) return builtin(FLOAT,prefix);
     if (take("int")) return builtin(INT,prefix);
-    if (capital() || qualified_type()) {
+    if (nominal_ahead()) {
         char *save = cur;
         Type t = record_type();
         if (interface_type(t)) return qualified(t,false);
@@ -604,7 +602,7 @@ static Value atom(Type context) {
     char *start = cur;
     char s[64];
     if (current && current->contract && take("self")) strcpy(s,"self");
-    else name(s);
+    else reference_name(s);
     if (imported(module,s)) return module_call(s,start,false,0,NULL);
     if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
@@ -705,6 +703,7 @@ static Value expected_expr(int min, Type context) {
 
 static void check_name(const char *s, Span decl) {
     if (imported(module,s)) diagnostic(9,decl,none,"local shadows import");
+    if (nominal_index(module,s) >= 0) diagnostic(9,decl,none,"local shadows type");
     Local *prior = find(s);
     Function *fn = lookup(s);
     if (prior || fn) diagnostic(9,decl,prior ? prior->v.at : fn->decl,"duplicate or shadowed name");
@@ -733,7 +732,7 @@ static void destructure(bool mut, Parameter first) {
     spaces();
     char *start = cur;
     char s[64];
-    name(s);
+    reference_name(s);
     Function *f;
     Value bundle;
     if (imported(module,s)) bundle = module_call(s,start,false,n,&f);
@@ -775,7 +774,7 @@ static void binding(bool mut) {
     if (take(",")) { destructure(mut,t); return; }
     if (!take("=")) fail(3,"binding needs an initializer");
     if (t.name[0] == '_') {
-        if (mut) fail(4,"expected a lowerCamelCase name");
+        if (mut) invalid_name(t.decl,true);
         Value v = expr(1);
         if (v.type == ABSENT) read_value(v);
         emit("(void)v%d;\n",v.id);
@@ -808,7 +807,7 @@ static void assign(void) {
     char *start = cur;
     char s[64];
     if (current && current->contract && take("self")) strcpy(s,"self");
-    else name(s);
+    else reference_name(s);
     Local *l = find(s);
     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }
@@ -969,7 +968,7 @@ static bool match(int indent, Loop *loop_exit) {
     emit("switch (v%d.tag) {\n",subject.id);
     while (level == indent) {
         char key[64], *start = cur;
-        pascal(key);
+        variant_name(subject.type,key);
         Span arm = expression(start);
         int index = field_index(r,key);
         if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
@@ -1003,8 +1002,10 @@ static bool match(int indent, Loop *loop_exit) {
 // Look ahead without consuming the first name of a boolean condition.
 static bool iteration_header(void) {
     char *p = cur;
-    if (!islower((unsigned char)*p)) return false;
-    while (word(*p)) p++;
+    if (!word(*p)) return false;
+    const char *reserved = keyword_at(p);
+    if (reserved) p += strlen(reserved);
+    else while (word(*p)) p++;
     p += strspn(p," ");
     return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
 }
@@ -1018,9 +1019,11 @@ static void iteration_binding(Parameter p, Value v) {
 
 static void iteration(int indent) {
     Parameter first = target(), item = first;
+    if (first.name[0] == '_') invalid_name(first.decl,true);
     bool pair = take(",");
     if (pair) item = target();
-    if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
+    if (item.name[0] == '_') invalid_name(item.decl,true);
+    if (first.type != VOID || item.type != VOID || !take("in"))
         fail(3,"expected name or index, name followed by in");
     Value input = read_value(expr(1));
     if (input.type < LIST) diagnostic(10,input.at,none,"iteration requires a list");
@@ -1156,12 +1159,12 @@ static bool suite(int indent, Loop *loop_exit) {
             drop_locals(loop_exit->base);
             emit("continue;\n");
             stopped = true;
-        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();
-        else if (has_interfaces && (capital() || qualified_type())) {
+        } else if (has_interfaces && nominal_ahead()) {
             Type t = record_type();
             if (!interface_type(t)) fail(3,"expected interface");
             qualified(t,true);
         }
+        else if (word(*cur)) assign();
         else fail(3,"unknown or unsupported statement");
         drop_temporaries(0);
         end();
@@ -1270,3 +1273,8 @@ static void bodies(void) {
     }
 }
 #include "driver.h"
+
+#ifdef ARNIE_TOKENS
+#undef main
+#include "offline_selector.h"
+#endif

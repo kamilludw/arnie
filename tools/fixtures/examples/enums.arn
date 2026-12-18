@@ -1,0 +1,11 @@
+WHAT THE HELL ARE YOU Delivery
+    Pending
+    Sent(string, int)
+
+LEARN IT WELL shipped(code: string) Delivery
+    TAKE IT BACK Delivery.Sent(code, 2)
+
+IT'S SHOWTIME
+    STAY HERE order = shipped("North")
+    TALK TO THE HAND order != Delivery.Pending
+    TALK TO THE HAND order == Delivery.Sent("North", 3)

@@ -1,9 +1,9 @@
-LEARN IT WELL swap(n: int, left: string, right: string) (string, string)
-    WHAT IF THIS IS A DREAM n > 0
-        TAKE IT BACK (swap(n - 1, right, left))
-    TAKE IT BACK left, right
+LEARN IT WELL SWAP(N: int, LEFT: string, RIGHT: string) (string, string)
+    WHAT IF THIS IS A DREAM N > 0
+        TAKE IT BACK (SWAP(N - 1, RIGHT, LEFT))
+    TAKE IT BACK LEFT, RIGHT
 
 IT'S SHOWTIME
-    STAY HERE first, second = swap(100001, string.concat("a", "b"), "other")
-    TALK TO THE HAND first
-    TALK TO THE HAND second
+    STAY HERE FIRST, SECOND = SWAP(100001, string.concat("a", "b"), "other")
+    TALK TO THE HAND FIRST
+    TALK TO THE HAND SECOND

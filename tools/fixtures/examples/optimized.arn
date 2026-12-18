@@ -1,0 +1,9 @@
+IT'S SHOWTIME
+    LIQUID METAL x = string.concat("a", "b")
+    x = x
+    STAY HERE _ = x
+    STAY HERE _ = !(2 < 3)
+    TALK TO THE HAND x
+    LIQUID METAL n = 41
+    n += 0
+    TALK TO THE HAND n + 1

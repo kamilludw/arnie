@@ -1,0 +1,1175 @@
+WHAT'S IN THIS FRAME
+    U: UNIT
+    FN: string
+    RESULT: string
+    SIGNATURES: {string: string}
+    PUBLIC_IR: bool
+
+WHAT'S IN THIS IR_SLOT
+    IDENT: string
+    T: string
+
+LEARN IT WELL CLEANUP(INPUT: [INSTRUCTION], LOCALS: [IR_SLOT], KEEP: int) [INSTRUCTION]
+    LIQUID METAL CODE = INPUT
+    LIQUID METAL N = list.length(LOCALS)
+    REPEAT N > KEEP
+        N -= 1
+        STAY HERE ITEM = LOCALS[N]
+        LIQUID METAL OP = "end"
+        WHAT IF THIS IS A DREAM MANAGED(ITEM.T)
+            OP = "release"
+        CODE = list.append(CODE, MAKE_INSTRUCTION(OP, ITEM.IDENT, ITEM.T, ""))
+    TAKE IT BACK CODE
+
+LEARN IT WELL READ_SLOT(IDENT: string, T: string) INSTRUCTION
+    WHAT IF THIS IS A DREAM MANAGED(T)
+        TAKE IT BACK MAKE_INSTRUCTION("retain", IDENT, "", T)
+    TAKE IT BACK MAKE_INSTRUCTION("load", IDENT, "", T)
+
+# Split at the last weakest binary operator outside parentheses.
+LEARN IT WELL SPLIT_EXPR(U: UNIT, BEGIN: int, END: int) int
+    LIQUID METAL I = BEGIN
+    LIQUID METAL DEPTH = 0
+    LIQUID METAL BEST = 7
+    LIQUID METAL SPLIT = END
+    REPEAT I < END
+        STAY HERE K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM K == "(" || K == "[" || K == "\{"
+            DEPTH += 1
+        WHAT IF THIS IS A DREAM K == ")" || K == "]" || K == "\}"
+            DEPTH -= 1
+        STAY HERE STRENGTH = RANK(K)
+        STAY HERE PREVIOUS = TOKEN_KIND(U, I - 1)
+        WHAT IF THIS IS A DREAM DEPTH == 0 && STRENGTH > 0 && STRENGTH <= BEST && I > BEGIN && RANK(PREVIOUS) == 0 && PREVIOUS != "!"
+            SPLIT = I
+            BEST = STRENGTH
+        I += 1
+    TAKE IT BACK SPLIT
+
+# Arithmetic at one precedence level is left associative. Each term can
+# still contain nested expressions, calls, indexing or a unary minus.
+LEARN IT WELL ARITHMETIC_STOPS(U: UNIT, BEGIN: int, END: int, STRENGTH: int) [int]
+    LIQUID METAL CUTS: [int] = []
+    LIQUID METAL DEPTH = 0
+    LIQUID METAL I = BEGIN
+    REPEAT I < END
+        STAY HERE K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM K == "(" || K == "[" || K == "\{"
+            DEPTH += 1
+        WHAT IF THIS IS A DREAM K == ")" || K == "]" || K == "\}"
+            DEPTH -= 1
+        WHAT IF THIS IS A DREAM DEPTH == 0 && I > BEGIN && RANK(K) == STRENGTH
+            STAY HERE PREV = TOKEN_KIND(U, I - 1)
+            WHAT IF THIS IS A DREAM RANK(PREV) == 0 && PREV != "!"
+                CUTS = list.append(CUTS, I)
+        I += 1
+    TAKE IT BACK list.append(CUTS, END)
+
+LEARN IT WELL LOWER_ARITHMETIC(F: FRAME, ENV: {string: string}, BEGIN: int, END: int, INPUT: [INSTRUCTION], DEPTH: int, STRENGTH: int) ([INSTRUCTION], string)
+    STAY HERE CUTS = ARITHMETIC_STOPS(F.U, BEGIN, END, STRENGTH)
+    STAY HERE FIRST, T = LOWER_EXPR(F, ENV, BEGIN, CUTS[0], INPUT, NEGATIVE, DEPTH + 1)
+    WHAT IF THIS IS A DREAM T == "!"
+        TAKE IT BACK INPUT, "!"
+    LIQUID METAL CODE = FIRST
+    LIQUID METAL J = 1
+    REPEAT J < list.length(CUTS)
+        STAY HERE SPLIT = CUTS[J - 1]
+        STAY HERE RIGHT, B = LOWER_EXPR(F, ENV, SPLIT + 1, CUTS[J], CODE, NEGATIVE, DEPTH + 1)
+        WHAT IF THIS IS A DREAM B == "!"
+            TAKE IT BACK INPUT, "!"
+        CODE = list.append(RIGHT, CHECKED_SITE(F, BEGIN, CUTS[J] - 1, SPLIT, "binary", TOKEN_KIND(F.U, SPLIT), "{T}{B}", T))
+        J += 1
+    TAKE IT BACK CODE, T
+
+# The bootstrap proves every payload read. Preserve the wrapper for
+# inferred locals, optional destinations and presence comparisons.
+LEARN IT WELL LOWER_EXPR(F: FRAME, ENV: {string: string}, BEGIN: int, END: int, INPUT: [INSTRUCTION], TAIL: bool, DEPTH: int) ([INSTRUCTION], string)
+    STAY HERE OUT_CODE, OUT_TYPE = CONTEXTUAL(F, ENV, BEGIN, END, INPUT, TAIL, DEPTH, "")
+    TAKE IT BACK OUT_CODE, OUT_TYPE
+
+LEARN IT WELL ABSENT_LITERAL(U: UNIT, BEGIN: int, END: int) bool
+    LIQUID METAL I = BEGIN
+    LIQUID METAL J = END
+    REPEAT I < J && TOKEN_KIND(U, I) == "(" && TOKEN_KIND(U, J - 1) == ")"
+        I += 1
+        J -= 1
+    TAKE IT BACK J == I + 1 && TOKEN_KIND(U, I) == "NO CHANCE"
+
+LEARN IT WELL CONTEXTUAL(F: FRAME, ENV: {string: string}, BEGIN: int, END: int, INPUT: [INSTRUCTION], TAIL: bool, DEPTH: int, WANTED: string) ([INSTRUCTION], string)
+    WHAT IF THIS IS A DREAM NULLABLE(WANTED) && ABSENT_LITERAL(F.U, BEGIN, END)
+        TAKE IT BACK list.append(INPUT, MAKE_INSTRUCTION("none", "", "", WANTED)), WANTED
+    STAY HERE CODE, T = RAW_EXPR(F, ENV, BEGIN, END, INPUT, TAIL, DEPTH, WANTED)
+    WHAT IF THIS IS A DREAM T == "!" || T == "tail" || WANTED == "*" || T == WANTED
+        TAKE IT BACK CODE, T
+    WHAT IF THIS IS A DREAM LOOKUP(F.SIGNATURES, "kind{WANTED}") == "interface" && F.SIGNATURES["member{WANTED}{T}"] != NO CHANCE
+        TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("pack", UNSPACE(T), T, WANTED)), WANTED
+    WHAT IF THIS IS A DREAM WANTED == "{T}?"
+        STAY HERE FLAG = MAKE_INSTRUCTION("const", "AFFIRMATIVE", "", " bool")
+        TAKE IT BACK list.append(list.append(CODE, FLAG), MAKE_INSTRUCTION("record", " value present", "{T} bool", WANTED)), WANTED
+    STAY HERE BASE = REMOVE_SUFFIX(T, "?")
+    WHAT IF THIS IS A DREAM BASE != "!"
+        TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("field", "value", T, BASE)), BASE
+    TAKE IT BACK CODE, T
+
+LEARN IT WELL RAW_EXPR(F: FRAME, ENV: {string: string}, BEGIN: int, END: int, INPUT: [INSTRUCTION], TAIL: bool, DEPTH: int, CONTEXT: string) ([INSTRUCTION], string)
+    WHAT IF THIS IS A DREAM BEGIN >= END || DEPTH > 128
+        TAKE IT BACK INPUT, "!"
+    STAY HERE U = F.U
+    STAY HERE K = TOKEN_KIND(U, BEGIN)
+    STAY HERE SPLIT = SPLIT_EXPR(U, BEGIN, END)
+    WHAT IF THIS IS A DREAM SPLIT < END
+        STAY HERE OP = TOKEN_KIND(U, SPLIT)
+        WHAT IF THIS IS A DREAM RANK(OP) >= 5 && F.SIGNATURES["@flat"] != NO CHANCE
+            STAY HERE SEQUENCE, RESULT = LOWER_ARITHMETIC(F, ENV, BEGIN, END, INPUT, DEPTH, RANK(OP))
+            TAKE IT BACK SEQUENCE, RESULT
+        WHAT IF THIS IS A DREAM (OP == "==" || OP == "!=") && (ABSENT_LITERAL(U, BEGIN, SPLIT) || ABSENT_LITERAL(U, SPLIT + 1, END))
+            LIQUID METAL FIRST = BEGIN
+            LIQUID METAL LAST = SPLIT
+            WHAT IF THIS IS A DREAM ABSENT_LITERAL(U, BEGIN, SPLIT)
+                FIRST = SPLIT + 1
+                LAST = END
+            STAY HERE TEST_CODE, WRAPPER = RAW_EXPR(F, ENV, FIRST, LAST, INPUT, NEGATIVE, DEPTH + 1, "")
+            WHAT IF THIS IS A DREAM REMOVE_SUFFIX(WRAPPER, "?") == "!"
+                TAKE IT BACK INPUT, "!"
+            LIQUID METAL CHECKED = list.append(TEST_CODE, MAKE_INSTRUCTION("field", "present", WRAPPER, " bool"))
+            WHAT IF THIS IS A DREAM OP == "=="
+                CHECKED = list.append(CHECKED, MAKE_INSTRUCTION("unary", "!", " bool", " bool"))
+            TAKE IT BACK CHECKED, " bool"
+        STAY HERE LEFT, A = LOWER_EXPR(F, ENV, BEGIN, SPLIT, INPUT, NEGATIVE, DEPTH + 1)
+        WHAT IF THIS IS A DREAM OP == "&&" || OP == "||"
+            STAY HERE RHS = SPLIT * 4
+            STAY HERE SKIP = RHS + 1
+            STAY HERE JOIN = RHS + 2
+            LIQUID METAL TEST = EDGE("branch", RHS, SKIP)
+            LIQUID METAL LITERAL = "NEGATIVE"
+            WHAT IF THIS IS A DREAM OP == "||"
+                TEST = EDGE("branch", SKIP, RHS)
+                LITERAL = "AFFIRMATIVE"
+            LIQUID METAL CODE = list.append(LEFT, TEST)
+            CODE = list.append(CODE, LABEL(SKIP))
+            CODE = list.append(CODE, MAKE_INSTRUCTION("const", LITERAL, "", " bool"))
+            CODE = list.append(CODE, EDGE("jump", JOIN, JOIN))
+            CODE = list.append(CODE, LABEL(RHS))
+            STAY HERE RIGHT, B = LOWER_EXPR(F, ENV, SPLIT + 1, END, CODE, NEGATIVE, DEPTH + 1)
+            WHAT IF THIS IS A DREAM A != " bool" || B != " bool"
+                TAKE IT BACK INPUT, "!"
+            TAKE IT BACK list.append(list.append(RIGHT, EDGE("jump", JOIN, JOIN)), LABEL(JOIN)), " bool"
+        STAY HERE RIGHT, B = LOWER_EXPR(F, ENV, SPLIT + 1, END, LEFT, NEGATIVE, DEPTH + 1)
+        WHAT IF THIS IS A DREAM A == "!" || B == "!"
+            TAKE IT BACK INPUT, "!"
+        WHAT IF THIS IS A DREAM AGGREGATE(A) && (OP == "==" || OP == "!=")
+            STAY HERE COMPARE = INSTRUCTION(OP = "equal", NAME = OP, POP = "{A}{B}", PUSH = " bool", SITE = A, YES = -1, NO = -1)
+            TAKE IT BACK list.append(RIGHT, COMPARE), " bool"
+        LIQUID METAL T = A
+        WHAT IF THIS IS A DREAM RANK(OP) == 4
+            T = " bool"
+        TAKE IT BACK list.append(RIGHT, CHECKED_SITE(F, BEGIN, END - 1, SPLIT, "binary", OP, "{A}{B}", T)), T
+    WHAT IF THIS IS A DREAM K == "\{" && TOKEN_KIND(U, END - 1) == "\}"
+        LIQUID METAL CODE = INPUT
+        LIQUID METAL POS = BEGIN + 1
+        LIQUID METAL MAP_ITEM = REMOVE_SUFFIX(CONTEXT, "[:]")
+        WHAT IF THIS IS A DREAM POS == END - 1
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("map", MAP_ITEM, "", CONTEXT)), CONTEXT
+        REPEAT POS < END - 1
+            STAY HERE STOP = BOUNDARY(U, POS, END - 1, ",")
+            STAY HERE COLON = BOUNDARY(U, POS, STOP, ":")
+            STAY HERE KEYS, KEY = LOWER_EXPR(F, ENV, POS, COLON, CODE, NEGATIVE, DEPTH + 1)
+            STAY HERE NEXT, ACTUAL = LOWER_EXPR(F, ENV, COLON + 1, STOP, KEYS, NEGATIVE, DEPTH + 1)
+            WHAT IF THIS IS A DREAM KEY != " string" || ACTUAL == "!"
+                TAKE IT BACK INPUT, "!"
+            WHAT IF THIS IS A DREAM POS == BEGIN + 1
+                MAP_ITEM = ACTUAL
+                CODE = list.append(NEXT, MAKE_INSTRUCTION("map", MAP_ITEM, " string{MAP_ITEM}", "{MAP_ITEM}[:]"))
+            I GUESS NOT
+                CODE = list.append(NEXT, MAKE_INSTRUCTION("map.put", MAP_ITEM, "{MAP_ITEM}[:] string{ACTUAL}", "{MAP_ITEM}[:]"))
+            POS = STOP + 1
+        TAKE IT BACK CODE, "{MAP_ITEM}[:]"
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, END - 1) == "]" && K != "-" && K != "!"
+        LIQUID METAL BRACKET = END - 2
+        LIQUID METAL LEVEL = 1
+        REPEAT BRACKET >= BEGIN
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, BRACKET) == "]"
+                LEVEL += 1
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, BRACKET) == "["
+                LEVEL -= 1
+            WHAT IF THIS IS A DREAM LEVEL == 0
+                ABORT MISSION
+            BRACKET -= 1
+        WHAT IF THIS IS A DREAM BRACKET == BEGIN
+            LIQUID METAL CODE = INPUT
+            LIQUID METAL POS = BEGIN + 1
+            LIQUID METAL ELEMENT = REMOVE_SUFFIX(CONTEXT, "[]")
+            WHAT IF THIS IS A DREAM POS == END - 1
+                TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("list", ELEMENT, "", CONTEXT)), CONTEXT
+            REPEAT POS < END - 1
+                STAY HERE STOP = BOUNDARY(U, POS, END - 1, ",")
+                STAY HERE NEXT, ACTUAL = LOWER_EXPR(F, ENV, POS, STOP, CODE, NEGATIVE, DEPTH + 1)
+                WHAT IF THIS IS A DREAM ACTUAL == "!"
+                    TAKE IT BACK INPUT, "!"
+                WHAT IF THIS IS A DREAM POS == BEGIN + 1
+                    ELEMENT = ACTUAL
+                    CODE = list.append(NEXT, MAKE_INSTRUCTION("list", ELEMENT, ELEMENT, "{ELEMENT}[]"))
+                I GUESS NOT
+                    CODE = list.append(NEXT, MAKE_INSTRUCTION("append", ELEMENT, "{ELEMENT}[]{ACTUAL}", "{ELEMENT}[]"))
+                POS = STOP + 1
+            TAKE IT BACK CODE, "{ELEMENT}[]"
+        STAY HERE BASE, SEQUENCE = LOWER_EXPR(F, ENV, BEGIN, BRACKET, INPUT, NEGATIVE, DEPTH + 1)
+        STAY HERE ELEMENT = REMOVE_SUFFIX(SEQUENCE, "[]")
+        STAY HERE DOTS = BOUNDARY(U, BRACKET + 1, END - 1, "..")
+        STAY HERE LOWER_CODE, LO = LOWER_EXPR(F, ENV, BRACKET + 1, DOTS, BASE, NEGATIVE, DEPTH + 1)
+        STAY HERE MAP_ITEM = REMOVE_SUFFIX(SEQUENCE, "[:]")
+        WHAT IF THIS IS A DREAM MAP_ITEM != "!" && LO == " string" && DOTS == END - 1
+            TAKE IT BACK list.append(LOWER_CODE, MAKE_INSTRUCTION("map.get", MAP_ITEM, "{SEQUENCE} string", "{MAP_ITEM}?")), "{MAP_ITEM}?"
+        WHAT IF THIS IS A DREAM ELEMENT == "!" || LO != " int"
+            TAKE IT BACK INPUT, "!"
+        WHAT IF THIS IS A DREAM DOTS == END - 1
+            TAKE IT BACK list.append(LOWER_CODE, CHECKED_SITE(F, BEGIN, END - 1, BRACKET, "index", ELEMENT, "{SEQUENCE} int", ELEMENT)), ELEMENT
+        STAY HERE UPPER, HI = LOWER_EXPR(F, ENV, DOTS + 1, END - 1, LOWER_CODE, NEGATIVE, DEPTH + 1)
+        WHAT IF THIS IS A DREAM HI != " int"
+            TAKE IT BACK INPUT, "!"
+        TAKE IT BACK list.append(UPPER, CHECKED_SITE(F, BEGIN, END - 1, BRACKET, "slice", ELEMENT, "{SEQUENCE} int int", SEQUENCE)), SEQUENCE
+    WHAT IF THIS IS A DREAM K == "-" || K == "!"
+        STAY HERE CODE, T = LOWER_EXPR(F, ENV, BEGIN + 1, END, INPUT, NEGATIVE, DEPTH + 1)
+        TAKE IT BACK list.append(CODE, CHECKED_SITE(F, BEGIN, END - 1, BEGIN, "unary", K, T, T)), T
+    LIQUID METAL OPEN = END
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, END - 1) == ")"
+        OPEN = CALL_OPENING(U, BEGIN, END)
+    STAY HERE STOP_NAME = OPEN
+    STAY HERE ENUM_TYPE = NOMINAL(U, BEGIN, STOP_NAME - 2, F.SIGNATURES)
+    STAY HERE VARIANT = TOKEN_KIND(U, STOP_NAME - 2) == "." && LOOKUP(F.SIGNATURES, "kind {ENUM_TYPE}") == "enum"
+    WHAT IF THIS IS A DREAM VARIANT && STOP_NAME == END
+        TAKE IT BACK list.append(INPUT, MAKE_INSTRUCTION("variant", LEXEME(U, END - 1), "", " {ENUM_TYPE}")), " {ENUM_TYPE}"
+    WHAT IF THIS IS A DREAM END >= BEGIN + 3 && TOKEN_KIND(U, END - 2) == "."
+        STAY HERE BASE, OWNER = LOWER_EXPR(F, ENV, BEGIN, END - 2, INPUT, NEGATIVE, DEPTH + 1)
+        STAY HERE FIELD = LEXEME(U, END - 1)
+        STAY HERE T = LOOKUP(F.SIGNATURES, "member{OWNER} {FIELD}")
+        WHAT IF THIS IS A DREAM T == ""
+            TAKE IT BACK INPUT, "!"
+        TAKE IT BACK list.append(BASE, MAKE_INSTRUCTION("field", FIELD, OWNER, T)), T
+    WHAT IF THIS IS A DREAM K == "(" && OPEN == BEGIN
+        STAY HERE NESTED, INNER_TYPE = RAW_EXPR(F, ENV, BEGIN + 1, END - 1, INPUT, TAIL, DEPTH + 1, CONTEXT)
+        TAKE IT BACK NESTED, INNER_TYPE
+    WHAT IF THIS IS A DREAM OPEN < END && TOKEN_KIND(U, END - 1) == ")"
+        STAY HERE RECORD_TYPE = NOMINAL(U, BEGIN, OPEN, F.SIGNATURES)
+        STAY HERE RECORD = LOOKUP(F.SIGNATURES, "kind {RECORD_TYPE}") == "record"
+        LIQUID METAL FIELDS = ""
+        LIQUID METAL IDENT = COMPACT(U, BEGIN, OPEN)
+        WHAT IF THIS IS A DREAM OPEN == BEGIN + 1
+            STAY HERE LOCAL = QUALIFIED(U, IDENT)
+            WHAT IF THIS IS A DREAM F.SIGNATURES[LOCAL] == NO CHANCE && F.SIGNATURES["@host.{IDENT}"] != NO CHANCE
+                IDENT = "@host.{IDENT}"
+            I GUESS NOT
+                IDENT = LOCAL
+        WHAT IF THIS IS A DREAM OPEN == BEGIN + 3
+            STAY HERE OWNER = LOOKUP(F.SIGNATURES, "import {U.OWNER}.{LEXEME(U, BEGIN)}")
+            WHAT IF THIS IS A DREAM OWNER != ""
+                IDENT = "{OWNER}.{LEXEME(U, BEGIN + 2)}"
+                WHAT IF THIS IS A DREAM !RECORD && !VARIANT && F.SIGNATURES["public {IDENT}"] == NO CHANCE
+                    TAKE IT BACK INPUT, "!"
+        LIQUID METAL CODE = INPUT
+        LIQUID METAL ARGS = ""
+        LIQUID METAL INDEX = 0
+        LIQUID METAL I = OPEN + 1
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, OPEN - 2) == "." && OPEN >= BEGIN + 3 && !VARIANT
+            STAY HERE MEMBER_NAME = LEXEME(U, OPEN - 1)
+            STAY HERE OWNER = NOMINAL(U, BEGIN, OPEN - 2, F.SIGNATURES)
+            STAY HERE METHOD = "{OWNER}.{MEMBER_NAME}"
+            STAY HERE SELECTED = F.SIGNATURES["selected {METHOD}"] != NO CHANCE
+            STAY HERE FIRST = LEXEME(U, BEGIN)
+            WHAT IF THIS IS A DREAM SELECTED
+                STAY HERE STOP = BOUNDARY(U, I, END - 1, ",")
+                STAY HERE MORE, RECEIVER = LOWER_EXPR(F, ENV, I, STOP, CODE, NEGATIVE, DEPTH + 1)
+                WHAT IF THIS IS A DREAM RECEIVER == "!"
+                    TAKE IT BACK INPUT, "!"
+                IDENT = "{METHOD}@{UNSPACE(RECEIVER)}"
+                WHAT IF THIS IS A DREAM RECEIVER == " {OWNER}"
+                    IDENT = METHOD
+                CODE = MORE
+                ARGS = RECEIVER
+                INDEX = 1
+                I = STOP + 1
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM FIRST != "list" && FIRST != "map" && (ENV[FIRST] != NO CHANCE || TOKEN_KIND(U, OPEN - 3) == ")" || TOKEN_KIND(U, OPEN - 3) == "]")
+                    STAY HERE MORE, RECEIVER = LOWER_EXPR(F, ENV, BEGIN, OPEN - 2, CODE, NEGATIVE, DEPTH + 1)
+                    IDENT = LOOKUP(F.SIGNATURES, "dispatch{RECEIVER}.{MEMBER_NAME}")
+                    WHAT IF THIS IS A DREAM IDENT == "" || IDENT == "!"
+                        TAKE IT BACK INPUT, "!"
+                    CODE = MORE
+                    ARGS = RECEIVER
+                    INDEX = 1
+        STAY HERE PARAMS = PARTS(LOOKUP(F.SIGNATURES, "args {IDENT}"))
+        REPEAT I < END - 1
+            STAY HERE STOP = BOUNDARY(U, I, END - 1, ",")
+            WHAT IF THIS IS A DREAM RECORD
+                FIELDS = "{FIELDS} {LEXEME(U, I)}"
+                I += 2
+            LIQUID METAL WANTED = ""
+            WHAT IF THIS IS A DREAM RECORD
+                WANTED = LOOKUP(F.SIGNATURES, "member {RECORD_TYPE} {LEXEME(U, I - 2)}")
+            WHAT IF THIS IS A DREAM INDEX == 0 && (IDENT == "map.put" || IDENT == "map.delete")
+                WANTED = CONTEXT
+            WHAT IF THIS IS A DREAM INDEX < list.length(PARAMS)
+                WANTED = PARAMS[INDEX]
+            INDEX += 1
+            STAY HERE MORE, ACTUAL = CONTEXTUAL(F, ENV, I, STOP, CODE, NEGATIVE, DEPTH + 1, WANTED)
+            WHAT IF THIS IS A DREAM ACTUAL == "!"
+                TAKE IT BACK INPUT, "!"
+            CODE = MORE
+            ARGS = "{ARGS}{ACTUAL}"
+            I = STOP + 1
+        WHAT IF THIS IS A DREAM K == "JOIN"
+            TAKE IT BACK list.append(CODE, LOCATED(U, BEGIN, END - 1, "join", "", ARGS, " string")), " string"
+        WHAT IF THIS IS A DREAM RECORD
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("record", FIELDS, ARGS, " {RECORD_TYPE}")), " {RECORD_TYPE}"
+        WHAT IF THIS IS A DREAM VARIANT
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("variant", LEXEME(U, OPEN - 1), ARGS, " {ENUM_TYPE}")), " {ENUM_TYPE}"
+        WHAT IF THIS IS A DREAM IDENT == "map.length" || IDENT == "map.put" || IDENT == "map.delete"
+            STAY HERE TABLE = PARTS(ARGS)[0]
+            LIQUID METAL RESULT = TABLE
+            WHAT IF THIS IS A DREAM IDENT == "map.length"
+                RESULT = " int"
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION(IDENT, REMOVE_SUFFIX(TABLE, "[:]"), ARGS, RESULT)), RESULT
+        WHAT IF THIS IS A DREAM IDENT == "list.length"
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("length", REMOVE_SUFFIX(ARGS, "[]"), ARGS, " int")), " int"
+        WHAT IF THIS IS A DREAM IDENT == "list.append"
+            STAY HERE SEQUENCE = PARTS(ARGS)[0]
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("append", REMOVE_SUFFIX(SEQUENCE, "[]"), ARGS, SEQUENCE)), SEQUENCE
+        WHAT IF THIS IS A DREAM TAIL && IDENT == F.FN
+            TAKE IT BACK CODE, "tail"
+        STAY HERE T = LOOKUP(F.SIGNATURES, IDENT)
+        WHAT IF THIS IS A DREAM T == "" || ARGS != LOOKUP(F.SIGNATURES, "args {IDENT}")
+            TAKE IT BACK INPUT, "!"
+        WHAT IF THIS IS A DREAM F.SIGNATURES["selected {IDENT}"] != NO CHANCE
+            WHAT IF THIS IS A DREAM T == " void"
+                TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("dispatch", IDENT, ARGS, "")), ""
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("dispatch", IDENT, ARGS, T)), T
+        WHAT IF THIS IS A DREAM T == " void"
+            TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("call", IDENT, ARGS, "")), ""
+        TAKE IT BACK list.append(CODE, CHECKED_SITE(F, BEGIN, END - 1, BEGIN, "call", IDENT, ARGS, T)), T
+    WHAT IF THIS IS A DREAM END != BEGIN + 1
+        TAKE IT BACK INPUT, "!"
+    STAY HERE IDENT = LEXEME(U, BEGIN)
+    WHAT IF THIS IS A DREAM K == "NAME" || K == "self"
+        STAY HERE T = LOOKUP(ENV, IDENT)
+        WHAT IF THIS IS A DREAM T == ""
+            TAKE IT BACK INPUT, "!"
+        TAKE IT BACK list.append(INPUT, READ_SLOT(IDENT, T)), T
+    WHAT IF THIS IS A DREAM K == "PART"
+        TAKE IT BACK list.append(INPUT, MAKE_INSTRUCTION("const", "\"{IDENT}\"", "", " string")), " string"
+    STAY HERE LITERALS = {"INT": " int", "FLOAT": " float", "STRING": " string", "AFFIRMATIVE": " bool", "NEGATIVE": " bool"}
+    STAY HERE T = LOOKUP(LITERALS, K)
+    WHAT IF THIS IS A DREAM T == "" || (K == "STRING" && !F.PUBLIC_IR && HAS_SLOT(IDENT, "\{"))
+        TAKE IT BACK INPUT, "!"
+    TAKE IT BACK list.append(INPUT, MAKE_INSTRUCTION("const", IDENT, "", T)), T
+
+# The cursor advances before the body. Continue can target the header
+# directly, while break and exhaustion release the same snapshot.
+LEARN IT WELL LOWER_ITERATION(F: FRAME, START: int, END: int, INITIAL: {string: string}, OUTER: [IR_SLOT], INPUT: [INSTRUCTION], ID: int) ([INSTRUCTION], int)
+    STAY HERE U = F.U
+    STAY HERE MARKER = BOUNDARY(U, START, END, "in")
+    STAY HERE SOURCE, SEQUENCE = LOWER_EXPR(F, INITIAL, MARKER + 1, END, INPUT, NEGATIVE, 0)
+    LIQUID METAL ELEMENT = REMOVE_SUFFIX(SEQUENCE, "[]")
+    LIQUID METAL LENGTH_OP = "length"
+    LIQUID METAL ITEM_OP = "index"
+    LIQUID METAL INDEX_TYPE = " int"
+    WHAT IF THIS IS A DREAM ELEMENT == "!"
+        ELEMENT = REMOVE_SUFFIX(SEQUENCE, "[:]")
+        LENGTH_OP = "map.length"
+        ITEM_OP = "map.value"
+        INDEX_TYPE = " string"
+    WHAT IF THIS IS A DREAM ELEMENT == "!"
+        TAKE IT BACK INPUT, -1
+    STAY HERE OWNER = "_list{ID}"
+    STAY HERE CURSOR = "_index{ID}"
+    LIQUID METAL CODE = list.append(SOURCE, MAKE_INSTRUCTION("bind", OWNER, "", SEQUENCE))
+    CODE = list.append(CODE, MAKE_INSTRUCTION("const", "0", "", " int"))
+    CODE = list.append(CODE, MAKE_INSTRUCTION("bind", CURSOR, "", " int"))
+    LIQUID METAL LOCALS = list.append(OUTER, IR_SLOT(IDENT = OWNER, T = SEQUENCE))
+    LOCALS = list.append(LOCALS, IR_SLOT(IDENT = CURSOR, T = " int"))
+    STAY HERE KEEP = list.length(LOCALS)
+    CODE = list.append(CODE, EDGE("jump", ID, ID))
+    CODE = list.append(CODE, LABEL(ID))
+    CODE = list.append(CODE, READ_SLOT(CURSOR, " int"))
+    CODE = list.append(CODE, READ_SLOT(OWNER, SEQUENCE))
+    CODE = list.append(CODE, MAKE_INSTRUCTION(LENGTH_OP, ELEMENT, SEQUENCE, " int"))
+    CODE = list.append(CODE, MAKE_INSTRUCTION("binary", "<", " int int", " bool"))
+    CODE = list.append(CODE, EDGE("branch", ID + 1, ID + 2))
+    CODE = list.append(CODE, LABEL(ID + 1))
+    LIQUID METAL ENV = INITIAL
+    WHAT IF THIS IS A DREAM MARKER == START + 4
+        STAY HERE INDEX = LEXEME(U, START + 1)
+        WHAT IF THIS IS A DREAM INDEX_TYPE == " string"
+            CODE = list.append(CODE, READ_SLOT(OWNER, SEQUENCE))
+        CODE = list.append(CODE, READ_SLOT(CURSOR, " int"))
+        WHAT IF THIS IS A DREAM INDEX_TYPE == " string"
+            CODE = list.append(CODE, MAKE_INSTRUCTION("map.key", ELEMENT, "{SEQUENCE} int", INDEX_TYPE))
+        CODE = list.append(CODE, MAKE_INSTRUCTION("bind", INDEX, "", INDEX_TYPE))
+        ENV = map.put(ENV, INDEX, INDEX_TYPE)
+        LOCALS = list.append(LOCALS, IR_SLOT(IDENT = INDEX, T = INDEX_TYPE))
+    STAY HERE ITEM = LEXEME(U, MARKER - 1)
+    CODE = list.append(CODE, READ_SLOT(OWNER, SEQUENCE))
+    CODE = list.append(CODE, READ_SLOT(CURSOR, " int"))
+    CODE = list.append(CODE, LOCATED(U, START, START, ITEM_OP, ELEMENT, "{SEQUENCE} int", ELEMENT))
+    CODE = list.append(CODE, MAKE_INSTRUCTION("bind", ITEM, "", ELEMENT))
+    ENV = map.put(ENV, ITEM, ELEMENT)
+    LOCALS = list.append(LOCALS, IR_SLOT(IDENT = ITEM, T = ELEMENT))
+    CODE = list.append(CODE, READ_SLOT(CURSOR, " int"))
+    CODE = list.append(CODE, MAKE_INSTRUCTION("const", "1", "", " int"))
+    CODE = list.append(CODE, LOCATED(U, START, START, "binary", "+", " int int", " int"))
+    CODE = list.append(CODE, MAKE_INSTRUCTION("store", CURSOR, " int", ""))
+    STAY HERE BODY, NEXT, CLOSED = LOWER_SUITE(F, END + 2, ENV, LOCALS, CODE, ID, KEEP)
+    CODE = BODY
+    WHAT IF THIS IS A DREAM !CLOSED
+        CODE = list.append(CLEANUP(CODE, LOCALS, KEEP), EDGE("jump", ID, ID))
+    CODE = list.append(CODE, LABEL(ID + 2))
+    CODE = list.append(CODE, MAKE_INSTRUCTION("end", CURSOR, " int", ""))
+    TAKE IT BACK list.append(CODE, MAKE_INSTRUCTION("release", OWNER, SEQUENCE, "")), NEXT
+
+# A suite ends at DEDENT. A transfer unwinds precisely the slots crossed.
+LEARN IT WELL LOWER_SUITE(F: FRAME, START: int, INITIAL: {string: string}, OUTER: [IR_SLOT], INPUT: [INSTRUCTION], LOOP: int, KEEP: int) ([INSTRUCTION], int, bool)
+    STAY HERE U = F.U
+    LIQUID METAL CODE = INPUT
+    LIQUID METAL ENV = INITIAL
+    LIQUID METAL LOCALS = OUTER
+    LIQUID METAL I = START
+    LIQUID METAL CLOSED = NEGATIVE
+    REPEAT TOKEN_KIND(U, I) != "DEDENT"
+        STAY HERE K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM CLOSED || K == "" || K == "EOF"
+            TAKE IT BACK INPUT, -1, CLOSED
+        STAY HERE END = LINE_END(U, I)
+        STAY HERE RETURNING = K == "TAKE IT BACK"
+        STAY HERE IS_LOOP = K == "REPEAT"
+        STAY HERE BRANCH = K == "WHAT IF THIS IS A DREAM"
+        STAY HERE BINDING = K == "STAY HERE" || K == "LIQUID METAL"
+        STAY HERE PRINT = K == "TALK TO THE HAND"
+        STAY HERE ASSIGN = K == "NAME" && TOKEN_KIND(U, I + 1) != "(" && TOKEN_KIND(U, I + 1) != "."
+        LIQUID METAL POS = I + 1
+        STAY HERE ID = I * 4 + 4
+        WHAT IF THIS IS A DREAM IS_LOOP && BOUNDARY(U, I, END, "in") < END
+            STAY HERE ITERATION, NEXT = LOWER_ITERATION(F, I, END, ENV, LOCALS, CODE, ID)
+            WHAT IF THIS IS A DREAM NEXT < 0
+                TAKE IT BACK INPUT, -1, CLOSED
+            CODE = ITERATION
+            I = NEXT
+            GO ON
+        WHAT IF THIS IS A DREAM IS_LOOP
+            CODE = list.append(CODE, EDGE("jump", ID, ID))
+            CODE = list.append(CODE, LABEL(ID))
+        WHAT IF THIS IS A DREAM BINDING
+            POS = BOUNDARY(U, I, END, "=") + 1
+        WHAT IF THIS IS A DREAM K == "NAME" || K == "self"
+            POS = I
+        WHAT IF THIS IS A DREAM ASSIGN
+            POS += 2
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) != "="
+                STAY HERE LOADED, _ = LOWER_EXPR(F, ENV, I, I + 1, CODE, NEGATIVE, 0)
+                CODE = LOADED
+        WHAT IF THIS IS A DREAM K == "ABORT MISSION" || K == "GO ON"
+            LIQUID METAL DEST = LOOP
+            WHAT IF THIS IS A DREAM K == "ABORT MISSION"
+                DEST += 2
+            CODE = list.append(CLEANUP(CODE, LOCALS, KEEP), EDGE("jump", DEST, DEST))
+            CLOSED = AFFIRMATIVE
+            I = END + 1
+            GO ON
+        LIQUID METAL T = ""
+        WHAT IF THIS IS A DREAM POS < END
+            LIQUID METAL WANTED = ""
+            WHAT IF THIS IS A DREAM RETURNING
+                WANTED = " {F.RESULT}"
+                WHAT IF THIS IS A DREAM BOUNDARY(U, POS, END, ",") < END
+                    STAY HERE NAMES = LOOKUP(F.SIGNATURES, "names{WANTED}")
+                    LIQUID METAL ARGS = ""
+                    REPEAT KEY in PARTS(NAMES)
+                        STAY HERE STOP = BOUNDARY(U, POS, END, ",")
+                        STAY HERE ITEM, ARG = CONTEXTUAL(F, ENV, POS, STOP, CODE, NEGATIVE, 0, LOOKUP(F.SIGNATURES, "member{WANTED}{KEY}"))
+                        WHAT IF THIS IS A DREAM ARG == "!"
+                            TAKE IT BACK INPUT, -1, CLOSED
+                        CODE = ITEM
+                        ARGS = "{ARGS}{ARG}"
+                        POS = STOP + 1
+                    CODE = list.append(CODE, MAKE_INSTRUCTION("record", NAMES, ARGS, WANTED))
+                    CODE = list.append(CLEANUP(CODE, LOCALS, 0), MAKE_INSTRUCTION("return", F.RESULT, "", ""))
+                    CLOSED = AFFIRMATIVE
+                    I = END + 1
+                    GO ON
+            WHAT IF THIS IS A DREAM ASSIGN
+                WANTED = LOOKUP(ENV, LEXEME(U, I))
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) != "=" && NULLABLE(WANTED)
+                    WANTED = REMOVE_SUFFIX(WANTED, "?")
+            WHAT IF THIS IS A DREAM BINDING
+                WANTED = "*"
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 2) == ":" && BOUNDARY(U, I, POS, ",") == POS
+                    WANTED = " {RESULT_TYPE(U, I + 3, POS - 1, F.SIGNATURES)}"
+            STAY HERE MORE, ACTUAL = CONTEXTUAL(F, ENV, POS, END, CODE, RETURNING, 0, WANTED)
+            WHAT IF THIS IS A DREAM ACTUAL == "!"
+                TAKE IT BACK INPUT, -1, CLOSED
+            CODE = MORE
+            T = ACTUAL
+        WHAT IF THIS IS A DREAM K == "NO FEAR"
+            CODE = list.append(CODE, LOCATED(U, I + 1, END - 1, "assert", "", T, ""))
+            I = END + 1
+            GO ON
+        WHAT IF THIS IS A DREAM K == "HOW DO I LOOK"
+            STAY HERE ARMS, AFTER, STOPS = LOWER_MATCH(F, END + 2, ENV, LOCALS, CODE, LOOP, KEEP, ID, T)
+            WHAT IF THIS IS A DREAM AFTER < 0
+                TAKE IT BACK INPUT, -1, CLOSED
+            I = AFTER
+            CODE = ARMS
+            CLOSED = STOPS
+            GO ON
+        WHAT IF THIS IS A DREAM IS_LOOP || BRANCH
+            STAY HERE YES = ID + 1
+            STAY HERE NO = ID + 2
+            STAY HERE JOIN = ID + 3
+            WHAT IF THIS IS A DREAM POS == END
+                CODE = list.append(CODE, MAKE_INSTRUCTION("const", "AFFIRMATIVE", "", " bool"))
+            CODE = list.append(CODE, EDGE("branch", YES, NO))
+            CODE = list.append(CODE, LABEL(YES))
+            LIQUID METAL HEAD = LOOP
+            LIQUID METAL LIMIT = KEEP
+            WHAT IF THIS IS A DREAM IS_LOOP
+                HEAD = ID
+                LIMIT = list.length(LOCALS)
+            STAY HERE FIRST, NEXT, STOP = LOWER_SUITE(F, END + 2, ENV, LOCALS, CODE, HEAD, LIMIT)
+            WHAT IF THIS IS A DREAM NEXT < 0
+                TAKE IT BACK INPUT, -1, CLOSED
+            CODE = FIRST
+            I = NEXT
+            WHAT IF THIS IS A DREAM IS_LOOP
+                WHAT IF THIS IS A DREAM !STOP
+                    CODE = list.append(CODE, EDGE("jump", ID, ID))
+                CODE = list.append(CODE, LABEL(NO))
+                GO ON
+            WHAT IF THIS IS A DREAM !STOP
+                CODE = list.append(CODE, EDGE("jump", JOIN, JOIN))
+            CODE = list.append(CODE, LABEL(NO))
+            LIQUID METAL OTHER = NEGATIVE
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, NEXT) == "I GUESS NOT"
+                STAY HERE SECOND, AFTER, STOPS = LOWER_SUITE(F, NEXT + 3, ENV, LOCALS, CODE, LOOP, KEEP)
+                WHAT IF THIS IS A DREAM AFTER < 0
+                    TAKE IT BACK INPUT, -1, CLOSED
+                CODE = SECOND
+                I = AFTER
+                OTHER = STOPS
+            CLOSED = STOP && OTHER
+            WHAT IF THIS IS A DREAM !OTHER
+                CODE = list.append(CODE, EDGE("jump", JOIN, JOIN))
+            WHAT IF THIS IS A DREAM !CLOSED
+                CODE = list.append(CODE, LABEL(JOIN))
+            GO ON
+        WHAT IF THIS IS A DREAM RETURNING
+            CODE = CLEANUP(CODE, LOCALS, 0)
+            WHAT IF THIS IS A DREAM T == "tail"
+                CODE = list.append(CODE, MAKE_INSTRUCTION("tail", F.FN, "", ""))
+            I GUESS NOT
+                CODE = list.append(CODE, MAKE_INSTRUCTION("return", F.RESULT, "", ""))
+            CLOSED = AFFIRMATIVE
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM BINDING
+                WHAT IF THIS IS A DREAM BOUNDARY(U, I, POS, ",") < POS
+                    STAY HERE OWNER = "_{I}"
+                    CODE = list.append(CODE, MAKE_INSTRUCTION("bind", OWNER, "", T))
+                    LIQUID METAL DESTINATIONS: [IR_SLOT] = []
+                    LIQUID METAL CURSOR = I + 1
+                    REPEAT N, FIELD in PARTS(LOOKUP(F.SIGNATURES, "names{T}"))
+                        STAY HERE DESTINATION = LEXEME(U, CURSOR)
+                        STAY HERE FIELD_TYPE = LOOKUP(F.SIGNATURES, "member{T}{FIELD}")
+                        CODE = list.append(CODE, READ_SLOT(OWNER, T))
+                        CODE = list.append(CODE, MAKE_INSTRUCTION("field", "r{N}", T, FIELD_TYPE))
+                        DESTINATIONS = list.append(DESTINATIONS, IR_SLOT(IDENT = DESTINATION, T = FIELD_TYPE))
+                        CURSOR = BOUNDARY(U, CURSOR, POS, ",") + 1
+                    CODE = list.append(CODE, MAKE_INSTRUCTION("release", OWNER, T, ""))
+                    LIQUID METAL COUNT = list.length(DESTINATIONS)
+                    REPEAT COUNT > 0
+                        COUNT -= 1
+                        STAY HERE ITEM = DESTINATIONS[COUNT]
+                        WHAT IF THIS IS A DREAM ITEM.IDENT == "_"
+                            CODE = list.append(CODE, MAKE_INSTRUCTION("discard", "", ITEM.T, ""))
+                        I GUESS NOT
+                            ENV = map.put(ENV, ITEM.IDENT, ITEM.T)
+                            LOCALS = list.append(LOCALS, ITEM)
+                            CODE = list.append(CODE, MAKE_INSTRUCTION("bind", ITEM.IDENT, "", ITEM.T))
+                    I = END + 1
+                    GO ON
+                STAY HERE IDENT = LEXEME(U, I + 1)
+                WHAT IF THIS IS A DREAM IDENT == "_"
+                    CODE = list.append(CODE, MAKE_INSTRUCTION("discard", "", T, ""))
+                I GUESS NOT
+                    ENV = map.put(ENV, IDENT, T)
+                    LOCALS = list.append(LOCALS, IR_SLOT(IDENT = IDENT, T = T))
+                    CODE = list.append(CODE, MAKE_INSTRUCTION("bind", IDENT, "", T))
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM ASSIGN
+                    STAY HERE OP = TOKEN_KIND(U, I + 1)
+                    WHAT IF THIS IS A DREAM OP != "="
+                        STAY HERE OPS = {"+=": "+", "-=": "-", "*=": "*", "/=": "/"}
+                        CODE = list.append(CODE, CHECKED_SITE(F, I, END - 1, I + 1, "binary", LOOKUP(OPS, OP), "{T}{T}", T))
+                        STAY HERE DESTINATION = LOOKUP(ENV, LEXEME(U, I))
+                        WHAT IF THIS IS A DREAM NULLABLE(DESTINATION)
+                            CODE = list.append(CODE, MAKE_INSTRUCTION("const", "AFFIRMATIVE", "", " bool"))
+                            CODE = list.append(CODE, MAKE_INSTRUCTION("record", " value present", "{T} bool", DESTINATION))
+                            T = DESTINATION
+                    WHAT IF THIS IS A DREAM MANAGED(T)
+                        CODE = list.append(CODE, MAKE_INSTRUCTION("release-old", LEXEME(U, I), T, ""))
+                    CODE = list.append(CODE, MAKE_INSTRUCTION("store", LEXEME(U, I), T, ""))
+                I GUESS NOT
+                    WHAT IF THIS IS A DREAM PRINT
+                        CODE = list.append(CODE, MAKE_INSTRUCTION("print", "", T, ""))
+                    I GUESS NOT
+                        WHAT IF THIS IS A DREAM K != "NAME" || T != ""
+                            TAKE IT BACK INPUT, -1, CLOSED
+        I = END + 1
+    WHAT IF THIS IS A DREAM !CLOSED
+        CODE = CLEANUP(CODE, LOCALS, list.length(OUTER))
+    TAKE IT BACK CODE, I + 1, CLOSED
+
+# Hold the scrutinee across the dispatch. Each edge supplies just its
+# payload. Nonlocal transfers unwind both it and the hidden owner.
+LEARN IT WELL LOWER_MATCH(F: FRAME, START: int, INITIAL: {string: string}, OUTER: [IR_SLOT], INPUT: [INSTRUCTION], LOOP: int, KEEP: int, ID: int, T: string) ([INSTRUCTION], int, bool)
+    STAY HERE U = F.U
+    STAY HERE IDENT = "@{ID}"
+    STAY HERE OWNERS = list.append(OUTER, IR_SLOT(IDENT = IDENT, T = T))
+    LIQUID METAL CODE = list.append(INPUT, MAKE_INSTRUCTION("bind", IDENT, "", T))
+    LIQUID METAL ARMS: [INSTRUCTION] = []
+    LIQUID METAL I = START
+    LIQUID METAL CLOSED = AFFIRMATIVE
+    REPEAT TOKEN_KIND(U, I) != "DEDENT"
+        STAY HERE ALT = LEXEME(U, I)
+        STAY HERE PAYLOAD = LOOKUP(F.SIGNATURES, "member{T} {ALT}")
+        STAY HERE DEST = I * 4
+        CODE = list.append(CODE, INSTRUCTION(OP = "case", NAME = ALT, POP = T, PUSH = PAYLOAD, SITE = IDENT, YES = DEST, NO = DEST))
+        ARMS = list.append(ARMS, LABEL(DEST))
+        LIQUID METAL ENV = INITIAL
+        LIQUID METAL LOCALS = OWNERS
+        STAY HERE ARGS = PARTS(PAYLOAD)
+        LIQUID METAL J = list.length(ARGS)
+        REPEAT J > 0
+            J -= 1
+            STAY HERE KEY = LEXEME(U, I + 2 + J * 2)
+            WHAT IF THIS IS A DREAM KEY == "_"
+                ARMS = list.append(ARMS, MAKE_INSTRUCTION("discard", "", ARGS[J], ""))
+            I GUESS NOT
+                ENV = map.put(ENV, KEY, ARGS[J])
+                LOCALS = list.append(LOCALS, IR_SLOT(IDENT = KEY, T = ARGS[J]))
+                ARMS = list.append(ARMS, MAKE_INSTRUCTION("bind", KEY, "", ARGS[J]))
+        STAY HERE BODY, NEXT, STOP = LOWER_SUITE(F, LINE_END(U, I) + 2, ENV, LOCALS, ARMS, LOOP, KEEP)
+        WHAT IF THIS IS A DREAM NEXT < 0
+            TAKE IT BACK INPUT, -1, CLOSED
+        I = NEXT
+        ARMS = BODY
+        WHAT IF THIS IS A DREAM !STOP
+            CLOSED = NEGATIVE
+            ARMS = list.append(CLEANUP(ARMS, LOCALS, list.length(OUTER)), EDGE("jump", ID, ID))
+    REPEAT ROW in ARMS
+        CODE = list.append(CODE, ROW)
+    WHAT IF THIS IS A DREAM !CLOSED
+        CODE = list.append(CODE, LABEL(ID))
+    TAKE IT BACK CODE, I + 1, CLOSED
+
+WHAT'S IN THIS GRAPH
+    MAIN: bool
+    FN: string
+    RESULT: string
+    PARAMS: string
+    CODE: [INSTRUCTION]
+
+# Walk backwards over one complete postfix expression. A block boundary,
+# checked operation or call stops the rewrite even when the result is dead.
+LEARN IT WELL DEAD_START(CODE: [INSTRUCTION], STOP: int, FIRST: int) int
+    LIQUID METAL NEEDED = 1
+    LIQUID METAL I = STOP
+    REPEAT I > FIRST
+        I -= 1
+        STAY HERE ROW = CODE[I]
+        WHAT IF THIS IS A DREAM ROW.OP == "const" || ROW.OP == "load" || ROW.OP == "retain"
+            NEEDED -= 1
+            WHAT IF THIS IS A DREAM NEEDED == 0
+                TAKE IT BACK I
+            GO ON
+        WHAT IF THIS IS A DREAM ROW.OP == "binary" && ROW.PUSH == " bool"
+            NEEDED += 1
+            GO ON
+        WHAT IF THIS IS A DREAM ROW.OP != "unary" || ROW.NAME != "!"
+            ABORT MISSION
+    TAKE IT BACK STOP + 1
+
+# Copy surviving runs once. Verification guarantees release-old is followed
+# by a matching store and the retained slot has the same managed type.
+LEARN IT WELL OPTIMIZE(CODE: [INSTRUCTION]) [INSTRUCTION]
+    LIQUID METAL KEPT: [INSTRUCTION] = []
+    LIQUID METAL FIRST = 0
+    REPEAT I, ROW in CODE
+        LIQUID METAL START = I + 1
+        WHAT IF THIS IS A DREAM ROW.OP == "discard"
+            START = DEAD_START(CODE, I, FIRST)
+        WHAT IF THIS IS A DREAM ROW.OP == "store" && I >= FIRST + 2 && CODE[I - 1].OP == "release-old" && CODE[I - 2].OP == "retain" && CODE[I - 2].NAME == ROW.NAME
+            START = I - 2
+        WHAT IF THIS IS A DREAM START <= I
+            REPEAT FIRST < START
+                KEPT = list.append(KEPT, CODE[FIRST])
+                FIRST += 1
+            FIRST = I + 1
+    REPEAT FIRST < list.length(CODE)
+        KEPT = list.append(KEPT, CODE[FIRST])
+        FIRST += 1
+    TAKE IT BACK KEPT
+
+WHAT'S IN THIS FUNCTION_BODY
+    FILE: int
+    START: int
+
+LEARN IT WELL QUALIFIED(U: UNIT, IDENT: string) string
+    WHAT IF THIS IS A DREAM U.OWNER == "."
+        TAKE IT BACK IDENT
+    TAKE IT BACK "{U.OWNER}.{IDENT}"
+
+LEARN IT WELL NOMINAL(U: UNIT, START: int, END: int, TABLE: {string: string}) string
+    WHAT IF THIS IS A DREAM END == START + 1
+        STAY HERE T = LEXEME(U, START)
+        WHAT IF THIS IS A DREAM PRIMITIVE(T) || T == "void" || T == "IoError"
+            TAKE IT BACK T
+        TAKE IT BACK QUALIFIED(U, T)
+    WHAT IF THIS IS A DREAM END == START + 3 && TOKEN_KIND(U, START + 1) == "."
+        STAY HERE OWNER = LOOKUP(TABLE, "import {U.OWNER}.{LEXEME(U, START)}")
+        TAKE IT BACK "{OWNER}.{LEXEME(U, START + 2)}"
+    TAKE IT BACK "!"
+
+LEARN IT WELL RESULT_TYPE(U: UNIT, START: int, END: int, TABLE: {string: string}) string
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, START) == "\{" && TOKEN_KIND(U, START + 1) == "string" && TOKEN_KIND(U, START + 2) == ":" && TOKEN_KIND(U, END - 1) == "\}"
+        TAKE IT BACK "{NOMINAL(U, START + 3, END - 1, TABLE)}[:]"
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, START) == "[" && TOKEN_KIND(U, END - 1) == "]"
+        TAKE IT BACK "{NOMINAL(U, START + 1, END - 1, TABLE)}[]"
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, END - 1) == "?"
+        TAKE IT BACK "{NOMINAL(U, START, END - 1, TABLE)}?"
+    TAKE IT BACK NOMINAL(U, START, END, TABLE)
+
+# Method identities include the interface so qualified calls remain unique.
+LEARN IT WELL INDEX_IMPLEMENTATION(U: UNIT, START: int, INITIAL: {string: string}) {string: string}
+    STAY HERE END = LINE_END(U, START)
+    STAY HERE SEP = BOUNDARY(U, START, END, "for")
+    STAY HERE IFACE = NOMINAL(U, START + 1, SEP, INITIAL)
+    STAY HERE RECEIVER = NOMINAL(U, SEP + 1, END, INITIAL)
+    LIQUID METAL TABLE = map.put(INITIAL, "receivers {IFACE}", "{LOOKUP(INITIAL, "receivers {IFACE}")} {RECEIVER}")
+    LIQUID METAL DEPTH = 1
+    LIQUID METAL I = END + 2
+    REPEAT DEPTH > 0 && I < list.length(U.TOKENS)
+        STAY HERE K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM K == "INDENT"
+            DEPTH += 1
+        WHAT IF THIS IS A DREAM K == "DEDENT"
+            DEPTH -= 1
+        WHAT IF THIS IS A DREAM DEPTH == 1 && K == "LEARN IT WELL"
+            STAY HERE LABEL_NAME = LEXEME(U, I + 1)
+            STAY HERE METHOD = "{IFACE}.{LABEL_NAME}"
+            STAY HERE FN = "{METHOD}@{RECEIVER}"
+            STAY HERE KEY = "dispatch {RECEIVER}.{LABEL_NAME}"
+            LIQUID METAL CHOSEN = FN
+            WHAT IF THIS IS A DREAM TABLE[KEY] != NO CHANCE
+                CHOSEN = "!"
+            TABLE = map.put(TABLE, KEY, CHOSEN)
+            TABLE = map.put(TABLE, "self {LOCATION(U, I)}", RECEIVER)
+            TABLE = map.put(TABLE, "concrete {LOCATION(U, I)}", FN)
+            TABLE = map.put(TABLE, "implementsMethod {FN}", METHOD)
+            TABLE = map.put(TABLE, "selected {METHOD}", IFACE)
+            TABLE = map.put(TABLE, "provided {LOCATION(U, START)}", "{LOOKUP(TABLE, "provided {LOCATION(U, START)}")} {I}")
+        I += 1
+    TAKE IT BACK TABLE
+
+# Collect imports and nominal identities before resolving forward fields.
+LEARN IT WELL COLLECT_LAYOUTS(UNITS: [UNIT], INITIAL: {string: string}, PUBLIC_IR: bool) {string: string}
+    LIQUID METAL TABLE = INITIAL
+    LIQUID METAL ALL = ""
+    LIQUID METAL ORDINAL = 0
+    WHAT IF THIS IS A DREAM PUBLIC_IR
+        REPEAT U in UNITS
+            REPEAT I, TOK in U.TOKENS
+                # All public host calls start with io. Check IoError too.
+                WHAT IF THIS IS A DREAM TOK.TAG == "NAME" && TOK.END - TOK.START >= 2 && bytes.at(U.DATA, TOK.START + 1) == 111 && (bytes.at(U.DATA, TOK.START) == 105 || bytes.at(U.DATA, TOK.START) == 73)
+                    STAY HERE WORD = LEXEME(U, I)
+                    WHAT IF THIS IS A DREAM WORD == "IoError" || TABLE["@host.{WORD}"] != NO CHANCE
+                        ALL = " IoError IoError? __argument __data __handle"
+                        ABORT MISSION
+        WHAT IF THIS IS A DREAM ALL != ""
+            TABLE = map.put(TABLE, "kind IoError", "enum")
+            TABLE = map.put(TABLE, "names IoError", " Argument Encoding Path Open Read Write")
+            REPEAT ALT in PARTS(LOOKUP(TABLE, "names IoError"))
+                TABLE = map.put(TABLE, "member IoError{ALT}", "")
+            TABLE = map.put(TABLE, "kind IoError?", "record")
+            TABLE = map.put(TABLE, "names IoError?", " value present")
+            TABLE = map.put(TABLE, "member IoError? value", " IoError")
+            TABLE = map.put(TABLE, "member IoError? present", " bool")
+            STAY HERE RESULTS = {"__argument": " string", "__data": " bytes", "__handle": " int"}
+            REPEAT PAIR, FIRST in RESULTS
+                TABLE = map.put(TABLE, "kind {PAIR}", "record")
+                TABLE = map.put(TABLE, "names {PAIR}", " r0 r1")
+                TABLE = map.put(TABLE, "member {PAIR} r0", FIRST)
+                TABLE = map.put(TABLE, "member {PAIR} r1", " IoError?")
+    REPEAT U in UNITS
+        REPEAT I, TOK in U.TOKENS
+            WHAT IF THIS IS A DREAM TOK.TAG == "TRUST ME"
+                TABLE = map.put(TABLE, "@interfaces", "yes")
+                TABLE = map.put(TABLE, "interface {QUALIFIED(U, LEXEME(U, I + 1))}", "yes")
+            WHAT IF THIS IS A DREAM TOK.TAG == "YOU ARE JOHN CONNOR"
+                TABLE = INDEX_IMPLEMENTATION(U, I, TABLE)
+            WHAT IF THIS IS A DREAM TOK.TAG == "I HAVE DETAILED FILES"
+                LIQUID METAL J = I + 1
+                LIQUID METAL OWNER = LEXEME(U, J)
+                REPEAT TOKEN_KIND(U, J + 1) == "."
+                    J += 2
+                    OWNER = "{OWNER}/{LEXEME(U, J)}"
+                TABLE = map.put(TABLE, "import {U.OWNER}.{LEXEME(U, J)}", OWNER)
+            WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS" || TOK.TAG == "WHAT THE HELL ARE YOU"
+                STAY HERE T = QUALIFIED(U, LEXEME(U, I + 1))
+                LIQUID METAL KIND = "record"
+                WHAT IF THIS IS A DREAM TOK.TAG == "WHAT THE HELL ARE YOU"
+                    KIND = "enum"
+                TABLE = map.put(TABLE, "ordinal {T}", "{ORDINAL}")
+                ORDINAL += 1
+                ALL = "{ALL} {T}"
+                TABLE = map.put(TABLE, "kind {T}", KIND)
+    # Only public IR has flow proofs for optional payloads.
+    WHAT IF THIS IS A DREAM PUBLIC_IR
+        REPEAT U in UNITS
+            REPEAT I, TOK in U.TOKENS
+                WHAT IF THIS IS A DREAM TOK.TAG != "?"
+                    GO ON
+                LIQUID METAL START = I - 1
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 2) == "."
+                    START -= 2
+                STAY HERE BASE = NOMINAL(U, START, I, TABLE)
+                WHAT IF THIS IS A DREAM VALUE_TYPE(TABLE, " {BASE}") && !VALUE_TYPE(TABLE, " {BASE}?")
+                    ALL = "{ALL} {BASE}?"
+                    TABLE = map.put(TABLE, "kind {BASE}?", "record")
+                    TABLE = map.put(TABLE, "names {BASE}?", " value present")
+                    TABLE = map.put(TABLE, "member {BASE}? value", " {BASE}")
+                    TABLE = map.put(TABLE, "member {BASE}? present", " bool")
+    REPEAT U in UNITS
+        REPEAT I, TOK in U.TOKENS
+            WHAT IF THIS IS A DREAM TOK.TAG != "WHAT'S IN THIS" && TOK.TAG != "WHAT THE HELL ARE YOU"
+                GO ON
+            STAY HERE T = QUALIFIED(U, LEXEME(U, I + 1))
+            LIQUID METAL J = I + 4
+            LIQUID METAL NAMES = ""
+            REPEAT TOKEN_KIND(U, J) != "DEDENT"
+                STAY HERE END = LINE_END(U, J)
+                STAY HERE KEY = LEXEME(U, J)
+                NAMES = "{NAMES} {KEY}"
+                LIQUID METAL ARGS = ""
+                WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS"
+                    ARGS = " {RESULT_TYPE(U, J + 2, END, TABLE)}"
+                    WHAT IF THIS IS A DREAM !VALUE_TYPE(TABLE, ARGS)
+                        TAKE IT BACK map.put(TABLE, "@unsupported", T)
+                I GUESS NOT
+                    LIQUID METAL N = J + 2
+                    REPEAT N < END - 1
+                        ARGS = "{ARGS} {TOKEN_KIND(U, N)}"
+                        N += 2
+                TABLE = map.put(TABLE, "member {T} {KEY}", ARGS)
+                J = END + 1
+            TABLE = map.put(TABLE, "names {T}", NAMES)
+    TAKE IT BACK map.put(TABLE, "@layouts", ALL)
+
+## Lower only after validation. Buffer all graphs until verified.
+TURN IT ON DO IT LEARN IT WELL LOWER(UNITS: [UNIT], ACTION: string, RUNTIME: int) int
+    WHAT IF THIS IS A DREAM ACTION == "driver-project-ir"
+        TAKE IT BACK LOWER_PROGRAM(UNITS, "emit-ir", DRIVER_HOSTS(), RUNTIME, AFFIRMATIVE)
+    TAKE IT BACK LOWER_PROGRAM(UNITS, ACTION, {}, RUNTIME, AFFIRMATIVE)
+
+## Check private calls in Arnie before handing the same signatures to lowering.
+TURN IT ON DO IT LEARN IT WELL DRIVER_PROGRAM(U: UNIT) int
+    LIQUID METAL HOSTS = DRIVER_HOSTS()
+    # Only ordinary IR has bootstrap validation of layout cycles and names.
+    # User declarations take precedence over the native ABI.
+    REPEAT I, TOK in U.TOKENS
+        WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS" || TOK.TAG == "WHAT THE HELL ARE YOU"
+            TAKE IT BACK REJECT(U, I, "unsupported driver IR declaration")
+        WHAT IF THIS IS A DREAM TOK.TAG == "LEARN IT WELL"
+            HOSTS = map.delete(HOSTS, LEXEME(U, I + 1))
+    WHAT IF THIS IS A DREAM CHECK_UNIT(U, HOSTS) != 0
+        TAKE IT BACK 1
+    TAKE IT BACK LOWER_PROGRAM([U], "emit-ir", HOSTS, 2, NEGATIVE)
+
+# Assign one stable tag per implementation in discovery order. The type
+# of the payload is also the key used to find the concrete method body.
+LEARN IT WELL INTERFACE_LAYOUTS(UNITS: [UNIT], INITIAL: {string: string}) {string: string}
+    LIQUID METAL TABLE = INITIAL
+    REPEAT U in UNITS
+        REPEAT I, TOK in U.TOKENS
+            WHAT IF THIS IS A DREAM TOK.TAG != "TRUST ME"
+                GO ON
+            STAY HERE IFACE = QUALIFIED(U, LEXEME(U, I + 1))
+            STAY HERE RECEIVERS = LOOKUP(TABLE, "receivers {IFACE}")
+            WHAT IF THIS IS A DREAM RECEIVERS == ""
+                GO ON
+            TABLE = map.put(TABLE, "kind {IFACE}", "interface")
+            TABLE = map.put(TABLE, "names {IFACE}", RECEIVERS)
+            REPEAT RECEIVER in PARTS(RECEIVERS)
+                TABLE = map.put(TABLE, "member {IFACE}{RECEIVER}", RECEIVER)
+    TAKE IT BACK TABLE
+
+# Concrete calls need no wrapper. Emit only interface types that occur as
+# values in the verified graph or its result signature.
+LEARN IT WELL REQUIRE_INTERFACE(INITIAL: {string: string}, T: string) {string: string}
+    WHAT IF THIS IS A DREAM LOOKUP(INITIAL, "kind{T}") != "interface" || INITIAL["wrapped{T}"] != NO CHANCE
+        TAKE IT BACK INITIAL
+    STAY HERE TABLE = map.put(INITIAL, "wrapped{T}", "yes")
+    TAKE IT BACK map.put(TABLE, "@layouts", "{LOOKUP(INITIAL, "@layouts")}{T}")
+
+# Published C and case commands still reject interface-value signatures.
+DO IT LEARN IT WELL UNSUPPORTED_INTERFACE(UNITS: [UNIT], SIGNATURES: {string: string}, IFACE: string, SOURCE: UNIT, SITE: int) int
+    REPEAT U in UNITS
+        REPEAT I, TOK in U.TOKENS
+            WHAT IF THIS IS A DREAM TOK.TAG == "YOU ARE JOHN CONNOR" && NOMINAL(U, I + 1, BOUNDARY(U, I, LINE_END(U, I), "for"), SIGNATURES) == IFACE
+                TAKE IT BACK REJECT(U, I, "unsupported IR declaration")
+    TAKE IT BACK REJECT(SOURCE, SITE, "unsupported IR declaration")
+
+DO IT LEARN IT WELL LOWER_PROGRAM(UNITS: [UNIT], ACTION: string, HOSTS: {string: string}, RUNTIME: int, PUBLIC_IR: bool) int
+    STAY HERE OPTIMIZED = ACTION == "ir-opt"
+    STAY HERE CASES = ACTION == "test-ir" || ACTION == "bench-ir"
+    STAY HERE PROGRAM = ACTION == "program-ir" || ACTION == "program-cache-ir"
+    STAY HERE NATIVE_BUILD = PROGRAM || ACTION == "scanner-ir" || ACTION == "cache-ir"
+    STAY HERE EMITTING = CASES || ACTION == "emit-ir" || NATIVE_BUILD
+    LIQUID METAL SIGNATURES = BUILTIN_SIGNATURES(PUBLIC_IR)
+    WHAT IF THIS IS A DREAM NATIVE_BUILD
+        SIGNATURES = map.put(SIGNATURES, "@flat", "yes")
+    WHAT IF THIS IS A DREAM CASES
+        SIGNATURES = map.put(SIGNATURES, "@runner", ACTION)
+    REPEAT IDENT, HOST_ARGS in HOSTS
+        SIGNATURES = map.put(SIGNATURES, IDENT, " int")
+        SIGNATURES = map.put(SIGNATURES, "args {IDENT}", HOST_ARGS)
+    SIGNATURES = COLLECT_LAYOUTS(UNITS, SIGNATURES, PUBLIC_IR)
+    WHAT IF THIS IS A DREAM SIGNATURES["@unsupported"] != NO CHANCE
+        TAKE IT BACK REJECT(UNITS[0], 0, "unsupported IR field type")
+    STAY HERE DYNAMIC = SIGNATURES["@interfaces"] != NO CHANCE && PUBLIC_IR && (!NATIVE_BUILD || PROGRAM) && !CASES && map.length(HOSTS) == 0
+    WHAT IF THIS IS A DREAM DYNAMIC
+        SIGNATURES = INTERFACE_LAYOUTS(UNITS, SIGNATURES)
+    LIQUID METAL BODIES: [FUNCTION_BODY] = []
+    REPEAT U in UNITS
+        LIQUID METAL DEPTH = 0
+        REPEAT I, TOK in U.TOKENS
+            WHAT IF THIS IS A DREAM TOK.TAG == "INDENT"
+                DEPTH += 1
+            WHAT IF THIS IS A DREAM TOK.TAG == "DEDENT"
+                DEPTH -= 1
+            LIQUID METAL RECEIVER = ""
+            WHAT IF THIS IS A DREAM DEPTH == 1 && TOK.TAG == "LEARN IT WELL"
+                RECEIVER = LOOKUP(SIGNATURES, "self {LOCATION(U, I)}")
+            WHAT IF THIS IS A DREAM (DEPTH > 0 && RECEIVER == "") || TOK.TAG == "EOF" || TOK.TAG == "DO IT" || TOK.TAG == "TURN IT ON"
+                GO ON
+            STAY HERE TEST = TOK.TAG == "COME OVER AND FIND OUT"
+            STAY HERE BENCH = TOK.TAG == "LET'S KICK SOME ICE"
+            WHAT IF THIS IS A DREAM TEST || BENCH
+                WHAT IF THIS IS A DREAM U.OWNER == "." && ((TEST && ACTION == "test-ir") || (BENCH && ACTION == "bench-ir"))
+                    BODIES = list.append(BODIES, FUNCTION_BODY(FILE = U.INDEX, START = I))
+                GO ON
+            WHAT IF THIS IS A DREAM TOK.TAG == "IT'S SHOWTIME" && !CASES
+                BODIES = list.append(BODIES, FUNCTION_BODY(FILE = U.INDEX, START = I))
+                GO ON
+            WHAT IF THIS IS A DREAM TOK.TAG == "LEARN IT WELL"
+                BODIES = list.append(BODIES, FUNCTION_BODY(FILE = U.INDEX, START = I))
+                LIQUID METAL IDENT = QUALIFIED(U, LEXEME(U, I + 1))
+                WHAT IF THIS IS A DREAM RECEIVER != ""
+                    IDENT = LOOKUP(SIGNATURES, "concrete {LOCATION(U, I)}")
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "TURN IT ON" || (TOKEN_KIND(U, I - 1) == "DO IT" && TOKEN_KIND(U, I - 2) == "TURN IT ON")
+                    SIGNATURES = map.put(SIGNATURES, "public {IDENT}", "yes")
+                STAY HERE END = LINE_END(U, I)
+                STAY HERE CLOSE = BOUNDARY(U, I + 3, END, ")")
+                LIQUID METAL T = RESULT_TYPE(U, CLOSE + 1, END, SIGNATURES)
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, CLOSE + 1) == "(" && PUBLIC_IR
+                    T = "_{IDENT}"
+                    LIQUID METAL FIELDS = ""
+                    LIQUID METAL N = 0
+                    LIQUID METAL CURSOR = CLOSE + 2
+                    REPEAT CURSOR < END - 1
+                        STAY HERE NEXT = BOUNDARY(U, CURSOR, END - 1, ",")
+                        STAY HERE ITEM = RESULT_TYPE(U, CURSOR, NEXT, SIGNATURES)
+                        WHAT IF THIS IS A DREAM !VALUE_TYPE(SIGNATURES, " {ITEM}")
+                            TAKE IT BACK REJECT(U, CURSOR, "unsupported IR result")
+                        FIELDS = "{FIELDS} r{N}"
+                        SIGNATURES = map.put(SIGNATURES, "member {T} r{N}", " {ITEM}")
+                        CURSOR = NEXT + 1
+                        N += 1
+                    SIGNATURES = map.put(SIGNATURES, "@layouts", "{LOOKUP(SIGNATURES, "@layouts")} {T}")
+                    SIGNATURES = map.put(SIGNATURES, "kind {T}", "record")
+                    SIGNATURES = map.put(SIGNATURES, "names {T}", FIELDS)
+                WHAT IF THIS IS A DREAM SIGNATURES["interface {T}"] != NO CHANCE && LOOKUP(SIGNATURES, "kind {T}") != "interface"
+                    TAKE IT BACK UNSUPPORTED_INTERFACE(UNITS, SIGNATURES, T, U, I)
+                WHAT IF THIS IS A DREAM !VALUE_TYPE(SIGNATURES, " {T}") && T != "void"
+                    TAKE IT BACK REJECT(U, I, "unsupported IR result")
+                LIQUID METAL PARAMS = ""
+                LIQUID METAL J = I + 3
+                REPEAT J < CLOSE
+                    STAY HERE STOP = BOUNDARY(U, J, CLOSE, ",")
+                    STAY HERE ARG = RESULT_TYPE(U, J + 2, STOP, SIGNATURES)
+                    WHAT IF THIS IS A DREAM SIGNATURES["interface {ARG}"] != NO CHANCE && LOOKUP(SIGNATURES, "kind {ARG}") != "interface"
+                        TAKE IT BACK UNSUPPORTED_INTERFACE(UNITS, SIGNATURES, ARG, U, J)
+                    WHAT IF THIS IS A DREAM !VALUE_TYPE(SIGNATURES, " {ARG}")
+                        TAKE IT BACK REJECT(U, J, "unsupported IR parameter")
+                    PARAMS = "{PARAMS} {ARG}"
+                    J = STOP + 1
+                WHAT IF THIS IS A DREAM RECEIVER != ""
+                    WHAT IF THIS IS A DREAM DYNAMIC
+                        STAY HERE METHOD = LOOKUP(SIGNATURES, "implementsMethod {IDENT}")
+                        STAY HERE IFACE = LOOKUP(SIGNATURES, "selected {METHOD}")
+                        SIGNATURES = map.put(SIGNATURES, "dispatch {METHOD}", METHOD)
+                        SIGNATURES = map.put(SIGNATURES, METHOD, " {T}")
+                        SIGNATURES = map.put(SIGNATURES, "args {METHOD}", " {IFACE}{PARAMS}")
+                    PARAMS = " {RECEIVER}{PARAMS}"
+                SIGNATURES = map.put(SIGNATURES, IDENT, " {T}")
+                SIGNATURES = map.put(SIGNATURES, "args {IDENT}", PARAMS)
+    LIQUID METAL GRAPHS: [GRAPH] = []
+    REPEAT ITEM in BODIES
+        STAY HERE U = UNITS[ITEM.FILE]
+        STAY HERE I = ITEM.START
+        LIQUID METAL FN = "entry"
+        LIQUID METAL RESULT = "void"
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "COME OVER AND FIND OUT" || TOKEN_KIND(U, I) == "LET'S KICK SOME ICE"
+            FN = "@case{list.length(GRAPHS)}"
+            SIGNATURES = map.put(SIGNATURES, "case {FN}", LEXEME(U, I + 1))
+            WHAT IF THIS IS A DREAM ACTION == "bench-ir"
+                RESULT = "int"
+        LIQUID METAL PARAMS = ""
+        LIQUID METAL ENV: {string: string} = {}
+        LIQUID METAL LOCALS: [IR_SLOT] = []
+        LIQUID METAL CODE = [LABEL(0)]
+        STAY HERE END = LINE_END(U, I)
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "LEARN IT WELL"
+            FN = QUALIFIED(U, LEXEME(U, I + 1))
+            STAY HERE RECEIVER = LOOKUP(SIGNATURES, "self {LOCATION(U, I)}")
+            WHAT IF THIS IS A DREAM RECEIVER != ""
+                FN = LOOKUP(SIGNATURES, "concrete {LOCATION(U, I)}")
+            STAY HERE CLOSE = BOUNDARY(U, I + 3, END, ")")
+            RESULT = RESULT_TYPE(U, CLOSE + 1, END, SIGNATURES)
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, CLOSE + 1) == "("
+                RESULT = "_{FN}"
+            PARAMS = LOOKUP(SIGNATURES, "args {FN}")
+            LIQUID METAL STOP = CLOSE
+            REPEAT STOP > I + 3
+                LIQUID METAL J = STOP - 1
+                REPEAT J > I + 3 && TOKEN_KIND(U, J - 1) != ","
+                    J -= 1
+                STAY HERE IDENT = LEXEME(U, J)
+                STAY HERE T = " {RESULT_TYPE(U, J + 2, STOP, SIGNATURES)}"
+                ENV = map.put(ENV, IDENT, T)
+                LOCALS = list.append(LOCALS, IR_SLOT(IDENT = IDENT, T = T))
+                CODE = list.append(CODE, MAKE_INSTRUCTION("param", IDENT, "", T))
+                STOP = J - 1
+            WHAT IF THIS IS A DREAM RECEIVER != ""
+                ENV = map.put(ENV, "self", " {RECEIVER}")
+                LOCALS = list.append(LOCALS, IR_SLOT(IDENT = "self", T = " {RECEIVER}"))
+                CODE = list.append(CODE, MAKE_INSTRUCTION("param", "self", "", " {RECEIVER}"))
+        STAY HERE F = FRAME(U = U, FN = FN, RESULT = RESULT, SIGNATURES = SIGNATURES, PUBLIC_IR = PUBLIC_IR)
+        STAY HERE BODY, NEXT, STOPPED = LOWER_SUITE(F, END + 2, ENV, LOCALS, CODE, -1, 0)
+        WHAT IF THIS IS A DREAM NEXT < 0
+            TAKE IT BACK REJECT(U, I, "unsupported IR body")
+        CODE = BODY
+        WHAT IF THIS IS A DREAM !STOPPED
+            CODE = list.append(CLEANUP(CODE, LOCALS, 0), MAKE_INSTRUCTION("return", "void", "", ""))
+        LIQUID METAL EXPECTED_TYPE = " {RESULT}"
+        WHAT IF THIS IS A DREAM RESULT == "void"
+            EXPECTED_TYPE = ""
+        WHAT IF THIS IS A DREAM DYNAMIC
+            SIGNATURES = REQUIRE_INTERFACE(SIGNATURES, EXPECTED_TYPE)
+        # A lookup can introduce an optional without an explicit ? token.
+        REPEAT ROW in CODE
+            WHAT IF THIS IS A DREAM DYNAMIC
+                SIGNATURES = REQUIRE_INTERFACE(SIGNATURES, ROW.PUSH)
+            STAY HERE PAYLOAD = REMOVE_SUFFIX(ROW.PUSH, "?")
+            WHAT IF THIS IS A DREAM PUBLIC_IR && PAYLOAD != "!" && !VALUE_TYPE(SIGNATURES, ROW.PUSH)
+                SIGNATURES = map.put(SIGNATURES, "@layouts", "{LOOKUP(SIGNATURES, "@layouts")}{ROW.PUSH}")
+                SIGNATURES = map.put(SIGNATURES, "kind{ROW.PUSH}", "record")
+                SIGNATURES = map.put(SIGNATURES, "names{ROW.PUSH}", " value present")
+                SIGNATURES = map.put(SIGNATURES, "member{ROW.PUSH} value", PAYLOAD)
+                SIGNATURES = map.put(SIGNATURES, "member{ROW.PUSH} present", " bool")
+        WHAT IF THIS IS A DREAM !VERIFIED_TYPES(CODE, EXPECTED_TYPE, PARAMS, SIGNATURES)
+            TAKE IT BACK REJECT(U, I, "invalid IR")
+        WHAT IF THIS IS A DREAM OPTIMIZED
+            CODE = OPTIMIZE(CODE)
+            WHAT IF THIS IS A DREAM !VERIFIED_TYPES(CODE, EXPECTED_TYPE, PARAMS, SIGNATURES)
+                TAKE IT BACK REJECT(U, I, "invalid optimized IR")
+        GRAPHS = list.append(GRAPHS, GRAPH(MAIN = TOKEN_KIND(U, I) == "IT'S SHOWTIME", FN = FN, RESULT = RESULT, PARAMS = PARAMS, CODE = CODE))
+    WHAT IF THIS IS A DREAM EMITTING
+        WHAT IF THIS IS A DREAM ACTION == "cache-ir" || ACTION == "program-cache-ir"
+            STAY HERE BITS, MISSING = ioArgument(RUNTIME)
+            WHAT IF THIS IS A DREAM MISSING != NO CHANCE
+                TAKE IT BACK 2
+            STAY HERE HITS = bytes.encode(BITS)
+            WHAT IF THIS IS A DREAM bytes.length(HITS) != list.length(UNITS)
+                TAKE IT BACK 2
+            LIQUID METAL PREVIOUS = ""
+            REPEAT INDEX, ITEM in BODIES
+                STAY HERE U = UNITS[ITEM.FILE]
+                WHAT IF THIS IS A DREAM PREVIOUS != U.OWNER
+                    SIGNATURES = map.put(SIGNATURES, "module {INDEX}", "{ITEM.FILE}")
+                    PREVIOUS = U.OWNER
+                WHAT IF THIS IS A DREAM bytes.at(HITS, ITEM.FILE) == 49
+                    SIGNATURES = map.put(SIGNATURES, "cached {INDEX}", "yes")
+            TAKE IT BACK EMIT_PROGRAM(GRAPHS, HOSTS, RUNTIME + 1, SIGNATURES)
+        TAKE IT BACK EMIT_PROGRAM(GRAPHS, HOSTS, RUNTIME, SIGNATURES)
+    REPEAT INDEX, G in GRAPHS
+        WHAT IF THIS IS A DREAM list.length(UNITS) > 1
+            STAY HERE ITEM = BODIES[INDEX]
+            STAY HERE U = UNITS[ITEM.FILE]
+            LIQUID METAL DECL_TOKEN = ITEM.START
+            WHAT IF THIS IS A DREAM !G.MAIN
+                DECL_TOKEN += 1
+            TALK TO THE HAND "source {LOCATION(U, DECL_TOKEN)}:{U.TOKENS[DECL_TOKEN].END} {U.OWNER}"
+        TALK TO THE HAND "function {G.FN} ({G.PARAMS}) -> {G.RESULT}"
+        REPEAT ROW in G.CODE
+            WHAT IF THIS IS A DREAM ROW.OP == "block"
+                TALK TO THE HAND "block {ROW.YES}"
+                GO ON
+            WHAT IF THIS IS A DREAM ROW.OP == "jump" || ROW.OP == "branch"
+                TALK TO THE HAND "  {ROW.OP} {ROW.YES} {ROW.NO}"
+                GO ON
+            WHAT IF THIS IS A DREAM ROW.OP == "case"
+                TALK TO THE HAND "  case {ROW.SITE}{ROW.POP}.{ROW.NAME}{ROW.PUSH} -> {ROW.YES}"
+                GO ON
+            TALK TO THE HAND "  {ROW.OP} {ROW.NAME}{ROW.POP}{ROW.PUSH}"
+    TAKE IT BACK 0
+
+LEARN IT WELL DRIVER_HOSTS() {string: string}
+    LIQUID METAL HOSTS: {string: string} = {}
+    REPEAT IDENT in ["driverOpen", "driverUsage", "driverCheck", "driverStats", "driverLine", "driverHeader", "driverFormat", "driverCases", "driverInspect", "driverLayout", "driverFlush", "driverResolve", "driverIr", "driverParity", "driverScan", "driverConformance", "driverGenerate", "driverPublish", "driverDestination", "driverTemporary", "driverLink", "driverExecute", "driverCleanup"]
+        HOSTS = map.put(HOSTS, IDENT, "")
+    REPEAT IDENT in ["driverPeek", "driverPut", "driverMark", "driverFault", "driverField"]
+        HOSTS = map.put(HOSTS, IDENT, " int")
+    TAKE IT BACK HOSTS
+
+LEARN IT WELL BUILTIN_SIGNATURES(PUBLIC_IR: bool) {string: string}
+    LIQUID METAL SIGNATURES = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
+    WHAT IF THIS IS A DREAM PUBLIC_IR
+        SIGNATURES = map.put(SIGNATURES, "float.fromInt", " float")
+        SIGNATURES = map.put(SIGNATURES, "args float.fromInt", " int")
+        SIGNATURES = map.put(SIGNATURES, "int.fromFloat", " int?")
+        SIGNATURES = map.put(SIGNATURES, "args int.fromFloat", " float")
+        STAY HERE INPUTS = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
+        STAY HERE OUTPUTS = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
+        REPEAT HOST_NAME, ARGS in INPUTS
+            LIQUID METAL RESULT = " IoError?"
+            WHAT IF THIS IS A DREAM OUTPUTS[HOST_NAME] != NO CHANCE
+                RESULT = LOOKUP(OUTPUTS, HOST_NAME)
+            SIGNATURES = map.put(SIGNATURES, "@host.{HOST_NAME}", RESULT)
+            SIGNATURES = map.put(SIGNATURES, "args @host.{HOST_NAME}", ARGS)
+            SIGNATURES = map.put(SIGNATURES, "runtime @host.{HOST_NAME}", HOST_NAME)
+        SIGNATURES = map.put(SIGNATURES, "bytes.at", " int")
+        SIGNATURES = map.put(SIGNATURES, "args bytes.at", " bytes int")
+        SIGNATURES = map.put(SIGNATURES, "bytes.concat", " bytes")
+        SIGNATURES = map.put(SIGNATURES, "args bytes.concat", " bytes bytes")
+        SIGNATURES = map.put(SIGNATURES, "bytes.fromInt", " bytes")
+        SIGNATURES = map.put(SIGNATURES, "args bytes.fromInt", " int")
+        SIGNATURES = map.put(SIGNATURES, "bytes.slice", " bytes")
+        SIGNATURES = map.put(SIGNATURES, "args bytes.slice", " bytes int int")
+        SIGNATURES = map.put(SIGNATURES, "string.length", " int")
+        SIGNATURES = map.put(SIGNATURES, "args string.length", " string")
+        SIGNATURES = map.put(SIGNATURES, "string.decode", " string?")
+        SIGNATURES = map.put(SIGNATURES, "args string.decode", " bytes")
+        SIGNATURES = map.put(SIGNATURES, "string.fromInt", " string")
+        SIGNATURES = map.put(SIGNATURES, "args string.fromInt", " int")
+        SIGNATURES = map.put(SIGNATURES, "string.fromFloat", " string")
+        SIGNATURES = map.put(SIGNATURES, "args string.fromFloat", " float")
+        SIGNATURES = map.put(SIGNATURES, "int.parse", " int?")
+        SIGNATURES = map.put(SIGNATURES, "args int.parse", " string")
+    TAKE IT BACK SIGNATURES

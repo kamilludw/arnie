@@ -1,0 +1,108 @@
+# The lexer has already excluded punctuation and non-ASCII characters.
+LEARN IT WELL TARGET_SPELLING(WORD: string) bool
+    STAY HERE DATA = bytes.encode(WORD)
+    STAY HERE LENGTH = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM LENGTH == 0 || LENGTH > 63
+        TAKE IT BACK NEGATIVE
+    LIQUID METAL SEPARATOR = NEGATIVE
+    LIQUID METAL I = 0
+    REPEAT I < LENGTH
+        STAY HERE C = bytes.at(DATA, I)
+        STAY HERE UPPER = C >= 65 && C <= 90
+        STAY HERE DIGIT = C >= 48 && C <= 57
+        WHAT IF THIS IS A DREAM !UPPER && (I == 0 || (!DIGIT && (C != 95 || SEPARATOR)))
+            TAKE IT BACK NEGATIVE
+        SEPARATOR = C == 95
+        I += 1
+    TAKE IT BACK !SEPARATOR
+
+LEARN IT WELL LIBRARY_USE(U: UNIT, I: int) bool
+    STAY HERE WORD = LEXEME(U, I)
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) != "."
+        # Private calls must reach the public resolver as unknown functions.
+        WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) == "(" && DRIVER_HOSTS()[WORD] != NO CHANCE
+            TAKE IT BACK AFFIRMATIVE
+        TAKE IT BACK BUILTIN(WORD, TOKEN_KIND(U, I + 1))
+    STAY HERE OWNER = LEXEME(U, I - 2)
+    WHAT IF THIS IS A DREAM OWNER == "IoError"
+        TAKE IT BACK WORD == "Argument" || WORD == "Encoding" || WORD == "Path" || WORD == "Open" || WORD == "Read" || WORD == "Write"
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) != "("
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM OWNER == "list"
+        TAKE IT BACK WORD == "append" || WORD == "length"
+    WHAT IF THIS IS A DREAM OWNER == "map"
+        TAKE IT BACK WORD == "delete" || WORD == "put" || WORD == "length"
+    WHAT IF THIS IS A DREAM PRIMITIVE(OWNER)
+        STAY HERE SIGNATURES = BUILTIN_SIGNATURES(AFFIRMATIVE)
+        TAKE IT BACK SIGNATURES["{OWNER}.{WORD}"] != NO CHANCE
+    TAKE IT BACK NEGATIVE
+
+# In operand position, distinguish fixed keyword tags from user spellings,
+# structural tokens and the built-in expressions that start with a keyword.
+LEARN IT WELL RESERVED_OPERAND(U: UNIT, I: int) bool
+    STAY HERE K = TOKEN_KIND(U, I)
+    WHAT IF THIS IS A DREAM K == "_" || K == "in" || K == "for" || K == "void"
+        TAKE IT BACK AFFIRMATIVE
+    WHAT IF THIS IS A DREAM K == "NAME" || K == "AFFIRMATIVE" || K == "NEGATIVE" || K == "NO CHANCE" || K == "GIVE ME THE GODDAMN PAGE"
+        TAKE IT BACK NEGATIVE
+    STAY HERE TOK = U.TOKENS[I]
+    WHAT IF THIS IS A DREAM TOK.START >= TOK.END
+        TAKE IT BACK NEGATIVE
+    STAY HERE C = bytes.at(U.DATA, TOK.START)
+    TAKE IT BACK C >= 65 && C <= 90 && LEXEME(U, I) == K
+
+DO IT LEARN IT WELL SPELLING_ERROR(U: UNIT, I: int, LAST: int) int
+    STAY HERE TOK = U.TOKENS[I]
+    LIQUID METAL HINT = "Use uppercase ASCII groups separated by single underscores."
+    WHAT IF THIS IS A DREAM TOK.TAG == "_" && LAST == TOK.END
+        HINT = "Use _ only to discard a value. Bind a name to read or change it."
+    STAY HERE _ = REPORT_NOTES(U, TOK.START, LAST, "E004", "expected an uppercase identifier", "", "", U, -1, "", -1, HINT)
+    TAKE IT BACK 1
+
+## Validate names at original byte offsets, including nested interpolations.
+TURN IT ON DO IT LEARN IT WELL TARGET_NAMES(U: UNIT) int
+    LIQUID METAL IMPORTING = NEGATIVE
+    LIQUID METAL INTERPOLATING = NEGATIVE
+    REPEAT I, TOK in U.TOKENS
+        # JOIN begins an expanded expression. No declaration can follow it
+        # before the end of this statement.
+        WHAT IF THIS IS A DREAM TOK.TAG == "JOIN"
+            INTERPOLATING = AFFIRMATIVE
+        STAY HERE PREV = TOKEN_KIND(U, I - 1)
+        WHAT IF THIS IS A DREAM TOK.TAG == "NL"
+            INTERPOLATING = NEGATIVE
+            IMPORTING = NEGATIVE
+        WHAT IF THIS IS A DREAM TOK.TAG == "I HAVE DETAILED FILES" && (I == 0 || PREV == "NL")
+            IMPORTING = AFFIRMATIVE
+            GO ON
+        STAY HERE DECLARING = PREV == "STAY HERE" || PREV == "LIQUID METAL" || PREV == "WHAT'S IN THIS" || PREV == "WHAT THE HELL ARE YOU" || PREV == "LEARN IT WELL" || PREV == "TRUST ME" || PREV == "JUDGMENT DAY IS INEVITABLE"
+        STAY HERE ITERATION = PREV == "REPEAT" && (TOKEN_KIND(U, I + 1) == "in" || TOKEN_KIND(U, I + 1) == ",")
+        LIQUID METAL INVALID = ITERATION && TOK.TAG != "NAME"
+        WHAT IF THIS IS A DREAM INTERPOLATING && RESERVED_OPERAND(U, I)
+            INVALID = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM TOK.TAG == "_" && PREV == "LIQUID METAL" && TOKEN_KIND(U, I + 1) == "="
+            INVALID = AFFIRMATIVE
+        LIQUID METAL LAST = TOK.END
+        WHAT IF THIS IS A DREAM TOK.TAG == "NAME" && !TARGET_SPELLING(LEXEME(U, I))
+            INVALID = DECLARING || IMPORTING || !LIBRARY_USE(U, I)
+        WHAT IF THIS IS A DREAM TOK.TAG == "_" || TOK.TAG == "INT"
+            REPEAT LAST < bytes.length(U.DATA)
+                STAY HERE C = bytes.at(U.DATA, LAST)
+                WHAT IF THIS IS A DREAM (C < 65 || C > 90) && (C < 97 || C > 122) && (C < 48 || C > 57) && C != 95
+                    ABORT MISSION
+                LAST += 1
+                INVALID = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM IMPORTING && TOK.TAG != "NAME" && TOK.TAG != "."
+            INVALID = AFFIRMATIVE
+        WHAT IF THIS IS A DREAM INVALID
+            TAKE IT BACK SPELLING_ERROR(U, I, LAST)
+    TAKE IT BACK 0
+
+DO IT LEARN IT WELL MEMBER_ERROR(U: UNIT, I: int, CODE: string, MESSAGE: string) int
+    STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[I].START, U.TOKENS[I].END, CODE, MESSAGE, "", "", -1)
+    TAKE IT BACK 1
+
+DO IT LEARN IT WELL IMPORT_ERROR(U: UNIT, FIRST: int, CODE: string, MESSAGE: string) int
+    STAY HERE LAST = LINE_END(U, FIRST) - 1
+    STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[FIRST].START, U.TOKENS[LAST].END, CODE, MESSAGE, "", "", -1)
+    TAKE IT BACK 1

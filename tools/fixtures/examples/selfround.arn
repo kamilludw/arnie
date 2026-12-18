@@ -1,0 +1,10 @@
+WHAT'S IN THIS CounterValue
+    totalCount: int
+
+LEARN IT WELL advance(counter: CounterValue) CounterValue
+    TAKE IT BACK CounterValue(totalCount = counter.totalCount + 1)
+
+IT'S SHOWTIME
+    STAY HERE first = CounterValue(totalCount = 40)
+    STAY HERE last = advance(advance(first))
+    TALK TO THE HAND last.totalCount
