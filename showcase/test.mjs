@@ -1,0 +1,25 @@
+import assert from 'node:assert/strict';
+import {execFileSync} from 'node:child_process';
+import ms from '../build/reference/ms/index.js';
+import semver from '../build/reference/semver/index.js';
+import escape from '../build/reference/escape-string-regexp/index.js';
+const run=(...args)=>execFileSync('../build/demo',args.map(String),{encoding:'utf8'}).replace(/\n$/,'');
+let count=0;
+function check(expected,...args){
+  assert.equal(run(...args),String(expected ?? 'invalid'),JSON.stringify(args));
+  count++;
+}
+for(const unit of ['','ms','msec','msecs','millisecond','milliseconds','s','sec','secs','second','seconds','m','min','mins','minute','minutes','h','hr','hrs','hour','hours','d','day','days','w','week','weeks','y','yr','yrs','year','years']){
+  for(const n of ['0','1','-2','1.5','-.25','123']){
+    const value=n+' '+unit.toUpperCase();
+    check(ms(value),'parse',value);
+  }
+}
+for(const v of ['1h','2 days','2.','--5m','abc',' 2d','2h ','3m4s','1.2.3','y','1.','1e3','?','1'.repeat(101)])check(ms(v),'parse',v);
+for(const n of [0,1,999,1000,1499,1500,-1500,-1499,60000,90000,3600000,86400000,999999999,-999999999])
+  for(const long of [true,false])check(ms(n,{long}),long?'long':'short',n);
+const ordered=['1.0.0-alpha','1.0.0-alpha.1','1.0.0-alpha.beta','1.0.0-beta','1.0.0-beta.2','1.0.0-beta.11','1.0.0-rc.1','1.0.0','1.0.0+build.23','1.0.1','1.9.0','1.10.0','2.0.0','10.0.0'];
+for(const a of ordered)for(const b of ordered)check(semver.compare(a,b),'compare',a,b);
+for(const v of [...ordered,'v1.2.3','0.0.0','1.2.3-0','1.2.3-a-1+build.0','1.2.3-01','1.2.3+001','1.2','1..0','01.1.0','1.2.3-','1.2.3+','1.2.3-a..b','1.2.3+_','2.0.0+foo+bar','1.0.0-β','','9007199254740992.0.0','1.2.3-'+'x'.repeat(251)])check(semver.valid(v),'valid',v);
+for(const s of ['','café 東京 🦋','a\nb\tc','foo/bar','[a-z]+$','\\x2d','foo - bar','-','\\ ^ $ * + ? . ( ) | { } [ ]',...Array.from({length:127},(_,i)=>String.fromCharCode(i+1))])check(escape(s),'escape',s);
+console.log(count,'reference comparisons passed');
