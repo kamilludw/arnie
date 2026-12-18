@@ -448,6 +448,27 @@ The current inventory prints `24 32 271 9`. The staged specification includes al
 
 This command exercises discovery and the recovery drill. Use [the assembly command](#assemble-the-uppercase-checkout) for the historical scripts and shell commands.
 
+### Verify the candidate checkout
+
+Use a clean Git checkout with a normal build. Review the [guide choices](#rehearse-the-runnable-guide) first. The candidate test uses those choices explicitly. It runs outside discovery so the complete outer suite can run without launching itself.
+
+```sh
+make
+python3 -B tests/candidate.py --plan > build/candidate-plan.json
+python3 -c 'import json; p=json.load(open("build/candidate-plan.json")); print(p["grammar"], p["compatibility"], p["version"], len(p["inventory"]))'
+```
+
+The current plan prints `uppercase legacy 0.24.0 308`. It builds both grammar implementations, checks the source and seed identities, tests the two cache and manifest identities in both directions, and compares the complete test inventories. It also checks the [library showcase](./libraries.html) against the uppercase compiler.
+
+For the complete rehearsal, run the command below. It repeats preflight before starting the long tests and may take an hour.
+
+```sh
+python3 -B tests/candidate.py > build/candidate.json
+python3 -c 'import json; r=json.load(open("build/candidate.json")); print(r["root_command"], r["assembled"], r["outer"], r["legacy_commands"])'
+```
+
+The disposable candidate runs `make verify` at its root. Its own compiler runs the seed and fallback checks, milestone regression, showcase and assembled discovery selection. Its compatibility subdirectory has the original sources, examples and compiler entry points explicitly linked to the legacy implementation. The complete historical test recipe and full outer discovery run there. The two discovery counts overlap. The release metadata check runs at the candidate root. The temporary checkout is removed after the run. This rehearsal does not select a new default in the working checkout.
+
 ## Check incremental compiler builds
 
 Start at the repository root. To run the legacy example and check both sets of compiler dependencies, use the following commands.

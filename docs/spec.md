@@ -106,6 +106,8 @@ In the disposable assembly, `name` starts with an ASCII uppercase letter and con
 
 The assembled specification preserves the complete language reference. Each reviewed naming change applies to exactly one original passage. A missing or duplicate passage stops assembly. The staged identifier pattern and length bound must match the grammar probes.
 
+The complete candidate keeps the numeric release version in `VERSION`. The uppercase compiler appends `+names.uppercase` to the toolchain identity used for caches and manifests. The candidate must reject a manifest created by the other grammar even for identical input bytes at the same path.
+
 The discovery rehearsal links a standalone legacy entry for each compiler so the selected grammar survives executable relocation. Ordinary discovery retains every test module. The staged run rejects recursive rehearsal assignments before executing the selected tests.
 
 The historical replay selects legacy mode for the complete run. Its normal and mixed launchers prepend one `--names=legacy` selector and forward all operands. The compiler never derives the grammar from the path, script name or source contents.
