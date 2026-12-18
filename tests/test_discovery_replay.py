@@ -55,3 +55,44 @@ class DiscoveryReplay(unittest.TestCase):
             "rehearsal": ["test_history_replay", "test_discovery_replay", "test_rehearsal_roots"],
         }.items():
             self.assertTrue(set(required) <= {c.split(".")[0] for c in groups[category]})
+
+    def test_assembled_discovery(self):
+        import re
+        import unittest
+        from discovery_replay import cases
+        roots = [Path(name) for name in ("src", "seed", "docs", "examples", "tests")]
+        before = [snapshot(root) for root in roots]
+        ids = {test.id() for test in cases(unittest.defaultTestLoader.discover("tests", "test_*.py"))}
+        cmd = [sys.executable, "-B", "tools/rehearse.py", "--assembled-discovery",
+               "--choices", "tools/guide-choices.json"]
+        result = subprocess.run(cmd, capture_output=True, timeout=1000)
+        self.assertEqual(before, [snapshot(root) for root in roots])
+        self.assertEqual(result.returncode, 0, result.stderr[-2500:])
+        report = json.loads(result.stdout)
+        stage = report["assembly"]
+        headings = re.findall(r"^#+ .*", Path("docs/spec.md").read_text(), re.M)
+        self.assertEqual(stage["specification"]["headings"],
+                         [h.replace("Proposed naming migration", "Identifier spelling and migration")
+                          for h in headings])
+        self.assertGreater(stage["specification"]["bytes"], 0.97 * Path("docs/spec.md").stat().st_size)
+        self.assertEqual(stage["specification"]["identifier"], "[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*")
+        self.assertEqual(stage["specification"]["limit"], 63)
+        self.assertEqual(stage["guide"]["uppercase_runs"], 87)
+        self.assertEqual(stage["examples"]["legacy_runs"], 109)
+        self.assertEqual(stage["discovery"]["groups"], report["groups"])
+        self.assertEqual(ids, {name for group in report["groups"].values() for name in group})
+        actual = stage["discovery"]["passed"]
+        self.assertTrue(set(report["groups"]["legacy"]) <= set(report["passed"]))
+        self.assertTrue(set(report["groups"]["uppercase"]) <= set(report["passed"]))
+        self.assertGreaterEqual(len(actual), 25)
+        self.assertTrue({name for name in ids if name.startswith("test_docs.")} <= set(actual))
+        self.assertTrue({name for name in ids if name.startswith("test_roadmap.")} <= set(actual))
+        outer = set(report["outer"])
+        self.assertIn(self.id(), outer)
+        self.assertTrue(outer <= set(report["groups"]["rehearsal"]))
+        self.assertEqual(ids - outer, set(actual + report["passed"]))
+        self.assertFalse(outer & set(actual + report["passed"]))
+        nested = subprocess.run(cmd, env=dict(os.environ, ARNIE_DISCOVERY_REPLAY="1", PATH=""),
+                                capture_output=True, timeout=10)
+        self.assertEqual(nested.returncode, 2)
+        self.assertIn(b"nested rehearsal", nested.stderr)
