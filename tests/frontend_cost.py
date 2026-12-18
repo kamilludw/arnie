@@ -185,6 +185,28 @@ int main(int argc, char **argv) {
         self.source.write_text(start + "    COPY += 1\n    TALK TO THE HAND COPY\n")
         self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"43\n")
 
+    def test_pending_storage(self):
+        for mutable in (False, True):
+            with self.subTest(mutable=mutable):
+                resolution, _ = self.storage(mutable)
+                self.assertGreater(resolution, 0)
+                self.assertLess(resolution, 256)
+
+    def test_pending_visibility(self):
+        start = ("LEARN IT WELL PAIR(LEFT: int, RIGHT: int) (int, int)\n"
+                 "    TAKE IT BACK LEFT, RIGHT\n\nIT'S SHOWTIME\n")
+        line = "    STAY HERE A, B = PAIR(12, 34)\n"
+        use = "    TALK TO THE HAND A\n    TALK TO THE HAND B\n"
+        self.source.write_text(start + line + use)
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"12\n34\n")
+        for bad, code in ((line.replace("12", "A"), "E007"), (line.replace("34", "B"), "E007"),
+                          (line.replace("A, B", "A, A"), "E009")):
+            self.source.write_text(start + bad + use)
+            result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            message = json.loads(result.stderr)
+            self.assertEqual((message["code"], message["line"]), (code, 5))
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
