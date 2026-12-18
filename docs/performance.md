@@ -6,6 +6,24 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Scanner and binding storage
+
+A separate instrumented scanner counted storage requests by kind at the phase boundaries for 4,000 bindings. Compare `8afe711` with `a93eebf`. The body checker made 44 map backing requests for 262,720 bytes, down from 16,044 requests for 1,030,720 bytes. Both made 8,004 string allocations in that phase. The resolution phase made 15 list requests for 196,384 bytes, down from 8,015 for 484,384 bytes. It still made 8,038 string allocations and 168 map requests. The byte totals sum requests including growth. They do not measure peak resident memory.
+
+| Instrumented phase | Before CPU ms | After CPU ms |
+| --- | ---: | ---: |
+| Input and scan | 1.193 | 1.057 |
+| Spelling | 0.347 | 0.336 |
+| Parse and expand | 1.688 | 1.701 |
+| Resolve and index | 2.484 | 2.290 |
+| Bodies and teardown | 1.507 | 1.283 |
+
+Each phase median uses nine alternating samples after warmup. The separate probe records process CPU time at entry to target names, project parsing, project resolution and body checking, then on exit. The [raw measurements](./allocation-timings.json) include the next phase label and storage counts. For deterministic checks run `python3 -B tests/frontend_cost.py`. The keyword range index initially slowed a separate input with 1,500 interpolations from 4.759 to 5.317 ms. Sharing one index per command brought it to 4.117 ms.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/8afe711/build/arnie --baseline-names uppercase` used the uninstrumented executables. Each recorded nine alternating measured samples. At 4,000 bindings, check medians were 8.514–8.686 ms against 8.942–9.003 ms. Formatting took 15.310–15.952 ms against 16.123–16.487 ms. Peak check RSS ranges overlapped.
+
+Against v0.23.15 all four checker sizes and formatting still triggered warnings. The 4,000-binding check took 8.645 versus 3.376 ms, formatting took 15.716 versus 9.968 ms and peak check RSS was 4,571,136 versus 2,473,984 bytes. The next profiling target is repeated token-kind lookup during resolution and parsing.
+
 ## Identifier reuse and body checking
 
 At `5e6f7be`, resolution sliced 8,000 uppercase identifier spans on the 4,000-binding input. An isolated scanner experiment retained the original source and slice per span until body checking finished, matching on source identity and half-open offsets. All 8,000 spans were reused. With ordinary string layout the prototype retained 237,780 bytes of string objects plus 262,144 bytes for 8,192 index slots. These are requested bytes, excluding allocator overhead and the shared input. The separate ARC-instrumented run reduced total string allocations from 24,047 to 16,047 with no leaks. The prototype was discarded.

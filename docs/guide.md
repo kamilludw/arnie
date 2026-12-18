@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `234644b7bc2caaaad2e309cfe1613511ecdf5644`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `a93eebf23adf6dda1dba1eb62f939e42ccfae6b1`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -962,6 +962,8 @@ IT'S SHOWTIME
     STAY HERE IO_READER_COUNT = INTEGER + 1
     TALK TO THE HAND "count {IO_READER_COUNT}"
 ```
+
+Run `build/arnie tokens examples/prefixes.arn` to inspect the fixed keywords and identifier spans. The scanner uses the same keyword index when it enters the interpolation. Run `python3 -B tests/frontend_cost.py` after building to check the full vocabulary, nested scans, declaration order and temporary storage.
 
 ## Inspect local scope
 
