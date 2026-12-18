@@ -31,6 +31,8 @@ build/arnie run examples/namemode.arn
 build/arnie --names=legacy run tools/fixtures/examples/namemode.arn
 ```
 
+See [checker and formatter measurements](docs/performance.md#uppercase-name-validation) for remaining performance warnings.
+
 ### Reproduce the migration
 
 Run these checks from the repository root. The first two report the original `USER_ID` and `METER` collisions and exit 1. The preview applies the reviewed declaration choice in memory. The last two checks read the migrated files and report no issues.

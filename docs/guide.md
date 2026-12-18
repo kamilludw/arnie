@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `2de8e36cf6ea582ba0661dc3c71b47297fab4a90`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `35ef6cb05553348b6e65ef81512ff81137d043ed`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -44,6 +44,8 @@ build/regenerated/arnie driver-c src/driver.arn | cmp seed/driver.c -
 ```
 
 To recover without either seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. The handwritten C compiler remains supported.
+
+Run `python3 -B tests/spelling_cost.py` after `make` to measure spelling passes and check diagnostic spans. Try `build/arnie run examples/namemode.arn` to exercise a function call inside a string. The scanner rechecks the expanded tokens so the same identifier rules apply within braces.
 
 ## Choose the project grammar
 

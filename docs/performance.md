@@ -6,6 +6,14 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Uppercase name validation
+
+At `35ef6cb` the 4,000-binding check made 44,047 scanner ARC allocations, down from 60,047 at `7b3152d`. The phase observer found two scans of the same tokens, each allocating 8,000 strings. The new implementation checks original byte ranges once on this input. Run `python3 -B tests/spelling_cost.py` after building for the allocation and interpolation controls.
+
+Three paired runs used `python3 -B tools/bench.py --baseline /path/to/7b3152d/build/arnie --baseline-names uppercase`. Each included nine alternating measured samples after warmup. Checking took 10.224–10.473 ms against 10.752–11.070 ms. Formatting took 18.920–19.095 ms against 19.542–19.671 ms. See [all samples and machine metadata](./spelling-timings.json).
+
+The separate v0.23.15 comparison still flagged all four checker sizes and formatting. Checking took 10.437 versus 3.428 ms at 4,000 bindings. Formatting took 19.293 versus 10.271 ms. Peak check RSS was 4,767,744 versus 2,473,984 bytes. Allocation reductions have not resolved the peak memory gap. The next profiling target is project resolution, which still accounts for 28,038 allocations before body checking on this input.
+
 ## Reproduce a measurement
 
 Run from the repository root with a recent Python 3 and a C17 host compiler.
