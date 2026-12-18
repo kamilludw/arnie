@@ -50,3 +50,39 @@ class HistoryReplay(unittest.TestCase):
                          "build/independent")
         self.assertEqual(data["milestones"]["tests/milestones/0.24.0.sh"]["compiler"],
                          "build/arnie")
+
+    def test_assembled_checkout(self):
+        roots = [Path(name) for name in ("src", "seed", "examples", "docs", "tests/milestones")]
+        before = [snapshot(root) for root in roots]
+        cmd = [sys.executable, "-B", "tools/rehearse.py", "--assemble"]
+        result = subprocess.run([*cmd, "--choices", "tools/guide-choices.json"],
+                                capture_output=True, timeout=820)
+        self.assertEqual(before, [snapshot(root) for root in roots])
+        self.assertEqual(result.returncode, 0, result.stderr[-2000:])
+        report = json.loads(result.stdout)
+        self.assertEqual(report["grammar"], "legacy")
+        self.assertEqual(report["default"], "uppercase")
+        self.assertEqual({str(p): hashlib.sha256(p.read_bytes()).hexdigest()
+                          for p in roots[-1].glob("*.sh")},
+                         {k: row["sha256"] for k, row in report["milestones"].items()})
+        self.assertGreaterEqual(len(report["make_test"]), 89)
+        staged = report["assembly"]
+        expected = {"src/" + key: value for key, value in
+                    json.loads(Path("tools/target/snapshot.json").read_bytes())["sources"].items()}
+        self.assertEqual(staged["roots"], expected)
+        self.assertEqual(sorted(staged["seeds"]), ["seed/driver.c", "seed/scanner.c"])
+        self.assertEqual(staged["grammar"]["invalid"],
+                         ["_NAME", "NAME_", "SOME__NAME", "2FAST", "userId", "UserId", "A" * 64])
+        self.assertEqual(staged["grammar"]["valid"], ["X", "HTTP_2", "REPEAT_COUNT", "A" * 63])
+        self.assertEqual(staged["grammar"]["rejected_mutations"], 3)
+        for key in ("legacy_runs", "uppercase_runs", "repeat_previews"):
+            self.assertEqual(staged["examples"][key], len(list(roots[2].glob("*.arn"))))
+            self.assertEqual(staged["guide"][key], 87)
+        self.assertEqual(staged["guide"]["modules"]["repeat_previews"], 4)
+        self.assertEqual(staged["guide"]["modules"]["wrong_case"], ["E007"] * 4)
+        self.assertEqual(staged["guide"]["modules"]["paths"],
+                         ["MATHS/add.arn", "MATHS/double.arn", "cached.arn", "manifest.arn",
+                          "modules.arn", "parallel.arn"])
+        rejected = subprocess.run(cmd, capture_output=True, timeout=10)
+        self.assertEqual(rejected.returncode, 2)
+        self.assertIn(b"--assemble requires --choices", rejected.stderr)
