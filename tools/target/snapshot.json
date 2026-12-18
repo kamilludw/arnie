@@ -1,5 +1,5 @@
 {
-  "choices": "e0f11aab4ac2487e79a8f7663f1cb72f6f64935eea9b3e1de7ba7476ecb58a40",
+  "choices": "fa083bba4b7ad72f50ce44e9bccd064612a115c33f3928900833e088e9a2ea2d",
   "export": {
     "src/driver.arn": "fd7e03b575fdcf7b1f647aa96c89f3d9823f23c531f9d9509cded145a16c89d5",
     "src/scanner.arn": "3b1344c2fb7cae3843da86bb01b6606ef99b9f935789ad708726557a7a55f525",
@@ -14,7 +14,7 @@
     "src/syntax/verify.arn": "8e4bf8455cab7503351f668f45bea6110da5a5a673f62bec8fb0432427e41fa4",
     "tools/naming.py": "5164fc830fc7edf8880230fb6e39f6493d888b60ee55b5fd4c9cb2333854ea2d",
     "tools/target.py": "191d594b2bf5764a27080e50083bae7263a36c7a5a23faf7f87b49a7166e9ce4",
-    "tools/target/compiler.patch": "5e2eba96d4739aebba75a2ecff204cbb4142a6c99e0fc073db5a1852c4d3e7d2",
+    "tools/target/compiler.patch": "243873d2c37309ff19e27757c712f9e84a166a8a590b8685cb3beeb247433e23",
     "tools/target/driver.patch": "17103afce808f08b31b073aceb11cf75c820fc8fe5263cc9ed0fb04c1c611287",
     "tools/target/names.arn": "194575de5bc07cb0876875d8d30a26729b49dcbc329e2c1625ff09d17300459d"
   },
@@ -81,7 +81,7 @@
     "SYNTAX/inspect.arn": "aa4a301ad2dda484f5d022149a7e73123c49e9d88e0fd5aabc7bce559eb529e8",
     "SYNTAX/ir.arn": "135f0479e94ba723ce915895f603e79266f4c059bf8a9b1648b08f1799da8bfe",
     "SYNTAX/names.arn": "ffc7b7e20775850f1bc8296e88ab918f21fdedead4aa36279d98025fd3045710",
-    "SYNTAX/parser.arn": "301d1901657a7cef98cd91b1ad31647b3102b1f604f777a51843ad6545121510",
+    "SYNTAX/parser.arn": "820e32c331e5d0a24900d2d2b25d43eb8e49b57f17ade26fccf685b46802de8b",
     "SYNTAX/project.arn": "68430ca6ea46954914d8b164dc98f82db293ffa73f1599afc4608b28bd0a6a7b",
     "SYNTAX/resolver.arn": "0427dd275c7dad7896643ff04e61a82d196b8acbdfc4b1d7f00cadeb9786a3f8",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",

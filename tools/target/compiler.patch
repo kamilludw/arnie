@@ -572,7 +572,110 @@
          point = bytes.length(u.data)
 --- a/syntax/parser.arn
 +++ b/syntax/parser.arn
-@@ -431,6 +431,6 @@
+@@ -40,7 +40,7 @@
+     WHAT IF THIS IS A DREAM p.problem != ""
+         TAKE IT BACK p
+-    STAY HERE lo = start.tokens[start.pos].start
+-    STAY HERE hi = p.tokens[p.pos - 1].end
+     WHAT IF THIS IS A DREAM p.dump
++        STAY HERE lo = start.tokens[start.pos].start
++        STAY HERE hi = p.tokens[p.pos - 1].end
+         TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
+     TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
+@@ -92,6 +92,5 @@
+     TAKE IT BACK need(p, close)
+
+-DO IT LEARN IT WELL atom(start: Cursor, depth: int) Cursor
+-    STAY HERE k = tag(start)
++DO IT LEARN IT WELL atom(start: Cursor, depth: int, k: string) Cursor
+     LIQUID METAL p = advance(start)
+     WHAT IF THIS IS A DREAM k == "("
+@@ -121,15 +120,16 @@
+         p = node(start, p, "unary{k}")
+     I GUESS NOT
+-        p = atom(start, depth)
++        p = atom(start, depth, k)
+         REPEAT
+-            WHAT IF THIS IS A DREAM tag(p) == "."
++            STAY HERE suffix = tag(p)
++            WHAT IF THIS IS A DREAM suffix == "."
+                 p = name(advance(p))
+                 p = node(start, p, "member")
+                 GO ON
+-            WHAT IF THIS IS A DREAM tag(p) == "("
++            WHAT IF THIS IS A DREAM suffix == "("
+                 p = items(p, ")", depth)
+                 p = node(start, p, "call")
+                 GO ON
+-            WHAT IF THIS IS A DREAM tag(p) == "["
++            WHAT IF THIS IS A DREAM suffix == "["
+                 p = expr(advance(p), 1, depth + 1)
+                 p = node(start, need(p, "]"), "index")
+@@ -137,7 +137,9 @@
+             ABORT MISSION
+     LIQUID METAL previous = 0
+-    REPEAT rank(tag(p)) >= minimum
++    REPEAT
+         STAY HERE op = tag(p)
+         STAY HERE power = rank(op)
++        WHAT IF THIS IS A DREAM power < minimum
++            ABORT MISSION
+         WHAT IF THIS IS A DREAM power == previous && (power == 1 || power == 4)
+             TAKE IT BACK expected(p, "non-chained operator")
+@@ -178,5 +180,6 @@
+ DO IT LEARN IT WELL target(start: Cursor, required: bool) Cursor
+     LIQUID METAL p = start
+-    WHAT IF THIS IS A DREAM tag(p) == "_"
++    STAY HERE discard = tag(p) == "_"
++    WHAT IF THIS IS A DREAM discard
+         p = advance(p)
+     I GUESS NOT
+@@ -184,5 +187,5 @@
+     WHAT IF THIS IS A DREAM p.errors < 0 && required && tag(p) != ":"
+         TAKE IT BACK expected(p, "parameter type")
+-    WHAT IF THIS IS A DREAM required || (tag(start) != "_" && tag(p) == ":")
++    WHAT IF THIS IS A DREAM required || (!discard && tag(p) == ":")
+         p = typeRef(need(p, ":"))
+     TAKE IT BACK node(start, p, "target")
+@@ -222,7 +225,6 @@
+     TAKE IT BACK expr(p, 1, 0)
+
+-DO IT LEARN IT WELL simple(start: Cursor) Cursor
+-    STAY HERE k = tag(start)
+-    LIQUID METAL p = advance(start)
++DO IT LEARN IT WELL simple(start: Cursor, after: Cursor, k: string) Cursor
++    LIQUID METAL p = after
+     WHAT IF THIS IS A DREAM k == "TALK TO THE HAND"
+         TAKE IT BACK node(start, value(p), "print")
+@@ -286,5 +288,5 @@
+                 p = value(p)
+         TAKE IT BACK node(start, suite(p, "body", depth), "loop")
+-    TAKE IT BACK need(simple(start), "NL")
++    TAKE IT BACK need(simple(start, p, k), "NL")
+
+ DO IT LEARN IT WELL member(start: Cursor, context: string, depth: int) Cursor
+@@ -293,7 +295,8 @@
+         TAKE IT BACK statement(p, depth)
+     WHAT IF THIS IS A DREAM context == "bindings"
+-        WHAT IF THIS IS A DREAM tag(p) != "STAY HERE" && tag(p) != "LIQUID METAL"
++        STAY HERE bindingKind = tag(p)
++        WHAT IF THIS IS A DREAM bindingKind != "STAY HERE" && bindingKind != "LIQUID METAL"
+             TAKE IT BACK expected(p, "binding")
+-        TAKE IT BACK need(simple(p), "NL")
++        TAKE IT BACK need(simple(p, advance(p), bindingKind), "NL")
+     WHAT IF THIS IS A DREAM context == "methods"
+         TAKE IT BACK need(node(start, signature(p), "method"), "NL")
+@@ -358,5 +361,8 @@
+         TAKE IT BACK expected(start, "shallower block")
+     LIQUID METAL p = need(need(start, "NL"), "INDENT")
+-    REPEAT p.problem == "" && tag(p) != "DEDENT" && tag(p) != "EOF"
++    REPEAT p.problem == ""
++        STAY HERE kind = tag(p)
++        WHAT IF THIS IS A DREAM kind == "DEDENT" || kind == "EOF"
++            ABORT MISSION
+         p = recover(member(p, context, depth + 1))
+     TAKE IT BACK need(p, "DEDENT")
+@@ -431,6 +437,6 @@
          STAY HERE index = p.pos - 2
          STAY HERE key = lexeme(u, index)
 -        WHAT IF THIS IS A DREAM !pascalCase(key)
@@ -581,14 +684,14 @@
 +            STAY HERE _ = detail(u, index, index, "E004", "expected an uppercase identifier", "", "", -1)
              TAKE IT BACK 1
          REPEAT i, tok in u.tokens
-@@ -443,5 +443,5 @@
+@@ -443,5 +449,5 @@
          TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
      WHAT IF THIS IS A DREAM p.problem == "variant name"
 -        TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
 +        TAKE IT BACK spellingError(u, p.pos, at.end)
      WHAT IF THIS IS A DREAM p.problem == "parameter type"
          TAKE IT BACK afterToken(u, p.pos - 1, "E017", "parameter requires an explicit type")
-@@ -457,11 +457,10 @@
+@@ -457,11 +463,10 @@
              STAY HERE _ = detail(u, p.pos, p.pos, "E017", "expected int, float, bool, string or bytes", "", "", -1)
              TAKE IT BACK 1
 -        WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
@@ -604,7 +707,7 @@
 +        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM p.problem == "NL" && !(at.tag == "?" && tokenKind(u, p.pos - 1) == "?")
-@@ -487,5 +486,5 @@
+@@ -487,5 +492,5 @@
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
 -        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)

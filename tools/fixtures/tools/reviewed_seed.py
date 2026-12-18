@@ -7,7 +7,7 @@ import target_snapshot as snapshot
 
 LEGACY_MANIFEST = "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6"
 HASHES = {
-    "scanner.c": "3836015b39219ffa760d6116fa5a24dd1cf47df098e73ae0dcd8ee03a83311bc",
+    "scanner.c": "d4990f235621fb72aad2fcc242f2528d37cf93917d3a9ba5e93d69d3f3f65c36",
     "driver.c": "55edff89e577ab7629ab17a9fdc5f77863798b7335cf7c456d283549e0303acd",
 }
 

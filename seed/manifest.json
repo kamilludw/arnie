@@ -2,10 +2,10 @@
   "generation": "tools/target.py --self-host, reviewed uppercase grammar",
   "generator": "0.24.0+names.uppercase",
   "legacy_manifest_sha256": "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6",
-  "review_sha256": "c6cc9a06a825e250fc128b8fe5df58c9aeeea5f862e2fc8f7b833cc436319bd0",
+  "review_sha256": "6459b36cfa5721f67255d54762d88f56cbfa2bf3e51c5108e1e70daa7147f094",
   "sha256": {
     "driver.c": "55edff89e577ab7629ab17a9fdc5f77863798b7335cf7c456d283549e0303acd",
-    "scanner.c": "3836015b39219ffa760d6116fa5a24dd1cf47df098e73ae0dcd8ee03a83311bc"
+    "scanner.c": "d4990f235621fb72aad2fcc242f2528d37cf93917d3a9ba5e93d69d3f3f65c36"
   },
   "source_sha256": {
     "SYNTAX/checker.arn": "badfdd31895c0d0c3861dc77dbcfade91304ebbcbdfddf9a3bc0f2307d15fb96",
@@ -14,7 +14,7 @@
     "SYNTAX/inspect.arn": "aa4a301ad2dda484f5d022149a7e73123c49e9d88e0fd5aabc7bce559eb529e8",
     "SYNTAX/ir.arn": "135f0479e94ba723ce915895f603e79266f4c059bf8a9b1648b08f1799da8bfe",
     "SYNTAX/names.arn": "ffc7b7e20775850f1bc8296e88ab918f21fdedead4aa36279d98025fd3045710",
-    "SYNTAX/parser.arn": "301d1901657a7cef98cd91b1ad31647b3102b1f604f777a51843ad6545121510",
+    "SYNTAX/parser.arn": "820e32c331e5d0a24900d2d2b25d43eb8e49b57f17ade26fccf685b46802de8b",
     "SYNTAX/project.arn": "68430ca6ea46954914d8b164dc98f82db293ffa73f1599afc4608b28bd0a6a7b",
     "SYNTAX/resolver.arn": "0427dd275c7dad7896643ff04e61a82d196b8acbdfc4b1d7f00cadeb9786a3f8",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
