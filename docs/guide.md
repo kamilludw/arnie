@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `03a27ca462bcff5619aae257bdb57f9640dcf9f5`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `407e48030bfd1004cfd94c16832a2bb28a9881f9`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -963,7 +963,7 @@ IT'S SHOWTIME
 
 ## Inspect local scope
 
-Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block can read `price`. Its own `discount` disappears when the block ends.
+Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block can read `PRICE`. Its own `DISCOUNT` disappears when the block ends.
 
 ```text
 IT'S SHOWTIME
@@ -974,13 +974,15 @@ IT'S SHOWTIME
     TALK TO THE HAND PRICE
 ```
 
-Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0,"match_dispatches":0,"match_branches":0}`. Each probe compares a local or parameter name during lookup, including duplicate checks. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
+Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0,"match_dispatches":0,"match_branches":0}`. With `--stats`, the independent checker searches explicit hash buckets. The `name_probes` field counts actual comparisons of local and parameter names in those buckets, including duplicate checks and collisions. Ordinary checking uses identifier strings directly as native map keys. The counter describes the instrumented bucket search only. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
 
-Try `build/arnie check examples/reuse.arn --stats`, then `build/arnie run examples/reuse.arn`. The checker makes four name comparisons. Two reads of `start` share the same record of use. The program prints 42.
+Try `build/arnie check examples/reuse.arn --stats`, then `build/arnie run examples/reuse.arn`. The checker makes four name comparisons. Two reads of `START` share the same record of use. The program prints 42.
 
-Run `build/arnie run examples/siblings.arn`. The two branches each declare `answer` and print 41 and 42 in order. Each declaration ends with its own branch. The name `outer` remains visible in both. Change either `answer` declaration to `outer` and the checker reports a shadowed binding.
+Run `build/arnie run examples/siblings.arn`. The two branches each declare `ANSWER` and print 41 and 42 in order. Each declaration ends with its own branch. The name `OUTER` remains visible in both. Change either `ANSWER` declaration to `OUTER` and the checker reports a shadowed binding.
 
 Use `build/arnie resolve examples/siblings.arn` to inspect the two distinct declaration locations. The command `build/arnie check examples/siblings.arn --stats` reports six name comparisons.
+
+Run `python3 -B tests/frontend_cost.py` after `make` to exercise two colliding names, `B0` and `AQ`. The outer and inner bindings print 1, 2 and 1 in order. The explicit buckets require five comparisons. The test also compares the complete error messages with and without statistics.
 
 ## Functions and effects
 

@@ -6,6 +6,14 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Local probe costs
+
+In a separate scanner built with `ARNIE_ARC_STATS`, tally each string allocation by line, column and byte range between entry to `SYNTAX.PROJECT` and `SYNTAX.PROJECT_BODIES`. On the 4,000-binding input at `05de5d4`, the resolver made 8,000 identifier slices, 8,000 decimal hash strings and 4,000 qualified keys for an empty global table. With 38 other allocations the total was 20,038. At `407e480` ordinary resolution used 8,038 allocations, retaining the same 8,000 slices. Explicit statistics still allocated the 8,000 hash strings needed by its counted bucket traversal. The [scope example](./guide.html#inspect-local-scope) explains what the counter measures.
+
+Three paired runs used `python3 -B tools/bench.py --baseline /path/to/05de5d4/build/arnie --baseline-names uppercase`. Each had nine alternating measured samples after warmup. Check medians fell to 9.221–9.384 ms from 9.755–9.861 ms at 4,000 bindings. Formatting took 16.436–16.776 ms against 16.890–17.310 ms. Peak check RSS was 4,554,752–4,587,520 bytes compared with 4,767,744–4,816,896.
+
+The v0.23.15 comparison still flagged all four checker sizes and formatting. At 4,000 bindings the candidate took 9.187 ms to check and 16.680 ms to format against 3.402 and 9.894 ms. Peak check RSS was 4,587,520 versus 2,473,984 bytes. See [raw samples and host details](./probe-timings.json). The next experiment should measure the cost of repeatedly slicing the same identifiers in resolution and body checking, including memory retained by any shared representation.
+
 ## Project resolution and formatting
 
 At `03a27ca`, on the 4,000-binding program, scanner ARC allocations from project entry to body checking fell from 28,038 to 20,038. A separate driver observer recorded 18 formatter allocation requests for 835 bytes, down from 48,018 for 4,032,835 bytes. Those counts exclude the scanner that validates the formatted result. Run `python3 -B tests/frontend_cost.py` after building to check growth in both phases.

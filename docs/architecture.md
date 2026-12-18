@@ -10,9 +10,13 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. The uppercase scanner and driver use `src/scanner.arn`, `src/driver.arn` and `src/SYNTAX`. The second pair of generated objects uses separate host symbols and the original grammar. Both links use the selector in `src/offline_selector.h`. A missing selector dispatches to the uppercase entry point. A leading `--names=legacy` dispatches to the older one. Selection happens once before any source is read. Public compilation never retries an invalid program in another grammar.
 
-The reviewed generator and overlays come from `03a27ca462bcff5619aae257bdb57f9640dcf9f5`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
+The reviewed generator and overlays come from `407e48030bfd1004cfd94c16832a2bb28a9881f9`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
 
 `make compatibility` reconstructs a separate historical source tree from `tools/legacy`, `tools/fixtures`, the original seed pair and the current test files. Builds never import existing executable artifacts from the working tree. The root runs the migrated guide and examples, while the reconstructed tree runs the complete original test recipes and discovery. Sanitizer flags pass into the recursive builds. Standalone executables have one grammar each. Use the corresponding tree for historical tools and migration rehearsals described below.
+
+## Local probes
+
+The independent resolver uses the decoded identifier itself as the scope map key. When statistics are requested it uses the decimal polynomial hash as a bucket key and compares each occupied slot in declaration order. Both modes traverse the same active scopes and report the same declaration tokens. An empty global index requires no qualified lookup. The read set and binding lifetime rules are independent of the key representation.
 
 ## Read tracking and formatter storage
 
