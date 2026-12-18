@@ -62,6 +62,18 @@ def check():
         run("cmp", "seed/" + name, "build/stage/" + name)
     for binary in ("build/seed", "build/arnie"):
         rehearsal_roots.check(root / binary, root)
+    # A self-comparison over the legacy corpus can return zero divergences
+    # while rejecting every lowercase declaration. Require the actual count.
+    expected = {"cases": 12, "divergences": []}
+    reports = {name: json.loads(run(name, "conformance").stdout)
+               for name in ("build/seed", "build/arnie")}
+    if any(report != expected for report in reports.values()):
+        raise ValueError(reports)
+    Path("build/export.c").write_bytes(run("build/arnie", "independent-host").stdout)
+    run("cc", "-std=c17", "build/export.c", "build/arnie-scanner.o", "build/arnie-driver.o",
+        "-o", "build/export")
+    if json.loads(run("build/export", "conformance").stdout) != expected:
+        raise ValueError("wrong corpus in exported host")
     Path("legacy.arn").write_text("IT'S SHOWTIME\n    STAY HERE value = 42\n    TALK TO THE HAND value\n")
     if b"E004" not in run("build/arnie", "check", "legacy.arn", status=1).stderr:
         raise ValueError("wrong grammar")
