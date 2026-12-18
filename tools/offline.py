@@ -76,7 +76,7 @@ def prepare(tree, upper):
     compatibility(tree, kit)
 
 
-def run(work, choices):
+def run(work, choices, *, history=False):
     review = snapshot.review()
     snapshot.checked(choices, review["choices"])
     snapshot.inventory(ROOT, review["export"])
@@ -93,4 +93,7 @@ def run(work, choices):
     manifest = subprocess.check_output(["python3", "tools/reviewed_seed.py"], cwd=tree, env=env)
     (tree / "seed/manifest.json").write_bytes(manifest)
     subprocess.run([sys.executable, "-B", ROOT / "tests/rehearsal_offline.py"],
-                   cwd=tree, env=env, check=True)
+                   cwd=tree, env=env, check=True, stdout=subprocess.PIPE if history else None)
+    if history:
+        subprocess.run([sys.executable, "-B", ROOT / "tests/history_replay.py"],
+                       cwd=tree, env=env, check=True)
