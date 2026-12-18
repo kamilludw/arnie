@@ -315,6 +315,21 @@ python3 -B -m unittest discover -s tests -p test_naming_roots.py
 
 The test stages both proposed trees in temporary directories, requires an empty second preview with the same options and checks that the original source hashes stayed unchanged. It does not enable or compile the new grammar.
 
+## Rehearse the uppercase default
+
+Use the [collision example](#resolve-naming-collisions) to see why a reviewed choice matters. The identifiers `userId` and `userID` would otherwise become the same name. Run the original, inspect its proposed names and rehearse the entire collection.
+
+```sh
+make
+build/arnie run examples/namechoices.arn
+python3 -B tools/naming.py preview examples/namechoices.arn --choices tools/example-names.json
+python3 -B tools/rehearse.py
+```
+
+The first program prints `user 18, account 24`. The preview shows `USER_ID` and `ACCOUNT_ID`. In the rehearsal, the migrated program runs without a selector. Its original runs with `--names=legacy`. Both must print the same line.
+
+The rehearsal uses Python 3, `patch` and a C17 compiler. At this revision, a successful report contains 109 examples, 15 reviews, 16 choices, 109 empty repeat previews and 109 successful runs per grammar. It also checks formatting, opposite-grammar rejection and the exact overflow and division-by-zero reports. The compiler and both working trees are temporary. The script takes no output path and leaves the checked-in sources, seeds and installed defaults alone.
+
 ## Select a naming convention
 
 The optional dual build includes both translated compilers. The default grammar still accepts the following program in `examples/namemode.arn`.
