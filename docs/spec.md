@@ -104,6 +104,8 @@ Guide project previews must agree on shared module files. A case-only module mov
 
 In the disposable assembly, `name` starts with an ASCII uppercase letter and continues with uppercase letters, decimal digits and single separators between groups. Both `recordName` and `moduleName` refer to `name`. The 63-byte limit applies to each identifier. Malformed declarations produce E004 over the offending source bytes. Changing any of these three productions to a legacy rule must invalidate the staged grammar.
 
+The assembled specification preserves the complete language reference. Each reviewed naming change applies to exactly one original passage. A missing or duplicate passage stops assembly. The staged identifier pattern and length bound must match the grammar probes.
+
 The discovery rehearsal links a standalone legacy entry for each compiler so the selected grammar survives executable relocation. Ordinary discovery retains every test module. The staged run rejects recursive rehearsal assignments before executing the selected tests.
 
 The historical replay selects legacy mode for the complete run. Its normal and mixed launchers prepend one `--names=legacy` selector and forward all operands. The compiler never derives the grammar from the path, script name or source contents.
