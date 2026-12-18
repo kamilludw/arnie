@@ -161,6 +161,7 @@ def verify_root(tree, ids, plan):
     command = ["make", "verify"]
     compat = tree / "compatibility"
     launchers = {app: (compat / "build" / app).read_bytes() for app in ("arnie", "mixed")}
+
     def immutable():
         return {name: rehearsal.snapshot(tree / name) for name in
                 ("src", "seed", "tools", "examples", "docs", "tests", "showcase", ".github",
@@ -185,10 +186,18 @@ def verify_root(tree, ids, plan):
                      "python3 tools/release.py"]:
         if expected not in lines:
             raise ValueError(("missing verify command", expected))
-    counts = re.findall(r"^Ran (\d+) tests in [^\n]+\n\nOK$", text, re.M)
+    # Historical targets can emit their own unittest summaries. Require
+    # one successful summary in each of the two discovery command windows.
+    staged = text.split("python3 -B tests/discovery_replay.py --assembled\n", 1)[1]
+    sections = re.split(r"^.*make -C compatibility test$", staged, maxsplit=1, flags=re.M)
+    if len(sections) != 2:
+        raise ValueError("missing compatibility submake")
+    outer = sections[1].split("cd compatibility && python3 -B -m unittest discover -s tests -p 'test_*.py'\n", 1)[1]
+    counts = [re.findall(r"^Ran (\d+) tests in [^\n]+\n\nOK$", part, re.M)
+              for part in (sections[0], outer.split("python3 tools/release.py\n", 1)[0])]
     discovery = json.loads((tree / "build/discovery.json").read_bytes())
     assembled = len(discovery["passed"])
-    if counts[-2:] != [str(assembled), str(len(ids))]:
+    if counts != [[str(assembled)], [str(len(ids))]]:
         raise ValueError(("incomplete discovery", counts, assembled, len(ids)))
     if immutable() != before:
         raise ValueError("candidate inputs changed")
