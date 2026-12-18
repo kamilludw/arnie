@@ -89,6 +89,55 @@ class FrontendCost(unittest.TestCase):
                 errors.append(result.stderr)
             self.assertEqual(*errors)
 
+    def test_body_allocations(self):
+        probe_source = r'''
+#define main checker
+#include "seed/scanner.c"
+#undef main
+static size_t start;
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) start=arc_allocations;
+}
+int main(int argc, char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%zu\n",arc_allocations-start);
+    return status || !start || arc_live;
+}
+'''
+        exe = self.exe.with_name("bodies")
+        subprocess.run(["cc", "-std=c17", "-I.", "-x", "c", "-", "-o", exe],
+                       input=probe_source.encode(), check=True)
+        for expr, cost in (("999999999999999999", 0), ("VALUE", 1)):
+            with self.subTest(expr=expr):
+                base = "IT'S SHOWTIME\n    STAY HERE VALUE = 42\n    TALK TO THE HAND VALUE\n"
+                counts = []
+                for n in (1, 257):
+                    self.source.write_text(base + f"    STAY HERE _ = {expr}\n" * n)
+                    counts.append(int(subprocess.check_output([exe, "check-arnie", ".", self.source])))
+                self.assertEqual(counts[1] - counts[0], cost * 256)
+
+    def test_checks_remain(self):
+        checked = Path("examples/checked.arn").read_text()
+        self.source.write_text(checked)
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"42\n")
+        bad = checked.split("    WHAT IF THIS IS A DREAM ERR")[0] + "    TALK TO THE HAND ANSWER\n"
+        self.source.write_text(bad)
+        result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        report = json.loads(result.stderr)
+        self.assertEqual((report["code"], report["start"], report["end"]), ("E010", 176, 182))
+        self.assertEqual([(x["start"], x["end"]) for x in report["related"]], [(142, 145), (148, 154)])
+        for value in (10**18-1, 2**63-1, 2**63, -2**63, -2**63-1):
+            self.source.write_text(f"IT'S SHOWTIME\n    TALK TO THE HAND {value}\n")
+            result = subprocess.run(["build/arnie", "check", self.source], capture_output=True)
+            if -2**63 <= value < 2**63:
+                self.assertEqual((result.returncode, result.stderr), (0, b""))
+            else:
+                self.assertEqual(result.returncode, 1)
+                self.assertIn(b"E011", result.stderr)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
