@@ -23,8 +23,13 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], action: string, options: i
     REPEAT u in units
         LIQUID METAL iface = ""
         LIQUID METAL receiver = ""
+        # Only retain integer values for bodies that perform arithmetic.
+        LIQUID METAL tracked = list.length(bodies)
         REPEAT i, tok in u.tokens
             STAY HERE k = tok.tag
+            WHAT IF THIS IS A DREAM tracked < list.length(bodies) && (k == "+" || k == "-" || k == "*" || k == "/" || k == "%")
+                tracked = list.length(bodies)
+                table = map.put(table, "arithmetic {location(u, bodies[tracked - 1].start)}", "yes")
             WHAT IF THIS IS A DREAM k == "WHAT THE HELL ARE YOU"
                 STAY HERE t = qualified(u, lexeme(u, i + 1))
                 REPEAT variant in parts(lookup(table, "names {t}"))
@@ -112,6 +117,8 @@ TURN IT ON DO IT LEARN IT WELL projectBodies(units: [Unit], bodies: [Body], tabl
         STAY HERE end = lineEnd(u, i)
         LIQUID METAL result = i
         LIQUID METAL env: {string: string} = {}
+        WHAT IF THIS IS A DREAM table["arithmetic {location(u, i)}"] != NO CHANCE
+            env = map.put(env, "@arithmetic", "yes")
         WHAT IF THIS IS A DREAM k == "LEARN IT WELL"
             env = map.put(env, "@fn", lexeme(u, i + 1))
             STAY HERE receiver = lookup(table, "self {location(u, i)}")
@@ -257,6 +264,9 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
             singleBinding = map.put(singleBinding, targetName, actual)
             WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
                 singleBinding = map.put(singleBinding, "mutable {targetName}", targetName)
+            I GUESS NOT
+                WHAT IF THIS IS A DREAM actual == "int" && initial["@arithmetic"] != NO CHANCE
+                    singleBinding = rememberInteger(u, initial, singleBinding, targetName, eq + 1, end)
         TAKE IT BACK singleBinding, 0
     # NO CHANCE is one contextual value, never a result sequence.
     LIQUID METAL outputs = parts(" {actual}")
@@ -290,6 +300,8 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
             env = install(env, ident, t)
             WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
                 env = map.put(env, "mutable {ident}", ident)
+            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "STAY HERE" && t == "int" && list.length(outputs) == 1 && initial["@arithmetic"] != NO CHANCE
+                env = rememberInteger(u, initial, env, ident, eq + 1, end)
             WHAT IF THIS IS A DREAM guard == ident
                 env = map.put(env, "pending {ident}", "{pos}")
             WHAT IF THIS IS A DREAM guard != "" && guard != ident
@@ -313,7 +325,7 @@ DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: in
     WHAT IF THIS IS A DREAM left != "int" && left != "float"
         STAY HERE _ = detail(u, begin, cuts[0], "E010", "expected int", "int", left, -1)
         TAKE IT BACK ""
-    LIQUID METAL total = folded(u, begin, cuts[0], 0)
+    LIQUID METAL total = folded(u, env, begin, cuts[0], 0)
     LIQUID METAL j = 1
     REPEAT j < list.length(cuts)
         STAY HERE split = cuts[j - 1]
@@ -325,7 +337,7 @@ DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: in
             STAY HERE _ = detail(u, split + 1, cuts[j], "E010", "expected {left}", left, right, -1)
             TAKE IT BACK ""
         WHAT IF THIS IS A DREAM left == "int"
-            STAY HERE b = folded(u, split + 1, cuts[j], 0)
+            STAY HERE b = folded(u, env, split + 1, cuts[j], 0)
             WHAT IF THIS IS A DREAM b != NO CHANCE
                 WHAT IF THIS IS A DREAM (op == "/" || op == "%") && b == 0
                     TAKE IT BACK mismatch(u, begin, cuts[j], "E012")
@@ -381,7 +393,7 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
     WHAT IF THIS IS A DREAM k == "-" || k == "!"
         STAY HERE t = infer(c, env, i + 1, end, "", depth + 1)
         WHAT IF THIS IS A DREAM k == "-" && t == "int"
-            STAY HERE operand = folded(u, i + 1, end, depth + 1)
+            STAY HERE operand = folded(u, env, i + 1, end, depth + 1)
             WHAT IF THIS IS A DREAM operand != NO CHANCE && operand == -9223372036854775808
                 TAKE IT BACK mismatch(u, i, end, "E011")
         WHAT IF THIS IS A DREAM t == "" || (k == "!" && t == "bool") || (k == "-" && (t == "int" || t == "float"))
@@ -773,16 +785,29 @@ LEARN IT WELL overflow(a: int, b: int, op: string) bool
         TAKE IT BACK NEGATIVE
     TAKE IT BACK a == low && b == -1
 
-LEARN IT WELL folded(u: Unit, i: int, end: int, depth: int) int?
+LEARN IT WELL rememberInteger(u: Unit, initial: {string: string}, additions: {string: string}, ident: string, begin: int, end: int) {string: string}
+    STAY HERE fixedInt = folded(u, initial, begin, end, 0)
+    WHAT IF THIS IS A DREAM fixedInt != NO CHANCE
+        TAKE IT BACK map.put(additions, "integer {ident}", "{fixedInt}")
+    TAKE IT BACK additions
+
+LEARN IT WELL folded(u: Unit, env: {string: string}, i: int, end: int, depth: int) int?
     WHAT IF THIS IS A DREAM depth > 128 || i >= end
         TAKE IT BACK NO CHANCE
     STAY HERE split = splitExpr(u, i, end)
     WHAT IF THIS IS A DREAM split == end
         WHAT IF THIS IS A DREAM tokenKind(u, i) == "(" && tokenKind(u, end - 1) == ")"
-            TAKE IT BACK folded(u, i + 1, end - 1, depth + 1)
+            TAKE IT BACK folded(u, env, i + 1, end - 1, depth + 1)
+        WHAT IF THIS IS A DREAM end == i + 1 && tokenKind(u, i) == "NAME"
+            TAKE IT BACK int.parse(lookup(env, "integer {lexeme(u, i)}"))
+        WHAT IF THIS IS A DREAM tokenKind(u, i) == "-" && tokenKind(u, i + 1) != "INT"
+            STAY HERE fixedInt = folded(u, env, i + 1, end, depth + 1)
+            WHAT IF THIS IS A DREAM fixedInt != NO CHANCE
+                TAKE IT BACK foldPair(0, fixedInt, "-")
+            TAKE IT BACK NO CHANCE
         TAKE IT BACK int.parse(compact(u, i, end))
-    STAY HERE a = folded(u, i, split, depth + 1)
-    STAY HERE b = folded(u, split + 1, end, depth + 1)
+    STAY HERE a = folded(u, env, i, split, depth + 1)
+    STAY HERE b = folded(u, env, split + 1, end, depth + 1)
     STAY HERE op = tokenKind(u, split)
     WHAT IF THIS IS A DREAM a == NO CHANCE
         TAKE IT BACK NO CHANCE
