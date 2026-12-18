@@ -37,6 +37,8 @@ Run `python3 -B tools/rehearse.py --offline` after `make` to [test an offline up
 
 Run `python3 -B tools/rehearse.py --history` after `make` to [replay the historical milestones](docs/guide.md#replay-the-historical-milestones). It runs the offline rehearsal, the original `make test` target and all 62 unchanged milestone scripts in a separate legacy environment.
 
+Run `python3 -B tools/rehearse.py --discovery` after `make` to [inventory the discovery tests](docs/guide.md#inventory-the-discovery-tests) and exercise their legacy compiler assumptions in a disposable checkout.
+
 Check [incremental compiler builds](docs/guide.md#check-incremental-compiler-builds) in both grammars with `PYTHONPATH=tests python3 -B -m unittest test_incremental test_rehearsal_offline` after `make`. Both tests touch files only in disposable trees.
 
 Run `make build/scanner build/mixed` to [try the standalone scanner and mixed compiler](docs/guide.md#try-the-scanner-and-mixed-compiler). The offline rehearsal builds both again from uppercase sources without any seeds in the staged checkout.

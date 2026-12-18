@@ -98,6 +98,8 @@ Compiler builds track the module paths as spelled on disk. Legacy roots use `src
 
 The staged mixed driver selects the same uppercase conformance corpus as the independent host. The legacy mixed driver retains the original corpus. The standalone scanner checks files under its compiled grammar.
 
+The discovery rehearsal links a standalone legacy entry for each compiler so the selected grammar survives executable relocation. Ordinary discovery retains every test module. The staged run rejects recursive rehearsal assignments before executing the selected tests.
+
 The historical replay selects legacy mode for the complete run. Its normal and mixed launchers prepend one `--names=legacy` selector and forward all operands. The compiler never derives the grammar from the path, script name or source contents.
 
 The `build` and `explain` commands share the selected grammar's toolchain identity in the dual, standalone and recovered compilers. Legacy mode retains the ordinary compiler version. Uppercase mode appends `+names.uppercase` to that version in every module cache key and in the manifest's `toolchain.arnie`. A cache lookup across modes misses even for identical input and translation bytes. Manifest verification across modes returns status 1 with a toolchain mismatch. Equivalent uppercase Arnie builds may reuse each other's cache entries and manifests. The handwritten uppercase compiler also qualifies its cache keys. Its separate emitter has a different key format and no manifest command. The manifest schema and the compiler component identity line stay unchanged.

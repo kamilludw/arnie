@@ -376,6 +376,22 @@ The command first completes the offline checks. It then moves a temporary checko
 
 The standalone scanner, handwritten bootstrap and separately linked independent host each use legacy inputs. The replay runs the original `make test` target in full. It then runs the dedicated milestone inventory even when a script already ran through Make. The replay stops before the first test if Make would rebuild a launcher. It also rejects any launcher replacement or missing recipe command after execution. It does not invoke the full release gate or recursively run test discovery.
 
+## Inventory the discovery tests
+
+From the repository root, use the following commands to inspect the ordinary discovery inventory and exercise its legacy group.
+
+```sh
+make
+python3 -B tools/rehearse.py --discovery > build/discovery.json
+python3 -c 'import json; r=json.load(open("build/discovery.json")); print({k:len(v) for k,v in r["groups"].items()}); print(len(r["passed"]))'
+```
+
+At this revision the report accounts for 304 cases across 71 modules. The staged run executes 222 legacy cases. These include the guide programs, golden examples, diagnostics and commands that copy the compiler to a fresh directory. The JSON lists each successful case by its full test ID.
+
+The inventory also identifies 22 checkout cases, 48 cases for separate uppercase or dual builds and 12 rehearsal cases. These remain in ordinary discovery. The staged run never starts another rehearsal. To run all groups from the ordinary checkout use `make verify`.
+
+Review `tests/discovery_groups.json` when adding a test module. A missing, duplicated or stale assignment stops the rehearsal. Moving a rehearsal into the legacy group fails before test execution. A nested invocation of the rehearsal tool also fails before staging.
+
 ## Check incremental compiler builds
 
 Start at the repository root. To run the legacy example and check both sets of compiler dependencies, use the following commands.
