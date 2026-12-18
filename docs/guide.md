@@ -372,6 +372,21 @@ The example prints `items 42`. In separate temporary checkouts, the tests inspec
 
 Each checkout also touches `checker.arn` and completes a real rebuild. Both C outputs must still match the corresponding seeds. The offline test runs the uppercase field access example and checks for `42`. The tests compare literal directory spellings even when the filesystem accepts either case.
 
+## Try the scanner and mixed compiler
+
+The standalone scanner can check a source file directly. Its `check-arnie` command takes a module name and a file path. Use `.` for the root module. The mixed compiler uses the Arnie scanner and driver with the handwritten C checker and emitter.
+
+```sh
+make build/scanner build/mixed
+build/scanner check-arnie . examples/namemode.arn
+build/mixed run examples/namemode.arn
+build/mixed conformance
+```
+
+The check succeeds silently. The program prints `items 42`, and conformance reports 11 cases with zero divergences. To exercise the uppercase versions, run `make` followed by `python3 -B tools/rehearse.py --offline`. Its temporary mixed compiler runs the uppercase version of the same example and checks 12 cases.
+
+The incremental tests run these recipes twice. They touch `src/syntax/checker.arn` in the legacy checkout and `src/SYNTAX/names.arn` in the staged checkout. Both executables and both mixed compiler objects must be rebuilt. Each scanner and compiler must reject the opposite spelling with `E004`.
+
 ## Select a naming convention
 
 The optional dual build includes both translated compilers. The default grammar still accepts the following program in `examples/namemode.arn`.
