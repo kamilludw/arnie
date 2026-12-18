@@ -7,7 +7,14 @@ all: build/arnie
 # Enumerate the parent first. A literal directory in a glob can retain
 # the wrong case on a case-insensitive volume.
 SYNTAX_DIRS := $(filter src/syntax src/SYNTAX,$(wildcard src/*))
-SCANNER_SOURCES := src/scanner.arn $(wildcard $(addsuffix /*.arn,$(SYNTAX_DIRS)))
+# Include new module files, but never forget a required file on deletion.
+ifeq ($(SYNTAX_DIRS),)
+SYNTAX_DIRS := src/syntax
+endif
+SYNTAX_UNITS := checker diagnostics emitter inspect ir parser project resolver verify
+REQUIRED_SYNTAX := $(foreach dir,$(SYNTAX_DIRS),$(addprefix $(dir)/,$(addsuffix .arn,$(SYNTAX_UNITS))))
+REQUIRED_SYNTAX += $(if $(filter src/SYNTAX,$(SYNTAX_DIRS)),src/SYNTAX/names.arn)
+SCANNER_SOURCES := src/scanner.arn $(sort $(REQUIRED_SYNTAX) $(wildcard $(addsuffix /*.arn,$(SYNTAX_DIRS))))
 ROOTS := $(SCANNER_SOURCES) src/driver.arn
 HOST = src/independent.c src/profile.h src/usage.h src/manifest.h src/cache_io.h src/cache_host.h build/version.inc src/query.h src/comparison.h src/report.h src/runner.h src/case_host.h src/native.h src/inputs.h src/inventory.h src/process.h src/format_host.h src/format_write.h
 RUNTIME = src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h
