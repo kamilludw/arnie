@@ -17,6 +17,9 @@ class ParallelDiscovery(unittest.TestCase):
         (root / "tools").mkdir()
         (root / "build").mkdir()
         (root / "build/arnie").write_text("original")
+        (root / "build/stage").mkdir()
+        for path in ("ir.inc", "version.inc", "stage/scanner.c", "stage/driver.c"):
+            (root / "build" / path).write_text(path)
         for name in ("alpha", "beta"):
             (root / f"tests/test_{name}.py").write_text("""import os
 from pathlib import Path
@@ -24,6 +27,8 @@ import unittest
 class Case(unittest.TestCase):
     def test_isolation(self):
         self.assertEqual(os.environ['CFLAGS'], '-fsanitize=address,undefined')
+        for artifact in ("ir.inc", "version.inc", "stage/scanner.c", "stage/driver.c"):
+            self.assertEqual((Path("build") / artifact).read_text(), artifact)
         path = Path('build/arnie')
         self.assertEqual(path.read_text(), 'original')
         path.write_text('changed')
