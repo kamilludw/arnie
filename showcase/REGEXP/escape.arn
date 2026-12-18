@@ -1,0 +1,18 @@
+## Escape a literal string for a regular expression and return checked UTF-8 text.
+TURN IT ON LEARN IT WELL ESCAPE(INPUT: string) string?
+    STAY HERE DATA = bytes.encode(INPUT)
+    LIQUID METAL RESULT = bytes.encode("")
+    LIQUID METAL START = 0
+    LIQUID METAL I = 0
+    REPEAT I < bytes.length(DATA)
+        STAY HERE C = bytes.at(DATA, I)
+        WHAT IF THIS IS A DREAM C == 45 || C == 124 || C == 92 || C == 123 || C == 125 || C == 40 || C == 41 || C == 91 || C == 93 || C == 94 || C == 36 || C == 43 || C == 42 || C == 63 || C == 46
+            RESULT = bytes.concat(RESULT, bytes.slice(DATA, START, I))
+            WHAT IF THIS IS A DREAM C == 45
+                RESULT = bytes.concat(RESULT, bytes.encode("\\x2d"))
+                START = I + 1
+            I GUESS NOT
+                RESULT = bytes.concat(RESULT, bytes.encode("\\"))
+                START = I
+        I = I + 1
+    TAKE IT BACK string.decode(bytes.concat(RESULT, bytes.slice(DATA, START, I)))

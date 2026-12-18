@@ -1,0 +1,54 @@
+I HAVE DETAILED FILES MS
+
+I HAVE DETAILED FILES REGEXP
+
+I HAVE DETAILED FILES SEMVER
+
+LEARN IT WELL APPLY(OP: string, A: string, B: string) string
+    WHAT IF THIS IS A DREAM OP == "escape"
+        STAY HERE TEXT = REGEXP.ESCAPE(A)
+        WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+            TAKE IT BACK TEXT
+    WHAT IF THIS IS A DREAM OP == "parse"
+        STAY HERE VALUE = MS.PARSE(A)
+        WHAT IF THIS IS A DREAM VALUE != NO CHANCE
+            TAKE IT BACK string.fromFloat(VALUE)
+    WHAT IF THIS IS A DREAM OP == "short" || OP == "long"
+        STAY HERE N = int.parse(A)
+        WHAT IF THIS IS A DREAM N != NO CHANCE
+            TAKE IT BACK MS.FORMAT(N, OP == "long")
+    WHAT IF THIS IS A DREAM OP == "satisfies"
+        WHAT IF THIS IS A DREAM SEMVER.SATISFIES(A, B)
+            TAKE IT BACK "true"
+        TAKE IT BACK "false"
+    WHAT IF THIS IS A DREAM OP == "compare"
+        STAY HERE ORDER = SEMVER.COMPARE(A, B)
+        WHAT IF THIS IS A DREAM ORDER != NO CHANCE
+            TAKE IT BACK string.fromInt(ORDER)
+    WHAT IF THIS IS A DREAM OP == "valid"
+        STAY HERE VERSION = SEMVER.VALID(A)
+        WHAT IF THIS IS A DREAM VERSION != NO CHANCE
+            TAKE IT BACK VERSION
+    TAKE IT BACK "invalid"
+
+IT'S SHOWTIME
+    STAY HERE OP, FIRST = ioArgument(0)
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        STAY HERE A, SECOND = ioArgument(1)
+        WHAT IF THIS IS A DREAM SECOND == NO CHANCE
+            STAY HERE B, THIRD = ioArgument(2)
+            WHAT IF THIS IS A DREAM THIRD == NO CHANCE
+                STAY HERE COUNT, FOURTH = ioArgument(3)
+                WHAT IF THIS IS A DREAM FOURTH == NO CHANCE
+                    STAY HERE TIMES = int.parse(COUNT)
+                    WHAT IF THIS IS A DREAM TIMES != NO CHANCE
+                        LIQUID METAL SUM = 0
+                        LIQUID METAL I = 0
+                        REPEAT I < TIMES
+                            SUM = SUM + string.length(APPLY(OP, A, B))
+                            I = I + 1
+                        TALK TO THE HAND SUM
+                I GUESS NOT
+                    TALK TO THE HAND APPLY(OP, A, B)
+            I GUESS NOT
+                TALK TO THE HAND APPLY(OP, A, "")
