@@ -16,5 +16,5 @@ for result in data["results"]:
         assert len(times) == 9 and min(times) > 0
         key = f'{job[0]}-{job[1]}-{engine}'
         assert f'data-sample="{key}">{statistics.median(times):.2f} ms<' in page, key
-assert jobs == {(op, n) for op in ["parse", "compare", "escape"] for n in [1, 100000, 1000000]}
+assert jobs == {(op, n) for op in ["parse", "compare", "satisfies", "escape"] for n in [1, 100000, 1000000]}
 assert "libraries.html" in (docs / "index.md").read_text()
