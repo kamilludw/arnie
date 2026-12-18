@@ -1,5 +1,6 @@
 """Provenance for the two disposable uppercase translations."""
 import json
+import sys
 from pathlib import Path
 
 import target_snapshot as snapshot
@@ -20,7 +21,15 @@ def verify_legacy(review):
     folder = Path("seed/legacy")
     data = snapshot.checked(folder / "manifest.json", LEGACY_MANIFEST)
     snapshot.inventory(folder, json.loads(data)["sha256"])
-    snapshot.inventory(Path("legacy"), legacy_sources(review))
+    verify_legacy_sources(review)
+
+
+def verify_legacy_sources(review):
+    expected = legacy_sources(review)
+    snapshot.inventory(Path("legacy"), expected)
+    actual = {p.relative_to("legacy").as_posix() for p in Path("legacy/src").rglob("*.arn")}
+    if actual != set(expected):
+        raise ValueError("unreviewed legacy sources")
     snapshot.checked(Path("legacy/VERSION"), review["recovery"]["VERSION"])
 
 
@@ -52,4 +61,12 @@ def manifest():
 
 
 if __name__ == "__main__":
-    print(manifest(), end="")
+    if sys.argv[1:] == ["--legacy-sources"]:
+        try:
+            verify_legacy_sources(snapshot.review())
+        except (ValueError, OSError) as exc:
+            raise SystemExit(str(exc)) from exc
+    elif len(sys.argv) == 1:
+        print(manifest(), end="")
+    else:
+        raise SystemExit("usage: reviewed_seed.py [--legacy-sources]")

@@ -24,7 +24,11 @@ build/legacy-driver.o: seed/legacy/driver.c $(LEGACY_HEADERS) | seed-integrity
 
 # Mixed recovery starts without either seed. Translate fresh legacy roots
 # using the handwritten legacy compiler and the original grammar.
-legacy/build/bootstrap: legacy/src/arnie.c $(LEGACY_HEADERS) legacy/VERSION
+.PHONY: legacy-integrity
+legacy-integrity:
+	python3 tools/reviewed_seed.py --legacy-sources
+
+legacy/build/bootstrap: legacy/src/arnie.c $(LEGACY_HEADERS) legacy/VERSION | legacy-integrity
 	$(MAKE) -s -C legacy build/bootstrap
 
 build/mixed-host.o: legacy/src/arnie.c legacy/build/host.inc legacy/build/bootstrap $(LEGACY_HEADERS)
