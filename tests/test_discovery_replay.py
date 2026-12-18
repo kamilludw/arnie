@@ -1,5 +1,7 @@
 """Every discovered case belongs to exactly one replay or ordinary group."""
 import json
+import os
+import tempfile
 from pathlib import Path
 import subprocess
 import sys
@@ -17,6 +19,17 @@ class DiscoveryReplay(unittest.TestCase):
             classify(["a"], {"legacy": ["a"], "checkout": ["a"]})
         with self.assertRaisesRegex(ValueError, "stale"):
             classify(["a"], {"legacy": ["a", "b"]})
+
+        for module in ("test_discovery_replay", "test_history_replay", "test_rehearsal",
+                       "test_rehearsal_offline", "test_rehearsal_roots"):
+            with self.subTest(module=module), self.assertRaisesRegex(ValueError, "recursive"):
+                classify([module], {"legacy": [module]})
+        with tempfile.TemporaryDirectory() as empty:
+            blocked = subprocess.run([sys.executable, "-B", "tools/rehearse.py", "--discovery"],
+                                     env=dict(os.environ, ARNIE_DISCOVERY_REPLAY="1", PATH=empty),
+                                     capture_output=True, timeout=10)
+            self.assertEqual(blocked.returncode, 2)
+            self.assertIn(b"nested rehearsal", blocked.stderr)
 
     def test_replay(self):
         roots = [Path(name) for name in ("src", "seed", "examples", "tests")]
