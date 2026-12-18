@@ -35,6 +35,8 @@ Run `python3 -B tools/rehearse.py --roots` to [rebuild both uppercase compiler r
 
 Run `python3 -B tools/rehearse.py --offline` after `make` to [test an offline uppercase build](docs/guide.md#build-the-uppercase-compiler-offline) with fresh compiler objects and a seedless C fallback. Only the temporary Makefile adds legacy objects to the links. The staged seed, rebuilt and mixed compilers accept `--names=legacy` explicitly and otherwise use uppercase.
 
+Run `python3 -B tools/rehearse.py --history` after `make` to [replay the historical milestones](docs/guide.md#replay-the-historical-milestones). It runs the offline rehearsal first, then launches all 62 unchanged scripts in a separate legacy environment.
+
 Check [incremental compiler builds](docs/guide.md#check-incremental-compiler-builds) in both grammars with `PYTHONPATH=tests python3 -B -m unittest test_incremental test_rehearsal_offline` after `make`. Both tests touch files only in disposable trees.
 
 Run `make build/scanner build/mixed` to [try the standalone scanner and mixed compiler](docs/guide.md#try-the-scanner-and-mixed-compiler). The offline rehearsal builds both again from uppercase sources without any seeds in the staged checkout.
