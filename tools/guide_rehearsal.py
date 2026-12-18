@@ -6,6 +6,7 @@ import re
 import subprocess
 
 import dual
+import guide_projects
 import naming
 
 ROOT = dual.ROOT
@@ -99,6 +100,8 @@ def run(work, manifest):
     for base in (legacy, upper):
         (base / "examples").mkdir()
         (base / "examples/hello.arn").write_bytes((ROOT / "examples/hello.arn").read_bytes())
+    staged, modules = guide_projects.rehearse(staged, legacy / "examples", upper / "examples", app, execute)
+    (upper / "guide.md").write_bytes(staged)
     outputs = []
     for key, (relative, path, data) in zip(sources, pending):
         src, dst = legacy / relative, upper / relative
@@ -119,7 +122,7 @@ def run(work, manifest):
         outputs.append(digest(output))
     if GUIDE.read_bytes() != original:
         raise ValueError("guide changed")
-    print(json.dumps(dict(staged=len(programs), legacy_runs=len(outputs), uppercase_runs=len(outputs),
+    print(json.dumps(dict(modules=modules, staged=len(programs), legacy_runs=len(outputs), uppercase_runs=len(outputs),
                           repeat_previews=len(outputs), reviews=len(decisions), sources=sources, outputs=outputs,
                           choices=sum(len(rows) for _, _, rows in decisions.values()),
                           changed=sum(digest(data) != key for data, key in zip(programs, sources)))))
