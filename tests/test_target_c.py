@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+from uppercase_cache import check_pair
+
 
 class UppercaseFallback(unittest.TestCase):
     @classmethod
@@ -32,6 +34,9 @@ class UppercaseFallback(unittest.TestCase):
         self.assertEqual(p.returncode, status, (args, p.stderr[:300]))
         self.assertFalse(p.stdout[:200] if status else p.stderr[:200])
         return p.stderr if status else p.stdout
+
+    def test_bootstrap_cache(self):
+        check_pair(self, ["build/bootstrap"], [self.app], manifests=False)
 
     def test_c_only(self):
         self.assertEqual(self.invoke("--build-info"), b"driver=c scanner=c checker=c emitter=c\n")
@@ -135,6 +140,7 @@ TURN IT ON LEARN IT WELL READ(VALUE: ITEM) int
             c = subprocess.check_output([recovered, emit, sources / (stem + ".arn")], timeout=90)
             self.assertEqual(c, (stage / (stem + ".c")).read_bytes())
         self.assertEqual(subprocess.check_output([recovered, "run", "tools/target/modules"]), b"42\n")
+        check_pair(self, ["build/arnie"], [recovered], peer=[stage / "arnie"])
         public = subprocess.run([recovered, "check", sources / "driver.arn", "--json"], capture_output=True)
         self.assertEqual((public.returncode, json.loads(public.stderr)["code"]), (1, "E019"))
         self.assertEqual(saved, {p.relative_to(sources): p.read_bytes() for p in sources.rglob("*") if p.is_file()})

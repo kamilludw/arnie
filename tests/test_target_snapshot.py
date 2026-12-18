@@ -9,6 +9,8 @@ import sys
 import tempfile
 import unittest
 
+from uppercase_cache import check_pair
+
 EXPORT = [sys.executable, "-B", "tools/target.py", "--snapshot", "--choices"]
 CHOICES = "tools/target/scanner-names.json"
 STAGE = [sys.executable, "-B", "tools/target_c.py"]
@@ -135,6 +137,7 @@ class Snapshot(unittest.TestCase):
         self.command(*STAGE, "--recover-snapshot", self.source, "-o", self.exe, cwd=tree)
         self.assertEqual(contents(tree), before)
         self.assertEqual(contents(self.source), self.files)
+        check_pair(self, ["build/arnie"], [self.exe], peer=[self.reference / "arnie"])
         self.assertEqual(self.command(self.exe, "run", "tools/target/modules"), b"42\n")
         for stem, action in (("driver", "driver-c"), ("scanner", "emit-c")):
             self.assertEqual(self.command(self.exe, action, self.source / (stem + ".arn")),

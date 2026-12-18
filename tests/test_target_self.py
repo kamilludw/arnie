@@ -6,6 +6,8 @@ import subprocess
 import tempfile
 import unittest
 
+from uppercase_cache import check_pair
+
 
 class TargetSelf(unittest.TestCase):
     def invoke(self, *args, status=0):
@@ -41,6 +43,9 @@ class TargetSelf(unittest.TestCase):
             for action in ("check", "emit-c"):
                 error = self.invoke(compiler, action, driver, status=1)
                 self.assertIn(b"E019", error)
+            dual = root / "dual"
+            self.invoke("python3", "-B", "tools/dual.py", "--choices", choices, "-o", dual)
+            check_pair(self, ["build/arnie"], [compiler], peer=[dual, "--names=uppercase"])
             error = json.loads(self.invoke(compiler, "check", driver, "--json", status=1))
             start = staged[driver].index(b"driverMark")
             self.assertEqual((error["file"], error["start"], error["end"]), (str(driver), start, start + 10))
