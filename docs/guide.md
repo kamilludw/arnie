@@ -407,6 +407,19 @@ python3 -c 'import json; r=json.load(open("build/guide-report.json")); print(r["
 
 The current report prints `87 84 13 87`. The temporary guide contains 87 runnable programs. The migration changes 84 of them using 13 reviewed declaration choices. All 87 second previews must be empty. The runner checks canonical formatting and compares the exact output of each program in the two grammars with no arguments and empty standard input. It records the original source and output hashes in guide order. The published guide stays unchanged.
 
+### Check the shared maths module
+
+The same report covers five `arnie` fences. Four contain the entry points for caching, manifests, parallel compilation and imports. The fifth contains the exported function in `maths/double.arn`. The rehearsal includes its private helper from `examples/maths/add.arn` in each project.
+
+After generating `build/guide-report.json` above, run the following to check the original entry and inspect the staged projects.
+
+```sh
+build/arnie run examples/modules.arn
+python3 -c 'import json; m=json.load(open("build/guide-report.json"))["modules"]; print(m["canonical"], m["repeat_previews"], m["paths"])'
+```
+
+The original prints `42`. The report shows 12 formatting checks across both grammars, four empty repeat previews and six staged files. The module directory is `MATHS`. The filenames remain `add.arn` and `double.arn`. The four entries must print `12`, `24`, `26` and `42` respectively, matching the checked-in outputs. The runner deliberately tries the uppercase imports while the directory is still named `maths`. Each must report `E007` on the module name. It then moves the directory through an intermediate name in the temporary checkout.
+
 ## Check incremental compiler builds
 
 Start at the repository root. To run the legacy example and check both sets of compiler dependencies, use the following commands.

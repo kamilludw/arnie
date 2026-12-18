@@ -100,6 +100,8 @@ The staged mixed driver selects the same uppercase conformance corpus as the ind
 
 The guide rehearsal requires an explicit review list to resolve collisions. It rejects stale source fingerprints and declaration spans. A blocked preview reports each program once with all its collision sites and emits no staged guide.
 
+Guide project previews must agree on shared module files. A case-only module move preserves filenames. On a case-insensitive filesystem an import still requires the exact directory spelling.
+
 The discovery rehearsal links a standalone legacy entry for each compiler so the selected grammar survives executable relocation. Ordinary discovery retains every test module. The staged run rejects recursive rehearsal assignments before executing the selected tests.
 
 The historical replay selects legacy mode for the complete run. Its normal and mixed launchers prepend one `--names=legacy` selector and forward all operands. The compiler never derives the grammar from the path, script name or source contents.
