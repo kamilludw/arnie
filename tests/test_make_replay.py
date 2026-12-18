@@ -39,6 +39,19 @@ class MakeReplay(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "launcher"):
             history_replay.make_test(self.tree)
 
+    def test_late_prerequisite(self):
+        import os
+        launcher = self.tree / "build/mixed"
+        os.utime(launcher, (1, 1))
+        (self.tree / "build/bootstrap").touch()
+        (self.tree / "Makefile").write_text(
+            "test: build/mixed\n\ttouch executed\n"
+            "build/mixed: build/bootstrap\n\tcp build/bootstrap build/mixed\n")
+        with self.assertRaisesRegex(ValueError, "launcher"):
+            history_replay.make_test(self.tree)
+        self.assertFalse((self.tree / "executed").exists())
+        self.assertEqual(launcher.read_text(), "original")
+
     def test_discovery(self):
         (self.tree / "Makefile").write_text('test:\n\tpython3 -m unittest discover\n')
         with self.assertRaisesRegex(ValueError, "discovery"):
