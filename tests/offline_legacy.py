@@ -25,6 +25,12 @@ def exercise(binary, mixed):
                 raise ValueError((binary, args, result.returncode, result.stderr[:180]))
             return result.stdout
 
+        if not mixed:
+            # The linked independent host checks complete diagnostic bytes.
+            expected = subprocess.run([ROOT / "build/arnie"], capture_output=True)
+            actual = subprocess.run([app, legacy], cwd=work, capture_output=True)
+            if (actual.returncode, actual.stdout, actual.stderr) != (2, b"", expected.stderr):
+                raise ValueError(("legacy usage changed", actual.stderr[:100], expected.stderr[:100]))
         if run(legacy, "run", ROOT / "examples/namemode.arn") != b"items 42\n":
             raise ValueError("legacy execution")
         identity = (b"driver=arnie scanner=arnie checker=c emitter=c\n" if mixed else
