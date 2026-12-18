@@ -45,8 +45,8 @@ def build(output, choices):
             if source.read_bytes() != (ROOT / "build/stage" / source.name).read_bytes():
                 raise ValueError(f"stale {unit} seed")
             compile_unit(source, entry, [*legacy, *flags])
-        compile_unit(ROOT / "src/independent.c", "legacy_main", legacy)
-        compile_unit(work / "independent.c", "uppercase_main", [])
+        compile_unit(ROOT / "src/independent.c", "legacy_main", [*legacy, '-DARNIE_DUAL_NAMES="legacy"'])
+        compile_unit(work / "independent.c", "uppercase_main", ['-DARNIE_DUAL_NAMES="uppercase"'])
         exe = work / "dual"
         subprocess.run([*cc, ROOT / "tools/target/dual.c", *objects, "-o", exe], check=True)
         for unit, command in (("scanner", "emit-c"), ("driver", "driver-c")):
