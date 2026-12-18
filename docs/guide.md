@@ -52,6 +52,23 @@ python3 tools/seed.py
 
 To recover without the seed, run `make fallback` and `build/bootstrap run examples/stages.arn`. The branch remains blocked on compatibility and performance checks.
 
+## Follow two branches
+
+Run `build/arnie run examples/diamonds.arn`. It prints `42`.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL total = 0
+    REPEAT n in [1, 2, 3]
+        WHAT IF THIS IS A DREAM n == 2
+            total += 40
+        I GUESS NOT
+            total += 1
+    TALK TO THE HAND total
+```
+
+Run `build/arnie ir examples/diamonds.arn` and follow the two jumps after the inner branch. Both paths reach one block, which jumps back to the loop condition. The value of `total` may differ along the two paths. The verifier requires the same live slots and operand types on both paths.
+
 ## Check a divisor
 
 Run `build/arnie run examples/quotient.arn`. It prints `42`.

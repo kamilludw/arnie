@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    LIQUID METAL total = 0
+    REPEAT n in [1, 2, 3]
+        WHAT IF THIS IS A DREAM n == 2
+            total += 40
+        I GUESS NOT
+            total += 1
+    TALK TO THE HAND total

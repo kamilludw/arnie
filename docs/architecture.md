@@ -342,6 +342,8 @@ In ir-opt mode the pass scans backwards from each discard, starting with one req
 
 After bootstrap validation, the driver passes the embedded runtime, strings and bytes headers as in-process arguments to the Arnie scanner. The emitter writes these only after all graphs pass verification. Generated translation units require no compiler objects or source files. The IR carries operator lines and allocation spans separately from the textual dump.
 
+In `verifiedTypes`, the first jump or branch reaching a fresh block records its live slots and operand stack. Both maps must agree on whether an entry exists. Later edges compare the original signatures directly, including repeated targets and jumps back to an earlier block. Equal entries need no write. This avoids copying both maps to replace existing keys. Enum dispatch still requires fresh targets for every case.
+
 src/syntax/emitter.arn assigns numbered function and slot names. Each operand depth has one union cell. An edge records the stack height restored by its target label. Each effect runs in its own statement so argument order survives C evaluation rules. Slot reads borrow until an ownership transfer. Calls borrow arguments and return owned temporaries whose pointers are saved before cell reuse. A store, return or tail jump acquires references before pending releases. A tail jump then replaces parameters and branches past their initial retains.
 
 The verified emitter marks an immutable parameter as borrowed if the function never restarts via a self-tail jump. The caller owns its arguments through the call. Parameter slots targeted by stores and every parameter of a restarting function retain the original ownership protocol.
