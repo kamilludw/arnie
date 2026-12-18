@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import subprocess
 
+import offline_legacy
 import incremental
 import recipe_links
 import rehearsal_roots
@@ -57,6 +58,12 @@ def check():
     for name in info["source_sha256"]:
         path = Path("src", name)
         reject(path, path.read_bytes() + b" ")
+    for name in ("seed/legacy/manifest.json", "seed/legacy/scanner.c", "seed/legacy/driver.c",
+                 "legacy/src/scanner.arn", "legacy/src/driver.arn", "legacy/src/syntax/checker.arn"):
+        source = Path(name)
+        reject(source, source.read_bytes() + b" ")
+    if Path("legacy/src/arnie.c").exists():
+        raise ValueError("unexpected handwritten legacy compiler")
     run("make", "-s")
     incremental.check(root, ["src/" + name for name in info["source_sha256"]])
     if Path("build/bootstrap").exists():
@@ -65,6 +72,7 @@ def check():
         run("cmp", "seed/" + name, "build/stage/" + name)
     for binary in ("build/seed", "build/arnie"):
         rehearsal_roots.check(root / binary, root)
+        offline_legacy.exercise(root / binary, False)
     # A self-comparison over the legacy corpus can return zero divergences
     # while rejecting every lowercase declaration. Require the actual count.
     expected = {"cases": 12, "divergences": []}
@@ -82,7 +90,9 @@ def check():
         raise ValueError("wrong grammar")
     Path("build").rename(root.parent / "ordinary")
     Path("seed").rename(root.parent / "reference")
+    Path("legacy/build").rename(root.parent / "legacy-build")
     (root.parent / "arnie.c").rename("src/arnie.c")
+    (root.parent / "legacy.c").rename("legacy/src/arnie.c")
     run("make", "-s", "fallback")
     if run("build/bootstrap", "--build-info").stdout != b"driver=c scanner=c checker=c emitter=c\n":
         raise ValueError("wrong fallback")
@@ -91,6 +101,7 @@ def check():
     if b"E004" not in run("build/bootstrap", "check", "legacy.arn", status=1).stderr:
         raise ValueError("wrong fallback grammar")
     recipe_links.check(root, root.parent / "reference", uppercase=True)
+    offline_legacy.exercise(root / "build/mixed", True)
     print(json.dumps(dict(generator=info["generator"], source_checks=len(info["source_sha256"]),
                           seed_checks=5, regression_runs=2, fallback=True)))
 
