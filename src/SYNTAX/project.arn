@@ -249,7 +249,7 @@ DO IT LEARN IT WELL LIST_FAILURE(U: UNIT, I: int, END: int, MESSAGE: string, EXP
 DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I: int, EQ: int, END: int) ({string: string}, int, string)
     STAY HERE U = C.U
     LIQUID METAL WANT = "optional"
-    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) == ":" && BOUNDARY(U, I, EQ, ",") == EQ
+    WHAT IF THIS IS A DREAM EQ > I + 1 && TOKEN_KIND(U, I + 1) == ":" && BOUNDARY(U, I, EQ, ",") == EQ
         WANT = RESULT_TYPE(U, I + 2, EQ, C.TABLE)
     STAY HERE ACTUAL = INFER(C, INITIAL, EQ + 1, END, WANT, 0)
     WHAT IF THIS IS A DREAM ACTUAL == ""
@@ -347,8 +347,11 @@ DO IT LEARN IT WELL CHECK_ARITHMETIC(C: CHECK_CONTEXT, ENV: {string: string}, BE
 
 DO IT LEARN IT WELL PROJECT_EXPR(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: int, WANT: string, DEPTH: int) string
     STAY HERE U = C.U
-    STAY HERE SPLIT = SPLIT_EXPR(U, I, END)
     STAY HERE K = TOKEN_KIND(U, I)
+    # A complete atom cannot have a binary operator or a postfix selector.
+    WHAT IF THIS IS A DREAM END == I + 1 && (K == "NAME" || K == "PART" || K == "INT" || K == "STRING" || K == "FLOAT" || K == "AFFIRMATIVE" || K == "NEGATIVE" || K == "NO CHANCE")
+        TAKE IT BACK PROJECT_ATOM(C, ENV, I, END, WANT, K)
+    STAY HERE SPLIT = SPLIT_EXPR(U, I, END)
     WHAT IF THIS IS A DREAM SPLIT < END
         STAY HERE OP = TOKEN_KIND(U, SPLIT)
         WHAT IF THIS IS A DREAM RANK(OP) >= 5
@@ -483,6 +486,10 @@ DO IT LEARN IT WELL PROJECT_EXPR(C: CHECK_CONTEXT, ENV: {string: string}, I: int
         TAKE IT BACK "{EXPECTED_TYPE}{SUFFIX}"
     WHAT IF THIS IS A DREAM K == "("
         TAKE IT BACK INFER(C, ENV, I + 1, END - 1, WANT, DEPTH + 1)
+    TAKE IT BACK PROJECT_ATOM(C, ENV, I, END, WANT, K)
+
+DO IT LEARN IT WELL PROJECT_ATOM(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: int, WANT: string, K: string) string
+    STAY HERE U = C.U
     WHAT IF THIS IS A DREAM K == "PART" || K == "STRING"
         TAKE IT BACK "string"
     WHAT IF THIS IS A DREAM K == "INT" || K == "FLOAT"
@@ -525,9 +532,10 @@ LEARN IT WELL CALL_OPENING(U: UNIT, I: int, END: int) int
     LIQUID METAL LEVEL = 1
     REPEAT OPEN > I && LEVEL > 0
         OPEN -= 1
-        WHAT IF THIS IS A DREAM TOKEN_KIND(U, OPEN) == "("
+        STAY HERE DELIMITER = TOKEN_KIND(U, OPEN)
+        WHAT IF THIS IS A DREAM DELIMITER == "("
             LEVEL -= 1
-        WHAT IF THIS IS A DREAM TOKEN_KIND(U, OPEN) == ")"
+        WHAT IF THIS IS A DREAM DELIMITER == ")"
             LEVEL += 1
     TAKE IT BACK OPEN
 
@@ -537,8 +545,6 @@ DO IT LEARN IT WELL PROJECT_CALL(C: CHECK_CONTEXT, ENV: {string: string}, I: int
     WHAT IF THIS IS A DREAM OPEN <= I
         TAKE IT BACK MISMATCH(U, I, END, "E010")
     STAY HERE TABLE = C.TABLE
-    STAY HERE FIRST = LEXEME(U, I)
-    LIQUID METAL FN = CALL_NAME(U, I, OPEN, TABLE)
     LIQUID METAL POS = OPEN + 1
     WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "JOIN"
         REPEAT POS < END - 1
@@ -550,6 +556,8 @@ DO IT LEARN IT WELL PROJECT_CALL(C: CHECK_CONTEXT, ENV: {string: string}, I: int
                 TAKE IT BACK MISMATCH(U, POS, STOP, "E010")
             POS = STOP + 1
         TAKE IT BACK "string"
+    STAY HERE FIRST = LEXEME(U, I)
+    LIQUID METAL FN = CALL_NAME(U, I, OPEN, TABLE)
     WHAT IF THIS IS A DREAM OPEN > I + 1 && FIRST != "list" && FIRST != "map" && (ENV[FIRST] != NO CHANCE || OPEN > I + 5 || TOKEN_KIND(U, OPEN - 3) == ")" || TOKEN_KIND(U, OPEN - 3) == "]")
         STAY HERE RECEIVER = INFER(C, ENV, I, OPEN - 2, "", DEPTH)
         WHAT IF THIS IS A DREAM RECEIVER == ""

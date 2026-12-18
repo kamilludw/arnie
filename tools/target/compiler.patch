@@ -492,14 +492,16 @@
          WHAT IF THIS IS A DREAM result != 0
 --- a/syntax/project.arn
 +++ b/syntax/project.arn
-@@ -247,5 +247,5 @@
+@@ -247,26 +247,18 @@
 
  # Return only new entries. The caller owns the live environment.
 -DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
 +DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int, string)
      STAY HERE u = c.u
      LIQUID METAL want = "optional"
-@@ -254,19 +254,11 @@
+-    WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == ":" && boundary(u, i, eq, ",") == eq
++    WHAT IF THIS IS A DREAM eq > i + 1 && tokenKind(u, i + 1) == ":" && boundary(u, i, eq, ",") == eq
+         want = resultType(u, i + 2, eq, c.table)
      STAY HERE actual = infer(c, initial, eq + 1, end, want, 0)
      WHAT IF THIS IS A DREAM actual == ""
 -        TAKE IT BACK initial, -1
@@ -557,14 +559,59 @@
 +    TAKE IT BACK env, 0, ""
 
  DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: int, end: int, depth: int, strength: int) string
-@@ -583,5 +578,5 @@
+@@ -353,6 +348,9 @@
+ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
+     STAY HERE u = c.u
+-    STAY HERE split = splitExpr(u, i, end)
+     STAY HERE k = tokenKind(u, i)
++    # A complete atom cannot have a binary operator or a postfix selector.
++    WHAT IF THIS IS A DREAM end == i + 1 && (k == "NAME" || k == "PART" || k == "INT" || k == "STRING" || k == "FLOAT" || k == "AFFIRMATIVE" || k == "NEGATIVE" || k == "NO CHANCE")
++        TAKE IT BACK projectAtom(c, env, i, end, want, k)
++    STAY HERE split = splitExpr(u, i, end)
+     WHAT IF THIS IS A DREAM split < end
+         STAY HERE op = tokenKind(u, split)
+@@ -489,4 +487,8 @@
+     WHAT IF THIS IS A DREAM k == "("
+         TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
++    TAKE IT BACK projectAtom(c, env, i, end, want, k)
++
++DO IT LEARN IT WELL projectAtom(c: Context, env: {string: string}, i: int, end: int, want: string, k: string) string
++    STAY HERE u = c.u
+     WHAT IF THIS IS A DREAM k == "PART" || k == "STRING"
+         TAKE IT BACK "string"
+@@ -531,7 +533,8 @@
+     REPEAT open > i && level > 0
+         open -= 1
+-        WHAT IF THIS IS A DREAM tokenKind(u, open) == "("
++        STAY HERE delimiter = tokenKind(u, open)
++        WHAT IF THIS IS A DREAM delimiter == "("
+             level -= 1
+-        WHAT IF THIS IS A DREAM tokenKind(u, open) == ")"
++        WHAT IF THIS IS A DREAM delimiter == ")"
+             level += 1
+     TAKE IT BACK open
+@@ -543,6 +546,4 @@
+         TAKE IT BACK mismatch(u, i, end, "E010")
+     STAY HERE table = c.table
+-    STAY HERE first = lexeme(u, i)
+-    LIQUID METAL fn = callName(u, i, open, table)
+     LIQUID METAL pos = open + 1
+     WHAT IF THIS IS A DREAM tokenKind(u, i) == "JOIN"
+@@ -556,4 +557,6 @@
+             pos = stop + 1
+         TAKE IT BACK "string"
++    STAY HERE first = lexeme(u, i)
++    LIQUID METAL fn = callName(u, i, open, table)
+     WHAT IF THIS IS A DREAM open > i + 1 && first != "list" && first != "map" && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")" || tokenKind(u, open - 3) == "]")
+         STAY HERE receiver = infer(c, env, i, open - 2, "", depth)
+@@ -583,5 +586,5 @@
      WHAT IF THIS IS A DREAM open >= i + 3
          ownerType = nominal(u, i, open - 2, table)
 -        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE && pascalCase(lexeme(u, open - 1))
 +        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
          WHAT IF THIS IS A DREAM variant && result == ""
              WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
-@@ -693,13 +688,4 @@
+@@ -693,13 +696,4 @@
                  REPEAT j < lineEnd(u, i)
                      STAY HERE part = lexeme(u, j)
 -                    STAY HERE data = bytes.encode(part)
@@ -578,7 +625,7 @@
 -                        n += 1
                      WHAT IF THIS IS A DREAM module != ""
                          module = "{module}/"
-@@ -707,6 +693,6 @@
+@@ -707,6 +701,6 @@
                      j += 2
                  WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
 -                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
@@ -587,7 +634,7 @@
 +                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = i + 1))
                  deps = "{deps} {module}"
          pending = map.put(pending, u.owner, deps)
-@@ -738,5 +724,5 @@
+@@ -738,5 +732,5 @@
                          WHAT IF THIS IS A DREAM site == NO CHANCE
                              TAKE IT BACK 1
 -                        TAKE IT BACK afterToken(units[site.file], site.start, "E009", "import cycle")
@@ -791,10 +838,26 @@
 +        STAY HERE _ = detail(u, i, i, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK ""
      WHAT IF THIS IS A DREAM i >= end || depth > 128
-@@ -547,7 +550,18 @@
+@@ -394,7 +397,9 @@
+     LIQUID METAL i = start
+     LIQUID METAL stopped = NEGATIVE
+-    REPEAT tokenKind(u, i) != "DEDENT" && tokenKind(u, i) != "EOF"
+-        STAY HERE end = lineEnd(u, i)
++    REPEAT
+         STAY HERE k = tokenKind(u, i)
++        WHAT IF THIS IS A DREAM k == "DEDENT" || k == "EOF"
++            ABORT MISSION
++        STAY HERE end = lineEnd(u, i + 1)
+         WHAT IF THIS IS A DREAM stopped
+             TAKE IT BACK problem(u, i, end, "E015"), stopped, env
+@@ -546,8 +551,21 @@
+         WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
              WHAT IF THIS IS A DREAM independent
-                 STAY HERE eq = boundary(u, i + 1, end, "=")
+-                STAY HERE eq = boundary(u, i + 1, end, "=")
 -                STAY HERE additions, failed = projectBind(c, env, i + 1, eq, end)
++                LIQUID METAL eq = i + 2
++                WHAT IF THIS IS A DREAM tokenKind(u, eq) != "="
++                    eq = boundary(u, i + 1, end, "=")
 +                STAY HERE additions, failed, scalarType = projectBind(c, env, i + 1, eq, end)
                  WHAT IF THIS IS A DREAM failed < 0
                      TAKE IT BACK -1, stopped, env
@@ -811,3 +874,22 @@
 +                    env = map.put(env, targetName, scalarType)
                  REPEAT key, added in additions
                      WHAT IF THIS IS A DREAM key != "@optional" || env[key] == NO CHANCE
+--- a/syntax/ir.arn
++++ b/syntax/ir.arn
+@@ -39,9 +39,11 @@
+         WHAT IF THIS IS A DREAM k == ")" || k == "]" || k == "\}"
+             depth -= 1
+-        STAY HERE strength = rank(k)
+-        STAY HERE previous = tokenKind(u, i - 1)
+-        WHAT IF THIS IS A DREAM depth == 0 && strength > 0 && strength <= best && i > begin && rank(previous) == 0 && previous != "!"
+-            split = i
+-            best = strength
++        WHAT IF THIS IS A DREAM depth == 0 && i > begin
++            STAY HERE strength = rank(k)
++            WHAT IF THIS IS A DREAM strength > 0 && strength <= best
++                STAY HERE previous = tokenKind(u, i - 1)
++                WHAT IF THIS IS A DREAM rank(previous) == 0 && previous != "!"
++                    split = i
++                    best = strength
+         i += 1
+     TAKE IT BACK split

@@ -396,9 +396,11 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
     LIQUID METAL ENV = INITIAL
     LIQUID METAL I = START
     LIQUID METAL STOPPED = NEGATIVE
-    REPEAT TOKEN_KIND(U, I) != "DEDENT" && TOKEN_KIND(U, I) != "EOF"
-        STAY HERE END = LINE_END(U, I)
+    REPEAT
         STAY HERE K = TOKEN_KIND(U, I)
+        WHAT IF THIS IS A DREAM K == "DEDENT" || K == "EOF"
+            ABORT MISSION
+        STAY HERE END = LINE_END(U, I + 1)
         WHAT IF THIS IS A DREAM STOPPED
             TAKE IT BACK PROBLEM(U, I, END, "E015"), STOPPED, ENV
         STAY HERE INDEPENDENT = map.length(C.TABLE) > 0
@@ -548,7 +550,9 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
             GO ON
         WHAT IF THIS IS A DREAM K == "STAY HERE" || K == "LIQUID METAL"
             WHAT IF THIS IS A DREAM INDEPENDENT
-                STAY HERE EQ = BOUNDARY(U, I + 1, END, "=")
+                LIQUID METAL EQ = I + 2
+                WHAT IF THIS IS A DREAM TOKEN_KIND(U, EQ) != "="
+                    EQ = BOUNDARY(U, I + 1, END, "=")
                 STAY HERE ADDITIONS, FAILED, SCALAR_TYPE = PROJECT_BIND(C, ENV, I + 1, EQ, END)
                 WHAT IF THIS IS A DREAM FAILED < 0
                     TAKE IT BACK -1, STOPPED, ENV

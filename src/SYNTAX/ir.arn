@@ -38,11 +38,13 @@ LEARN IT WELL SPLIT_EXPR(U: UNIT, BEGIN: int, END: int) int
             DEPTH += 1
         WHAT IF THIS IS A DREAM K == ")" || K == "]" || K == "\}"
             DEPTH -= 1
-        STAY HERE STRENGTH = RANK(K)
-        STAY HERE PREVIOUS = TOKEN_KIND(U, I - 1)
-        WHAT IF THIS IS A DREAM DEPTH == 0 && STRENGTH > 0 && STRENGTH <= BEST && I > BEGIN && RANK(PREVIOUS) == 0 && PREVIOUS != "!"
-            SPLIT = I
-            BEST = STRENGTH
+        WHAT IF THIS IS A DREAM DEPTH == 0 && I > BEGIN
+            STAY HERE STRENGTH = RANK(K)
+            WHAT IF THIS IS A DREAM STRENGTH > 0 && STRENGTH <= BEST
+                STAY HERE PREVIOUS = TOKEN_KIND(U, I - 1)
+                WHAT IF THIS IS A DREAM RANK(PREVIOUS) == 0 && PREVIOUS != "!"
+                    SPLIT = I
+                    BEST = STRENGTH
         I += 1
     TAKE IT BACK SPLIT
 

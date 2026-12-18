@@ -4,7 +4,7 @@
     "start": 15,
     "end": 22,
     "name": "Context",
-    "sha256": "75f3059bbcaf9b3f5c955e4875cd8d89a82c4d155ed69eabc7d513d505f4ce9d",
+    "sha256": "1f7d6ae8e3bbadd6f04351f55f2479107097bba136cbf2d90612fc1ea9864f2c",
     "target": "CHECK_CONTEXT"
   },
   {
@@ -20,23 +20,23 @@
     "start": 135,
     "end": 139,
     "name": "Slot",
-    "sha256": "9e4b50d12fefef06aa9379ff9b8c18125b9ff4818890e1c036403bad815c45c0",
+    "sha256": "4d2a5666171cdf272a9ea75e31fa58d93be573bf6915c1cf6f3e5a23e4bf4fd8",
     "target": "IR_SLOT"
   },
   {
     "path": "syntax/ir.arn",
-    "start": 24619,
-    "end": 24625,
+    "start": 24717,
+    "end": 24723,
     "name": "repeat",
-    "sha256": "9e4b50d12fefef06aa9379ff9b8c18125b9ff4818890e1c036403bad815c45c0",
+    "sha256": "4d2a5666171cdf272a9ea75e31fa58d93be573bf6915c1cf6f3e5a23e4bf4fd8",
     "target": "IS_LOOP"
   },
   {
     "path": "syntax/ir.arn",
-    "start": 38483,
-    "end": 38487,
+    "start": 38581,
+    "end": 38585,
     "name": "Body",
-    "sha256": "9e4b50d12fefef06aa9379ff9b8c18125b9ff4818890e1c036403bad815c45c0",
+    "sha256": "4d2a5666171cdf272a9ea75e31fa58d93be573bf6915c1cf6f3e5a23e4bf4fd8",
     "target": "FUNCTION_BODY"
   },
   {
