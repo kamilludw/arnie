@@ -1,0 +1,38 @@
+// One grammar per process. Never guess from an input or retry a rejected file.
+#include <stdio.h>
+#include <string.h>
+
+int legacy_main(int, char **);
+int uppercase_main(int, char **);
+
+static int usage(void) {
+    fputs("usage: arnie [--names=legacy] COMMAND ...\n"
+          "       arnie --names=uppercase check FILE [--json|--stats] | run FILE [-- ARG...]"
+          " | emit-c FILE [--jobs N] | fmt FILE [--stdout|--check]"
+          " | check-driver FILE | driver-c FILE | --build-info\n", stderr);
+    return 2;
+}
+
+int main(int argc, char **argv) {
+    if (argc < 2) return usage();
+    if (strncmp(argv[1], "--names=", 8)) return legacy_main(argc, argv);
+    int upper = !strcmp(argv[1], "--names=uppercase");
+    if ((!upper && strcmp(argv[1], "--names=legacy")) ||
+        argc < 3 || !strncmp(argv[2], "--names=", 8)) return usage();
+    argv[1] = argv[0];
+    ++argv;
+    --argc;
+    if (!upper) return legacy_main(argc, argv);
+
+    // Recursive comparisons would lose the selector. Cache and manifest
+    // commands also need a grammar identity before they can share storage.
+    const char *commands[] = {"check", "run", "emit-c", "fmt", "check-driver",
+                              "driver-c", "--build-info", NULL};
+    for (int i=0; commands[i]; ++i) {
+        if (strcmp(argv[1], commands[i])) continue;
+        if (argc == 4 && (!strcmp(argv[1], "emit-c") || !strcmp(argv[1], "driver-c"))
+            && !strcmp(argv[3], "--profile")) return usage();
+        return uppercase_main(argc, argv);
+    }
+    return usage();
+}
