@@ -38,9 +38,21 @@ LEARN IT WELL END_TOKEN(DATA: bytes, START: int, END: int, NUMERIC: bool, CORE: 
                 J = J + 1
     TAKE IT BACK END
 
+LEARN IT WELL SPACE(C: int) bool
+    TAKE IT BACK C == 32 || (C >= 9 && C <= 13)
+
 ## Validate a version and return its precedence spelling without build metadata.
 TURN IT ON LEARN IT WELL VALID(TEXT: string) string?
-    STAY HERE DATA = bytes.encode(TEXT)
+    STAY HERE RAW = bytes.encode(TEXT)
+    LIQUID METAL LO = 0
+    LIQUID METAL HI = bytes.length(RAW)
+    WHAT IF THIS IS A DREAM HI > 256
+        TAKE IT BACK NO CHANCE
+    REPEAT LO < HI && SPACE(bytes.at(RAW, LO))
+        LO = LO + 1
+    REPEAT HI > LO && SPACE(bytes.at(RAW, HI - 1))
+        HI = HI - 1
+    STAY HERE DATA = bytes.slice(RAW, LO, HI)
     STAY HERE N = bytes.length(DATA)
     WHAT IF THIS IS A DREAM N == 0 || N > 256
         TAKE IT BACK NO CHANCE
