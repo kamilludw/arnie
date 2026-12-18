@@ -1,5 +1,6 @@
 """Link both reviewed Arnie grammars into one opt-in executable."""
 import argparse
+from contextlib import contextmanager
 from pathlib import Path
 import re
 import shutil
@@ -11,9 +12,8 @@ import target
 ROOT = target.ROOT
 
 
-def build(output, choices, *, rehearsal=False):
-    if output.exists() or output.is_symlink():
-        raise FileExistsError(f"output already exists: {output}")
+@contextmanager
+def linked(choices, *, rehearsal=False):
     subprocess.run(["python3", "-B", "tools/seed.py", "build/arnie"], cwd=ROOT, check=True)
     with tempfile.TemporaryDirectory() as tmp:
         work = Path(tmp) / "src"
@@ -56,6 +56,13 @@ def build(output, choices, *, rehearsal=False):
                 got = subprocess.check_output([exe, "--names=" + mode, command, sources / (unit + ".arn")])
                 if got != (reference / (unit + ".c")).read_bytes():
                     raise ValueError(f"{mode} {unit} translation did not reproduce")
+        yield exe, upper, objects[2:]
+
+
+def build(output, choices, *, rehearsal=False):
+    if output.exists() or output.is_symlink():
+        raise FileExistsError(f"output already exists: {output}")
+    with linked(choices, rehearsal=rehearsal) as (exe, _, _):
         with output.open("xb") as out, exe.open("rb") as src:
             shutil.copyfileobj(src, out)
         output.chmod(0o755)

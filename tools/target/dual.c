@@ -19,6 +19,9 @@ static int usage(void) {
           " | emit-c FILE [--jobs N] | fmt FILE [--stdout|--check]"
           " | parity --reference-names=uppercase|legacy|native COMPILER FILE..."
           " | typecheck FILE | conformance [[--candidate-names=uppercase|legacy] COMPILER]"
+#ifdef ARNIE_REHEARSAL
+          " | rebuild-c"
+#endif
           " | check-driver FILE | driver-c FILE | --build-info\n", stderr);
     return 2;
 }
@@ -42,6 +45,9 @@ int main(int argc, char **argv) {
         (argc < 5 || strncmp(argv[2], "--reference-names=", 18))) return usage();
     const char *commands[] = {"check", "run", "emit-c", "fmt", "check-driver",
                               "driver-c", "build", "explain", "parity", "typecheck",
+#ifdef ARNIE_REHEARSAL
+                              "rebuild-c",
+#endif
                               "conformance", "--build-info", NULL};
     for (int i=0; commands[i]; ++i) {
         if (strcmp(argv[1], commands[i])) continue;
