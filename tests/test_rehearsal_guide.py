@@ -72,6 +72,18 @@ class GuideRehearsal(unittest.TestCase):
         p = self.invoke("--choices", REVIEW)
         self.assertEqual((p.returncode, p.stderr), (0, b""))
         report = json.loads(p.stdout)
+        modules = report["modules"]
+        bodies = re.findall(rb"^\x60\x60\x60arnie\n(.*?)^\x60\x60\x60", GUIDE.read_bytes(), re.M | re.S)
+        entries = ["cached.arn", "manifest.arn", "parallel.arn", "modules.arn"]
+        files = [*entries, "maths/double.arn"]
+        self.assertEqual(bodies, [(Path("examples") / name).read_bytes() for name in files])
+        self.assertEqual(modules["sources"], {name: digest(data) for name, data in zip(files, bodies)})
+        self.assertEqual(modules["outputs"], dict(zip(entries, map(digest, (b"12\n", b"24\n", b"26\n", b"42\n")))))
+        self.assertEqual(modules["paths"], sorted([*entries, "MATHS/add.arn", "MATHS/double.arn"]))
+        self.assertEqual(modules["moves"], [{"from": "maths", "via": ".arnie-move-maths", "to": "MATHS"}])
+        self.assertEqual(modules["repeat_previews"], 4)
+        self.assertEqual(modules["wrong_case"], ["E007"] * 4)
+        self.assertEqual(modules["canonical"], 12)
         self.assertEqual(report["reviews"], 12)
         self.assertEqual(report["choices"], 13)
         self.assertEqual(report["changed"], 84)
