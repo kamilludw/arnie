@@ -33,7 +33,7 @@ After `make`, run `python3 -B tools/rehearse.py` to [rehearse uppercase as the d
 
 Run `python3 -B tools/rehearse.py --roots` to [rebuild both uppercase compiler roots](docs/guide.md#rebuild-the-uppercase-roots) across three temporary links and check recovery from handwritten C.
 
-Run `python3 -B tools/rehearse.py --offline` after `make` to [test an offline uppercase build](docs/guide.md#build-the-uppercase-compiler-offline) with the ordinary Makefile, a freshly compiled host and a separate seedless C fallback.
+Run `python3 -B tools/rehearse.py --offline` after `make` to [test an offline uppercase build](docs/guide.md#build-the-uppercase-compiler-offline) with fresh compiler objects and a seedless C fallback. Only the temporary Makefile adds legacy objects to the links. The staged seed, rebuilt and mixed compilers accept `--names=legacy` explicitly and otherwise use uppercase.
 
 Check [incremental compiler builds](docs/guide.md#check-incremental-compiler-builds) in both grammars with `PYTHONPATH=tests python3 -B -m unittest test_incremental test_rehearsal_offline` after `make`. Both tests touch files only in disposable trees.
 

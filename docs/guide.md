@@ -354,9 +354,11 @@ python3 -B tools/rehearse.py --offline
 
 The first command provides the compiler used to prepare reviewed inputs. The second creates a disposable checkout and removes the temporary generator before invoking plain `make` there. The checkout starts with no build directory, object files or handwritten compiler. The build uses its own text files and system tools.
 
+The disposable Makefile adds legacy objects to the seed, rebuilt and mixed links. The harness copies each executable to a fresh directory and runs the equivalent of `arnie --names=legacy run examples/namemode.arn` and `arnie run tools/target/namemode.arn` with absolute paths. Both must print `items 42`. Reversing the spellings must give `E004`. The tests repeat the checks using one filename for both programs. No selector is inferred from that name.
+
 The seed compiler and rebuilt compiler each run `tools/target/read_id.arn` and must print `42`. They also run the unchanged 0.24.0 milestone test. Each must select all twelve uppercase conformance cases, as must a fresh link from `independent-host`. The harness then moves the build and seed directories away, restores the staged handwritten source and runs `make fallback`. The C compiler must print the same answer and reject a lowercase variable.
 
-Look for `0.24.0+names.uppercase`, 12 source checks, 5 seed checks, 2 milestone runs and `fallback` set to true in the JSON report. The command leaves no installable compiler.
+Look for `0.24.0+names.uppercase`, 12 uppercase source checks, 5 uppercase seed checks, 2 milestone runs and `fallback` set to true in the JSON report. Additional legacy integrity checks, grammar selection and conformance assertions run silently. The legacy corpus has 11 cases. The exported independent host, standalone scanner and handwritten bootstrap each retain a single grammar. The command leaves no installable compiler.
 
 ## Check incremental compiler builds
 
