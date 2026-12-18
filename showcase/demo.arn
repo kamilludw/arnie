@@ -17,6 +17,10 @@ LEARN IT WELL APPLY(OP: string, A: string, B: string) string
         STAY HERE N = int.parse(A)
         WHAT IF THIS IS A DREAM N != NO CHANCE
             TAKE IT BACK MS.FORMAT(N, OP == "long")
+    WHAT IF THIS IS A DREAM OP == "satisfies"
+        WHAT IF THIS IS A DREAM SEMVER.SATISFIES(A, B)
+            TAKE IT BACK "true"
+        TAKE IT BACK "false"
     WHAT IF THIS IS A DREAM OP == "compare"
         STAY HERE ORDER = SEMVER.COMPARE(A, B)
         WHAT IF THIS IS A DREAM ORDER != NO CHANCE

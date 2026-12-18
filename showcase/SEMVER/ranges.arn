@@ -1,0 +1,109 @@
+LEARN IT WELL PIECE(DATA: bytes, START: int, END: int) string
+    STAY HERE PART = string.decode(bytes.slice(DATA, START, END))
+    WHAT IF THIS IS A DREAM PART != NO CHANCE
+        TAKE IT BACK PART
+    TAKE IT BACK ""
+
+LEARN IT WELL CORE_END(DATA: bytes) int
+    LIQUID METAL I = 0
+    REPEAT I < bytes.length(DATA) && bytes.at(DATA, I) != 45
+        I = I + 1
+    TAKE IT BACK I
+
+LEARN IT WELL PREFIX(DATA: bytes, PARTS: int) string
+    LIQUID METAL I = 0
+    LIQUID METAL P = 0
+    REPEAT P < PARTS
+        I = BOUND(DATA, I, AFFIRMATIVE)
+        P = P + 1
+        WHAT IF THIS IS A DREAM P < PARTS
+            I = I + 1
+    TAKE IT BACK PIECE(DATA, 0, I)
+
+LEARN IT WELL MATCHES(A: bytes, B: bytes, OP: string) bool
+    STAY HERE D = ORDER(A, B)
+    WHAT IF THIS IS A DREAM OP == ">" || OP == ">="
+        TAKE IT BACK D > 0 || (OP == ">=" && D == 0)
+    WHAT IF THIS IS A DREAM OP == "<" || OP == "<="
+        TAKE IT BACK D < 0 || (OP == "<=" && D == 0)
+    WHAT IF THIS IS A DREAM OP == "~"
+        TAKE IT BACK D >= 0 && PREFIX(A, 2) == PREFIX(B, 2)
+    WHAT IF THIS IS A DREAM OP == "^"
+        LIQUID METAL WIDTH = 1
+        WHAT IF THIS IS A DREAM PREFIX(B, 1) == "0"
+            WIDTH = 2
+            WHAT IF THIS IS A DREAM PREFIX(B, 2) == "0.0"
+                WIDTH = 3
+        TAKE IT BACK D >= 0 && PREFIX(A, WIDTH) == PREFIX(B, WIDTH)
+    TAKE IT BACK (OP == "" || OP == "=") && D == 0
+
+LEARN IT WELL CLAUSE(A: bytes, DATA: bytes, START: int, END: int, FORCED: string) int
+    LIQUID METAL I = START
+    REPEAT I < END && (bytes.at(DATA, I) == 60 || bytes.at(DATA, I) == 62 || bytes.at(DATA, I) == 61 || bytes.at(DATA, I) == 94 || bytes.at(DATA, I) == 126)
+        I = I + 1
+    STAY HERE OP = string.concat(FORCED, PIECE(DATA, START, I))
+    STAY HERE TEXT = PIECE(DATA, I, END)
+    WHAT IF THIS IS A DREAM OP == "" && (TEXT == "*" || TEXT == "x" || TEXT == "X")
+        TAKE IT BACK 1
+    WHAT IF THIS IS A DREAM OP == "" && END - I > 2 && bytes.at(DATA, END - 2) == 46
+        STAY HERE LAST = bytes.at(DATA, END - 1)
+        WHAT IF THIS IS A DREAM LAST == 120 || LAST == 88 || LAST == 42
+            STAY HERE ROOT = PIECE(DATA, I, END - 2)
+            WHAT IF THIS IS A DREAM ROOT == PREFIX(A, 1) || ROOT == PREFIX(A, 2)
+                TAKE IT BACK 1
+            TAKE IT BACK 0
+    STAY HERE TARGET = VALID(TEXT)
+    WHAT IF THIS IS A DREAM TARGET != NO CHANCE
+        STAY HERE B = bytes.encode(TARGET)
+        WHAT IF THIS IS A DREAM MATCHES(A, B, OP)
+            WHAT IF THIS IS A DREAM CORE_END(B) < bytes.length(B) && PREFIX(A, 3) == PREFIX(B, 3)
+                TAKE IT BACK 2
+            TAKE IT BACK 1
+    TAKE IT BACK 0
+
+LEARN IT WELL GROUP(A: bytes, DATA: bytes, START: int, END: int) bool
+    LIQUID METAL I = START
+    LIQUID METAL ALLOWED = CORE_END(A) == bytes.length(A)
+    LIQUID METAL OP = ""
+    REPEAT I < END
+        REPEAT I < END && SPACE(bytes.at(DATA, I))
+            I = I + 1
+        WHAT IF THIS IS A DREAM I < END
+            STAY HERE FROM = I
+            REPEAT I < END && !SPACE(bytes.at(DATA, I))
+                I = I + 1
+            STAY HERE TO = I
+            REPEAT I < END && SPACE(bytes.at(DATA, I))
+                I = I + 1
+            STAY HERE HYPHEN = I + 1 < END && bytes.at(DATA, I) == 45 && SPACE(bytes.at(DATA, I + 1))
+            WHAT IF THIS IS A DREAM HYPHEN
+                OP = ">="
+                I = I + 2
+            STAY HERE STATUS = CLAUSE(A, DATA, FROM, TO, OP)
+            WHAT IF THIS IS A DREAM STATUS == 0
+                TAKE IT BACK NEGATIVE
+            WHAT IF THIS IS A DREAM STATUS == 2
+                ALLOWED = AFFIRMATIVE
+            OP = ""
+            WHAT IF THIS IS A DREAM HYPHEN
+                OP = "<="
+    TAKE IT BACK ALLOWED && OP == ""
+
+## Test common npm ranges using full comparator versions and explicit wildcards.
+TURN IT ON LEARN IT WELL SATISFIES(VERSION: string, RANGE: string) bool
+    STAY HERE V = VALID(VERSION)
+    WHAT IF THIS IS A DREAM V != NO CHANCE
+        STAY HERE A = bytes.encode(V)
+        STAY HERE DATA = bytes.encode(RANGE)
+        STAY HERE N = bytes.length(DATA)
+        LIQUID METAL I = 0
+        LIQUID METAL START = 0
+        REPEAT I + 1 < N
+            WHAT IF THIS IS A DREAM bytes.at(DATA, I) == 124 && bytes.at(DATA, I + 1) == 124
+                WHAT IF THIS IS A DREAM GROUP(A, DATA, START, I)
+                    TAKE IT BACK AFFIRMATIVE
+                I = I + 1
+                START = I + 1
+            I = I + 1
+        TAKE IT BACK GROUP(A, DATA, START, N)
+    TAKE IT BACK NEGATIVE
