@@ -353,6 +353,8 @@ int main(int argc,char **argv) {
             with self.subTest(literal=literal):
                 self.assertEqual(growth(literal), growth("1"))
         self.assertLess(growth('"value {X}"'), 512 * 3 + 32)
+        # Rebase each simple fragment directly into the output.
+        self.assertLess(growth('"value {X + 1}"'), 512 * 3 + 32)
 
     def test_fragment_spans(self):
         body = ("IT'S SHOWTIME\r\n    STAY HERE X = 3\r\n"
