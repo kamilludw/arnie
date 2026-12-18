@@ -270,6 +270,7 @@ static void observe(const char *phase, size_t bytes) {
 int main(int argc,char **argv) {
     checker_observe = observe;
     int status = checker(argc,argv);
+    observe("body",0);
     return status || arc_live;
 }
 '''
@@ -369,6 +370,36 @@ int main(int argc,char **argv) {
         error = json.loads(result.stderr)
         offset = bad.index("UNKNOWN")
         self.assertEqual((error["code"], error["start"], error["end"]), ("E007", offset, offset + 7))
+
+    def test_expression_reads(self):
+        n = 512
+        for body, limit in [
+            ("".join(f"    STAY HERE X_{i} = {i}\n    STAY HERE _ = X_{i}\n" for i in range(n)), 32),
+            ('    STAY HERE X = 1\n' +
+             '    TALK TO THE HAND "first {X} then {"inner {X}"} end {X + 1}"\n' * n, 200),
+        ]:
+            with self.subTest(limit=limit):
+                reads = self.token_counts(body)["body"]
+                self.assertGreater(reads, n)
+                self.assertLess(reads, n * limit)
+
+    def test_expression_boundaries(self):
+        self.source.write_text("IT'S SHOWTIME\n    STAY HERE X = 6\n" +
+                               '    TALK TO THE HAND "{X}" == "6"\n'
+                               '    TALK TO THE HAND (X - -2) * 3 - 4 - 1\n'
+                               '    TALK TO THE HAND [X - 1, X][1]\n')
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]),
+                         b"AFFIRMATIVE\n19\n6\n")
+        for expr, name, code in [('"{1 / 0}"', "1 / 0", "E012"),
+                                 ('"{[1]}"', "[1]", "E010"),
+                                 ('"{9223372036854775808}"', "9223372036854775808", "E011")]:
+            body = f"IT'S SHOWTIME\n    TALK TO THE HAND {expr}\n"
+            self.source.write_text(body)
+            result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            error = json.loads(result.stderr)
+            pos = body.index(name)
+            self.assertEqual((error["code"], error["start"], error["end"]), (code, pos if code == "E010" else pos + len(name), pos + len(name)))
 
     def test_siblings(self):
         for read in (True, False):
