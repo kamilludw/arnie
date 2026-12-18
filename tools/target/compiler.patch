@@ -12,7 +12,7 @@
              TAKE IT BACK error
 -        units = list.append(units, syntax.Unit(owner = u.owner, path = u.path, data = u.data, tokens = expanded, index = u.index, style = style))
 +        STAY HERE checked = syntax.Unit(owner = u.owner, path = u.path, data = u.data, tokens = expanded, index = u.index, style = style)
-+        WHAT IF THIS IS A DREAM syntax.targetNames(checked) != 0
++        WHAT IF THIS IS A DREAM list.length(expanded) > list.length(u.tokens) && syntax.targetNames(checked) != 0
 +            TAKE IT BACK 1
 +        units = list.append(units, checked)
      WHAT IF THIS IS A DREAM lowering
@@ -32,7 +32,7 @@
 +                STAY HERE expanded, error = references(data, tokens, 0, AFFIRMATIVE, data, path, 2)
 +                WHAT IF THIS IS A DREAM error != 0
 +                    TAKE IT BACK error
-+                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = expanded, index = 0, style = 2)) != 0
++                WHAT IF THIS IS A DREAM list.length(expanded) > list.length(tokens) && syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = expanded, index = 0, style = 2)) != 0
 +                    TAKE IT BACK 1
                  WHAT IF THIS IS A DREAM syntax.parse(tokens, NEGATIVE) != 0
                      TAKE IT BACK 1

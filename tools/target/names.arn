@@ -1,13 +1,16 @@
 # The lexer has already excluded punctuation and non-ASCII characters.
 LEARN IT WELL targetSpelling(word: string) bool
     STAY HERE data = bytes.encode(word)
-    STAY HERE length = bytes.length(data)
+    TAKE IT BACK targetRange(data, 0, bytes.length(data))
+
+LEARN IT WELL targetRange(data: bytes, start: int, end: int) bool
+    STAY HERE length = end - start
     WHAT IF THIS IS A DREAM length == 0 || length > 63
         TAKE IT BACK NEGATIVE
     LIQUID METAL separator = NEGATIVE
     LIQUID METAL i = 0
     REPEAT i < length
-        STAY HERE c = bytes.at(data, i)
+        STAY HERE c = bytes.at(data, start + i)
         STAY HERE upper = c >= 65 && c <= 90
         STAY HERE digit = c >= 48 && c <= 57
         WHAT IF THIS IS A DREAM !upper && (i == 0 || (!digit && (c != 95 || separator)))
@@ -83,7 +86,7 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
         WHAT IF THIS IS A DREAM tok.tag == "_" && prev == "LIQUID METAL" && tokenKind(u, i + 1) == "="
             invalid = AFFIRMATIVE
         LIQUID METAL last = tok.end
-        WHAT IF THIS IS A DREAM tok.tag == "NAME" && !targetSpelling(lexeme(u, i))
+        WHAT IF THIS IS A DREAM tok.tag == "NAME" && !targetRange(u.data, tok.start, tok.end)
             invalid = declaring || importing || !libraryUse(u, i)
         WHAT IF THIS IS A DREAM tok.tag == "_" || tok.tag == "INT"
             REPEAT last < bytes.length(u.data)

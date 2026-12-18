@@ -14,9 +14,9 @@
     "src/syntax/verify.arn": "8e4bf8455cab7503351f668f45bea6110da5a5a673f62bec8fb0432427e41fa4",
     "tools/naming.py": "5164fc830fc7edf8880230fb6e39f6493d888b60ee55b5fd4c9cb2333854ea2d",
     "tools/target.py": "191d594b2bf5764a27080e50083bae7263a36c7a5a23faf7f87b49a7166e9ce4",
-    "tools/target/compiler.patch": "d879067ba22bba35c2fb59b10470c351d81908425a7ee397dcceb80412a9ca29",
+    "tools/target/compiler.patch": "299300f77059921db20e9c04ba27a4ca28feca150f6121c6e21a1749f8cfa15e",
     "tools/target/driver.patch": "9563cbc157ecaa1c0bc4360d1e09391a5b78df327fb887ba0d2f1f8de8c9e383",
-    "tools/target/names.arn": "6392da0c111c0f768b0d79e50330d8a1166c9a9f5653df8d079a26a97b88c30a"
+    "tools/target/names.arn": "194575de5bc07cb0876875d8d30a26729b49dcbc329e2c1625ff09d17300459d"
   },
   "recovery": {
     "Makefile": "06bcc91d9bfebad3116a884c7dc11f5b5c4db6a9807eedb2074e37446a100b6e",
@@ -80,13 +80,13 @@
     "SYNTAX/emitter.arn": "adaf2e02b21a72f3695113be098f3529fc5224b13e7b9129c76be758f43bde17",
     "SYNTAX/inspect.arn": "aa4a301ad2dda484f5d022149a7e73123c49e9d88e0fd5aabc7bce559eb529e8",
     "SYNTAX/ir.arn": "135f0479e94ba723ce915895f603e79266f4c059bf8a9b1648b08f1799da8bfe",
-    "SYNTAX/names.arn": "2750aabf74a4f801b33814b8e491175608cb070a1ef0be77081120de8f51cc90",
+    "SYNTAX/names.arn": "ffc7b7e20775850f1bc8296e88ab918f21fdedead4aa36279d98025fd3045710",
     "SYNTAX/parser.arn": "301d1901657a7cef98cd91b1ad31647b3102b1f604f777a51843ad6545121510",
     "SYNTAX/project.arn": "25110645199babb00db9be34bddbf9a01f66b50a6f1a4e62b178bbddae4606cd",
     "SYNTAX/resolver.arn": "ca0d6b5d9452fdcf5581a8ffabfe4d348c969f310be2b2196b129f0100313e8e",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
     "driver.arn": "801b113287654a6d088db48d86e3ddf49f8538bbf7dc6a28b5ed29451b220ab8",
-    "scanner.arn": "5516c897e0575f127689f99e64b6ea4de044018de72c57bd1c4cee264653e408"
+    "scanner.arn": "8864af3ec9bebd307e58d7d25bb7affe561489922eb31637a88de7fc0e759827"
   },
   "version": 1
 }
