@@ -75,6 +75,8 @@ def roots(work, upper, hosts):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     mode = parser.add_mutually_exclusive_group()
+    mode.add_argument("--candidate-plan", action="store_true", help="preflight a complete candidate checkout")
+    mode.add_argument("--candidate", action="store_true", help="run make verify from the complete candidate root")
     mode.add_argument("--assembled-discovery", action="store_true", help="discover tests in both assembled grammars")
     mode.add_argument("--assemble", action="store_true", help="stage the complete corpus and replay history")
     mode.add_argument("--guide", action="store_true", help="preview or rehearse the guide text programs")
@@ -87,6 +89,12 @@ if __name__ == "__main__":
     if os.environ.get("ARNIE_DISCOVERY_REPLAY") == "1":
         parser.error("nested rehearsal inside discovery replay")
     with tempfile.TemporaryDirectory() as tmp:
+        if args.candidate or args.candidate_plan:
+            if not args.choices:
+                parser.error("candidate rehearsal requires --choices")
+            import candidate_checkout
+            candidate_checkout.candidate(Path(tmp).resolve(), CHOICES, args.choices.resolve(), args.candidate)
+            sys.exit(0)
         if args.assemble or args.assembled_discovery:
             if not args.choices:
                 parser.error(("--assemble" if args.assemble else "--assembled-discovery") + " requires --choices")
