@@ -51,6 +51,8 @@ Run `python3 -B tools/rehearse.py --assemble --choices tools/guide-choices.json`
 
 Use `python3 -B tools/rehearse.py --assembled-discovery --choices tools/guide-choices.json` after `make` to [check the complete staged specification and discover tests in both trees](docs/guide.md#discover-tests-in-the-assembled-checkout).
 
+To [measure both source grammars](docs/guide.md#benchmark-both-grammars), select the candidate spelling with `--names` and the reference spelling with `--baseline-names`. The [paired results](docs/performance.md#benchmark-inputs-for-both-grammars) include all six runs against 0.23.15.
+
 After `make`, use `python3 -B tests/candidate.py --plan` to [preflight the complete uppercase candidate](docs/guide.md#verify-the-candidate-checkout) before the extended verification run.
 
 To [compare both naming conventions in one executable](docs/guide.md#select-a-naming-convention), run `python3 -B tools/dual.py --choices tools/target/scanner-names.json -o build/dual` after `make`. Try `build/dual --names=uppercase run tools/target/namemode.arn`. Omitting the selector keeps legacy spelling. [Compare naming modes](docs/guide.md#compare-naming-modes) with `build/dual --names=uppercase parity --reference-names=uppercase build/dual tools/target/comparegrammar.arn`. Both modes can [share one cache directory](docs/guide.md#share-a-cache-across-naming-modes) while keeping their entries and manifests separate. The [standalone uppercase compiler](docs/guide.md#reuse-an-uppercase-build) shares entries with the equivalent dual uppercase mode.

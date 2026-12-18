@@ -487,6 +487,21 @@ python3 -c 'import json; r=json.load(open("build/candidate.json")); print(r["roo
 
 The disposable candidate runs `make verify` at its root. Its own compiler runs the seed and fallback checks, milestone regression, showcase and assembled discovery selection. Its compatibility subdirectory has the original sources, examples and compiler entry points explicitly linked to the legacy implementation. The complete historical test recipe and full outer discovery run there. The two discovery counts overlap. The release metadata check runs at the candidate root. The temporary checkout is removed after the run. This rehearsal does not select a new default in the working checkout.
 
+### Benchmark both grammars
+
+From the repository root, build an uppercase compiler in a new directory and compare it with the current legacy build.
+
+```sh
+make
+python3 -B tools/target.py --self-host --choices tools/target/scanner-names.json -o build/bench-upper
+python3 -B tools/bench.py --compiler build/bench-upper/arnie --names uppercase --baseline build/arnie --baseline-names legacy --output build/names.json
+python3 -c 'import json; r=json.load(open("build/names.json"))["reports"]; print(r["candidate"]["grammar"], r["baseline"]["grammar"], len(r["candidate"]["timings"]))'
+```
+
+Expect `uppercase legacy 7`. Each flag selects the spelling of generated inputs for one compiler. Both default to legacy in the ordinary harness. Each executable must already support its selected grammar. An incorrect choice fails the run. Use `--baseline-names uppercase` when the reference itself expects uppercase.
+
+The disposable candidate's Makefile selects uppercase inputs for `make bench` and legacy inputs for the previous release. See [the optimized paired measurements](./performance.html#benchmark-inputs-for-both-grammars) for reproduction commands and timing warnings.
+
 ## Check incremental compiler builds
 
 Start at the repository root. To run the legacy example and check both sets of compiler dependencies, use the following commands.

@@ -1218,6 +1218,39 @@ One warmup and three timed optimised runs with the same clock gave these wall ti
 
 Single runs under `/usr/bin/time -p` took 148.19 s for `make sanitize` and 87.94 s for the following `make verify`. Python discovery ran 47 tests in 18.268 s and 14.388 s respectively. The additional imported-project assertions also ran separately against the sanitized compiler.
 
+## Benchmark inputs for both grammars
+
+At af22cc5, the uppercase compiler rejected the legacy identifiers in the earlier benchmark fixtures. The driver generates `X0` through `X3999`, `STATE` and `N` for uppercase input. The legacy workloads retain the exact bytes used in 0.23.15. Both kernels execute 3,000,000 iterations and must print the same Python-computed answer. Both grammars retain every live binding and read them in declaration order.
+
+On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, each comparison ran three times with nine alternating timed samples per task after warm-up. These are ranges of medians in milliseconds against the same 0.23.15 build. [Download the six reports](./naming-benchmarks.json) for input hashes, compiler hashes, all samples, MAD, sizes, RSS and warnings.
+
+| Workload | 0.23.15 paired with uppercase | Staged uppercase | 0.23.15 paired with legacy | Ordinary legacy |
+|---|---:|---:|---:|---:|
+| Check 4,000 bindings | 3.32–3.47 | 10.85–11.01 | 3.37–3.40 | 9.61–9.97 |
+| Check formatting | 10.02–10.09 | 19.41–19.51 | 9.93–10.39 | 16.92–17.11 |
+
+Every staged run flagged all four check sizes and formatting. The ordinary candidate flagged the three larger check sizes and formatting. No native build or runtime timings triggered warnings. The staged 2,000-to-4,000 ratio ranged from 1.759 to 1.791. Peak RSS for checking 4,000 bindings grew from 2,473,984 bytes to 4,718,592–4,767,744 bytes in the staged build and 4,685,824 bytes in the ordinary candidate. Both cross the memory review threshold. The staged build links both grammars, and these comparisons do not isolate the cost of spelling changes.
+
+To repeat from a clean checkout with local tag `v0.23.15`, use new output directories under `build`. The staged compiler uses the same optimized link as the complete candidate rehearsal.
+
+```sh
+make
+mkdir build/bench-previous build/bench-work
+git archive v0.23.15 | tar -xf - -C build/bench-previous
+make -C build/bench-previous
+python3 -B tools/target.py --self-host --choices tools/target/scanner-names.json -o build/bench-reviewed
+PYTHONPATH=tools python3 -B -c 'from pathlib import Path; import candidate_checkout as c; c.stage(Path("build/bench-work/compiler").resolve(), Path("build/bench-reviewed").resolve())'
+cp tools/bench.py build/bench-work/compiler/tools/
+for i in 1 2 3; do
+    make -C build/bench-work/compiler bench BASELINE="$PWD/build/bench-previous/build/arnie"
+    cp build/bench-work/compiler/build/performance.json "build/uppercase-$i.json"
+done
+for i in 1 2 3; do
+    make bench BASELINE="$PWD/build/bench-previous/build/arnie"
+    cp build/performance.json "build/legacy-$i.json"
+done
+```
+
 ## Self-hosted default candidate
 
 ### Assignment and checked results

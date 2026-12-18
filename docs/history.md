@@ -32,6 +32,8 @@ The [shared maths module rehearsal](./guide.html#check-the-shared-maths-module) 
 
 Run `python3 -B tools/rehearse.py --assemble --choices tools/guide-choices.json` after `make` to [assemble the uppercase checkout](./guide.html#assemble-the-uppercase-checkout). The offline compiler runs the reviewed examples and guide against the staged naming rules before recovery and historical replay. This rehearsal leaves the checked-in grammar, compiler sources, seeds and fallback unchanged.
 
+The benchmark now [generates inputs for each grammar](./guide.html#benchmark-both-grammars) independently. The ordinary defaults preserve 0.23.15 spellings. The staged candidate selects uppercase inputs. All three [paired measurements](./performance.html#benchmark-inputs-for-both-grammars) against 0.23.15 flagged checking and formatting costs. Native build and runtime stayed within the timing thresholds.
+
 Run `make verify` to [verify discovery in isolated trees](./guide.html#run-isolated-discovery). The scheduler checks the complete inventory before and after execution. Three new cases exercise isolation, failure propagation and result accounting. The recovery review pins the updated Makefile. Release timeouts and individual test limits are unchanged.
 
 Use `python3 -B tools/rehearse.py --assembled-discovery --choices tools/guide-choices.json` after `make` to [exercise discovery in the assembled checkout](./guide.html#discover-tests-in-the-assembled-checkout). The temporary specification now preserves all language sections. The runner compares discovery inventories across both grammars and reports the outer rehearsal cases separately. Normal defaults and release checks remain unchanged.
