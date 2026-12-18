@@ -237,6 +237,12 @@ int main(int argc,char **argv) {
         self.assertGreater(initials, 0)
         self.assertLess(initials, 10 * (1 + 4 * len(names)))
 
+        # Expansion rescans nested fragments but uses the same vocabulary.
+        self.source.write_text("IT'S SHOWTIME\n    STAY HERE X = 1\n" +
+                               '    TALK TO THE HAND "value {X}"\n' * 128)
+        before, after = map(int, subprocess.check_output([exe, "check-arnie", ".", self.source]).split())
+        self.assertLess(after - before, 128 * 10)
+
     def test_keyword_vocabulary(self):
         words = [entry["keyword"] for entry in json.loads(Path("docs/keywords.json").read_bytes())]
         words += ["int", "float", "bool", "string", "bytes", "void", "self", "in", "for"]
