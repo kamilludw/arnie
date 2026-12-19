@@ -605,6 +605,42 @@ int main(int argc,char **argv) {
         self.source.write_text(header.replace("ZERO = 0", "ZERO = 1"))
         self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"1\n")
 
+    def test_local_payloads(self):
+        # Count capacity bytes for map values during resolution, ignoring
+        # keys and hash slots. Include shared and measured collision paths.
+        signature = "static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type) {"
+        source = Path("seed/scanner.c").read_text()
+        self.assertEqual(source.count(signature), 1)
+        source = source.replace(signature, "static size_t payload;\n" + signature +
+                                "\npayload += capacity * width;")
+        source += r'''
+#undef main
+static size_t initial;
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) initial = payload;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) printf("%zu\n",payload-initial);
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("payload")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        for action in ("check-arnie", "check-stats"):
+            with self.subTest(action=action):
+                measured = []
+                for n in (512, 1024):
+                    body = "".join(f"    STAY HERE VAR_{i} = {i}\n    STAY HERE _ = VAR_{i}\n"
+                                   for i in range(n))
+                    self.source.write_text("IT'S SHOWTIME\n" + body)
+                    out = subprocess.check_output([exe, action, ".", self.source])
+                    measured.append(int(out.splitlines()[0]))
+                self.assertGreater(measured[1], measured[0])
+                self.assertLess(measured[1] - measured[0], 512 * 40)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
