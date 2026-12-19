@@ -28,7 +28,9 @@ int64_t driverPeek(int64_t i) {
     return i < 0 || i >= line_length ? 0 : (unsigned char)line[i];
 }
 
-int64_t driverPut(int64_t c) { return fputc((int)c,formatted); }
+// Only this driver writes the private temporary stream until it returns.
+// The host still checks ferror and flushes before comparing or publishing.
+int64_t driverPut(int64_t c) { return putc_unlocked((int)c,formatted); }
 
 int64_t driverHeader(void) {
     if (header(line,(const char *[]){"IT'S","SHOWTIME",NULL}) ||
