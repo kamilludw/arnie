@@ -1216,6 +1216,16 @@ int main(int argc,char **argv) {
         error = json.loads(result.stderr)
         self.assertEqual((error["code"], error["start"], error["end"]), ("E012", 110, 110))
 
+    def test_map_owners_example(self):
+        expected = Path("tests/output/map_owners.txt").read_bytes()
+        for mode, folder in (("uppercase", "examples"), ("legacy", "tools/fixtures/examples")):
+            with self.subTest(mode=mode):
+                path = Path(folder, "map_owners.arn")
+                self.assertTrue(path.is_file(), path)
+                app = ["build/arnie", "--names=" + mode]
+                subprocess.run([*app, "fmt", path, "--check"], check=True)
+                self.assertEqual(subprocess.check_output([*app, "run", path]), expected)
+
     def test_temporary_ownership(self):
         # One additional owner for the snapshot. A freshly returned map
         # already owns its reference when it enters a binding or assignment.
