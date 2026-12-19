@@ -14,7 +14,8 @@ def run(*args, error=None):
     return result.stdout
 
 
-source = """LEARN IT WELL APPLY(F: (int, int) => int) int
+source = """## Apply the callback.
+TURN IT ON LEARN IT WELL APPLY(F: (int, int) => int) int
     TAKE IT BACK F(20, 22)
 
 LEARN IT WELL FORWARD(G: (int, int) => int) int
