@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** [Resolution storage and map probes](./performance.html#resolution-storage-and-map-probes) measures the cost of tracking reads across scopes. Run `python3 -B tests/frontend_cost.py` after `make` to check simultaneous live storage, map probes and unused declarations.
+**Blocked from release pending performance review.** [Token capacity and interpolation](./performance.html#token-capacity-and-interpolation) measures the effect of reusing scan results and releasing completed files during expansion. Run `python3 -B tests/frontend_cost.py` after `make` for the allocation and diagnostic checks.
+
+[Resolution storage and map probes](./performance.html#resolution-storage-and-map-probes) measures the cost of tracking reads across scopes. Run `python3 -B tests/frontend_cost.py` after `make` to check simultaneous live storage, map probes and unused declarations.
 
 [Parser reads and cursor ownership](./performance.html#parser-reads-and-cursor-ownership) reports measurements for the new borrowed token stream. Run `python3 -B tests/frontend_cost.py` after `make` to check ownership counts, syntax dumps and six negative guide exercises.
 

@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `5a11e7b941e2ff87bce3843651dfe38e2d44b9fa`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `1ff93940bc6840b727095c43064b4b5417d3631a`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1535,6 +1535,19 @@ IT'S SHOWTIME
 Pass exactly two strings to `string.concat`. The compiler manages their lifetimes automatically.
 
 ## Interpolate values
+
+Try a nested string inside an interpolation. Run these commands after `make` from the repository root. The program prints `Zoë scored 42`.
+
+```sh
+cat >build/nested-label.arn <<'ARNIE'
+IT'S SHOWTIME
+    STAY HERE X = 41
+    TALK TO THE HAND "Zoë scored {"{X + 1}"}"
+ARNIE
+build/arnie fmt build/nested-label.arn --check
+build/arnie check build/nested-label.arn
+build/arnie run build/nested-label.arn
+```
 
 Check the interpolation example in both grammars. The braces around the name are escaped literals. The score and comparison use separate expressions whose diagnostics point back into the original string.
 

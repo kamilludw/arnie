@@ -6,6 +6,25 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Token capacity and interpolation
+
+The scanner records whether each file needs expansion while reading its strings. Embedded expressions reuse the physical file’s UTF-8 validation and omit synthetic terminators when indentation is closed. The project drops completed files in batches during expansion. Run `python3 -B tests/frontend_cost.py` after `make` to check growth, live capacity, escaped strings and invalid inputs.
+
+| Workload | Physical slots used / reserved | Expansion peak used / reserved in `c1ecc26` | Expansion peak used / reserved in `1ff9394` | Growths with multiple streams before / after |
+| --- | ---: | ---: | ---: | ---: |
+| 4,000 binding pairs | 40,005 / 65,535 | No expansion | No expansion | 0 / 0 |
+| 1,500 nested interpolations | 4,510 / 8,191 | 45,019 / 73,744 | 45,017 / 73,742 | 12,015 / 6,015 |
+| Scanner with ten imports | 64,268 / 88,053 | 136,238 / 192,497 | 103,608 / 153,621 | 1,732 / 690 |
+| Eight imported files with 512 interpolations each | 20,624 / 32,791 | 69,899 / 98,322 | 51,865 / 69,655 | 4,192 / 96 |
+
+The [raw results](./stream-timings.json) compare `c1ecc26` and `1ff9394` on identical candidate inputs. The `stream_counts` arrays start with used and reserved slots at project indexing. Two groups of seven values follow, first for scanning and then for expansion. They count live slots used at peak capacity, peak capacity, reallocations, reallocations that moved storage, reallocations with multiple token buffers live, cumulative slots requested by reallocations and token appends. Each slot occupies 24 bytes. The physical scan for 4,000 pairs grew 15 times in both builds.
+
+Nine alternating samples after warmup put median nested interpolation checks at 6.804 ms against 6.997 ms. Parsing and expansion took 1.136 versus 1.409 ms. Peak RSS remained 3,833,856 bytes. The scanner graph used 6,651,904 versus 7,454,720 bytes of peak RSS and took 23.248 versus 23.448 ms. The eight-file import case used 4,177,920 versus 4,554,752 bytes and took 6.846 versus 7.144 ms.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/c1ecc26/build/arnie --baseline-names uppercase` yielded 4,000-binding check medians of 6.132–6.375 ms against 6.256–6.430 ms. The ranges overlap. Peak check RSS was 4,145,152–4,194,304 versus 4,227,072–4,259,840 bytes. Formatting took 8.058–8.138 versus 8.192–8.416 ms.
+
+Against v0.23.15 the 4,000-binding check took 6.202 versus 3.421 ms, formatting took 8.130 versus 10.218 ms and peak check RSS was 4,177,920 versus 2,473,984 bytes. Checks at 2,000 and 4,000 bindings still warned. Next, profile the time spent reading token kinds and identifiers during body checking, including their reference-count operations.
+
 ## Resolution storage and map probes
 
 The resolver now tracks the initial sequence of read declarations in each scope with one count. Later reads beyond a gap and references into ancestor frames still use a map. A lookup returns the read status together with the insertion key. Ordinary name probes borrow the active map directly. Run `python3 -B tests/frontend_cost.py` after `make` to check peak storage, reverse reads, collisions, parent references and unused variables.
