@@ -907,6 +907,44 @@ int main(int argc,char **argv) {
                     self.assertEqual((error["code"], error["start"], error["end"]),
                                      ("E014", point, point + 1))
 
+    def test_probe_ownership(self):
+        marker = "static void arcMap(Map m, int retain) {"
+        source = Path("seed/scanner.c").read_text()
+        self.assertEqual(source.count(marker), 1)
+        source = source.replace(marker, "static size_t owners;\n" + marker +
+                                " if (retain) ++owners;")
+        source += r'''
+#undef main
+static size_t initial;
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) initial = owners;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) printf("%zu\n",owners-initial);
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("probe-ownership")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        for nested in (False, True):
+            with self.subTest(nested=nested):
+                prefix = "IT'S SHOWTIME\n    STAY HERE V = 1\n"
+                if nested:
+                    prefix += ("    WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                               "        STAY HERE W = V\n        TALK TO THE HAND W\n")
+                read = ("        " if nested else "    ") + "TALK TO THE HAND V\n"
+                counts = []
+                for n in (1, 512):
+                    self.source.write_text(prefix + read * n)
+                    out = subprocess.check_output([exe, "check-arnie", ".", self.source])
+                    counts.append(int(out))
+                self.assertGreater(counts[0], 0)
+                # At most one owner for a saved parent frame, none for the active map.
+                self.assertLessEqual(counts[1] - counts[0], 511 if nested else 0)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
