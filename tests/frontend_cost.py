@@ -1407,6 +1407,33 @@ int main(void) {
             self.assertEqual(subprocess.check_output(["build/arnie", "run", source], text=True),
                              "\n".join(expected) + "\n")
 
+    def test_scanner_token_edges(self):
+        # Pass a synthetic stream through the scanner's private projection
+        # and expansion helpers. No real source buffer needs these offsets.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            syntax = root / "SYNTAX"
+            syntax.mkdir()
+            for file in Path("src/SYNTAX").glob("*.arn"):
+                (syntax / file.name).write_bytes(file.read_bytes())
+            source = root / "main.arn"
+            scanner = Path("src/scanner.arn").read_text().rsplit("\nIT'S SHOWTIME\n", 1)[0]
+            source.write_text(scanner + """
+IT'S SHOWTIME
+    STAY HERE LIMIT = 9223372036854775807
+    STAY HERE DATA = bytes.encode("")
+    STAY HERE KINDS, OFFSETS = VOCABULARY()
+    STAY HERE INPUT = [SCANNED_TOKEN("NAME", 2147483647, 4294967295), SCANNED_TOKEN(":", 2147483648, 2147483649), SCANNED_TOKEN("EOF", LIMIT, LIMIT)]
+    STAY HERE RESULT, STATUS = REFERENCES(DATA, INPUT, AFFIRMATIVE, 0, AFFIRMATIVE, DATA, "edge", 2, KINDS, OFFSETS)
+    TALK TO THE HAND STATUS
+    REPEAT ITEM in RESULT
+        STAY HERE KIND_TEXT, LO, HI = TOKEN_PARTS(ITEM)
+        TALK TO THE HAND "{KIND_TEXT} {LO} {HI}"
+""")
+            expected = ("0\nNAME 2147483647 4294967295\n: 2147483648 2147483649\n"
+                        "EOF 9223372036854775807 9223372036854775807\n")
+            self.assertEqual(subprocess.check_output(["build/arnie", "run", source], text=True), expected)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
