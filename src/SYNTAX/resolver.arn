@@ -27,6 +27,7 @@ WHAT'S IN THIS BINDING_SCOPE
     SPELLINGS: [string]
     LOCALS: {string: int}
     READ_COUNT: int
+    FIRST_GAP: int
     READS: {string: int}
 
 LEARN IT WELL TOKEN_KIND(U: UNIT, I: int) string
@@ -209,6 +210,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
     # All entries before readCount have been read in this frame. Keep a
     # sparse set for out-of-order reads and references into parent frames.
     LIQUID METAL READ_COUNT = 0
+    # Keep a single out-of-order local read by token, without a name index.
+    LIQUID METAL FIRST_GAP = -1
     LIQUID METAL READS: {string: int} = {}
     LIQUID METAL IMPORTS: {string: int} = {}
     LIQUID METAL DEPTH = 0
@@ -236,6 +239,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 REPEAT REMAINING > READ_COUNT && UNREAD < 0
                     REMAINING -= 1
                     STAY HERE LAST = LIVE[REMAINING]
+                    WHAT IF THIS IS A DREAM LAST == FIRST_GAP
+                        GO ON
                     WHAT IF THIS IS A DREAM list.length(SPELLINGS) == 0 || READS[SPELLINGS[REMAINING]] == NO CHANCE
                         WHAT IF THIS IS A DREAM LISTING
                             TAKE IT BACK IMPORTS, REJECT(U, LAST, "unused binding"), -1, INITIAL
@@ -247,6 +252,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     SPELLINGS = []
                     LOCALS = {}
                     READ_COUNT = 0
+                    FIRST_GAP = -1
                     READS = {}
                 I GUESS NOT
                     # Names cannot shadow an active ancestor. Carry back
@@ -259,6 +265,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     SPELLINGS = PARENTS[COUNT - 1].SPELLINGS
                     LOCALS = PARENTS[COUNT - 1].LOCALS
                     READ_COUNT = PARENTS[COUNT - 1].READ_COUNT
+                    FIRST_GAP = PARENTS[COUNT - 1].FIRST_GAP
                     PARENTS = PARENTS[0..COUNT - 1]
                     REPEAT SPELLING, READ_TOKEN_INDEX in CHILD_READS
                         WHAT IF THIS IS A DREAM READ_TOKEN_INDEX < FIRST_LOCAL_TOKEN && READS[SPELLING] == NO CHANCE
@@ -348,14 +355,17 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                 I GUESS NOT
                                     # Tokens before this frame can belong to an ancestor.
                                     WHAT IF THIS IS A DREAM READ_COUNT == 0 || LOCAL < LIVE[0] || LOCAL > LIVE[READ_COUNT - 1]
-                                        WHAT IF THIS IS A DREAM READS[SPELLING] == NO CHANCE
-                                            LIQUID METAL ORIGINAL = SPELLING
-                                            WHAT IF THIS IS A DREAM list.length(SPELLINGS) == 0 && LOCAL >= LIVE[0]
-                                                SPELLINGS = ORDERED_KEYS(LOCALS)
-                                                STAY HERE INDEX = LOCALS[S]
-                                                WHAT IF THIS IS A DREAM INDEX != NO CHANCE
-                                                    ORIGINAL = SPELLINGS[INDEX]
-                                            READS = map.put(READS, ORIGINAL, LOCAL)
+                                        WHAT IF THIS IS A DREAM LOCAL >= LIVE[0] && (FIRST_GAP < 0 || LOCAL == FIRST_GAP)
+                                            FIRST_GAP = LOCAL
+                                        I GUESS NOT
+                                            WHAT IF THIS IS A DREAM READS[SPELLING] == NO CHANCE
+                                                LIQUID METAL ORIGINAL = SPELLING
+                                                WHAT IF THIS IS A DREAM list.length(SPELLINGS) == 0 && LOCAL >= LIVE[0]
+                                                    SPELLINGS = ORDERED_KEYS(LOCALS)
+                                                    STAY HERE INDEX = LOCALS[S]
+                                                    WHAT IF THIS IS A DREAM INDEX != NO CHANCE
+                                                        ORIGINAL = SPELLINGS[INDEX]
+                                                READS = map.put(READS, ORIGINAL, LOCAL)
                         I GUESS NOT
                             STAY HERE KEY = "{U.OWNER}.{S}"
                             STAY HERE SYMBOL = GLOBALS[KEY]
@@ -418,11 +428,12 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 WHAT IF THIS IS A DREAM FRAME_DEPTH >= 0
                     WHAT IF THIS IS A DREAM list.length(SPELLINGS) == 0
                         SPELLINGS = ORDERED_KEYS(LOCALS)
-                    PARENTS = list.append(PARENTS, BINDING_SCOPE(DEPTH = FRAME_DEPTH, LIVE = LIVE, SPELLINGS = SPELLINGS, LOCALS = LOCALS, READ_COUNT = READ_COUNT, READS = READS))
+                    PARENTS = list.append(PARENTS, BINDING_SCOPE(DEPTH = FRAME_DEPTH, LIVE = LIVE, SPELLINGS = SPELLINGS, LOCALS = LOCALS, READ_COUNT = READ_COUNT, FIRST_GAP = FIRST_GAP, READS = READS))
                     LIVE = []
                     SPELLINGS = []
                     LOCALS = {}
                     READ_COUNT = 0
+                    FIRST_GAP = -1
                     READS = {}
                 FRAME_DEPTH = SCOPE
         LIQUID METAL ORDINAL = 0
