@@ -65,12 +65,19 @@ def main(tmp):
     sp.run(['make', 'independent'], cwd=base, check=True)
     old = base / 'build/independent'
     mixed = base / 'build/arnie'
-    host = run('build/arnie', 'independent-host')
+    candidate = Path('build/arnie').resolve()
+    host = run(candidate, 'independent-host')
     source = tmp / 'source'
     for folder in ('src/syntax', 'examples', 'tests/output'):
         shutil.copytree(folder, source / folder)
     for name in ('src/scanner.arn', 'src/driver.arn', 'src/native.h', 'tests/independent.py', 'tests/rebuild.py'):
         shutil.copy(name, source / name)
+    # Keep the frozen mixed compiler on its own language generation.
+    # The new roots are checked against both generations of the corpus.
+    legacy = tmp / 'legacy'
+    shutil.copytree('tests/legacy/examples', legacy / 'examples')
+    for name in ('src', 'tests'):
+        (legacy / name).symlink_to(source / name)
     os.chdir(source)
     initial = (b'#ifdef ARNIE_SCANNER\n' + run(old, 'scanner-ir', 'src/scanner.arn') +
                b'#else\n' + run(old, 'driver-project-ir', 'src/driver.arn') + b'#endif\n')
@@ -87,7 +94,9 @@ def main(tmp):
         previous = current
         print('Stage', stage, len(current), 'artifacts, roots', len(bundle),
               hashlib.sha256(bundle).hexdigest(), flush=True)
-        sp.run([sys.executable, 'tests/independent.py', mixed, compiler], check=True)
+        sp.run([sys.executable, 'tests/independent.py', mixed, compiler], cwd=legacy, check=True)
+        sp.run([sys.executable, 'tests/independent.py', candidate, compiler],
+               env=dict(os.environ, ARNIE_NAMES='compat'), check=True)
         sp.run([sys.executable, 'tests/rebuild.py', compiler], check=True)
 
     tracked = link(tmp / 'tracked', bundle, host, stats=True)
