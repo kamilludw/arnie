@@ -216,7 +216,12 @@ static void next_line(void) {
             for (char *p=cur; !has_chains && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
-                has_chains = !strncmp(p,"filter",6) || !strncmp(p,"map",3) || !strncmp(p,"fold",4);
+                if (!strncmp(p,"filter",6)) p += 6;
+                else if (!strncmp(p,"map",3)) p += 3;
+                else if (!strncmp(p,"fold",4)) p += 4;
+                else continue;
+                while (*p == ' ') p++;
+                has_chains = *p == '(';
             }
             if (strchr(cur,'[')) has_lists = true;
             if (strchr(cur,'{')) has_maps = has_optional = true;
