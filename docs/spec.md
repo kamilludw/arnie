@@ -260,6 +260,12 @@ The bootstrap can extend a uniquely owned list in geometric steps while preservi
 
 Evaluate the sequence and then each int bound once in order. For `XS[I]` require `0 <= I < list.length(XS)`. For `XS[LO..HI]` require `0 <= LO <= HI <= list.length(XS)`. Violations exit with status 1 and `line N: list range out of bounds`. Runners identify the subscript span. A REPEAT item and its optional preceding int index are immutable locals scoped to the loop body. Reassigning the source does not change the sequence being traversed.
 
+### Random sources
+
+The mixed compiler and bootstrap evaluate the two int arguments of pure `random.at(S, I)` once from left to right. The seed and index each span the full signed int range. Index zero gives the first SplitMix64 draw. Compute X = S + (I + 1) × 0x9e3779b97f4a7c15 modulo 2⁶⁴. Replace X by (X xor (X >> 30)) × 0xbf58476d1ce4e5b9, then by (X xor (X >> 27)) × 0x94d049bb133111eb, both modulo 2⁶⁴. Return (X xor (X >> 31)) >> 1 as int. Shifts are logical. This reproducible sequence is unsuitable for secrets.
+
+Effectful `random.entropy()` returns `int?`. A successful macOS getentropy read of eight bytes yields the upper 63 bits of the native unsigned word. Failure or an unsupported host yields NO CHANCE without substitution. Neither call shares mutable state. Imported modules and legacy locals named random take precedence. The independent compiler and public IR omit these calls.
+
 ### Time and duration
 
 In the mixed compiler and bootstrap, `time.wall()` returns Unix milliseconds and `time.monotonic()` returns milliseconds from a host-defined origin. Both are effectful `int?` calls. They truncate submillisecond fractions and return NO CHANCE on clock failure or overflow. Readings may repeat. Use two monotonic readings from the same clock to measure a duration. Wall time can jump in either direction. Tests can supply integer readings directly. The language does not track clock origin or units.

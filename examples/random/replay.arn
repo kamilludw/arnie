@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    LIQUID METAL I = 0
+    REPEAT I < 3
+        TALK TO THE HAND random.at(0, I)
+        I += 1
+    TALK TO THE HAND random.at(0, 1)

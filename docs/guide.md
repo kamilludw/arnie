@@ -763,6 +763,30 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Replay a draw
+
+Run `build/arnie run examples/random/replay.arn`. Save the seed and index of a failing test case to reproduce it later. The loop prints three draws from seed zero. The last call repeats the second draw, 3980143261097177850.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL I = 0
+    REPEAT I < 3
+        TALK TO THE HAND random.at(0, I)
+        I += 1
+    TALK TO THE HAND random.at(0, 1)
+```
+
+Use `random.entropy()` in an entry point or DO IT function for a fresh seed. Check the optional before using it. This example reports failure explicitly.
+
+```text
+IT'S SHOWTIME
+    STAY HERE SEED = random.entropy()
+    WHAT IF THIS IS A DREAM SEED != NO CHANCE
+        TALK TO THE HAND random.at(SEED, 0)
+    I GUESS NOT
+        TALK TO THE HAND "No entropy available"
+```
+
 ## Resolve a local time
 
 Run `build/arnie run examples/time/zones.arn`. In New York, the clock jumps past 02:00 in March and passes 01:30 twice in November. Both checks print AFFIRMATIVE. If you know which occurrence you need, supply its explicit offset to `time.parse`, for example `2024-11-03T01:30:00-04:00` for the earlier one.
@@ -1325,6 +1349,8 @@ Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/
 The comparison pass reads a single file and checks scalar functions and simple enum matches. Expression analysis stops after 128 recursive steps. Use the bootstrap check for all build decisions. Some valid programs are rejected and some invalid ones can pass. See [comparison limits](./spec.html#comparison-check).
 
 ## Current limits
+
+Seeded draws are predictable. Never use them for secrets. Each draw and each successful entropy reading contains 63 bits. Only macOS supplies entropy here. Other hosts and failed reads give NO CHANCE. The independent compiler and public IR omit both calls.
 
 Named zones use IANA 2026f, including backward links. Use exact capitalization. Both the local input and UTC result must fall in 1970–2037. Future rules can change after this snapshot. The independent compiler and public IR omit named zones.
 

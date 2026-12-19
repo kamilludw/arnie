@@ -134,6 +134,8 @@ Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked 
 
 Build `./build/arnie build examples/arguments.arn -o build/arguments` and run `./build/arguments café`. See [arguments and byte files](docs/guide.md#arguments-and-byte-files) for checked I/O and process status.
 
+Run `build/arnie run examples/random/replay.arn` to [replay a draw](docs/guide.md#replay-a-draw) by seed and index. Use `random.entropy()` for a fresh macOS reading and check for failure.
+
 Run `build/arnie run examples/time/zones.arn` to [resolve a local time](docs/guide.md#resolve-a-local-time) with pinned IANA zones and reject skipped or repeated times.
 
 Run `build/arnie run examples/time/timer.arn` to [test a timer](docs/guide.md#test-a-timer) across a wall clock correction and normalize a timestamp to UTC.

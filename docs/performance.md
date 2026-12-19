@@ -1573,3 +1573,20 @@ Check doubling moved from 1.353× to 1.366×. Check RSS stayed at 2,539,520 byte
 Sum present values of `time.offsetSeconds(1710000000000 + I * 1000, "America/New_York")` over I from 0 to 99,999. Compile the 448,822 emitted C bytes with `cc -std=c17 -O2` for a 182,344-byte executable. After warmup, nine runs including startup and capture took 4.1211–5.7316 ms, median 4.9707 ms. Each printed −1634400000 with empty stderr, covering 54,000 seconds before the spring transition and 46,000 after. This measures repeated lookup of one zone.
 
 Single runs of `/usr/bin/time -p sh tests/milestones/0.41.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.14 and 0.13 s. Corresponding `python3 tests/zones.py build/arnie` runs took 0.17 s each including formatter, diagnostic, generated C sanitizer and ARC checks.
+
+## 0.42.0 · Random sources
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.41.0/build/arnie` in clean worktrees at v0.41.0 and 5bde005 validated outputs with no review warnings. Nine alternating pairs after warmup gave these medians including startup.
+
+| Workload | 0.41.0 (ms) | 5bde005 (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.7200 | 3.5783 |
+| Format 4,000 | 10.5031 | 10.5796 |
+| Native build | 35.9417 | 36.3312 |
+| Recurrence | 10.1913 | 10.1357 |
+
+Check doubling moved from 1.359× to 1.305×. Check RSS stayed at 2,539,520 bytes and runtime RSS rose from 1,458,176 to 1,474,560. Compiler size rose from 1,471,112 to 1,471,144 bytes. Both emitted 8,236 C bytes and 33,432 native bytes. Candidate native builds took 35.1136–37.1055 ms with MAD 0.7606 ms. Both compilers took longer at 500 bindings than 1,000, so small-input timings are noisy.
+
+Sum `random.at(42, I) % 1000` for I from 0 to 999,999. Compile 8,901 emitted C bytes with `cc -std=c17 -O2`. After warmup, nine runs including startup and capture took 1.9522–2.2912 ms with median 2.0207 ms. All printed 499226857 with empty stderr, matching the sum from Python draw in tests/draws.py. This excludes entropy reads.
+
+Single runs of `/usr/bin/time -p sh tests/milestones/0.42.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.28 and 0.07 s. Corresponding `python3 tests/draws.py build/arnie` runs took 0.29 and 0.19 s including generated C sanitizers, unsupported host simulation, diagnostics and formatting.
