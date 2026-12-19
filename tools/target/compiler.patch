@@ -2448,7 +2448,7 @@
 +                    best = strength
          i += 1
      TAKE IT BACK split
-@@ -778,14 +780,56 @@
+@@ -778,14 +780,60 @@
      TAKE IT BACK table
 
 +# Preserve source order without copying any token or its spelling.
@@ -2470,13 +2470,17 @@
 +                WHAT IF THIS IS A DREAM readTokenEnd(tok) - readTokenStart(tok) >= 2 && bytes.at(u.data, readTokenStart(tok) + 1) == 111 && (bytes.at(u.data, readTokenStart(tok)) == 105 || bytes.at(u.data, readTokenStart(tok)) == 73)
 +                    markers = list.append(markers, i)
 +                GO ON
-+            WHAT IF THIS IS A DREAM k == "?"
-+                markers = list.append(markers, i)
++            STAY HERE tagLength = bytes.length(bytes.encode(k))
++            WHAT IF THIS IS A DREAM tagLength == 1
++                WHAT IF THIS IS A DREAM k == "?"
++                    markers = list.append(markers, i)
++                # The first operator enables constant folding for this body.
++                WHAT IF THIS IS A DREAM arithmetic && (k == "+" || k == "-" || k == "*" || k == "/" || k == "%")
++                    headings = list.append(headings, i)
++                    arithmetic = NEGATIVE
 +                GO ON
-+            # The first operator is enough to enable constant folding per body.
-+            WHAT IF THIS IS A DREAM arithmetic && (k == "+" || k == "-" || k == "*" || k == "/" || k == "%")
-+                headings = list.append(headings, i)
-+                arithmetic = NEGATIVE
++            # INDENT and DEDENT are the shortest remaining marker tags.
++            WHAT IF THIS IS A DREAM tagLength < bytes.length(bytes.encode("INDENT"))
 +                GO ON
 +            WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "IT'S SHOWTIME" || k == "COME OVER AND FIND OUT" || k == "LET'S KICK SOME ICE"
 +                headings = list.append(headings, i)
@@ -2509,7 +2513,7 @@
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "NAME"
                      STAY HERE word = lexeme(u, i)
                      WHAT IF THIS IS A DREAM word == "IoError" || table["@host.{word}"] != NO CHANCE
-@@ -807,12 +851,14 @@
+@@ -807,12 +855,14 @@
                  table = map.put(table, "member {pair} r0", first)
                  table = map.put(table, "member {pair} r1", " IoError?")
 -    REPEAT u in units
@@ -2529,7 +2533,7 @@
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "I HAVE DETAILED FILES"
                  LIQUID METAL j = i + 1
                  LIQUID METAL owner = lexeme(u, j)
-@@ -821,8 +867,8 @@
+@@ -821,8 +871,8 @@
                      owner = "{owner}/{lexeme(u, j)}"
                  table = map.put(table, "import {u.owner}.{lexeme(u, j)}", owner)
 -            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
@@ -2540,7 +2544,7 @@
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT THE HELL ARE YOU"
                      kind = "enum"
                  table = map.put(table, "ordinal {t}", "{ordinal}")
-@@ -832,7 +878,9 @@
+@@ -832,7 +882,9 @@
      # Only public IR has flow proofs for optional payloads.
      WHAT IF THIS IS A DREAM publicIr
 -        REPEAT u in units
@@ -2553,7 +2557,7 @@
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) != "?"
                      GO ON
                  LIQUID METAL start = i - 1
-@@ -846,7 +894,9 @@
+@@ -846,7 +898,9 @@
                      table = map.put(table, "member {base}? value", " {base}")
                      table = map.put(table, "member {base}? present", " bool")
 -    REPEAT u in units
@@ -2566,14 +2570,14 @@
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) != "WHAT'S IN THIS" && readTokenLabel(tok) != "WHAT THE HELL ARE YOU"
                  GO ON
              STAY HERE t = qualified(u, lexeme(u, i + 1))
-@@ -858,5 +908,5 @@
+@@ -858,5 +912,5 @@
                  names = "{names} {key}"
                  LIQUID METAL args = ""
 -                WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT'S IN THIS"
                      args = " {resultType(u, j + 2, end, table)}"
                      WHAT IF THIS IS A DREAM !valueType(table, args)
-@@ -884,7 +934,7 @@
+@@ -884,7 +938,7 @@
      # User declarations take precedence over the native ABI.
      REPEAT i, tok in u.tokens
 -        WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
@@ -2583,7 +2587,7 @@
 +        WHAT IF THIS IS A DREAM readTokenLabel(tok) == "LEARN IT WELL"
              hosts = map.delete(hosts, lexeme(u, i + 1))
      WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0
-@@ -894,9 +944,10 @@
+@@ -894,9 +948,10 @@
  # Assign one stable tag per implementation in discovery order. The type
  # of the payload is also the key used to find the concrete method body.
 -LEARN IT WELL interfaceLayouts(units: [Unit], initial: {string: string}) {string: string}
@@ -2598,14 +2602,14 @@
 +            WHAT IF THIS IS A DREAM tokenKind(u, i) != "TRUST ME"
                  GO ON
              STAY HERE iface = qualified(u, lexeme(u, i + 1))
-@@ -922,5 +973,5 @@
+@@ -922,5 +977,5 @@
      REPEAT u in units
          REPEAT i, tok in u.tokens
 -            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
                  TAKE IT BACK reject(u, i, "unsupported IR declaration")
      TAKE IT BACK reject(source, site, "unsupported IR declaration")
-@@ -940,33 +991,36 @@
+@@ -940,33 +995,36 @@
          signatures = map.put(signatures, ident, " int")
          signatures = map.put(signatures, "args {ident}", hostArgs)
 -    signatures = collectLayouts(units, signatures, publicIr)
@@ -2654,7 +2658,7 @@
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "LEARN IT WELL"
                  bodies = list.append(bodies, Body(file = u.index, start = i))
                  LIQUID METAL ident = qualified(u, lexeme(u, i + 1))
-@@ -1116,5 +1170,5 @@
+@@ -1116,5 +1174,5 @@
              WHAT IF THIS IS A DREAM !g.main
                  declToken += 1
 -            TALK TO THE HAND "source {location(u, declToken)}:{u.tokens[declToken].end} {u.owner}"

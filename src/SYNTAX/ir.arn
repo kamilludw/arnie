@@ -798,13 +798,17 @@ LEARN IT WELL DECLARATION_SITES(UNITS: [UNIT]) [UNIT_SITES]
                 WHAT IF THIS IS A DREAM READ_TOKEN_END(TOK) - READ_TOKEN_START(TOK) >= 2 && bytes.at(U.DATA, READ_TOKEN_START(TOK) + 1) == 111 && (bytes.at(U.DATA, READ_TOKEN_START(TOK)) == 105 || bytes.at(U.DATA, READ_TOKEN_START(TOK)) == 73)
                     MARKERS = list.append(MARKERS, I)
                 GO ON
-            WHAT IF THIS IS A DREAM K == "?"
-                MARKERS = list.append(MARKERS, I)
+            STAY HERE TAG_LENGTH = bytes.length(bytes.encode(K))
+            WHAT IF THIS IS A DREAM TAG_LENGTH == 1
+                WHAT IF THIS IS A DREAM K == "?"
+                    MARKERS = list.append(MARKERS, I)
+                # The first operator enables constant folding for this body.
+                WHAT IF THIS IS A DREAM ARITHMETIC && (K == "+" || K == "-" || K == "*" || K == "/" || K == "%")
+                    HEADINGS = list.append(HEADINGS, I)
+                    ARITHMETIC = NEGATIVE
                 GO ON
-            # The first operator is enough to enable constant folding per body.
-            WHAT IF THIS IS A DREAM ARITHMETIC && (K == "+" || K == "-" || K == "*" || K == "/" || K == "%")
-                HEADINGS = list.append(HEADINGS, I)
-                ARITHMETIC = NEGATIVE
+            # INDENT and DEDENT are the shortest remaining marker tags.
+            WHAT IF THIS IS A DREAM TAG_LENGTH < bytes.length(bytes.encode("INDENT"))
                 GO ON
             WHAT IF THIS IS A DREAM K == "LEARN IT WELL" || K == "IT'S SHOWTIME" || K == "COME OVER AND FIND OUT" || K == "LET'S KICK SOME ICE"
                 HEADINGS = list.append(HEADINGS, I)
