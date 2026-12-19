@@ -1,4 +1,4 @@
 IT'S SHOWTIME
-    STAY HERE name = "Zoë"
-    STAY HERE score = 9
-    TALK TO THE HAND "\{{name}\} scored {score + 1}. Ready? {score > 0}"
+    STAY HERE NAME = "Zoë"
+    STAY HERE SCORE = 9
+    TALK TO THE HAND "\{{NAME}\} scored {SCORE + 1}. Ready? {SCORE > 0}"

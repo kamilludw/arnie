@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE name, error = ioArgument(0)
+    WHAT IF THIS IS A DREAM error == NO CHANCE
+        TALK TO THE HAND "Hello, {name}!"
+    I GUESS NOT
+        TALK TO THE HAND "Hello, traveller!"

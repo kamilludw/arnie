@@ -1,9 +1,9 @@
 IT'S SHOWTIME
-    STAY HERE symbols = {"start": 0, "end": 12}
-    STAY HERE updated = map.put(symbols, "start", 4)
-    STAY HERE address = symbols["start"]
-    WHAT IF THIS IS A DREAM address != NO CHANCE
-        TALK TO THE HAND address
-    TALK TO THE HAND symbols["missing"] == NO CHANCE
-    REPEAT name, offset in updated
-        TALK TO THE HAND "{name} {offset}"
+    STAY HERE SYMBOLS = {"start": 0, "end": 12}
+    STAY HERE UPDATED = map.put(SYMBOLS, "start", 4)
+    STAY HERE ADDRESS = SYMBOLS["start"]
+    WHAT IF THIS IS A DREAM ADDRESS != NO CHANCE
+        TALK TO THE HAND ADDRESS
+    TALK TO THE HAND SYMBOLS["missing"] == NO CHANCE
+    REPEAT NAME, OFFSET in UPDATED
+        TALK TO THE HAND "{NAME} {OFFSET}"

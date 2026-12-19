@@ -1,12 +1,12 @@
-LEARN IT WELL sumTo(n: int, total: int) int
-    WHAT IF THIS IS A DREAM n == 0
-        TAKE IT BACK total
-    TAKE IT BACK sumTo(n - 1, total + n)
+LEARN IT WELL SUM_TO(N: int, TOTAL: int) int
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK TOTAL
+    TAKE IT BACK SUM_TO(N - 1, TOTAL + N)
 
-DO IT LEARN IT WELL report(value: int) void
+DO IT LEARN IT WELL REPORT(VALUE: int) void
     TALK TO THE HAND "Sum of 1 through 100"
-    TALK TO THE HAND value
+    TALK TO THE HAND VALUE
     TAKE IT BACK
 
 IT'S SHOWTIME
-    report(sumTo(100, 0))
+    REPORT(SUM_TO(100, 0))

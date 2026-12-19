@@ -1,7 +1,7 @@
-LEARN IT WELL doubled(text: string) string
-    TAKE IT BACK string.concat(text, text)
+LEARN IT WELL DOUBLED(TEXT: string) string
+    TAKE IT BACK string.concat(TEXT, TEXT)
 
 IT'S SHOWTIME
-    STAY HERE message = doubled("go")
-    TALK TO THE HAND message
-    TALK TO THE HAND bytes.length(bytes.encode(message))
+    STAY HERE MESSAGE = DOUBLED("go")
+    TALK TO THE HAND MESSAGE
+    TALK TO THE HAND bytes.length(bytes.encode(MESSAGE))

@@ -1,0 +1,6 @@
+## Return the next number.
+TURN IT ON LEARN IT WELL nextNumber(n: int) int
+    TAKE IT BACK n + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND nextNumber(41)

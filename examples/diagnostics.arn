@@ -1,5 +1,5 @@
-LEARN IT WELL pick(_: string, count: int) int
-    TAKE IT BACK count
+LEARN IT WELL PICK(_: string, COUNT: int) int
+    TAKE IT BACK COUNT
 
 IT'S SHOWTIME
-    TALK TO THE HAND pick("🌍é", 2)
+    TALK TO THE HAND PICK("🌍é", 2)

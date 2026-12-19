@@ -1,6 +1,6 @@
 IT'S SHOWTIME
-    STAY HERE data, err = ioRead("examples/hello.arn")
-    WHAT IF THIS IS A DREAM err == NO CHANCE
-        TALK TO THE HAND bytes.length(data) > 0
+    STAY HERE DATA, ERR = ioRead("examples/hello.arn")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND bytes.length(DATA) > 0
     I GUESS NOT
         ioStatus(1)

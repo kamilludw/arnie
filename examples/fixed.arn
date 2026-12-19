@@ -1,4 +1,4 @@
 IT'S SHOWTIME
-    STAY HERE first = 43 / 2 * 2
-    STAY HERE second = first / 2 * 2
-    TALK TO THE HAND first == second
+    STAY HERE FIRST = 43 / 2 * 2
+    STAY HERE SECOND = FIRST / 2 * 2
+    TALK TO THE HAND FIRST == SECOND

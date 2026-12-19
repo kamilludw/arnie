@@ -186,3 +186,6 @@ IT'S SHOWTIME
         for source in [bench.names(3, uppercase=True), bench.kernel(3, uppercase=True)[0]]:
             self.compile_source(source)
         self.assertEqual(bench.kernel(3, uppercase=True)[1], bench.kernel(3)[1])
+
+    def test_independent_import(self):
+        self.assertEqual(subprocess.check_output(["build/independent", "run", "examples/modules.arn"]), b"42\n")

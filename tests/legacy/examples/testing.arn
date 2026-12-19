@@ -1,0 +1,12 @@
+LEARN IT WELL double(n: int) int
+    TAKE IT BACK n * 2
+
+COME OVER AND FIND OUT "positive"
+    NO FEAR double(3) == 6
+
+COME OVER AND FIND OUT "zero"
+    TALK TO THE HAND "checking zero"
+    NO FEAR double(0) == 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND double(21)

@@ -1,15 +1,15 @@
-WHAT THE HELL ARE YOU Box
-    Full(string)
+WHAT THE HELL ARE YOU BOX
+    FULL(string)
 
-LEARN IT WELL unwrap(n: int, box: Box) string
-    STAY HERE copy = box
-    WHAT IF THIS IS A DREAM n == 0
-        HOW DO I LOOK copy
-            Full(value)
-                TAKE IT BACK value
-    TAKE IT BACK unwrap(n - 1, copy)
+LEARN IT WELL UNWRAP(N: int, CURRENT_BOX: BOX) string
+    STAY HERE COPY = CURRENT_BOX
+    WHAT IF THIS IS A DREAM N == 0
+        HOW DO I LOOK COPY
+            FULL(VALUE)
+                TAKE IT BACK VALUE
+    TAKE IT BACK UNWRAP(N - 1, COPY)
 
 IT'S SHOWTIME
-    STAY HERE shared = string.concat("a", "b")
-    TALK TO THE HAND unwrap(10000, Box.Full(shared))
-    TALK TO THE HAND shared
+    STAY HERE SHARED = string.concat("a", "b")
+    TALK TO THE HAND UNWRAP(10000, BOX.FULL(SHARED))
+    TALK TO THE HAND SHARED

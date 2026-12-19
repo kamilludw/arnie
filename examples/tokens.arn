@@ -1,4 +1,4 @@
 IT'S SHOWTIME
     # Count UTF-8 bytes
-    STAY HERE word = "café"
-    TALK TO THE HAND bytes.length(bytes.encode(word))
+    STAY HERE WORD = "café"
+    TALK TO THE HAND bytes.length(bytes.encode(WORD))

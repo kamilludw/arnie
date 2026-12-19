@@ -1,0 +1,8 @@
+LEARN IT WELL settle(n: int) int
+    TAKE IT BACK (n + 42) / 2
+
+IT'S SHOWTIME
+    LIQUID METAL value = 100
+    REPEAT settle(value) != value
+        value = settle(value)
+    TALK TO THE HAND value

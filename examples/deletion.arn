@@ -1,8 +1,8 @@
 IT'S SHOWTIME
-    STAY HERE original = {"start": 0, "end": 12}
-    LIQUID METAL symbols = map.delete(original, "start")
-    TALK TO THE HAND symbols["start"] == NO CHANCE
-    symbols = map.put(symbols, "start", 4)
-    REPEAT name, address in symbols
-        TALK TO THE HAND "{name} {address}"
-    TALK TO THE HAND map.length(original)
+    STAY HERE ORIGINAL = {"start": 0, "end": 12}
+    LIQUID METAL SYMBOLS = map.delete(ORIGINAL, "start")
+    TALK TO THE HAND SYMBOLS["start"] == NO CHANCE
+    SYMBOLS = map.put(SYMBOLS, "start", 4)
+    REPEAT NAME, ADDRESS in SYMBOLS
+        TALK TO THE HAND "{NAME} {ADDRESS}"
+    TALK TO THE HAND map.length(ORIGINAL)

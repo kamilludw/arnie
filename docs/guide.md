@@ -48,10 +48,10 @@ The hello program prints `Hello, world!`. Now open examples/countdown.arn and ch
 
 ```text
 IT'S SHOWTIME
-    LIQUID METAL count = 3
-    REPEAT count > 0
-        TALK TO THE HAND count
-        count -= 1
+    LIQUID METAL COUNT = 3
+    REPEAT COUNT > 0
+        TALK TO THE HAND COUNT
+        COUNT -= 1
 ```
 
 This prints 3, 2 and 1 on separate lines. Replace LIQUID METAL with STAY HERE and the compiler reports E013 at the reassignment.
@@ -62,15 +62,15 @@ A sale changes the price of a pear. Check the original price before reading it a
 
 ```text
 IT'S SHOWTIME
-    STAY HERE prices = {"apple": 30, "pear": 45}
-    STAY HERE sale = map.put(prices, "pear", 40)
-    STAY HERE original = prices["pear"]
-    WHAT IF THIS IS A DREAM original != NO CHANCE
-        TALK TO THE HAND original
-    TALK TO THE HAND sale["plum"] == NO CHANCE
-    REPEAT fruit, price in sale
-        TALK TO THE HAND fruit
-        TALK TO THE HAND price
+    STAY HERE PRICES = {"apple": 30, "pear": 45}
+    STAY HERE SALE = map.put(PRICES, "pear", 40)
+    STAY HERE ORIGINAL = PRICES["pear"]
+    WHAT IF THIS IS A DREAM ORIGINAL != NO CHANCE
+        TALK TO THE HAND ORIGINAL
+    TALK TO THE HAND SALE["plum"] == NO CHANCE
+    REPEAT FRUIT, PRICE in SALE
+        TALK TO THE HAND FRUIT
+        TALK TO THE HAND PRICE
 ```
 
 ```sh
@@ -86,19 +86,19 @@ Expect 45 and AFFIRMATIVE followed by apple, 30, pear and 40 on separate lines. 
 The loop sees the original two tickets. Each visit adds a ticket to the current line, even when GO ON skips printing. The slice includes positions 1 and 2.
 
 ```text
-WHAT'S IN THIS Ticket
-    name: string
+WHAT'S IN THIS TICKET
+    NAME: string
 
 IT'S SHOWTIME
-    STAY HERE guest = Ticket(name = string.concat("A", "da"))
-    LIQUID METAL line = [guest, guest]
-    REPEAT i, ticket in line
-        line = list.append(line, ticket)
-        WHAT IF THIS IS A DREAM i == 0
+    STAY HERE GUEST = TICKET(NAME = string.concat("A", "da"))
+    LIQUID METAL LINE = [GUEST, GUEST]
+    REPEAT I, CURRENT_TICKET in LINE
+        LINE = list.append(LINE, CURRENT_TICKET)
+        WHAT IF THIS IS A DREAM I == 0
             GO ON
-        TALK TO THE HAND ticket.name
-    TALK TO THE HAND list.length(line)
-    TALK TO THE HAND line[1..3][0].name
+        TALK TO THE HAND CURRENT_TICKET.NAME
+    TALK TO THE HAND list.length(LINE)
+    TALK TO THE HAND LINE[1..3][0].NAME
 ```
 
 Compile [snapshot.arn](https://github.com/kludw/arnie/blob/main/examples/snapshot.arn) through verified IR. Expect Ada, 4 and Ada on separate lines. The ownership report should show zero live bytes.
@@ -114,27 +114,27 @@ build/snapshot
 The error in the last position guards the text. The early return handles failure, so the continuing path can read the text. The first call discards both results explicitly.
 
 ```text
-WHAT THE HELL ARE YOU Problem
-    Missing(string)
+WHAT THE HELL ARE YOU PROBLEM
+    MISSING(string)
 
-LEARN IT WELL pair(ok: bool) (string, Problem?)
-    STAY HERE text = string.concat("a", "b")
-    WHAT IF THIS IS A DREAM ok
-        TAKE IT BACK text, NO CHANCE
-    TAKE IT BACK text, Problem.Missing(text)
+LEARN IT WELL PAIR(OK: bool) (string, PROBLEM?)
+    STAY HERE TEXT = string.concat("a", "b")
+    WHAT IF THIS IS A DREAM OK
+        TAKE IT BACK TEXT, NO CHANCE
+    TAKE IT BACK TEXT, PROBLEM.MISSING(TEXT)
 
-LEARN IT WELL choose(ok: bool) string?
-    STAY HERE text, err = pair(ok)
-    WHAT IF THIS IS A DREAM err != NO CHANCE
+LEARN IT WELL CHOOSE(OK: bool) string?
+    STAY HERE TEXT, ERR = PAIR(OK)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK NO CHANCE
-    TAKE IT BACK text
+    TAKE IT BACK TEXT
 
 IT'S SHOWTIME
-    STAY HERE _, _ = pair(NEGATIVE)
-    STAY HERE word = choose(AFFIRMATIVE)
-    WHAT IF THIS IS A DREAM word != NO CHANCE
-        TALK TO THE HAND word
-    TALK TO THE HAND NO CHANCE == choose(NEGATIVE)
+    STAY HERE _, _ = PAIR(NEGATIVE)
+    STAY HERE WORD = CHOOSE(AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM WORD != NO CHANCE
+        TALK TO THE HAND WORD
+    TALK TO THE HAND NO CHANCE == CHOOSE(NEGATIVE)
 ```
 
 Compile [checkedpair.arn](https://github.com/kludw/arnie/blob/main/examples/checkedpair.arn) and check that it prints ab and AFFIRMATIVE on separate lines. The ownership report should show zero live bytes.
@@ -165,11 +165,11 @@ Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block 
 
 ```text
 IT'S SHOWTIME
-    STAY HERE price = 12
-    WHAT IF THIS IS A DREAM price > 10
-        STAY HERE discount = 2
-        TALK TO THE HAND price - discount
-    TALK TO THE HAND price
+    STAY HERE PRICE = 12
+    WHAT IF THIS IS A DREAM PRICE > 10
+        STAY HERE DISCOUNT = 2
+        TALK TO THE HAND PRICE - DISCOUNT
+    TALK TO THE HAND PRICE
 ```
 
 Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0,"match_dispatches":0,"match_branches":0}`. Each probe compares a local or parameter name during lookup, including duplicate checks. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
@@ -179,18 +179,18 @@ Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"
 A function is pure unless its declaration starts with `DO IT`. A pure function can change its own local variables and call other pure functions. The entry block can perform effects. A pure function cannot print or call a function marked `DO IT`, even inside a nested expression.
 
 ```text
-LEARN IT WELL sumTo(n: int, total: int) int
-    WHAT IF THIS IS A DREAM n == 0
-        TAKE IT BACK total
-    TAKE IT BACK sumTo(n - 1, total + n)
+LEARN IT WELL SUM_TO(N: int, TOTAL: int) int
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK TOTAL
+    TAKE IT BACK SUM_TO(N - 1, TOTAL + N)
 
-DO IT LEARN IT WELL report(value: int) void
+DO IT LEARN IT WELL REPORT(VALUE: int) void
     TALK TO THE HAND "Sum of 1 through 100"
-    TALK TO THE HAND value
+    TALK TO THE HAND VALUE
     TAKE IT BACK
 
 IT'S SHOWTIME
-    report(sumTo(100, 0))
+    REPORT(SUM_TO(100, 0))
 ```
 
 Run `./build/arnie run examples/functions.arn`. The last line prints 5050. The recursive call replaces the current parameters and restarts the function without growing the stack.
@@ -205,17 +205,17 @@ Run `./build/arnie run examples/functions.arn`. The last line prints 5050. The r
 Use an enum when a value has several possible forms. A pending delivery needs no details. A sent delivery carries a destination and a parcel count.
 
 ```text
-WHAT THE HELL ARE YOU Delivery
-    Pending
-    Sent(string, int)
+WHAT THE HELL ARE YOU DELIVERY
+    PENDING
+    SENT(string, int)
 
-LEARN IT WELL shipped(code: string) Delivery
-    TAKE IT BACK Delivery.Sent(code, 2)
+LEARN IT WELL SHIPPED(CODE: string) DELIVERY
+    TAKE IT BACK DELIVERY.SENT(CODE, 2)
 
 IT'S SHOWTIME
-    STAY HERE order = shipped("North")
-    TALK TO THE HAND order != Delivery.Pending
-    TALK TO THE HAND order == Delivery.Sent("North", 3)
+    STAY HERE ORDER = SHIPPED("North")
+    TALK TO THE HAND ORDER != DELIVERY.PENDING
+    TALK TO THE HAND ORDER == DELIVERY.SENT("North", 3)
 ```
 
 Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, float, bool, string or bytes. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
@@ -225,20 +225,20 @@ Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first 
 Run `./build/arnie run examples/match.arn` to print 0 and 3. The first arm handles pending deliveries. The second ignores the destination with `_` and names the parcel count.
 
 ```text
-WHAT THE HELL ARE YOU Delivery
-    Pending
-    Sent(string, int)
+WHAT THE HELL ARE YOU DELIVERY
+    PENDING
+    SENT(string, int)
 
-LEARN IT WELL parcels(order: Delivery) int
-    HOW DO I LOOK order
-        Pending
+LEARN IT WELL PARCELS(ORDER: DELIVERY) int
+    HOW DO I LOOK ORDER
+        PENDING
             TAKE IT BACK 0
-        Sent(_, count)
-            TAKE IT BACK count
+        SENT(_, COUNT)
+            TAKE IT BACK COUNT
 
 IT'S SHOWTIME
-    TALK TO THE HAND parcels(Delivery.Pending)
-    TALK TO THE HAND parcels(Delivery.Sent("London", 3))
+    TALK TO THE HAND PARCELS(DELIVERY.PENDING)
+    TALK TO THE HAND PARCELS(DELIVERY.SENT("London", 3))
 ```
 
 Give each variant exactly one arm, in any order. The compiler checks coverage even for a known value. Names like `count` are immutable and visible only inside their arm. You can write `count: int` to check the declared payload type. Use a separate underscore for each unused payload.
@@ -248,22 +248,22 @@ Give each variant exactly one arm, in any order. The compiler checks coverage ev
 Run `./build/arnie run examples/dispatch.arn`. The single line `read` shows the function ran once. Only the selected arm prints its value, 42.
 
 ```text
-WHAT THE HELL ARE YOU Signal
-    Idle
-    Ready(int)
-    Done
+WHAT THE HELL ARE YOU SIGNAL
+    IDLE
+    READY(int)
+    DONE
 
-DO IT LEARN IT WELL readSignal() Signal
+DO IT LEARN IT WELL READ_SIGNAL() SIGNAL
     TALK TO THE HAND "read"
-    TAKE IT BACK Signal.Ready(42)
+    TAKE IT BACK SIGNAL.READY(42)
 
 IT'S SHOWTIME
-    HOW DO I LOOK readSignal()
-        Done
+    HOW DO I LOOK READ_SIGNAL()
+        DONE
             TALK TO THE HAND "done"
-        Ready(value)
-            TALK TO THE HAND value
-        Idle
+        READY(VALUE)
+            TALK TO THE HAND VALUE
+        IDLE
             TALK TO THE HAND "idle"
 ```
 
@@ -274,19 +274,19 @@ Use `./build/arnie check examples/dispatch.arn --stats` to see one dispatch and 
 Run `./build/arnie layout examples/layout.arn` to inspect this program without running it.
 
 ```text
-WHAT THE HELL ARE YOU Light
-    Off
-    On
+WHAT THE HELL ARE YOU LIGHT
+    OFF
+    ON
 
-WHAT THE HELL ARE YOU Reply
-    Empty
-    Pair(bool, int)
-    Text(string)
-    Flags(bool, bool)
+WHAT THE HELL ARE YOU REPLY
+    EMPTY
+    PAIR(bool, int)
+    TEXT(string)
+    FLAGS(bool, bool)
 
 IT'S SHOWTIME
-    TALK TO THE HAND Light.On != Light.Off
-    TALK TO THE HAND Reply.Flags(AFFIRMATIVE, NEGATIVE) != Reply.Empty
+    TALK TO THE HAND LIGHT.ON != LIGHT.OFF
+    TALK TO THE HAND REPLY.FLAGS(AFFIRMATIVE, NEGATIVE) != REPLY.EMPTY
 ```
 
 On macOS ARM64, Light needs a one-byte tag. Reply uses 24 bytes. Its tag takes one byte and seven bytes of padding place the shared payload at offset 8. Pair needs 16 bytes because its integer follows a padded boolean. Text and Flags reuse that space. Run the example with `./build/arnie run examples/layout.arn` to see both comparisons print AFFIRMATIVE.
@@ -296,27 +296,27 @@ On macOS ARM64, Light needs a one-byte tag. Reply uses 24 bytes. Its tag takes o
 Run `./build/arnie run examples/tree.arn` to visit a unary minus and its operand. The root map finds node 1. Its left index points to node 0. Each lookup or optional field needs a named guard before use. Output is `-` followed by `4` on the next line.
 
 ```text
-WHAT'S IN THIS Tree
-    nodes: [Node]
-    roots: {string: int}
+WHAT'S IN THIS TREE
+    NODES: [NODE]
+    ROOTS: {string: int}
 
-WHAT'S IN THIS Node
-    token: Token
-    left: int?
+WHAT'S IN THIS NODE
+    TOKEN: TOKEN
+    LEFT: int?
 
-WHAT'S IN THIS Token
-    text: string
+WHAT'S IN THIS TOKEN
+    TEXT: string
 
 IT'S SHOWTIME
-    STAY HERE leaf = Node(token = Token(text = "4"), left = NO CHANCE)
-    STAY HERE parent = Node(token = Token(text = "-"), left = 0)
-    STAY HERE tree = Tree(nodes = [leaf, parent], roots = {"expr": 1})
-    STAY HERE root = tree.roots["expr"]
-    WHAT IF THIS IS A DREAM root != NO CHANCE
-        TALK TO THE HAND tree.nodes[root].token.text
-        STAY HERE child = tree.nodes[root].left
-        WHAT IF THIS IS A DREAM child != NO CHANCE
-            TALK TO THE HAND tree.nodes[child].token.text
+    STAY HERE LEAF = NODE(TOKEN = TOKEN(TEXT = "4"), LEFT = NO CHANCE)
+    STAY HERE PARENT = NODE(TOKEN = TOKEN(TEXT = "-"), LEFT = 0)
+    STAY HERE CURRENT_TREE = TREE(NODES = [LEAF, PARENT], ROOTS = {"expr": 1})
+    STAY HERE ROOT = CURRENT_TREE.ROOTS["expr"]
+    WHAT IF THIS IS A DREAM ROOT != NO CHANCE
+        TALK TO THE HAND CURRENT_TREE.NODES[ROOT].TOKEN.TEXT
+        STAY HERE CHILD = CURRENT_TREE.NODES[ROOT].LEFT
+        WHAT IF THIS IS A DREAM CHILD != NO CHANCE
+            TALK TO THE HAND CURRENT_TREE.NODES[CHILD].TOKEN.TEXT
 ```
 
 Records can hold other records, enums, lists, maps and optionals. Field types can be declared later. Every chain of field types must end, even through a collection or optional. Use integer links for recursive data. List access checks bounds but cannot detect a loop of valid indices. Keep large trees in lists because deep or wide records copied by value can exceed native compiler or stack limits.
@@ -326,20 +326,20 @@ Records can hold other records, enums, lists, maps and optionals. Field types ca
 In legacy mode declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and a parameter type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
 
 ```text
-WHAT'S IN THIS Ticket
-    seat: int
-    zone: string
-    valid: bool
+WHAT'S IN THIS TICKET
+    SEAT: int
+    ZONE: string
+    VALID: bool
 
-LEARN IT WELL move(ticket: Ticket, seat: int) Ticket
-    TAKE IT BACK Ticket(zone = ticket.zone, valid = ticket.valid, seat = seat)
+LEARN IT WELL MOVE(CURRENT_TICKET: TICKET, SEAT: int) TICKET
+    TAKE IT BACK TICKET(ZONE = CURRENT_TICKET.ZONE, VALID = CURRENT_TICKET.VALID, SEAT = SEAT)
 
 IT'S SHOWTIME
-    STAY HERE original = Ticket(seat = 7, zone = "North", valid = AFFIRMATIVE)
-    STAY HERE updated = move(original, 12)
-    TALK TO THE HAND updated.zone
-    TALK TO THE HAND original.seat
-    TALK TO THE HAND updated.seat
+    STAY HERE ORIGINAL = TICKET(SEAT = 7, ZONE = "North", VALID = AFFIRMATIVE)
+    STAY HERE UPDATED = MOVE(ORIGINAL, 12)
+    TALK TO THE HAND UPDATED.ZONE
+    TALK TO THE HAND ORIGINAL.SEAT
+    TALK TO THE HAND UPDATED.SEAT
 ```
 
 Run `./build/arnie run examples/records.arn`. It prints North, 7 and 12 on separate lines. The function returns a new ticket and the original keeps its seat. You can reassign a whole `LIQUID METAL` binding to another value of the same record type. Individual fields stay immutable. Select a field with a dot before printing or comparing it.
@@ -359,8 +359,8 @@ To preview a buffer from standard input, run `./build/arnie fmt - --stdout < exa
 ```text
 # Count both rows.
 IT'S SHOWTIME
-    STAY HERE seats = 7 + 5  # front and back
-    TALK TO THE HAND seats
+    STAY HERE SEATS = 7 + 5  # front and back
+    TALK TO THE HAND SEATS
 ```
 
 Only preview treats `-` as standard input. Use `./-` to preview a file named `-`. Diagnostics label the stream `<stdin>`. A failed validation produces no preview. The formatter needs temporary space for the formatted candidate.
@@ -372,11 +372,11 @@ File input must be a regular file. It maps consistent space indentation to four 
 Run `./build/arnie run examples/diagnostics.arn` to print 2.
 
 ```text
-LEARN IT WELL pick(_: string, count: int) int
-    TAKE IT BACK count
+LEARN IT WELL PICK(_: string, COUNT: int) int
+    TAKE IT BACK COUNT
 
 IT'S SHOWTIME
-    TALK TO THE HAND pick("🌍é", 2)
+    TALK TO THE HAND PICK("🌍é", 2)
 ```
 
 Replace the second argument with `NEGATIVE` in a copy and compare both views.
@@ -412,19 +412,19 @@ Higher-order functions, nested patterns, decimal arithmetic, sets, concurrency a
 Run `./build/arnie run examples/declarations.arn`. The function can use a type declared later in the file. The constructor lists the last field first. The result is 10 because field names determine which values the function reads.
 
 ```text
-LEARN IT WELL total(batch: Batch) int
-    TAKE IT BACK batch.first + batch.last
+LEARN IT WELL TOTAL(CURRENT_BATCH: BATCH) int
+    TAKE IT BACK CURRENT_BATCH.FIRST + CURRENT_BATCH.LAST
 
-WHAT'S IN THIS Batch
-    first: int
-    second: int
-    third: int
-    fourth: int
-    last: int
+WHAT'S IN THIS BATCH
+    FIRST: int
+    SECOND: int
+    THIRD: int
+    FOURTH: int
+    LAST: int
 
 IT'S SHOWTIME
-    STAY HERE batch = Batch(last = 8, first = 2, second = 3, third = 4, fourth = 5)
-    TALK TO THE HAND total(batch)
+    STAY HERE CURRENT_BATCH = BATCH(LAST = 8, FIRST = 2, SECOND = 3, THIRD = 4, FOURTH = 5)
+    TALK TO THE HAND TOTAL(CURRENT_BATCH)
 ```
 
 ## Optional values
@@ -432,14 +432,14 @@ IT'S SHOWTIME
 Run `./build/arnie run examples/optional.arn`. The first call passes a present zero. The second passes an absent value and returns early. Output is 0 followed by -1.
 
 ```text
-LEARN IT WELL score(value: int?) int
-    WHAT IF THIS IS A DREAM value == NO CHANCE
+LEARN IT WELL SCORE(VALUE: int?) int
+    WHAT IF THIS IS A DREAM VALUE == NO CHANCE
         TAKE IT BACK -1
-    TAKE IT BACK value
+    TAKE IT BACK VALUE
 
 IT'S SHOWTIME
-    TALK TO THE HAND score(0)
-    TALK TO THE HAND score(NO CHANCE)
+    TALK TO THE HAND SCORE(0)
+    TALK TO THE HAND SCORE(NO CHANCE)
 ```
 
 Use an optional scalar, record or enum in local annotations, parameters and results. An empty string and NEGATIVE are present values. Give a bare absence a type, as in `STAY HERE name: string? = NO CHANCE`. A guard such as `name != NO CHANCE` lets the true branch read the string. After assignment, check again.
@@ -449,19 +449,19 @@ Use an optional scalar, record or enum in local annotations, parameters and resu
 Run `./build/arnie run examples/flow.arn`. The first call prints 42 and the second prints 0. Only the path past the first return has a proven value. The reset branch can clear that value.
 
 ```text
-LEARN IT WELL adjust(reset: bool) int
-    LIQUID METAL n: int? = 42
-    WHAT IF THIS IS A DREAM n == NO CHANCE
+LEARN IT WELL ADJUST(RESET: bool) int
+    LIQUID METAL N: int? = 42
+    WHAT IF THIS IS A DREAM N == NO CHANCE
         TAKE IT BACK -1
-    WHAT IF THIS IS A DREAM reset
-        n = NO CHANCE
-    WHAT IF THIS IS A DREAM n == NO CHANCE
+    WHAT IF THIS IS A DREAM RESET
+        N = NO CHANCE
+    WHAT IF THIS IS A DREAM N == NO CHANCE
         TAKE IT BACK 0
-    TAKE IT BACK n
+    TAKE IT BACK N
 
 IT'S SHOWTIME
-    TALK TO THE HAND adjust(NEGATIVE)
-    TALK TO THE HAND adjust(AFFIRMATIVE)
+    TALK TO THE HAND ADJUST(NEGATIVE)
+    TALK TO THE HAND ADJUST(AFFIRMATIVE)
 ```
 
 Remove lines 7 and 8 to see E010 on the final return. The note points to the reassignment on line 6, column 9. Recheck after the branches meet, even when only one branch changed the value.
@@ -471,23 +471,23 @@ Remove lines 7 and 8 to see E010 on the final return. The note points to the rea
 Run `./build/arnie run examples/returns.arn`. The first call prints 42. In the second call, the early return produces -1 before the program can read the placeholder zero.
 
 ```text
-WHAT THE HELL ARE YOU Problem
-    Missing
+WHAT THE HELL ARE YOU PROBLEM
+    MISSING
 
-LEARN IT WELL fetch(ok: bool) (int, Problem?)
-    WHAT IF THIS IS A DREAM ok
+LEARN IT WELL FETCH(OK: bool) (int, PROBLEM?)
+    WHAT IF THIS IS A DREAM OK
         TAKE IT BACK 42, NO CHANCE
-    TAKE IT BACK 0, Problem.Missing
+    TAKE IT BACK 0, PROBLEM.MISSING
 
-LEARN IT WELL answer(ok: bool) int
-    STAY HERE data, err = fetch(ok)
-    WHAT IF THIS IS A DREAM err != NO CHANCE
+LEARN IT WELL ANSWER(OK: bool) int
+    STAY HERE DATA, ERR = FETCH(OK)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK -1
-    TAKE IT BACK data
+    TAKE IT BACK DATA
 
 IT'S SHOWTIME
-    TALK TO THE HAND answer(AFFIRMATIVE)
-    TALK TO THE HAND answer(NEGATIVE)
+    TALK TO THE HAND ANSWER(AFFIRMATIVE)
+    TALK TO THE HAND ANSWER(NEGATIVE)
 ```
 
 Return one expression per position, evaluated from left to right. Bind one name or `_` per position. For example, `STAY HERE _, _ = fetch(ok)` discards both results. To keep just the error, write `STAY HERE _, err = fetch(ok)` and test or return it.
@@ -499,19 +499,19 @@ The bootstrap treats any final optional enum in a list of two or more results as
 Run `./build/arnie run examples/provenance.arn`. It prints 11 and 20. Each underscore drops one value. Each check protects only values from its own call.
 
 ```text
-WHAT THE HELL ARE YOU Problem
-    Missing
+WHAT THE HELL ARE YOU PROBLEM
+    MISSING
 
-LEARN IT WELL pair(n: int) (int, int, Problem?)
-    TAKE IT BACK n, n + 1, NO CHANCE
+LEARN IT WELL PAIR(N: int) (int, int, PROBLEM?)
+    TAKE IT BACK N, N + 1, NO CHANCE
 
 IT'S SHOWTIME
-    STAY HERE _, left, first = pair(10)
-    STAY HERE right, _, second = pair(20)
-    WHAT IF THIS IS A DREAM first == NO CHANCE
-        TALK TO THE HAND left
-    WHAT IF THIS IS A DREAM second == NO CHANCE
-        TALK TO THE HAND right
+    STAY HERE _, LEFT, FIRST = PAIR(10)
+    STAY HERE RIGHT, _, SECOND = PAIR(20)
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        TALK TO THE HAND LEFT
+    WHAT IF THIS IS A DREAM SECOND == NO CHANCE
+        TALK TO THE HAND RIGHT
 ```
 
 In a copy, change line 11 to print `right`. Run `./build/arnie check copy.arn --json`. E010 marks `right` at line 11, column 26. The two `related` entries identify `second` at line 9, column 25 and then `pair(20)` at column 34. Move the read under the second check. If you discard the error while keeping a value, E020 marks that underscore and relates the call.
@@ -521,18 +521,18 @@ In a copy, change line 11 to print `right`. Run `./build/arnie check copy.arn --
 Save this as `examples/testing.arn` or use the copy in the repository.
 
 ```text
-LEARN IT WELL double(n: int) int
-    TAKE IT BACK n * 2
+LEARN IT WELL DOUBLE(N: int) int
+    TAKE IT BACK N * 2
 
 COME OVER AND FIND OUT "positive"
-    NO FEAR double(3) == 6
+    NO FEAR DOUBLE(3) == 6
 
 COME OVER AND FIND OUT "zero"
     TALK TO THE HAND "checking zero"
-    NO FEAR double(0) == 0
+    NO FEAR DOUBLE(0) == 0
 
 IT'S SHOWTIME
-    TALK TO THE HAND double(21)
+    TALK TO THE HAND DOUBLE(21)
 ```
 
 Run `./build/arnie test examples/testing.arn`. Both cases pass and the second prints `checking zero`. The entry runs only with an ordinary program invocation such as `./build/arnie run examples/testing.arn`, which prints 42.
@@ -544,19 +544,19 @@ Change 6 to 7 in the first assertion and add `--json` to the test command. The f
 Save this as `examples/benchmark.arn` or use the included example.
 
 ```text
-LEARN IT WELL checksum(n: int) int
-    LIQUID METAL i = 0
-    LIQUID METAL sum = 0
-    REPEAT i < n
-        sum += i
-        i += 1
-    TAKE IT BACK sum
+LEARN IT WELL CHECKSUM(N: int) int
+    LIQUID METAL I = 0
+    LIQUID METAL SUM = 0
+    REPEAT I < N
+        SUM += I
+        I += 1
+    TAKE IT BACK SUM
 
 LET'S KICK SOME ICE "sum to 999"
-    TAKE IT BACK checksum(1000)
+    TAKE IT BACK CHECKSUM(1000)
 
 IT'S SHOWTIME
-    TALK TO THE HAND checksum(1000)
+    TALK TO THE HAND CHECKSUM(1000)
 ```
 
 Run `./build/arnie run examples/benchmark.arn` to check the answer, 499500. Then run `./build/arnie bench examples/benchmark.arn --json`. Look for the same checksum. Compare `median_ns` with `mad_ns` to see how much the batches vary. Each sample covers 64 calls. Divide the median by 64 for an estimate per call. Drop `--json` for a short report.
@@ -568,17 +568,17 @@ Use a pure block and return an int with `TAKE IT BACK`. Keep printing in the ent
 Run `./build/arnie run examples/strings.arn`. The first line prints Hello, Ada! and the second prints Hello, Ada. The label keeps its original text after the function returns and after the second concatenation.
 
 ```text
-WHAT'S IN THIS Label
-    text: string
+WHAT'S IN THIS LABEL
+    TEXT: string
 
-LEARN IT WELL greet(name: string) Label
-    STAY HERE message = string.concat("Hello, ", name)
-    TAKE IT BACK Label(text = message)
+LEARN IT WELL GREET(NAME: string) LABEL
+    STAY HERE MESSAGE = string.concat("Hello, ", NAME)
+    TAKE IT BACK LABEL(TEXT = MESSAGE)
 
 IT'S SHOWTIME
-    STAY HERE label = greet("Ada")
-    TALK TO THE HAND string.concat(label.text, "!")
-    TALK TO THE HAND label.text
+    STAY HERE GREETING = GREET("Ada")
+    TALK TO THE HAND string.concat(GREETING.TEXT, "!")
+    TALK TO THE HAND GREETING.TEXT
 ```
 
 Pass exactly two strings to `string.concat`. The compiler manages their lifetimes automatically.
@@ -590,9 +590,9 @@ Run `./build/arnie run examples/interpolation.arn` to print `{Zoë} scored 10. R
 {% raw %}
 ```text
 IT'S SHOWTIME
-    STAY HERE name = "Zoë"
-    STAY HERE score = 9
-    TALK TO THE HAND "\{{name}\} scored {score + 1}. Ready? {score > 0}"
+    STAY HERE NAME = "Zoë"
+    STAY HERE SCORE = 9
+    TALK TO THE HAND "\{{NAME}\} scored {SCORE + 1}. Ready? {SCORE > 0}"
 ```
 {% endraw %}
 
@@ -604,16 +604,16 @@ Run `./build/arnie run examples/bytes.arn`. The source comment occupies 19 bytes
 
 ```text
 IT'S SHOWTIME
-    STAY HERE source = "# café 東京 🦋"
-    STAY HERE data = bytes.encode(source)
-    TALK TO THE HAND bytes.length(data)
-    TALK TO THE HAND string.length(source)
-    STAY HERE word = string.decode(bytes.slice(data, 2, 7))
-    WHAT IF THIS IS A DREAM word != NO CHANCE
-        TALK TO THE HAND word
-    STAY HERE n = int.parse("-42")
-    WHAT IF THIS IS A DREAM n != NO CHANCE
-        TALK TO THE HAND string.fromInt(n)
+    STAY HERE SOURCE = "# café 東京 🦋"
+    STAY HERE DATA = bytes.encode(SOURCE)
+    TALK TO THE HAND bytes.length(DATA)
+    TALK TO THE HAND string.length(SOURCE)
+    STAY HERE WORD = string.decode(bytes.slice(DATA, 2, 7))
+    WHAT IF THIS IS A DREAM WORD != NO CHANCE
+        TALK TO THE HAND WORD
+    STAY HERE N = int.parse("-42")
+    WHAT IF THIS IS A DREAM N != NO CHANCE
+        TALK TO THE HAND string.fromInt(N)
 ```
 
 Use `bytes.at(data, 0)` to read the first octet as an int. Build binary data with `bytes.concat` and `bytes.fromInt`, including zero. An index outside the data, a reversed or out-of-range slice, or an octet outside 0 through 255 stops execution with `byte range out of bounds`. Check the length before indexing.
@@ -625,21 +625,21 @@ Use `bytes.at(data, 0)` to read the first octet as an int. Build binary data wit
 The [accounting example](https://github.com/kludw/arnie/blob/main/examples/accounting.arn) passes a boxed string through 10,000 tail jumps and returns the payload early. Both prints use the same allocation.
 
 ```text
-WHAT THE HELL ARE YOU Box
-    Full(string)
+WHAT THE HELL ARE YOU BOX
+    FULL(string)
 
-LEARN IT WELL unwrap(n: int, box: Box) string
-    STAY HERE copy = box
-    WHAT IF THIS IS A DREAM n == 0
-        HOW DO I LOOK copy
-            Full(value)
-                TAKE IT BACK value
-    TAKE IT BACK unwrap(n - 1, copy)
+LEARN IT WELL UNWRAP(N: int, CURRENT_BOX: BOX) string
+    STAY HERE COPY = CURRENT_BOX
+    WHAT IF THIS IS A DREAM N == 0
+        HOW DO I LOOK COPY
+            FULL(VALUE)
+                TAKE IT BACK VALUE
+    TAKE IT BACK UNWRAP(N - 1, COPY)
 
 IT'S SHOWTIME
-    STAY HERE shared = string.concat("a", "b")
-    TALK TO THE HAND unwrap(10000, Box.Full(shared))
-    TALK TO THE HAND shared
+    STAY HERE SHARED = string.concat("a", "b")
+    TALK TO THE HAND UNWRAP(10000, BOX.FULL(SHARED))
+    TALK TO THE HAND SHARED
 ```
 
 ```sh
@@ -656,12 +656,12 @@ Run `./build/arnie run examples/floats.arn`. The two shares are 3.5 each. Conver
 
 ```text
 IT'S SHOWTIME
-    STAY HERE total = float.fromInt(7)
-    STAY HERE share: float = total / 2.0
-    TALK TO THE HAND "Each share is {share}"
-    STAY HERE whole = int.fromFloat(share)
-    WHAT IF THIS IS A DREAM whole != NO CHANCE
-        TALK TO THE HAND whole
+    STAY HERE TOTAL = float.fromInt(7)
+    STAY HERE SHARE: float = TOTAL / 2.0
+    TALK TO THE HAND "Each share is {SHARE}"
+    STAY HERE WHOLE = int.fromFloat(SHARE)
+    WHAT IF THIS IS A DREAM WHOLE != NO CHANCE
+        TALK TO THE HAND WHOLE
 ```
 
 Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.
@@ -671,16 +671,16 @@ Write a digit on both sides of the point. Convert both operands to the same type
 Run `./build/arnie run examples/lists.arn`. Appending blue leaves two tokens in the original list. The slice includes green and blue, indexed from zero again.
 
 ```text
-WHAT'S IN THIS Token
-    text: string
+WHAT'S IN THIS TOKEN
+    TEXT: string
 
 IT'S SHOWTIME
-    STAY HERE tokens = [Token(text = "red"), Token(text = "green")]
-    STAY HERE more = list.append(tokens, Token(text = "blue"))
-    TALK TO THE HAND list.length(tokens)
-    REPEAT i, token in more[1..3]
-        TALK TO THE HAND "{i} {token.text}"
-    TALK TO THE HAND more[0].text
+    STAY HERE TOKENS = [TOKEN(TEXT = "red"), TOKEN(TEXT = "green")]
+    STAY HERE MORE = list.append(TOKENS, TOKEN(TEXT = "blue"))
+    TALK TO THE HAND list.length(TOKENS)
+    REPEAT I, ITEM in MORE[1..3]
+        TALK TO THE HAND "{I} {ITEM.TEXT}"
+    TALK TO THE HAND MORE[0].TEXT
 ```
 
 Start an empty list with `LIQUID METAL tokens: [Token] = []`. Assign the result of `list.append` back to tokens to keep the new list. Use `REPEAT token in tokens` when you only need the item. The loop reads one snapshot, even if you replace tokens inside the loop. Check that each index is nonnegative and smaller than the length. Both slice bounds are required. Equal bounds give an empty list.
@@ -691,27 +691,27 @@ Run `./build/arnie run examples/maps.arn`. A symbol at address zero is present. 
 
 ```text
 IT'S SHOWTIME
-    STAY HERE symbols = {"start": 0, "end": 12}
-    STAY HERE updated = map.put(symbols, "start", 4)
-    STAY HERE address = symbols["start"]
-    WHAT IF THIS IS A DREAM address != NO CHANCE
-        TALK TO THE HAND address
-    TALK TO THE HAND symbols["missing"] == NO CHANCE
-    REPEAT name, offset in updated
-        TALK TO THE HAND "{name} {offset}"
+    STAY HERE SYMBOLS = {"start": 0, "end": 12}
+    STAY HERE UPDATED = map.put(SYMBOLS, "start", 4)
+    STAY HERE ADDRESS = SYMBOLS["start"]
+    WHAT IF THIS IS A DREAM ADDRESS != NO CHANCE
+        TALK TO THE HAND ADDRESS
+    TALK TO THE HAND SYMBOLS["missing"] == NO CHANCE
+    REPEAT NAME, OFFSET in UPDATED
+        TALK TO THE HAND "{NAME} {OFFSET}"
 ```
 
 Run `./build/arnie run examples/deletion.arn`. Assign the returned map to keep a deletion. Removing a missing key leaves the map unchanged. Reinserting start places it after end. The original still has two entries.
 
 ```text
 IT'S SHOWTIME
-    STAY HERE original = {"start": 0, "end": 12}
-    LIQUID METAL symbols = map.delete(original, "start")
-    TALK TO THE HAND symbols["start"] == NO CHANCE
-    symbols = map.put(symbols, "start", 4)
-    REPEAT name, address in symbols
-        TALK TO THE HAND "{name} {address}"
-    TALK TO THE HAND map.length(original)
+    STAY HERE ORIGINAL = {"start": 0, "end": 12}
+    LIQUID METAL SYMBOLS = map.delete(ORIGINAL, "start")
+    TALK TO THE HAND SYMBOLS["start"] == NO CHANCE
+    SYMBOLS = map.put(SYMBOLS, "start", 4)
+    REPEAT NAME, ADDRESS in SYMBOLS
+        TALK TO THE HAND "{NAME} {ADDRESS}"
+    TALK TO THE HAND map.length(ORIGINAL)
 ```
 
 Start empty with `LIQUID METAL symbols: {string: int} = {}`. Assign the result of `map.put` to keep the update. Use `map.length(symbols)` to count distinct keys. A single loop binding receives the value. For record values, bind the lookup and check presence before reading a field.
@@ -722,18 +722,18 @@ Run `./build/arnie run examples/growth.arn`. The loop grows a single list. Keepi
 
 ```text
 IT'S SHOWTIME
-    LIQUID METAL xs: [int] = []
-    REPEAT list.length(xs) < 100000
-        xs = list.append(xs, list.length(xs))
-    STAY HERE old = xs
-    xs = list.append(xs, -1)
-    LIQUID METAL sum = 0
-    REPEAT x in old
-        sum += x
-    TALK TO THE HAND sum
-    TALK TO THE HAND list.length(old)
-    TALK TO THE HAND old[99999]
-    TALK TO THE HAND xs[100000]
+    LIQUID METAL XS: [int] = []
+    REPEAT list.length(XS) < 100000
+        XS = list.append(XS, list.length(XS))
+    STAY HERE OLD = XS
+    XS = list.append(XS, -1)
+    LIQUID METAL SUM = 0
+    REPEAT X in OLD
+        SUM += X
+    TALK TO THE HAND SUM
+    TALK TO THE HAND list.length(OLD)
+    TALK TO THE HAND OLD[99999]
+    TALK TO THE HAND XS[100000]
 ```
 
 ```sh
@@ -749,24 +749,24 @@ Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts exp
 Declare the operations with TRUST ME. Use YOU ARE JOHN CONNOR to supply each operation for a concrete type. The compiler checks the parameter types in order, result and DO IT marker. Parameter names may differ. Inside a method, self is the immutable receiver. A method may ignore it.
 
 ```text
-TRUST ME Reader
-    LEARN IT WELL read(offset: int) int
+TRUST ME READER
+    LEARN IT WELL READ(OFFSET: int) int
 
-WHAT'S IN THIS Meter
-    value: int
+WHAT'S IN THIS METER
+    VALUE: int
 
-YOU ARE JOHN CONNOR Reader for Meter
-    LEARN IT WELL read(n: int) int
-        TAKE IT BACK self.value + n
+YOU ARE JOHN CONNOR READER for METER
+    LEARN IT WELL READ(N: int) int
+        TAKE IT BACK self.VALUE + N
 
-LEARN IT WELL measure(source: Reader) int
-    TAKE IT BACK source.read(2)
+LEARN IT WELL MEASURE(SOURCE: READER) int
+    TAKE IT BACK SOURCE.READ(2)
 
 IT'S SHOWTIME
-    STAY HERE meter = Meter(value = 40)
-    TALK TO THE HAND meter.read(2)
-    TALK TO THE HAND Reader.read(meter, 2)
-    TALK TO THE HAND measure(meter)
+    STAY HERE CURRENT_METER = METER(VALUE = 40)
+    TALK TO THE HAND CURRENT_METER.READ(2)
+    TALK TO THE HAND READER.READ(CURRENT_METER, 2)
+    TALK TO THE HAND MEASURE(CURRENT_METER)
 ```
 
 All three lines print 42. The first call picks the method by receiver type. The second names Reader explicitly, which also resolves ambiguity if two interfaces define read. Both compile to a direct call. The third passes a Meter into a function that accepts any explicit Reader implementation.
@@ -777,9 +777,9 @@ Build the example with `./build/arnie build examples/arguments.arn -o build/argu
 
 ```text
 IT'S SHOWTIME
-    STAY HERE word, err = ioArgument(0)
-    WHAT IF THIS IS A DREAM err == NO CHANCE
-        STAY HERE _ = ioStdout(bytes.encode("{word}\n"))
+    STAY HERE WORD, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE _ = ioStdout(bytes.encode("{WORD}\n"))
     I GUESS NOT
         TALK TO THE HAND "Pass a word"
 ```
@@ -795,37 +795,37 @@ Build `./build/arnie build examples/stream.arn -o build/stream`. Run `./build/st
 For a positive request, keep writing every nonempty chunk, including a short final one. A successful write can leave bytes buffered. Check both closes before returning success. Early error returns release open streams automatically.
 
 ```text
-DO IT LEARN IT WELL copy(source: string, destination: string) int
-    STAY HERE reader, first = ioReader(source)
-    WHAT IF THIS IS A DREAM first != NO CHANCE
+DO IT LEARN IT WELL COPY(SOURCE: string, DESTINATION: string) int
+    STAY HERE READER, FIRST = ioReader(SOURCE)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
         TAKE IT BACK 2
-    STAY HERE writer, second = ioWriter(destination)
-    WHAT IF THIS IS A DREAM second != NO CHANCE
+    STAY HERE WRITER, SECOND = ioWriter(DESTINATION)
+    WHAT IF THIS IS A DREAM SECOND != NO CHANCE
         TAKE IT BACK 3
     REPEAT
-        STAY HERE data, failure = ioReadChunk(reader, 65536)
-        WHAT IF THIS IS A DREAM failure != NO CHANCE
+        STAY HERE DATA, FAILURE = ioReadChunk(READER, 65536)
+        WHAT IF THIS IS A DREAM FAILURE != NO CHANCE
             TAKE IT BACK 4
-        WHAT IF THIS IS A DREAM bytes.length(data) == 0
+        WHAT IF THIS IS A DREAM bytes.length(DATA) == 0
             ABORT MISSION
-        WHAT IF THIS IS A DREAM ioWriteChunk(writer, data) != NO CHANCE
+        WHAT IF THIS IS A DREAM ioWriteChunk(WRITER, DATA) != NO CHANCE
             TAKE IT BACK 5
-    STAY HERE sent = ioClose(writer)
-    STAY HERE received = ioClose(reader)
-    WHAT IF THIS IS A DREAM sent != NO CHANCE || received != NO CHANCE
+    STAY HERE SENT = ioClose(WRITER)
+    STAY HERE RECEIVED = ioClose(READER)
+    WHAT IF THIS IS A DREAM SENT != NO CHANCE || RECEIVED != NO CHANCE
         TAKE IT BACK 6
     TAKE IT BACK 0
 
 IT'S SHOWTIME
-    STAY HERE source, first = ioArgument(0)
-    WHAT IF THIS IS A DREAM first != NO CHANCE
+    STAY HERE SOURCE, FIRST = ioArgument(0)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
         TALK TO THE HAND "Pass two distinct file paths"
     I GUESS NOT
-        STAY HERE destination, second = ioArgument(1)
-        WHAT IF THIS IS A DREAM second != NO CHANCE
+        STAY HERE DESTINATION, SECOND = ioArgument(1)
+        WHAT IF THIS IS A DREAM SECOND != NO CHANCE
             TALK TO THE HAND "Pass two distinct file paths"
         I GUESS NOT
-            ioStatus(copy(source, destination))
+            ioStatus(COPY(SOURCE, DESTINATION))
 ```
 
 ## Incremental builds
@@ -929,8 +929,8 @@ Save this as examples/tokens.arn or use the included file.
 ```text
 IT'S SHOWTIME
     # Count UTF-8 bytes
-    STAY HERE word = "café"
-    TALK TO THE HAND bytes.length(bytes.encode(word))
+    STAY HERE WORD = "café"
+    TALK TO THE HAND bytes.length(bytes.encode(WORD))
 ```
 
 Run `build/arnie run examples/tokens.arn` to print 5. Then try `build/arnie tokens examples/tokens.arn`. The first row, `KEYWORD 0 13`, covers the whole entry phrase. Slice the original bytes from offset 0 up to but excluding 13 to recover the spelling. The comment gets its own row. Look for a seven-byte STRING span including both quotes and the two bytes of é.
@@ -949,14 +949,14 @@ Run `build/arnie run examples/precedence.arn` for 7. Then run `build/arnie parse
 Run `build/arnie run examples/recovery.arn` to print 41.
 
 ```text
-LEARN IT WELL twice(x: int) int
-    TAKE IT BACK x * 2
+LEARN IT WELL TWICE(X: int) int
+    TAKE IT BACK X * 2
 
-LEARN IT WELL next(y: int) int
-    TAKE IT BACK y + 1
+LEARN IT WELL NEXT(Y: int) int
+    TAKE IT BACK Y + 1
 
 IT'S SHOWTIME
-    TALK TO THE HAND next(twice(20))
+    TALK TO THE HAND NEXT(TWICE(20))
 ```
 
 Save a copy and remove the colons after x and y. Run `build/arnie parse` on that copy. Each diagnostic points to the first int after a missing colon. The parser skips each damaged function’s body and resumes at the next declaration.
@@ -968,19 +968,19 @@ Parse works on one file at a time. It keeps the source and significant tokens in
 Run `build/arnie resolve examples/resolution.arn`. The row `ref 0:44 step 0:71` connects the call inside answer to step in the same file. The recursive call at byte 179 points to the same definition. Run the program with `build/arnie run examples/resolution.arn` to print Answer 42.
 
 ```text
-LEARN IT WELL answer() int
-    TAKE IT BACK step(2, 40)
+LEARN IT WELL ANSWER() int
+    TAKE IT BACK STEP(2, 40)
 
-LEARN IT WELL step(n: int, total: int) int
-    WHAT IF THIS IS A DREAM n == 0
-        TAKE IT BACK total
-    TAKE IT BACK step(n - 1, total + 1)
+LEARN IT WELL STEP(N: int, TOTAL: int) int
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK TOTAL
+    TAKE IT BACK STEP(N - 1, TOTAL + 1)
 
 IT'S SHOWTIME
-    STAY HERE result: int = answer()
-    WHAT IF THIS IS A DREAM result > 0
-        STAY HERE message: string = "Answer {result}"
-        TALK TO THE HAND message
+    STAY HERE RESULT: int = ANSWER()
+    WHAT IF THIS IS A DREAM RESULT > 0
+        STAY HERE MESSAGE: string = "Answer {RESULT}"
+        TALK TO THE HAND MESSAGE
 ```
 
 Try `build/arnie resolve examples/modules.arn` to see a call cross files. Read each file row to map its number to a path. File numbers and byte offsets start at zero. A local becomes visible after its initializer. Moving the print outside the branch in the first example makes message unknown. The command can print partial rows before an error, so always check its exit status.
@@ -990,16 +990,16 @@ Try `build/arnie resolve examples/modules.arn` to see a call cross files. Read e
 Save this program as `examples/checked.arn` or use the copy in the repository.
 
 ```text
-WHAT THE HELL ARE YOU Fault
-    Empty
+WHAT THE HELL ARE YOU FAULT
+    EMPTY
 
-LEARN IT WELL read() (int, Fault?)
+LEARN IT WELL READ() (int, FAULT?)
     TAKE IT BACK 42, NO CHANCE
 
 IT'S SHOWTIME
-    STAY HERE answer, err = read()
-    WHAT IF THIS IS A DREAM err == NO CHANCE
-        TALK TO THE HAND answer
+    STAY HERE ANSWER, ERR = READ()
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND ANSWER
 ```
 
 Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/arnie run examples/checked.arn` to print 42. Move the print one indentation level left and run typecheck again. The print now also runs on the error path, so E010 points at answer. Compare the code, start and end with `build/arnie check examples/checked.arn --json`.
@@ -1048,11 +1048,11 @@ Save this as examples/context.arn or use the included copy.
 
 ```text
 ## Return the next number.
-TURN IT ON LEARN IT WELL nextNumber(n: int) int
-    TAKE IT BACK n + 1
+TURN IT ON LEARN IT WELL NEXT_NUMBER(N: int) int
+    TAKE IT BACK N + 1
 
 IT'S SHOWTIME
-    TALK TO THE HAND nextNumber(41)
+    TALK TO THE HAND NEXT_NUMBER(41)
 ```
 
 ```sh
@@ -1069,11 +1069,11 @@ The program prints 42. Describe lists nextNumber with an int parameter and resul
 The call case in examples/conformance.arn prints 42.
 
 ```text
-LEARN IT WELL twice(n: int) int
-    TAKE IT BACK n * 2
+LEARN IT WELL TWICE(N: int) int
+    TAKE IT BACK N * 2
 
 IT'S SHOWTIME
-    TALK TO THE HAND twice(21)
+    TALK TO THE HAND TWICE(21)
 ```
 
 Run `build/arnie conformance > build/report.json` with Python 3 and cc available. Inspect the report even if the command exits 1. Each difference lists the reference value first, then the candidate, with the complete source and any generator seed. Keep the JSON to replay a failure. Save the decoded source as a .arn file and rerun the reported phase. For a check difference compare `build/arnie check FILE --json` with `build/arnie typecheck FILE`.
@@ -1085,16 +1085,16 @@ To compare another build, pass its executable as the last argument. It must impl
 Run `build/arnie ir examples/ownership.arn` to inspect this program.
 
 ```text
-LEARN IT WELL pick(a: string, b: string, n: int) string
-    STAY HERE copy = a
-    WHAT IF THIS IS A DREAM n == 0
-        TAKE IT BACK copy
-    TAKE IT BACK pick(b, a, n - 1)
+LEARN IT WELL PICK(A: string, B: string, N: int) string
+    STAY HERE COPY = A
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK COPY
+    TAKE IT BACK PICK(B, A, N - 1)
 
 IT'S SHOWTIME
-    STAY HERE shared = string.concat("a", "b")
-    TALK TO THE HAND pick(shared, "other", 3)
-    TALK TO THE HAND shared
+    STAY HERE SHARED = string.concat("a", "b")
+    TALK TO THE HAND PICK(SHARED, "other", 3)
+    TALK TO THE HAND SHARED
 ```
 
 Run `build/arnie run examples/ownership.arn` to print other and then ab. Each step swaps the first two arguments. Look for `retain b` followed by `retain a` before either parameter is released. The tail jump takes those staged arguments into the next iteration. At zero, `retain copy` keeps the result alive across the releases. The caller still owns shared when it prints the second line.
@@ -1107,11 +1107,11 @@ A butterfly takes four bytes in UTF-8. The first byte is 240. Slicing just that 
 
 ```text
 IT'S SHOWTIME
-    STAY HERE data = bytes.encode("🦋")
-    STAY HERE first = bytes.at(data, 0)
-    STAY HERE part = bytes.slice(data, 0, 1)
-    TALK TO THE HAND "First byte {first} of {bytes.length(data)}"
-    WHAT IF THIS IS A DREAM string.decode(part) == NO CHANCE
+    STAY HERE DATA = bytes.encode("🦋")
+    STAY HERE FIRST = bytes.at(DATA, 0)
+    STAY HERE PART = bytes.slice(DATA, 0, 1)
+    TALK TO THE HAND "First byte {FIRST} of {bytes.length(DATA)}"
+    WHAT IF THIS IS A DREAM string.decode(PART) == NO CHANCE
         TALK TO THE HAND "Incomplete character"
 ```
 
@@ -1131,14 +1131,14 @@ Run `build/arnie run examples/optimized.arn`. The program prints ab and then 42.
 
 ```text
 IT'S SHOWTIME
-    LIQUID METAL x = string.concat("a", "b")
-    x = x
-    STAY HERE _ = x
+    LIQUID METAL X = string.concat("a", "b")
+    X = X
+    STAY HERE _ = X
     STAY HERE _ = !(2 < 3)
-    TALK TO THE HAND x
-    LIQUID METAL n = 41
-    n += 0
-    TALK TO THE HAND n + 1
+    TALK TO THE HAND X
+    LIQUID METAL N = 41
+    N += 0
+    TALK TO THE HAND N + 1
 ```
 
 Compare `build/arnie ir examples/optimized.arn` with `build/arnie ir-opt examples/optimized.arn`. The self-assignment would retain x, release its old reference and store the same value. All three operations disappear. Reading x just to discard it also disappears, along with the unused comparison and negation. Find the remaining retain before printing x. Both additions remain because checked arithmetic can trap.
@@ -1148,13 +1148,13 @@ Compare `build/arnie ir examples/optimized.arn` with `build/arnie ir-opt example
 Save this program as examples/emitter.arn or use the copy in the repository.
 
 ```text
-LEARN IT WELL doubled(text: string) string
-    TAKE IT BACK string.concat(text, text)
+LEARN IT WELL DOUBLED(TEXT: string) string
+    TAKE IT BACK string.concat(TEXT, TEXT)
 
 IT'S SHOWTIME
-    STAY HERE message = doubled("go")
-    TALK TO THE HAND message
-    TALK TO THE HAND bytes.length(bytes.encode(message))
+    STAY HERE MESSAGE = DOUBLED("go")
+    TALK TO THE HAND MESSAGE
+    TALK TO THE HAND bytes.length(bytes.encode(MESSAGE))
 ```
 
 ```sh
@@ -1186,21 +1186,21 @@ Pass a directory to include every .arn file directly inside it as the root modul
 The envelope holds a message. The constructor evaluates the number first even though the body is the first field. Only the Text arm can read the string.
 
 ```text
-WHAT THE HELL ARE YOU Message
-    Empty
-    Text(string)
+WHAT THE HELL ARE YOU MESSAGE
+    EMPTY
+    TEXT(string)
 
-WHAT'S IN THIS Envelope
-    body: Message
-    number: int
+WHAT'S IN THIS ENVELOPE
+    BODY: MESSAGE
+    NUMBER: int
 
 IT'S SHOWTIME
-    STAY HERE letter = Envelope(number = 7, body = Message.Text(string.concat("hi", "!")))
-    HOW DO I LOOK letter.body
-        Text(note)
-            TALK TO THE HAND note
-            TALK TO THE HAND letter.number
-        Empty
+    STAY HERE LETTER = ENVELOPE(NUMBER = 7, BODY = MESSAGE.TEXT(string.concat("hi", "!")))
+    HOW DO I LOOK LETTER.BODY
+        TEXT(NOTE)
+            TALK TO THE HAND NOTE
+            TALK TO THE HAND LETTER.NUMBER
+        EMPTY
             TALK TO THE HAND "empty"
 ```
 
@@ -1219,8 +1219,8 @@ Save this as examples/direct.arn or use the checked-in copy.
 
 ```text
 IT'S SHOWTIME
-    STAY HERE result = 42
-    TALK TO THE HAND result
+    STAY HERE RESULT = 42
+    TALK TO THE HAND RESULT
 ```
 
 ```sh
@@ -1238,9 +1238,9 @@ Save this as `examples/driver.arn` or use the included copy.
 
 ```text
 IT'S SHOWTIME
-    STAY HERE name, error = ioArgument(0)
-    WHAT IF THIS IS A DREAM error == NO CHANCE
-        TALK TO THE HAND "Hello, {name}!"
+    STAY HERE NAME, ERROR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERROR == NO CHANCE
+        TALK TO THE HAND "Hello, {NAME}!"
     I GUESS NOT
         TALK TO THE HAND "Hello, traveller!"
 ```
@@ -1255,8 +1255,8 @@ Save this as examples/parity.arn or use the supplied file.
 
 ```text
 IT'S SHOWTIME
-    STAY HERE total = 6 * 7
-    TALK TO THE HAND "Answer: {total}"  # Keep this comment.
+    STAY HERE TOTAL = 6 * 7
+    TALK TO THE HAND "Answer: {TOTAL}"  # Keep this comment.
 ```
 
 Run `build/arnie run examples/parity.arn` to print Answer: 42. Remove the spaces around the multiplication sign and try `build/arnie fmt examples/parity.arn --stdout`. The preview restores the spacing and preserves the comment.
@@ -1269,9 +1269,9 @@ Rounding 43 down to an even integer gives 42. Repeating the operation leaves 42 
 
 ```text
 IT'S SHOWTIME
-    STAY HERE first = 43 / 2 * 2
-    STAY HERE second = first / 2 * 2
-    TALK TO THE HAND first == second
+    STAY HERE FIRST = 43 / 2 * 2
+    STAY HERE SECOND = FIRST / 2 * 2
+    TALK TO THE HAND FIRST == SECOND
 ```
 
 Run `build/arnie run examples/fixed.arn`. To check the compiler itself, run `make self-check` from a Git checkout with the 0.22.1 commit available. This uses Python 3, Make, tar and the host C17 toolchain. It compares generated C and diagnostics, then runs verify twice. The C host still checks and emits full programs, so both stages can share a bug.
@@ -1282,9 +1282,9 @@ Use this small sum in examples/profile.arn to separate compiler output from prog
 
 ```text
 IT'S SHOWTIME
-    STAY HERE declarations = 17
-    STAY HERE bodies = 25
-    TALK TO THE HAND declarations + bodies
+    STAY HERE DECLARATIONS = 17
+    STAY HERE BODIES = 25
+    TALK TO THE HAND DECLARATIONS + BODIES
 ```
 
 Run `build/arnie emit-c examples/profile.arn --profile > build/profile.c`. The terminal shows a JSON profile of the two compiler passes. Compile the saved file with `cc -std=c17 build/profile.c -o build/profile` and run `build/profile` to print 42. The numbers in the example are illustrative.
@@ -1305,9 +1305,9 @@ The quotes pass the entire report to this program as one argument.
 
 ```text
 IT'S SHOWTIME
-    STAY HERE report, error = ioArgument(0)
-    WHAT IF THIS IS A DREAM error == NO CHANCE
-        TALK TO THE HAND report
+    STAY HERE REPORT, ERROR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERROR == NO CHANCE
+        TALK TO THE HAND REPORT
     I GUESS NOT
         TALK TO THE HAND "Pass the output of arnie --build-info"
 ```
@@ -1319,11 +1319,11 @@ The first and third commands both print `driver=arnie scanner=arnie checker=c em
 A function declared in your own file takes precedence over a compiler host name. Save this example as `examples/private.arn` and run `build/arnie run examples/private.arn`. The local function prints 43.
 
 ```text
-LEARN IT WELL driverMark(offset: int) int
-    TAKE IT BACK offset + 1
+LEARN IT WELL DRIVER_MARK(OFFSET: int) int
+    TAKE IT BACK OFFSET + 1
 
 IT'S SHOWTIME
-    TALK TO THE HAND driverMark(42)
+    TALK TO THE HAND DRIVER_MARK(42)
 ```
 
 Remove the declaration in a copy to test the private ABI. The ordinary checker will reject that copy. The experimental command can compile it with a test implementation of the host function.
@@ -1344,9 +1344,9 @@ From the repository root, try `examples/readfile.arn`. The path is relative to t
 
 ```text
 IT'S SHOWTIME
-    STAY HERE data, err = ioRead("examples/hello.arn")
-    WHAT IF THIS IS A DREAM err == NO CHANCE
-        TALK TO THE HAND bytes.length(data) > 0
+    STAY HERE DATA, ERR = ioRead("examples/hello.arn")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND bytes.length(DATA) > 0
     I GUESS NOT
         ioStatus(1)
 ```
@@ -1367,12 +1367,12 @@ Expect two passing tests and a benchmark checksum of 499500. Each experimental r
 Save this as `independent.arn` or use `examples/independent.arn`.
 
 ```text
-LEARN IT WELL twice(n: int) int
-    TAKE IT BACK n * 2
+LEARN IT WELL TWICE(N: int) int
+    TAKE IT BACK N * 2
 
 IT'S SHOWTIME
-    STAY HERE numbers = [20, 21]
-    TALK TO THE HAND twice(numbers[1])
+    STAY HERE NUMBERS = [20, 21]
+    TALK TO THE HAND TWICE(NUMBERS[1])
 ```
 
 Run `build/arnie check-arnie examples/independent.arn`. Success is silent. Change the index to `NEGATIVE` to see a type error. Restore the integer and run `build/arnie run examples/independent.arn` to print 42. Pass a directory to check all its root files together. The experimental checker has [limits](./spec.html#experimental-project-check).
@@ -1382,12 +1382,12 @@ Run `build/arnie check-arnie examples/independent.arn`. Success is silent. Chang
 Save this as `field.arn` or use `examples/field.arn`. The program reads the field before negating it and prints `AFFIRMATIVE`.
 
 ```text
-WHAT'S IN THIS Flag
-    active: bool
+WHAT'S IN THIS FLAG
+    ACTIVE: bool
 
 IT'S SHOWTIME
-    STAY HERE flag = Flag(active = NEGATIVE)
-    TALK TO THE HAND !flag.active
+    STAY HERE CURRENT_FLAG = FLAG(ACTIVE = NEGATIVE)
+    TALK TO THE HAND !CURRENT_FLAG.ACTIVE
 ```
 
 Run these commands from the repository root. The experimental scanner prints each token and its byte range. Compare its output with the compiler's token stream.
@@ -1409,11 +1409,11 @@ The compiler driver reads a command with `ioArgument(0)`. Try the same pattern i
 
 ```text
 IT'S SHOWTIME
-    STAY HERE action, missing = ioArgument(0)
-    WHAT IF THIS IS A DREAM missing != NO CHANCE
+    STAY HERE ACTION, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING != NO CHANCE
         TALK TO THE HAND "Choose a command"
     I GUESS NOT
-        TALK TO THE HAND "Running {action}"
+        TALK TO THE HAND "Running {ACTION}"
 ```
 
 From the repository root, run the example and translate both compiler units. The host provides private functions declared in src/native.h. Use separate filenames to keep the default build intact.
@@ -1437,11 +1437,11 @@ The last command checks that the generated scanner can reproduce both C units wi
 The example in examples/linked.arn calls a pure function and prints 42.
 
 ```text
-LEARN IT WELL area(width: int, height: int) int
-    TAKE IT BACK width * height
+LEARN IT WELL AREA(WIDTH: int, HEIGHT: int) int
+    TAKE IT BACK WIDTH * HEIGHT
 
 IT'S SHOWTIME
-    TALK TO THE HAND area(6, 7)
+    TALK TO THE HAND AREA(6, 7)
 ```
 
 ```sh
@@ -1459,14 +1459,14 @@ Use `build/independent emit-c examples/linked.arn` to inspect the generated C. P
 A fixed point is a value that stays the same after another application of a function. Starting at 100, examples/settle.arn prints 42.
 
 ```text
-LEARN IT WELL settle(n: int) int
-    TAKE IT BACK (n + 42) / 2
+LEARN IT WELL SETTLE(N: int) int
+    TAKE IT BACK (N + 42) / 2
 
 IT'S SHOWTIME
-    LIQUID METAL value = 100
-    REPEAT settle(value) != value
-        value = settle(value)
-    TALK TO THE HAND value
+    LIQUID METAL VALUE = 100
+    REPEAT SETTLE(VALUE) != VALUE
+        VALUE = SETTLE(VALUE)
+    TALK TO THE HAND VALUE
 ```
 
 From the repository root, generate one C file containing both compiler roots. Compile each branch separately and link the saved host.

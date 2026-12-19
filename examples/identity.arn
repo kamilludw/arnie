@@ -1,6 +1,6 @@
 IT'S SHOWTIME
-    STAY HERE report, error = ioArgument(0)
-    WHAT IF THIS IS A DREAM error == NO CHANCE
-        TALK TO THE HAND report
+    STAY HERE REPORT, ERROR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERROR == NO CHANCE
+        TALK TO THE HAND REPORT
     I GUESS NOT
         TALK TO THE HAND "Pass the output of arnie --build-info"

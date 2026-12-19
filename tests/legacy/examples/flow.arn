@@ -1,0 +1,13 @@
+LEARN IT WELL adjust(reset: bool) int
+    LIQUID METAL n: int? = 42
+    WHAT IF THIS IS A DREAM n == NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM reset
+        n = NO CHANCE
+    WHAT IF THIS IS A DREAM n == NO CHANCE
+        TAKE IT BACK 0
+    TAKE IT BACK n
+
+IT'S SHOWTIME
+    TALK TO THE HAND adjust(NEGATIVE)
+    TALK TO THE HAND adjust(AFFIRMATIVE)

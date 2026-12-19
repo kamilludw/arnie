@@ -1,5 +1,5 @@
-LEARN IT WELL twice(n: int) int
-    TAKE IT BACK n * 2
+LEARN IT WELL TWICE(N: int) int
+    TAKE IT BACK N * 2
 
 IT'S SHOWTIME
-    TALK TO THE HAND twice(21)
+    TALK TO THE HAND TWICE(21)

@@ -1,5 +1,5 @@
-LEARN IT WELL driverMark(offset: int) int
-    TAKE IT BACK offset + 1
+LEARN IT WELL DRIVER_MARK(OFFSET: int) int
+    TAKE IT BACK OFFSET + 1
 
 IT'S SHOWTIME
-    TALK TO THE HAND driverMark(42)
+    TALK TO THE HAND DRIVER_MARK(42)

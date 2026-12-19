@@ -1,13 +1,13 @@
-LEARN IT WELL total(batch: Batch) int
-    TAKE IT BACK batch.first + batch.last
+LEARN IT WELL TOTAL(CURRENT_BATCH: BATCH) int
+    TAKE IT BACK CURRENT_BATCH.FIRST + CURRENT_BATCH.LAST
 
-WHAT'S IN THIS Batch
-    first: int
-    second: int
-    third: int
-    fourth: int
-    last: int
+WHAT'S IN THIS BATCH
+    FIRST: int
+    SECOND: int
+    THIRD: int
+    FOURTH: int
+    LAST: int
 
 IT'S SHOWTIME
-    STAY HERE batch = Batch(last = 8, first = 2, second = 3, third = 4, fourth = 5)
-    TALK TO THE HAND total(batch)
+    STAY HERE CURRENT_BATCH = BATCH(LAST = 8, FIRST = 2, SECOND = 3, THIRD = 4, FOURTH = 5)
+    TALK TO THE HAND TOTAL(CURRENT_BATCH)

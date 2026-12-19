@@ -1,18 +1,18 @@
-TRUST ME Reader
-    LEARN IT WELL read(offset: int) int
+TRUST ME READER
+    LEARN IT WELL READ(OFFSET: int) int
 
-WHAT'S IN THIS Meter
-    value: int
+WHAT'S IN THIS METER
+    VALUE: int
 
-YOU ARE JOHN CONNOR Reader for Meter
-    LEARN IT WELL read(n: int) int
-        TAKE IT BACK self.value + n
+YOU ARE JOHN CONNOR READER for METER
+    LEARN IT WELL READ(N: int) int
+        TAKE IT BACK self.VALUE + N
 
-LEARN IT WELL measure(source: Reader) int
-    TAKE IT BACK source.read(2)
+LEARN IT WELL MEASURE(SOURCE: READER) int
+    TAKE IT BACK SOURCE.READ(2)
 
 IT'S SHOWTIME
-    STAY HERE meter = Meter(value = 40)
-    TALK TO THE HAND meter.read(2)
-    TALK TO THE HAND Reader.read(meter, 2)
-    TALK TO THE HAND measure(meter)
+    STAY HERE CURRENT_METER = METER(VALUE = 40)
+    TALK TO THE HAND CURRENT_METER.READ(2)
+    TALK TO THE HAND READER.READ(CURRENT_METER, 2)
+    TALK TO THE HAND MEASURE(CURRENT_METER)

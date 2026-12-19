@@ -1,8 +1,8 @@
-LEARN IT WELL settle(n: int) int
-    TAKE IT BACK (n + 42) / 2
+LEARN IT WELL SETTLE(N: int) int
+    TAKE IT BACK (N + 42) / 2
 
 IT'S SHOWTIME
-    LIQUID METAL value = 100
-    REPEAT settle(value) != value
-        value = settle(value)
-    TALK TO THE HAND value
+    LIQUID METAL VALUE = 100
+    REPEAT SETTLE(VALUE) != VALUE
+        VALUE = SETTLE(VALUE)
+    TALK TO THE HAND VALUE

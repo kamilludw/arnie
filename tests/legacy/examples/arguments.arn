@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE word, err = ioArgument(0)
+    WHAT IF THIS IS A DREAM err == NO CHANCE
+        STAY HERE _ = ioStdout(bytes.encode("{word}\n"))
+    I GUESS NOT
+        TALK TO THE HAND "Pass a word"

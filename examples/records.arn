@@ -1,14 +1,14 @@
-WHAT'S IN THIS Ticket
-    seat: int
-    zone: string
-    valid: bool
+WHAT'S IN THIS TICKET
+    SEAT: int
+    ZONE: string
+    VALID: bool
 
-LEARN IT WELL move(ticket: Ticket, seat: int) Ticket
-    TAKE IT BACK Ticket(zone = ticket.zone, valid = ticket.valid, seat = seat)
+LEARN IT WELL MOVE(CURRENT_TICKET: TICKET, SEAT: int) TICKET
+    TAKE IT BACK TICKET(ZONE = CURRENT_TICKET.ZONE, VALID = CURRENT_TICKET.VALID, SEAT = SEAT)
 
 IT'S SHOWTIME
-    STAY HERE original = Ticket(seat = 7, zone = "North", valid = AFFIRMATIVE)
-    STAY HERE updated = move(original, 12)
-    TALK TO THE HAND updated.zone
-    TALK TO THE HAND original.seat
-    TALK TO THE HAND updated.seat
+    STAY HERE ORIGINAL = TICKET(SEAT = 7, ZONE = "North", VALID = AFFIRMATIVE)
+    STAY HERE UPDATED = MOVE(ORIGINAL, 12)
+    TALK TO THE HAND UPDATED.ZONE
+    TALK TO THE HAND ORIGINAL.SEAT
+    TALK TO THE HAND UPDATED.SEAT

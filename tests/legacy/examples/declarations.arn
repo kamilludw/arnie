@@ -1,0 +1,13 @@
+LEARN IT WELL total(batch: Batch) int
+    TAKE IT BACK batch.first + batch.last
+
+WHAT'S IN THIS Batch
+    first: int
+    second: int
+    third: int
+    fourth: int
+    last: int
+
+IT'S SHOWTIME
+    STAY HERE batch = Batch(last = 8, first = 2, second = 3, third = 4, fourth = 5)
+    TALK TO THE HAND total(batch)

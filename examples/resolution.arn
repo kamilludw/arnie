@@ -1,13 +1,13 @@
-LEARN IT WELL answer() int
-    TAKE IT BACK step(2, 40)
+LEARN IT WELL ANSWER() int
+    TAKE IT BACK STEP(2, 40)
 
-LEARN IT WELL step(n: int, total: int) int
-    WHAT IF THIS IS A DREAM n == 0
-        TAKE IT BACK total
-    TAKE IT BACK step(n - 1, total + 1)
+LEARN IT WELL STEP(N: int, TOTAL: int) int
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK TOTAL
+    TAKE IT BACK STEP(N - 1, TOTAL + 1)
 
 IT'S SHOWTIME
-    STAY HERE result: int = answer()
-    WHAT IF THIS IS A DREAM result > 0
-        STAY HERE message: string = "Answer {result}"
-        TALK TO THE HAND message
+    STAY HERE RESULT: int = ANSWER()
+    WHAT IF THIS IS A DREAM RESULT > 0
+        STAY HERE MESSAGE: string = "Answer {RESULT}"
+        TALK TO THE HAND MESSAGE

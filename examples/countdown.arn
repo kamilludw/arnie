@@ -1,9 +1,9 @@
 IT'S SHOWTIME
-    LIQUID METAL count = 3
-    REPEAT count > 0
-        TALK TO THE HAND count
-        count -= 1
-    WHAT IF THIS IS A DREAM count == 0
+    LIQUID METAL COUNT = 3
+    REPEAT COUNT > 0
+        TALK TO THE HAND COUNT
+        COUNT -= 1
+    WHAT IF THIS IS A DREAM COUNT == 0
         TALK TO THE HAND "It's showtime!"
     I GUESS NOT
         TALK TO THE HAND "Unexpected count"
