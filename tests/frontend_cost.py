@@ -1368,6 +1368,45 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(reads, n * count)
                 self.assertLess(reads, n * count + 16)
 
+    def test_token_layout(self):
+        # Measure the generated native record, including alignment padding.
+        code = Path("seed/scanner.c").read_bytes() + b"""
+#undef main
+int main(void) {
+    printf("%zu\\n", sizeof(ASYNTAX_46_TOKEN));
+    return 0;
+}
+"""
+        exe = self.exe.with_name("token-width")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=code, check=True)
+        self.assertLessEqual(int(subprocess.check_output([exe])), 16)
+
+    def test_full_token_ranges(self):
+        # Construct the same records as the scanner without needing a file
+        # several gigabytes long. Include synthetic zero-width tokens.
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            syntax = root / "SYNTAX"
+            syntax.mkdir()
+            for file in Path("src/SYNTAX").glob("*.arn"):
+                (syntax / file.name).write_bytes(file.read_bytes())
+            source = root / "main.arn"
+            body = ["I HAVE DETAILED FILES SYNTAX", "", "IT'S SHOWTIME"]
+            expected = []
+            for i, (kind, start, end) in enumerate([
+                    ("NL", 0, 0), ("NAME", 2147483646, 2147483647),
+                    ("STRING", 1, 2147483648), (":", 4294967295, 4294967296),
+                    ("TALK TO THE HAND", 1 << 40, (1 << 40) + 16),
+                    ("PART", 0, (1 << 63) - 1), ("EOF", (1 << 63) - 1, (1 << 63) - 1)]):
+                body.append(f'    STAY HERE T{i} = SYNTAX.MAKE_TOKEN("{kind}", {start}, {end})')
+                for operation in ("TOKEN_LABEL", "TOKEN_START", "TOKEN_END"):
+                    body.append(f"    TALK TO THE HAND SYNTAX.{operation}(T{i})")
+                expected.extend((kind, str(start), str(end)))
+            source.write_text("\n".join(body) + "\n")
+            self.assertEqual(subprocess.check_output(["build/arnie", "run", source], text=True),
+                             "\n".join(expected) + "\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
