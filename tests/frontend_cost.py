@@ -1013,6 +1013,46 @@ int main(int argc,char **argv) {
         self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]),
                          b"{X} 42\n")
 
+    def test_source_validation(self):
+        # Count decoding of source buffers during scanning and expansion only.
+        text = Path("seed/scanner.c").read_text()
+        marker = "static OptString decode(String *s) {"
+        self.assertEqual(text.count(marker), 1)
+        text = text.replace(marker, "static int validating=1, checks;\n" + marker +
+                            " if (validating) ++checks;")
+        text += r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase) validating = !strcmp(phase,"SYNTAX.PARSE_PROJECT");
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%d\n",checks);
+    return status || arc_live;
+}
+'''
+        exe = self.exe.with_name("validation")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=text.encode(), check=True)
+        for label in ("plain", "café 🌍"):
+            with self.subTest(label=label):
+                self.source.write_text("IT'S SHOWTIME\n    STAY HERE X = 1\n" +
+                                       ('    TALK TO THE HAND "' + label + ' {X} {"{X + 1}"}"\n') * 128)
+                count = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+                self.assertEqual(count, int(not label.isascii()))
+        for bad in (b"\xff", b"\xc0\xaf", b"\xe2", b"\0"):
+            self.source.write_bytes(b"IT'S SHOWTIME\r\n" +
+                                    b'    TALK TO THE HAND "value {"nested ' + bad + b'"}"\r\n')
+            result = subprocess.run(["build/arnie", "check", self.source, "--json"],
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            error = json.loads(result.stderr)
+            self.assertEqual((error["code"], error["start"], error["end"]), ("E001", 15, 15))
+            self.assertEqual(error["message"], "oversized line or NUL byte" if bad == b"\0"
+                             else "invalid UTF-8")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
