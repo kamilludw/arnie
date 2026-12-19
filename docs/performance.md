@@ -6,6 +6,69 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## File sizes and resident pages
+
+The uppercase reader uses a regular file's reported length to reserve storage once. It reads to EOF even when this estimate is wrong. The [byte count example](./guide.html#count-the-bytes-read) shows the result. Run `python3 -B tests/frontend_cost.py` after building to exercise both the scanner and driver runtimes. A stable 200,000-byte regular file took one storage request instead of seven. Pipes still grow on demand.
+
+The [raw samples and probe sources](./input-pages.json) compare `efa9fde` and `255d650` in that order. These are whole-process medians across 51 alternating pairs after four warmups and nine separate pairs for peak resident memory. The input order rotates. Each check succeeded with empty output. The last three inputs add 4,096-byte comment lines to a short program to vary source size independently of binding count.
+
+| Input | Check in ms | Peak RSS in bytes |
+| --- | ---: | ---: |
+| 4,000 declarations then reads | 4.224 / 4.227 | 3,506,176 / 3,506,176 |
+| Reverse reads | 4.408 / 4.363 | 3,719,168 / 3,670,016 |
+| Interleaved declarations and reads | 4.240 / 4.239 | 3,522,560 / 3,489,792 |
+| Scanner and ten imports | 19.008 / 18.897 | 5,636,096 / 5,619,712 |
+| 1,000 assignments with map.put | 3.117 / 3.109 | 2,637,824 / 2,555,904 |
+| 128 KiB of comments | 1.844 / 1.827 | 2,326,528 / 2,260,992 |
+| 1 MiB of comments | 2.927 / 2.847 | 4,325,376 / 3,178,496 |
+| 4 MiB of comments | 6.538 / 6.484 | 7,454,720 / 6,324,224 |
+
+The savings exceeded 1 MiB for both large comment inputs. The 4,000-binding case showed no clear change in time or peak memory. Three unchanged runs of `python3 tools/bench.py --baseline /path/to/previous/arnie --baseline-names uppercase` gave check medians of 4.212 / 4.141, 4.228 / 4.192 and 4.140 / 4.145 ms, with RSS falling by one to three 16 KiB pages.
+
+### Review against v0.23.15
+
+Three runs of `make bench BASELINE=/path/to/v0.23.15/arnie` gave the following values. The release comes first.
+
+| Run | Check 4,000 in ms | Format 4,000 in ms | Check RSS in bytes |
+| --- | ---: | ---: | ---: |
+| 1 | 3.331 / 4.084 | 9.901 / 5.760 | 2,473,984 / 3,489,792 |
+| 2 | 3.280 / 4.072 | 9.983 / 5.745 | 2,473,984 / 3,473,408 |
+| 3 | 3.290 / 4.180 | 10.061 / 5.821 | 2,473,984 / 3,473,408 |
+
+All six timing warning lists were empty. Checking was 23–27% slower than the release but each increase was under 1 ms. Native execution RSS rose from 1,458,176 to 1,474,560 bytes. Check RSS rose by 1,015,808, 999,424 and 999,424 bytes, above 15% but two or three pages short of 1 MiB. In 31 additional alternating release pairs using `/usr/bin/time -l`, median RSS was 2,473,984 / 3,489,792 bytes. Four pairs crossed both thresholds. The margin is small and the earlier review remains relevant.
+
+### How memory changes during a check
+
+Private optimized builds sampled Darwin `task_vm_info` and `malloc_zone_statistics` at the same points in each scanner. Values are medians in bytes from nine runs at 4,000 bindings. The last column was identical in both builds. The allocator reported 20,971,520 bytes allocated throughout these phases. This includes unused space.
+
+| Phase | Internal before / after change | Live heap |
+| --- | ---: | ---: |
+| Read 200,684 bytes | 1,261,568 / 1,212,416 | 223,744 |
+| End of scan | 1,982,464 / 1,933,312 | 1,010,336 |
+| Start resolution | 1,982,464 / 1,933,312 | 1,010,336 |
+| After resolution and declarations | 2,326,528 / 2,293,760 | 1,011,456 |
+| Return from body checking | 2,392,064 / 2,326,528 | 1,011,456 |
+| After source release | 2,392,064 / 2,326,528 | 797,264 |
+| After token storage release | 2,392,064 / 2,342,912 | 10,832 |
+| Exit | 2,392,064 / 2,342,912 | 9,440 |
+
+The scan added 720,896 internal bytes. The token array requested 786,416 bytes including spare capacity and used 786,432 allocator bytes. During resolution the largest sampled map growth saw 1,256,528 live heap bytes. At body exit internal memory had increased another 393,216 bytes since the scan despite only 1,120 more live heap bytes. Freeing the source and token array released 214,192 and 786,432 heap bytes respectively. Resident memory stayed high. The probe cannot distinguish allocator retention from stacks and other private pages.
+
+### Executable mappings
+
+Separate relinks added only a startup and exit probe to each compiler. These are nine-run medians at exit, before deliberately touching any additional mappings. The release comes first.
+
+| Bindings | External bytes | Internal bytes |
+| --- | ---: | ---: |
+| 1 | 770,048 / 1,359,872 | 966,656 / 966,656 |
+| 1,000 | 786,432 / 1,359,872 | 1,212,416 / 1,441,792 |
+| 2,000 | 786,432 / 1,359,872 | 1,392,640 / 1,753,088 |
+| 4,000 | 786,432 / 1,359,872 | 1,736,704 / 2,359,296 |
+
+At 4,000 bindings the instrumented gap splits into 573,440 external and 622,592 internal bytes. Touching one byte per page of the main executable's `__TEXT` segment added 573,440 / 1,294,336 external bytes. Subtracting these increments from mapped sizes of 770,048 / 1,933,312 gives an estimated 196,608 / 638,976 bytes already resident, the same estimates as at one binding. Code and constants therefore account for roughly 442,368 bytes of the external gap. The remaining 131,072 bytes could include libraries and other mappings. The estimate assumes no unrelated external changes during the touch. Probes change process layout, so this breakdown applies only to the relinks.
+
+Next, measure token allocation and page reuse across the 32,767-slot growth boundary. Compare contiguous storage against fixed-size chunks with full ranges and random access. Check both memory and lookup time in resolution and body checking before adopting a change.
+
 ## Decoded names and file storage
 
 The [measurements](./decoded-names.json) compare `b66f7f5` and `6bec71e` in that order. Each timing is the whole-process median of 101 alternating pairs after four warmups. Memory comes from nine separate peak RSS pairs. Every checked command succeeded with empty output. Both compilers checked the same scanner source graph.

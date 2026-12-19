@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** The [latest checks](./performance.html#decoded-names-and-file-storage) produced no timing warnings in three runs against v0.23.15. All three crossed the [memory review threshold](./performance.html#memory-review-against-v02315). Check time also remains above that release. Returning owned results avoids extra reference updates, and whole-file reads now reuse their input storage. Run `build/arnie run examples/DECODE/label.arn` to print a [decoded label](./guide.html#return-a-decoded-label).
+**Blocked from release pending performance review.** The [file size measurements](./performance.html#file-sizes-and-resident-pages) show lower memory use on large regular files. Run `build/arnie run examples/FILE_SIZE/size.arn -- VERSION` to count the bytes read. Whole-file reads still need memory for all input. In three comparisons with v0.23.15, checking 4,000 bindings took 23–27% longer and the extra resident memory fell two or three pages short of 1 MiB. Four of 31 additional pairs reached the review threshold.
+
+The [earlier checks](./performance.html#decoded-names-and-file-storage) produced no timing warnings in three runs against v0.23.15. All three crossed the [memory review threshold](./performance.html#memory-review-against-v02315). Check time also remains above that release. Returning owned results avoids extra reference updates, and whole-file reads now reuse their input storage. Run `build/arnie run examples/DECODE/label.arn` to print a [decoded label](./guide.html#return-a-decoded-label).
 
 The uppercase emitter transfers an owned result directly to an immediate binding or replacement. Run `build/arnie run examples/MAP_OWNERS/map_owners.arn` to see both versions of a map. The [paired checks](./performance.html#temporary-ownership-in-generated-code) improved on four of five inputs. All three earlier v0.23.15 comparisons flagged `check_4000`, and peak memory remains elevated.
 

@@ -110,7 +110,8 @@ simple      = binding | assignment | callStatement
             | "NO FEAR", expr ;
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
 (* ioArgument, ioRead, ioReader, ioWriter and ioReadChunk use direct
-   two-target calls. ioWrite, ioWriteChunk, ioClose, ioStdout
+   two-target calls. ioRead takes only a path, with no length argument.
+   ioWrite, ioWriteChunk, ioClose, ioStdout
    and ioStderr return IoError? via ordinary expressions. ioStatus is
    a void call statement. IoError is a predefined enumeration. *)
 

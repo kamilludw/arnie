@@ -213,6 +213,8 @@ Run `./build/arnie run examples/lists.arn` to append a token, iterate a slice an
 
 Run `build/arnie run examples/listFork.arn` to keep a three-element list while extending a second copy. The [storage report](docs/guide.md#list-storage-counters) shows how many existing bytes the append copies.
 
+Run `build/arnie run examples/FILE_SIZE/size.arn -- VERSION` to [count bytes in a file](docs/guide.md#count-the-bytes-read).
+
 Run `build/arnie run examples/DECODE/label.arn` to [return a decoded label](docs/guide.md#return-a-decoded-label) through two calls.
 
 Run `build/arnie run examples/MAP_OWNERS/map_owners.arn` to see how a [map snapshot](docs/guide.md#keep-a-map-snapshot) survives an update.

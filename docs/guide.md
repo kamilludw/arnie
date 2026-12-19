@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `6bec71e498aca8f26ed04910071f04a456c07f9f`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `255d650b65214bd05c585e1601c26024ed78fdd7`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1957,7 +1957,27 @@ IT'S SHOWTIME
 
 Use `ioRead(path)` just like `ioArgument(0)`. Bind the bytes and error together, then check the error against NO CHANCE before using the bytes. Inside the success branch, `STAY HERE failure = ioWrite(destination, data)` creates or replaces a file. Check failure before reporting success. Use `ioStderr(bytes.encode("copy failed"))` for diagnostics and `ioStatus(1)` to request failure at normal exit. These calls require DO IT inside functions.
 
-The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
+The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads need memory for the entire result. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
+
+## Count the bytes read
+
+Run `build/arnie run examples/FILE_SIZE/size.arn -- VERSION` to count the bytes in the version file, including its final newline. With no argument the program prints a hint.
+
+```text
+IT'S SHOWTIME
+    STAY HERE PATH, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE DATA, FAILURE = ioRead(PATH)
+        WHAT IF THIS IS A DREAM FAILURE == NO CHANCE
+            TALK TO THE HAND bytes.length(DATA)
+        I GUESS NOT
+            TALK TO THE HAND "Read failed"
+            ioStatus(1)
+    I GUESS NOT
+        TALK TO THE HAND "Pass a file path"
+```
+
+The reader uses the size of a regular file to plan its first allocation. It still reads until EOF, so the count reflects the bytes actually read. Use streaming when the input may be larger than available memory.
 
 ## Streaming a file
 
