@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `07644fc3dd4612c404f90fbc1f5d7e4fe620645c`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `5a11e7b941e2ff87bce3843651dfe38e2d44b9fa`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -979,6 +979,16 @@ IT'S SHOWTIME
 ```
 
 Run `./build/arnie check examples/scopes.arn --stats` to see `{"name_probes":4,"emitted_bytes":0,"match_dispatches":0,"match_branches":0}`. With `--stats`, the independent checker searches explicit hash buckets. The `name_probes` field counts actual comparisons of local and parameter names in those buckets, including duplicate checks and collisions. Ordinary checking uses identifier strings directly as native map keys. The counter describes the instrumented bucket search only. A check opens no output file and generates no C. Choose one of `--stats` and `--json`. With `--stats`, invalid source produces the usual text diagnostic on stderr and no statistics.
+
+To see how a reference crosses a scope boundary, run these commands from the repository root.
+
+```sh
+build/arnie resolve examples/scopes.arn
+build/arnie check examples/scopes.arn
+build/arnie run examples/scopes.arn
+```
+
+All three `PRICE` references point to the same declaration at byte 28. The read inside the branch uses the outer declaration. The check succeeds silently and the program prints 10 and 12 on separate lines.
 
 Try `build/arnie check examples/reuse.arn --stats`, then `build/arnie run examples/reuse.arn`. The checker makes four name comparisons. Two reads of `START` share the same record of use. The program prints 42.
 

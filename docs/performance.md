@@ -6,6 +6,25 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Resolution storage and map probes
+
+The resolver now tracks the initial sequence of read declarations in each scope with one count. Later reads beyond a gap and references into ancestor frames still use a map. A lookup returns the read status together with the insertion key. Ordinary name probes borrow the active map directly. Run `python3 -B tests/frontend_cost.py` after `make` to check peak storage, reverse reads, collisions, parent references and unused variables.
+
+| 4,000 binding and read pairs | Live token and map peak in bytes | Live map peak in bytes | Bucket searches | Slots visited | Map retain calls |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| `146f377` | 1,900,712 | 327,872 | 48,822 | 464,063 | 24,143 |
+| Return read status with key | 1,900,712 | 327,872 | 40,823 | 386,340 | 24,143 |
+| Track a prefix of read declarations | 1,769,576 | 196,736 | 20,733 | 193,620 | 16,155 |
+| Borrow the active map | 1,769,576 | 196,736 | 20,733 | 193,620 | 8,155 |
+
+The [raw measurements](./resolution-timings.json) compare `146f377` with `5a11e7b` on the same sources. The `resolution_counts` arrays record combined peak bytes, map peak bytes, bucket searches, slot visits, longest search, then list, map and binding retain calls during resolution and indexing. Map storage includes the table, keys, values and bucket slots, including overlapping tables during growth. Token capacity includes unused slots. These counts exclude separate string allocations and other lists. The native bucket counts include insertion and rehashing. The user-facing `--stats` command counts name comparisons in explicit collision buckets.
+
+Across nine alternating samples after warmup, median resolution and indexing time fell from 1.617 to 1.122 ms on the binding pairs. Whole checks went from 6.825 to 6.351 ms on these pairs, 6.804 to 6.364 ms on mixed reads, 24.024 to 23.367 ms on the scanner and ten imports, and 7.196 to 7.282 ms on 1,500 nested interpolations.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/146f377/build/arnie --baseline-names uppercase` recorded 4,000-binding check medians of 6.260–6.411 ms against 6.785–6.880 ms. Formatting took 8.318–8.449 ms against 8.906–8.973 ms. Peak check RSS was 4,194,304–4,276,224 bytes against 4,259,840–4,308,992. The ranges overlap. Token capacity remained 1,572,840 bytes.
+
+Against v0.23.15 the 4,000-binding check took 6.269 versus 3.394 ms, formatting took 8.053 versus 9.849 ms and peak check RSS was 4,259,840 versus 2,473,984 bytes. Checks at 2,000 and 4,000 bindings still warned. The 1,000-binding case cleared the threshold in this run. Next, compare used and reserved token slots through scanning and expansion, including the cost of reallocation when both token streams are live.
+
 ## Parser reads and cursor ownership
 
 The parser now passes the token list separately from the cursor, reuses matched token kinds and stops advancing at the EOF slot. Checking valid statements skips recovery and the postorder node numbering used by `parse`. Run `python3 -B tests/frontend_cost.py` after `make` to check reads, ownership, postorder rows, recovery and error ranges.

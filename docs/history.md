@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** [Parser reads and cursor ownership](./performance.html#parser-reads-and-cursor-ownership) reports measurements for the new borrowed token stream. Run `python3 -B tests/frontend_cost.py` after `make` to check ownership counts, syntax dumps and six negative guide exercises.
+**Blocked from release pending performance review.** [Resolution storage and map probes](./performance.html#resolution-storage-and-map-probes) measures the cost of tracking reads across scopes. Run `python3 -B tests/frontend_cost.py` after `make` to check simultaneous live storage, map probes and unused declarations.
+
+[Parser reads and cursor ownership](./performance.html#parser-reads-and-cursor-ownership) reports measurements for the new borrowed token stream. Run `python3 -B tests/frontend_cost.py` after `make` to check ownership counts, syntax dumps and six negative guide exercises.
 
 [Project indexing and local storage](./performance.html#project-indexing-and-local-storage) reduced repeated token scans and peak memory on the binding workload. That comparison against v0.23.15 warned on checks at 1,000, 2,000 and 4,000 bindings. The [forward reference exercise](./guide.html#referring-to-later-declarations) now checks both successful name resolution and a missing uppercase type.
 
