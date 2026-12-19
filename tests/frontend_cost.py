@@ -1747,6 +1747,20 @@ int main(int argc,char **argv) {
             subprocess.run(["build/arnie", "check", root], check=True)
             self.assertEqual(subprocess.check_output(["build/arnie", "run", root]), b"hello\n")
 
+    def test_reference_punctuation(self):
+        # The reference pass already sees the equals after a field label
+        # and the delimiters around each expanded interpolation.
+        n = 512
+        header = "WHAT'S IN THIS POINT\n    VALUE: int\n\n"
+        constructors = "    STAY HERE _ = POINT(VALUE = 42)\n" * n
+        nested = ('    STAY HERE X = 1\n' +
+                  '    TALK TO THE HAND "first {X} then {"inner {X}"} end {X + 1}"\n' * n)
+        for prefix, body, limit in ((header, constructors, 22), ("", nested, 54)):
+            with self.subTest(limit=limit):
+                count = self.token_counts(body, prefix)["SYNTAX.PROJECT_BODIES"]
+                self.assertGreater(count, n)
+                self.assertLess(count, limit * n + 128)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
