@@ -46,7 +46,13 @@ IT'S SHOWTIME
     canonical = invoke(["fmt", "--stdout"], source)
     assert invoke(["fmt", "--stdout"], canonical) == canonical
     c = invoke(["emit-c"], canonical)
+    assert "getrandom(" not in c and "__linux__" not in c
     exe = path.with_suffix("")
+    unsupported = c.replace("defined(__APPLE__)", "0").replace("#ifdef __APPLE__", "#if 0")
+    subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", exe],
+                   input=unsupported, text=True, check=True)
+    p = subprocess.run([exe], capture_output=True, text=True, timeout=10)
+    assert p.returncode == 0 and not p.stderr and p.stdout.splitlines() == expected[:3] + expected[4:], p
     subprocess.run(["cc", "-std=c17", "-O1", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "-x", "c", "-", "-o", exe],
                    input=c, text=True, check=True)
