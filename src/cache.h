@@ -59,8 +59,8 @@ static void prepare_cache(void) {
     if (uname(&target)) cache_error();
     if (!explain && mkdir(cache_dir,0700) && errno != EEXIST) cache_error();
     shared_key = tmpfile();
-    if (!shared_key || fprintf(shared_key,"arnie " ARNIE_VERSION " %s %s cc -std=c17 -O2\n",
-                               target.sysname,target.machine)<0) cache_error();
+    if (!shared_key || fprintf(shared_key,"arnie " ARNIE_VERSION " %s %s names=%d%d cc -std=c17 -O2\n",
+                               target.sysname,target.machine,strict_names,legacy_names)<0) cache_error();
 }
 
 static bool read_entry(int id, uint64_t key, long key_size) {

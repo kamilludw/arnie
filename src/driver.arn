@@ -36,10 +36,10 @@ DO IT LEARN IT WELL begins(start: int, text: string) bool
         i += 1
     TAKE IT BACK AFFIRMATIVE
 
-DO IT LEARN IT WELL expressionKeyword(i: int, size: int) bool
+DO IT LEARN IT WELL expressionKeyword(i: int, size: int, position: int, first: int) bool
     WHAT IF THIS IS A DREAM size == 4
-        TAKE IT BACK begins(i, "HAND") || begins(i, "BACK") || begins(i, "LOOK") || begins(i, "FEAR") || begins(i, "BABY")
-    TAKE IT BACK (size == 5 && begins(i, "DREAM")) || (size == 6 && begins(i, "REPEAT"))
+        TAKE IT BACK (position == 2 && begins(first, "NO ") && begins(i, "FEAR")) || (position == 3 && begins(first, "TAKE ") && begins(i, "BACK")) || (position == 4 && ((begins(first, "TALK ") && begins(i, "HAND")) || (begins(first, "HOW ") && begins(i, "LOOK")) || (begins(first, "HASTA ") && begins(i, "BABY"))))
+    TAKE IT BACK (position == 6 && size == 5 && begins(first, "WHAT ") && begins(i, "DREAM")) || (position == 1 && size == 6 && begins(i, "REPEAT"))
 
 DO IT LEARN IT WELL fields(start: int) bool
     LIQUID METAL i = spaces(start)
@@ -78,6 +78,7 @@ DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
     STAY HERE signature = begins(start, "TURN ") || begins(start, "LEARN") || begins(start, "DO ")
     LIQUID METAL prev = Boundary.First
     LIQUID METAL braces = 0
+    LIQUID METAL position = 0
     LIQUID METAL i = spaces(start)
     REPEAT driverPeek(i) != 0
         STAY HERE c = driverPeek(i)
@@ -93,16 +94,19 @@ DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
                 put(driverPeek(i))
                 i += 1
             TAKE IT BACK i
+        position += 1
         LIQUID METAL tight = prev == Boundary.First || prev == Boundary.Open || prev == Boundary.Prefix
         LIQUID METAL kind = Boundary.Symbol
         LIQUID METAL end = i + 1
         STAY HERE next = driverPeek(end)
         WHAT IF THIS IS A DREAM word(c)
+            LIQUID METAL uppercase = !lower(c)
             REPEAT word(driverPeek(end)) || driverPeek(end) == 39
+                uppercase = uppercase && !lower(driverPeek(end))
                 end += 1
             WHAT IF THIS IS A DREAM !(end - i == 2 && begins(i, "in"))
                 kind = Boundary.Upper
-                WHAT IF THIS IS A DREAM lower(c) || c == 95 || prev == Boundary.Prefix || (prev == Boundary.First && variant) || !expressionKeyword(i, end - i)
+                WHAT IF THIS IS A DREAM lower(c) || c == 95 || prev == Boundary.Prefix || (prev == Boundary.First && variant) || (uppercase && (depth > 0 || !expressionKeyword(i, end - i, position, start)))
                     kind = Boundary.Name
                 WHAT IF THIS IS A DREAM digit(c) || (end - i == 11 && begins(i, "AFFIRMATIVE")) || (end - i == 8 && begins(i, "NEGATIVE"))
                     kind = Boundary.Operand

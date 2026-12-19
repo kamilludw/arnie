@@ -13,15 +13,19 @@ static bool starts_fields(const char *p) {
 }
 
 // These keywords can introduce a grouped expression, list or unary minus.
-static bool expression_keyword(const char *start, size_t n) {
-    const char *tails[] = {"HAND","BACK","DREAM","LOOK","FEAR","REPEAT","BABY",NULL};
-    for (int i=0; tails[i]; i++)
-        if (strlen(tails[i]) == n && !strncmp(start,tails[i],n)) return true;
+static bool expression_keyword(const char *start, size_t n, int position, const char *first) {
+    const char *tails[] = {"REPEAT","FEAR","BACK","HAND","LOOK","BABY","DREAM"};
+    const char *heads[] = {"REPEAT","NO","TAKE","TALK","HOW","HASTA","WHAT"};
+    const int positions[] = {1,2,3,4,4,4,6};
+    for (int i=0; i<7; i++)
+        if (positions[i] == position && strlen(tails[i]) == n && !strncmp(start,tails[i],n) &&
+            !strncmp(first,heads[i],strlen(heads[i]))) return true;
     return false;
 }
 
 static void format_tokens(FILE *dst, bool variant_line, int nesting) {
-    int braces = 0;
+    const char *first = cur;
+    int braces = 0, position = 0;
     TokenKind prev = FIRST;
     bool signature = !strncmp(cur,"TURN ",5) || !strncmp(cur,"LEARN",5) || !strncmp(cur,"DO ",3);
     for (;;) {
@@ -36,6 +40,7 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
         }
 
         const char *start = cur;
+        position++;
         char c = *cur++;
         bool tight = prev == FIRST || prev == OPEN || prev == PREFIX;
         TokenKind kind = SYMBOL;
@@ -58,14 +63,18 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
             prev = OPERAND;
             continue;
         } else if (word(c)) {
-            while (word(*cur) || *cur == '\'') cur++;
+            bool uppercase = true;
+            while (word(*cur) || *cur == '\'') {
+                if (islower((unsigned char)*cur)) uppercase = false;
+                cur++;
+            }
             if (cur-start == 2 && !strncmp(start,"in",2)) kind = SYMBOL;
             else if (islower((unsigned char)c) || c == '_') kind = IDENT;
             else if (isdigit((unsigned char)c) ||
                      (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
                      (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
             else if (prev == PREFIX || (prev == FIRST && variant_line) ||
-                     !expression_keyword(start,(size_t)(cur-start))) kind = IDENT;
+                     (uppercase && (nesting || !expression_keyword(start,(size_t)(cur-start),position,first)))) kind = IDENT;
             else kind = UPPER;
         } else if (c == '.') {
             tight = true;
