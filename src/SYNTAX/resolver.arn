@@ -172,11 +172,12 @@ DO IT LEARN IT WELL VALID_TARGET(U: UNIT, I: int) bool
 
 # First reads reuse the binding name. A later sibling may reuse that
 # spelling, so disambiguate it by token in a separate key namespace.
-LEARN IT WELL READ_KEY(READS: {string: int}, IDENT: string, INDEX: int) string
+LEARN IT WELL READ_STATUS(READS: {string: int}, IDENT: string, INDEX: int) (bool, string)
     STAY HERE FIRST = READS[IDENT]
     WHAT IF THIS IS A DREAM FIRST != NO CHANCE && FIRST != INDEX
-        TAKE IT BACK ":{INDEX}"
-    TAKE IT BACK IDENT
+        STAY HERE SIBLING_KEY = ":{INDEX}"
+        TAKE IT BACK READS[SIBLING_KEY] != NO CHANCE, SIBLING_KEY
+    TAKE IT BACK FIRST != NO CHANCE, IDENT
 
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
 DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBAL_SYMBOL}, LISTING: bool, HOSTS: {string: string}, INITIAL: RESOLUTION_STATS, MEASURED: bool) ({string: int}, int, int, RESOLUTION_STATS)
@@ -216,7 +217,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 REPEAT REMAINING > 0 && UNREAD < 0
                     REMAINING -= 1
                     STAY HERE LAST = LIVE[REMAINING]
-                    WHAT IF THIS IS A DREAM READS[READ_KEY(READS, LAST.NAME, LAST.TOKEN)] == NO CHANCE
+                    STAY HERE USED_BEFORE, _ = READ_STATUS(READS, LAST.NAME, LAST.TOKEN)
+                    WHAT IF THIS IS A DREAM !USED_BEFORE
                         WHAT IF THIS IS A DREAM LISTING
                             TAKE IT BACK IMPORTS, REJECT(U, LAST.TOKEN, "unused binding"), -1, INITIAL
                         UNREAD = LAST.TOKEN
@@ -308,8 +310,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                 TALK TO THE HAND "ref {LOC} {S} {LOCATION(U, LOCAL)}"
                             WHAT IF THIS IS A DREAM NEXT != "="
                                 # Replacing an existing entry would copy the read set.
-                                STAY HERE USE = READ_KEY(READS, SPELLING, LOCAL)
-                                WHAT IF THIS IS A DREAM READS[USE] == NO CHANCE
+                                STAY HERE SEEN_READ, USE = READ_STATUS(READS, SPELLING, LOCAL)
+                                WHAT IF THIS IS A DREAM !SEEN_READ
                                     READS = map.put(READS, USE, LOCAL)
                         I GUESS NOT
                             STAY HERE KEY = "{U.OWNER}.{S}"
