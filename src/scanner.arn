@@ -507,6 +507,8 @@ DO IT LEARN IT WELL READ_UNITS(REQUEST: string, STYLE: int) int
         WHAT IF THIS IS A DREAM list.length(EXPANDED) > list.length(U.TOKENS) && SYNTAX.TARGET_NAMES(CHECKED) != 0
             TAKE IT BACK 1
         UNITS = list.append(UNITS, CHECKED)
+    # Checked units own all required spans and data. Drop unexpanded tokens.
+    FILES = []
     WHAT IF THIS IS A DREAM LOWERING
         WHAT IF THIS IS A DREAM ACTION == "describe" || ACTION == "context" || ACTION == "cache-key"
             TAKE IT BACK SYNTAX.PROJECT(UNITS, ACTION, I + 1)

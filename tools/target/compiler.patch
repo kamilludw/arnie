@@ -155,7 +155,7 @@
 +        STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style, data, 0, commands, offsets)
          WHAT IF THIS IS A DREAM status != 0
              TAKE IT BACK 1
-@@ -462,12 +495,17 @@
+@@ -462,12 +495,19 @@
      LIQUID METAL units: [syntax.Unit] = []
      REPEAT u in files
 +        WHAT IF THIS IS A DREAM syntax.targetNames(u) != 0
@@ -173,9 +173,11 @@
 +        WHAT IF THIS IS A DREAM list.length(expanded) > list.length(u.tokens) && syntax.targetNames(checked) != 0
 +            TAKE IT BACK 1
 +        units = list.append(units, checked)
++    # Checked units own all required spans and data. Drop unexpanded tokens.
++    files = []
      WHAT IF THIS IS A DREAM lowering
          WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
-@@ -489,5 +527,7 @@
+@@ -489,5 +529,7 @@
          WHAT IF THIS IS A DREAM mode == "."
              WHAT IF THIS IS A DREAM path == "driver-c"
 -                TAKE IT BACK readUnits("driver-project-ir", 1)
@@ -184,20 +186,20 @@
 +                TAKE IT BACK readUnits(path, 2)
              WHAT IF THIS IS A DREAM path == "check-json"
                  TAKE IT BACK readUnits("check-arnie", 2)
-@@ -500,4 +540,5 @@
+@@ -500,4 +542,5 @@
              WHAT IF THIS IS A DREAM path == "driver-project-ir" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir"
                  TAKE IT BACK readUnits(path, 0)
 +    STAY HERE commands, offsets = vocabulary()
      STAY HERE data, problem = ioRead(path)
      WHAT IF THIS IS A DREAM problem != NO CHANCE
-@@ -506,5 +547,5 @@
+@@ -506,5 +549,5 @@
      WHAT IF THIS IS A DREAM absent == NO CHANCE
          WHAT IF THIS IS A DREAM mode == "driver-ir" || mode == "parse" || mode == "typecheck"
 -            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0, data, 0)
 +            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0, data, 0, commands, offsets)
              WHAT IF THIS IS A DREAM result != 0
                  TAKE IT BACK result
-@@ -514,9 +555,16 @@
+@@ -514,9 +557,16 @@
                  TAKE IT BACK syntax.driverProgram(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
              WHAT IF THIS IS A DREAM mode == "typecheck"
 +                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 2)) != 0
