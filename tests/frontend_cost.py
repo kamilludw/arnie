@@ -1223,8 +1223,8 @@ int main(int argc,char **argv) {
         self.assertEqual(len(names), 109)
 
     def test_map_owners_example(self):
-        expected = Path("tests/output/map_owners.txt").read_bytes()
-        for mode, folder in (("uppercase", "examples"), ("legacy", "tools/fixtures/examples")):
+        expected = Path("tests/output/MAP_OWNERS/map_owners.txt").read_bytes()
+        for mode, folder in (("uppercase", "examples/MAP_OWNERS"), ("legacy", "tests/fixtures/legacy")):
             with self.subTest(mode=mode):
                 path = Path(folder, "map_owners.arn")
                 self.assertTrue(path.is_file(), path)

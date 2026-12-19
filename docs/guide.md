@@ -1770,7 +1770,7 @@ Start empty with `LIQUID METAL symbols: {string: int} = {}`. Assign the result o
 
 ## Keep a map snapshot
 
-Run `build/arnie run examples/map_owners.arn`. The first loop prints `open` because `BEFORE` keeps the original map. The second prints `closed`.
+Run `build/arnie run examples/MAP_OWNERS/map_owners.arn`. The first loop prints `open` because `BEFORE` keeps the original map. The second prints `closed`.
 
 ```text
 IT'S SHOWTIME
@@ -1786,7 +1786,7 @@ IT'S SHOWTIME
 The generated program can pass ownership of the updated map directly to `LABELS`. Keeping a snapshot still requires a separate reference. To check the lifetime of the allocated string, run these commands and look for `live=0 live_bytes=0` on standard error.
 
 ```sh
-build/arnie emit-c examples/map_owners.arn > build/map_owners.c
+build/arnie emit-c examples/MAP_OWNERS/map_owners.arn > build/map_owners.c
 cc -std=c17 -DARNIE_ARC_STATS build/map_owners.c -o build/map_owners
 build/map_owners
 ```

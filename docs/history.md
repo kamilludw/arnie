@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** The uppercase emitter transfers an owned result directly to an immediate binding or replacement. Run `build/arnie run examples/map_owners.arn` to see both versions of a map. The [paired checks](./performance.html#temporary-ownership-in-generated-code) improved on four of five inputs. All three v0.23.15 comparisons still flagged `check_4000`, and peak memory remains elevated.
+**Blocked from release pending performance review.** The uppercase emitter transfers an owned result directly to an immediate binding or replacement. Run `build/arnie run examples/MAP_OWNERS/map_owners.arn` to see both versions of a map. The [paired checks](./performance.html#temporary-ownership-in-generated-code) improved on four of five inputs. All three v0.23.15 comparisons still flagged `check_4000`, and peak memory remains elevated.
 
 [Scanner measurements](./performance.html#scanner-work-and-list-capacity) separate validation, classification, buffer growth and residency. The [list storage example](./guide.html#list-storage-counters) reports 19 allocations or growths in the current compiler and 18 in the legacy compiler. Both preserve the same values and copy count.
 
