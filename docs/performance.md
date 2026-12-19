@@ -6,6 +6,25 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Expression checking and formatter IO
+
+Compare `df903d9` with `ab604cd` on Apple silicon. The [raw results](./expression-timings.json) include three paired runs against the previous candidate, one against v0.23.15, separate phase measurements and both compiler profiles. Reproduce the candidate comparison with `python3 -B tools/bench.py --baseline /path/to/df903d9/build/arnie --baseline-names uppercase`.
+
+Across the three paired runs the 4,000-binding check took 7.690–7.811 ms against 7.866–8.054 ms. Formatting took 9.563–9.630 ms against 15.358–15.802 ms. Check RSS ranges overlapped. Against v0.23.15, formatting took 9.821 versus 10.053 ms and passed the timing threshold. All four checker sizes still warned. The largest check took 7.994 versus 3.377 ms and peak RSS was 4,603,904 versus 2,473,984 bytes.
+
+Private host probes recorded CPU microseconds for rendering, comparison, validation setup and validation in `format_cpu_us`. Nine alternating samples after warmup gave median comparison costs of 3.593 ms on the previous compiler and 0.033 ms after block comparison. Rendering took 3.335 ms on that intermediate build (`fafe3e1`) and 1.495 ms once the driver used its exclusive temporary stream without locking each byte.
+
+| Check workload | Before ms | After ms | Before body token lookups | After body token lookups |
+| --- | ---: | ---: | ---: | ---: |
+| 4,000 binding pairs | 8.021 | 7.869 | 152,006 | 72,006 |
+| 1,500 arithmetic interpolations | 4.883 | 4.379 | 168,031 | 100,520 |
+| 1,500 nested interpolations | 8.676 | 7.449 | 414,031 | 235,520 |
+| Scanner and ten imported files | 26.073 | 24.899 | 598,341 | 378,263 |
+
+The table uses nine alternating CLI samples after warmup and separate counters in private scanner translations. Each compiler checked the same candidate sources. The scanner probe supplied the root followed by every SYNTAX module file. The `sum` field counts calls to `TOKEN_KIND` after body entry. The token capacity probe tracks list payload bytes from allocation to final release, including spare slots. For the scanner graph, cumulative requests (`requests`) were 9,451,344 bytes and peak live capacity (`high`) was 4,619,928 bytes on both builds. Releasing the original lists after expansion cut capacity at body entry (`entry`) from 4,619,760 to 2,506,488 bytes. Both finished with zero live bytes. Process peak RSS still reached 7,290,880 bytes against 7,258,112 bytes.
+
+Run `python3 -B tests/frontend_cost.py` after `make` for deterministic checks of indexed token reads, storage, profiles and formatter boundaries. On the binding workload, instrumented body checking and teardown took 1.048 ms, while project resolution and indexing took 2.100 ms. Measure repeated whole-project token walks in layout and signature indexing next, including how much of each walk visits function bodies.
+
 ## Token reads and interpolation
 
 Compare `c0b44c5` and `f8073ff` on Apple silicon. On the 4,000-binding case the parser called `LOOK` 120,013 times, down from 176,013. Project resolution and indexing called `TOKEN_KIND` 64,006 times, down from 216,018. These counts come from counters inserted at function entry in private copies of the two scanner translations. The separate regression in `tests/frontend_cost.py` counts all indexed token reads in each phase, including direct span reads. Those totals fell from 272,020 to 160,018 in parsing and from 584,062 to 432,051 in resolution. No per-token cache was added.

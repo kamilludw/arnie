@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `f8073ff5462bc5d92c16a7cac3d61fd1c4a9034f`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `ab604cd20982768fac03b8abc3977f212d59af75`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -2383,9 +2383,11 @@ cc -std=c17 build/phase.c -o build/phase
 build/phase
 build/arnie emit-c src/scanner.arn --profile > build/scanner-profile.c
 build/arnie driver-c src/driver.arn --profile > build/driver-profile.c
+cmp seed/scanner.c build/scanner-profile.c
+cmp seed/driver.c build/driver-profile.c
 ```
 
-The first report covers three files including both maths sources. The program prints 42. The two compiler reports measure the same work as unprofiled translation. Collection ends after declaration checks. The bodies phase includes checking, lowering, verification and C emission. Each phase counts successful generated-runtime allocation requests and their full requested capacities. The total requested bytes can exceed peak memory because storage is reused and released. Each RSS value is a high-water mark for the same worker, so do not add the two values.
+The first report covers three files including both maths sources. The program prints 42. The scanner report includes its imported SYNTAX files. The private driver has a single source file. Both commands write the profile to standard error. The two comparisons verify that profiling preserves every byte of generated C. Collection ends after declaration checks. The bodies phase includes checking, lowering, verification and C emission. Each phase counts successful generated-runtime allocation requests and their full requested capacities. The total requested bytes can exceed peak memory because storage is reused and released. Each RSS value is a high-water mark for the same worker, so do not add the two values.
 
 Use `--profile` alone as the final option. A source error produces the usual diagnostic without a profile. The separate `make self-profile` comparison requires identical C output from the frozen bootstrap and still fails at that comparison.
 
