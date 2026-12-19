@@ -6,6 +6,46 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Constructor labels and declaration order
+
+The [measurements](./declaration-order.json) compare `37e8ee5` and `6aa20c3`, previous value first. This experiment reduced repeated reads and allocated storage. Peak process RSS increased, and the 4,000-binding check was slightly slower. Performance review remains open.
+
+The table uses 51 alternating pairs for whole checks, rotating 19 workloads after warmup. Instrumented resolution and indexing CPU time and separate `/usr/bin/time -l` peak RSS runs use nine pairs after warmup. Whole checks include process startup.
+
+| Workload | Resolution and indexing in ms | Whole check in ms | Peak RSS in bytes |
+| --- | ---: | ---: | ---: |
+| 4,000 declarations in order | 0.795 / 0.806 | 4.917 / 4.961 | 3,784,704 / 3,833,856 |
+| Reverse order | 0.962 / 1.022 | 5.067 / 5.173 | 3,883,008 / 3,981,312 |
+| Shuffled order | 0.988 / 1.051 | 5.117 / 5.226 | 3,883,008 / 3,997,696 |
+| Even positions then odd | 0.978 / 1.033 | 5.105 / 5.141 | 3,883,008 / 3,981,312 |
+| 512 sibling scopes | 0.446 / 0.438 | 3.092 / 3.140 | 2,899,968 / 2,981,888 |
+| 512 siblings reusing names | 0.426 / 0.421 | 3.082 / 3.086 | 2,899,968 / 2,965,504 |
+| Nested interpolation | 0.469 / 0.373 | 5.721 / 5.649 | 3,293,184 / 3,342,336 |
+| Scanner and imports | 3.512 / 3.491 | 21.595 / 21.807 | 5,718,016 / 5,832,704 |
+| Colliding names | 0.166 / 0.165 | 2.214 / 2.215 | 2,605,056 / 2,654,208 |
+| Field reads | 0.091 / 0.087 | 2.030 / 2.011 | 2,375,680 / 2,408,448 |
+| Record constructors | 0.128 / 0.123 | 2.312 / 2.348 | 2,506,752 / 2,572,288 |
+
+The [constructor example](./guide.html#inspect-local-scope) shows how the resolver distinguishes a label from a parameter. In a program with one initial record and 512 repeated constructions, all 513 repeated reads of `=` disappeared. Reusing lookahead also removed 3,000 comma reads and 1,500 plus-sign reads in nested interpolation. Constructor resolution took slightly less CPU time while the whole command remained slower.
+
+For 4,000 declarations followed by their uses in order, the resolver still holds 4,000 distinct map keys and one temporary probe. These occupy 118,920 requested bytes at peak. Keeping full token indices in declaration order and deferring the spelling list reduced live list bytes above phase entry from 65,640 to 32,880. Shuffled, reverse and alternating reads still require 65,640 bytes, with no additional decoded strings. A single out-of-order local read now needs only one saved token index. Swapping two reads in each of 256 siblings previously raised list allocations from 517 to 773 in the intermediate implementation. Both orders now use 517.
+
+Native map storage during growth fell from 196,736 to 147,584 bytes for in-order reads and from 327,872 to 245,952 for the other three orders. A 4,096-entry table has 8,192 bucket positions, now using 32,768 bytes. Larger capacities than `UINT32_MAX` use full-width `size_t` positions. The boundary test exercises the accessor with synthetic capacities on either side, without allocating billions of entries. Rebuilding after growth, copying and deletion preserves insertion order.
+
+Each `resolution_counts` row lists token reads, consecutive reads of the same slot in one buffer, repeated line endings, repeated dots, decode calls, peak live decoded strings, their peak requested bytes, peak map backing bytes, peak list capacity bytes above entry, and repeated equals signs, commas and plus signs. The five stages are `37e8ee5`, `bcfa4fa`, `8e4a3fc`, `ea244cf` and `6aa20c3`. The allocation peaks occur independently and exclude other resident memory. Only five of 19 whole-check medians improved. Next, measure page residency by phase in the linked executable and isolate the cost of building the spelling index on the first sparse reads.
+
+All three benchmark runs against `37e8ee5` were below the warning thresholds. Check medians moved from 4.899, 4.844 and 4.815 ms to 4.952, 4.966 and 4.851 ms. The v0.23.15 comparison warns on `check_4000` at 5.022 against 3.401 ms. Peak RSS was 3,833,856 against 2,473,984 bytes. Formatting took 6.575 against 9.832 ms. The 2,000 to 4,000 ratio was 1.550.
+
+Run the regressions and compare against separate baseline builds.
+
+```sh
+make
+python3 -B tests/frontend_cost.py
+python3 -B tools/bench.py --baseline /path/to/37e8ee5/build/arnie --baseline-names uppercase
+make bench BASELINE=/path/to/v0.23.15/build/arnie
+```
+
+
 ## Name lifetimes and reference lookahead
 
 The [measurements](./scope-lifetimes.json) compare `fb233ce` and `8f6c99c`, previous value first. Each row gives medians of nine alternating samples after warmup. Resolution and indexing use a separate instrumented build to measure phase CPU time. Whole checks include process startup. Peak RSS comes from separate invocations with `/usr/bin/time -l`.

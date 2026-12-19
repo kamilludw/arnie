@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `8f6c99c263c53a3764ed7622db856def2d738016`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `6aa20c3f8e712faee8e5fafe6806f0225ee78ad3`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1012,6 +1012,16 @@ build/arnie run examples/field.arn
 ```
 
 The reference to `STATUS_FLAG` at byte 126 points to its declaration at byte 66. The field `ACTIVE` belongs to the record. Checking reports one name comparison, and the program prints `AFFIRMATIVE`.
+
+Inspect a constructor whose field label matches a parameter.
+
+```sh
+build/arnie resolve examples/records.arn
+build/arnie check examples/records.arn --stats
+build/arnie run examples/records.arn
+```
+
+In `SEAT = SEAT`, the left side selects a field of `TICKET`. Only the right side reads the parameter. Look for `ref 0:214 SEAT 0:111` in the listing. Checking reports seven comparisons. The program prints `North`, `7` and `12` on separate lines.
 
 Follow a parameter into a nested match.
 
