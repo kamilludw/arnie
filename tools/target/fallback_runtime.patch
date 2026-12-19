@@ -108,3 +108,15 @@
 -        s->slots[map_bucket(s,key)] = pos;
 +        map_slot(s,bucket,pos);
          ++m.length;
+--- a/strings.h
++++ b/strings.h
+@@ -14,3 +14,3 @@
+
+-// Embedders renaming main retain access to the two original private counters.
++// Preserve counters for renamed entry points.
+ #if defined(ARNIE_ARC_STATS) || defined(main)
+@@ -91,3 +91,3 @@
+ static int same(String *a, String *b) {
+-    return a->length == b->length && !memcmp(a->bytes,b->bytes,a->length);
++    return a->length == b->length && (a->bytes == b->bytes || !memcmp(a->bytes,b->bytes,a->length));
+ }

@@ -60,7 +60,7 @@ struct String {
 #endif
 };
 
-// Embedders renaming main retain access to the two original private counters.
+// Preserve counters for renamed entry points.
 #if defined(ARNIE_ARC_STATS) || defined(main)
 static size_t arc_live, arc_allocations;
 #endif
@@ -137,7 +137,7 @@ static Part decimal(char *buf, int64_t n) {
 }
 
 static int same(String *a, String *b) {
-    return a->length == b->length && !memcmp(a->bytes,b->bytes,a->length);
+    return a->length == b->length && (a->bytes == b->bytes || !memcmp(a->bytes,b->bytes,a->length));
 }
 
 
