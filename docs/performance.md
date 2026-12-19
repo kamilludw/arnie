@@ -1509,3 +1509,20 @@ Check doubling went from 1.410× to 1.426×. Peak check RSS stayed at 2,539,520 
 For I from 0 through 999,999, write I using `bytes.writeLE(B, 2, 4, I)` into the same original eight ASCII dots B. On success read the same field using `bytes.readLE` and add each present value to a running sum. Emit C (10,331 bytes) and compile with `cc -std=c17 -O2`. After one warmup, nine runs including startup and output capture took 14.852–16.897 ms with median 15.273 ms. Each printed 499999500000 with empty stderr. Writes copy the whole packet, so these times describe small packets only.
 
 Single runs of `/usr/bin/time -p sh tests/milestones/0.38.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.09 and 0.08 s. Corresponding runs of `python3 tests/fields.py build/arnie` took 0.44 s each, including sanitizer-instrumented native comparisons against Python wire bytes and a check for zero live ARC objects and bytes.
+
+## 0.39.0 · Base encodings
+
+On Darwin arm64 with Apple Clang 21.0.0, run `make bench BASELINE=/path/to/0.38.0/build/arnie` in a clean worktree. Comparing v0.38.0 with 506d7a2 passed output validation without timing warnings. Nine alternating pairs after warmup gave these medians including startup.
+
+| Workload | 0.38.0 (ms) | 506d7a2 (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.4048 | 3.4462 |
+| Format 4,000 | 10.6248 | 10.5850 |
+| Native build | 36.5517 | 36.4194 |
+| Recurrence | 10.2587 | 10.2485 |
+
+Check doubling moved from 1.322× to 1.328×. Check RSS stayed at 2,539,520 bytes and execution RSS went from 1,458,176 to 1,474,560. Compiler size rose from 1,041,640 to 1,041,704 bytes. Both emitted 8,204 C bytes and 33,432 native bytes. Candidate native build samples reached 39.1665 ms against MAD 0.2996 ms.
+
+Build a list of four copies of the bytes of `0123456789abcdef` once. Repeat 100,000 times, calling `bytes.baseEncodeChunks` with mode `base64`, then `bytes.baseDecode` with that mode and summing lengths on success. Compile the 15,949 emitted C bytes with `cc -std=c17 -O2`. After one warmup, nine runs including startup and capture printed 6400000 with empty stderr in 22.210–23.461 ms, median 22.829 ms. This measures short messages with resident chunks.
+
+One `/usr/bin/time -p sh tests/milestones/0.39.0.sh "$PWD/build/arnie"` run took 0.10 s, as did bootstrap. Running `python3 tests/bases.py build/arnie` took 1.12 s and bootstrap took 1.10 s including generated C sanitizers, ARC checks, formatter and diagnostics.

@@ -763,6 +763,26 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Encode a URL-safe token
+
+Run `build/arnie run examples/binary/token.arn`. These two bytes would encode as `+/8=` in standard Base64. Choose `base64urlraw` for a token with URL-safe characters and no padding.
+
+```text
+IT'S SHOWTIME
+    STAY HERE PARTS = [bytes.fromInt(251), bytes.fromInt(255)]
+    STAY HERE TOKEN = bytes.baseEncodeChunks(PARTS, "base64urlraw")
+    WHAT IF THIS IS A DREAM TOKEN != NO CHANCE
+        TALK TO THE HAND TOKEN
+        STAY HERE DATA = bytes.baseDecode(TOKEN, "base64urlraw")
+        WHAT IF THIS IS A DREAM DATA != NO CHANCE
+            TALK TO THE HAND bytes.at(DATA, 0)
+    TALK TO THE HAND bytes.baseDecode("Zg=", "base64") == NO CHANCE
+```
+
+Expect `-_8`, `251` and `AFFIRMATIVE` on separate lines. The last check catches a missing equals sign. Choose `base64` or `base64url` for padded output, `base64raw` for unpadded standard output or `hex` for lowercase hex. Match the option on decode. An unknown option or malformed input returns `NO CHANCE`.
+
+Use `bytes.baseEncode` for one buffer. To decode across boundaries pass a list of strings to `bytes.baseDecodeChunks`. Both chunk calls carry unfinished groups between elements. Supply the whole list and allow room for the full result.
+
 ## Write a mixed-endian packet
 
 Run `build/arnie run examples/binary/packet.arn`. Write the two-byte marker 16706 in big-endian order (41 42 in hex), then the count 513 in little-endian order (01 02). The program prints 513.

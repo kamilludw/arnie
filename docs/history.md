@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.39.0 · Base encodings
+
+Run `make` and `build/arnie run examples/binary/token.arn` to [encode a URL-safe token](./guide.html#encode-a-url-safe-token). The mixed compiler and bootstrap add pure hex and padded or raw Base64 calls for buffers and chunk lists. Inputs and results must fit memory. Existing syntax and valid calls are unchanged. List argument diagnostics now name the required list type, including for `string.join`. The independent compiler and public IR retain their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.38.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.38.0 · Binary codecs
 
 Run `make` and `build/arnie run examples/binary/packet.arn` to [write a mixed-endian packet](./guide.html#write-a-mixed-endian-packet). The mixed compiler and bootstrap add pure checked reads and immutable writes without changing existing calls or types. Unsigned fields span one to eight bytes and values must fit int. The independent compiler and public IR retain their earlier limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.37.0/build/arnie`. See [measurements](./performance.html).

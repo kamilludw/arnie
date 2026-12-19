@@ -338,3 +338,7 @@ For N input scalars and P pattern scalars, work is O((N+1)(P+1)) with fixed grou
 ## Binary fields
 
 The builtin checker stores up to four arguments and emits temporaries before invoking the field helpers in src/fields.h. The source scan enables these helpers and the optional bytes wrapper. Subtract the validated width from the buffer length to check bounds without overflowing the offset. Reads accumulate unsigned octets and check the signed int ceiling before conversion. Writes extract up to eight octets into a stack array and reject leftover bits before allocating. A three-part builder copies prefix, field and suffix into one ARC allocation. Reads take O(width) time and writes take O(packet length) time. Both use constant scratch space.
+
+## Base encodings
+
+A source scan enables list support, optional bytes and the embedded src/bases.h helpers. Single buffers use a one-element input. Count lengths with overflow checks, then stream octets or digits through an unsigned accumulator without joining inputs. After each symbol retain fewer than one output symbol of bits. Decoding validates the alphabet and terminal padding across chunks and rejects nonzero unused bits. Time is linear in input size plus chunk count. The caller supplies all chunks in memory. For N input bytes the scratch buffer uses at most 2N + 4 bytes for encoding or max(1, N) for decoding. Copy successful output into one ARC allocation and free scratch on either outcome.

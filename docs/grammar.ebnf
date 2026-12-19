@@ -169,6 +169,7 @@ builtin     = listCall | mapCall | setCall
             | ("string" | "bytes"), ".", "concat", "(", expr, ",", expr, ")"
             | "string", ".", ("length" | "codePoints" | "graphemes" | "decode" | "fromInt" | "fromFloat"), "(", expr, ")"
             | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"
+            | "bytes", ".", ("baseEncode" | "baseDecode" | "baseEncodeChunks" | "baseDecodeChunks"), "(", expr, ",", expr, ")"
             | "bytes", ".", "at", "(", expr, ",", expr, ")"
             | "bytes", ".", ("slice" | "readBE" | "readLE"), "(", expr, ",", expr, ",", expr, ")"
             | "bytes", ".", ("writeBE" | "writeLE"), "(", expr, ",", expr, ",", expr, ",", expr, ")"

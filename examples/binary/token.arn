@@ -1,0 +1,9 @@
+IT'S SHOWTIME
+    STAY HERE PARTS = [bytes.fromInt(251), bytes.fromInt(255)]
+    STAY HERE TOKEN = bytes.baseEncodeChunks(PARTS, "base64urlraw")
+    WHAT IF THIS IS A DREAM TOKEN != NO CHANCE
+        TALK TO THE HAND TOKEN
+        STAY HERE DATA = bytes.baseDecode(TOKEN, "base64urlraw")
+        WHAT IF THIS IS A DREAM DATA != NO CHANCE
+            TALK TO THE HAND bytes.at(DATA, 0)
+    TALK TO THE HAND bytes.baseDecode("Zg=", "base64") == NO CHANCE
