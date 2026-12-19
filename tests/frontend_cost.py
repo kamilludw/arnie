@@ -1806,6 +1806,39 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(strings, n)
                 self.assertLess(strings, n + 16)
 
+    def test_append_after_sparse_read(self):
+        # The first out-of-order use precedes more declarations, a nested
+        # scope and a restored parent. B0 and AQ share a statistics bucket.
+        body = """IT'S SHOWTIME
+    STAY HERE B0 = 1
+    STAY HERE AQ = 2
+    STAY HERE _ = AQ
+    STAY HERE EARLY = 3
+    WHAT IF THIS IS A DREAM AFFIRMATIVE
+        STAY HERE CHILD = 4
+        TALK TO THE HAND EARLY + CHILD + B0
+    STAY HERE LATE = 5
+    TALK TO THE HAND AQ + LATE
+"""
+        self.source.write_text(body)
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"8\n7\n")
+        for name in ("EARLY", "LATE", "B0"):
+            with self.subTest(name=name):
+                bad = body.replace("EARLY + ", "") if name == "EARLY" else body.replace(" + " + name, "")
+                self.source.write_text(bad)
+                site = body.index(name + " =")
+                r = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+                self.assertEqual(r.returncode, 1)
+                err = json.loads(r.stderr)
+                self.assertEqual((err["code"], err["start"], err["end"]),
+                                 ("E014", site, site + len(name)))
+                messages = []
+                for flags in ([], ["--stats"]):
+                    run = subprocess.run(["build/arnie", "check", self.source, *flags], capture_output=True)
+                    self.assertEqual((run.returncode, run.stdout), (1, b""))
+                    messages.append(run.stderr)
+                self.assertEqual(*messages)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
