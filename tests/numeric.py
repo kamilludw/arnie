@@ -91,3 +91,14 @@ IT'S SHOWTIME
             assert math.isclose(float(got), want, rel_tol=2e-15, abs_tol=0), (got, want)
         else:
             assert got == want, (got, want)
+
+    # Legacy calls, annotations and plain words need no checked math runtime.
+    legacy = """IT'S SHOWTIME
+    STAY HERE VALUE: float = float.fromInt(5)
+    TALK TO THE HAND "float"
+    TALK TO THE HAND float.round(VALUE)
+"""
+    assert "checked_sqrt" not in compile_source("emit-c", legacy)
+    for call in ("float . sqrt ( 4.0 )", "int . fromFloatExact ( 3.0 )",
+                 "float . fromIntExact ( 4 )"):
+        assert compile_source("run", f"IT'S SHOWTIME\n    TALK TO THE HAND {call} != NO CHANCE\n") == "AFFIRMATIVE\n"
