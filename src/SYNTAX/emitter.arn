@@ -455,9 +455,9 @@ DO IT LEARN IT WELL EMIT_DISPATCH(ROW: INSTRUCTION, BASE: int, FUNCTIONS: {strin
 
 # Stack heights are static. Every forward edge fixes the height at its label,
 # including a short circuit inside an argument list.
-DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool, LISTS: bool, LAYOUTS: {string: string}) void
+DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool, LISTS: bool, OPENS_STREAM: bool, LAYOUTS: {string: string}) void
     STAY HERE IO = LAYOUTS["kind IoError"] != NO CHANCE
-    WHAT IF THIS IS A DREAM IO
+    WHAT IF THIS IS A DREAM OPENS_STREAM
         TALK TO THE HAND "int64_t mark = ioSerial;"
     LIQUID METAL DEPTHS = {"0": 0}
     LIQUID METAL SLOTS: {string: string} = {}
@@ -673,7 +673,7 @@ DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool,
                 OWNER = "tmp{I}"
                 TALK TO THE HAND "{C_TYPE(ROW.PUSH)} {OWNER} = {DEST};"
             TEMPS = map.put(TEMPS, "{BASE}", ARC_CALL(ROW.PUSH, OWNER, "0"))
-        WHAT IF THIS IS A DREAM IO && (OP == "tail" || OP == "return")
+        WHAT IF THIS IS A DREAM OPENS_STREAM && (OP == "tail" || OP == "return")
             TALK TO THE HAND "ioCleanup(mark);"
         WHAT IF THIS IS A DREAM OP == "tail"
             J = 1
@@ -746,6 +746,10 @@ DO IT LEARN IT WELL EMIT_PROGRAM(GRAPHS: [GRAPH], HOSTS: {string: string}, RUNTI
                     WHAT IF THIS IS A DREAM T == " bool" || T == " float"
                         NEEDS = map.put(NEEDS, "float", 1)
             WHAT IF THIS IS A DREAM ROW.OP == "call"
+                # Only the frame receiving a newly opened handle owns it.
+                # Callees and dispatched methods manage their own handles.
+                WHAT IF THIS IS A DREAM ROW.PUSH == " __handle"
+                    NEEDS = map.put(NEEDS, "stream {G.FN}", 1)
                 WHAT IF THIS IS A DREAM ALLOCATION_SITE(ROW.NAME)
                     NEEDS = map.put(NEEDS, "part", 1)
                     NEEDS = map.put(NEEDS, "concat", 1)
@@ -864,7 +868,7 @@ DO IT LEARN IT WELL EMIT_PROGRAM(GRAPHS: [GRAPH], HOSTS: {string: string}, RUNTI
             TALK TO THE HAND "{C_SIGNATURE(G, LOOKUP(FUNCTIONS, G.FN))} \{"
         WHAT IF THIS IS A DREAM LAYOUTS["public {G.FN}"] != NO CHANCE
             TALK TO THE HAND "ARNIE_ENTER(\"{G.FN}\");"
-        EMIT_BODY(G, FUNCTIONS, MAIN, NEEDS["lists"] != NO CHANCE, LAYOUTS)
+        EMIT_BODY(G, FUNCTIONS, MAIN, NEEDS["lists"] != NO CHANCE, NEEDS["stream {G.FN}"] != NO CHANCE, LAYOUTS)
     WHAT IF THIS IS A DREAM RUNNER != ""
         # A query with no index lists the selected names without running any case.
         TALK TO THE HAND "int main(int argc,char **argv)\{if(argc==1)\{"

@@ -2683,3 +2683,36 @@
 +        site = "{line},{column},{start},{readTokenEnd(u.tokens[last])}"
      WHAT IF THIS IS A DREAM ident == "bytes.slice" || ident == "bytes.fromInt"
          site = "{line},{site}"
+@@ -456,7 +456,7 @@
+ # Stack heights are static. Every forward edge fixes the height at its label,
+ # including a short circuit inside an argument list.
+-DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, lists: bool, layouts: {string: string}) void
++DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, lists: bool, opensStream: bool, layouts: {string: string}) void
+     STAY HERE io = layouts["kind IoError"] != NO CHANCE
+-    WHAT IF THIS IS A DREAM io
++    WHAT IF THIS IS A DREAM opensStream
+         TALK TO THE HAND "int64_t mark = ioSerial;"
+     LIQUID METAL depths = {"0": 0}
+@@ -674,5 +674,5 @@
+                 TALK TO THE HAND "{cType(row.push)} {owner} = {dest};"
+             temps = map.put(temps, "{base}", arcCall(row.push, owner, "0"))
+-        WHAT IF THIS IS A DREAM io && (op == "tail" || op == "return")
++        WHAT IF THIS IS A DREAM opensStream && (op == "tail" || op == "return")
+             TALK TO THE HAND "ioCleanup(mark);"
+         WHAT IF THIS IS A DREAM op == "tail"
+@@ -747,4 +747,8 @@
+                         needs = map.put(needs, "float", 1)
+             WHAT IF THIS IS A DREAM row.op == "call"
++                # Only the frame receiving a newly opened handle owns it.
++                # Callees and dispatched methods manage their own handles.
++                WHAT IF THIS IS A DREAM row.push == " __handle"
++                    needs = map.put(needs, "stream {g.fn}", 1)
+                 WHAT IF THIS IS A DREAM allocationSite(row.name)
+                     needs = map.put(needs, "part", 1)
+@@ -865,5 +869,5 @@
+         WHAT IF THIS IS A DREAM layouts["public {g.fn}"] != NO CHANCE
+             TALK TO THE HAND "ARNIE_ENTER(\"{g.fn}\");"
+-        emitBody(g, functions, main, needs["lists"] != NO CHANCE, layouts)
++        emitBody(g, functions, main, needs["lists"] != NO CHANCE, needs["stream {g.fn}"] != NO CHANCE, layouts)
+     WHAT IF THIS IS A DREAM runner != ""
+         # A query with no index lists the selected names without running any case.
