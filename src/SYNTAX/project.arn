@@ -352,7 +352,7 @@ DO IT LEARN IT WELL PROJECT_EXPR(C: CHECK_CONTEXT, ENV: {string: string}, I: int
     STAY HERE K = TOKEN_KIND(U, I)
     # A complete atom cannot have a binary operator or a postfix selector.
     WHAT IF THIS IS A DREAM END == I + 1 && (K == "NAME" || K == "PART" || K == "INT" || K == "STRING" || K == "FLOAT" || K == "AFFIRMATIVE" || K == "NEGATIVE" || K == "NO CHANCE")
-        TAKE IT BACK PROJECT_ATOM(C, ENV, I, END, WANT, K)
+        TAKE IT BACK PROJECT_ATOM(U, ENV, I, END, WANT, K)
     STAY HERE SPLIT = SPLIT_EXPR(U, I, END)
     WHAT IF THIS IS A DREAM SPLIT < END
         STAY HERE OP = TOKEN_KIND(U, SPLIT)
@@ -488,10 +488,9 @@ DO IT LEARN IT WELL PROJECT_EXPR(C: CHECK_CONTEXT, ENV: {string: string}, I: int
         TAKE IT BACK "{EXPECTED_TYPE}{SUFFIX}"
     WHAT IF THIS IS A DREAM K == "("
         TAKE IT BACK INFER(C, ENV, I + 1, END - 1, WANT, DEPTH + 1)
-    TAKE IT BACK PROJECT_ATOM(C, ENV, I, END, WANT, K)
+    TAKE IT BACK PROJECT_ATOM(U, ENV, I, END, WANT, K)
 
-DO IT LEARN IT WELL PROJECT_ATOM(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: int, WANT: string, K: string) string
-    STAY HERE U = C.U
+DO IT LEARN IT WELL PROJECT_ATOM(U: UNIT, ENV: {string: string}, I: int, END: int, WANT: string, K: string) string
     WHAT IF THIS IS A DREAM K == "PART" || K == "STRING"
         TAKE IT BACK "string"
     WHAT IF THIS IS A DREAM K == "INT" || K == "FLOAT"

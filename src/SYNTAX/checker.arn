@@ -156,15 +156,20 @@ DO IT LEARN IT WELL CHECKED_LITERAL(U: UNIT, I: int, END: int, KIND: string) str
     TAKE IT BACK "int"
 
 DO IT LEARN IT WELL INFER(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: int, WANT: string, DEPTH: int) string
-    STAY HERE U = C.U
-    WHAT IF THIS IS A DREAM I >= END && U.STYLE != 0
-        STAY HERE _ = DETAIL(U, I, I, "E004", "expected an uppercase identifier", "", "", -1)
+    # Keep project dispatch separate from the recursive single-file path.
+    # A successful project call only borrows its context and environment.
+    WHAT IF THIS IS A DREAM I >= END && C.U.STYLE != 0
+        STAY HERE _ = DETAIL(C.U, I, I, "E004", "expected an uppercase identifier", "", "", -1)
         TAKE IT BACK ""
     WHAT IF THIS IS A DREAM I >= END || DEPTH > 128
-        STAY HERE _ = PROBLEM(U, I, I + 1, "E008")
+        STAY HERE _ = PROBLEM(C.U, I, I + 1, "E008")
         TAKE IT BACK ""
     WHAT IF THIS IS A DREAM map.length(C.TABLE) > 0
         TAKE IT BACK PROJECT_EXPR(C, ENV, I, END, WANT, DEPTH)
+    TAKE IT BACK FILE_EXPR(C, ENV, I, END, WANT, DEPTH)
+
+DO IT LEARN IT WELL FILE_EXPR(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: int, WANT: string, DEPTH: int) string
+    STAY HERE U = C.U
     STAY HERE K = TOKEN_KIND(U, I)
     STAY HERE IDENT = LEXEME(U, I)
     STAY HERE OPERATORS = ["||", "&&", "==", "!=", "<", ">", "<=", ">=", "+", "-", "*", "/", "%"]
