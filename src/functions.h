@@ -348,7 +348,48 @@ static bool closes_return(void) {
     return !*p || *p == '#';
 }
 
-// Callback arguments are names only. Never coerce or cast a function pointer.
+// Queue named stages until the end of the enclosing body. Keep each wrapper
+// in its own module's cache fragment, including during parallel emission.
+typedef struct { Function *fn; int owner, id; } Stage;
+static Stage *stages;
+static int stage_count, stage_capacity;
+
+static void stage(Function *fn, int id) {
+    if (!output) return;
+    if (stage_count == stage_capacity) stages = grow(stages,&stage_capacity,sizeof *stages);
+    stages[stage_count++] = (Stage){fn,module,id};
+}
+
+static void composition_signature(int owner, int id, Function *first, Type result) {
+    emit("%s compose%d_%d(",ctype_name(result),owner,id);
+    if (!first->arity) emit("void");
+    for (int i=0; i<first->arity; i++)
+        emit("%s%s a%d",i ? "," : "",ctype_name(first->params[i].type),i);
+    emit(")");
+}
+
+static void emit_compositions(void) {
+    for (int i=0; i<stage_count;) {
+        Stage head = stages[i];
+        int end = i+1;
+        while (end < stage_count && !stages[end].id) end++;
+        composition_signature(head.owner,head.id,head.fn,stages[end-1].fn->result);
+        emit("{\n");
+        for (int j=i; j<end; j++) {
+            Function *fn = stages[j].fn;
+            emit("%s v%d = fn%d(",ctype_name(fn->result),j,fn->id);
+            if (j == i) {
+                for (int k=0; k<fn->arity; k++) emit("%sa%d",k ? "," : "",k);
+            } else emit("v%d",j-1);
+            emit(");\n");
+            if (j > i) ownership((Value){.type=stages[j-1].fn->result,.id=j-1},false);
+        }
+        emit("return v%d;\n}\n",end-1);
+        i = end;
+    }
+    stage_count = 0;
+}
+
 static Value callback_argument(Type t) {
     spaces();
     char *start = cur, key[64];
@@ -361,14 +402,42 @@ static Value callback_argument(Type t) {
         diagnostic(10,use,local->v.at,"expected a function");
     Function *actual = local ? &callbacks[local->v.type-CALLBACK] : lookup(key);
     if (!actual) diagnostic(19,use,none,"unknown callback");
-    if (actual->effect != expected->effect) diagnostic(18,use,actual->decl,"callback effect mismatch");
     if (actual->arity != expected->arity)
         diagnostic(21,use,expected->decl,"callback arity mismatch");
-    if (actual->result_count || actual->result != expected->result)
-        diagnostic(10,use,expected->decl,"callback result mismatch");
     for (int i=0; i<actual->arity; i++)
         if (actual->params[i].type != expected->params[i].type)
             diagnostic(10,use,expected->decl,"callback input mismatch");
+    Function *last = actual;
+    bool effect = actual->effect;
+    bool composed = take("=>");
+    if (composed) {
+        if (local) diagnostic(10,use,local->v.at,"composition requires named functions");
+        stage(actual,temp+1);
+        do {
+            spaces();
+            start = cur;
+            if (!isalpha((unsigned char)*cur)) fail(10,"expected a named composition stage");
+            name(key);
+            use = expression(start);
+            if (find(key)) diagnostic(10,use,none,"composition requires named functions");
+            Function *next = lookup(key);
+            if (!next) diagnostic(19,use,none,"unknown callback");
+            if (next->arity != 1) diagnostic(21,use,next->decl,"expected a unary composition stage");
+            if (last->result_count || last->result < INT || last->result >= VOID || last->result != next->params[0].type)
+                diagnostic(10,use,last->decl,"composition requires a matching scalar result");
+            stage(next,0);
+            effect |= next->effect;
+            last = next;
+        } while (take("=>"));
+    }
+    if (effect != expected->effect) diagnostic(18,use,expected->decl,"callback effect mismatch");
+    if (last->result_count || last->result != expected->result)
+        diagnostic(10,use,expected->decl,"callback result mismatch");
+    if (composed) {
+        composition_signature(module,++temp,actual,last->result);
+        emit(";\n%s v%d = compose%d_%d;\n",ctype_name(t),temp,module,temp);
+        return (Value){.type=t,.id=temp,.at=use};
+    }
     if (local) {
         local->read = true;
         return (Value){.type=t,.id=local->v.id,.at=use};

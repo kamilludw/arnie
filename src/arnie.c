@@ -1329,6 +1329,7 @@ static void emit_bodies(void) {
             }
             emit("}\n");
         }
+        emit_compositions();
     }
     if (active >= 0 && (entries[active].end = ftell(output)) < 0) cache_error();
 }
