@@ -401,6 +401,59 @@ int main(int argc,char **argv) {
             pos = body.index(name)
             self.assertEqual((error["code"], error["start"], error["end"]), (code, pos if code == "E010" else pos + len(name), pos + len(name)))
 
+    def test_token_retention(self):
+        # Count live payload capacity, including spare slots, separately from
+        # growth requests. Parse and expansion briefly need both lists.
+        source = Path("seed/scanner.c").read_text()
+        tag = int(source.split("enum { tagASYNTAX_46_TOKEN = ")[1].split()[0])
+        counter = """
+static size_t current_tokens, peak_tokens, requested_tokens, body_tokens;
+static void capacity_event(int type, size_t width, size_t old, size_t next) {
+    if (type != TAG) return;
+    current_tokens -= old * width;
+    current_tokens += next * width;
+    requested_tokens += next * width;
+    if (current_tokens > peak_tokens) peak_tokens = current_tokens;
+}
+""".replace("TAG", str(tag))
+        hooks = {
+            "static void arcList(List a, int retain) {": counter,
+            "free(s->items);\n        free(s);": "capacity_event(s->type,s->width,s->capacity,0);",
+            "Storage *s = arnie_request": "capacity_event(type,width,0,capacity);",
+            "s->capacity = capacity;": "capacity_event(type,width,s->capacity,capacity);",
+        }
+        for marker, prefix in hooks.items():
+            self.assertEqual(source.count(marker), 1)
+            source = source.replace(marker, prefix + marker)
+        source += r'''
+#undef main
+static void observe(const char *phase,size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) body_tokens = current_tokens;
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%zu %zu %zu\n",body_tokens,peak_tokens,requested_tokens);
+    return status || arc_live || current_tokens;
+}
+'''
+        exe = self.exe.with_name("retained")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        self.source.write_text("IT'S SHOWTIME\n    STAY HERE X = 1\n" +
+                               '    TALK TO THE HAND "case {X}"\n' * 512)
+        root = Path("src/scanner.arn")
+        modules = [arg for f in sorted(root.with_name("SYNTAX").glob("*.arn"))
+                   for arg in ("SYNTAX", f)]
+        for path, imported in ((self.source, []), (root, modules)):
+            with self.subTest(path=path):
+                output = subprocess.check_output([exe, "check-arnie", ".", path, *imported])
+                body, peak, requested = map(int, output.split())
+                self.assertGreater(body, 0)
+                self.assertLess(peak, requested)
+                self.assertLess(body * 10, peak * 9)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
