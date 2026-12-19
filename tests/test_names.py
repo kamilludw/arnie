@@ -132,3 +132,38 @@ IT'S SHOWTIME
         result = subprocess.run(["build/arnie", "--strict-names", *args], capture_output=True)
         self.assertEqual(result.returncode, 1)
         self.assertIn(b"E004", result.stderr)
+
+    def test_disjoint_scopes(self):
+        self.file.write_text("""LEARN IT WELL first(userId: int) int
+    TAKE IT BACK userId
+
+LEARN IT WELL second(userID: int) int
+    TAKE IT BACK userID
+
+IT'S SHOWTIME
+    WHAT IF THIS IS A DREAM AFFIRMATIVE
+        STAY HERE userId = first(42)
+        TALK TO THE HAND userId
+    I GUESS NOT
+        STAY HERE userID = second(0)
+        TALK TO THE HAND userID
+""")
+        dest = self.file.parent / "new"
+        subprocess.run(["python3", "tools/migrate_names.py", self.file, "--output", dest], check=True)
+        self.assertEqual(subprocess.check_output(["build/arnie", "--strict-names", "run", dest / "main.arn"]), b"42\n")
+
+    def test_multiple_collisions(self):
+        self.file.write_text("""WHAT'S IN THIS Data
+    userId: int
+    userID: int
+
+LEARN IT WELL choose(oldId: int, oldID: int) int
+    TAKE IT BACK oldId + oldID
+
+IT'S SHOWTIME
+    TALK TO THE HAND choose(1, 2)
+""")
+        result = subprocess.run(["python3", "tools/migrate_names.py", self.file], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        for token in [b"USER_ID", b"OLD_ID", b"main.arn:2:", b"main.arn:3:", b"main.arn:5:"]:
+            self.assertIn(token, result.stderr)
