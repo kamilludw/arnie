@@ -277,6 +277,10 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             J += 2
         WHAT IF THIS IS A DREAM ARM || (DEPTH == 1 && CONTEXT == "record")
             J += 1
+        # A leading name may be a call or assignment. Every other head
+        # has already been processed, except a possible line terminator.
+        WHAT IF THIS IS A DREAM J == I && K != "NAME" && K != "NL" && K != "EOF" && K != ""
+            J += 1
         LIQUID METAL TARGETS_OPEN = FN || LOOP || BIND || ARM
         # Find the terminator during the same walk that resolves the line.
         REPEAT
