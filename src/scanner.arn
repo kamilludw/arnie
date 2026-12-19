@@ -14,8 +14,9 @@ LEARN IT WELL LETTER(C: int) bool
 LEARN IT WELL PART(C: int) bool
     TAKE IT BACK LETTER(C) || DIGIT(C) || C == 95
 
+# The initial-byte index guarantees the first character of every candidate.
 LEARN IT WELL MATCHES(DATA: bytes, START: int, WORD: bytes) bool
-    LIQUID METAL J = 0
+    LIQUID METAL J = 1
     REPEAT J < bytes.length(WORD)
         WHAT IF THIS IS A DREAM PEEK(DATA, START + J) != bytes.at(WORD, J)
             TAKE IT BACK NEGATIVE
@@ -36,8 +37,8 @@ LEARN IT WELL KEYWORD_OFFSETS(WORDS: [string]) [int]
     TAKE IT BACK OFFSETS
 
 # Only letter tokens enter here. Preserve the word boundary after a match.
-LEARN IT WELL KEYWORD(DATA: bytes, START: int, WORDS: [string], OFFSETS: [int]) string
-    STAY HERE INITIAL = bytes.at(DATA, START) - 65
+LEARN IT WELL KEYWORD(DATA: bytes, START: int, C: int, WORDS: [string], OFFSETS: [int]) string
+    STAY HERE INITIAL = C - 65
     LIQUID METAL I = OFFSETS[INITIAL]
     REPEAT I < OFFSETS[INITIAL + 1]
         STAY HERE WORD = WORDS[I]
@@ -293,7 +294,7 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
             FIRST = NEGATIVE
             FRESH = NEGATIVE
         WHAT IF THIS IS A DREAM LETTER(C)
-            STAY HERE WORD = KEYWORD(DATA, START, COMMANDS, OFFSETS)
+            STAY HERE WORD = KEYWORD(DATA, START, C, COMMANDS, OFFSETS)
             WHAT IF THIS IS A DREAM WORD != ""
                 I += bytes.length(bytes.encode(WORD))
                 WHAT IF THIS IS A DREAM PARSING
@@ -301,6 +302,7 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
                 I GUESS NOT
                     TALK TO THE HAND "KEYWORD {START} {I}"
             I GUESS NOT
+                I += 1
                 REPEAT PART(PEEK(DATA, I))
                     I += 1
                 WHAT IF THIS IS A DREAM PARSING
