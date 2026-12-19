@@ -105,3 +105,44 @@ IT'S SHOWTIME
 example = Path("examples/functions/apply.arn")
 run("fmt", example, "--check")
 assert run("run", example) == Path("tests/output/apply.txt").read_text()
+
+effects = """## Apply a logging function.
+TURN IT ON DO IT LEARN IT WELL APPLY(F: DO IT(int) => int, X: int) int
+    TAKE IT BACK F(X)
+
+DO IT LEARN IT WELL FORWARD(G: DO IT(int) => int) int
+    TAKE IT BACK APPLY(G, 41)
+
+DO IT LEARN IT WELL TRACE(X: int) int
+    TALK TO THE HAND X
+    TAKE IT BACK X + 1
+
+LEARN IT WELL INC(X: int) int
+    TAKE IT BACK X + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND FORWARD(TRACE)
+"""
+
+with tempfile.TemporaryDirectory() as d:
+    file = Path(d) / "main.arn"
+    file.write_text(effects.replace(" => ", "=>"))
+    assert run("run", file) == "41\n42\n"
+    assert "DO IT(int) => int" in run("describe", file)
+    run("fmt", file)
+    assert file.read_text() == effects
+    run("fmt", file, "--check")
+    for old, new, code in [
+        ("DO IT LEARN IT WELL APPLY", "LEARN IT WELL APPLY", "E018"),
+        ("DO IT LEARN IT WELL FORWARD", "LEARN IT WELL FORWARD", "E018"),
+        ("FORWARD(TRACE)", "FORWARD(INC)", "E018"),
+        ("G: DO IT(int)", "G: (int)", "E018"),
+        ("F: DO IT(int)", "F: DO IT int", "E017"),
+        ("F: DO IT(int)", "_: DO IT(int)", "E019"),
+        ("F(X)", "F(AFFIRMATIVE)", "E010"),
+    ]:
+        assert old in effects
+        file.write_text(effects.replace(old, new))
+        run("check", file, error=code)
+    file.write_text(effects.replace("F: DO IT", "_: DO IT").replace("F(X)", "X"))
+    run("check", file, error="E023")
