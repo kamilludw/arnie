@@ -1969,6 +1969,41 @@ int main(void) {
                         "-x", "c", "-"], check=True,
                        input=b"const char strings[] =\n" + fragment + b";\n")
 
+    def test_immortal_string_ownership(self):
+        # Count entries into the out-of-line reference count update,
+        # independently of the existing dynamic ARC counters.
+        for root in ("scanner", "driver"):
+            with self.subTest(root=root):
+                source = Path("seed", root + ".c").read_text()
+                start = source.index("typedef struct String String;")
+                end = source.index("typedef struct { const char *bytes; size_t length; } Part;")
+                source = "#include <stdint.h>\n#include <stdio.h>\n#include <stdlib.h>\n" + source[start:end]
+                updates = [line for line in source.splitlines()
+                           if line.startswith("static void ") and line.endswith("(String *s, int retain) {")]
+                self.assertEqual(len(updates), 1)
+                source = source.replace(updates[0], "static int updates;\n" + updates[0] + " ++updates;")
+                source += r"""
+#undef main
+int main(void) {
+    String constant = {.bytes="shared",.length=6};
+    String owned = {.refs=2,.bytes="shared",.length=6};
+    arc(&constant,1);
+    arc(&constant,0);
+    if (constant.refs || arc_retains || arc_releases) return 1;
+    printf("%d\n",updates);
+    arc(&owned,1);
+    if (owned.refs!=3) return 2;
+    arc(&owned,0);
+    return owned.refs!=2 || arc_retains!=1 || arc_releases!=1;
+}
+"""
+                exe = self.exe.with_name("immutable")
+                flags = ["-std=c17", "-Dmain=checker", "-DARNIE_ARC_STATS",
+                         "-Wno-unused-function", "-Wno-unused-variable"]
+                subprocess.run(["cc", *shlex.split(os.getenv("CFLAGS", "")),
+                                *flags, "-x", "c", "-", "-o", exe], input=source.encode(), check=True)
+                self.assertEqual(int(subprocess.check_output([exe])), 0)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
