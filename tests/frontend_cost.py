@@ -736,6 +736,31 @@ int main(int argc,char **argv) {
                 self.assertGreater(totals[0], 0)
                 self.assertEqual(totals[0], totals[1])
 
+    def test_cursor_copies(self):
+        text = Path("seed/scanner.c").read_text()
+        cursor = "ASYNTAX_46_PARSE_95_CURSOR"
+        marker = f"static void arc{cursor}({cursor} x,int mode){{"
+        self.assertEqual(text.count(marker), 1)
+        instrumented = text.replace(marker, "static size_t copies;\n" + marker +
+                                    "if(mode) ++copies;")
+        wrapper = r'''
+#undef main
+int main(int argc, char **argv) {
+    int status = checker(argc,argv);
+    printf("%zu\n", copies);
+    return status || arc_live;
+}
+'''
+        exe = self.exe.with_name("cursor-copies")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=(instrumented + wrapper).encode(), check=True)
+        n = 512
+        self.source.write_text("IT'S SHOWTIME\n" +
+                               "".join(f"    STAY HERE V{i} = {i}\n    STAY HERE _ = V{i}\n" for i in range(n)))
+        copies = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+        self.assertGreater(copies, n)
+        self.assertLess(copies, 76 * n)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
