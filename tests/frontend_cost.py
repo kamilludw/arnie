@@ -1629,6 +1629,80 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(count, n * tokens)
                 self.assertLess(count, 2 * n * tokens + 160)
 
+    def test_closed_scope_storage(self):
+        # A child reads its second local before its first and refers to
+        # an ancestor. Only that ancestor's read must survive the DEDENT.
+        source = Path("seed/scanner.c").read_text()
+        source = "#include <stddef.h>\nstatic size_t active, start, strings, tables, peak;\n" + source
+        events = {
+            "++arc_live;": "if(active && arc_live >= start + strings) strings=arc_live-start+1;",
+            "size_t prefix = skip":
+                "tables+=sizeof *s+capacity*(width+sizeof *s->keys+2*sizeof *s->slots); "
+                "if(active && tables>peak) peak=tables;",
+            "free(s->keys);":
+                "tables-=sizeof *s+s->capacity*(s->width+sizeof *s->keys+2*sizeof *s->slots);",
+        }
+        for marker, event in events.items():
+            self.assertEqual(source.count(marker), 1)
+            source = source.replace(marker, event + "\n" + marker)
+        source += r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    if (!phase) return;
+    active = !strcmp(phase,"SYNTAX.PROJECT");
+    if (active) start = arc_live;
+}
+int main(int argc,char **argv) {
+    checker_observe = observe;
+    int status = checker(argc,argv);
+    printf("%zu %zu\n",strings,peak);
+    return status || arc_live || tables;
+}
+'''
+        exe = self.exe.with_name("closed")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        for same in (False, True):
+            body = "IT'S SHOWTIME\n    STAY HERE A = 1\n"
+            for i in range(256):
+                name = "INNER" if same else f"INNER_{i}"
+                body += ("    WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                         "        STAY HERE FIRST = 2\n"
+                         f"        STAY HERE {name} = 3\n"
+                         f"        STAY HERE _ = {name}\n"
+                         "        STAY HERE _ = FIRST\n"
+                         "        STAY HERE _ = A\n")
+            self.source.write_text(body)
+            for action in ("check-arnie", "check-stats"):
+                with self.subTest(same=same, action=action):
+                    out = subprocess.check_output([exe, action, ".", self.source])
+                    strings, tables = map(int, out.splitlines()[-1].split())
+                    self.assertGreaterEqual(strings, 3)
+                    self.assertGreater(tables, 0)
+                    self.assertLess(strings, 40)
+                    self.assertLess(tables, 4096)
+
+    def test_nested_read_propagation(self):
+        # A read from the innermost scope crosses two nonempty frames.
+        # The same name in a later sibling must acquire its own read.
+        header = "IT'S SHOWTIME\n    STAY HERE OUTER = 1\n"
+        child = ("    WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                 "        STAY HERE EARLY = 2\n        STAY HERE LATE = 3\n"
+                 "        WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                 "            STAY HERE DEEP = 4\n"
+                 "            STAY HERE _ = OUTER + LATE + EARLY + DEEP\n")
+        for omit in (False, True):
+            second = child.replace(" + LATE", "") if omit else child
+            body = header + child + second
+            self.source.write_text(body)
+            r = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+            self.assertEqual(r.returncode, int(omit), r)
+            if omit:
+                error = json.loads(r.stderr)
+                start = body.rindex("LATE =")
+                self.assertEqual((error["code"], error["start"], error["end"]),
+                                 ("E014", start, start + 4))
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
