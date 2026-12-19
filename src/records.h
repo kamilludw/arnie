@@ -462,6 +462,9 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
+    if (has_points || has_graphemes) emit("enum { SCALAR_INT = %d };\n%s",INT,
+#include "../build/code_points.inc"
+    );
     if (has_graphemes) {
         static const char *const chunks[] = {
 #include "../build/graphemes.inc"

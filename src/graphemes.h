@@ -37,16 +37,7 @@ static List graphemes(String *s, int line, int column, size_t start, size_t end)
     while (lo < s->length) {
         size_t pos = i;
         unsigned flags = 0;
-        if (i < s->length) {
-            // String already guarantees complete, well-formed UTF-8.
-            uint32_t cp = bytes[i++];
-            if (cp >= 128) {
-                int n = cp < 224 ? 1 : cp < 240 ? 2 : 3;
-                cp &= 63u >> n;
-                while (n--) cp = (cp << 6) | (bytes[i++] & 63);
-            }
-            flags = gb_properties(cp);
-        }
+        if (i < s->length) flags = gb_properties(next_scalar(bytes,&i));
         if (pos == s->length || (pos && gb_break(state,flags))) {
             String *part = slice(s,lo,pos,line,line,column,start,end);
             List next = list_append(result,&part,sizeof part,GB_STRING);
