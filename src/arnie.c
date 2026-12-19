@@ -213,7 +213,11 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            if (strstr(cur,"filter") || strstr(cur,"fold") || strstr(cur,"map")) has_chains = true;
+            for (char *p=cur; !has_chains && (p=strchr(p,'.'));) {
+                p++;
+                while (*p == ' ') p++;
+                has_chains = !strncmp(p,"filter",6) || !strncmp(p,"map",3) || !strncmp(p,"fold",4);
+            }
             if (strchr(cur,'[')) has_lists = true;
             if (strchr(cur,'{')) has_maps = has_optional = true;
             if (strchr(cur,'?')) has_optional = true;
