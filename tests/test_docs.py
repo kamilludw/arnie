@@ -17,6 +17,24 @@ class Documentation(unittest.TestCase):
             self.assertIn('"'+key+'"', grammar)
             self.assertIn('`'+key+'`', table)
 
+    def test_identifier_conventions(self):
+        grammar = Path("docs/grammar.ebnf").read_text()
+        spec = Path("docs/spec.md").read_text()
+        with self.subTest(section="nominal grammar"):
+            self.assertRegex(grammar, r"(?m)^recordName\s*=\s*upperName\s*\|\s*legacyNominal\s*;")
+        for file in ("docs/grammar.ebnf", "docs/spec.md"):
+            for line in Path(file).read_text().splitlines():
+                if "PascalCase" in line or "lowerCamelCase" in line:
+                    with self.subTest(file=file, line=line):
+                        self.assertIn("legacy", line.lower())
+        for example in ("DELIVERY.PENDING", "READER.READ(CURRENT_METER, 2)"):
+            with self.subTest(example=example):
+                self.assertIn(example, spec)
+        for file in ("README.md", "docs/guide.md", "docs/spec.md"):
+            for line in Path(file).read_text().splitlines():
+                if re.search(r"(?:STAY HERE|LIQUID METAL|LEARN IT WELL) [a-z]\w*\s*[:=,(]", line):
+                    self.fail(f"{file} contains a legacy declaration: {line}")
+
     def test_guide(self):
         text = Path("docs/guide.md").read_text()
         snippets = re.findall(r"^```text\n(.*?)^```", text, re.M | re.S)
