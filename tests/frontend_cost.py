@@ -1357,6 +1357,17 @@ int main(int argc,char **argv) {
                         "-x", "c", "-"], check=True,
                        input=b"const char maps[] =\n" + fragment + b";\n")
 
+    def test_spelling_reads(self):
+        # Each spelling iteration already has the current token. Reuse that
+        # kind as the previous kind, including across import and JOIN paths.
+        for line, count in [("    STAY HERE _ = 1\n", 5),
+                            ('    TALK TO THE HAND "value {1}"\n', 3)]:
+            with self.subTest(line=line):
+                n = 512
+                reads = self.token_counts(line * n)["SYNTAX.PARSE_PROJECT"]
+                self.assertGreaterEqual(reads, n * count)
+                self.assertLess(reads, n * count + 16)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
