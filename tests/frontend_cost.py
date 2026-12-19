@@ -1204,6 +1204,18 @@ int main(int argc,char **argv) {
         self.assertEqual((error["code"], error["start"], error["end"]),
                          ("E012", len(body) - 1, len(body) - 1))
 
+    def test_guide_divisor(self):
+        guide = Path("docs/guide.md").read_text().split("## Check a divisor")[1].split("\n## ")[0]
+        before, after = guide.split("In a copy, change ")[1].split("`")[1:4:2]
+        source = Path("examples/quotient.arn").read_text()
+        self.assertEqual(source.count(before), 1)
+        edited = source.replace(before, after)
+        self.source.write_text(edited)
+        result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        error = json.loads(result.stderr)
+        self.assertEqual((error["code"], error["start"], error["end"]), ("E012", 110, 110))
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
