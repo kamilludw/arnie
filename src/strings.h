@@ -79,16 +79,6 @@ static inline void arc(String *s, int retain) {
 
 // IR: part
 typedef struct { const char *bytes; size_t length; } Part;
-// IR: concat
-static Part view(String *s) { return (Part){s->bytes,s->length}; }
-// IR: float
-static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
-// IR: decimal
-static Part decimal(char *buf, int64_t n) {
-    int len = snprintf(buf,21,"%lld",(long long)n);
-    if (len < 0 || len >= 21) abort();
-    return (Part){buf,(size_t)len};
-}
 // IR: same
 static int same(String *a, String *b) {
     return a->length==b->length && (!a->length || a->bytes==b->bytes ||
@@ -96,6 +86,30 @@ static int same(String *a, String *b) {
 }
 
 // IR: concat
+#ifdef ARNIE_ARC_STATS
+static String *finish_string(String *s,size_t pos,int line,int column,size_t start,size_t end) {
+#else
+#define finish_string(s,n,...) finish_plain(s,n)
+static String *finish_plain(String *s,size_t pos) {
+#endif
+    char *p = (char *)(s+1);
+    p[pos] = 0;
+    *s = (String){.refs=1,.bytes=p,.length=pos};
+#ifdef ARNIE_ARC_STATS
+    s->line=line; s->column=column;
+    s->start=start; s->end=end; s->size=sizeof *s+pos+1;
+    arc_bytes += s->size;
+    s->next = arc_head;
+    if (arc_head) arc_head->prev = s;
+    arc_head = s;
+#endif
+#if defined(ARNIE_ARC_STATS) || defined(main)
+    ++arc_live;
+    ++arc_allocations;
+#endif
+    return s;
+}
+
 #ifdef ARNIE_ARC_STATS
 static String *build_string(const Part *parts, size_t count,
         int line,int column,size_t start,size_t end) {
@@ -119,21 +133,5 @@ static String *join_strings(const Part *parts, size_t count) {
         memcpy(p+pos,parts[i].bytes,n);
         pos += n;
     }
-    p[pos] = 0;
-    *s = (String){.refs=1,.bytes=p,.length=pos};
-#ifdef ARNIE_ARC_STATS
-    s->line=line; s->column=column;
-    s->start=start; s->end=end; s->size=size;
-    arc_bytes += size;
-    s->next = arc_head;
-    if (arc_head) arc_head->prev = s;
-    arc_head = s;
-#endif
-#if defined(ARNIE_ARC_STATS) || defined(main)
-    ++arc_live;
-    ++arc_allocations;
-#endif
-    return s;
+    return finish_string(s,pos,line,column,start,end);
 }
-
-#define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)

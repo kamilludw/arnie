@@ -128,21 +128,35 @@ static inline void arc(String *s, int retain) {
 
 typedef struct { const char *bytes; size_t length; } Part;
 
-static Part view(String *s) { return (Part){s->bytes,s->length}; }
-
-static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
-
-static Part decimal(char *buf, int64_t n) {
-    int len = snprintf(buf,21,"%lld",(long long)n);
-    if (len < 0 || len >= 21) abort();
-    return (Part){buf,(size_t)len};
-}
-
 static int same(String *a, String *b) {
     return a->length==b->length && (!a->length || a->bytes==b->bytes ||
         (*a->bytes==*b->bytes && !memcmp(a->bytes,b->bytes,a->length)));
 }
 
+
+#ifdef ARNIE_ARC_STATS
+static String *finish_string(String *s,size_t pos,int line,int column,size_t start,size_t end) {
+#else
+#define finish_string(s,n,...) finish_plain(s,n)
+static String *finish_plain(String *s,size_t pos) {
+#endif
+    char *p = (char *)(s+1);
+    p[pos] = 0;
+    *s = (String){.refs=1,.bytes=p,.length=pos};
+#ifdef ARNIE_ARC_STATS
+    s->line=line; s->column=column;
+    s->start=start; s->end=end; s->size=sizeof *s+pos+1;
+    arc_bytes += s->size;
+    s->next = arc_head;
+    if (arc_head) arc_head->prev = s;
+    arc_head = s;
+#endif
+#if defined(ARNIE_ARC_STATS) || defined(main)
+    ++arc_live;
+    ++arc_allocations;
+#endif
+    return s;
+}
 
 #ifdef ARNIE_ARC_STATS
 static String *build_string(const Part *parts, size_t count,
@@ -167,24 +181,19 @@ static String *join_strings(const Part *parts, size_t count) {
         memcpy(p+pos,parts[i].bytes,n);
         pos += n;
     }
-    p[pos] = 0;
-    *s = (String){.refs=1,.bytes=p,.length=pos};
-#ifdef ARNIE_ARC_STATS
-    s->line=line; s->column=column;
-    s->start=start; s->end=end; s->size=size;
-    arc_bytes += size;
-    s->next = arc_head;
-    if (arc_head) arc_head->prev = s;
-    arc_head = s;
-#endif
-#if defined(ARNIE_ARC_STATS) || defined(main)
-    ++arc_live;
-    ++arc_allocations;
-#endif
-    return s;
+    return finish_string(s,pos,line,column,start,end);
 }
 
+static Part view(String *s) { return (Part){s->bytes,s->length}; }
 #define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)
+
+static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
+
+static Part decimal(char *buf, int64_t n) {
+    int len = snprintf(buf,21,"%lld",(long long)n);
+    if (len < 0 || len >= 21) abort();
+    return (Part){buf,(size_t)len};
+}
 
 // Encoding and valid decoding share immutable storage with the caller.
 static String *encode(String *s) {
@@ -983,23 +992,30 @@ static IoResult ioRead(String *path) {
         return (IoResult){&ioEmpty,ioPathError};
     FILE *file = fopen(path->bytes,"rb");
     if (!file) return (IoResult){&ioEmpty,ioOpenError};
-    size_t used = 0, capacity = 8192;
-    char *buffer = arnie_request(malloc(capacity),capacity);
-    if (!buffer) abort();
+    // One spare byte distinguishes EOF at capacity from a longer input.
+    size_t used = 0, capacity = 8192, overhead = sizeof(String)+1;
+    String *data = NULL;
     for (;;) {
-        used += fread(buffer+used,1,capacity-used,file);
-        if (used < capacity) break;
-        if (capacity > SIZE_MAX/2) abort();
+        size_t size = overhead + capacity;
+        data = arnie_request(realloc(data,size),size);
+        if (!data) abort();
+        used += fread((char *)(data+1)+used,1,capacity+1-used,file);
+        if (used <= capacity) break;
+        if (capacity > (SIZE_MAX-overhead)/2 || capacity > INT64_MAX/2) abort();
         capacity *= 2;
-        buffer = arnie_request(realloc(buffer,capacity),capacity);
-        if (!buffer) abort();
     }
     int failed = ferror(file) || !feof(file);
     if (fclose(file)) failed = 1;
-    Part p = {buffer,used};
-    String *data = failed ? &ioEmpty : build_string(&p,1,0,0,0,0);
-    free(buffer);
-    return (IoResult){data,failed ? ioReadError : (OptIoError){0}};
+    if (failed) {
+        free(data);
+        return (IoResult){&ioEmpty,ioReadError};
+    }
+    if (used < capacity) {
+        size_t size = overhead + used;
+        data = arnie_request(realloc(data,size),size);
+        if (!data) abort();
+    }
+    return (IoResult){finish_string(data,used,0,0,0,0),{0}};
 }
 
 static OptIoError ioSend(FILE *file, String *data, int close_file) {

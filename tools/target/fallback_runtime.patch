@@ -110,7 +110,7 @@
          ++m.length;
 --- a/strings.h
 +++ b/strings.h
-@@ -51,27 +51,29 @@
+@@ -51,26 +51,28 @@
  // IR: arc
 -static void arc(String *s, int retain) {
 -    if (!s->refs) return;
@@ -149,48 +149,56 @@
 -        free(s);
 -    }
 +    free(s);
- }
++}
 +static inline void arc(String *s, int retain) {
 +    if (s->refs) arc_owned(s,retain);
-+}
-
-@@ -91,3 +93,4 @@
+ }
+@@ -79,15 +81,6 @@
+ typedef struct { const char *bytes; size_t length; } Part;
+-// IR: concat
+-static Part view(String *s) { return (Part){s->bytes,s->length}; }
+-// IR: float
+-static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
+-// IR: decimal
+-static Part decimal(char *buf, int64_t n) {
+-    int len = snprintf(buf,21,"%lld",(long long)n);
+-    if (len < 0 || len >= 21) abort();
+-    return (Part){buf,(size_t)len};
+-}
+ // IR: same
  static int same(String *a, String *b) {
 -    return a->length == b->length && !memcmp(a->bytes,b->bytes,a->length);
 +    return a->length==b->length && (!a->length || a->bytes==b->bytes ||
 +        (*a->bytes==*b->bytes && !memcmp(a->bytes,b->bytes,a->length)));
  }
-@@ -97,3 +100,3 @@
- static String *build_string(const Part *parts, size_t count,
+@@ -96,34 +89,14 @@
+ #ifdef ARNIE_ARC_STATS
+-static String *build_string(const Part *parts, size_t count,
 -                            int line, int column, size_t start, size_t end) {
-+        int line,int column,size_t start,size_t end) {
++static String *finish_string(String *s,size_t pos,int line,int column,size_t start,size_t end) {
  #else
-@@ -102,10 +105,10 @@
+-#define build_string(parts,count,...) join_strings(parts,count)
+-static String *join_strings(const Part *parts, size_t count) {
++#define finish_string(s,n,...) finish_plain(s,n)
++static String *finish_plain(String *s,size_t pos) {
  #endif
 -    size_t length = 0;
-+    size_t len=0, pos=0;
-     for (size_t i=0; i<count; ++i) {
-         size_t n = parts[i].length;
+-    for (size_t i=0; i<count; ++i) {
+-        size_t n = parts[i].length;
 -        if (n > SIZE_MAX - length || n > INT64_MAX - length) abort();
 -        length += n;
-+        if (n > SIZE_MAX - len || n > INT64_MAX - len) abort();
-+        len += n;
-     }
+-    }
 -    if (length > SIZE_MAX - sizeof(String) - 1) abort();
 -    size_t size = sizeof(String) + length + 1;
-+    if (len > SIZE_MAX - sizeof(String) - 1) abort();
-+    size_t size = sizeof(String) + len + 1;
-     String *s = arnie_request(malloc(size),size);
-@@ -113,16 +116,12 @@
+-    String *s = arnie_request(malloc(size),size);
+-    if (!s) abort();
      char *p = (char *)(s+1);
 -    size_t offset = 0;
-     for (size_t i=0; i<count; ++i) {
-         size_t n = parts[i].length;
+-    for (size_t i=0; i<count; ++i) {
+-        size_t n = parts[i].length;
 -        memcpy(p+offset,parts[i].bytes,n);
 -        offset += n;
-+        memcpy(p+pos,parts[i].bytes,n);
-+        pos += n;
-     }
+-    }
 -    p[offset] = 0;
 -    *s = (String){.refs=1,.bytes=p,.length=offset};
 +    p[pos] = 0;
@@ -201,9 +209,39 @@
 -    s->start = start;
 -    s->end = end;
 -    s->size = size;
+-    arc_bytes += size;
 +    s->line=line; s->column=column;
-+    s->start=start; s->end=end; s->size=size;
-     arc_bytes += size;
++    s->start=start; s->end=end; s->size=sizeof *s+pos+1;
++    arc_bytes += s->size;
+     s->next = arc_head;
+@@ -139,2 +112,26 @@
+
+-#define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)
++#ifdef ARNIE_ARC_STATS
++static String *build_string(const Part *parts, size_t count,
++        int line,int column,size_t start,size_t end) {
++#else
++#define build_string(parts,count,...) join_strings(parts,count)
++static String *join_strings(const Part *parts, size_t count) {
++#endif
++    size_t len=0, pos=0;
++    for (size_t i=0; i<count; ++i) {
++        size_t n = parts[i].length;
++        if (n > SIZE_MAX - len || n > INT64_MAX - len) abort();
++        len += n;
++    }
++    if (len > SIZE_MAX - sizeof(String) - 1) abort();
++    size_t size = sizeof(String) + len + 1;
++    String *s = arnie_request(malloc(size),size);
++    if (!s) abort();
++    char *p = (char *)(s+1);
++    for (size_t i=0; i<count; ++i) {
++        size_t n = parts[i].length;
++        memcpy(p+pos,parts[i].bytes,n);
++        pos += n;
++    }
++    return finish_string(s,pos,line,column,start,end);
++}
 --- a/lists.h
 +++ b/lists.h
 @@ -43,2 +43,9 @@
@@ -229,3 +267,59 @@
 -        a = list_copy(a,0,a.length,capacity,width,type);
 +        a = list_copy(a,0,a.length,list_growth(n,width),width,type);
          s = a.store;
+--- a/bytes.h
++++ b/bytes.h
+@@ -1 +1,12 @@
++// IR: concat
++static Part view(String *s) { return (Part){s->bytes,s->length}; }
++#define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)
++// IR: float
++static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
++// IR: decimal
++static Part decimal(char *buf, int64_t n) {
++    int len = snprintf(buf,21,"%lld",(long long)n);
++    if (len < 0 || len >= 21) abort();
++    return (Part){buf,(size_t)len};
++}
+ // IR: encode
+--- a/io.h
++++ b/io.h
+@@ -22,12 +22,13 @@
+     if (!file) return (IoResult){&ioEmpty,ioOpenError};
+-    size_t used = 0, capacity = 8192;
+-    char *buffer = arnie_request(malloc(capacity),capacity);
+-    if (!buffer) abort();
++    // One spare byte distinguishes EOF at capacity from a longer input.
++    size_t used = 0, capacity = 8192, overhead = sizeof(String)+1;
++    String *data = NULL;
+     for (;;) {
+-        used += fread(buffer+used,1,capacity-used,file);
+-        if (used < capacity) break;
+-        if (capacity > SIZE_MAX/2) abort();
++        size_t size = overhead + capacity;
++        data = arnie_request(realloc(data,size),size);
++        if (!data) abort();
++        used += fread((char *)(data+1)+used,1,capacity+1-used,file);
++        if (used <= capacity) break;
++        if (capacity > (SIZE_MAX-overhead)/2 || capacity > INT64_MAX/2) abort();
+         capacity *= 2;
+-        buffer = arnie_request(realloc(buffer,capacity),capacity);
+-        if (!buffer) abort();
+     }
+@@ -35,6 +36,12 @@
+     if (fclose(file)) failed = 1;
+-    Part p = {buffer,used};
+-    String *data = failed ? &ioEmpty : build_string(&p,1,0,0,0,0);
+-    free(buffer);
+-    return (IoResult){data,failed ? ioReadError : (OptIoError){0}};
++    if (failed) {
++        free(data);
++        return (IoResult){&ioEmpty,ioReadError};
++    }
++    if (used < capacity) {
++        size_t size = overhead + used;
++        data = arnie_request(realloc(data,size),size);
++        if (!data) abort();
++    }
++    return (IoResult){finish_string(data,used,0,0,0,0),{0}};
+ }

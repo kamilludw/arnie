@@ -20,23 +20,30 @@ static IoResult ioRead(String *path) {
         return (IoResult){&ioEmpty,ioPathError};
     FILE *file = fopen(path->bytes,"rb");
     if (!file) return (IoResult){&ioEmpty,ioOpenError};
-    size_t used = 0, capacity = 8192;
-    char *buffer = arnie_request(malloc(capacity),capacity);
-    if (!buffer) abort();
+    // One spare byte distinguishes EOF at capacity from a longer input.
+    size_t used = 0, capacity = 8192, overhead = sizeof(String)+1;
+    String *data = NULL;
     for (;;) {
-        used += fread(buffer+used,1,capacity-used,file);
-        if (used < capacity) break;
-        if (capacity > SIZE_MAX/2) abort();
+        size_t size = overhead + capacity;
+        data = arnie_request(realloc(data,size),size);
+        if (!data) abort();
+        used += fread((char *)(data+1)+used,1,capacity+1-used,file);
+        if (used <= capacity) break;
+        if (capacity > (SIZE_MAX-overhead)/2 || capacity > INT64_MAX/2) abort();
         capacity *= 2;
-        buffer = arnie_request(realloc(buffer,capacity),capacity);
-        if (!buffer) abort();
     }
     int failed = ferror(file) || !feof(file);
     if (fclose(file)) failed = 1;
-    Part p = {buffer,used};
-    String *data = failed ? &ioEmpty : build_string(&p,1,0,0,0,0);
-    free(buffer);
-    return (IoResult){data,failed ? ioReadError : (OptIoError){0}};
+    if (failed) {
+        free(data);
+        return (IoResult){&ioEmpty,ioReadError};
+    }
+    if (used < capacity) {
+        size_t size = overhead + used;
+        data = arnie_request(realloc(data,size),size);
+        if (!data) abort();
+    }
+    return (IoResult){finish_string(data,used,0,0,0,0),{0}};
 }
 
 static OptIoError ioSend(FILE *file, String *data, int close_file) {

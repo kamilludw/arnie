@@ -1,3 +1,14 @@
+// IR: concat
+static Part view(String *s) { return (Part){s->bytes,s->length}; }
+#define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)
+// IR: float
+static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
+// IR: decimal
+static Part decimal(char *buf, int64_t n) {
+    int len = snprintf(buf,21,"%lld",(long long)n);
+    if (len < 0 || len >= 21) abort();
+    return (Part){buf,(size_t)len};
+}
 // IR: encode
 // Encoding and valid decoding share immutable storage with the caller.
 static String *encode(String *s) {
