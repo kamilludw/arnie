@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** [Declaration order measurements](./performance.html#constructor-labels-and-declaration-order) compare list storage, live keys, map index widths and constructor timings. Try the [constructor example](./guide.html#inspect-local-scope) to see how a field label and a parameter can share a spelling.
+**Blocked from release pending performance review.** [String comparison measurements](./performance.html#string-comparisons-and-process-memory) include isolated changes, release timings and linked compiler memory samples. Try the [byte sequence example](./guide.html#compare-byte-sequences) to check equality across an embedded zero.
+
+[Declaration order measurements](./performance.html#constructor-labels-and-declaration-order) compare list storage, live keys, map index widths and constructor timings. Try the [constructor example](./guide.html#inspect-local-scope) to see how a field label and a parameter can share a spelling.
 
 [Scope lifetime measurements](./performance.html#name-lifetimes-and-reference-lookahead) show which decoded names survive a branch. The checker now installs public I/O signatures only when a project contains possible I/O names. Try the [field access example](./guide.html#inspect-local-scope).
 

@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `6aa20c3f8e712faee8e5fafe6806f0225ee78ad3`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `c2966a1361c141ebba190ee3229758bd3896a0e1`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1549,6 +1549,26 @@ IT'S SHOWTIME
 Run `./build/arnie run examples/benchmark.arn` to check the answer, 499500. Then run `./build/arnie bench examples/benchmark.arn --json`. Look for the same checksum. Compare `median_ns` with `mad_ns` to see how much the batches vary. Each sample covers 64 calls. Divide the median by 64 for an estimate per call. Drop `--json` for a short report.
 
 Use a pure block and return an int with `TAKE IT BACK`. Keep printing in the entry. The runner compiles once and skips the entry and tests. Two warmup batches precede nine measured batches. Local initialization inside the block counts towards the time.
+
+## Compare byte sequences
+
+After `make`, try an alias and a second value that differs only after a zero byte.
+
+```sh
+cat >build/compare-bytes.arn <<'EOF'
+IT'S SHOWTIME
+    STAY HERE PREFIX = bytes.concat(bytes.encode("A"), bytes.fromInt(0))
+    STAY HERE LEFT = bytes.concat(PREFIX, bytes.encode("B"))
+    STAY HERE ALIAS = LEFT
+    TALK TO THE HAND ALIAS == LEFT
+    TALK TO THE HAND LEFT == bytes.concat(PREFIX, bytes.encode("C"))
+    TALK TO THE HAND "é" == "ä"
+EOF
+build/arnie fmt build/compare-bytes.arn --check
+build/arnie run build/compare-bytes.arn
+```
+
+The program prints `AFFIRMATIVE`, `NEGATIVE` and `NEGATIVE` on separate lines. The alias has exactly the same bytes. The second comparison reaches the final byte even though the prefix includes zero. The last two strings share their first UTF-8 byte and differ in the second.
 
 ## Join strings
 

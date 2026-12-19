@@ -6,6 +6,54 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## String comparisons and process memory
+
+The [measurements](./linked-residency.json) compare `61a2723` and `c2966a1`, previous value first. Median whole-check time fell on all 19 workloads. The table shows 51 alternating pairs after warmup with rotating workload order. Peak RSS comes from nine separate paired invocations of `/usr/bin/time -l` and fell on 14 workloads.
+
+| Workload | Whole check in ms | Peak RSS in bytes |
+| --- | ---: | ---: |
+| 4,000 declarations | 4.980 / 4.483 | 3,850,240 / 3,801,088 |
+| Reverse reads | 5.225 / 4.707 | 3,981,312 / 3,981,312 |
+| Mixed lookup | 4.790 / 4.363 | 3,817,472 / 3,768,320 |
+| Colliding names | 2.235 / 2.166 | 2,654,208 / 2,621,440 |
+| Field reads | 2.062 / 2.007 | 2,408,448 / 2,424,832 |
+| Record constructors | 2.362 / 2.268 | 2,555,904 / 2,539,520 |
+| Nested interpolation | 5.724 / 4.946 | 3,342,336 / 3,391,488 |
+| Scanner and ten imports | 21.934 / 19.993 | 5,865,472 / 5,750,784 |
+
+The 4,000-binding check made 1,690,709 string and byte comparisons. Length already ruled out 1,152,975 pairs. A further 332,049 equal-length pairs shared storage, and 188,019 had different first bytes. The runtime now asks `memcmp` to compare 17,666 pairs, down from 537,734. The [byte sequence example](./guide.html#compare-byte-sequences) covers aliases, embedded zeros and distinct characters with the same leading UTF-8 byte.
+
+Each change was also tested separately against `61a2723`. Across 51 pairs, shared storage detection reduced the whole-check median from 5.107 to 4.685 ms. Testing the first byte alone reduced it from 5.106 to 4.769 ms. These comparisons used separate runs, so their savings cannot be added. The inline ownership guard excludes 3,345,261 immortal references from 3,818,076 source-level requests to update counts. On its own it had little effect on linked timing at 3.358 against 3.346 ms. Forcing a separate update call cost 3.583 against 3.352 ms and was discarded.
+
+### Linked compiler measurements
+
+The linked probe uses the normal scanner, driver and compatibility objects with an instrumented entry point. It compares equivalent 4,000-binding programs with the spelling each compiler accepts. Timing measures entry through exit before process teardown and excludes launch. Each time is the median of 51 runs. Three separate memory runs sampled the allocator after successful observed requests, including declaration storage resizing in the earlier compiler, and sampled the task at phase boundaries. The table reports median observed allocator peaks and the final task samples. These samples include the probe, can miss intervening peaks and are separate from the unmodified command measurements above.
+
+| Revision | Linked ms | Allocator peak in bytes | External bytes | Internal bytes | Resident bytes |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| v0.23.15 | 1.769 | 652,544 | 802,816 | 1,736,704 | 2,539,520 |
+| 37e8ee5 | 3.366 | 1,600,592 | 1,343,488 | 2,621,440 | 3,964,928 |
+| 61a2723 | 3.358 | 1,531,920 | 1,376,256 | 2,637,824 | 4,014,080 |
+| c2966a1 | 2.895 | 1,531,920 | 1,359,872 | 2,654,208 | 4,014,080 |
+
+From `37e8ee5` to `61a2723`, peak sampled heap use fell 68,672 bytes while external and internal residency rose 32,768 and 16,384 bytes respectively. External memory includes file-backed mappings and shared libraries. Internal memory includes pages retained by the allocator. The new equality checks leave the sampled heap peak unchanged.
+
+The v0.23.15 compiler spent 0.573 ms collecting declarations and 1.187 ms checking bodies through exit. The newer compiler does more work before body checking. In `c2966a1`, startup inside the entry point and scanning took 0.819 ms, spelling 0.168 ms, parsing and expansion 0.575 ms, resolution and indexing 0.681 ms and body checking through exit 0.656 ms. These phases split the work differently. Parsing showed the largest reduction from `61a2723`, down from 0.778 ms. The largest remaining phase is scanning and input setup. Next, separate input loading, token classification and buffer growth there.
+
+In the raw data, linked time rows give nanoseconds since the preceding boundary. Linked memory rows give high-water RSS, sampled interval heap peak, current heap use, allocator reservation, external memory, internal memory and resident bytes. The `counts` rows give the ending boundary, equality requests, length mismatches, equal-length aliases, differing first bytes, full comparison requests, ownership requests, immortal arguments and entries to the update routine. The isolated variants use `shared` for alias detection, `first` for first-byte rejection, `owned` for the inline guard and `guard` for the discarded forced-call experiment.
+
+### Release comparison
+
+Three unchanged benchmark runs against `61a2723` moved 4,000-binding checks from 4.945, 4.967 and 4.940 ms to 4.350, 4.486 and 4.354 ms. The v0.23.15 comparison still warns on `check_4000` at 4.588 against 3.350 ms. Peak RSS was 3,801,088 against 2,473,984 bytes. Formatting took 6.040 against 10.069 ms. The 2,000 to 4,000 ratio was 1.464.
+
+```sh
+make
+python3 -B tests/frontend_cost.py
+python3 -B tools/bench.py --baseline /path/to/61a2723/build/arnie --baseline-names uppercase
+make bench BASELINE=/path/to/v0.23.15/build/arnie
+```
+
+
 ## Constructor labels and declaration order
 
 The [measurements](./declaration-order.json) compare `37e8ee5` and `6aa20c3`, previous value first. This experiment reduced repeated reads and allocated storage. Peak process RSS increased, and the 4,000-binding check was slightly slower. Performance review remains open.

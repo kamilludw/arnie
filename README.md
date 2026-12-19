@@ -31,7 +31,7 @@ build/arnie run examples/namemode.arn
 build/arnie --names=legacy run tools/fixtures/examples/namemode.arn
 ```
 
-See [checker and formatter measurements](docs/performance.md#constructor-labels-and-declaration-order) for remaining performance warnings.
+See [checker and formatter measurements](docs/performance.md#string-comparisons-and-process-memory) for remaining performance warnings.
 
 ### Reproduce the migration
 
