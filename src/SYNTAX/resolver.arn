@@ -33,8 +33,10 @@ LEARN IT WELL TOKEN_KIND(U: UNIT, I: int) string
     TAKE IT BACK READ_TOKEN_LABEL(U.TOKENS[I])
 
 LEARN IT WELL LEXEME(U: UNIT, I: int) string
-    STAY HERE T = U.TOKENS[I]
-    STAY HERE TEXT = string.decode(bytes.slice(U.DATA, READ_TOKEN_START(T), READ_TOKEN_END(T)))
+    TAKE IT BACK TOKEN_TEXT(U.DATA, U.TOKENS[I])
+
+LEARN IT WELL TOKEN_TEXT(DATA: bytes, T: TOKEN) string
+    STAY HERE TEXT = string.decode(bytes.slice(DATA, READ_TOKEN_START(T), READ_TOKEN_END(T)))
     WHAT IF THIS IS A DREAM TEXT != NO CHANCE
         TAKE IT BACK TEXT
     TAKE IT BACK ""
@@ -285,17 +287,18 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
         # A skipped declaration or statement head cannot be a separator.
         LIQUID METAL PREV = ""
         # Find the terminator during the same walk that resolves the line.
-        REPEAT
-            STAY HERE T = TOKEN_KIND(U, J)
+        REPEAT J < list.length(U.TOKENS)
+            STAY HERE SUBJECT = U.TOKENS[J]
+            STAY HERE T = READ_TOKEN_LABEL(SUBJECT)
             WHAT IF THIS IS A DREAM T == "NL" || T == "EOF" || T == ""
                 ABORT MISSION
             WHAT IF THIS IS A DREAM T == "=" || T == ")" || T == "in"
                 TARGETS_OPEN = NEGATIVE
             WHAT IF THIS IS A DREAM T == "NAME"
                 WHAT IF THIS IS A DREAM TARGETS_OPEN && (PREV == "(" || PREV == "," || J == I + 1)
-                    STAY HERE S = LEXEME(U, J)
+                    STAY HERE S = TOKEN_TEXT(U.DATA, SUBJECT)
                     WHAT IF THIS IS A DREAM !TARGET_SPELLING(S)
-                        STAY HERE _ = SPELLING_ERROR(U, J, READ_TOKEN_END(U.TOKENS[J]))
+                        STAY HERE _ = SPELLING_ERROR(U, J, READ_TOKEN_END(SUBJECT))
                         TAKE IT BACK IMPORTS, 1, -1, INITIAL
                     LIQUID METAL FIELD_LABEL = "local"
                     LIQUID METAL DECLARED = "inferred"
@@ -323,7 +326,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 I GUESS NOT
                     STAY HERE NEXT = TOKEN_KIND(U, J + 1)
                     WHAT IF THIS IS A DREAM PREV != "." && !(NEXT == "=" && J != I)
-                        STAY HERE S = LEXEME(U, J)
+                        STAY HERE S = TOKEN_TEXT(U.DATA, SUBJECT)
                         STAY HERE LOCAL, SPELLING, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, S, MEASURED)
                         PROBES += COMPARED
                         WHAT IF THIS IS A DREAM LOCAL != NO CHANCE
