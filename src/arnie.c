@@ -664,8 +664,12 @@ static Value atom(Type context) {
     if (take("\"")) return string_expression(prefix);
     if (take("set") && take(".") && !imported(module,"set")) {
         static const char *ops[] = {"length","add","delete","contains","union","intersection","difference"};
-        for (int i=SET_LENGTH; i<=SET_DIFFERENCE; i++)
-            if (take(ops[i]) && take("(")) return set_builtin(context,i);
+        for (int i=SET_LENGTH; i<=SET_DIFFERENCE; i++) {
+            if (!take(ops[i])) continue;
+            if (take("(")) return set_builtin(context,i);
+            if (!find("set")) fail(21,"expected '(' after set operation");
+            break; // Permit field access on a legacy local named set.
+        }
     }
     cur = prefix;
     if (take("map") && take(".")) {
