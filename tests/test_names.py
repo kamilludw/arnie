@@ -79,3 +79,38 @@ IT'S SHOWTIME
         source = Path("tests/milestones/0.24.0.sh").read_text().split("exit 2\nWHAT'S")[1].split("\nARN\n")[0]
         self.compile_source("WHAT'S" + source + "\n", command="fmt")
         self.assertEqual(self.file.read_text(), "WHAT'S" + source + "\n")
+
+    def test_preview(self):
+        self.file.write_text("""IT'S SHOWTIME
+    STAY HERE userId = 2
+    STAY HERE userID = 3
+    TALK TO THE HAND "{userId} {userID}"
+""")
+        args = ["python3", "tools/migrate_names.py", self.file]
+        result = subprocess.run(args, capture_output=True)
+        self.assertEqual(result.returncode, 1, result.stderr)
+        for token in [b"USER_ID", b"main.arn:2:", b"main.arn:3:"]:
+            self.assertIn(token, result.stderr)
+        old = """I HAVE DETAILED FILES lib
+IT'S SHOWTIME
+    STAY HERE userId = lib.getId(42)
+    TALK TO THE HAND "userId {userId}"  # userId
+"""
+        self.file.write_text(old)
+        lib = self.file.parent / "lib"
+        lib.mkdir()
+        (lib / "id.arn").write_text("## Identity\nTURN IT ON LEARN IT WELL getId(x: int) int\n    TAKE IT BACK x\n")
+        dest = self.file.parent / "new"
+        preview = subprocess.check_output(args + ["--output", dest])
+        self.assertIn(b'"userId {USER_ID}"  # userId', preview)
+        self.assertEqual(old, self.file.read_text())
+        self.assertIn("GET_ID", (dest / "LIB/id.arn").read_text())
+        self.assertEqual(subprocess.check_output(args[:-1] + [dest / "main.arn"]), b"")
+        self.assertEqual(subprocess.check_output(["build/arnie", "--strict-names", "run", dest / "main.arn"]), b"userId 42\n")
+
+    def test_io(self):
+        self.compile_source("""IT'S SHOWTIME
+    STAY HERE VALUE, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND VALUE
+""")
