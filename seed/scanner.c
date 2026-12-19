@@ -329,8 +329,7 @@ static void map_probe(size_t n) {
 #define map_probe(n) ((void)0)
 #endif
 
-// Dense insertion order is independent of the linear-probing index.
-// Zero denotes a free bucket. Other entries are one-based dense positions.
+// Slots hold one-based dense indices or zero for a free bucket.
 typedef struct {
     size_t refs, used, capacity, width;
     int type;
@@ -360,7 +359,7 @@ static void arcMap(Map m, int retain) {
 }
 
 static size_t map_bucket(Table *s, String *key) {
-    // FNV-1a with high bits folded into the power-of-two bucket index.
+    // Fold the high bits of FNV-1a.
     uint32_t hash = 2166136261u;
     for (size_t i=0; i<key->length; ++i) hash = (hash ^ (unsigned char)key->bytes[i])*16777619u;
     hash ^= hash >> 16;
@@ -424,7 +423,7 @@ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
     size_t pos = map_find(m,key,&bucket);
     if (!pos && m.length == INT64_MAX) abort();
     Table *s = m.store;
-    // Only an append can leave the input prefix unchanged in the same table.
+    // Only unique appends preserve the prefix.
     if (!pos && s && s->refs == 1 && s->used == (size_t)m.length && s->used < s->capacity) {
         arcMap(m,1);
     } else {
@@ -435,7 +434,7 @@ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
         }
         m = map_copy(m,0,capacity,width,type);
         s = m.store;
-        // An empty slot is reusable only in the original, exclusive table.
+        // A new table needs a new search.
         if (!pos) bucket = map_bucket(s,key);
     }
     if (pos) {

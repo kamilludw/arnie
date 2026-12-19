@@ -2,10 +2,10 @@
   "generation": "tools/target.py --self-host, reviewed uppercase grammar",
   "generator": "0.24.0+names.uppercase",
   "legacy_manifest_sha256": "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6",
-  "review_sha256": "321b28bd2844bf762b3fe124a921babc5b76707531d7cc1f6f14197a03018fc6",
+  "review_sha256": "d74d95ac1d48dce7c66c96c65b70cbe6aa7add06ebdf6981d109c673d37dc11c",
   "sha256": {
     "driver.c": "55edff89e577ab7629ab17a9fdc5f77863798b7335cf7c456d283549e0303acd",
-    "scanner.c": "dd6d93836244daf469f6ea305188662ae52e6f4f8e32a685e86981e12cb80df2"
+    "scanner.c": "b4207f3813a05ab97ca8855b3762a9874fb994ff9f258bdf2e3a513f45eb0451"
   },
   "source_sha256": {
     "SYNTAX/checker.arn": "c60ee893ac7cc411f2bad9b19c4af35e09d1db7c4069f56afb42d7248c907413",
