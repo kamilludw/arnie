@@ -1,0 +1,74 @@
+"""Exercise native callback checking, formatting and generated code on either C build."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+
+def run(*args, error=None):
+    result = subprocess.run([sys.argv[1], *args], capture_output=True, text=True)
+    if error:
+        assert result.returncode == 1 and error in result.stderr, (args, result)
+    else:
+        assert result.returncode == 0, (args, result)
+    return result.stdout
+
+
+source = """LEARN IT WELL APPLY(F: (int, int) => int) int
+    TAKE IT BACK F(20, 22)
+
+LEARN IT WELL FORWARD(G: (int, int) => int) int
+    TAKE IT BACK APPLY(G)
+
+LEARN IT WELL ADD(X: int, Y: int) int
+    TAKE IT BACK X + Y
+
+LEARN IT WELL GET(F: () => string) string
+    TAKE IT BACK F()
+
+LEARN IT WELL MESSAGE() string
+    TAKE IT BACK string.concat("O", "K")
+
+IT'S SHOWTIME
+    TALK TO THE HAND FORWARD(ADD)
+    TALK TO THE HAND GET(MESSAGE)
+"""
+
+with tempfile.TemporaryDirectory() as d:
+    file = Path(d) / "main.arn"
+    file.write_text(source.replace(" => ", "=>"))
+    assert run("run", file) == "42\nOK\n"
+    run("fmt", file)
+    assert file.read_text() == source
+    run("fmt", file, "--check")
+    assert run("run", file) == "42\nOK\n"
+    assert "(int, int) => int" in run("describe", file)
+    for old, new, code in [
+        ("FORWARD(ADD)", "FORWARD(MESSAGE)", "E021"),
+        ("FORWARD(ADD)", "FORWARD(42)", "E010"),
+        ("F(20, 22)", "F(20)", "E021"),
+        ("F(20, 22)", "F(20, 22, 1)", "E021"),
+        ("F(20, 22)", "F(20, AFFIRMATIVE)", "E010"),
+        ("ADD(X: int, Y: int) int\n    TAKE IT BACK X + Y", "ADD(_: bool, Y: int) int\n    TAKE IT BACK Y", "E010"),
+        ("Y: int) int\n    TAKE IT BACK X + Y", "Y: int) float\n    TAKE IT BACK float.fromInt(X + Y)", "E010"),
+        ("APPLY(F: (int, int)", "APPLY(F: (int, bool)", "E010"),
+        ("=> int", "-> int", "E017"),
+        ("GET(MESSAGE)", "GET(MISSING)", "E019"),
+        ("LEARN IT WELL MESSAGE() string", "DO IT LEARN IT WELL MESSAGE() string\n    TALK TO THE HAND 1", "E018"),
+        ("TAKE IT BACK F()", "TAKE IT BACK F", "E010"),
+        ("F: () => string", "F: () => string?", "E017"),
+    ]:
+        assert old in source
+        file.write_text(source.replace(old, new))
+        run("check", file, error=code)
+    file.write_text("""LEARN IT WELL apply(f: (int) => int) int
+    TAKE IT BACK f(5)
+
+LEARN IT WELL inc(x: int) int
+    TAKE IT BACK x + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND apply(inc)
+""")
+    run("--strict-names", "check", file, error="E004")
+    assert run("--legacy-names", "run", file) == "6\n"
