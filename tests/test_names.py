@@ -114,3 +114,21 @@ IT'S SHOWTIME
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         TALK TO THE HAND VALUE
 """)
+
+    def test_keyword_tail(self):
+        source = """LEARN IT WELL HAND(N: int) int
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    TALK TO THE HAND HAND(42)
+"""
+        self.compile_source(source, command="fmt")
+        self.assertEqual(self.file.read_text(), source)
+
+    def test_cache_modes(self):
+        self.file.write_text("IT'S SHOWTIME\n    STAY HERE old = 1\n    TALK TO THE HAND old\n")
+        args = ["build", self.file, "-o", self.file.parent / "bin", "--cache", self.file.parent / "cache"]
+        subprocess.run(["build/arnie", *args], check=True)
+        result = subprocess.run(["build/arnie", "--strict-names", *args], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        self.assertIn(b"E004", result.stderr)
