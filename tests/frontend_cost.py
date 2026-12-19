@@ -1512,6 +1512,39 @@ int main(int argc,char **argv) {
         self.source.write_text("IT'S SHOWTIME\n" + '    TALK TO THE HAND "value {1}"\n' * 128)
         self.assertEqual(int(subprocess.check_output([exe, "check-arnie", ".", self.source])), 0)
 
+    def test_stream_cleanup_dispatch(self):
+        self.source.write_text("""TRUST ME SOURCE
+    DO IT LEARN IT WELL START() int
+
+WHAT'S IN THIS FILE_SOURCE
+    PATH: string
+
+YOU ARE JOHN CONNOR SOURCE for FILE_SOURCE
+    DO IT LEARN IT WELL START() int
+        STAY HERE HANDLE, FAILURE = ioReader(self.PATH)
+        WHAT IF THIS IS A DREAM FAILURE == NO CHANCE
+            TAKE IT BACK HANDLE
+        TAKE IT BACK -1
+
+DO IT LEARN IT WELL FORWARD(INPUT: SOURCE) int
+    TAKE IT BACK INPUT.START()
+
+IT'S SHOWTIME
+    STAY HERE PATH, FIRST = ioArgument(0)
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        STAY HERE STALE = FORWARD(FILE_SOURCE(PATH = PATH))
+        TALK TO THE HAND STALE > 0 && ioClose(STALE) != NO CHANCE
+""")
+        self.assertIn(b"dispatch", subprocess.check_output(["build/arnie", "ir", self.source]))
+        for action in ("emit-c", "emit-ir"):
+            with self.subTest(action=action):
+                code = subprocess.check_output(["build/arnie", action, self.source])
+                exe = self.exe.with_name("dispatch")
+                subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", exe], input=code, check=True)
+                self.assertEqual(subprocess.check_output([exe, self.source]), b"AFFIRMATIVE\n")
+                self.assertEqual(code.count(b"int64_t mark = ioSerial;"), 1)
+                self.assertEqual(code.count(b"ioCleanup(mark);"), 2)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
