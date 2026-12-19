@@ -520,6 +520,42 @@ int main(int argc,char **argv) {
                         self.assertIn(b"needs formatting", result.stderr)
                     self.assertIn(b"reads=0\n", result.stderr)
 
+    def test_formatter_output_stream(self):
+        # The driver exclusively owns its temporary file while rendering.
+        # Count per-character locking calls through the actual host header.
+        probe = r'''
+#define _DARWIN_C_SOURCE
+#define _POSIX_C_SOURCE 200809L
+#include <stdio.h>
+static size_t locked;
+static int locked_byte(int c, FILE *f) { ++locked; return fputc(c,f); }
+#undef fputc
+#define fputc(c,f) locked_byte(c,f)
+#define main host_main
+#include "src/independent.c"
+#undef main
+int main(int argc,char **argv) {
+    (void)locked_byte;
+    int status=host_main(argc,argv);
+    fprintf(stderr,"locked=%zu\n",locked);
+    return status;
+}
+'''
+        exe = self.exe.with_name("write")
+        subprocess.run(["cc", *shlex.split(os.getenv("CFLAGS", "")), "-std=c17", "-I.",
+                        "build/arnie-scanner.o", "build/arnie-driver.o", "-x", "c", "-", "-o", exe],
+                       input=probe.encode(), check=True)
+        start = b"IT'S SHOWTIME\n"
+        line = '    TALK TO THE HAND "Zoë {1 + 2}"\n'.encode()
+        canonical = start + line * 512
+        original = canonical.replace(b"1 + 2", b"1+2")
+        self.source.write_bytes(original)
+        result = subprocess.run([exe, "fmt", self.source, "--stdout"], capture_output=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        self.assertEqual(result.stdout, canonical)
+        self.assertEqual(self.source.read_bytes(), original)
+        self.assertIn(b"locked=0\n", result.stderr)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
