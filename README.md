@@ -213,6 +213,8 @@ Run `./build/arnie run examples/lists.arn` to append a token, iterate a slice an
 
 Run `build/arnie run examples/listFork.arn` to keep a three-element list while extending a second copy. The [storage report](docs/guide.md#list-storage-counters) shows how many existing bytes the append copies.
 
+Run `build/arnie run examples/map_owners.arn` to see how a [map snapshot](docs/guide.md#keep-a-map-snapshot) survives an update.
+
 Run `./build/arnie run examples/growth.arn` to build 100,000 integers and keep a snapshot. See [list storage counters](docs/guide.md#list-storage-counters) to measure copies.
 
 Run `build/arnie run examples/rounding.arn` to see a [decimal tie](examples/rounding.arn) and the smallest signed integer. Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked conversion to an optional int. Integer arithmetic retains its overflow checks.

@@ -6,6 +6,36 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Temporary ownership in generated code
+
+The [paired measurements](./map-owners.json) compare `6a99940` with `5fce4d6`. A map result already owns its reference when an immediate assignment takes it. Skipping the extra retain and release also helps the compiler itself, which stores token projections, strings, lists and maps in locals. The default executable shrank from 2,465,512 to 2,382,552 bytes.
+
+Each pair gives the earlier candidate first. Times are whole-process medians of 101 alternating check pairs after four warmups. Peak RSS uses nine separate pairs. Checks required successful exit and empty output. The scanner test used the same updated source graph for both compilers.
+
+| Input | Check in ms | Peak RSS in bytes |
+| --- | ---: | ---: |
+| 4,000 declarations then reads | 4.508 / 4.399 | 3,801,088 / 3,801,088 |
+| Reverse reads | 4.672 / 4.618 | 3,981,312 / 3,997,696 |
+| Interleaved declarations and reads | 4.475 / 4.377 | 3,784,704 / 3,801,088 |
+| Scanner and ten imports | 19.870 / 19.575 | 5,849,088 / 5,718,016 |
+| 1,000 assignments with map.put | 3.262 / 3.269 | 2,686,976 / 2,654,208 |
+
+For the first input, a private scanner build counted calls and timed map_get, map_put and slice with the monotonic clock. The 51 alternating pairs below include instrumentation overhead. Resolution starts at SYNTAX.PROJECT. Body checking starts at SYNTAX.PROJECT_BODIES and includes cleanup through scanner return. Map timing includes work nested inside the two map operations. Ownership counts include retains and releases, including calls on immortal strings.
+
+| Work | Resolution and indexing | Body checking |
+| --- | ---: | ---: |
+| Map reads and writes in ms | 0.198 / 0.193 | 0.183 / 0.180 |
+| Byte slices in ms | 0.116 / 0.116 | 0.114 / 0.110 |
+| Token list reads | 80,019 / 80,019 | 64,006 / 64,006 |
+| Token ownership calls | 216,046 / 136,024 | 40,005 / 40,005 |
+| Map ownership calls | 16,162 / 8,080 | 136,024 / 96,010 |
+| String ownership calls | 1,040,979 / 720,777 | 760,555 / 600,539 |
+| Of those, inside map reads and writes | 8,268 / 8,268 | 16,184 / 16,184 |
+
+The release comparison remains open. Three runs of `make bench BASELINE=/path/to/v0.23.15/arnie` all warned on check_4000. The candidate medians were 4.349, 4.334 and 4.383 ms against 3.310, 3.295 and 3.352 ms. The first run measured 3,817,472 against 2,473,984 bytes of peak RSS. Formatting took 5.877 against 10.163 ms. Three comparisons with the earlier candidate using `python3 tools/bench.py --baseline /path/to/previous/arnie --baseline-names uppercase` raised no warnings.
+
+Run `python3 -B tests/frontend_cost.py` after `make` to check the [map example](./guide.html#keep-a-map-snapshot) ownership rules. Each phase still builds 8,000 byte slices. Next, measure how much repeated identifier decoding can be avoided without extending the lifetime of source buffers or increasing peak memory.
+
 ## Scanner work and list capacity
 
 The [measurements](./scanner-costs.json) compare `889e8b3` and `a889eae`. Median whole-check time decreased on 18 of 19 workloads over 51 alternating pairs after warmup. The 4,000-binding difference is small relative to run-to-run variation. Peak RSS fell on 14 workloads in nine separate paired invocations of `/usr/bin/time -l`. Each cell gives the previous value first.

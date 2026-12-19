@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `a889eae2342a11b701bae4c28cee2484972cdf27`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `5fce4d65fe96dd49dd1492e93ce7812d46f3dbcb`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1767,6 +1767,29 @@ IT'S SHOWTIME
 ```
 
 Start empty with `LIQUID METAL symbols: {string: int} = {}`. Assign the result of `map.put` to keep the update. Use `map.length(symbols)` to count distinct keys. A single loop binding receives the value. For record values, bind the lookup and check presence before reading a field.
+
+## Keep a map snapshot
+
+Run `build/arnie run examples/map_owners.arn`. The first loop prints `open` because `BEFORE` keeps the original map. The second prints `closed`.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL LABELS = {"door": string.concat("op", "en")}
+    STAY HERE BEFORE = LABELS
+    LABELS = map.put(LABELS, "door", "closed")
+    REPEAT VALUE in BEFORE
+        TALK TO THE HAND VALUE
+    REPEAT VALUE in LABELS
+        TALK TO THE HAND VALUE
+```
+
+The generated program can pass ownership of the updated map directly to `LABELS`. Keeping a snapshot still requires a separate reference. To check the lifetime of the allocated string, run these commands and look for `live=0 live_bytes=0` on standard error.
+
+```sh
+build/arnie emit-c examples/map_owners.arn > build/map_owners.c
+cc -std=c17 -DARNIE_ARC_STATS build/map_owners.c -o build/map_owners
+build/map_owners
+```
 
 ## List storage counters
 
