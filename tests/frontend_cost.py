@@ -1107,6 +1107,43 @@ int main(int argc,char **argv) {
             point = body.index(value) + len(value)
             self.assertEqual((error["code"], error["start"], error["end"]), ("E011", point, point))
 
+    def test_body_unit_ownership(self):
+        text = Path("seed/scanner.c").read_text()
+        unit = "ASYNTAX_46_UNIT"
+        context = "ASYNTAX_46_CHECK_95_CONTEXT"
+        counters = {unit: "unit_acquires", context: "context_acquires"}
+        text = "static int checking, unit_acquires, context_acquires;\n" + text
+        for tag, count in counters.items():
+            marker = f"static void arc{tag}({tag} x,int mode){{"
+            self.assertEqual(text.count(marker), 1)
+            text = text.replace(marker, marker + f"if(checking && mode) ++{count};")
+        text += r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) checking=1;
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%d %d\n",unit_acquires,context_acquires);
+    return status || !checking || arc_live;
+}
+'''
+        exe = self.exe.with_name("body-owners")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=text.encode(), check=True)
+        n = 512
+        for line, budget in (("    STAY HERE _ = N", 3), ("    TALK TO THE HAND N", 2)):
+            with self.subTest(line=line):
+                self.source.write_text("IT'S SHOWTIME\n    STAY HERE N = 1\n" +
+                                       (line + "\n") * n)
+                out = subprocess.check_output([exe, "check-arnie", ".", self.source])
+                units, contexts = map(int, out.split())
+                self.assertGreater(units, 0)
+                self.assertLess(units, n * budget)
+                self.assertLess(contexts, 8)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
