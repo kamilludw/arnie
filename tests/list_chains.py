@@ -62,3 +62,10 @@ IT'S SHOWTIME
     assert "invokeCallback" not in compile_source("""IT'S SHOWTIME
     TALK TO THE HAND map.length({"a": 1}) + [2][0]
 """, "emit-c")
+    assert "invokeCallback" not in compile_source("""IT'S SHOWTIME
+    TALK TO THE HAND list.length([1, 2])
+    TALK TO THE HAND "city.map"
+""", "emit-c")
+    assert compile_source("""IT'S SHOWTIME
+    TALK TO THE HAND [2]. map ((X: int) int => X + 1)[0]
+""", "run") == "3\n"
