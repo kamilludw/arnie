@@ -2038,6 +2038,18 @@ int main(void) {
                         "-std=c17", "-x", "c", "-", "-o", exe], input=code.encode(), check=True)
         self.assertEqual(int(subprocess.check_output([exe])), 0)
 
+    def test_base_runtime_identity(self):
+        with self.subTest(section="base"):
+            def base(path):
+                return Path(path).read_bytes().split(b"// IR: arc\n", 1)[0]
+            self.assertEqual(base("tools/legacy/src/strings.h"), base("src/strings.h"))
+        with tempfile.TemporaryDirectory() as directory:
+            source = Path(directory, "common.arn")
+            source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 2 + 3\n")
+            def emit(*flags):
+                return subprocess.check_output(["build/arnie", *flags, "emit-c", source])
+            self.assertEqual(emit("--names=legacy"), emit())
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
