@@ -6,6 +6,28 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Identifier decoding and map probes
+
+The [measurements](./name-distributions.json) compare `09acd21` with `5267cc2` on identical inputs. Each program in the table binds names to integers, then reads each name once in declaration order. The resolver decodes each name twice. The old map index put many unrelated names in the same probe sequences. Folding the upper bits of FNV-1a into the bucket index and reusing an empty slot on a unique append reduced the number of visits.
+
+| Keys | Bytes decoded | Bucket visits before / after | Resolution and indexing in ms before / after |
+| --- | ---: | ---: | ---: |
+| 4,000 ordinary binding pairs | 37,780 | 193,620 / 25,723 | 1.138 / 0.943 |
+| 4,000 serial names from V0000 | 40,000 | 191,066 / 25,964 | 1.166 / 0.937 |
+| 4,000 serial names with a long prefix | 360,000 | 191,066 / 26,149 | 1.691 / 1.549 |
+| 4,000 dispersed names | 72,000 | 33,497 / 26,159 | 1.031 / 1.027 |
+| 512 combinations of B0 and AQ | 19,456 | 570,152 / 4,113 | 0.822 / 0.191 |
+
+Each 4,000-name distribution made 20,733 native searches before and 16,673 after, including growth. For ordinary binding pairs the hash change alone reduced visits to 32,992. Reusing the insertion slot removed another 7,269 visits. Serial and long-prefix names differ by a factor of nine in decoded bytes. They now visit nearly the same number of slots, but the long names still require hashing 733,531 bytes versus 89,491. This comparison measures both byte costs together. The longest search on dispersed names increased from 16 to 22 slots.
+
+Skipping unqualified lookup work for field names reduced decodes from 1,038 to 524 in both 512-operation record tests. The constructor workload visited more slots, 2,415 against 1,958. On the scanner and ten imported files, decodes fell from 24,828 to 22,785. Whole checks took 22.664 versus 22.700 ms and peak RSS was 6,766,592 versus 6,717,440 bytes. For 1,500 nested interpolations checks took 6.398 versus 6.305 ms and peak RSS was 3,866,624 versus 3,833,856 bytes.
+
+Each `resolution_counts` row lists slices, sliced bytes, decodes, decoded bytes, searches, visits, longest search, bytes hashed, token-kind calls and a single instrumented CPU tick count. The timing columns above use separate phase medians from nine alternating runs after warmup. Run `python3 -B tests/frontend_cost.py` after `make` for deterministic probe and decode checks and the [map example](./guide.html#maps-and-symbol-lookup) for native runtime counters.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/09acd21/build/arnie --baseline-names uppercase` gave 4,000-binding checks of 5.670–5.746 ms against 5.981–6.141 ms. Formatting took 7.405–7.606 versus 7.797–7.954 ms. Peak check RSS ranged from 4,128,768 to 4,194,304 bytes against 4,145,152 to 4,161,536. The ranges overlap.
+
+Against v0.23.15, checking 4,000 bindings took 5.796 versus 3.326 ms, formatting took 7.467 versus 10.345 ms and peak check RSS was 4,145,152 versus 2,473,984 bytes. Checks at 2,000 and 4,000 bindings still warned. Peak token capacity for binding pairs stayed at 1,572,840 bytes. Next, measure how much of that capacity belongs to token-kind pointers and compare a compact representation on scanning, parsing and nested interpolation.
+
 ## Expression ownership and body checking
 
 The checker reuses matched literal kinds and statement heads. It decodes a statement’s assignment target only when needed, borrows the current unit for atomic expressions and reads arithmetic tracking metadata once per block. Run `python3 -B tests/frontend_cost.py` after `make` to exercise ownership, lookup counts, annotated assignments, literal limits and nested diagnostics.

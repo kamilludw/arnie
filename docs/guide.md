@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `966b2d57634c745ced68f0fc4a060bfe4a850720`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `5267cc22903b10779fed3e535ab128dd76db4da1`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1681,6 +1681,16 @@ Start an empty list with `LIQUID METAL tokens: [Token] = []`. Assign the result 
 ## Maps and symbol lookup
 
 Run `./build/arnie run examples/maps.arn`. A symbol at address zero is present. Only the missing name compares equal to `NO CHANCE`. The updated map still prints start before end.
+
+To count the buckets visited by this program, compile its generated C with map statistics enabled.
+
+```sh
+build/arnie emit-c examples/maps.arn > build/check-map.c
+cc -std=c17 -DARNIE_MAP_STATS build/check-map.c -o build/check-map
+build/check-map
+```
+
+The program prints the original address, the missing-key check and the updated entries. The current runtime also reports `growths=1 probes=9 max_probe=2` on standard error. The probe count includes insertions and rebuilding the index when a table grows. It is independent of the resolver’s `check --stats` name comparisons.
 
 ```text
 IT'S SHOWTIME
