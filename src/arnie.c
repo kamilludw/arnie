@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps;
+static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -213,6 +213,7 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
+            if (strstr(cur,"filter") || strstr(cur,"fold") || strstr(cur,"map")) has_chains = true;
             if (strchr(cur,'[')) has_lists = true;
             if (strchr(cur,'{')) has_maps = has_optional = true;
             if (strchr(cur,'?')) has_optional = true;
@@ -718,6 +719,10 @@ static Value expected_expr(int min, Type context) {
         a = read_value(a);
         spaces();
         char *member = cur, s[64];
+        if (a.type >= LIST && a.type < MAP) {
+            a = list_chain(a);
+            continue;
+        }
         name(s);
         a = take("(") ? method_call(0,a,member,s,false) : read_field(a,s);
     }

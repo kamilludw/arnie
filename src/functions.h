@@ -135,30 +135,11 @@ static int callback_count, callback_capacity;
 
 static const char *callback_name(Type t) { return callbacks[t-CALLBACK].name; }
 
-static Type callback_type(Span decl, bool effect) {
-    if (!take("(")) fail(17,"expected '(' after DO IT");
-    if (callback_count == callback_capacity)
-        callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
-    Function *f = &callbacks[callback_count];
-    f->decl = decl;
-    f->effect = effect;
-    snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
-    if (!take(")")) {
-        do {
-            Type t = scalar_type();
-            if (t == VOID) fail(17,"expected a scalar callback input");
-            if (f->arity == f->capacity) f->params = grow(f->params,&f->capacity,sizeof *f->params);
-            f->params[f->arity++] = (Parameter){.type=t,.decl=decl};
-        } while (take(","));
-        if (!take(")")) fail(17,"expected ')' after callback inputs");
-    }
-    if (!take("=>")) fail(17,"expected => after callback inputs");
-    f->result = scalar_type();
-    if (f->result == VOID || take("?")) fail(17,"expected one scalar callback result");
+static Type intern_callback(Function *f) {
     // Identical shapes must share a C struct type across declarations.
     for (int i=0; i<callback_count; i++) {
         Function *g = &callbacks[i];
-        if (g->effect != effect || g->result != f->result || g->arity != f->arity) continue;
+        if (g->effect != f->effect || g->result != f->result || g->arity != f->arity) continue;
         int j = 0;
         while (j < f->arity && f->params[j].type == g->params[j].type) j++;
         if (j == f->arity) {
@@ -183,6 +164,51 @@ static Type callback_type(Span decl, bool effect) {
     for (int i=0; i<f->arity; i++) emit(",a%d",i);
     emit(");}\n");
     return CALLBACK + callback_count++;
+}
+
+static Type callback_type(Span decl, bool effect) {
+    if (!take("(")) fail(17,"expected '(' after DO IT");
+    if (callback_count == callback_capacity)
+        callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+    Function *f = &callbacks[callback_count];
+    f->decl = decl;
+    f->effect = effect;
+    snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+    if (!take(")")) {
+        do {
+            Type t = scalar_type();
+            if (t == VOID) fail(17,"expected a scalar callback input");
+            if (f->arity == f->capacity) f->params = grow(f->params,&f->capacity,sizeof *f->params);
+            f->params[f->arity++] = (Parameter){.type=t,.decl=decl};
+        } while (take(","));
+        if (!take(")")) fail(17,"expected ')' after callback inputs");
+    }
+    if (!take("=>")) fail(17,"expected => after callback inputs");
+    f->result = scalar_type();
+    if (f->result == VOID || take("?")) fail(17,"expected one scalar callback result");
+    return intern_callback(f);
+}
+
+// Freeze list callback types before module workers begin checking bodies.
+static Type unary_shape[VOID][VOID], fold_shape[VOID][VOID];
+
+static void list_callbacks(void) {
+    for (Type item=INT; item<VOID; item++)
+        for (Type result=INT; result<VOID; result++)
+            for (int binary=0; binary<=1; binary++) {
+                if (callback_count == callback_capacity)
+                    callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+                Function *f = &callbacks[callback_count];
+                snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+                f->result = result;
+                f->arity = f->capacity = 1+binary;
+                f->params = resize(NULL,0,f->arity,sizeof *f->params);
+                if (binary) f->params[0].type = result;
+                f->params[binary].type = item;
+                Type shape = intern_callback(f);
+                if (binary) fold_shape[item][result] = shape;
+                else unary_shape[item][result] = shape;
+            }
 }
 
 static void prototype(Function *f, bool definition) {
@@ -471,15 +497,11 @@ static void load_captures(CaptureScope *scope, bool drop) {
     }
 }
 
-static Value lambda_argument(Type t, char *start, bool effect) {
+static Value lambda_argument(Type t, char *start, bool effect, bool mapping) {
     Function *expected = &callbacks[t-CALLBACK];
     Function fn = {.decl=expression(start),.effect=effect,.id=-1,.result=expected->result};
     if (effect != expected->effect) diagnostic(18,fn.decl,expected->decl,"callback effect mismatch");
     int id = ++temp;
-    emit("%s lambda%d_%d(String *",ctype_name(fn.result),module,id);
-    for (int i=0; i<expected->arity; i++) emit(",%s",ctype_name(expected->params[i].type));
-    emit(");\n%s v%d = {.call=lambda%d_%d};\n",ctype_name(t),id,module,id);
-
     CaptureScope scope = {.parent=captures,.outer=locals,.names=local_names};
     captures = &scope;
     Local *outer = locals;
@@ -516,6 +538,10 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     if (count != expected->arity) fail(21,"too few lambda parameters");
     Type result = scalar_type();
     if (result == VOID || take("?")) fail(17,"expected scalar lambda result");
+    if (mapping) {
+        t = unary_shape[expected->params[0].type][result];
+        fn.result = result;
+    }
     if (result != fn.result) diagnostic(10,fn.decl,expected->decl,"callback result mismatch");
     if (!take("=>")) fail(17,"expected => before lambda expression");
     if (has_streams) emit("int64_t ioMark = ioSerial;\n");
@@ -560,6 +586,10 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     local_names = outer_names;
     current = parent;
     captures = scope.parent;
+    emit("%s lambda%d_%d(String *",ctype_name(fn.result),module,id);
+    for (int i=0; i<expected->arity; i++) emit(",%s",ctype_name(expected->params[i].type));
+    emit(");\n%s v%d = {.call=lambda%d_%d};\n",ctype_name(t),id,module,id);
+
     Value closure = {.type=t,.id=id,.at=expression(start)};
     if (scope.size) {
         emit("void drop%d_%d(String *); v%d.drop=drop%d_%d;\n",module,id,id,module,id);
@@ -574,11 +604,11 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     return closure;
 }
 
-static Value callback_argument(Type t) {
+static Value callback_argument(Type t, bool mapping) {
     spaces();
     char *start = cur, key[64];
     bool marked = take("DO IT");
-    if (take("(")) return lambda_argument(t,start,marked);
+    if (take("(")) return lambda_argument(t,start,marked,mapping);
     if (marked || !isalpha((unsigned char)*cur)) fail(10,"expected a callback name or typed lambda");
     name(key);
     Span use = expression(start);
@@ -623,6 +653,10 @@ static Value callback_argument(Type t) {
         } while (take("=>"));
     }
     if (effect != expected->effect) diagnostic(18,use,expected->decl,"callback effect mismatch");
+    if (mapping && last->result >= INT && last->result < VOID) {
+        t = unary_shape[expected->params[0].type][last->result];
+        expected = &callbacks[t-CALLBACK];
+    }
     if (last->result_count || last->result != expected->result)
         diagnostic(10,use,expected->decl,"callback result mismatch");
     if (composed) {
@@ -665,7 +699,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
             Type t = f->params[n].type;
-            Value arg = t >= CALLBACK ? callback_argument(t) : contextual(expected_expr(1,t),t);
+            Value arg = t >= CALLBACK ? callback_argument(t,false) : contextual(expected_expr(1,t),t);
             if (arg.type != f->params[n].type)
                 mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
             args[n++] = arg.id;
@@ -774,7 +808,7 @@ static void return_statement(void) {
     for (int i=0; i<n; i++) {
         if ((i && !take(",")) || !more()) fail(22,"too few return values");
         Type t = current->result_count ? current->results[i] : current->result;
-        Value v = t >= CALLBACK ? callback_argument(t) : expected_expr(1,t);
+        Value v = t >= CALLBACK ? callback_argument(t,false) : expected_expr(1,t);
         tail_start = NULL;
         if (tail_jump) return;
         v = contextual(v,t);

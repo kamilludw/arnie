@@ -77,3 +77,54 @@ static Value subscript(Value a, char *start) {
     temporary(v);
     return v;
 }
+
+// Each stage borrows the receiver for one complete left-to-right pass.
+static Value list_chain(Value a) {
+    Type item = a.type-LIST;
+    if (item >= VOID) fail(10,"list callbacks require scalar elements");
+    bool fold = take("fold"), map = !fold && take("map");
+    if ((!fold && !map && !take("filter")) || !take("(")) fail(4,"expected list operation");
+    Value seed = {0};
+    Type shape = unary_shape[item][BOOL];
+    if (fold) {
+        seed = read_value(expr(1));
+        if (seed.type >= VOID) fail(10,"fold requires a scalar seed");
+        if (!take(",")) fail(21,"expected fold callback after seed");
+        shape = fold_shape[item][seed.type];
+    }
+    Value fn = callback_argument(shape,map);
+    if (!take(")")) fail(21,"expected ')' after list callback");
+    if (fn.type < CALLBACK) fail(10,"expected a function");
+    Function *f = &callbacks[fn.type-CALLBACK];
+    if (f->effect) diagnostic(18,fn.at,f->decl,"callback effect mismatch");
+    if (map) shape = unary_shape[item][f->result];
+    if (fn.type != shape) diagnostic(10,fn.at,f->decl,"list callback type mismatch");
+    Value out = {.type=fold ? seed.type : LIST+(map ? f->result : item),.id=++temp};
+    if (fold) {
+        emit("%s v%d = v%d;\n",ctype_name(seed.type),out.id,seed.id);
+        ownership(out,true);
+    } else emit("List v%d = {0};\n",out.id);
+    int index = ++temp;
+    emit("for(int64_t v%d=0;v%d<v%d.length;v%d++){\n",index,index,a.id,index);
+    Value x = list_item(a,index);
+    Value y = {.type=f->result,.id=++temp};
+    emit("%s v%d = invoke%s(v%d,",ctype_name(y.type),y.id,f->name,fn.id);
+    if (fold) emit("v%d,",out.id);
+    emit("v%d);\n",x.id);
+    if (fold) {
+        ownership(out,false);
+        emit("v%d = v%d;\n",out.id,y.id);
+    } else {
+        if (!map) emit("if(v%d){\n",y.id);
+        Value value = map ? y : x;
+        emit("List next = list_append(v%d,&v%d,sizeof v%d,%d);\n",
+             out.id,value.id,value.id,value.type);
+        ownership(out,false);
+        emit("v%d = next;\n",out.id);
+        if (map) ownership(y,false);
+        else emit("}\n");
+    }
+    emit("}\n");
+    temporary(out);
+    return out;
+}
