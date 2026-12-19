@@ -67,10 +67,23 @@ print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
     return value if sys.platform=='darwin' else value*1024
 
 
+def accepts_uppercase(exe, probe):
+    """Select a baseline vocabulary before measuring any commands."""
+    probe.write_text(names(1, uppercase=True))
+    result = subprocess.run([exe, 'check', probe], capture_output=True, timeout=60)
+    if result.returncode == 0 and not result.stdout and not result.stderr:
+        return True
+    if result.returncode == 1 and not result.stdout and b":2:15: E004:" in result.stderr:
+        probe.write_text(names(1))
+        run([exe, 'check', probe], b'')
+        return False
+    raise RuntimeError(f"failed naming probe for {exe}: {result!r}")
+
+
 def measure(compilers, folder, repeats):
     tasks, reports = {}, {}
     for key, exe in compilers.items():
-        uppercase = key == "candidate"
+        uppercase = key == 'candidate' or accepts_uppercase(exe, folder/'probe.arn')
         source, answer = kernel(3000000, uppercase)
         program = folder/f'{key}-kernel.arn'
         program.write_text(source)
@@ -85,7 +98,7 @@ def measure(compilers, folder, repeats):
         jobs['runtime'] = ([binary],answer)
         emitted = subprocess.check_output([exe,'emit-c',program],timeout=60)
         run([exe,'emit-c',program],emitted)
-        reports[key] = dict(compiler_bytes=exe.stat().st_size, generated_c_bytes=len(emitted),
+        reports[key] = dict(names='uppercase' if uppercase else 'legacy', compiler_bytes=exe.stat().st_size, generated_c_bytes=len(emitted),
             compiler_sha256=hashlib.sha256(exe.read_bytes()).hexdigest(), timings={})
     for task in tasks['candidate']:
         samples = {k:[] for k in compilers}
