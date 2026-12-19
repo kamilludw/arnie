@@ -17,7 +17,7 @@ static int record_capacity;
 static Index record_names;
 static int record_count;
 static Type io_error;
-static bool has_streams;
+static bool has_streams, has_filesystem;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write"};
 
 static void add_io_error(void) {
@@ -356,11 +356,11 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
+        if (!strncmp(p+1,"Replace",7)) *host = has_filesystem = true;
         if (!strncmp(p+1,"Reader",6) || !strncmp(p+1,"Writer",6) ||
             !strncmp(p+1,"ReadChunk",9) || !strncmp(p+1,"WriteChunk",10) ||
             !strncmp(p+1,"Close",5)) {
             *host = has_streams = true;
-            return;
         }
         if (!strncmp(p+1,"Argument",8) || !strncmp(p+1,"Read",4) ||
             !strncmp(p+1,"Write",5) || !strncmp(p+1,"Stdout",6) ||
@@ -372,7 +372,7 @@ static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!has_streams) detect_host(cur,&host);
+        if (!has_streams || !has_filesystem) detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -521,6 +521,9 @@ static void collect_records(void) {
             emit("static const OptIoError io%sError = {1,{%d}};\n",r->fields[i].name,i);
         emit("%s",
 #include "../build/io.inc"
+        );
+        if (has_filesystem) emit("%s",
+#include "../build/filesystem.inc"
         );
         if (has_streams) emit("%s",
 #include "../build/streams.inc"

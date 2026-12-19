@@ -60,6 +60,7 @@ static Function *callable(const char *s) {
         {.name="ioReadChunk",.arity=2,.params=chunk,.results=read_file,.result_count=2},
         {.name="ioWriteChunk",.arity=2,.params=send},
         {.name="ioClose",.arity=1,.params=index},
+        {.name="ioReplace",.arity=2,.params=file},
         {.name="ioWrite",.arity=2,.params=file},
         {.name="ioStdout",.arity=1,.params=file+1},
         {.name="ioStderr",.arity=1,.params=file+1},
