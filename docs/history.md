@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.30.0 · Loop fusion
+
+Run `make` and `build/arnie run examples/functions/fusion.arn` to print `7`. The C bootstrap and mixed compiler [combine compatible scalar list stages](./guide.html#loop-fusion) in groups of up to eight. A potentially failing callback ends its group. Existing syntax, diagnostic order and value semantics are unchanged. The independent compiler and experimental IR retain their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.29.0/arnie`. See [measurements](./performance.html).
+
 ## 0.29.0 · Collection chaining
 
 Run `make` then `build/arnie run examples/functions/chains.arn` to print `20`. The C bootstrap and mixed compiler add [list chains](./guide.html#list-chains) with pure scalar callbacks. Existing list operations keep their syntax. Filter and map allocate intermediate lists. Fold returns its seed on empty input. Records, enums, effectful callbacks, independent compilation and experimental IR remain outside this feature. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.28.0/arnie`. See [measurements](./performance.html).

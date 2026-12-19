@@ -84,7 +84,22 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/functions/chains.arn`. The filter keeps 2 and 4. The map produces 4 and 16. The fold calls `ADD(0, 4)` then `ADD(4, 16)` and prints `20`. Try starting at 5 instead of 0 to get 25. If the filter keeps nothing, the result is the starting total.
 
-Each stage visits its input in order and finishes before the next stage starts. Use pure callbacks with scalar inputs and results. A map can change element type. A fold can use any scalar accumulator, provided its callback takes the accumulator first and returns that same type.
+Each stage visits its input in order. Results and errors follow the same order as if each stage finished before the next began. Use pure callbacks with scalar inputs and results. A map can change element type. A fold can use any scalar accumulator, provided its callback takes the accumulator first and returns that same type.
+
+## Loop fusion
+
+To add just the numbers greater than two, filter them and pass each survivor to a running total.
+
+```text
+LEARN IT WELL ADD(A: int, X: int) int
+    TAKE IT BACK A + X
+
+IT'S SHOWTIME
+    STAY HERE XS = [1, 2, 3, 4]
+    TALK TO THE HAND XS.filter((X: int) bool => X > 2).fold(0, ADD)
+```
+
+Run `build/arnie run examples/functions/fusion.arn`. The comparison skips 1 and 2. The fold adds 3 then 4 and prints `7`. Run `build/arnie emit-c examples/functions/fusion.arn` to see the single loop. Binding the filtered list to a name first gives the same answer in two passes.
 
 ## Immutable closures
 
@@ -1113,7 +1128,7 @@ Interfaces accept records and enums as receivers. Use interface values in locals
 
 In ordinary builds and public IR, map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
 
-List chains in the mixed compiler and bootstrap support scalar elements only. Each filter and map builds a new list. Intermediate lists can stay alive through the statement. Use a `REPEAT` loop for records, enums or effectful work. The independent compiler and experimental IR do not implement list chains.
+List chains in the mixed compiler and bootstrap support scalar elements only. The compiler can combine up to eight adjacent stages per pass. Before the final stage it needs inline lambdas using just names, integer or boolean literals, comparisons and boolean operators without grouping. A following stage must use a direct name or lambda and any fold seed there must be a nonnegative decimal integer literal. Arithmetic, indexing and calls in an earlier callback force a pass boundary. Intermediate lists at boundaries can stay alive through the statement. Use a `REPEAT` loop for records, enums or effectful work. The independent compiler and experimental IR do not implement list chains.
 
 Lists hold one scalar, record or enum type. Nested lists, optional elements, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 

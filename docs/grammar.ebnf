@@ -142,6 +142,7 @@ unary       = ( "!" | "-" ), unary | postfix ;
 (* For enum construction, start with the type name, select one variant
    and supply positional expressions only for non-unit variants. *)
 (* Native scalar list stages reuse postfix calls and callback arguments. *)
+(* Adjacent list stages can share a loop without a source annotation. *)
 listStage   = ".", ( ( "filter" | "map" ), "(", callbackArgument, ")"
                    | "fold", "(", expr, ",", callbackArgument, ")" ) ;
 postfix     = atom, { listStage | ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;

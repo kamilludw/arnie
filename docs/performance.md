@@ -1348,3 +1348,20 @@ Both compilers passed output validation, emitted 8,204 bytes of C and produced 3
 For a collection workload, replace the example input in `examples/functions/chains.arn` with a list built by appending its current length until it holds 100,000 integers. Compare the chain with one REPEAT loop that adds X * X to an initially zero total when EVEN(X) holds. Compile emitted C with `cc -O2 -std=c17`. Warm each executable once and reverse order on each of nine rounds. Validate empty stderr and the Python sum of squares over `range(0, 100000, 2)`. Including startup, native medians were 1.8612 ms for the v0.28.0 loop, 1.8518 ms for the candidate loop and 2.0140 ms for the candidate chain. Both loops emitted 11,381 C bytes. The chain emitted 31,076 bytes, including declarations for 50 scalar callback shapes, and built two intermediate lists. These measurements include input construction and do not isolate callback overhead.
 
 Single optimized runs timed with `/usr/bin/time -p` took 0.10 s and 0.14 s for `sh tests/milestones/0.29.0.sh "$PWD/build/arnie"` and its bootstrap equivalent. `python3 tests/list_chains.py build/arnie` and its bootstrap equivalent took 0.23 s and 0.22 s. The milestone test compares empty, singleton and 100,000-element inputs to a loop and checks zero live ARC objects and bytes after a captured string map and ordered fold.
+
+## 0.30.0 loop fusion
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.29.0/build/arnie` validated output with no warnings. Nine alternating samples gave these medians, with v0.29.0 first.
+
+| Workload | 0.29.0 (ms) | 0.30.0 (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 3.4047 | 3.3517 |
+| Format 4,000 bindings | 10.7113 | 10.3241 |
+| Native build | 37.2278 | 37.3961 |
+| Recurrence | 10.0395 | 10.0430 |
+
+Both generated 8,204 C bytes and 33,432 native bytes. Candidate check scaling was 1.341×. Peak check RSS rose by 16,384 bytes to 2,523,136 bytes and runtime RSS by 16,384 to 1,474,560.
+
+Run `sh tests/milestones/0.30.0.sh "$PWD/build/arnie"` for the targeted comparison. The script took 0.46 s on one run, including C compilation, formatter checks, two error paths and an ARC test. Its first program starts with an empty list then builds 100,000 integers. All pass the filter and identity map. Counting emitted traversal loops and runtime list capacity changes with `-DARNIE_LIST_STATS` gives three passes and 51 changes before fusion or with explicit intermediate bindings, one pass and 17 changes after fusion. Each list takes one storage allocation and one initial item allocation followed by 16 item reallocations. Fusion removes both intermediate lists. The 17 remaining changes build the source. These counts exclude other heap use. A separate string case ends with zero live ARC bytes.
+
+For native timing, emit the first program with each compiler, compile with `cc -std=c17 -O2` without counters, warm each once and alternate order over nine rounds. Require exit zero, empty stderr and output lines 7, 4999950007 and 99999. Generated C fell from 31,415 to 30,978 bytes. Median elapsed time including startup and input construction went from 2.631 to 1.918 ms. Other tests ran concurrently. The measurements describe one host and a chain with all items retained. They cannot predict gains when callbacks dominate or stage boundaries remain.

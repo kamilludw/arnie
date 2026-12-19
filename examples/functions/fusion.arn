@@ -1,0 +1,6 @@
+LEARN IT WELL ADD(A: int, X: int) int
+    TAKE IT BACK A + X
+
+IT'S SHOWTIME
+    STAY HERE XS = [1, 2, 3, 4]
+    TALK TO THE HAND XS.filter((X: int) bool => X > 2).fold(0, ADD)
