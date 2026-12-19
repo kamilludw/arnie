@@ -294,7 +294,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             STAY HERE T = READ_TOKEN_LABEL(SUBJECT)
             WHAT IF THIS IS A DREAM T == "NL" || T == "EOF" || T == ""
                 ABORT MISSION
-            WHAT IF THIS IS A DREAM T == "=" || T == ")" || T == "in"
+            WHAT IF THIS IS A DREAM TARGETS_OPEN && (T == "=" || T == ")" || T == "in")
                 TARGETS_OPEN = NEGATIVE
             WHAT IF THIS IS A DREAM T == "NAME"
                 WHAT IF THIS IS A DREAM TARGETS_OPEN && (PREV == "(" || PREV == "," || J == I + 1)
@@ -377,12 +377,14 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                     PREV = "NAME"
                                     J += 1
                                     GO ON
-                    # Reuse the reference lookahead. Neither a field
-                    # separator nor a terminator closes a target list.
-                    WHAT IF THIS IS A DREAM NEXT == "NL"
+                    # Only a name needs another visit. Consume punctuation
+                    # here with the same target-list and line-end rules.
+                    WHAT IF THIS IS A DREAM NEXT == "NL" || NEXT == "EOF" || NEXT == ""
                         J += 1
                         ABORT MISSION
-                    WHAT IF THIS IS A DREAM NEXT == "."
+                    WHAT IF THIS IS A DREAM NEXT != "NAME"
+                        WHAT IF THIS IS A DREAM TARGETS_OPEN && (NEXT == "=" || NEXT == ")" || NEXT == "in")
+                            TARGETS_OPEN = NEGATIVE
                         PREV = NEXT
                         J += 2
                         GO ON
