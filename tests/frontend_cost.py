@@ -1232,6 +1232,32 @@ int main(int argc,char **argv) {
                 subprocess.run([*app, "fmt", path, "--check"], check=True)
                 self.assertEqual(subprocess.check_output([*app, "run", path]), expected)
 
+    def test_decoded_returns(self):
+        # The successful decode and optional projection each acquire one
+        # reference. Returning the projection through another call needs no more.
+        self.source.write_text("""LEARN IT WELL INNER(DATA: bytes) string
+    STAY HERE TEXT = string.decode(bytes.slice(DATA, 1, bytes.length(DATA)))
+    WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+        TAKE IT BACK TEXT
+    TAKE IT BACK "invalid"
+
+LEARN IT WELL LABEL(DATA: bytes) string
+    TAKE IT BACK INNER(DATA)
+
+IT'S SHOWTIME
+    TALK TO THE HAND LABEL(bytes.encode("_BLUE"))
+""")
+        for action in ("emit-c", "emit-ir"):
+            with self.subTest(action=action):
+                code = subprocess.check_output(["build/arnie", action, self.source])
+                exe = self.exe.with_name("decoded")
+                subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS",
+                                "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                                "-x", "c", "-", "-o", exe], input=code, check=True)
+                out = subprocess.run([exe], capture_output=True, check=True)
+                self.assertEqual(out.stdout, b"BLUE\n")
+                self.assertRegex(out.stderr, rb"^ARC allocations=1 live=0 live_bytes=0 retains=[12] releases=[23]\n$")
+
     def test_temporary_ownership(self):
         # One additional owner for the snapshot. A freshly returned map
         # already owns its reference when it enters a binding or assignment.
