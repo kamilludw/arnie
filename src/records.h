@@ -62,16 +62,8 @@ static const char *ctype_name(Type t) {
 
 static bool capital(void) { return *cur >= 'A' && *cur <= 'Z'; }
 
-static void pascal(char key[64]) {
-    spaces();
-    if (!capital()) fail(4,"expected a PascalCase name");
-    char *start = cur;
-    while (word(*cur)) {
-        if (*cur == '_' || cur-start >= 63) fail(4,"expected a PascalCase name of at most 63 bytes");
-        cur++;
-    }
-    memcpy(key,start,(size_t)(cur-start));
-    key[cur-start] = 0;
+static void nominal_name(char key[64], bool host) {
+    identifier(key,true,host);
 }
 
 static int type_index(int owner, const char *key) {
@@ -83,7 +75,7 @@ static int type_index(int owner, const char *key) {
 
 static int record_index(void) {
     char key[64];
-    pascal(key);
+    nominal_name(key,io_error && !strncmp(cur,"IoError",7) && !word(cur[7]));
     return type_index(module,key);
 }
 
@@ -98,6 +90,7 @@ static bool declared_type(void) {
         char key[64] = {0};
         memcpy(key,start,(size_t)(p-start));
         if (type_index(owner,key) >= 0) return true;
+        if (!strict_names && isupper(key[0]) && !screaming(key) && !strchr(key,'_')) return true;
         p += strspn(p," ");
         if (*p != '.') return false;
         Import *edge = imported(owner,key);
@@ -110,13 +103,17 @@ static bool declared_type(void) {
 }
 
 static bool qualified_type(void) {
-    if (!islower((unsigned char)*cur)) return false;
+    if (!isalpha((unsigned char)*cur)) return false;
     const char *p = cur;
     while (word(*p)) p++;
     p += strspn(p," ");
     if (*p++ != '.') return false;
     p += strspn(p," ");
-    return isupper((unsigned char)*p);
+    size_t n = strcspn(cur," .");
+    if (n > 63) return false;
+    char key[64] = {0};
+    memcpy(key,cur,n);
+    return imported(module,key) != NULL && isupper((unsigned char)*p);
 }
 
 static Type record_type(void) {
@@ -385,6 +382,7 @@ static void collect_records(void) {
         r->enumeration = enumeration;
         r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));
+        if (imported(module,r->name)) fail(9,"type shadows import");
         insert_name(&record_names,records,sizeof *records,record_count);
         snprintf(r->ctype,sizeof r->ctype,enumeration ? "Enum%d" : "Record%d",record_count++);
         snprintf(r->optional,sizeof r->optional,"%s?",r->name);
@@ -410,7 +408,7 @@ static void collect_records(void) {
             start = cur;
             if (enumeration) {
                 if (take("AFFIRMATIVE") || take("NEGATIVE")) fail(4,"reserved name");
-                pascal(f->name);
+                nominal_name(f->name,false);
             } else name(f->name);
             f->decl = expression(start);
             int prior = field_index(r,f->name);
@@ -473,7 +471,7 @@ static void skip_record(void) {
 static Value construct_enum(Type t, Record *r) {
     if (!take(".")) fail(24,"expected '.' before variant");
     char key[64];
-    pascal(key);
+    nominal_name(key,t == io_error);
     int index = field_index(r,key);
     if (index < 0) fail(24,"unknown variant");
     Field *f = &r->fields[index];

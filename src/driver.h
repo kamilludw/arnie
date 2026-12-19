@@ -246,6 +246,15 @@ int64_t driverIr(void) {
 #endif
 
 int main(int argc, char **argv) {
+    if (argc >= 4) {
+        strict_names = !strcmp(argv[1],"--strict-names");
+        legacy_names = !strcmp(argv[1],"--legacy-names");
+        if (strict_names || legacy_names) {
+            argv[1] = argv[0];
+            argv++;
+            argc--;
+        }
+    }
     if (argc>=2 && !strcmp(argv[1],"--build-info")) {
         if (argc!=2) return driverUsage();
 #ifdef ARNIE_TOKENS

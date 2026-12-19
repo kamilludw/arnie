@@ -181,6 +181,8 @@ static _Noreturn void fail(int code, const char *msg) {
 static void spaces(void);
 static bool more(void);
 static void name(char *);
+static bool strict_names, legacy_names;
+static bool screaming(const char *);
 #include <limits.h>
 #include "storage.h"
 static bool take(const char *);
@@ -272,30 +274,48 @@ static bool screaming(const char *s) {
     return true;
 }
 
-static void name(char *buf) {
+static bool reserved_token(const char *key) {
+    return !strcmp(key,"AFFIRMATIVE") || !strcmp(key,"NEGATIVE") || !strcmp(key,"REPEAT");
+}
+
+static void identifier(char *buf, bool nominal, bool host) {
     spaces();
-    if (isupper((unsigned char)*cur)) {
-        char *start = cur;
-        while (word(*cur)) cur++;
-        size_t len = (size_t)(cur-start);
-        if (len < 64) {
-            memcpy(buf,start,len);
-            buf[len] = 0;
-            if (screaming(buf)) return;
-        }
-        diagnostic(4,expression(start),none,"expected SCREAMING_SNAKE_CASE of at most 63 bytes");
-    }
-    if (*cur < 'a' || *cur > 'z') fail(4, "expected a lowerCamelCase name");
-    size_t n = 0;
-    while (word(*cur)) {
-        if (*cur == '_' || n >= 63) fail(4, "expected a lowerCamelCase name of at most 63 bytes");
-        buf[n++] = *cur++;
-    }
+    char *start = cur;
+    while (word(*cur)) cur++;
+    size_t n = (size_t)(cur-start);
+    Span at = expression(start);
+    if (!n || n > 63)
+        diagnostic(4,at,none,"expected identifier of at most 63 bytes");
+    memcpy(buf,start,n);
     buf[n] = 0;
+    if (host) return;
+    if (!legacy_names && screaming(buf)) {
+        if (reserved_token(buf)) diagnostic(4,at,none,"reserved name");
+        return;
+    }
+    if (strict_names) {
+        char suggestion[128], msg[200];
+        int j = 0;
+        for (size_t i=0; i<n; i++) {
+            if (i && isupper(buf[i]) && (islower(buf[i-1]) || isdigit(buf[i-1]) ||
+                (isupper(buf[i-1]) && islower(buf[i+1])))) suggestion[j++] = '_';
+            suggestion[j++] = (char)toupper(buf[i]);
+        }
+        suggestion[j] = 0;
+        if (j <= 63 && screaming(suggestion) && !reserved_token(suggestion)) {
+            snprintf(msg,sizeof msg,"expected SCREAMING_SNAKE_CASE, try %s",suggestion);
+            diagnostic(4,at,none,msg);
+        }
+        diagnostic(4,at,none,"expected SCREAMING_SNAKE_CASE");
+    }
+    if (strchr(buf,'_') || !(nominal ? isupper(buf[0]) : islower(buf[0])))
+        diagnostic(4,at,none,nominal ? "expected a PascalCase name" : "expected a lowerCamelCase name");
     const char *reserved[] = {"int","float","string","bool","bytes","void","self","in","for",NULL};
     for (int i=0; reserved[i]; i++)
         if (!strcmp(buf, reserved[i])) fail(4, "reserved name");
 }
+
+static void name(char *buf) { identifier(buf,false,false); }
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
@@ -740,6 +760,8 @@ static Value expected_expr(int min, Type context) {
 }
 
 static void check_name(const char *s, Span decl) {
+    int type = type_index(module,s);
+    if (type >= 0) diagnostic(9,decl,records[type].decl,"local shadows type");
     if (imported(module,s)) diagnostic(9,decl,none,"local shadows import");
     Local *prior = find(s);
     Function *fn = lookup(s);
@@ -1005,7 +1027,7 @@ static bool match(int indent, Loop *loop_exit) {
     emit("switch (v%d.tag) {\n",subject.id);
     while (level == indent) {
         char key[64], *start = cur;
-        pascal(key);
+        nominal_name(key,subject.type == io_error);
         Span arm = expression(start);
         int index = field_index(r,key);
         if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
@@ -1039,7 +1061,7 @@ static bool match(int indent, Loop *loop_exit) {
 // Look ahead without consuming the first name of a boolean condition.
 static bool iteration_header(void) {
     char *p = cur;
-    if (!islower((unsigned char)*p)) return false;
+    if (!isalpha((unsigned char)*p)) return false;
     while (word(*p)) p++;
     p += strspn(p," ");
     return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
@@ -1192,12 +1214,12 @@ static bool suite(int indent, Loop *loop_exit) {
             drop_locals(loop_exit->base);
             emit("continue;\n");
             stopped = true;
-        } else if (islower((unsigned char)*cur) && !qualified_type()) assign();
-        else if (has_interfaces && (capital() || qualified_type())) {
+        } else if (has_interfaces && declared_type()) {
             Type t = record_type();
             if (!interface_type(t)) fail(3,"expected interface");
             qualified(t,true);
         }
+        else if (isalpha((unsigned char)*cur)) assign();
         else fail(3,"unknown or unsupported statement");
         drop_temporaries(0);
         end();

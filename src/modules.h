@@ -56,7 +56,7 @@ static void add_import(void) {
     char *start = cur;
     do {
         name(edge.alias);
-        if (strpbrk(edge.alias,"ABCDEFGHIJKLMNOPQRSTUVWXYZ") ||
+        if ((!screaming(edge.alias) && strpbrk(edge.alias,"ABCDEFGHIJKLMNOPQRSTUVWXYZ")) ||
             !strcmp(edge.alias,"list") || !strcmp(edge.alias,"map"))
             fail(4,"expected lowercase module name other than list or map");
         dir = join(dir,edge.alias);

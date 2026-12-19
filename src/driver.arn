@@ -36,6 +36,11 @@ DO IT LEARN IT WELL begins(start: int, text: string) bool
         i += 1
     TAKE IT BACK AFFIRMATIVE
 
+DO IT LEARN IT WELL expressionKeyword(i: int, size: int) bool
+    WHAT IF THIS IS A DREAM size == 4
+        TAKE IT BACK begins(i, "HAND") || begins(i, "BACK") || begins(i, "LOOK") || begins(i, "FEAR") || begins(i, "BABY")
+    TAKE IT BACK (size == 5 && begins(i, "DREAM")) || (size == 6 && begins(i, "REPEAT"))
+
 DO IT LEARN IT WELL fields(start: int) bool
     LIQUID METAL i = spaces(start)
     WHAT IF THIS IS A DREAM !lower(driverPeek(i))
@@ -97,7 +102,7 @@ DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
                 end += 1
             WHAT IF THIS IS A DREAM !(end - i == 2 && begins(i, "in"))
                 kind = Boundary.Upper
-                WHAT IF THIS IS A DREAM lower(c) || c == 95 || prev == Boundary.Prefix || (prev == Boundary.First && variant)
+                WHAT IF THIS IS A DREAM lower(c) || c == 95 || prev == Boundary.Prefix || (prev == Boundary.First && variant) || !expressionKeyword(i, end - i)
                     kind = Boundary.Name
                 WHAT IF THIS IS A DREAM digit(c) || (end - i == 11 && begins(i, "AFFIRMATIVE")) || (end - i == 8 && begins(i, "NEGATIVE"))
                     kind = Boundary.Operand

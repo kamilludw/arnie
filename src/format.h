@@ -12,6 +12,14 @@ static bool starts_fields(const char *p) {
     return p[0] == '=' && p[1] != '=';
 }
 
+// These keywords can introduce a grouped expression, list or unary minus.
+static bool expression_keyword(const char *start, size_t n) {
+    const char *tails[] = {"HAND","BACK","DREAM","LOOK","FEAR","REPEAT","BABY",NULL};
+    for (int i=0; tails[i]; i++)
+        if (strlen(tails[i]) == n && !strncmp(start,tails[i],n)) return true;
+    return false;
+}
+
 static void format_tokens(FILE *dst, bool variant_line, int nesting) {
     int braces = 0;
     TokenKind prev = FIRST;
@@ -56,7 +64,8 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
             else if (isdigit((unsigned char)c) ||
                      (cur-start == 11 && !strncmp(start,"AFFIRMATIVE",11)) ||
                      (cur-start == 8 && !strncmp(start,"NEGATIVE",8))) kind = OPERAND;
-            else if (prev == PREFIX || (prev == FIRST && variant_line)) kind = IDENT;
+            else if (prev == PREFIX || (prev == FIRST && variant_line) ||
+                     !expression_keyword(start,(size_t)(cur-start))) kind = IDENT;
             else kind = UPPER;
         } else if (c == '.') {
             tight = true;

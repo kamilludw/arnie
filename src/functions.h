@@ -164,6 +164,8 @@ static void signature(Implementation *block) {
         if (!abstract) block->size++;
     } else {
         f->public = exported;
+        int type = type_index(module,f->name);
+        if (type >= 0) diagnostic(9,f->decl,records[type].decl,"function shadows type");
         if (imported(module,f->name)) fail(9,"function shadows import");
         Function *prior = lookup(f->name);
         if (prior) diagnostic(9,f->decl,prior->decl,"duplicate function name");
@@ -270,6 +272,8 @@ static void collect(void) {
         for (int j=0; j<f->arity; j++) {
             Function *prior = lookup_in(owner,f->params[j].name);
             if (prior) diagnostic(9,f->params[j].decl,prior->decl,"parameter shadows a function");
+            int type = type_index(owner,f->params[j].name);
+            if (type >= 0) diagnostic(9,f->params[j].decl,records[type].decl,"parameter shadows type");
             if (imported(owner,f->params[j].name)) diagnostic(9,f->params[j].decl,none,"parameter shadows import");
         }
     }
