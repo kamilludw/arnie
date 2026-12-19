@@ -354,13 +354,13 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
             GO ON
         STAY HERE NEXT = PEEK(DATA, I + 1)
         STAY HERE COUNT = list.length(STACK)
-        WHAT IF THIS IS A DREAM INSIDE(C, bytes.encode("([\{"))
+        WHAT IF THIS IS A DREAM C == 40 || C == 91 || C == 123
             WHAT IF THIS IS A DREAM COUNT == 0
                 OPENING = I
             WHAT IF THIS IS A DREAM COUNT >= 128
                 TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "depth", I), NEEDS_EXPANSION
             STACK = list.append(STACK, I)
-        WHAT IF THIS IS A DREAM INSIDE(C, bytes.encode(")]\}"))
+        WHAT IF THIS IS A DREAM C == 41 || C == 93 || C == 125
             WHAT IF THIS IS A DREAM COUNT == 0
                 WHAT IF THIS IS A DREAM STYLE != 0
                     TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "unexpected text after statement", I), NEEDS_EXPANSION

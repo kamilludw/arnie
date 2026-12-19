@@ -279,13 +279,19 @@
 +                tokens = list.append(tokens, scannedToken("STRING", start, i))
              I GUESS NOT
                  TALK TO THE HAND "STRING {start} {i}"
-@@ -322,23 +359,23 @@
+@@ -318,27 +355,27 @@
+         STAY HERE next = peek(data, i + 1)
+         STAY HERE count = list.length(stack)
+-        WHAT IF THIS IS A DREAM inside(c, bytes.encode("([\{"))
++        WHAT IF THIS IS A DREAM c == 40 || c == 91 || c == 123
+             WHAT IF THIS IS A DREAM count == 0
                  opening = i
              WHAT IF THIS IS A DREAM count >= 128
 -                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "depth", i)
 +                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "depth", i), needsExpansion
              stack = list.append(stack, i)
-         WHAT IF THIS IS A DREAM inside(c, bytes.encode(")]\}"))
+-        WHAT IF THIS IS A DREAM inside(c, bytes.encode(")]\}"))
++        WHAT IF THIS IS A DREAM c == 41 || c == 93 || c == 125
              WHAT IF THIS IS A DREAM count == 0
                  WHAT IF THIS IS A DREAM style != 0
 -                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "unexpected text after statement", i)
