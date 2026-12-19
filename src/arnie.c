@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields;
+static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -232,11 +232,13 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
+                if (!strncmp(p,"baseEncode",10) || !strncmp(p,"baseDecode",10))
+                    has_lists = has_bases = true;
                 if (!strncmp(p,"readBE",6) || !strncmp(p,"readLE",6) ||
                     !strncmp(p,"writeBE",7) || !strncmp(p,"writeLE",7))
                     has_fields = true;
@@ -649,6 +651,10 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"length","byte_length",INT,{BYTES},1,false,false},
         {BYTES,"concat","concat",BYTES,{BYTES,BYTES},2,false,true},
         {BYTES,"fromInt","octet",BYTES,{INT},1,true,true},
+        {BYTES,"baseEncode","base_encode",-1-STR,{BYTES,STR},2,false,true},
+        {BYTES,"baseDecode","base_decode",-1-BYTES,{STR,STR},2,false,true},
+        {BYTES,"baseEncodeChunks","base_encode_chunks",-1-STR,{LIST+BYTES,STR},2,false,true},
+        {BYTES,"baseDecodeChunks","base_decode_chunks",-1-BYTES,{LIST+STR,STR},2,false,true},
         {BYTES,"readBE","read_be",-1-INT,{BYTES,INT,INT},3,false,false},
         {BYTES,"readLE","read_le",-1-INT,{BYTES,INT,INT},3,false,false},
         {BYTES,"writeBE","write_be",-1-BYTES,{BYTES,INT,INT,INT},4,false,true},
@@ -664,7 +670,7 @@ static Value builtin(Type scope, const char *start) {
     Value args[4];
     for (int i=0; i<op->arity; ++i) {
         if ((i && !take(",")) || take(")")) fail(21,"missing built-in argument");
-        args[i] = read_value(expected_expr(1,op->args[i] == LIST+STR ? LIST+STR : VOID));
+        args[i] = read_value(expected_expr(1,op->args[i] >= LIST ? op->args[i] : VOID));
         expect(args[i],op->args[i]);
     }
     if (!take(")")) fail(21,"expected ')' after built-in arguments");

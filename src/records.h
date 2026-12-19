@@ -449,7 +449,7 @@ static void collect_records(void) {
         );
     }
     for (Type t=INT; t<VOID; t++)
-        if (has_optional || t == INT || t == STR || (t == BYTES && has_fields) || (t == FLOAT && has_numeric)) optional_type(t);
+        if (has_optional || t == INT || t == STR || (t == BYTES && (has_fields || has_bases)) || (t == FLOAT && has_numeric)) optional_type(t);
     order_records();
     if (has_lists || has_maps) {
         emit("static void element_arc(int type,void *item,int retain){switch(type){\n");
@@ -462,6 +462,12 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
+    if (has_bases) {
+        static const char *const chunks[] = {
+#include "../build/bases.inc"
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_fields) emit("%s",
 #include "../build/fields.inc"
     );
