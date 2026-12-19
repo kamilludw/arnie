@@ -79,8 +79,7 @@ static int arc_report(void) {
 }
 #endif
 
-// A renamed entry point can report exported calls and successful storage
-// requests to its embedding host. Ordinary programs have no observer.
+// Export successful requests to a renamed entry point.
 #ifdef main
 #define ARNIE_OBSERVER_NAME_(n) n ## _observe
 #define ARNIE_OBSERVER_NAME(n) ARNIE_OBSERVER_NAME_(n)
@@ -97,8 +96,7 @@ static inline void *arnie_request(void *p,size_t n) {
 #endif
 
 
-static void arc(String *s, int retain) {
-    if (!s->refs) return;
+static void arc_owned(String *s, int retain) {
 #ifdef ARNIE_ARC_STATS
     if (retain) ++arc_retains;
     else ++arc_releases;
@@ -121,6 +119,9 @@ static void arc(String *s, int retain) {
 #endif
         free(s);
     }
+}
+static inline void arc(String *s, int retain) {
+    if (s->refs) arc_owned(s,retain);
 }
 
 

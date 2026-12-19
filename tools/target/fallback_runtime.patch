@@ -115,7 +115,25 @@
 -// Embedders renaming main retain access to the two original private counters.
 +// Preserve counters for renamed entry points.
  #if defined(ARNIE_ARC_STATS) || defined(main)
-@@ -91,3 +91,3 @@
+@@ -33,4 +33,3 @@
+
+-// A renamed entry point can report exported calls and successful storage
+-// requests to its embedding host. Ordinary programs have no observer.
++// Export successful requests to a renamed entry point.
+ #ifdef main
+@@ -51,4 +50,3 @@
+ // IR: arc
+-static void arc(String *s, int retain) {
+-    if (!s->refs) return;
++static void arc_owned(String *s, int retain) {
+ #ifdef ARNIE_ARC_STATS
+@@ -76,2 +74,5 @@
+ }
++static inline void arc(String *s, int retain) {
++    if (s->refs) arc_owned(s,retain);
++}
+
+@@ -91,3 +92,3 @@
  static int same(String *a, String *b) {
 -    return a->length == b->length && !memcmp(a->bytes,b->bytes,a->length);
 +    return a->length == b->length && (a->bytes == b->bytes || !memcmp(a->bytes,b->bytes,a->length));
