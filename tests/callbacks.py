@@ -184,3 +184,58 @@ with tempfile.TemporaryDirectory() as d:
 example = Path("examples/functions/compose.arn")
 run("fmt", example, "--check")
 assert run("run", example) == Path("tests/output/compose.txt").read_text()
+
+lambdas = """DO IT LEARN IT WELL TRACE(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+DO IT LEARN IT WELL BOTH(F: DO IT(int, int) => int, X: int) int
+    TAKE IT BACK F(TRACE(X), TRACE(X + 1))
+
+IT'S SHOWTIME
+    TALK TO THE HAND BOTH(DO IT(A: int, B: int) int => TRACE(A - B), TRACE(20))
+"""
+
+with tempfile.TemporaryDirectory() as d:
+    file = Path(d) / "main.arn"
+    file.write_text(lambdas.replace(" => ", "=>").replace(": ", ":"))
+    assert run("run", file) == "20\n20\n21\n-1\n-1\n"
+    run("fmt", file)
+    assert file.read_text() == lambdas, file.read_text()
+    run("fmt", file, "--check")
+    assert run("run", file) == "20\n20\n21\n-1\n-1\n"
+    for old, new, code in [
+        ("A: int", "A", "E017"),
+        ("int => TRACE", "=> TRACE", "E017"),
+        ("int => TRACE", "int TRACE", "E017"),
+        ("B: int", "A: int", "E009"),
+        ("A: int, ", "", "E021"),
+        ("B: int", "B: bool", "E010"),
+        ("int => TRACE", "bool => TRACE", "E010"),
+        ("TRACE(A - B)", "TRACE(A - B) == 1", "E022"),
+        ("DO IT(A", "(A", "E018"),
+        ("TRACE(A - B)", "A - B", "E023"),
+    ]:
+        assert old in lambdas
+        file.write_text(lambdas.replace(old, new))
+        run("check", file, error=code)
+    inline = source.replace("FORWARD(ADD)", "FORWARD((A: int, B: int) int => A + B)").replace(
+        "GET(MESSAGE)", 'GET(() string => string.concat("O", "K"))')
+    file.write_text(inline)
+    assert run("run", file) == "42\nOK\n"
+    for old, new, code in [
+        ("A + B", "A", "E014"),
+        ("A + B", "A + OUTER", "E007"),
+        ("A + B", "A + B + PRINT()", "E018"),
+        ("A + B", "FORWARD((X: int, Y: int) int => A + X + Y)", "E007"),
+    ]:
+        file.write_text(inline.replace(old, new).replace("IT'S SHOWTIME", """DO IT LEARN IT WELL PRINT() int
+    TALK TO THE HAND 0
+    TAKE IT BACK 1
+
+IT'S SHOWTIME
+    STAY HERE OUTER = 2
+    TALK TO THE HAND OUTER"""))
+        run("check", file, error=code)
+    file.write_text(inline.replace("A + B", "A + B + APPLY((X: int, Y: int) int => X - Y)"))
+    assert run("run", file) == "40\nOK\n"
