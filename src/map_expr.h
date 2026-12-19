@@ -21,8 +21,11 @@ static Value map_literal(Type context) {
     } else {
         do {
             Value key = read_value(expr(1));
+            if (!take(":")) {
+                if (m.type == VOID) return set_literal(m,key);
+                fail(5,"expected ':' after map key");
+            }
             expect(key,STR);
-            if (!take(":")) fail(5,"expected ':' after map key");
             Value next = map_insert(m,key,read_value(expr(1)));
             ownership(m,false);
             m = next;
@@ -35,7 +38,7 @@ static Value map_literal(Type context) {
 
 static Value map_builtin(Type context, bool put, bool del) {
     Value m = read_value(expected_expr(1,put || del ? context : VOID));
-    if (m.type < MAP || m.type >= CALLBACK) diagnostic(10,m.at,none,"expected a map");
+    if (m.type < MAP || m.type >= SET) diagnostic(10,m.at,none,"expected a map");
     Value result;
     if (put || del) {
         if (!take(",")) fail(21,"expected key after map");

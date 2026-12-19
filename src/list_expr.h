@@ -44,7 +44,7 @@ static Value list_builtin(Type context) {
 }
 
 static Value list_item(Value a, int index) {
-    Value v = {.type=a.type-(a.type >= MAP ? MAP : LIST),.id=++temp};
+    Value v = {.type=a.type-(a.type >= SET ? SET : a.type >= MAP ? MAP : LIST),.id=++temp};
     emit("%s v%d; memcpy(&v%d,v%d.store->items+v%d*sizeof v%d,sizeof v%d);\n",
          ctype_name(v.type),v.id,v.id,a.id,index,v.id,v.id);
     return v;
@@ -52,6 +52,7 @@ static Value list_item(Value a, int index) {
 
 static Value subscript(Value a, char *start) {
     if (a.type >= CALLBACK) fail(10,"cannot subscript a callback");
+    if (a.type >= SET) fail(10,"cannot subscript a set");
     if (a.type >= MAP) return map_lookup(a);
     if (a.type < LIST) fail(10,"subscript requires a list");
     Value lo = read_value(expr(1)), hi = lo;

@@ -42,6 +42,10 @@ static void write_type(FILE *out, Type t) {
     }
     bool optional = t < 0;
     if (optional) t = wrapped(t);
+    if (t >= SET) {
+        fprintf(out,"\"%s\"",type_name(t));
+        return;
+    }
     bool map = t >= MAP, list = !map && t >= LIST;
     if (map) t -= MAP;
     if (list) t -= LIST;

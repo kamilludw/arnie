@@ -42,7 +42,8 @@ static const char *type_name(Type t) {
         static char names[2][76];
         static int slot;
         char *name = names[slot ^= 1];
-        if (t >= MAP) snprintf(name,76,"{string: %s}",type_name(t-MAP));
+        if (t >= SET) snprintf(name,76,"{%s}",type_name(t-SET));
+        else if (t >= MAP) snprintf(name,76,"{string: %s}",type_name(t-MAP));
         else snprintf(name,76,"[%s]",type_name(t-LIST));
         return name;
     }
@@ -329,6 +330,7 @@ static void order_records(void) {
                 Field *f = &r->fields[r->next_field++];
                 Type t = f->type;
                 if (t < 0) t = wrapped(t);
+                else if (t >= SET) t -= SET;
                 else if (t >= MAP) t -= MAP;
                 else if (t >= LIST) t -= LIST;
                 if (t < RECORD) continue;
@@ -432,10 +434,12 @@ static void collect_records(void) {
     }
     if (has_maps || has_lists) {
         emit("static void element_arc(int,void *,int);\n");
-        if (has_maps) emit("%s%s",
+        if (has_maps) emit("%s%s%s",
 #include "../build/map_stats.inc"
         ,
 #include "../build/maps.inc"
+        ,
+#include "../build/sets.inc"
         );
         if (has_lists) emit("%s",
 #include "../build/lists.inc"

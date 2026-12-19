@@ -104,7 +104,14 @@ static bool interface_type(Type t) {
 
 static Type parse_type(bool result) {
     bool map = take("{");
-    if (map && (!take("string") || !take(":"))) fail(17,"expected string map key type");
+    if (map) {
+        Type key = scalar_type();
+        if (key < FLOAT && take("}")) {
+            if (take("?")) fail(17,"optional sets are unsupported");
+            return SET+key;
+        }
+        if (key != STR || !take(":")) fail(17,"expected set element or string map key type");
+    }
     bool list = !map && take("[");
     Type t = scalar_type();
     if (t == VOID && (capital() || qualified_type())) t = record_type();

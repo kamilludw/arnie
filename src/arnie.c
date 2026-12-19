@@ -347,7 +347,7 @@ static void name(char *buf) { identifier(buf,false,false); }
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
-enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, CALLBACK = 1<<30, ABSENT = -1-VOID };
+enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, SET = MAP+LIST, CALLBACK = 1<<30, ABSENT = -1-VOID };
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
@@ -609,6 +609,7 @@ static Value builtin(Type scope, const char *start) {
     return v;
 }
 
+#include "set_expr.h"
 #include "map_expr.h"
 #include "list_expr.h"
 
@@ -661,6 +662,12 @@ static Value atom(Type context) {
         return arithmetic(number(0, INT), '-', a, prefix);
     }
     if (take("\"")) return string_expression(prefix);
+    if (take("set") && take(".") && !imported(module,"set")) {
+        static const char *ops[] = {"length","add","delete","contains","union","intersection","difference"};
+        for (int i=SET_LENGTH; i<=SET_DIFFERENCE; i++)
+            if (take(ops[i]) && take("(")) return set_builtin(context,i);
+    }
+    cur = prefix;
     if (take("map") && take(".")) {
         bool put = take("put");
         bool del = !put && take("delete");
@@ -1130,7 +1137,7 @@ static void iteration(int indent) {
     emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
     if (pair) {
         Value key = index;
-        if (input.type >= MAP) {
+        if (input.type >= MAP && input.type < SET) {
             key = (Value){.type=STR,.id=++temp};
             emit("String *v%d = v%d.store->keys[v%d];\n",key.id,snapshot.id,index.id);
         }
@@ -1228,6 +1235,7 @@ static bool suite(int indent, Loop *loop_exit) {
             require_effect(indent*4+1);
             if (current) current->uses_io = true;
             Value v = read_value(expr(1));
+            if (v.type >= SET) fail(10,"cannot print a set");
             if (v.type >= MAP) fail(10,"cannot print a map");
             if (v.type >= LIST) fail(10,"cannot print a list");
             if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
