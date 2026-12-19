@@ -1892,6 +1892,40 @@ int main(void) {
                        input=code, check=True)
         subprocess.run([exe], check=True)
 
+    def test_single_sparse_read(self):
+        # A single gap in a frame should not allocate a parallel index
+        # of all its keys. Count actual list storage requests during resolution.
+        source = Path("seed/scanner.c").read_text()
+        marker = "Storage *s = arnie_request"
+        self.assertEqual(source.count(marker), 1)
+        source = ("static int tracking, stores;\n" +
+                  source.replace(marker, "stores += tracking; " + marker))
+        source += r'''
+#undef main
+static void observe(const char *phase,size_t bytes) {
+    if (phase) tracking = !strcmp(phase,"SYNTAX.PROJECT");
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int result=checker(argc,argv);
+    printf("%d\n",stores);
+    return result || arc_live;
+}
+'''
+        exe = self.exe.with_name("single-gap")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        counts = []
+        for first, second in (("A", "B"), ("B", "A")):
+            child = ("    WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                     "        STAY HERE A = 1\n        STAY HERE B = 2\n"
+                     f"        STAY HERE _ = {first}\n        STAY HERE _ = {second}\n"
+                     "        STAY HERE _ = OUTER\n")
+            self.source.write_text("IT'S SHOWTIME\n    STAY HERE OUTER = 1\n" + child * 256)
+            counts.append(int(subprocess.check_output([exe, "check-arnie", ".", self.source])))
+        self.assertGreaterEqual(counts[0], 256)
+        self.assertEqual(*counts)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
