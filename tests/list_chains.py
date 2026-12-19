@@ -69,3 +69,29 @@ IT'S SHOWTIME
     assert compile_source("""IT'S SHOWTIME
     TALK TO THE HAND [2]. map ((X: int) int => X + 1)[0]
 """, "run") == "3\n"
+
+    # Eight stages fit in a pass. Start another one for stage nine.
+    identity = ".map((X: int) int => X)"
+    for length, loops in [(8, 1), (9, 2), (16, 2), (17, 3)]:
+        program = "IT'S SHOWTIME\n    TALK TO THE HAND [7]" + identity * length + "[0]\n"
+        assert compile_source(program, "run") == "7\n"
+        generated = compile_source(program, "emit-c")
+        assert generated.count("for(int64_t v") == loops, (length, generated.count("for(int64_t v"))
+
+    # An effectful seed must stay behind a pass boundary, even after an
+    # identity lambda. An upstream trap prevents the seed from running.
+    source = """DO IT LEARN IT WELL START() int
+    TALK TO THE HAND 9
+    TAKE IT BACK 1
+
+LEARN IT WELL ADD(A: int, X: int) int
+    TAKE IT BACK A + X
+
+IT'S SHOWTIME
+    TALK TO THE HAND [2].map((X: int) int => X).fold(START(), ADD)
+"""
+    assert compile_source(source, "run") == "9\n3\n"
+    assert compile_source(source, "emit-c").count("for(int64_t v") == 2
+    path.write_text(source.replace("=> X)", "=> X / (X - 2))"))
+    result = subprocess.run([sys.argv[1], "run", path], capture_output=True, text=True)
+    assert result.returncode == 1 and result.stdout == "" and "division by zero" in result.stderr, result
