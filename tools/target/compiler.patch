@@ -827,7 +827,7 @@
 -    tokens: [Token]
      pos: int
      count: int
-@@ -13,39 +12,43 @@
+@@ -13,39 +12,45 @@
      dump: bool
 
 -LEARN IT WELL look(p: Cursor, ahead: int) string
@@ -871,25 +871,30 @@
 
  # Postorder makes every subtree a contiguous range of node indices.
 -DO IT LEARN IT WELL node(start: Cursor, p: Cursor, kind: string) Cursor
+-    WHAT IF THIS IS A DREAM p.problem != ""
 +DO IT LEARN IT WELL node(tokens: [Token], start: Cursor, p: Cursor, kind: string) Cursor
-     WHAT IF THIS IS A DREAM p.problem != ""
++    # Only syntax dumps publish node indices.
++    WHAT IF THIS IS A DREAM !p.dump || p.problem != ""
          TAKE IT BACK p
 -    STAY HERE lo = start.tokens[start.pos].start
 -    STAY HERE hi = p.tokens[p.pos - 1].end
-     WHAT IF THIS IS A DREAM p.dump
-+        STAY HERE lo = tokens[start.pos].start
-+        STAY HERE hi = tokens[p.pos - 1].end
-         TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
+-    WHAT IF THIS IS A DREAM p.dump
+-        TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
 -    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
++    STAY HERE lo = tokens[start.pos].start
++    STAY HERE hi = tokens[p.pos - 1].end
++    TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
 +    TAKE IT BACK Cursor(dump = p.dump, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
 
 -DO IT LEARN IT WELL name(p: Cursor) Cursor
 -    TAKE IT BACK node(p, need(p, "NAME"), "NAME")
 +DO IT LEARN IT WELL name(tokens: [Token], p: Cursor) Cursor
++    WHAT IF THIS IS A DREAM !p.dump
++        TAKE IT BACK need(tokens, p, "NAME")
 +    TAKE IT BACK node(tokens, p, need(tokens, p, "NAME"), "NAME")
 
  LEARN IT WELL primitive(k: string) bool
-@@ -67,329 +70,334 @@
+@@ -67,329 +72,336 @@
      TAKE IT BACK 0
 
 -DO IT LEARN IT WELL items(start: Cursor, close: string, depth: int) Cursor
@@ -1373,7 +1378,9 @@
 +        STAY HERE kind = tag(tokens, p)
 +        WHAT IF THIS IS A DREAM kind == "DEDENT" || kind == "EOF"
 +            ABORT MISSION
-+        p = recover(tokens, member(tokens, p, context, depth + 1, kind))
++        p = member(tokens, p, context, depth + 1, kind)
++        WHAT IF THIS IS A DREAM p.problem != ""
++            p = recover(tokens, p)
 +    TAKE IT BACK need(tokens, p, "DEDENT")
 
 -DO IT LEARN IT WELL declaration(start: Cursor) Cursor
@@ -1427,7 +1434,7 @@
 +        TAKE IT BACK node(tokens, start, suite(tokens, name(tokens, advance(tokens, p)), "methods", 0), "interface")
      TAKE IT BACK expected(p, "declaration")
 
-@@ -406,13 +414,13 @@
+@@ -406,13 +418,13 @@
  # Normal parsing recovers. Project diagnostics use only the first failure.
  DO IT LEARN IT WELL parseFile(tokens: [Token], dump: bool, errors: int) Cursor
 -    LIQUID METAL p = Cursor(dump = dump, tokens = tokens, pos = 0, count = 0, problem = "", errors = errors)
@@ -1449,7 +1456,7 @@
 +            p = recover(tokens, expected(advance(tokens, p), "top-level declaration"))
      TAKE IT BACK p
 
-@@ -431,6 +439,6 @@
+@@ -431,6 +443,6 @@
          STAY HERE index = p.pos - 2
          STAY HERE key = lexeme(u, index)
 -        WHAT IF THIS IS A DREAM !pascalCase(key)
@@ -1458,14 +1465,14 @@
 +            STAY HERE _ = detail(u, index, index, "E004", "expected an uppercase identifier", "", "", -1)
              TAKE IT BACK 1
          REPEAT i, tok in u.tokens
-@@ -443,5 +451,5 @@
+@@ -443,5 +455,5 @@
          TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
      WHAT IF THIS IS A DREAM p.problem == "variant name"
 -        TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
 +        TAKE IT BACK spellingError(u, p.pos, at.end)
      WHAT IF THIS IS A DREAM p.problem == "parameter type"
          TAKE IT BACK afterToken(u, p.pos - 1, "E017", "parameter requires an explicit type")
-@@ -457,11 +465,10 @@
+@@ -457,11 +469,10 @@
              STAY HERE _ = detail(u, p.pos, p.pos, "E017", "expected int, float, bool, string or bytes", "", "", -1)
              TAKE IT BACK 1
 -        WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
@@ -1481,7 +1488,7 @@
 +        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM p.problem == "NL" && !(at.tag == "?" && tokenKind(u, p.pos - 1) == "?")
-@@ -487,5 +494,5 @@
+@@ -487,5 +498,5 @@
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
 -        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
