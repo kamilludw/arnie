@@ -1578,6 +1578,17 @@ int main(int argc,char **argv) {
                 self.assertGreater(count, 512)
                 self.assertLess(count, limit * 512)
 
+    def test_resolution_line_heads(self):
+        # The heading index and resolver both read ordinary statement heads.
+        # Entering the line walk should not fetch the same head a third time.
+        for line, tokens in [("    STAY HERE _ = 1", 5), ("    TALK TO THE HAND 1", 3),
+                             ('    TALK TO THE HAND "case {1}"', 10)]:
+            with self.subTest(line=line):
+                n = 512
+                reads = self.token_counts((line + "\n") * n)["SYNTAX.PROJECT_BODIES"]
+                self.assertGreaterEqual(reads, n)
+                self.assertLess(reads, 2 * tokens * n + 32)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
