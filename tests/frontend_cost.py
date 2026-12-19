@@ -1216,6 +1216,45 @@ int main(int argc,char **argv) {
         error = json.loads(result.stderr)
         self.assertEqual((error["code"], error["start"], error["end"]), ("E012", 110, 110))
 
+    def test_temporary_ownership(self):
+        # One additional owner for the snapshot. A freshly returned map
+        # already owns its reference when it enters a binding or assignment.
+        self.source.write_text("""IT'S SHOWTIME
+    LIQUID METAL M: {string: string} = {}
+    STAY HERE LABEL = string.concat("HE", "LLO")
+    M = map.put(M, LABEL, LABEL)
+    STAY HERE SNAPSHOT = M
+    M = map.put(M, LABEL, string.concat("BY", "E"))
+    REPEAT VALUE in SNAPSHOT
+        TALK TO THE HAND VALUE
+    REPEAT VALUE in M
+        TALK TO THE HAND VALUE
+""")
+        for action in ("emit-c", "emit-ir"):
+            with self.subTest(action=action):
+                code = subprocess.check_output(["build/arnie", action, self.source]).decode()
+                marker = "static void arcMap(Map m, int retain) {"
+                self.assertEqual(code.count(marker), 1)
+                code = "static int acquired;\n" + code.replace(marker, marker + " acquired+=retain;")
+                code += """
+#undef main
+int main(void) {
+    int status=program();
+    printf("%d\\n",acquired);
+    return status || arc_live;
+}
+"""
+                exe = self.exe.with_name("map-owners")
+                subprocess.run(["cc", "-std=c17", "-Dmain=program", "-DARNIE_ARC_STATS",
+                                "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                                "-x", "c", "-", "-o", exe], input=code.encode(), check=True)
+                out = subprocess.run([exe], capture_output=True, check=True)
+                self.assertIn(b" live=0 live_bytes=0 ", out.stderr)
+                old, new, retains = out.stdout.splitlines()
+                self.assertEqual((old, new), (b"HELLO", b"BYE"))
+                # One snapshot and two loop owners.
+                self.assertEqual(int(retains), 3)
+
     def test_map_distribution(self):
         # Count actual bucket visits, including lookup, insertion and growth.
         # B0 and AQ collide in each position under the historical multiplier.
