@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.37.0 · Pattern matching
+
+Run `make` and `build/arnie run examples/text/captures.arn` to [find capture offsets](./guide.html#find-capture-offsets). Pure `string.regex` adds bounded scalar matching to the mixed compiler and bootstrap without changing existing calls. Patterns allow 128 code points and eight captures. Classes, alternatives and repeated groups return a syntax error code. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.36.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.36.0 · String operations
 
 Run `make` and `build/arnie run examples/text/routes.arn` to [edit a route](./guide.html#edit-a-route). The mixed compiler and bootstrap add pure search, split, replace, trim and join calls without changing existing syntax. Matching is case-sensitive and trim uses ASCII whitespace. Search indices count code points. The independent compiler and public IR retain their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.35.0/build/arnie`. See [measurements](./performance.html).

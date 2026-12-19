@@ -161,6 +161,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.split(S, Q)` | [string] fields separated by Q, retaining empty fields. Empty Q gives one string per code point, hence no fields for empty S |
 | `string.replace(S, Q, R)` | string with all occurrences of Q replaced by R. Empty Q inserts R at every code-point boundary including both ends, once for empty S |
 | `string.trim(S)` | string with leading and trailing U+0009 through U+000D and U+0020 removed |
+| `string.regex(S, P)` | [int] with whole match and capture offsets, empty for no match or a single negative error code. See [regular expressions](#regular-expressions) |
 | `string.join(PARTS, Q)` | string containing the elements of [string] PARTS in order with Q between adjacent elements. Empty list gives the empty string. PARTS supplies context for an empty list literal |
 | `string.graphemes(S)` | [string] of extended grapheme clusters of string S in source order |
 | `bytes.length(B)` | int count of octets |
@@ -174,6 +175,13 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 Search, split, replace, trim and join are pure mixed-compiler and bootstrap calls. The independent compiler and public IR exclude them. S, Q and R are strings. Evaluate arguments once from left to right. Match exact UTF-8 bytes including U+0000, with case sensitivity and no normalization. For nonempty Q, split and replace resume after each match in S, skipping overlaps and never rescanning replacement text.
 
 The mixed compiler and bootstrap use the [Unicode 17.0.0 default extended grapheme cluster rules](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries) without tailoring. Both traversal calls return empty lists for empty input. Scalar values range from 0 through 0x10FFFF excluding 0xD800 through 0xDFFF. Each grapheme element contains the exact bytes between successive boundaries, including embedded U+0000 where present. The independent compiler and public IR do not implement `string.codePoints` or `string.graphemes`.
+
+<a id="regular-expressions"></a>
+**Regular expressions.** The mixed compiler and bootstrap provide pure `string.regex(S, P)` on two strings, evaluated once left to right. The independent compiler and public IR exclude this call. Choose the leftmost start, then longest match. Break ties by consuming as much as possible at earlier quantifiers. Return zero-based half-open code-point offsets in pairs, whole match first, then one pair per group in opening order. Empty matches have equal endpoints. Return an empty list on a miss.
+
+Match Unicode scalars exactly, including NUL, without normalization or case folding. Dot matches any scalar including newline. Concatenate atoms directly. A single suffix `*`, `+` or `?` on a literal or dot means zero or more, one or more or zero or one. Parentheses capture and may nest or be empty. Only an initial caret and final dollar anchor to the absolute beginning and end. An empty pattern matches at zero. Backslash quotes exactly one of `\.^$()*+?[]{}|` in the pattern. Apply Arnie string escaping separately.
+
+Check pattern length first, returning `[-2]` above 128 code points including metacharacters. Parse left to right, returning `[-3]` at a ninth opening group or `[-1]` on malformed or unsupported syntax. Reject unbalanced parentheses, misplaced anchors, dangling or unknown escapes, quantified groups, stacked quantifiers, unescaped brackets, braces and vertical bars. This excludes classes, counted repetition, alternation, lookaround and backreferences.
 
 Require `0 <= I < bytes.length(B)`, `0 <= LO <= HI <= bytes.length(B)` and `0 <= N <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
 

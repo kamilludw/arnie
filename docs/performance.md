@@ -1475,3 +1475,20 @@ Check doubling went from 1.345× to 1.315×. Check and runtime peak RSS stayed a
 Write N copies of 🦋 without a newline. Check `ioRead` and `string.decode` for success, then print `string.length(string.join(string.split(S, ""), ","))` for decoded S. Compile emitted C with `cc -std=c17 -O2`. After one warmup, nine subprocess runs including startup, I/O, decoding, output capture and cleanup had median 1.7252 ms for 10,000 copies and 4.1250 ms for 100,000. Every run printed 2N − 1 with empty stderr.
 
 Single runs of `/usr/bin/time -p sh tests/milestones/0.36.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.60 and 0.12 s. The replay checks 10,009 ARC allocations across the table including 10,000 single-character fields and one large join, with zero surviving objects or bytes. ARC excludes scratch arrays and list storage. Corresponding runs of `python3 tests/string_ops.py build/arnie` took 0.35 and 0.24 s including native address and undefined behavior sanitizers.
+
+## 0.37.0 · Pattern matching
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.36.0/build/arnie` compared clean Git worktrees at v0.36.0 and 0147950. All output checks passed without review warnings. Nine alternating rounds after warmup gave these medians including startup.
+
+| Workload | 0.36.0 (ms) | 0147950 (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.2640 | 3.2389 |
+| Format 4,000 | 10.2085 | 10.2292 |
+| Native build | 36.4770 | 36.4057 |
+| Runtime | 10.0947 | 10.1024 |
+
+Check doubling went from 1.324× to 1.321×. Peak check RSS stayed at 2,539,520 bytes and runtime RSS rose from 1,458,176 to 1,474,560. Compiler size rose from 1,041,592 to 1,041,624 bytes. Both generated 8,204 C bytes and 33,432 native bytes for the recurrence. Candidate native builds ranged from 35.9827 to 38.1143 ms with MAD 0.2112 ms.
+
+Write N copies of ASCII a without a newline. Check `ioRead` and `string.decode` for success and print `list.length(string.regex(S, "a*a*a*a*a*a*a*a*b"))` for decoded S. Build emitted C with `cc -std=c17 -O2`. After warmup, reverse size order each round for nine rounds. Every run printed 0 with empty stderr. Medians for 100,000, 200,000 and 400,000 characters were 8.758, 16.048 and 29.768 ms (1.83× then 1.85×). These include startup, I/O, decoding and output capture for one fixed nonmatching pattern.
+
+Single runs of `/usr/bin/time -p sh tests/milestones/0.37.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.10 and 0.11 s. Corresponding runs of `python3 tests/regex.py build/arnie` took 0.46 and 0.35 s including sanitizer-instrumented native checks.

@@ -134,6 +134,8 @@ Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked 
 
 Build `./build/arnie build examples/arguments.arn -o build/arguments` and run `./build/arguments café`. See [arguments and byte files](docs/guide.md#arguments-and-byte-files) for checked I/O and process status.
 
+Run `build/arnie run examples/text/captures.arn` to [find Unicode capture offsets](docs/guide.md#find-capture-offsets) with a bounded regular expression.
+
 Run `build/arnie run examples/text/routes.arn` to [find and replace a stop](docs/guide.md#edit-a-route) and join the route with commas.
 
 Run `build/arnie run examples/text/graphemes.arn` to [walk six Unicode grapheme clusters](docs/guide.md#walk-grapheme-clusters) encoded in 41 bytes.

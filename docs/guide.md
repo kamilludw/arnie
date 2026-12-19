@@ -763,6 +763,25 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Find capture offsets
+
+Run `build/arnie run examples/text/captures.arn`. The first pair, 1 and 5, covers 東京éé. The next pairs cover 東京 (1 to 3), 京 (2 to 3) and éé (3 to 5). Count code points from zero and exclude the end. The butterfly takes one position.
+
+```text
+IT'S SHOWTIME
+    STAY HERE M = string.regex("🦋東京éé!", "(東(.))(é+)")
+    WHAT IF THIS IS A DREAM list.length(M) == 0
+        TALK TO THE HAND "No match"
+    I GUESS NOT
+        WHAT IF THIS IS A DREAM list.length(M) == 1
+            TALK TO THE HAND "Pattern error {M[0]}"
+        I GUESS NOT
+            REPEAT OFFSET in M
+                TALK TO THE HAND OFFSET
+```
+
+An empty list means no match. A single negative integer reports invalid syntax (−1), more than 128 pattern code points (−2) or more than eight groups (−3). Use `.` for any scalar and `*`, `+` or `?` after one literal or dot. Group repetition, alternatives and character classes are unsupported. See [pattern rules](./spec.html#regular-expressions).
+
 ## Edit a route
 
 Run `build/arnie run examples/text/routes.arn`. The first line prints 9, the zero-based code-point index of Ł. If the stop is absent, the search returns `NO CHANCE` and the program skips that line. The second line prints Gdańsk, Toruń, Kraków.
@@ -1250,6 +1269,8 @@ Lists hold one scalar, record or enum type. Nested lists, optional elements, who
 Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 through 18. The independent compiler and public IR do not support the decimal calls.
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
+
+Only the mixed compiler and bootstrap support `string.regex`. Each call scans the full input and parses its pattern again.
 
 The mixed compiler and bootstrap provide `string.search`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Split copies nonempty fields and join needs temporary storage proportional to the field count.
 

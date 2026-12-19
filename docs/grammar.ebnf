@@ -163,7 +163,7 @@ setCall     = "set", ".", "length", "(", expr, ")"
             | "set", ".", ( "add" | "delete" | "contains" | "union" | "intersection" | "difference" ),
               "(", expr, ",", expr, ")" ;
 builtin     = listCall | mapCall | setCall
-            | "string", ".", ("search" | "split" | "join"), "(", expr, ",", expr, ")"
+            | "string", ".", ("search" | "split" | "join" | "regex"), "(", expr, ",", expr, ")"
             | "string", ".", "replace", "(", expr, ",", expr, ",", expr, ")"
             | "string", ".", "trim", "(", expr, ")"
             | ("string" | "bytes"), ".", "concat", "(", expr, ",", expr, ")"
