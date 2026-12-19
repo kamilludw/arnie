@@ -2881,14 +2881,44 @@
 +    WHAT IF THIS IS A DREAM opensStream
          TALK TO THE HAND "int64_t mark = ioSerial;"
      LIQUID METAL depths = {"0": 0}
-@@ -674,5 +674,5 @@
-                 TALK TO THE HAND "{cType(row.push)} {owner} = {dest};"
-             temps = map.put(temps, "{base}", arcCall(row.push, owner, "0"))
+@@ -468,4 +468,5 @@
+     LIQUID METAL direct = ""
+     LIQUID METAL releases = ""
++    LIQUID METAL moving = NEGATIVE
+     REPEAT i, row in g.code
+         STAY HERE op = row.op
+@@ -549,5 +550,5 @@
+                 WHAT IF THIS IS A DREAM j > 0 && managed(param.push)
+                     TALK TO THE HAND arcCall(param.push, cOperand(limit - j, param.push), "1")
+-        WHAT IF THIS IS A DREAM (store && (managed(row.push) || managed(row.pop))) || (op == "return" && managed(" {g.result}"))
++        WHAT IF THIS IS A DREAM (!moving && store && (managed(row.push) || managed(row.pop))) || (op == "return" && managed(" {g.result}"))
+             LIQUID METAL t = " {g.result}"
+             WHAT IF THIS IS A DREAM store
+@@ -668,11 +669,17 @@
+         WHAT IF THIS IS A DREAM (op == "retain" && borrowed[slot] != NO CHANCE) || (borrow && managed(row.push))
+             temps = map.put(temps, "{base}", "parameter")
++        moving = NEGATIVE
+         WHAT IF THIS IS A DREAM (op == "call" || op == "dispatch" || op == "join" || construction || mapOp(op) || listOp(op)) && !borrow && managed(row.push)
+-            LIQUID METAL owner = "v{i}"
+-            WHAT IF THIS IS A DREAM !allocation
+-                owner = "tmp{i}"
+-                TALK TO THE HAND "{cType(row.push)} {owner} = {dest};"
+-            temps = map.put(temps, "{base}", arcCall(row.push, owner, "0"))
 -        WHAT IF THIS IS A DREAM io && (op == "tail" || op == "return")
++            # The verifier requires a matching store immediately after release-old.
++            # A binding or replacement takes the result's existing reference.
++            STAY HERE nextOp = g.code[i + 1].op
++            moving = nextOp == "bind" || nextOp == "release-old"
++            WHAT IF THIS IS A DREAM !moving
++                LIQUID METAL owner = "v{i}"
++                WHAT IF THIS IS A DREAM !allocation
++                    owner = "tmp{i}"
++                    TALK TO THE HAND "{cType(row.push)} {owner} = {dest};"
++                temps = map.put(temps, "{base}", arcCall(row.push, owner, "0"))
 +        WHAT IF THIS IS A DREAM opensStream && (op == "tail" || op == "return")
              TALK TO THE HAND "ioCleanup(mark);"
          WHAT IF THIS IS A DREAM op == "tail"
-@@ -747,4 +747,8 @@
+@@ -747,4 +754,8 @@
                          needs = map.put(needs, "float", 1)
              WHAT IF THIS IS A DREAM row.op == "call"
 +                # Only the frame receiving a newly opened handle owns it.
@@ -2897,7 +2927,7 @@
 +                    needs = map.put(needs, "stream {g.fn}", 1)
                  WHAT IF THIS IS A DREAM allocationSite(row.name)
                      needs = map.put(needs, "part", 1)
-@@ -865,5 +869,5 @@
+@@ -865,5 +876,5 @@
          WHAT IF THIS IS A DREAM layouts["public {g.fn}"] != NO CHANCE
              TALK TO THE HAND "ARNIE_ENTER(\"{g.fn}\");"
 -        emitBody(g, functions, main, needs["lists"] != NO CHANCE, layouts)

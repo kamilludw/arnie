@@ -467,6 +467,7 @@ DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool,
     LIQUID METAL DECLARED = 0
     LIQUID METAL DIRECT = ""
     LIQUID METAL RELEASES = ""
+    LIQUID METAL MOVING = NEGATIVE
     REPEAT I, ROW in G.CODE
         STAY HERE OP = ROW.OP
         STAY HERE IDENT = ROW.NAME
@@ -548,7 +549,7 @@ DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool,
                     ABORT MISSION
                 WHAT IF THIS IS A DREAM J > 0 && MANAGED(PARAM.PUSH)
                     TALK TO THE HAND ARC_CALL(PARAM.PUSH, C_OPERAND(LIMIT - J, PARAM.PUSH), "1")
-        WHAT IF THIS IS A DREAM (STORE && (MANAGED(ROW.PUSH) || MANAGED(ROW.POP))) || (OP == "return" && MANAGED(" {G.RESULT}"))
+        WHAT IF THIS IS A DREAM (!MOVING && STORE && (MANAGED(ROW.PUSH) || MANAGED(ROW.POP))) || (OP == "return" && MANAGED(" {G.RESULT}"))
             LIQUID METAL T = " {G.RESULT}"
             WHAT IF THIS IS A DREAM STORE
                 T = "{ROW.POP}{ROW.PUSH}"
@@ -667,12 +668,18 @@ DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool,
             J += 1
         WHAT IF THIS IS A DREAM (OP == "retain" && BORROWED[SLOT] != NO CHANCE) || (BORROW && MANAGED(ROW.PUSH))
             TEMPS = map.put(TEMPS, "{BASE}", "parameter")
+        MOVING = NEGATIVE
         WHAT IF THIS IS A DREAM (OP == "call" || OP == "dispatch" || OP == "join" || CONSTRUCTION || MAP_OP(OP) || LIST_OP(OP)) && !BORROW && MANAGED(ROW.PUSH)
-            LIQUID METAL OWNER = "v{I}"
-            WHAT IF THIS IS A DREAM !ALLOCATION
-                OWNER = "tmp{I}"
-                TALK TO THE HAND "{C_TYPE(ROW.PUSH)} {OWNER} = {DEST};"
-            TEMPS = map.put(TEMPS, "{BASE}", ARC_CALL(ROW.PUSH, OWNER, "0"))
+            # The verifier requires a matching store immediately after release-old.
+            # A binding or replacement takes the result's existing reference.
+            STAY HERE NEXT_OP = G.CODE[I + 1].OP
+            MOVING = NEXT_OP == "bind" || NEXT_OP == "release-old"
+            WHAT IF THIS IS A DREAM !MOVING
+                LIQUID METAL OWNER = "v{I}"
+                WHAT IF THIS IS A DREAM !ALLOCATION
+                    OWNER = "tmp{I}"
+                    TALK TO THE HAND "{C_TYPE(ROW.PUSH)} {OWNER} = {DEST};"
+                TEMPS = map.put(TEMPS, "{BASE}", ARC_CALL(ROW.PUSH, OWNER, "0"))
         WHAT IF THIS IS A DREAM OPENS_STREAM && (OP == "tail" || OP == "return")
             TALK TO THE HAND "ioCleanup(mark);"
         WHAT IF THIS IS A DREAM OP == "tail"
