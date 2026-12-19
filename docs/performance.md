@@ -1526,3 +1526,20 @@ Check doubling moved from 1.322× to 1.328×. Check RSS stayed at 2,539,520 byte
 Build a list of four copies of the bytes of `0123456789abcdef` once. Repeat 100,000 times, calling `bytes.baseEncodeChunks` with mode `base64`, then `bytes.baseDecode` with that mode and summing lengths on success. Compile the 15,949 emitted C bytes with `cc -std=c17 -O2`. After one warmup, nine runs including startup and capture printed 6400000 with empty stderr in 22.210–23.461 ms, median 22.829 ms. This measures short messages with resident chunks.
 
 One `/usr/bin/time -p sh tests/milestones/0.39.0.sh "$PWD/build/arnie"` run took 0.10 s, as did bootstrap. Running `python3 tests/bases.py build/arnie` took 1.12 s and bootstrap took 1.10 s including generated C sanitizers, ARC checks, formatter and diagnostics.
+
+## 0.40.0 · Time and duration
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.39.0/build/arnie` in clean worktrees at v0.39.0 and fe97238 validated all outputs without review warnings. Medians include startup over nine alternating pairs after warmup.
+
+| Workload | 0.39.0 (ms) | fe97238 (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.3145 | 3.4723 |
+| Format 4,000 | 10.4285 | 10.6472 |
+| Native build | 36.0956 | 35.7580 |
+| Recurrence | 10.1288 | 10.2037 |
+
+Check doubling moved from 1.344× to 1.352×. Check RSS stayed at 2,539,520 bytes and runtime RSS went from 1,458,176 to 1,474,560. The compiler grew from 1,041,704 to 1,041,736 bytes. The POSIX macro raised generated C from 8,204 to 8,236 bytes. Native size stayed at 33,432 bytes. Candidate native builds ranged from 34.8707 to 36.4806 ms, with MAD 0.3953 ms.
+
+Loop over I from 0 through 99,999, format I − 50,000 with `time.format`, parse each present string with `time.parse` and sum present timestamps. Compile the 12,121 emitted C bytes with `cc -std=c17 -O2`. After warmup, nine subprocess runs including startup and capture took 17.1534–18.5054 ms, median 17.5973 ms. Each printed −50000 with empty stderr. This measures short UTC conversions across the epoch, excluding host clock reads.
+
+Single runs of `/usr/bin/time -p sh tests/milestones/0.40.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.27 and 0.09 s. Corresponding `python3 tests/clocks.py build/arnie` runs took 0.14 s each including formatter checks, diagnostics, generated C sanitizers and zero live ARC objects and bytes.

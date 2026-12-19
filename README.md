@@ -134,6 +134,8 @@ Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked 
 
 Build `./build/arnie build examples/arguments.arn -o build/arguments` and run `./build/arguments café`. See [arguments and byte files](docs/guide.md#arguments-and-byte-files) for checked I/O and process status.
 
+Run `build/arnie run examples/time/timer.arn` to [test a timer](docs/guide.md#test-a-timer) across a wall clock correction and normalize a timestamp to UTC.
+
 Run `build/arnie run examples/binary/token.arn` to [encode a URL-safe token](docs/guide.md#encode-a-url-safe-token) from byte chunks and check invalid padding.
 
 Run `build/arnie run examples/binary/packet.arn` to [write a mixed-endian packet](docs/guide.md#write-a-mixed-endian-packet) and read its count.

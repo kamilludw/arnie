@@ -763,6 +763,32 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Test a timer
+
+Run `build/arnie run examples/time/timer.arn`. The local date falls on March 1, but subtracting the offset takes it back to February 29 in UTC. The two CLOCK values simulate a wall clock moving backwards while a five-millisecond timer expires.
+
+```text
+WHAT'S IN THIS CLOCK
+    WALL: int
+    TICK: int
+
+IT'S SHOWTIME
+    STAY HERE DATE = time.parse("2024-03-01T00:30:00+01:00")
+    WHAT IF THIS IS A DREAM DATE != NO CHANCE
+        STAY HERE UTC = time.format(DATE)
+        WHAT IF THIS IS A DREAM UTC != NO CHANCE
+            TALK TO THE HAND UTC
+    TALK TO THE HAND time.parse("1900-02-29T00:00:00Z") == NO CHANCE
+    STAY HERE START = CLOCK(WALL = 500, TICK = 10)
+    STAY HERE NOW = CLOCK(WALL = 400, TICK = 15)
+    TALK TO THE HAND NOW.WALL < START.WALL
+    STAY HERE AGE = time.elapsed(START.TICK, NOW.TICK)
+    WHAT IF THIS IS A DREAM AGE != NO CHANCE
+        TALK TO THE HAND AGE >= 5
+```
+
+The program prints `2024-02-29T23:30:00.000Z` and three lines of `AFFIRMATIVE`. For real readings, call `time.wall()` and `time.monotonic()` in the entry point or a DO IT function. Check each result against NO CHANCE before using it. Use wall milliseconds for dates and monotonic milliseconds for TICK. Keep the samples separate so the same timer logic works with real or simulated clocks.
+
 ## Encode a URL-safe token
 
 Run `build/arnie run examples/binary/token.arn`. These two bytes would encode as `+/8=` in standard Base64. Choose `base64urlraw` for a token with URL-safe characters and no padding.

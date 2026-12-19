@@ -260,6 +260,16 @@ The bootstrap can extend a uniquely owned list in geometric steps while preservi
 
 Evaluate the sequence and then each int bound once in order. For `XS[I]` require `0 <= I < list.length(XS)`. For `XS[LO..HI]` require `0 <= LO <= HI <= list.length(XS)`. Violations exit with status 1 and `line N: list range out of bounds`. Runners identify the subscript span. A REPEAT item and its optional preceding int index are immutable locals scoped to the loop body. Reassigning the source does not change the sequence being traversed.
 
+### Time and duration
+
+In the mixed compiler and bootstrap, `time.wall()` returns Unix milliseconds and `time.monotonic()` returns milliseconds from a host-defined origin. Both are effectful `int?` calls. They truncate submillisecond fractions and return NO CHANCE on clock failure or overflow. Readings may repeat. Use two monotonic readings from the same clock to measure a duration. Wall time can jump in either direction. Tests can supply integer readings directly. The language does not track clock origin or units.
+
+The following calls are pure. Evaluate arguments once from left to right. An imported module or legacy local named time takes precedence. The independent compiler and public IR exclude these calls and clock reads.
+
+- `time.elapsed(START, END)` takes two ints and returns `int?`, the difference END − START in milliseconds. Reversal and signed overflow yield NO CHANCE.
+- `time.parse(S)` takes a string and returns Unix milliseconds as `int?`. Require ASCII `YYYY-MM-DDThh:mm:ss`, optional exactly three fractional digits preceded by a dot, then Z or a signed HH:MM offset. Require Gregorian years 0001 through 9999, valid calendar dates, hours 00–23 and minutes and seconds 00–59. Offset hours and minutes have the same limits. Subtract the signed offset, treating either zero as UTC. Reject leap seconds, missing zones, trailing bytes and dates outside the year range before or after normalization with NO CHANCE.
+- `time.format(N)` takes integer Unix milliseconds and returns a UTC `string?` with exactly three fractional digits and Z. Values outside −62135596800000 through 253402300799999 yield NO CHANCE. There is no named timezone or daylight saving lookup.
+
 ### Host I/O
 
 The built-in enum IoError has six unit variants in order, Argument, Encoding, Path, Open, Read and Write. Its name is reserved as a type. It is excluded from layout reports. User functions take precedence over the following effectful calls. Ordinary argument evaluation, purity and result rules apply.

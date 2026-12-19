@@ -342,3 +342,9 @@ The builtin checker stores up to four arguments and emits temporaries before inv
 ## Base encodings
 
 A source scan enables list support, optional bytes and the embedded src/bases.h helpers. Single buffers use a one-element input. Count lengths with overflow checks, then stream octets or digits through an unsigned accumulator without joining inputs. After each symbol retain fewer than one output symbol of bits. Decoding validates the alphabet and terminal padding across chunks and rejects nonzero unused bits. Time is linear in input size plus chunk count. The caller supplies all chunks in memory. For N input bytes the scratch buffer uses at most 2N + 4 bytes for encoding or max(1, N) for decoding. Copy successful output into one ARC allocation and free scratch on either outcome.
+
+## Time and duration
+
+The declaration scan looks for `time.` with optional spaces and includes src/clocks.h after the optional and string helpers. Matches inside literals may include unused code. Native C requests POSIX 2008 before any headers. The built-in checker marks both zero-argument readings as effects. All other calls use the ordinary argument temporaries and optional flow checks.
+
+Calendar arithmetic counts whole days from 0001-01-01 and subtracts the Unix epoch for parsing. Formatting first bounds the timestamp and shifts to that nonnegative origin, then binary searches year starts and walks at most twelve months. This avoids platform calendar limits and process timezone state. The formatter copies one 24-byte result through the normal ARC allocator. Tests inject records with independently chosen wall and monotonic readings, without mutable runtime overrides.
