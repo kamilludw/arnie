@@ -194,6 +194,21 @@ static int worker_module = -1;
 static const char *cache_dir;
 static void cache_declaration(void);
 
+// Optional numeric results can be inferred without a '?' anywhere in the source.
+static bool numeric_call(const char *p) {
+    static const char *names[] = {
+        "sqrt","log","exp","sin","cos","hypot","fromIntExact","fromFloatExact"
+    };
+    for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
+        size_t n = strlen(names[i]);
+        if (strncmp(p,names[i],n)) continue;
+        p += n;
+        while (*p == ' ') p++;
+        return *p == '(';
+    }
+    return false;
+}
+
 static void next_line(void) {
     bool doc = false;
     exported = false;
@@ -214,9 +229,10 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
+                if (!has_numeric && numeric_call(p)) has_numeric = true;
                 bool sort = !strncmp(p,"sortby",6);
                 if (sort) p += 6;
                 else if (!strncmp(p,"lowerbound",10)) p += 10;
@@ -230,8 +246,6 @@ static void next_line(void) {
                     if (sort) has_sort = true;
                 }
             }
-            if (!has_numeric && (strstr(cur,"float") || strstr(cur,"fromFloatExact")))
-                has_numeric = true;
             if (strchr(cur,'[')) has_lists = true;
             if (strchr(cur,'{')) has_maps = has_optional = true;
             if (strchr(cur,'?')) has_optional = true;
