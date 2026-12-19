@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `255d650b65214bd05c585e1601c26024ed78fdd7`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `011881c3b23ab863076e40b392c77963c0cbde00`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1917,7 +1917,43 @@ build/reader
 
 Look for `pack` before the call to `measure`. It stores the Meter and a tag identifying its implementation. Inside `measure`, `dispatch` reads that tag to select the correct method. The compiler evaluates the receiver once. A copied interface value keeps any strings in the selected receiver alive.
 
-You can also use `build` with the usual cache and job options. Use `emit-c` or `emit-ir` for standalone C. The restricted `scanner-ir` command and the test and benchmark runners still reject interface parameters and results.
+You can also use `build` with the usual cache and job options. Use `emit-c` or `emit-ir` for standalone C. The restricted `scanner-ir` command and the legacy case runners still reject interface parameters and results.
+
+## Test and benchmark an interface
+
+In `examples/INTERFACE_CASES/meter.arn`, each call to `MEASURE` passes a concrete meter as a reader. The test checks the offset, the benchmark returns the same answer as its checksum and the entry prints it.
+
+```text
+TRUST ME READER
+    LEARN IT WELL READ(OFFSET: int) int
+
+WHAT'S IN THIS METER
+    VALUE: int
+
+YOU ARE JOHN CONNOR READER for METER
+    LEARN IT WELL READ(N: int) int
+        TAKE IT BACK self.VALUE + N
+
+LEARN IT WELL MEASURE(SOURCE: READER) int
+    TAKE IT BACK SOURCE.READ(2)
+
+COME OVER AND FIND OUT "read offset"
+    NO FEAR MEASURE(METER(VALUE = 40)) == 42
+
+LET'S KICK SOME ICE "measure"
+    TAKE IT BACK MEASURE(METER(VALUE = 40))
+
+IT'S SHOWTIME
+    TALK TO THE HAND MEASURE(METER(VALUE = 40))
+```
+
+```sh
+build/arnie test examples/INTERFACE_CASES/meter.arn
+build/arnie bench examples/INTERFACE_CASES/meter.arn --json
+build/arnie run examples/INTERFACE_CASES/meter.arn
+```
+
+Look for `PASS read offset`, checksum 42 and a single line containing 42 respectively. The runners skip the entry. Try `test-ir` and `bench-ir` for the explicit forms. Both verify the interface calls before executing any case.
 
 ## Compare native programs
 

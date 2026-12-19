@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** The [file size measurements](./performance.html#file-sizes-and-resident-pages) show lower memory use on large regular files. Run `build/arnie run examples/FILE_SIZE/size.arn -- VERSION` to count the bytes read. Whole-file reads still need memory for all input. In three comparisons with v0.23.15, checking 4,000 bindings took 23–27% longer and the extra resident memory fell two or three pages short of 1 MiB. Four of 31 additional pairs reached the review threshold.
+**Blocked from release pending performance review.** The uppercase runners now accept interface parameters and results, including in unused functions. Run `build/arnie test examples/INTERFACE_CASES/meter.arn` and `build/arnie bench examples/INTERFACE_CASES/meter.arn --json` to [exercise dispatch](./guide.html#test-and-benchmark-an-interface). The legacy case runners and restricted scanner translation keep the earlier limit. The [paired measurements](./performance.html#interface-dispatch-in-tests-and-benchmarks) produced no timing warnings. Two of three release comparisons reached the memory review threshold.
+
+The [file size measurements](./performance.html#file-sizes-and-resident-pages) show lower memory use on large regular files. Run `build/arnie run examples/FILE_SIZE/size.arn -- VERSION` to count the bytes read. Whole-file reads still need memory for all input. In three comparisons with v0.23.15, checking 4,000 bindings took 23–27% longer and the extra resident memory fell two or three pages short of 1 MiB. Four of 31 additional pairs reached the review threshold.
 
 The [earlier checks](./performance.html#decoded-names-and-file-storage) produced no timing warnings in three runs against v0.23.15. All three crossed the [memory review threshold](./performance.html#memory-review-against-v02315). Check time also remains above that release. Returning owned results avoids extra reference updates, and whole-file reads now reuse their input storage. Run `build/arnie run examples/DECODE/label.arn` to print a [decoded label](./guide.html#return-a-decoded-label).
 

@@ -6,6 +6,31 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Interface dispatch in tests and benchmarks
+
+Run `python3 -B tests/interface_cases.py` after `make build/independent` to check both executables. The [meter example](./guide.html#test-and-benchmark-an-interface) uses the same interface call in its test, benchmark and entry. Revision `ca1cab9` rejected the implementation at byte 94. Revision `011881c` passed the test and returned checksum 42. The [measurements](./interface-cases.json) include the corresponding legacy source for v0.23.15.
+
+In 15 alternating pairs after one warmup pair, whole commands with `--json` took a median 83.711 / 85.635 ms for `test` and 83.877 / 87.861 ms for `bench`, release first. Every pair checked the test result or benchmark checksum. These timings include process launch, compilation and case execution. The small arithmetic expression can produce zero-duration samples inside the benchmark and cannot establish a dispatch cost.
+
+### Compiler timings
+
+Three runs of `python3 tools/bench.py --baseline /path/to/previous/arnie --baseline-names uppercase` and three of `make bench BASELINE=/path/to/v0.23.15/arnie` produced no timing warnings. Each row shows the baseline first. The release check took 0.737–0.967 ms less than the candidate, below the 1 ms timing threshold even though the relative increase exceeded 15%.
+
+| Baseline | Check 4,000 in ms | Format 4,000 in ms | Check RSS in bytes |
+| --- | ---: | ---: | ---: |
+| ca1cab9 | 4.233 / 4.402 | 5.999 / 6.080 | 3,506,176 / 3,473,408 |
+| ca1cab9 | 4.176 / 4.196 | 5.753 / 5.671 | 3,506,176 / 3,489,792 |
+| ca1cab9 | 4.189 / 4.189 | 5.795 / 5.779 | 3,506,176 / 3,489,792 |
+| v0.23.15 | 3.408 / 4.202 | 9.797 / 5.737 | 2,473,984 / 3,473,408 |
+| v0.23.15 | 3.345 / 4.312 | 10.078 / 5.999 | 2,457,600 / 3,522,560 |
+| v0.23.15 | 3.476 / 4.212 | 10.112 / 5.762 | 2,473,984 / 3,522,560 |
+
+### Memory review
+
+Check RSS rose by 999,424, 1,064,960 and 1,048,576 bytes against the release. All three increases exceeded 15% and the last two reached 1 MiB, so memory still needs review. Native execution RSS grew by one 16 KiB page from 1,458,176 bytes in all six comparisons.
+
+In 31 additional groups rotating the execution order under `/usr/bin/time -l`, the previous and updated compiler both had median check RSS of 3,489,792 bytes against 2,473,984 for the release. Five groups crossed both thresholds. The measurements show an existing gap with little evidence of a change from enabling interface dispatch. See the [page measurements](#file-sizes-and-resident-pages) for the input and executable costs.
+
 ## File sizes and resident pages
 
 The uppercase reader uses a regular file's reported length to reserve storage once. It reads to EOF even when this estimate is wrong. The [byte count example](./guide.html#count-the-bytes-read) shows the result. Run `python3 -B tests/frontend_cost.py` after building to exercise both the scanner and driver runtimes. A stable 200,000-byte regular file took one storage request instead of seven. Pipes still grow on demand.

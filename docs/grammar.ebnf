@@ -2,6 +2,7 @@
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
 (* test-ir and bench-ir use the existing test, block and NO FEAR productions.
+   Interface calls in cases use the same method syntax as in functions.
    Host I/O and numeric conversions use the ordinary call syntax. *)
 
 (* scanner-ir checks and lowers the same source grammar. Field selection binds before unary operators. *)
