@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** The [latest checks](./performance.html#decoded-names-and-file-storage) produced no benchmark warnings in three runs against v0.23.15. Check time and peak RSS remain above that release. Returning owned results avoids extra reference updates, and whole-file reads now reuse their input storage. Run `build/arnie run examples/DECODE/label.arn` to print a [decoded label](./guide.html#return-a-decoded-label).
+**Blocked from release pending performance review.** The [latest checks](./performance.html#decoded-names-and-file-storage) produced no timing warnings in three runs against v0.23.15. All three crossed the [memory review threshold](./performance.html#memory-review-against-v02315). Check time also remains above that release. Returning owned results avoids extra reference updates, and whole-file reads now reuse their input storage. Run `build/arnie run examples/DECODE/label.arn` to print a [decoded label](./guide.html#return-a-decoded-label).
 
 The uppercase emitter transfers an owned result directly to an immediate binding or replacement. Run `build/arnie run examples/MAP_OWNERS/map_owners.arn` to see both versions of a map. The [paired checks](./performance.html#temporary-ownership-in-generated-code) improved on four of five inputs. All three earlier v0.23.15 comparisons flagged `check_4000`, and peak memory remains elevated.
 

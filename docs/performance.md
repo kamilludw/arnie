@@ -36,6 +36,25 @@ Three runs of `make bench BASELINE=/path/to/v0.23.15/arnie` reported no warnings
 
 After `make`, run `python3 -B tests/frontend_cost.py` and try the [decoded label](./guide.html#return-a-decoded-label). Next, measure the resident pages occupied by token labels and ranges against those occupied by the native code and source files. Keep full offsets for wide tokens in any smaller representation.
 
+### Memory review against v0.23.15
+
+All three benchmark reports crossed the memory review threshold of more than 15% and at least 1 MiB. Peak RSS rose by 1,081,344, 1,097,728 and 1,081,344 bytes from 2,473,984 bytes, or 43.7–44.4%. The empty timing warning lists do not clear this memory review.
+
+In [21 additional alternating pairs](./check-residency.json) measured with `/usr/bin/time -l`, the unmodified candidate reached a median of 3,506,176 bytes, up 1,032,192 bytes. Nine pairs crossed the absolute threshold. The difference is close enough to that threshold for a few 16 KiB pages to change the outcome.
+
+To separate file-backed pages from private memory, two private executables linked the same compiler objects and a C exit callback. It read `task_vm_info`, `getrusage` and `malloc_zone_statistics`. The table gives medians across nine alternating pairs in bytes, with the release first. At 4,000 bindings the median resident size at exit matched the sampled peak in both executables.
+
+| Bindings | External memory | Internal memory | Heap still in use |
+| --- | ---: | ---: | ---: |
+| 1 | 770,048 / 1,343,488 | 917,504 / 950,272 | 10,096 / 9,440 |
+| 1,000 | 786,432 / 1,343,488 | 1,179,648 / 1,458,176 | 169,152 / 9,440 |
+| 2,000 | 786,432 / 1,343,488 | 1,359,872 / 1,753,088 | 328,896 / 9,440 |
+| 4,000 | 786,432 / 1,343,488 | 1,703,936 / 2,342,912 | 648,384 / 9,440 |
+
+At 4,000 bindings the instrumented increase of 1,196,032 bytes splits into 557,056 external and 638,976 internal bytes. Most of the external difference was already present at one binding. External pages include executable and library mappings. This measurement cannot attribute them to a particular compiler component. The internal difference increases with input size even though the candidate releases its working buffers before exit. The 40,000 statement tokens alone occupy 640,000 initialized bytes at 16 bytes each, apart from the file framing tokens. The loaded source adds about 200,000 bytes. These are live working sizes during checking, not an attribution of the internal difference after cleanup. Allocator retention, stacks and private data remain unresolved. The probes also change process layout, so the split describes only the instrumented gap.
+
+Next, sample internal pages before scanning, at resolution, after body checking and after releasing tokens. Pair those readings with allocator statistics at the same boundaries. Measure the executable mappings separately to isolate the fixed cost before changing the token representation.
+
 ## Temporary ownership in generated code
 
 The [paired measurements](./map-owners.json) compare `6a99940` with `5fce4d6`. A map result already owns its reference when an immediate assignment takes it. Skipping the extra retain and release also helps the compiler itself, which stores token projections, strings, lists and maps in locals. The default executable shrank from 2,465,512 to 2,382,552 bytes.
