@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE INVITED = {"Jo", "Kim", "Sam", "Jo"}
+    STAY HERE ARRIVED = {"Sam", "Jo", "Pat"}
+    REPEAT NAME in set.difference(INVITED, ARRIVED)
+        TALK TO THE HAND NAME
+    REPEAT NAME in set.intersection(INVITED, ARRIVED)
+        TALK TO THE HAND NAME
+    TALK TO THE HAND set.length(set.union(INVITED, ARRIVED))

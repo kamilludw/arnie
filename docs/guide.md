@@ -66,6 +66,25 @@ Run `build/arnie run examples/functions/lambda.arn` to print `42`. Remove the `i
 
 For an effectful callback, write `DO IT(N: int) int => TRACE(N)` with an effectful `TRACE` like the one above. The expression runs only when the callback is called. A lambda cannot serve as a stage in a named chain.
 
+## Ordered sets
+
+Who has yet to arrive? Put the invitations and arrivals in separate sets. A repeated name counts once and keeps its original place.
+
+```text
+IT'S SHOWTIME
+    STAY HERE INVITED = {"Jo", "Kim", "Sam", "Jo"}
+    STAY HERE ARRIVED = {"Sam", "Jo", "Pat"}
+    REPEAT NAME in set.difference(INVITED, ARRIVED)
+        TALK TO THE HAND NAME
+    REPEAT NAME in set.intersection(INVITED, ARRIVED)
+        TALK TO THE HAND NAME
+    TALK TO THE HAND set.length(set.union(INVITED, ARRIVED))
+```
+
+Run `build/arnie run examples/collections/sets.arn`. The difference prints Kim, the only invited guest still missing. The intersection prints Jo then Sam in invitation order. The union includes Pat, so the final count is 4.
+
+Start empty with `LIQUID METAL GUESTS: {string} = {}`. Assign `GUESTS = set.add(GUESTS, "Jo")` to keep the update. Test membership with `set.contains(GUESTS, "Jo")`. Use `set.delete(GUESTS, "Jo")` to get a copy without Jo. Adding Jo again after deletion puts the name last.
+
 ## List chains
 
 To sum the squares of even numbers, keep the even items with `filter`, square each one with `map`, then combine them with `fold`. The first argument to `fold` is the starting total.
@@ -509,9 +528,9 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 ## Bootstrap profile
 
-The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, lists, string-keyed maps, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
+The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, lists, string-keyed maps, ordered sets, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Higher-order functions, nested patterns, decimal arithmetic, sets, concurrency and the standard library are planned work.
+Higher-order functions, nested patterns, decimal arithmetic, concurrency and the standard library are planned work.
 
 ## Referring to later declarations
 
@@ -1125,6 +1144,8 @@ Request 0 through 65,536 bytes per read. A zero request consumes nothing. Keep o
 
 Interfaces accept records and enums as receivers. Use interface values in locals, parameters and results. Record fields, optional wrappers and collections require concrete types. Methods return one value or void. For a void call use a receiver name or a qualified call. An interface value reserves space for its largest implementation in the file, so large receivers can increase stack use.
 
+
+In the mixed compiler and bootstrap, sets hold int, bool, string or bytes. Sets cannot be nested, optional, indexed, compared or printed directly. Length is limited by signed int and available storage. Deleting a member or adding to a shared set may copy every entry. The independent compiler and experimental IR do not support sets.
 
 In ordinary builds and public IR, map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
 

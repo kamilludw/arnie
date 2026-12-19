@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.31.0 · Ordered sets
+
+Run `make` and `build/arnie run examples/collections/sets.arn` to compare a guest list with arrivals. The C bootstrap and mixed compiler now accept [ordered sets](./guide.html#ordered-sets) of int, bool, string or bytes. Brace literals without colons can now construct sets. Existing maps and imported modules retain their meaning. The independent compiler and public IR do not support sets. Shared updates and deletions can copy the full table. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.30.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.30.0 · Loop fusion
 
 Run `make` and `build/arnie run examples/functions/fusion.arn` to print `7`. The C bootstrap and mixed compiler [combine compatible scalar list stages](./guide.html#loop-fusion) in groups of up to eight. A potentially failing callback ends its group. Existing syntax, diagnostic order and value semantics are unchanged. The independent compiler and experimental IR retain their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.29.0/arnie`. See [measurements](./performance.html).

@@ -158,7 +158,11 @@ mapCall     = "map", ".", "length", "(", expr, ")"
             | "map", ".", "put", "(", expr, ",", expr, ",", expr, ")" ;
 listCall    = "list", ".", "length", "(", expr, ")"
             | "list", ".", "append", "(", expr, ",", expr, ")" ;
-builtin     = listCall | mapCall
+(* Native sets accept int, bool, string or bytes. *)
+setCall     = "set", ".", "length", "(", expr, ")"
+            | "set", ".", ( "add" | "delete" | "contains" | "union" | "intersection" | "difference" ),
+              "(", expr, ",", expr, ")" ;
+builtin     = listCall | mapCall | setCall
             | ("string" | "bytes"), ".", "concat", "(", expr, ",", expr, ")"
             | "string", ".", ("length" | "decode" | "fromInt" | "fromFloat"), "(", expr, ")"
             | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"

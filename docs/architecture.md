@@ -144,6 +144,12 @@ The bootstrap represents T? as type index -1-T and reserves the encoding of void
 
 Each input pass counts raw line lengths before stripping line endings. A span stores integer coordinates so declarations survive buffer reuse and rewinds. The expression parser copies a local value and replaces its declaration span with the current operand range. It trims trailing spaces while preserving parentheses. The checker passes a primary span, an optional declaration and diagnostic details to one renderer for text and JSON.
 
+## Ordered sets
+
+The C checker distinguishes set types from maps and lists. Brace parsing checks for a colon after evaluating the first expression once. The emitter uses map storage and ARC for both the index and the original typed member. Strings and bytes reuse their immutable buffers as keys. Integers and booleans allocate private keys containing their native 64-bit representation. These keys never cross a process boundary. Set iteration reads dense values and binds a numeric index when requested.
+
+Insertion probes before updating to preserve the first occurrence. Union retains the left input and adds right members in order. Intersection and difference scan the left input and probe the right table, appending selected members to fresh storage. With bounded key lengths and short probe chains these operations take linear time in the combined size. Long collision chains can make them quadratic. A successful deletion rebuilds survivors, and an insertion with aliases copies visible entries. The native map prelude includes the set helpers. Public IR keeps its separate map prelude.
+
 ## Ordered maps
 
 Generated C keeps keys and fixed-width values in insertion order. A power-of-two index holds one-based positions with zero for empty buckets. Linear probing compares complete string bytes and keeps load at or below half. Collisions can make a lookup linear. Growth rebuilds the index. Replacement and shared insertion copy the visible entries and retain their managed contents. A unique append can reuse capacity because each map carries its visible prefix length. Lookup ignores positions beyond that prefix. A loop retains its input until exit.

@@ -1365,3 +1365,20 @@ Both generated 8,204 C bytes and 33,432 native bytes. Candidate check scaling wa
 Run `sh tests/milestones/0.30.0.sh "$PWD/build/arnie"` for the targeted comparison. The script took 0.46 s on one run, including C compilation, formatter checks, two error paths and an ARC test. Its first program starts with an empty list then builds 100,000 integers. All pass the filter and identity map. Counting emitted traversal loops and runtime list capacity changes with `-DARNIE_LIST_STATS` gives three passes and 51 changes before fusion or with explicit intermediate bindings, one pass and 17 changes after fusion. Each list takes one storage allocation and one initial item allocation followed by 16 item reallocations. Fusion removes both intermediate lists. The 17 remaining changes build the source. These counts exclude other heap use. A separate string case ends with zero live ARC bytes.
 
 For native timing, emit the first program with each compiler, compile with `cc -std=c17 -O2` without counters, warm each once and alternate order over nine rounds. Require exit zero, empty stderr and output lines 7, 4999950007 and 99999. Generated C fell from 31,415 to 30,978 bytes. Median elapsed time including startup and input construction went from 2.631 to 1.918 ms. Other tests ran concurrently. The measurements describe one host and a chain with all items retained. They cannot predict gains when callbacks dominate or stage boundaries remain.
+
+## 0.31.0 ordered sets
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.30.0/build/arnie` compared Git worktrees at v0.30.0 and 84c5a8d with VERSION set to 0.31.0. The harness validated outputs and reported no warnings. Medians over nine alternating rounds include startup. Sanitizer checks ran concurrently.
+
+| Workload | 0.30.0 (ms) | 0.31.0 (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9065 | 3.9876 |
+| Format 4,000 bindings | 10.8925 | 11.2115 |
+| Native build | 39.6829 | 43.0141 |
+| Recurrence | 10.4195 | 10.7049 |
+
+Both emitted 8,204 C bytes and 33,432 native bytes. The candidate check doubling ratio was 1.618. Peak check RSS stayed at 2,523,136 bytes. Peak runtime RSS rose from 1,458,176 to 1,474,560 bytes. Native build times varied from 36.48 to 44.08 ms for the candidate. These workloads contain no sets.
+
+For a native set workload, start with two empty int sets A and B. Until A has 10,000 members, add its current length to A and B's current length plus 5,000 to B. Print the lengths of their union, intersection and difference in that order. Emit C and compile with `cc -std=c17 -O2`. After one warmup, nine runs including startup and construction took a median 2.970 ms. Each printed 15000, 5000 and 5000 with empty stderr. Generated C was 14,421 bytes. The measurement covers sequential integer keys on one host and excludes deletion and repeated updates to shared inputs.
+
+Single wall times from `/usr/bin/time -p sh tests/milestones/0.31.0.sh "$PWD/build/arnie"` and the bootstrap equivalent were 0.17 s and 0.19 s. The model checks 128 fixed-seed updates, aliases and ordered traversal. The same commands with `tests/sets.sh` took 0.14 s and 0.15 s including native sanitizer compilation and diagnostic checks. Both scripts checked for zero live ARC objects and bytes.
