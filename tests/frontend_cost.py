@@ -1216,6 +1216,73 @@ int main(int argc,char **argv) {
         error = json.loads(result.stderr)
         self.assertEqual((error["code"], error["start"], error["end"]), ("E012", 110, 110))
 
+    def test_map_distribution(self):
+        # Count actual bucket visits, including lookup, insertion and growth.
+        # B0 and AQ collide in each position under the historical multiplier.
+        source = Path("seed/scanner.c").read_text()
+        source += r'''
+#undef main
+static size_t start;
+static void observe(const char *phase,size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) start=probes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) printf("%zu\n",probes-start);
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("distribution")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-DARNIE_MAP_STATS",
+                        "-x", "c", "-", "-o", exe], input=source.encode(), check=True)
+        for prefix, n in (("V", 4000), ("SENSOR_READING_", 4000), ("PAIR_", 512)):
+            with self.subTest(prefix=prefix):
+                if prefix == "PAIR_":
+                    names = [prefix + "".join("B0" if i & (1 << j) else "AQ" for j in range(9))
+                             for i in range(n)]
+                else:
+                    names = [f"{prefix}{i:04d}" for i in range(n)]
+                self.source.write_text("IT'S SHOWTIME\n" +
+                                       "".join(f"    STAY HERE {v} = 1\n" for v in names) +
+                                       "".join(f"    STAY HERE _ = {v}\n" for v in names))
+                out = subprocess.run([exe, "check-arnie", ".", self.source], check=True,
+                                     capture_output=True)
+                self.assertGreater(int(out.stdout), n)
+                self.assertLess(int(out.stdout), n * 16)
+
+    def test_map_value_order(self):
+        self.source.write_text("""IT'S SHOWTIME
+    LIQUID METAL M = {"B0": "first", "AQ": "second", "": "empty", "é": "accent"}
+    STAY HERE OLD = M
+    M = map.put(M, "AQ", "updated")
+    M = map.delete(M, "B0")
+    M = map.put(M, "B0", "last")
+    REPEAT K, V in OLD
+        TALK TO THE HAND "{K}={V}"
+    REPEAT K, V in M
+        TALK TO THE HAND "{K}={V}"
+    TALK TO THE HAND M["missing"] == NO CHANCE
+""")
+        expected = ("B0=first\nAQ=second\n=empty\né=accent\nAQ=updated\n=empty\n"
+                    "é=accent\nB0=last\nAFFIRMATIVE\n").encode()
+        outputs = []
+        for compiler in ("build/seed", "build/arnie", "build/independent"):
+            with self.subTest(compiler=compiler):
+                code = subprocess.check_output([compiler, "emit-c", self.source])
+                outputs.append(code)
+                self.assertEqual(code, outputs[0])
+                self.assertEqual(subprocess.check_output([compiler, "run", self.source]), expected)
+        for action in ("emit-c", "emit-ir"):
+            code = subprocess.check_output(["build/arnie", action, self.source])
+            exe = self.exe.with_name("map-order")
+            subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
+                            "-fno-sanitize-recover=all", "-x", "c", "-", "-o", exe],
+                           input=code, check=True)
+            out = subprocess.run([exe], capture_output=True, check=True)
+            self.assertEqual(out.stdout, expected)
+            self.assertIn(b" live=0 live_bytes=0 ", out.stderr)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
