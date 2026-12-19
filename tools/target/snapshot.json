@@ -14,7 +14,7 @@
     "src/syntax/verify.arn": "8e4bf8455cab7503351f668f45bea6110da5a5a673f62bec8fb0432427e41fa4",
     "tools/naming.py": "5164fc830fc7edf8880230fb6e39f6493d888b60ee55b5fd4c9cb2333854ea2d",
     "tools/target.py": "f0cc76b174b1d3202b38feb707f50585d5ec82e247d9df8adfd5ea30145b2417",
-    "tools/target/compiler.patch": "22537ec59665b5374e65ce9fbefbcd0f957d5355e6fa7409f404436492755d5a",
+    "tools/target/compiler.patch": "9cc01dbba8d95a9fc94f5e486efade9f1c6b80f6ee1ec5325d7b679311c2171d",
     "tools/target/driver.patch": "17103afce808f08b31b073aceb11cf75c820fc8fe5263cc9ed0fb04c1c611287",
     "tools/target/names.arn": "4139c283e20a0bfd5b98d309fc20061f0cbe4ecd339aa86b15d5a551b4b480e1"
   },
@@ -78,7 +78,7 @@
   "sources": {
     "SYNTAX/checker.arn": "fc77d34efa043e12b2c63e2b062ea0d02685fcd1ff756d99ed6c273546c5a25c",
     "SYNTAX/diagnostics.arn": "6b428a6dbd91ae32571ea2020720b358b2399066707ece2e96eabcb173fc3882",
-    "SYNTAX/emitter.arn": "b26337d8175ab9bd610dc8e3a2faa1bc5cccedb536e6f31812912d9edf77de3e",
+    "SYNTAX/emitter.arn": "be4b2a843f618f82a121babf6a26dc1bca238d9814a2c6b49e615b317d23ed13",
     "SYNTAX/inspect.arn": "bd8856e4c43555d2fadbf8feff16a255ec8590f8e018cc0c9fa60e66794fe9f4",
     "SYNTAX/ir.arn": "9d72a1b0a1c6525788b7e9de0e6155b66be18a5b55ec2ef7775324dee19e3d28",
     "SYNTAX/names.arn": "68cfa37c3b7c9caa6a09d7cc4f61e186de3bc1b9cf57711e2a309859a44b7ba5",

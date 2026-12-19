@@ -549,7 +549,7 @@ DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool,
                     ABORT MISSION
                 WHAT IF THIS IS A DREAM J > 0 && MANAGED(PARAM.PUSH)
                     TALK TO THE HAND ARC_CALL(PARAM.PUSH, C_OPERAND(LIMIT - J, PARAM.PUSH), "1")
-        WHAT IF THIS IS A DREAM (!MOVING && STORE && (MANAGED(ROW.PUSH) || MANAGED(ROW.POP))) || (OP == "return" && MANAGED(" {G.RESULT}"))
+        WHAT IF THIS IS A DREAM (!MOVING && STORE && (MANAGED(ROW.PUSH) || MANAGED(ROW.POP))) || (!MOVING && OP == "return" && MANAGED(" {G.RESULT}"))
             LIQUID METAL T = " {G.RESULT}"
             WHAT IF THIS IS A DREAM STORE
                 T = "{ROW.POP}{ROW.PUSH}"
@@ -674,6 +674,13 @@ DO IT LEARN IT WELL EMIT_BODY(G: GRAPH, FUNCTIONS: {string: string}, MAIN: bool,
             # A binding or replacement takes the result's existing reference.
             STAY HERE NEXT_OP = G.CODE[I + 1].OP
             MOVING = NEXT_OP == "bind" || NEXT_OP == "release-old"
+            # Only scope cleanup may separate an owned result from return.
+            # It leaves the verified operand stack intact.
+            WHAT IF THIS IS A DREAM BASE == 0 && !MOVING
+                J = I + 1
+                REPEAT G.CODE[J].OP == "release" || G.CODE[J].OP == "end"
+                    J += 1
+                MOVING = G.CODE[J].OP == "return"
             WHAT IF THIS IS A DREAM !MOVING
                 LIQUID METAL OWNER = "v{I}"
                 WHAT IF THIS IS A DREAM !ALLOCATION
