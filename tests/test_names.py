@@ -193,3 +193,8 @@ IT'S SHOWTIME
     def test_pinned_corpus(self):
         self.assertEqual(subprocess.check_output(["build/arnie", "conformance"]),
                          b'{"cases": 11, "divergences": []}\n')
+
+    def test_same_generation_benchmark(self):
+        from tools import bench
+        self.assertTrue(bench.accepts_uppercase(Path("build/arnie"), self.file))
+        self.assertTrue(bench.accepts_uppercase(Path("build/bootstrap"), self.file))
