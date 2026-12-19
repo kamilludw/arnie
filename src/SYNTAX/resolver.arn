@@ -317,7 +317,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             WHAT IF THIS IS A DREAM T == "NAME"
                 WHAT IF THIS IS A DREAM TARGETS_OPEN && (PREV == "(" || PREV == "," || J == I + 1)
                     STAY HERE S = TOKEN_TEXT(U.DATA, SUBJECT)
-                    WHAT IF THIS IS A DREAM !TARGET_SPELLING(S)
+                    # The first binding target admits no library exception in the spelling pass.
+                    WHAT IF THIS IS A DREAM !(BIND && J == I + 1) && !TARGET_SPELLING(S)
                         STAY HERE _ = SPELLING_ERROR(U, J, READ_TOKEN_END(SUBJECT))
                         TAKE IT BACK IMPORTS, 1, -1, INITIAL
                     LIQUID METAL FIELD_LABEL = "local"
