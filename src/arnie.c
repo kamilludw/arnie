@@ -262,8 +262,29 @@ static bool take(const char *s) {
     cur += n;
     return true;
 }
+static bool screaming(const char *s) {
+    if (*s < 'A' || *s > 'Z') return false;
+    for (const char *p=s; *p; p++) {
+        if (*p == '_') {
+            if (!p[1] || p[1] == '_') return false;
+        } else if ((*p < 'A' || *p > 'Z') && (*p < '0' || *p > '9')) return false;
+    }
+    return true;
+}
+
 static void name(char *buf) {
     spaces();
+    if (isupper((unsigned char)*cur)) {
+        char *start = cur;
+        while (word(*cur)) cur++;
+        size_t len = (size_t)(cur-start);
+        if (len < 64) {
+            memcpy(buf,start,len);
+            buf[len] = 0;
+            if (screaming(buf)) return;
+        }
+        diagnostic(4,expression(start),none,"expected SCREAMING_SNAKE_CASE of at most 63 bytes");
+    }
     if (*cur < 'a' || *cur > 'z') fail(4, "expected a lowerCamelCase name");
     size_t n = 0;
     while (word(*cur)) {
@@ -609,7 +630,7 @@ static Value atom(Type context) {
     if (take("bytes")) return builtin(BYTES,prefix);
     if (take("float")) return builtin(FLOAT,prefix);
     if (take("int")) return builtin(INT,prefix);
-    if (capital() || qualified_type()) {
+    if (declared_type()) {
         char *save = cur;
         Type t = record_type();
         if (interface_type(t)) return qualified(t,false);

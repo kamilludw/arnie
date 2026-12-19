@@ -74,13 +74,39 @@ static void pascal(char key[64]) {
     key[cur-start] = 0;
 }
 
+static int type_index(int owner, const char *key) {
+    if (io_error && !strcmp(key,"IoError")) return io_error-RECORD;
+    for (int i=resolve(&record_names,records,sizeof *records,key,NULL); i>=0; i=record_names.links[i]-1)
+        if (!strcmp(records[i].name,key) && inputs[origin(records[i].decl.line)].module == owner) return i;
+    return -1;
+}
+
 static int record_index(void) {
     char key[64];
     pascal(key);
-    if (io_error && !strcmp(key,"IoError")) return io_error-RECORD;
-    for (int i=resolve(&record_names,records,sizeof *records,key,NULL); i>=0; i=record_names.links[i]-1)
-        if (!strcmp(records[i].name,key) && inputs[origin(records[i].decl.line)].module == module) return i;
-    return -1;
+    return type_index(module,key);
+}
+
+// Peek through an import only when the selected symbol is a type.
+static bool declared_type(void) {
+    const char *p = cur;
+    int owner = module;
+    for (int part=0; part<2; part++) {
+        const char *start = p;
+        while (word(*p)) p++;
+        if (p == start || p-start > 63) return false;
+        char key[64] = {0};
+        memcpy(key,start,(size_t)(p-start));
+        if (type_index(owner,key) >= 0) return true;
+        p += strspn(p," ");
+        if (*p != '.') return false;
+        Import *edge = imported(owner,key);
+        if (!edge) return false;
+        owner = edge->target;
+        p++;
+        p += strspn(p," ");
+    }
+    return false;
 }
 
 static bool qualified_type(void) {
@@ -476,7 +502,7 @@ static Value construct(void) {
         do {
             char s[64];
             spaces();
-            if (!islower((unsigned char)*cur)) fail(24,"record requires named fields");
+            if (!isalpha((unsigned char)*cur)) fail(24,"record requires named fields");
             name(s);
             if (!take("=") || *cur == '=') fail(24,"record requires named fields");
             int i = field_index(r,s);
