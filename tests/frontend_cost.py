@@ -1614,6 +1614,48 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(counts["SYNTAX.PROJECT_BODIES"], n)
                 self.assertLess(counts["SYNTAX.PROJECT_BODIES"], 21 * n + 32)
 
+    def test_live_binding_layout(self):
+        # All names in a frame share one lexical depth. Measure the actual
+        # record size, including native alignment, independently of capacity.
+        code = Path("seed/scanner.c").read_bytes() + b"""
+#undef main
+int main(void) {
+    printf("%zu\\n",sizeof(ASYNTAX_46_LOCAL_95_BINDING));
+    return 0;
+}
+"""
+        exe = self.exe.with_name("local-width")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=code, check=True)
+        self.assertLessEqual(int(subprocess.check_output([exe])), 16)
+
+    def test_binding_frame_restore(self):
+        # Parameters and loop targets are registered before their suite's
+        # INDENT. Empty intermediate suites must not pop the outer frame.
+        program = """DO IT LEARN IT WELL SHOW(A: int, B: int) void
+    WHAT IF THIS IS A DREAM AFFIRMATIVE
+        REPEAT I, V in [A, B]
+            STAY HERE COPY = I + V
+            TALK TO THE HAND COPY
+    STAY HERE I = B
+    TALK TO THE HAND I + A
+    TAKE IT BACK
+
+IT'S SHOWTIME
+    SHOW(2, 4)
+"""
+        self.source.write_text(program)
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"2\n5\n6\n")
+        for name, code in [("A", "E009"), ("V", "E007")]:
+            with self.subTest(name=name):
+                rhs = "B" if name == "A" else "V"
+                bad = program.replace("STAY HERE I = B", f"STAY HERE {name} = {rhs}")
+                bad = bad.replace("I + A", name + " + A")
+                self.source.write_text(bad)
+                p = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+                self.assertEqual(p.returncode, 1)
+                self.assertEqual(json.loads(p.stderr)["code"], code)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
