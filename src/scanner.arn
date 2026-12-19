@@ -194,19 +194,26 @@ LEARN IT WELL VOCABULARY() ([string], [int])
 DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, SOURCE: bytes, BASE: int, COMMANDS: [string], OFFSETS: [int]) ([SYNTAX.TOKEN], int, bool)
     LIQUID METAL NEEDS_EXPANSION = NEGATIVE
     LIQUID METAL TOKENS: [SYNTAX.TOKEN] = []
-    STAY HERE INVALID = string.decode(DATA) == NO CHANCE
     STAY HERE SIZE = bytes.length(DATA)
     LIQUID METAL I = 0
-    LIQUID METAL LINE = 0
-    REPEAT I < SIZE
-        STAY HERE C = bytes.at(DATA, I)
-        WHAT IF THIS IS A DREAM C == 0 || (STYLE != 0 && I - LINE >= 65536)
-            TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "nul", LINE), NEEDS_EXPANSION
-        I += 1
-        WHAT IF THIS IS A DREAM C == 10 || I == SIZE
-            WHAT IF THIS IS A DREAM INVALID && string.decode(bytes.slice(DATA, LINE, I)) == NO CHANCE
-                TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "utf8", LINE), NEEDS_EXPANSION
-            LINE = I
+    # Interpolation delimiters are ASCII. Every embedded slice starts and
+    # ends on a character boundary in the already validated physical file.
+    WHAT IF THIS IS A DREAM BASE == 0
+        LIQUID METAL LINE = 0
+        LIQUID METAL DECODED = NEGATIVE
+        LIQUID METAL INVALID = NEGATIVE
+        REPEAT I < SIZE
+            STAY HERE C = bytes.at(DATA, I)
+            WHAT IF THIS IS A DREAM C == 0 || (STYLE != 0 && I - LINE >= 65536)
+                TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "nul", LINE), NEEDS_EXPANSION
+            WHAT IF THIS IS A DREAM C >= 128 && !DECODED
+                INVALID = string.decode(DATA) == NO CHANCE
+                DECODED = AFFIRMATIVE
+            I += 1
+            WHAT IF THIS IS A DREAM C == 10 || I == SIZE
+                WHAT IF THIS IS A DREAM INVALID && string.decode(bytes.slice(DATA, LINE, I)) == NO CHANCE
+                    TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "utf8", LINE), NEEDS_EXPANSION
+                LINE = I
     LIQUID METAL FIRST = AFFIRMATIVE
     LIQUID METAL LEVEL = 0
     LIQUID METAL FRESH = AFFIRMATIVE
