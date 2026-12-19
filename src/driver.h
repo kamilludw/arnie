@@ -4,7 +4,7 @@
 #include "profile.h"
 
 static void compile(void) {
-    if (benchmarking) emit("#define _POSIX_C_SOURCE 200809L\n");
+    emit("#define _POSIX_C_SOURCE 200809L\n");
     emit("%s",
 #include "../build/runtime.inc"
     );

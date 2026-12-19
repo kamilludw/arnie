@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases;
+static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -232,6 +232,10 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
+            if (!has_clocks) {
+                for (char *p=cur; (p=strstr(p,"time")); p+=4)
+                    if (p[4+strspn(p+4," ")] == '.') { has_clocks = true; break; }
+            }
             for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
@@ -609,6 +613,7 @@ static Value string_expression(const char *start) {
 }
 
 // All operands become temporaries before the generated runtime call.
+enum { TIME_SCOPE = -100 };
 static Value builtin(Type scope, const char *start) {
     typedef struct {
         Type scope;
@@ -618,6 +623,11 @@ static Value builtin(Type scope, const char *start) {
         bool checked, allocates;
     } Builtin;
     static const Builtin calls[] = {
+        {TIME_SCOPE,"wall","wall_ms",-1-INT,{0},0,false,false},
+        {TIME_SCOPE,"monotonic","monotonic_ms",-1-INT,{0},0,false,false},
+        {TIME_SCOPE,"elapsed","elapsed_ms",-1-INT,{INT,INT},2,false,false},
+        {TIME_SCOPE,"parse","parse_time",-1-INT,{STR},1,false,false},
+        {TIME_SCOPE,"format","format_time",-1-STR,{INT},1,false,true},
         {STR,"concat","concat",STR,{STR,STR},2,false,true},
         {STR,"regex","text_regex",LIST+INT,{STR,STR},2,false,false},
         {STR,"search","text_search",-1-INT,{STR,STR},2,false,false},
@@ -670,6 +680,10 @@ static Value builtin(Type scope, const char *start) {
     for (size_t i=0; i<sizeof calls/sizeof *calls; ++i)
         if (calls[i].scope == scope && take(calls[i].name)) { op = &calls[i]; break; }
     if (!op || !take("(")) fail(4,"expected a built-in call");
+    if (scope == TIME_SCOPE && !op->arity) {
+        require_effect((int)(start-line)+1);
+        if (current) current->uses_io = true;
+    }
     Value args[4];
     for (int i=0; i<op->arity; ++i) {
         if ((i && !take(",")) || take(")")) fail(21,"missing built-in argument");
@@ -766,6 +780,11 @@ static Value atom(Type context) {
             cur = member;
             return list_builtin(context);
         }
+    }
+    cur = prefix;
+    if (take("time") && !imported(module,"time") && !find("time")) {
+        spaces();
+        if (*cur == '.') return builtin(TIME_SCOPE,prefix);
     }
     cur = prefix;
     if (take("string")) return builtin(STR,prefix);
