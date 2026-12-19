@@ -1260,7 +1260,7 @@ sed 's/, 2)/, NEGATIVE)/' examples/diagnostics.arn > build/wrong.arn
 ./build/arnie check build/wrong.arn --json
 ```
 
-E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 spell `NEGATIVE`. In JSON, `start` is 120 and `end` is 128. The checker expected `int` and received `bool`. The related location identifies `count` on line 1. In version 2 JSON, a parameter declared in an imported module also has a `file` field in its related location. Try saving the copy with CRLF line endings. Each preceding line adds a byte to the offsets while the line and column stay the same. Pass an integer to fix the call.
+E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 spell `NEGATIVE`. In JSON, `start` is 120 and `end` is 128. The checker expected `int` and received `bool`. The related location identifies `COUNT` on line 1. In version 2 JSON, a parameter declared in an imported module also has a `file` field in its related location. Try saving the copy with CRLF line endings. Each preceding line adds a byte to the offsets while the line and column stay the same. Pass an integer to fix the call.
 
 | Code | Meaning |
 |---|---|
@@ -1376,7 +1376,7 @@ IT'S SHOWTIME
             TALK TO THE HAND TOTAL
 ```
 
-In a copy, remove line 13 and leave the print indented under the preceding branch. Run `build/arnie check COPY --json` with the path to your copy. E010 points to the print operand, and the related location identifies the assignment on line 12. In a fresh copy, change the comparison on line 9 to `!=`. E010 now points to `value` on line 10. The two related ranges identify `err` and `read()` in that order.
+In a copy, remove line 13 and leave the print indented under the preceding branch. Run `build/arnie check COPY --json` with the path to your copy. E010 points to the print operand, and the related location identifies the assignment on line 12. In a fresh copy, change the comparison on line 9 to `!=`. E010 now points to `VALUE` on line 10. The two related ranges identify `ERR` and `READ()` in that order.
 
 ## Multiple results
 
@@ -1444,7 +1444,7 @@ IT'S SHOWTIME
         TALK TO THE HAND RIGHT
 ```
 
-In a copy, change line 11 to print `right`. Run `./build/arnie check copy.arn --json`. E010 marks `right` at line 11, column 26. The two `related` entries identify `second` at line 9, column 25 and then `pair(20)` at column 34. Move the read under the second check. If you discard the error while keeping a value, E020 marks that underscore and relates the call.
+In a copy, change line 11 to print `RIGHT`. Run `./build/arnie check copy.arn --json`. E010 marks `RIGHT` at line 11, column 26. The two `related` entries identify `SECOND` at line 9, column 25 and then `PAIR(20)` at column 34. Move the read under the second check. If you discard the error while keeping a value, E020 marks that underscore and relates the call.
 
 ## Running tests
 
