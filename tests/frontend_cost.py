@@ -1589,6 +1589,18 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(reads, n)
                 self.assertLess(reads, 2 * tokens * n + 32)
 
+    def test_resolution_neighbors(self):
+        # A first binding needs neither a preceding separator lookup nor a
+        # following type lookup when we are not printing a declaration list.
+        n = 512
+        for keyword in ("STAY HERE", "LIQUID METAL"):
+            with self.subTest(keyword=keyword):
+                bindings = "".join(f"    {keyword} K_{i} = {i}\n" for i in range(n))
+                reads = "".join(f"    STAY HERE _ = K_{i}\n" for i in reversed(range(n)))
+                visits = self.token_counts(bindings + reads)["SYNTAX.PROJECT_BODIES"]
+                self.assertGreaterEqual(visits, 2 * n)
+                self.assertLess(visits, 24 * n + 32)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
