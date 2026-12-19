@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `103fd521669a55d43443882443672bcf3e6612d0`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `07644fc3dd4612c404f90fbc1f5d7e4fe620645c`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1445,6 +1445,17 @@ IT'S SHOWTIME
 ```
 
 In a copy, change line 11 to print `RIGHT`. Run `./build/arnie check copy.arn --json`. E010 marks `RIGHT` at line 11, column 26. The two `related` entries identify `SECOND` at line 9, column 25 and then `PAIR(20)` at column 34. Move the read under the second check. If you discard the error while keeping a value, E020 marks that underscore and relates the call.
+
+You can compare the syntax dump and the checker on the same program. This example keeps the original intact. The final command verifies the error and its byte range.
+
+```sh
+set -eu
+build/arnie parse examples/provenance.arn >build/provenance.nodes
+build/arnie check examples/provenance.arn
+sed '11s/HAND LEFT/HAND RIGHT/' examples/provenance.arn >build/unproved.arn
+build/arnie check build/unproved.arn --json 2>build/unproved.json || test "$?" -eq 1
+python3 -c 'import json; e=json.load(open("build/unproved.json")); assert (e["code"],e["start"],e["end"])==("E010",297,302)'
+```
 
 ## Running tests
 

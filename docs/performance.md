@@ -6,6 +6,25 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Parser reads and cursor ownership
+
+The parser now passes the token list separately from the cursor, reuses matched token kinds and stops advancing at the EOF slot. Checking valid statements skips recovery and the postorder node numbering used by `parse`. Run `python3 -B tests/frontend_cost.py` after `make` to check reads, ownership, postorder rows, recovery and error ranges.
+
+| 4,000 binding and read pairs | Lookups | Consecutive reads of the same position | Cursor retains | List retains |
+| --- | ---: | ---: | ---: | ---: |
+| `6d87076` | 120,013 | 80,008 | 328,023 | 328,036 |
+| Reuse matches | 72,009 | 32,004 | 328,023 | 328,036 |
+| Borrow tokens separately | 72,009 | 32,004 | 328,023 | 13 |
+| Skip dump and recovery work | 72,009 | 32,004 | 288,022 | 13 |
+
+The [raw results](./cursor-timings.json) compare `6d87076` with `9e6b826`. Private probes counted calls to LOOK and reference operations during parsing and expansion. Each `cursor_counts` row lists lookups, consecutive repeats, cursor retains and releases, then all list retains and releases. The scanner workload includes its ten imported modules. All builds read the same candidate sources.
+
+Nine alternating samples after warmup put median parsing and expansion for 4,000 pairs at 0.920 ms, down from 1.495 ms. End-to-end check medians went from 7.395 to 6.783 ms on these pairs, 7.194 to 7.042 ms on 1,500 nested interpolations and 24.643 to 23.715 ms on the scanner graph.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/6d87076/build/arnie --baseline-names uppercase` gave 4,000-binding check medians of 6.812–6.993 ms against 7.275–7.547 ms and formatting medians of 8.660–8.960 ms against 9.078–9.305 ms. Peak check RSS ranged from 4,276,224 to 4,325,376 bytes against 4,308,992. Token storage peaked at 1,572,840 bytes in both builds. The measurements show no consistent peak memory saving.
+
+Against v0.23.15, checking 4,000 bindings took 6.826 versus 3.320 ms, formatting took 8.763 versus 9.989 ms and peak check RSS was 4,227,072 versus 2,473,984 bytes. Checks at 1,000, 2,000 and 4,000 still warned. Next, measure the live token capacity and map storage during resolution and indexing, which took 1.645 ms on these pairs.
+
 ## Project indexing and local storage
 
 Compare `ea4f3e1` with `103fd52`. On 4,000 binding pairs a private scanner probe counted nine complete walks of 40,005 tokens between project and body entry. Layout collection alone made four walks over all 40,000 tokens in the entry body, plus the five structural tokens per walk. Import checks, global resolution, signature collection, record sizing and implementation checks each walked the same list. One walk now builds ordered positions for these passes. Each pass still visits its own selected sites. Name resolution still checks every initializer.

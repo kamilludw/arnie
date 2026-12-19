@@ -10,7 +10,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. The uppercase scanner and driver use `src/scanner.arn`, `src/driver.arn` and `src/SYNTAX`. The second pair of generated objects uses separate host symbols and the original grammar. Both links use the selector in `src/offline_selector.h`. A missing selector dispatches to the uppercase entry point. A leading `--names=legacy` dispatches to the older one. Selection happens once before any source is read. Public compilation never retries an invalid program in another grammar.
 
-The reviewed generator and overlays come from `103fd521669a55d43443882443672bcf3e6612d0`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
+The reviewed generator and overlays come from `07644fc3dd4612c404f90fbc1f5d7e4fe620645c`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
 
 `make compatibility` reconstructs a separate historical source tree from `tools/legacy`, `tools/fixtures`, the original seed pair and the current test files. Builds never import existing executable artifacts from the working tree. The root runs the migrated guide and examples, while the reconstructed tree runs the complete original test recipes and discovery. Sanitizer flags pass into the recursive builds. Standalone executables have one grammar each. Use the corresponding tree for historical tools and migration rehearsals described below.
 
@@ -18,7 +18,9 @@ The reviewed generator and overlays come from `103fd521669a55d43443882443672bcf3
 
 Each scanner command builds an index of the fixed vocabulary, sorted by initial byte. Neighboring offsets delimit candidates for one letter. Full spelling and boundary checks still decide each match. The same immutable lists serve imported files and recursive interpolation scans.
 
-The parser reuses a token kind until it advances the cursor. Only a syntax dump needs the first and last byte of each postorder node. The resolver reads adjacent tokens when it encounters a name and finds the line terminator during the same walk. It still checks all pending targets after resolving their initializer.
+The parser borrows each file's token list separately from its cursor. The caller keeps the list alive through parsing and recovery. The cursor stops at the final EOF slot. Suite members reuse the token kind that selected them. Recovery runs on a failed member, and only syntax dumps compute postorder node indices and byte ranges.
+
+The resolver reads adjacent tokens when it encounters a name and finds the line terminator during the same walk. It still checks all pending targets after resolving their initializer.
 
 The scanner keeps the original list if no string contains an unescaped opening brace. It shifts simple interpolation fragments into the output list once. A nested quotation triggers recursive expansion with the original byte offset. This preserves diagnostic coordinates through nested strings and CRLF line endings.
 

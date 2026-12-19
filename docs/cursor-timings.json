@@ -1,0 +1,3213 @@
+{
+  "previous": "6d87076461004245ff9dc56c0bb7bfa503e1e47a",
+  "candidate": "9e6b826bba297791a07a2c8b8b32fb796a625935",
+  "reports": [
+    {
+      "schema": 1,
+      "system": "Darwin",
+      "arch": "arm64",
+      "commit": "9e6b826bba297791a07a2c8b8b32fb796a625935",
+      "host_cc": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "iterations": 3000000,
+      "reports": {
+        "candidate": {
+          "grammar": "uppercase",
+          "source_sha256": {
+            "kernel.arn": "537a719e4573818ad394e659658e4c95906a43388d12e0310da790072ecc0a35",
+            "names-500.arn": "53421af64e43cd9f133fd27f5b344b226752ba4af802d6f397dc7998dd95b7e6",
+            "names-1000.arn": "18fbee60d2e4f9a9abfa3bfb4447016a3f0042ab129f9a9cf41643277997fe8f",
+            "names-2000.arn": "58c13dae451866a341e73b2d58f80af92d5bcd8f04077fda7f9c9bc51c2a6ccb",
+            "names-4000.arn": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2"
+          },
+          "compiler_bytes": 2393736,
+          "generated_c_bytes": 3276,
+          "compiler_sha256": "71030b76a57dda009538f7520bb1af95bb4e9944049584d27dfa3666ce34f2d1",
+          "timings": {
+            "check_500": {
+              "median_ms": 2.7531,
+              "mad_ms": 0.0577,
+              "samples_ms": [
+                2.8,
+                2.7838,
+                2.7572,
+                2.7531,
+                2.6954,
+                2.971,
+                2.6688,
+                2.6092,
+                2.525
+              ]
+            },
+            "check_1000": {
+              "median_ms": 3.1134,
+              "mad_ms": 0.0713,
+              "samples_ms": [
+                3.2285,
+                3.1134,
+                3.0678,
+                2.9369,
+                3.0605,
+                3.2153,
+                3.0833,
+                3.2563,
+                3.1847
+              ]
+            },
+            "check_2000": {
+              "median_ms": 4.239,
+              "mad_ms": 0.0563,
+              "samples_ms": [
+                4.239,
+                4.2953,
+                4.1426,
+                4.0261,
+                4.159,
+                4.2896,
+                4.2254,
+                4.293,
+                4.322
+              ]
+            },
+            "check_4000": {
+              "median_ms": 6.993,
+              "mad_ms": 0.1023,
+              "samples_ms": [
+                6.7441,
+                6.8009,
+                6.7083,
+                7.063,
+                6.993,
+                7.0778,
+                7.0235,
+                6.8225,
+                7.0953
+              ]
+            },
+            "format_4000": {
+              "median_ms": 8.6604,
+              "mad_ms": 0.1704,
+              "samples_ms": [
+                8.914,
+                8.8117,
+                8.9054,
+                8.9081,
+                8.49,
+                8.479,
+                8.6604,
+                8.5494,
+                8.6571
+              ]
+            },
+            "native_build": {
+              "median_ms": 36.086,
+              "mad_ms": 0.0757,
+              "samples_ms": [
+                35.7255,
+                36.1617,
+                36.086,
+                36.1083,
+                36.2758,
+                36.0875,
+                35.6525,
+                36.046,
+                35.4055
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.7337,
+              "mad_ms": 0.1453,
+              "samples_ms": [
+                14.5386,
+                12.228,
+                10.0435,
+                9.7752,
+                9.7337,
+                9.5884,
+                9.56,
+                9.6657,
+                9.7245
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 4276224,
+          "runtime_peak_rss_bytes": 1474560,
+          "doubling_ratio": 1.65
+        },
+        "baseline": {
+          "grammar": "uppercase",
+          "source_sha256": {
+            "kernel.arn": "537a719e4573818ad394e659658e4c95906a43388d12e0310da790072ecc0a35",
+            "names-500.arn": "53421af64e43cd9f133fd27f5b344b226752ba4af802d6f397dc7998dd95b7e6",
+            "names-1000.arn": "18fbee60d2e4f9a9abfa3bfb4447016a3f0042ab129f9a9cf41643277997fe8f",
+            "names-2000.arn": "58c13dae451866a341e73b2d58f80af92d5bcd8f04077fda7f9c9bc51c2a6ccb",
+            "names-4000.arn": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2"
+          },
+          "compiler_bytes": 2443576,
+          "generated_c_bytes": 3276,
+          "compiler_sha256": "b8e0fb3e87aa976b190bdffa9b2cd43e5692f8602b02427b2cbc031fdc5d5e49",
+          "timings": {
+            "check_500": {
+              "median_ms": 2.8895,
+              "mad_ms": 0.1164,
+              "samples_ms": [
+                2.9068,
+                3.0335,
+                3.0059,
+                2.7342,
+                2.7898,
+                2.6777,
+                2.7477,
+                2.8895,
+                2.9443
+              ]
+            },
+            "check_1000": {
+              "median_ms": 3.3008,
+              "mad_ms": 0.0282,
+              "samples_ms": [
+                3.329,
+                3.3008,
+                3.2763,
+                3.3174,
+                3.2734,
+                3.203,
+                3.3436,
+                3.1633,
+                3.341
+              ]
+            },
+            "check_2000": {
+              "median_ms": 4.5015,
+              "mad_ms": 0.0627,
+              "samples_ms": [
+                4.6343,
+                4.5723,
+                4.4691,
+                4.5642,
+                4.5015,
+                4.3552,
+                4.5067,
+                4.4645,
+                4.434
+              ]
+            },
+            "check_4000": {
+              "median_ms": 7.5473,
+              "mad_ms": 0.0768,
+              "samples_ms": [
+                7.5688,
+                7.4397,
+                7.6241,
+                7.4726,
+                7.3801,
+                7.429,
+                7.737,
+                7.5612,
+                7.5473
+              ]
+            },
+            "format_4000": {
+              "median_ms": 9.221,
+              "mad_ms": 0.2067,
+              "samples_ms": [
+                9.3162,
+                9.6223,
+                9.4277,
+                9.5604,
+                9.221,
+                8.9857,
+                8.8695,
+                9.0438,
+                9.0226
+              ]
+            },
+            "native_build": {
+              "median_ms": 36.0055,
+              "mad_ms": 0.2533,
+              "samples_ms": [
+                35.7522,
+                36.0055,
+                36.3126,
+                36.2988,
+                35.7133,
+                35.9758,
+                35.4203,
+                36.1091,
+                36.105
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.6518,
+              "mad_ms": 0.0629,
+              "samples_ms": [
+                20.8019,
+                11.8435,
+                10.8844,
+                9.5684,
+                9.6568,
+                9.5889,
+                9.5992,
+                9.6425,
+                9.6518
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 4308992,
+          "runtime_peak_rss_bytes": 1458176,
+          "doubling_ratio": 1.677
+        }
+      },
+      "warnings": []
+    },
+    {
+      "schema": 1,
+      "system": "Darwin",
+      "arch": "arm64",
+      "commit": "9e6b826bba297791a07a2c8b8b32fb796a625935",
+      "host_cc": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "iterations": 3000000,
+      "reports": {
+        "candidate": {
+          "grammar": "uppercase",
+          "source_sha256": {
+            "kernel.arn": "537a719e4573818ad394e659658e4c95906a43388d12e0310da790072ecc0a35",
+            "names-500.arn": "53421af64e43cd9f133fd27f5b344b226752ba4af802d6f397dc7998dd95b7e6",
+            "names-1000.arn": "18fbee60d2e4f9a9abfa3bfb4447016a3f0042ab129f9a9cf41643277997fe8f",
+            "names-2000.arn": "58c13dae451866a341e73b2d58f80af92d5bcd8f04077fda7f9c9bc51c2a6ccb",
+            "names-4000.arn": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2"
+          },
+          "compiler_bytes": 2393736,
+          "generated_c_bytes": 3276,
+          "compiler_sha256": "71030b76a57dda009538f7520bb1af95bb4e9944049584d27dfa3666ce34f2d1",
+          "timings": {
+            "check_500": {
+              "median_ms": 2.7294,
+              "mad_ms": 0.09,
+              "samples_ms": [
+                2.7294,
+                2.8338,
+                2.7843,
+                2.564,
+                2.6394,
+                2.8163,
+                2.6387,
+                2.5578,
+                2.7939
+              ]
+            },
+            "check_1000": {
+              "median_ms": 3.2718,
+              "mad_ms": 0.1183,
+              "samples_ms": [
+                3.0213,
+                3.3937,
+                3.2228,
+                3.1827,
+                3.3995,
+                3.3591,
+                3.15,
+                3.2718,
+                3.3901
+              ]
+            },
+            "check_2000": {
+              "median_ms": 4.3673,
+              "mad_ms": 0.0623,
+              "samples_ms": [
+                4.423,
+                4.3758,
+                4.3673,
+                4.305,
+                4.4756,
+                4.2038,
+                4.126,
+                4.4047,
+                4.1823
+              ]
+            },
+            "check_4000": {
+              "median_ms": 6.8272,
+              "mad_ms": 0.0789,
+              "samples_ms": [
+                6.8272,
+                6.7467,
+                6.8712,
+                6.66,
+                6.7748,
+                6.9952,
+                6.79,
+                7.0594,
+                6.9061
+              ]
+            },
+            "format_4000": {
+              "median_ms": 8.9595,
+              "mad_ms": 0.0908,
+              "samples_ms": [
+                8.9006,
+                8.9595,
+                9.0503,
+                8.9752,
+                8.7293,
+                9.0407,
+                9.0897,
+                8.7452,
+                8.7177
+              ]
+            },
+            "native_build": {
+              "median_ms": 35.9522,
+              "mad_ms": 0.1535,
+              "samples_ms": [
+                35.9725,
+                36.0052,
+                35.6322,
+                35.7987,
+                36.1819,
+                36.1862,
+                35.2339,
+                35.9172,
+                35.9522
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.6755,
+              "mad_ms": 0.0433,
+              "samples_ms": [
+                11.303,
+                10.8218,
+                9.6127,
+                9.7188,
+                9.6755,
+                9.7685,
+                9.6661,
+                9.668,
+                9.6585
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 4276224,
+          "runtime_peak_rss_bytes": 1474560,
+          "doubling_ratio": 1.563
+        },
+        "baseline": {
+          "grammar": "uppercase",
+          "source_sha256": {
+            "kernel.arn": "537a719e4573818ad394e659658e4c95906a43388d12e0310da790072ecc0a35",
+            "names-500.arn": "53421af64e43cd9f133fd27f5b344b226752ba4af802d6f397dc7998dd95b7e6",
+            "names-1000.arn": "18fbee60d2e4f9a9abfa3bfb4447016a3f0042ab129f9a9cf41643277997fe8f",
+            "names-2000.arn": "58c13dae451866a341e73b2d58f80af92d5bcd8f04077fda7f9c9bc51c2a6ccb",
+            "names-4000.arn": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2"
+          },
+          "compiler_bytes": 2443576,
+          "generated_c_bytes": 3276,
+          "compiler_sha256": "b8e0fb3e87aa976b190bdffa9b2cd43e5692f8602b02427b2cbc031fdc5d5e49",
+          "timings": {
+            "check_500": {
+              "median_ms": 2.8545,
+              "mad_ms": 0.0687,
+              "samples_ms": [
+                2.8705,
+                2.9165,
+                2.911,
+                2.9515,
+                2.8545,
+                2.6766,
+                2.7745,
+                2.5216,
+                2.7858
+              ]
+            },
+            "check_1000": {
+              "median_ms": 3.3258,
+              "mad_ms": 0.1138,
+              "samples_ms": [
+                3.0688,
+                3.2687,
+                3.426,
+                3.4396,
+                3.1743,
+                3.3258,
+                3.414,
+                3.5396,
+                3.2053
+              ]
+            },
+            "check_2000": {
+              "median_ms": 4.4937,
+              "mad_ms": 0.0875,
+              "samples_ms": [
+                4.625,
+                4.6518,
+                4.4616,
+                4.4526,
+                4.4062,
+                4.4455,
+                4.7094,
+                4.4937,
+                4.6908
+              ]
+            },
+            "check_4000": {
+              "median_ms": 7.4839,
+              "mad_ms": 0.0991,
+              "samples_ms": [
+                7.3848,
+                7.4839,
+                7.1265,
+                7.3335,
+                7.5031,
+                7.6345,
+                7.5427,
+                7.5571,
+                7.349
+              ]
+            },
+            "format_4000": {
+              "median_ms": 9.3045,
+              "mad_ms": 0.2021,
+              "samples_ms": [
+                9.0985,
+                9.5077,
+                9.1024,
+                9.4428,
+                9.1731,
+                9.549,
+                9.3045,
+                9.0171,
+                9.3695
+              ]
+            },
+            "native_build": {
+              "median_ms": 35.9514,
+              "mad_ms": 0.0917,
+              "samples_ms": [
+                35.7067,
+                36.2987,
+                35.9299,
+                35.5746,
+                35.9071,
+                36.1314,
+                35.9514,
+                36.0431,
+                36.0032
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.6046,
+              "mad_ms": 0.1259,
+              "samples_ms": [
+                12.5985,
+                10.0128,
+                9.9665,
+                9.6046,
+                9.5626,
+                9.5807,
+                9.4341,
+                9.4787,
+                9.647
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 4308992,
+          "runtime_peak_rss_bytes": 1458176,
+          "doubling_ratio": 1.665
+        }
+      },
+      "warnings": []
+    },
+    {
+      "schema": 1,
+      "system": "Darwin",
+      "arch": "arm64",
+      "commit": "9e6b826bba297791a07a2c8b8b32fb796a625935",
+      "host_cc": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "iterations": 3000000,
+      "reports": {
+        "candidate": {
+          "grammar": "uppercase",
+          "source_sha256": {
+            "kernel.arn": "537a719e4573818ad394e659658e4c95906a43388d12e0310da790072ecc0a35",
+            "names-500.arn": "53421af64e43cd9f133fd27f5b344b226752ba4af802d6f397dc7998dd95b7e6",
+            "names-1000.arn": "18fbee60d2e4f9a9abfa3bfb4447016a3f0042ab129f9a9cf41643277997fe8f",
+            "names-2000.arn": "58c13dae451866a341e73b2d58f80af92d5bcd8f04077fda7f9c9bc51c2a6ccb",
+            "names-4000.arn": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2"
+          },
+          "compiler_bytes": 2393736,
+          "generated_c_bytes": 3276,
+          "compiler_sha256": "71030b76a57dda009538f7520bb1af95bb4e9944049584d27dfa3666ce34f2d1",
+          "timings": {
+            "check_500": {
+              "median_ms": 2.6915,
+              "mad_ms": 0.0953,
+              "samples_ms": [
+                2.5962,
+                2.6681,
+                2.7726,
+                2.6915,
+                2.7335,
+                2.5355,
+                2.5342,
+                2.794,
+                2.7901
+              ]
+            },
+            "check_1000": {
+              "median_ms": 3.1685,
+              "mad_ms": 0.0943,
+              "samples_ms": [
+                3.2668,
+                2.9573,
+                3.4085,
+                3.0591,
+                3.2628,
+                3.1253,
+                3.0931,
+                3.1685,
+                3.1746
+              ]
+            },
+            "check_2000": {
+              "median_ms": 4.2393,
+              "mad_ms": 0.0632,
+              "samples_ms": [
+                4.0861,
+                4.1981,
+                4.4398,
+                4.1536,
+                4.2229,
+                4.3025,
+                4.3333,
+                4.2917,
+                4.2393
+              ]
+            },
+            "check_4000": {
+              "median_ms": 6.8122,
+              "mad_ms": 0.0939,
+              "samples_ms": [
+                6.9603,
+                6.9361,
+                6.7389,
+                6.6608,
+                6.8295,
+                6.8168,
+                6.7183,
+                6.6048,
+                6.8122
+              ]
+            },
+            "format_4000": {
+              "median_ms": 8.8154,
+              "mad_ms": 0.0696,
+              "samples_ms": [
+                8.817,
+                8.8154,
+                8.8698,
+                8.4317,
+                8.8784,
+                8.7458,
+                8.9017,
+                8.5396,
+                8.6257
+              ]
+            },
+            "native_build": {
+              "median_ms": 36.0059,
+              "mad_ms": 0.2825,
+              "samples_ms": [
+                36.0154,
+                35.9989,
+                36.463,
+                37.5793,
+                36.0059,
+                35.322,
+                35.6818,
+                35.93,
+                36.2884
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.6909,
+              "mad_ms": 0.0798,
+              "samples_ms": [
+                11.0565,
+                10.4127,
+                9.7468,
+                9.6608,
+                9.6909,
+                9.6111,
+                9.5557,
+                9.5839,
+                9.6973
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 4325376,
+          "runtime_peak_rss_bytes": 1474560,
+          "doubling_ratio": 1.607
+        },
+        "baseline": {
+          "grammar": "uppercase",
+          "source_sha256": {
+            "kernel.arn": "537a719e4573818ad394e659658e4c95906a43388d12e0310da790072ecc0a35",
+            "names-500.arn": "53421af64e43cd9f133fd27f5b344b226752ba4af802d6f397dc7998dd95b7e6",
+            "names-1000.arn": "18fbee60d2e4f9a9abfa3bfb4447016a3f0042ab129f9a9cf41643277997fe8f",
+            "names-2000.arn": "58c13dae451866a341e73b2d58f80af92d5bcd8f04077fda7f9c9bc51c2a6ccb",
+            "names-4000.arn": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2"
+          },
+          "compiler_bytes": 2443576,
+          "generated_c_bytes": 3276,
+          "compiler_sha256": "b8e0fb3e87aa976b190bdffa9b2cd43e5692f8602b02427b2cbc031fdc5d5e49",
+          "timings": {
+            "check_500": {
+              "median_ms": 2.7797,
+              "mad_ms": 0.0392,
+              "samples_ms": [
+                2.7543,
+                2.6437,
+                2.8411,
+                2.7678,
+                2.6262,
+                2.8189,
+                2.8055,
+                2.7797,
+                2.82
+              ]
+            },
+            "check_1000": {
+              "median_ms": 3.3601,
+              "mad_ms": 0.0833,
+              "samples_ms": [
+                3.316,
+                3.1815,
+                3.5094,
+                3.3665,
+                3.3601,
+                3.2592,
+                3.2768,
+                3.4989,
+                3.3932
+              ]
+            },
+            "check_2000": {
+              "median_ms": 4.5993,
+              "mad_ms": 0.0645,
+              "samples_ms": [
+                4.6749,
+                4.499,
+                4.6638,
+                4.5993,
+                4.7549,
+                4.5215,
+                4.6229,
+                4.5403,
+                4.5908
+              ]
+            },
+            "check_4000": {
+              "median_ms": 7.2748,
+              "mad_ms": 0.1046,
+              "samples_ms": [
+                7.153,
+                7.2158,
+                7.1876,
+                7.2404,
+                7.3933,
+                7.4548,
+                7.3794,
+                7.4013,
+                7.2748
+              ]
+            },
+            "format_4000": {
+              "median_ms": 9.078,
+              "mad_ms": 0.0576,
+              "samples_ms": [
+                9.2319,
+                8.9782,
+                9.1529,
+                9.0325,
+                9.1356,
+                9.063,
+                9.2183,
+                9.078,
+                9.0562
+              ]
+            },
+            "native_build": {
+              "median_ms": 36.1155,
+              "mad_ms": 0.1262,
+              "samples_ms": [
+                36.1155,
+                36.2309,
+                36.1607,
+                36.2417,
+                35.9197,
+                35.5758,
+                36.0613,
+                36.355,
+                35.804
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.6889,
+              "mad_ms": 0.075,
+              "samples_ms": [
+                11.8495,
+                9.9375,
+                9.7639,
+                9.5385,
+                9.7057,
+                9.6564,
+                9.6889,
+                9.6461,
+                9.5786
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 4308992,
+          "runtime_peak_rss_bytes": 1458176,
+          "doubling_ratio": 1.582
+        }
+      },
+      "warnings": []
+    },
+    {
+      "schema": 1,
+      "system": "Darwin",
+      "arch": "arm64",
+      "commit": "9e6b826bba297791a07a2c8b8b32fb796a625935",
+      "host_cc": "Apple clang version 21.0.0 (clang-2100.5.3.3)",
+      "iterations": 3000000,
+      "reports": {
+        "candidate": {
+          "grammar": "uppercase",
+          "source_sha256": {
+            "kernel.arn": "537a719e4573818ad394e659658e4c95906a43388d12e0310da790072ecc0a35",
+            "names-500.arn": "53421af64e43cd9f133fd27f5b344b226752ba4af802d6f397dc7998dd95b7e6",
+            "names-1000.arn": "18fbee60d2e4f9a9abfa3bfb4447016a3f0042ab129f9a9cf41643277997fe8f",
+            "names-2000.arn": "58c13dae451866a341e73b2d58f80af92d5bcd8f04077fda7f9c9bc51c2a6ccb",
+            "names-4000.arn": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2"
+          },
+          "compiler_bytes": 2393736,
+          "generated_c_bytes": 3276,
+          "compiler_sha256": "71030b76a57dda009538f7520bb1af95bb4e9944049584d27dfa3666ce34f2d1",
+          "timings": {
+            "check_500": {
+              "median_ms": 2.719,
+              "mad_ms": 0.0234,
+              "samples_ms": [
+                2.7045,
+                2.64,
+                2.7903,
+                2.6956,
+                2.785,
+                2.7385,
+                2.719,
+                2.7226,
+                2.609
+              ]
+            },
+            "check_1000": {
+              "median_ms": 3.1156,
+              "mad_ms": 0.0258,
+              "samples_ms": [
+                2.9957,
+                3.0913,
+                3.1414,
+                3.1005,
+                3.4847,
+                3.2657,
+                3.1156,
+                3.1258,
+                2.9887
+              ]
+            },
+            "check_2000": {
+              "median_ms": 4.256,
+              "mad_ms": 0.048,
+              "samples_ms": [
+                4.3503,
+                4.0679,
+                4.2289,
+                4.208,
+                4.3965,
+                4.2889,
+                4.256,
+                4.3178,
+                4.242
+              ]
+            },
+            "check_4000": {
+              "median_ms": 6.8257,
+              "mad_ms": 0.0705,
+              "samples_ms": [
+                6.8921,
+                6.8257,
+                6.8962,
+                6.801,
+                6.6549,
+                6.845,
+                7.0218,
+                6.7405,
+                6.6428
+              ]
+            },
+            "format_4000": {
+              "median_ms": 8.7628,
+              "mad_ms": 0.157,
+              "samples_ms": [
+                8.6985,
+                9.0124,
+                9.14,
+                8.5287,
+                8.3618,
+                8.7178,
+                8.8604,
+                8.9198,
+                8.7628
+              ]
+            },
+            "native_build": {
+              "median_ms": 35.8137,
+              "mad_ms": 0.3008,
+              "samples_ms": [
+                35.4331,
+                35.7362,
+                35.8137,
+                36.1145,
+                36.0256,
+                36.2547,
+                35.2661,
+                35.6432,
+                36.3141
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.647,
+              "mad_ms": 0.0751,
+              "samples_ms": [
+                10.8815,
+                10.6506,
+                9.6442,
+                9.5313,
+                9.5719,
+                9.641,
+                9.723,
+                9.6819,
+                9.647
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 4227072,
+          "runtime_peak_rss_bytes": 1474560,
+          "doubling_ratio": 1.604
+        },
+        "baseline": {
+          "grammar": "legacy",
+          "source_sha256": {
+            "kernel.arn": "0b68146ef03c71bb9c9057cdab108dd3c0ed36974b76df9fa01094ec746d5996",
+            "names-500.arn": "e6b1731301878d11b2409a9fd3b5c41e17c3ce25134455a6d70a3edcb3688b2d",
+            "names-1000.arn": "6599dc6860c884af9d5b56a15153073fde5f64f829acd56458b8bb89e2c8789c",
+            "names-2000.arn": "08bece34b5b41dc0a8cc7308310c506b55aa4d13e54e4f5c5de57000c98e710d",
+            "names-4000.arn": "b52fcb18001b9de4d4092d40d40f6108131fb18d20460745e8efdee0a8bef843"
+          },
+          "compiler_bytes": 923992,
+          "generated_c_bytes": 8204,
+          "compiler_sha256": "86fcf5c6264cd454439f5d77ca712e2f10def9411419cde68e11c0c2fa22f975",
+          "timings": {
+            "check_500": {
+              "median_ms": 1.8977,
+              "mad_ms": 0.0678,
+              "samples_ms": [
+                1.956,
+                1.8521,
+                1.9826,
+                1.844,
+                1.8977,
+                1.756,
+                2.004,
+                1.9655,
+                1.734
+              ]
+            },
+            "check_1000": {
+              "median_ms": 2.0202,
+              "mad_ms": 0.0474,
+              "samples_ms": [
+                2.2025,
+                2.0202,
+                2.155,
+                1.9728,
+                2.0724,
+                1.9827,
+                2.0448,
+                2.0173,
+                1.8495
+              ]
+            },
+            "check_2000": {
+              "median_ms": 2.5115,
+              "mad_ms": 0.1355,
+              "samples_ms": [
+                2.3975,
+                2.326,
+                2.3653,
+                2.5115,
+                2.7563,
+                2.7515,
+                2.5728,
+                2.376,
+                2.543
+              ]
+            },
+            "check_4000": {
+              "median_ms": 3.3197,
+              "mad_ms": 0.071,
+              "samples_ms": [
+                3.3125,
+                3.3362,
+                3.1821,
+                3.2487,
+                3.473,
+                3.3197,
+                3.3269,
+                3.1256,
+                3.4725
+              ]
+            },
+            "format_4000": {
+              "median_ms": 9.9891,
+              "mad_ms": 0.1994,
+              "samples_ms": [
+                10.1058,
+                9.585,
+                10.1885,
+                9.622,
+                9.9891,
+                9.9309,
+                9.9049,
+                10.214,
+                10.3577
+              ]
+            },
+            "native_build": {
+              "median_ms": 35.8122,
+              "mad_ms": 0.3103,
+              "samples_ms": [
+                35.8122,
+                36.1929,
+                35.9001,
+                35.5019,
+                35.6241,
+                35.5509,
+                35.4482,
+                37.7615,
+                36.2571
+              ]
+            },
+            "runtime": {
+              "median_ms": 9.7508,
+              "mad_ms": 0.0612,
+              "samples_ms": [
+                11.915,
+                10.0323,
+                9.812,
+                9.7429,
+                9.5977,
+                9.63,
+                9.7508,
+                9.7404,
+                9.793
+              ]
+            }
+          },
+          "native_bytes": 33432,
+          "check_4000_peak_rss_bytes": 2473984,
+          "runtime_peak_rss_bytes": 1458176,
+          "doubling_ratio": 1.322
+        }
+      },
+      "warnings": [
+        "check_1000",
+        "check_2000",
+        "check_4000"
+      ]
+    }
+  ],
+  "workloads": {
+    "measure": {
+      "source_sha256": "0ddc6b0cc47e14e8279cfc25c14d28e962bce7e129f2d0f8249e37fd9efcf4b2",
+      "previous": {
+        "check_ms": [
+          7.573,
+          7.178,
+          7.246,
+          7.286,
+          7.287,
+          7.428,
+          7.395,
+          7.511,
+          7.448
+        ],
+        "peak_rss_bytes": [
+          4276224,
+          4292608,
+          4308992,
+          4325376,
+          4325376,
+          4374528,
+          4374528,
+          4292608,
+          4308992
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 1.210 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.354 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.547 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.841 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.148 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.030 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.330 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.495 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.641 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.065 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.026 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.324 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.475 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.630 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.063 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.011 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.362 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.495 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.645 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.070 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.016 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.336 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.488 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.655 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.057 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.023 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.367 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.503 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.630 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.049 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.046 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.338 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.475 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.643 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.049 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.047 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.342 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.488 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.621 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.065 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.096 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.338 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.503 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.667 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.070 0/0 8004/237906 0/0 44/262720"
+          ]
+        ],
+        "tokens": {
+          "entry": 1572840,
+          "high": 1572840,
+          "requests": 3145296,
+          "live": 0,
+          "sum": 72006
+        }
+      },
+      "candidate": {
+        "check_ms": [
+          7.027,
+          6.783,
+          6.972,
+          6.73,
+          6.693,
+          6.694,
+          6.793,
+          6.638,
+          7.136
+        ],
+        "peak_rss_bytes": [
+          4276224,
+          4276224,
+          4325376,
+          4259840,
+          4276224,
+          4276224,
+          4276224,
+          4276224,
+          4227072
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 0.998 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.313 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.918 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.645 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.047 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.993 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.326 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.912 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.656 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.039 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.984 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.316 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.908 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.628 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.046 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.996 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.364 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.920 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.638 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.054 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.032 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.312 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.921 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.616 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.036 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.067 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.345 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.959 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.655 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.058 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.031 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.328 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.910 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.659 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.065 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.089 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.343 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.975 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.634 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.065 0/0 8004/237906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.025 0/0 11/716935 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.330 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.033 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.667 0/0 8038/239423 20/196600 168/544896",
+            "finished 1.075 0/0 8004/237906 0/0 44/262720"
+          ]
+        ],
+        "tokens": {
+          "entry": 1572840,
+          "high": 1572840,
+          "requests": 3145296,
+          "live": 0,
+          "sum": 72006
+        }
+      }
+    },
+    "mixed-lookup": {
+      "source_sha256": "89fe6b254d1abdfa3c9b9df854da82456db1c625d78f307a7f19cbe4ce94ad25",
+      "previous": {
+        "check_ms": [
+          7.848,
+          7.41,
+          7.406,
+          7.37,
+          7.561,
+          7.442,
+          7.16,
+          7.078,
+          7.015
+        ],
+        "peak_rss_bytes": [
+          4308992,
+          4358144,
+          4308992,
+          4308992,
+          4292608,
+          4308992,
+          4292608,
+          4308992,
+          4292608
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 1.240 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.266 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.329 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.498 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.375 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.144 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.255 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.237 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.465 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.267 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.209 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.296 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.241 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.487 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.293 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.234 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.276 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.246 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.487 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.297 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.207 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.292 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.252 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.479 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.328 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.187 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.286 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.238 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.464 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.303 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.120 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.264 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.246 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.448 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.269 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.136 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.275 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.244 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.455 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.266 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.127 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.255 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.221 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.453 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.264 0/0 16004/549906 0/0 44/262720"
+          ]
+        ],
+        "tokens": {
+          "entry": 786408,
+          "high": 786408,
+          "requests": 1572456,
+          "live": 0,
+          "sum": 60006
+        }
+      },
+      "candidate": {
+        "check_ms": [
+          6.775,
+          6.776,
+          6.826,
+          7.155,
+          6.859,
+          6.86,
+          6.613,
+          6.718,
+          6.732
+        ],
+        "peak_rss_bytes": [
+          4292608,
+          4259840,
+          4259840,
+          4259840,
+          4276224,
+          4259840,
+          4292608,
+          4292608,
+          4259840
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 1.237 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.261 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.811 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.491 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.315 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.214 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.264 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.833 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.513 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.290 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.109 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.248 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.776 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.447 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.253 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.127 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.255 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.775 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.470 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.263 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.123 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.263 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.790 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.487 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.262 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.124 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.259 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.827 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.519 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.253 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.130 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.247 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.758 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.448 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.243 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.108 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.256 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.763 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.452 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.249 0/0 16004/549906 0/0 44/262720"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.103 0/0 11/760940 32/1574624 0/0",
+            "SYNTAX.PARSE_PROJECT 0.259 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.774 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 1.430 0/0 8038/271423 20/196600 168/544896",
+            "finished 1.240 0/0 16004/549906 0/0 44/262720"
+          ]
+        ],
+        "tokens": {
+          "entry": 786408,
+          "high": 786408,
+          "requests": 1572456,
+          "live": 0,
+          "sum": 60006
+        }
+      }
+    },
+    "literal-string": {
+      "source_sha256": "67b37ccab1a792093bbbc2eacbbd3d2f915faf7e141125c65f301ffcc6f5f6dd",
+      "previous": {
+        "check_ms": [
+          6.308,
+          6.204,
+          6.445,
+          6.253,
+          6.208,
+          6.466,
+          6.255,
+          6.384,
+          6.294
+        ],
+        "peak_rss_bytes": [
+          4014080,
+          4014080,
+          4014080,
+          3997696,
+          4014080,
+          4014080,
+          4014080,
+          4014080,
+          4014080
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 1.210 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.209 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.331 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.411 0/0 38/1643 7/280 80/19456",
+            "finished 1.243 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.240 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.212 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.365 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.397 0/0 38/1643 7/280 80/19456",
+            "finished 1.216 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.178 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.197 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.341 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.390 0/0 38/1643 7/280 80/19456",
+            "finished 1.226 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.222 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.209 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.349 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.423 0/0 38/1643 7/280 80/19456",
+            "finished 1.231 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.213 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.196 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.343 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.418 0/0 38/1643 7/280 80/19456",
+            "finished 1.214 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.229 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.216 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.354 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.418 0/0 38/1643 7/280 80/19456",
+            "finished 1.229 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.229 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.200 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.353 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.415 0/0 38/1643 7/280 80/19456",
+            "finished 1.248 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.185 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.216 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.361 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.432 0/0 38/1643 7/280 80/19456",
+            "finished 1.249 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.213 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.214 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.374 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.448 0/0 38/1643 7/280 80/19456",
+            "finished 1.264 0/0 24004/876126 0/0 0/0"
+          ]
+        ],
+        "tokens": {
+          "entry": 1572840,
+          "high": 1572840,
+          "requests": 3145296,
+          "live": 0,
+          "sum": 60006
+        }
+      },
+      "candidate": {
+        "check_ms": [
+          5.645,
+          5.966,
+          6.044,
+          5.975,
+          5.967,
+          5.917,
+          5.891,
+          6.217,
+          5.669
+        ],
+        "peak_rss_bytes": [
+          3964928,
+          3964928,
+          3981312,
+          3964928,
+          3981312,
+          3981312,
+          3964928,
+          3981312,
+          3981312
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 1.260 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.212 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.932 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.399 0/0 38/1643 7/280 80/19456",
+            "finished 1.228 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.179 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.197 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.893 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.385 0/0 38/1643 7/280 80/19456",
+            "finished 1.192 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.176 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.200 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.918 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.380 0/0 38/1643 7/280 80/19456",
+            "finished 1.201 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.192 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.210 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.896 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.400 0/0 38/1643 7/280 80/19456",
+            "finished 1.198 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.179 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.209 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.894 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.396 0/0 38/1643 7/280 80/19456",
+            "finished 1.192 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.267 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.197 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.954 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.449 0/0 38/1643 7/280 80/19456",
+            "finished 1.251 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.209 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.213 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.938 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.425 0/0 38/1643 7/280 80/19456",
+            "finished 1.200 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.193 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.193 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 0.907 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.435 0/0 38/1643 7/280 80/19456",
+            "finished 1.236 0/0 24004/876126 0/0 0/0"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 1.173 0/0 12/1388560 33/3147464 0/0",
+            "SYNTAX.PARSE_PROJECT 0.198 0/0 0/0 0/0 0/0",
+            "SYNTAX.PROJECT 1.025 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.443 0/0 38/1643 7/280 80/19456",
+            "finished 1.216 0/0 24004/876126 0/0 0/0"
+          ]
+        ],
+        "tokens": {
+          "entry": 1572840,
+          "high": 1572840,
+          "requests": 3145296,
+          "live": 0,
+          "sum": 60006
+        }
+      }
+    },
+    "nested-reuse": {
+      "source_sha256": "2719e303ecba679cf4c64fcd85fa26f9f70896926818dbf84452a7010d9ddada",
+      "previous": {
+        "check_ms": [
+          3.46,
+          3.421,
+          3.632,
+          3.354,
+          3.321,
+          3.537,
+          3.493,
+          3.322,
+          3.453
+        ],
+        "peak_rss_bytes": [
+          3063808,
+          3063808,
+          3080192,
+          3063808,
+          3063808,
+          3080192,
+          3063808,
+          3063808,
+          3080192
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 0.206 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.442 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.228 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.304 0/0 1539/40669 9/352 88/19840",
+            "finished 0.701 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.206 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.446 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.230 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.300 0/0 1539/40669 9/352 88/19840",
+            "finished 0.606 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.206 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.459 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.232 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.309 0/0 1539/40669 9/352 88/19840",
+            "finished 0.626 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.209 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.038 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.459 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.245 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.318 0/0 1539/40669 9/352 88/19840",
+            "finished 0.617 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.206 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.443 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.232 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.306 0/0 1539/40669 9/352 88/19840",
+            "finished 0.610 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.202 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.460 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.248 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.314 0/0 1539/40669 9/352 88/19840",
+            "finished 0.635 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.212 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.450 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.229 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.312 0/0 1539/40669 9/352 88/19840",
+            "finished 0.622 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.198 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.037 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.448 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.222 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.294 0/0 1539/40669 9/352 88/19840",
+            "finished 0.604 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.197 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.440 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.217 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.299 0/0 1539/40669 9/352 88/19840",
+            "finished 0.600 0/0 9005/288152 0/0 4/192"
+          ]
+        ],
+        "tokens": {
+          "entry": 393192,
+          "high": 589848,
+          "requests": 1322904,
+          "live": 0,
+          "sum": 57016
+        }
+      },
+      "candidate": {
+        "check_ms": [
+          3.591,
+          3.57,
+          3.282,
+          3.457,
+          3.433,
+          3.504,
+          3.413,
+          3.596,
+          3.143
+        ],
+        "peak_rss_bytes": [
+          3063808,
+          3063808,
+          3080192,
+          3063808,
+          3063808,
+          3063808,
+          3063808,
+          3063808,
+          3063808
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 0.202 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.386 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.222 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.299 0/0 1539/40669 9/352 88/19840",
+            "finished 0.624 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.194 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.389 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.224 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.303 0/0 1539/40669 9/352 88/19840",
+            "finished 0.619 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.195 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.388 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.224 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.311 0/0 1539/40669 9/352 88/19840",
+            "finished 0.614 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.207 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.034 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.407 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.231 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.310 0/0 1539/40669 9/352 88/19840",
+            "finished 0.628 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.209 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.402 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.234 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.323 0/0 1539/40669 9/352 88/19840",
+            "finished 0.629 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.206 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.390 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.242 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.305 0/0 1539/40669 9/352 88/19840",
+            "finished 0.629 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.196 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.388 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.220 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.306 0/0 1539/40669 9/352 88/19840",
+            "finished 0.621 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.204 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.401 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.245 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.311 0/0 1539/40669 9/352 88/19840",
+            "finished 0.640 0/0 9005/288152 0/0 4/192"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.197 0/0 9/171074 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.392 0/0 1500/39000 4515/1002096 0/0",
+            "SYNTAX.PROJECT 0.241 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.309 0/0 1539/40669 9/352 88/19840",
+            "finished 0.637 0/0 9005/288152 0/0 4/192"
+          ]
+        ],
+        "tokens": {
+          "entry": 393192,
+          "high": 589848,
+          "requests": 1322904,
+          "live": 0,
+          "sum": 57016
+        }
+      }
+    },
+    "arithmetic": {
+      "source_sha256": "b56e867b1b908c8faeb3347fb4e0c30cf5166fab3e448c97fbd06b7c48727277",
+      "previous": {
+        "check_ms": [
+          4.11,
+          4.142,
+          4.193,
+          4.182,
+          4.173,
+          4.593,
+          4.145,
+          4.139,
+          4.235
+        ],
+        "peak_rss_bytes": [
+          3244032,
+          3244032,
+          3244032,
+          3244032,
+          3244032,
+          3244032,
+          3244032,
+          3244032,
+          3244032
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 0.209 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.568 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.273 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.280 0/0 1541/40736 10/408 88/19840",
+            "finished 1.204 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.206 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.029 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.564 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.280 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.288 0/0 1541/40736 10/408 88/19840",
+            "finished 1.233 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.211 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.034 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.570 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.287 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.290 0/0 1541/40736 10/408 88/19840",
+            "finished 1.203 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.204 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.575 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.270 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.284 0/0 1541/40736 10/408 88/19840",
+            "finished 1.205 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.218 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.561 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.285 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.288 0/0 1541/40736 10/408 88/19840",
+            "finished 1.208 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.213 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.570 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.275 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.289 0/0 1541/40736 10/408 88/19840",
+            "finished 1.239 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.209 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.575 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.272 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.285 0/0 1541/40736 10/408 88/19840",
+            "finished 1.238 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.217 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.573 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.278 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.294 0/0 1541/40736 10/408 88/19840",
+            "finished 1.265 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.212 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.568 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.286 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.314 0/0 1541/40736 10/408 88/19840",
+            "finished 1.292 0/0 15009/456264 4500/120000 8/384"
+          ]
+        ],
+        "tokens": {
+          "entry": 786408,
+          "high": 983160,
+          "requests": 2361312,
+          "live": 0,
+          "sum": 100520
+        }
+      },
+      "candidate": {
+        "check_ms": [
+          4.032,
+          4.05,
+          4.132,
+          4.156,
+          4.162,
+          4.012,
+          4.099,
+          4.263,
+          4.288
+        ],
+        "peak_rss_bytes": [
+          3244032,
+          3244032,
+          3244032,
+          3260416,
+          3244032,
+          3244032,
+          3244032,
+          3227648,
+          3244032
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 0.207 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.508 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.253 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.291 0/0 1541/40736 10/408 88/19840",
+            "finished 1.198 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.201 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.503 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.261 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.288 0/0 1541/40736 10/408 88/19840",
+            "finished 1.210 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.210 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.501 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.274 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.286 0/0 1541/40736 10/408 88/19840",
+            "finished 1.195 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.204 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.536 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.284 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.296 0/0 1541/40736 10/408 88/19840",
+            "finished 1.267 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.205 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.506 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.264 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.282 0/0 1541/40736 10/408 88/19840",
+            "finished 1.199 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.220 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.517 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.278 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.304 0/0 1541/40736 10/408 88/19840",
+            "finished 1.242 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.203 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.029 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.499 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.277 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.289 0/0 1541/40736 10/408 88/19840",
+            "finished 1.203 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.219 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.515 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.254 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.291 0/0 1541/40736 10/408 88/19840",
+            "finished 1.225 0/0 15009/456264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.214 0/0 9/177072 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 0.509 0/0 1500/45000 6016/2040504 0/0",
+            "SYNTAX.PROJECT 0.262 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.285 0/0 1541/40736 10/408 88/19840",
+            "finished 1.221 0/0 15009/456264 4500/120000 8/384"
+          ]
+        ],
+        "tokens": {
+          "entry": 786408,
+          "high": 983160,
+          "requests": 2361312,
+          "live": 0,
+          "sum": 100520
+        }
+      }
+    },
+    "nested": {
+      "source_sha256": "5485be958e9ad2995c3ac5af83c04c2853c37a0e3c67fa5dba2da8a6502b1fe2",
+      "previous": {
+        "check_ms": [
+          7.049,
+          7.194,
+          7.254,
+          7.524,
+          7.359,
+          7.262,
+          7.134,
+          7.101,
+          7.035
+        ],
+        "peak_rss_bytes": [
+          3866624,
+          3866624,
+          3883008,
+          3866624,
+          3866624,
+          3883008,
+          3866624,
+          3883008,
+          3866624
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 0.298 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.483 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.644 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.652 0/0 4541/118736 10/408 88/19840",
+            "finished 2.345 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.310 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.492 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.688 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.666 0/0 4541/118736 10/408 88/19840",
+            "finished 2.405 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.313 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.037 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.505 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.722 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.684 0/0 4541/118736 10/408 88/19840",
+            "finished 2.411 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.299 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.038 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.470 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.692 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.670 0/0 4541/118736 10/408 88/19840",
+            "finished 2.358 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.311 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.038 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.508 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.720 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.678 0/0 4541/118736 10/408 88/19840",
+            "finished 2.437 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.302 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.034 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.501 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.711 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.667 0/0 4541/118736 10/408 88/19840",
+            "finished 2.335 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.307 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.500 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.654 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.665 0/0 4541/118736 10/408 88/19840",
+            "finished 2.379 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.297 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.476 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.663 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.667 0/0 4541/118736 10/408 88/19840",
+            "finished 2.342 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.303 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.034 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.510 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.648 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.676 0/0 4541/118736 10/408 88/19840",
+            "finished 2.385 0/0 28509/861264 4500/120000 8/384"
+          ]
+        ],
+        "tokens": {
+          "entry": 1572840,
+          "high": 1769856,
+          "requests": 5302152,
+          "live": 0,
+          "sum": 235520
+        }
+      },
+      "candidate": {
+        "check_ms": [
+          7.125,
+          7.162,
+          7.013,
+          7.029,
+          7.822,
+          7.138,
+          7.042,
+          6.847,
+          6.809
+        ],
+        "peak_rss_bytes": [
+          3866624,
+          3866624,
+          3866624,
+          3866624,
+          3866624,
+          3866624,
+          3866624,
+          3866624,
+          3866624
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 0.299 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.425 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.641 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.696 0/0 4541/118736 10/408 88/19840",
+            "finished 2.389 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.318 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.031 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.486 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.685 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.698 0/0 4541/118736 10/408 88/19840",
+            "finished 2.461 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.316 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.497 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.699 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.674 0/0 4541/118736 10/408 88/19840",
+            "finished 2.463 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.300 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.037 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.461 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.685 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.671 0/0 4541/118736 10/408 88/19840",
+            "finished 2.379 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.314 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.473 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.704 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.682 0/0 4541/118736 10/408 88/19840",
+            "finished 2.466 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.299 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.447 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.632 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.669 0/0 4541/118736 10/408 88/19840",
+            "finished 2.388 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.292 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.032 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.409 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.616 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.640 0/0 4541/118736 10/408 88/19840",
+            "finished 2.346 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.301 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.429 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.647 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.665 0/0 4541/118736 10/408 88/19840",
+            "finished 2.343 0/0 28509/861264 4500/120000 8/384"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 0.311 0/0 10/350140 30/395024 0/0",
+            "SYNTAX.PARSE_PROJECT 0.033 0/0 0/0 0/0 0/0",
+            "SYNTAX.TARGET_NAMES 1.425 0/0 6000/177000 27017/5269344 0/0",
+            "SYNTAX.PROJECT 0.628 0/0 0/0 2/104 0/0",
+            "SYNTAX.PROJECT_BODIES 0.658 0/0 4541/118736 10/408 88/19840",
+            "finished 2.357 0/0 28509/861264 4500/120000 8/384"
+          ]
+        ],
+        "tokens": {
+          "entry": 1572840,
+          "high": 1769856,
+          "requests": 5302152,
+          "live": 0,
+          "sum": 235520
+        }
+      }
+    },
+    "scanner": {
+      "source_sha256": "3bf2e37af37b9ac5e63370b4d07a446b17998e6bd500e22fcec2a6005c30504b",
+      "files": {
+        "src/SYNTAX/checker.arn": "58b0133a19941d245aab8cc05efb6075162e477430aff6fc31f073e3e8d7dec7",
+        "src/SYNTAX/diagnostics.arn": "e9b585521d3b960a7ecc8e98323be1f895303306252c0169a322a889976751ac",
+        "src/SYNTAX/emitter.arn": "adaf2e02b21a72f3695113be098f3529fc5224b13e7b9129c76be758f43bde17",
+        "src/SYNTAX/inspect.arn": "0767ce9ddaeeb05bbfede46e47e0f4627c7c746d38b33dd297e45e69d2448258",
+        "src/SYNTAX/ir.arn": "c15b9593fc24bde4caa34b993d31ce04f7e33219e36225b52b3f9da2fb77171a",
+        "src/SYNTAX/names.arn": "ffc7b7e20775850f1bc8296e88ab918f21fdedead4aa36279d98025fd3045710",
+        "src/SYNTAX/parser.arn": "333e717060ccdfe15a768589e8791d6f4cb7a269e37a2f985ff23a75f5d66ce4",
+        "src/SYNTAX/project.arn": "2deef8c5df39ede65c743cce3f5022f2f953d6e8d676416119b1537d2dcaeb78",
+        "src/SYNTAX/resolver.arn": "c7d0fc2c18589e970c2434c29a11435f6b07036b0220d7f8ba5bac3bd7f15bb7",
+        "src/SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9"
+      },
+      "previous": {
+        "check_ms": [
+          24.716,
+          24.677,
+          24.653,
+          24.495,
+          24.87,
+          24.555,
+          24.4,
+          24.414,
+          24.643
+        ],
+        "peak_rss_bytes": [
+          7372800,
+          7340032,
+          7307264,
+          7241728,
+          7340032,
+          7241728,
+          7356416,
+          7356416,
+          7192576
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 2.415 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.212 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.298 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.186 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.186 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.419 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.193 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.099 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.169 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.105 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.163 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.436 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.215 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.062 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.139 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.070 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.195 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.713 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.231 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.060 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.078 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.289 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.079 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.172 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.518 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.196 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.111 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.262 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.114 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.130 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.182 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.212 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.278 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.388 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.414 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.208 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.294 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.183 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.186 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.414 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.198 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.100 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.167 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.107 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.164 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.433 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.221 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.067 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.137 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.071 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.204 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.711 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.237 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.038 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.060 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.080 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.291 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.080 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.174 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.516 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.206 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.111 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.269 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.114 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.120 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.182 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.191 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.172 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.134 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.394 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.215 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.296 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.184 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.420 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.187 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.098 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.168 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.105 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.159 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.434 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.215 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.064 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.136 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.069 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.193 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.707 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.224 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.060 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.034 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.076 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.289 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.075 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.169 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.517 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.193 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.107 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.264 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.111 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.117 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.179 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.189 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.208 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.234 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.530 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.230 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.299 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.186 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.196 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.428 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.209 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.108 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.173 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.111 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.172 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.442 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.239 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.067 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.139 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.075 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.211 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.717 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.251 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.062 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.085 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.291 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.085 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.182 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.534 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.209 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.118 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.271 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.120 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.123 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.182 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.223 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.234 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.501 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.385 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.219 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.293 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.180 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.419 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.188 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.097 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.178 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.108 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.159 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.433 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.216 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.062 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.136 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.069 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.192 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.711 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.229 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.034 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.060 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.075 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.288 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.075 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.166 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.523 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.189 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.106 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.264 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.113 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.119 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.188 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.245 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.377 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.389 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.212 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.290 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.178 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.183 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.416 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.192 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.099 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.168 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.104 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.160 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.439 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.219 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.065 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.136 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.071 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.199 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.711 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.233 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.060 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.078 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.290 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.077 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.169 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.517 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.194 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.112 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.263 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.112 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.117 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.182 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.190 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.217 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.114 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.413 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.212 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.298 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.186 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.420 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.191 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.097 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.169 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.103 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.159 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.434 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.216 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.062 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.136 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.070 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.193 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.711 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.225 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.061 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.077 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.289 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.080 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.173 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.519 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.192 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.111 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.263 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.113 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.116 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.181 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.189 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.178 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.220 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.361 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.210 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.287 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.181 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.189 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.413 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.190 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.098 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.168 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.104 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.159 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.442 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.217 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.062 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.136 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.073 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.192 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.704 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.226 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.060 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.076 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.290 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.076 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.169 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.516 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.196 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.107 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.264 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.115 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.118 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.181 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.190 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.171 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.198 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.423 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.218 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.292 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.185 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.419 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.191 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.097 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.171 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.104 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.160 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.435 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.215 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.062 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.140 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.070 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.199 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.709 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.231 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.062 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.079 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.286 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.078 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.170 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.530 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.195 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.108 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.262 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.112 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.116 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.184 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.189 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.224 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.254 0/0 169885/6069782 11834/345520 8632/1743232"
+          ]
+        ],
+        "tokens": {
+          "entry": 2506488,
+          "high": 4619928,
+          "requests": 9451344,
+          "live": 0,
+          "sum": 384519
+        }
+      },
+      "candidate": {
+        "check_ms": [
+          23.574,
+          23.856,
+          23.359,
+          24.462,
+          23.621,
+          23.901,
+          23.715,
+          23.723,
+          23.704
+        ],
+        "peak_rss_bytes": [
+          7356416,
+          7307264,
+          7323648,
+          7307264,
+          7454720,
+          7307264,
+          7438336,
+          7372800,
+          7290880
+        ],
+        "phase_samples": [
+          [
+            "SYNTAX.TARGET_NAMES 2.376 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.215 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.225 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.186 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.332 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.190 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.099 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.134 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.105 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.161 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.356 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.214 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.063 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.109 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.070 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.197 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.561 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.231 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.038 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.050 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.078 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.228 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.078 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.171 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.413 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.201 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.109 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.210 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.132 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.120 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.148 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.220 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.262 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.388 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.357 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.229 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.218 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.192 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.323 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.194 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.100 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.130 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.106 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.165 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.347 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.218 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.068 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.105 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.071 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.202 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.553 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.238 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.047 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.081 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.227 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.087 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.176 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.400 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.198 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.114 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.199 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.115 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.119 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.140 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.221 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.180 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.344 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.374 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.216 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.216 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.181 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.185 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.321 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.192 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.099 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.130 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.107 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.162 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.352 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.220 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.064 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.109 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.070 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.198 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.546 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.233 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.046 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.077 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.221 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.078 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.172 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.407 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.197 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.109 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.200 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.113 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.120 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.144 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.221 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.209 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.283 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.406 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.220 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.222 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.179 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.184 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.317 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.190 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.099 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.131 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.106 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.160 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.347 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.214 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.062 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.116 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.071 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.191 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.548 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.225 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.038 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.046 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.041 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.077 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.223 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.077 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.170 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.402 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.191 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.108 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.202 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.112 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.123 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.143 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.192 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.253 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.441 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.403 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.217 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.218 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.179 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.185 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.325 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.192 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.098 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.132 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.104 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.162 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.350 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.216 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.063 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.107 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.069 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.195 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.552 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.227 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.038 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.046 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.038 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.079 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.225 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.078 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.169 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.407 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.191 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.108 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.202 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.112 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.117 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.141 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.217 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.213 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.388 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.359 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.219 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.222 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.186 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.319 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.192 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.098 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.131 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.105 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.166 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.351 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.222 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.064 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.106 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.070 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.200 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.557 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.233 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.047 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.077 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.222 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.079 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.170 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.402 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.191 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.107 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.199 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.112 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.115 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.142 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.223 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.245 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.449 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.386 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.220 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.223 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.181 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.190 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.326 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.193 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.101 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.131 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.106 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.167 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.348 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.225 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.065 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.107 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.072 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.206 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.546 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.247 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.048 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.084 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.222 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.080 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.177 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.405 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.197 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.111 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.200 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.115 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.119 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.140 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.206 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.190 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.286 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.360 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.218 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.218 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.185 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.184 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.318 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.192 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.100 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.130 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.108 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.165 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.348 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.218 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.064 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.106 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.071 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.198 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.546 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.239 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.047 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.079 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.226 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.079 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.172 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.399 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.200 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.112 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.202 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.115 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.119 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.140 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.204 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.227 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.406 0/0 169885/6069782 11834/345520 8632/1743232"
+          ],
+          [
+            "SYNTAX.TARGET_NAMES 2.361 0/0 69/1255857 8399/4455408 0/0",
+            "SYNTAX.PARSE_PROJECT 0.218 0/0 1203/49893 90/5760 1344/196224",
+            "SYNTAX.TARGET_NAMES 0.227 0/0 42/1208 110/397512 0/0",
+            "SYNTAX.TARGET_NAMES 0.180 0/0 1218/50352 92/5864 1344/196224",
+            "SYNTAX.PARSE_PROJECT 0.183 0/0 1042/43051 10/640 1056/155264",
+            "SYNTAX.TARGET_NAMES 0.320 0/0 106/3286 200/796936 0/0",
+            "SYNTAX.TARGET_NAMES 0.189 0/0 1042/43051 11/808 1056/155264",
+            "SYNTAX.PARSE_PROJECT 0.098 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.TARGET_NAMES 0.131 0/0 68/2324 223/212088 0/0",
+            "SYNTAX.TARGET_NAMES 0.106 0/0 694/29565 10/640 776/114048",
+            "SYNTAX.PARSE_PROJECT 0.163 0/0 1085/43739 20/1280 1032/151552",
+            "SYNTAX.TARGET_NAMES 0.351 0/0 409/12956 1534/887208 0/0",
+            "SYNTAX.TARGET_NAMES 0.216 0/0 1096/44118 21/1672 1032/151552",
+            "SYNTAX.PARSE_PROJECT 0.067 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.TARGET_NAMES 0.107 0/0 57/2014 250/212520 0/0",
+            "SYNTAX.TARGET_NAMES 0.070 0/0 328/13519 40/2560 384/55808",
+            "SYNTAX.PARSE_PROJECT 0.197 0/0 955/30691 10/640 256/37504",
+            "SYNTAX.TARGET_NAMES 0.548 0/0 268/8699 893/848168 0/0",
+            "SYNTAX.TARGET_NAMES 0.233 0/0 958/30780 10/640 256/37504",
+            "SYNTAX.PARSE_PROJECT 0.036 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.TARGET_NAMES 0.047 0/0 11/338 18/98328 0/0",
+            "SYNTAX.TARGET_NAMES 0.035 0/0 216/9234 0/0 240/35328",
+            "SYNTAX.PARSE_PROJECT 0.077 0/0 115/4832 10/640 136/19840",
+            "SYNTAX.TARGET_NAMES 0.229 0/0 29/898 56/395640 0/0",
+            "SYNTAX.TARGET_NAMES 0.076 0/0 115/4832 11/1480 136/19840",
+            "SYNTAX.PARSE_PROJECT 0.174 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.TARGET_NAMES 0.414 0/0 186/6004 606/825184 0/0",
+            "SYNTAX.TARGET_NAMES 0.208 0/0 746/29455 20/1280 672/98560",
+            "SYNTAX.PARSE_PROJECT 0.109 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.TARGET_NAMES 0.202 0/0 105/3319 203/406672 0/0",
+            "SYNTAX.TARGET_NAMES 0.118 0/0 561/22754 30/1920 568/83072",
+            "SYNTAX.PARSE_PROJECT 0.117 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.TARGET_NAMES 0.141 0/0 105/3153 309/213368 0/0",
+            "SYNTAX.PROJECT 0.190 0/0 951/40027 0/0 1000/147200",
+            "SYNTAX.PROJECT_BODIES 4.271 0/0 46947/1599473 4201/378496 4300/647520",
+            "finished 9.410 0/0 169885/6069782 11834/345520 8632/1743232"
+          ]
+        ],
+        "tokens": {
+          "entry": 2506488,
+          "high": 4619928,
+          "requests": 9451344,
+          "live": 0,
+          "sum": 384519
+        }
+      }
+    }
+  },
+  "profiles": {
+    "scanner": {
+      "files": 11,
+      "source_bytes": 345366,
+      "phases": {
+        "collect": {
+          "elapsed_ns": 12217000,
+          "allocations": 100939,
+          "requested_bytes": 16530072,
+          "peak_rss_bytes": 6897664
+        },
+        "bodies": {
+          "elapsed_ns": 239646000,
+          "allocations": 3858581,
+          "requested_bytes": 1198265524,
+          "peak_rss_bytes": 19054592
+        }
+      }
+    },
+    "driver": {
+      "files": 1,
+      "source_bytes": 13990,
+      "phases": {
+        "collect": {
+          "elapsed_ns": 807000,
+          "allocations": 7898,
+          "requested_bytes": 1162729,
+          "peak_rss_bytes": 2539520
+        },
+        "bodies": {
+          "elapsed_ns": 5927000,
+          "allocations": 85515,
+          "requested_bytes": 25762647,
+          "peak_rss_bytes": 5079040
+        }
+      }
+    }
+  },
+  "cursor_counts": {
+    "previous": {
+      "measure": [
+        120013,
+        80008,
+        328023,
+        328023,
+        328036,
+        328040
+      ],
+      "mixed-lookup": [
+        100013,
+        68008,
+        272023,
+        272023,
+        272036,
+        272040
+      ],
+      "nested": [
+        13529,
+        9019,
+        37566,
+        37566,
+        235597,
+        256597
+      ],
+      "scanner": [
+        200317,
+        128243,
+        462409,
+        462409,
+        624138,
+        627890
+      ]
+    },
+    "matched": {
+      "measure": [
+        72009,
+        32004,
+        328023,
+        328023,
+        328036,
+        328040
+      ],
+      "mixed-lookup": [
+        60009,
+        28004,
+        272023,
+        272023,
+        272036,
+        272040
+      ],
+      "nested": [
+        7519,
+        3009,
+        37566,
+        37566,
+        235597,
+        256597
+      ],
+      "scanner": [
+        126626,
+        55953,
+        462409,
+        462409,
+        624138,
+        627890
+      ]
+    },
+    "borrowed": {
+      "measure": [
+        72009,
+        32004,
+        328023,
+        328023,
+        13,
+        17
+      ],
+      "mixed-lookup": [
+        60009,
+        28004,
+        272023,
+        272023,
+        13,
+        17
+      ],
+      "nested": [
+        7519,
+        3009,
+        37566,
+        37566,
+        198031,
+        219031
+      ],
+      "scanner": [
+        126626,
+        55953,
+        462409,
+        462409,
+        161591,
+        165343
+      ]
+    },
+    "candidate": {
+      "measure": [
+        72009,
+        32004,
+        288022,
+        288022,
+        13,
+        17
+      ],
+      "mixed-lookup": [
+        60009,
+        28004,
+        236022,
+        236022,
+        13,
+        17
+      ],
+      "nested": [
+        7519,
+        3009,
+        33059,
+        33059,
+        198031,
+        219031
+      ],
+      "scanner": [
+        126626,
+        55953,
+        407391,
+        407391,
+        161591,
+        165343
+      ]
+    }
+  }
+}
