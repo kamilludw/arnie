@@ -1274,3 +1274,9 @@ Test costs include process startup. Python `time.perf_counter` around `subproces
 | `python3 -B -m unittest discover -s tests -p test_names.py` | 4,263.984 | 4,215.172–4,310.971 |
 
 The 64 original examples matched their migrated counterparts and the expected output files. The preview exported 55 directly with empty repeat previews. Nine needed explicit choices where a type and binding converged on the same spelling. The independent rebuild matched 131 artifacts in stages 2 and 3, including a 1,532,508-byte compiler bundle. The offline link and the frozen compiler recovery passed.
+
+## 0.25.0 named function values
+
+On macOS ARM64 with Apple Clang 21 and the default Make flags, `make bench BASELINE=/path/to/0.24.0/arnie` compared a935525 with v0.24.0. Both used uppercase names. Nine measured samples per task followed warmup. The candidate and baseline medians in milliseconds were 3.358 and 3.397 for checking 4,000 bindings, 10.278 and 10.151 for formatting, 35.163 and 35.326 for native builds, and 10.563 and 10.615 for execution. The checker doubling ratio was 1.313. Both passed the 3,000,000-step result check and produced 8,204 bytes of C and 33,432-byte executables. The report flagged no timing regressions.
+
+These workloads check existing programs. They do not measure indirect call overhead. Run `python3 tests/callbacks.py build/arnie` for callback correctness, including left-to-right evaluation and forwarding through 100,000 direct tail calls.
