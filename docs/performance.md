@@ -1314,3 +1314,20 @@ Both passed the checksum, generated 8,204 C bytes and produced 33,432-byte execu
 For a separate callback workload, start at zero and tail-recurse 3,000,000 times, passing the callback unchanged and replacing the accumulator with its result each step. Use a named STEP computing `(X + 1) % 999983` on both versions. Then pass `(X: int) int => (X + 1) % 999983` on the candidate. All three native builds used `cc -std=c17 -O2` and printed 51 with empty stderr. After one warmup, nine rounds reversing order each time gave medians of 9.013, 9.158 and 9.394 ms respectively. These samples include startup and overlapped sanitizer checks. They cannot isolate callback overhead.
 
 With the optimized builds, single runs under `/usr/bin/time -p` took 0.23 s for `sh tests/milestones/0.27.0.sh "$PWD/build/arnie"`, 1.57 s for `python3 tests/callbacks.py build/arnie` and 1.61 s for `python3 tests/callbacks.py build/bootstrap`. The suite includes native builds, formatting and diagnostic checks. The generated C probe returned AB and XY with two allocations, zero live objects and zero live bytes.
+
+## 0.28.0 immutable closures
+
+On Darwin ARM64 with Apple Clang 21, default flags and VERSION 0.28.0, `make bench BASELINE=/path/to/0.27.0/arnie` compared the compiler sources at 5dc6307 with v0.27.0. After warmup the nine alternating pairs gave these medians.
+
+| Task (ms) | 0.27.0 | 0.28.0 |
+|---|---:|---:|
+| Check 4,000 names | 3.5375 | 3.6009 |
+| Format check | 10.8784 | 11.1898 |
+| Native build | 38.2951 | 41.0011 |
+| Native execution | 10.3233 | 10.3835 |
+
+Both validated the checksum, generated 8,204 C bytes and produced 33,432-byte executables. The checker doubling ratio rose from 1.214 to 1.293. Peak check RSS stayed at 2,490,368 bytes and runtime RSS rose by 16,384 bytes. The raw report flagged no regressions. The largest increase was 2.706 ms for building, about 7%, below the 15% threshold. Candidate build MAD was 2.383 ms. Sanitizer work overlapped the measurements.
+
+For a callback workload, tail-recurse 3,000,000 times from zero, passing the same callback and replacing the accumulator with its result. Compare a named function computing `(X + 1) % 999983` with a factory returning `(X: int) int => (X + D) % 999983` for D equal to one. Compile emitted C using `cc -std=c17 -O2`. After one warmup and nine rounds reversing order each time, native medians including startup were 9.5780 ms and 9.4605 ms for named functions on the baseline and candidate, and 9.6223 ms for the candidate closure. Generated C sizes were 8,560, 8,985 and 9,504 bytes respectively. Every run printed 51 with empty stderr. The host may optimize calls, so these times cannot isolate dispatch cost.
+
+With optimized compilers, single runs under `/usr/bin/time -p` took 0.09 s for `sh tests/milestones/0.28.0.sh "$PWD/build/arnie"`, 1.86 s for `python3 tests/callbacks.py build/arnie` and 1.91 s for `python3 tests/callbacks.py build/bootstrap`. The alias and 100,000-step tail forwarding probes each reported two allocations (one string and one environment), zero live objects and zero live bytes.

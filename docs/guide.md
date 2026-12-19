@@ -64,7 +64,24 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/functions/lambda.arn` to print `42`. Remove the `int` after `(N: int)` to see E017. Each parameter and the result need explicit scalar types. Use `_` for an ignored parameter, keeping its type annotation.
 
-For an effectful callback, write `DO IT(N: int) int => TRACE(N)` with an effectful `TRACE` like the one above. The expression runs only when the callback is called. Pass any local data through parameters. A lambda cannot capture a surrounding binding or serve as a stage in a named chain.
+For an effectful callback, write `DO IT(N: int) int => TRACE(N)` with an effectful `TRACE` like the one above. The expression runs only when the callback is called. A lambda cannot serve as a stage in a named chain.
+
+## Immutable closures
+
+A function can return a lambda that remembers a value. Here `MAKE` takes a string and returns a function of type `() => string`. Calling that function needs no arguments.
+
+```text
+LEARN IT WELL MAKE(S: string) () => string
+    TAKE IT BACK () string => S
+
+IT'S SHOWTIME
+    STAY HERE F = MAKE(string.concat("O", "K"))
+    STAY HERE G = F
+    TALK TO THE HAND F()
+    TALK TO THE HAND G()
+```
+
+Run `build/arnie run examples/functions/closure.arn`. Both calls print `OK`, even though `MAKE` has finished. The copy `G` shares the stored string with `F`. To remember the current value of a mutable variable, first bind a snapshot with `STAY HERE`. Capturing a `LIQUID METAL` variable directly or capturing another callback produces E010.
 
 ## Uppercase identifiers
 

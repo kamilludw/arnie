@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.28.0 · Immutable closures
+
+Run `make` and `build/arnie run examples/functions/closure.arn` to print `OK` twice. The mixed compiler and bootstrap support [immutable closures](./guide.html#immutable-closures) in callback arguments and returns. Previously unknown names can now resolve to immutable outer bindings. Mutable and callback captures are errors. Existing named callbacks, compositions and capture-free lambdas keep their source syntax. Rebuild generated C because the private callback representation changed. The independent compiler and experimental IR keep their prior limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.27.0/arnie`. See [measurements](./performance.html).
+
 ## 0.27.0 · Explicit typed lambdas
 
 Run `make` then `build/arnie run examples/functions/lambda.arn` to print `42`. The mixed compiler and bootstrap accept [typed lambdas](./guide.html#typed-lambdas) wherever a callback argument is expected. Existing named callbacks and chains remain compatible. Lambdas require explicit scalar signatures and a single expression. Captures, lambda stages in chains, independent compilation and experimental IR support remain outside this feature. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.26.0/arnie`. See [performance measurements](./performance.html).

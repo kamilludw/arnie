@@ -29,10 +29,10 @@
 
 (* parse dumps one unit per file. The bootstrap syntax pass retains STRING as
    one leaf. The experimental Arnie parser omits lambda, function types and sets.
-   Native C accepts function types only on ordinary top-level function parameters,
-   with this subset of the draft base production. Native lambdas are limited
-   to callback arguments. Only module functions can form chains. *)
-callbackArgument = name, { "=>", name } | callbackLambda ;
+   Native C accepts callbackType on ordinary top-level parameters and single
+   results. A callback return uses the same production as a callback argument.
+   A call here must return a matching callback. Only module functions form chains. *)
+callbackArgument = name, { "=>", name } | callbackLambda | name, "(", [ expressions ], ")" ;
 callbackLambda = [ "DO IT" ], "(", [ lambdaParam, { ",", lambdaParam } ], ")", scalar, "=>", expr ;
 lambdaParam = ( name | "_" ), ":", scalar ;
 callbackType = [ "DO IT" ], "(", [ scalar, { ",", scalar } ], ")", "=>", scalar ;
