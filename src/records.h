@@ -449,7 +449,7 @@ static void collect_records(void) {
         );
     }
     for (Type t=INT; t<VOID; t++)
-        if (has_optional || t == INT || t == STR || (t == FLOAT && has_numeric)) optional_type(t);
+        if (has_optional || t == INT || t == STR || (t == BYTES && has_fields) || (t == FLOAT && has_numeric)) optional_type(t);
     order_records();
     if (has_lists || has_maps) {
         emit("static void element_arc(int type,void *item,int retain){switch(type){\n");
@@ -461,6 +461,9 @@ static void collect_records(void) {
     }
     emit("%s",
 #include "../build/bytes.inc"
+    );
+    if (has_fields) emit("%s",
+#include "../build/fields.inc"
     );
     if (has_points || has_graphemes || has_regex) emit("enum { SCALAR_INT = %d };\n%s",INT,
 #include "../build/code_points.inc"

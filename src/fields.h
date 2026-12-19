@@ -1,0 +1,35 @@
+// Validate by subtraction before forming any index. Fields are unsigned.
+static int field_fits(String *s, int64_t offset, int64_t width) {
+    return width >= 1 && width <= 8 && offset >= 0 && offset <= byte_length(s)-width;
+}
+
+static OptInt read_field(String *s, int64_t offset, int64_t width, int little) {
+    if (!field_fits(s,offset,width)) return (OptInt){0};
+    uint64_t value = 0;
+    for (int i=0; i<width; ++i) {
+        int64_t at = offset + (little ? width-1-i : i);
+        value = (value << 8) | (unsigned char)s->bytes[at];
+    }
+    if (value > INT64_MAX) return (OptInt){0};
+    return (OptInt){1,(int64_t)value};
+}
+
+static OptBytes write_field(String *s, int64_t offset, int64_t width, int64_t value,
+                            int little, int line, int column, size_t start, size_t end) {
+    if (!field_fits(s,offset,width) || value < 0) return (OptBytes){0};
+    unsigned char field[8];
+    for (int i=0; i<width; ++i) {
+        field[little ? i : width-1-i] = (unsigned char)value;
+        value >>= 8;
+    }
+    if (value) return (OptBytes){0};
+    size_t after = (size_t)(offset+width);
+    Part parts[] = {{s->bytes,(size_t)offset}, {(const char *)field,(size_t)width},
+                    {s->bytes+after,s->length-after}};
+    return (OptBytes){1,build_string(parts,3,line,column,start,end)};
+}
+
+#define read_be(s,o,w) read_field(s,o,w,0)
+#define read_le(s,o,w) read_field(s,o,w,1)
+#define write_be(s,o,w,v,...) write_field(s,o,w,v,0,__VA_ARGS__)
+#define write_le(s,o,w,v,...) write_field(s,o,w,v,1,__VA_ARGS__)

@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex;
+static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -232,11 +232,14 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
+                if (!strncmp(p,"readBE",6) || !strncmp(p,"readLE",6) ||
+                    !strncmp(p,"writeBE",7) || !strncmp(p,"writeLE",7))
+                    has_fields = true;
                 if (!strncmp(p,"regex",5) && p[5+strspn(p+5," ")] == '(')
                     has_lists = has_regex = true;
                 if (!has_text) {
@@ -605,7 +608,7 @@ static Value builtin(Type scope, const char *start) {
     typedef struct {
         Type scope;
         const char *name, *runtime;
-        Type result, args[3];
+        Type result, args[4];
         int arity;
         bool checked, allocates;
     } Builtin;
@@ -646,6 +649,10 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"length","byte_length",INT,{BYTES},1,false,false},
         {BYTES,"concat","concat",BYTES,{BYTES,BYTES},2,false,true},
         {BYTES,"fromInt","octet",BYTES,{INT},1,true,true},
+        {BYTES,"readBE","read_be",-1-INT,{BYTES,INT,INT},3,false,false},
+        {BYTES,"readLE","read_le",-1-INT,{BYTES,INT,INT},3,false,false},
+        {BYTES,"writeBE","write_be",-1-BYTES,{BYTES,INT,INT,INT},4,false,true},
+        {BYTES,"writeLE","write_le",-1-BYTES,{BYTES,INT,INT,INT},4,false,true},
         {BYTES,"at","at_byte",INT,{BYTES,INT},2,true,false},
         {BYTES,"slice","slice",BYTES,{BYTES,INT,INT},3,true,true}
     };
@@ -654,7 +661,7 @@ static Value builtin(Type scope, const char *start) {
     for (size_t i=0; i<sizeof calls/sizeof *calls; ++i)
         if (calls[i].scope == scope && take(calls[i].name)) { op = &calls[i]; break; }
     if (!op || !take("(")) fail(4,"expected a built-in call");
-    Value args[3];
+    Value args[4];
     for (int i=0; i<op->arity; ++i) {
         if ((i && !take(",")) || take(")")) fail(21,"missing built-in argument");
         args[i] = read_value(expected_expr(1,op->args[i] == LIST+STR ? LIST+STR : VOID));
