@@ -2004,6 +2004,40 @@ int main(void) {
                                 *flags, "-x", "c", "-", "-o", exe], input=source.encode(), check=True)
                 self.assertEqual(int(subprocess.check_output([exe])), 0)
 
+    def test_string_leading_bytes(self):
+        # Equal lengths alone cannot justify a full comparison when the
+        # very first byte differs. Cover binary strings and non-ASCII text.
+        source = Path("seed/scanner.c").read_text()
+        marker = "static int same(String *a, String *b) {"
+        start = source.index(marker)
+        end = source.index("\n}", start) + 2
+        code = r"""
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+typedef struct { size_t refs; const char *bytes; size_t length; } String;
+static int comparisons;
+static int compare(const void *a, const void *b, size_t n) {
+    comparisons++;
+    return memcmp(a,b,n);
+}
+#define memcmp compare
+""" + source[start:end] + r"""
+int main(void) {
+    String a={0,"a\0x",3}, b={0,"b\0x",3}, nul={1,"\0\0x",3};
+    String c={1,"\303\244",2}, d={0,"\303\251",2}, e={0,"\302\244",2};
+    if (same(&a,&b) || same(&a,&nul) || same(&c,&e)) return 1;
+    printf("%d\n",comparisons);
+    if (same(&c,&d)) return 2;
+    a.length=b.length=0;
+    return !same(&a,&b);
+}
+"""
+        exe = self.exe.with_name("leading")
+        subprocess.run(["cc", *shlex.split(os.getenv("CFLAGS", "")),
+                        "-std=c17", "-x", "c", "-", "-o", exe], input=code.encode(), check=True)
+        self.assertEqual(int(subprocess.check_output([exe])), 0)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
