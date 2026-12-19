@@ -11,7 +11,7 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
-Use `build/arnie --strict-names run examples/naming.arn` to try uppercase identifiers. It prints `42`. See the [migration guide](docs/guide.md#uppercase-identifiers) for the compatibility default, explicit legacy checks and read-only project previews.
+Use `build/arnie run examples/naming.arn` to try uppercase identifiers. It prints `42`. See the [migration guide](docs/guide.md#uppercase-identifiers) for the strict default, explicit legacy checks and read-only project previews.
 
 ## Build from source
 
@@ -104,11 +104,11 @@ Record a native build with `./build/arnie build examples/manifest.arn -o build/d
 
 Build [an entry and its library](examples/parallel.arn) together with `./build/arnie build examples/parallel.arn -o build/demo --jobs 2`. Omit --jobs for serial compilation.
 
-Inspect public declarations with `./build/arnie describe examples/context.arn`. Include private declarations with `./build/arnie context examples/modules.arn --module maths --bytes 512`. Both return versioned JSON.
+Inspect public declarations with `./build/arnie describe examples/context.arn`. Include private declarations with `./build/arnie context examples/modules.arn --module MATHS --bytes 512`. Both return versioned JSON.
 
 Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory.
 
-Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/maths/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).
+Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/MATHS/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).
 
 Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable [nested records and indexed trees](examples/tree.arn), [explicit interface dispatch](examples/interfaces.arn), typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, float, bool, immutable strings with automatic reference counting, [interpolation](examples/interpolation.arn) and [string.concat](examples/strings.arn), local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 

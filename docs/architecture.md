@@ -8,7 +8,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 ## Identifier migration
 
-The mixed compiler and bootstrap share C name validation, nominal lookup and code generation. A leading naming selector sets the policy for a single invocation. The module cache key includes that policy. The C checker can emit a private source-site stream for `tools/migrate_names.py`. The tool consumes it only after successful checking, deduplicates sites across passes, checks spelling conflicts and validates the rewritten graph with strict checking in a fresh directory. C and Arnie formatters preserve identifier bytes. The independent build remains opt-in.
+The mixed compiler and bootstrap share C name validation, nominal lookup and code generation. Strict naming is the default. A leading naming selector sets the policy for a single invocation. The compiler roots remain in legacy syntax so frozen bootstraps can translate them. Make explicitly selects `--legacy-names` for these roots. The historical harness runs the unchanged scripts in a temporary working directory with the original examples and the current binaries under `ARNIE_NAMES=compat`. The regular test target separately replays the naming regression on both default binaries. The module cache key includes that policy. The C checker can emit a private source-site stream for `tools/migrate_names.py`. The tool consumes it only after successful checking, deduplicates sites across passes, follows lexical push and pop events, checks spelling conflicts within each namespace and validates the rewritten graph with strict checking in a fresh directory. C and Arnie formatters preserve identifier bytes. The independent build remains opt-in.
 
 ## Private driver calls
 

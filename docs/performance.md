@@ -16,7 +16,7 @@ make bench
 make bench BASELINE=/absolute/path/to/previous/arnie
 ```
 
-Read build/performance.json. The local Mac release check attaches its measured JSON to the GitHub release. It builds a tagged reference and the candidate on one host. The report includes compiler hashes, OS and architecture, C toolchain, individual samples, medians, median absolute deviations (MAD), executable sizes and generated C bytes. Peak RSS comes from a separate child process per measured command. RSS includes process startup and platform accounting overhead.
+For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 baseline uses lowercase spellings of identical length. Both execute the same arithmetic, iteration counts and checksum assertions. Read build/performance.json. The local Mac release check attaches its measured JSON to the GitHub release. It builds a tagged reference and the candidate on one host. The report includes compiler hashes, OS and architecture, C toolchain, individual samples, medians, median absolute deviations (MAD), executable sizes and generated C bytes. Peak RSS comes from a separate child process per measured command. RSS includes process startup and platform accounting overhead.
 
 ### Workloads and initial review budgets
 

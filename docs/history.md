@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.24.0 · Uppercase names in the C checker
 
-Run `make` and `build/arnie --strict-names run examples/naming.arn` to print `42`. The default accepts both styles and `--legacy-names` checks historical source. Preview changes with `python3 tools/migrate_names.py examples/match.arn`. The [guide](./guide.html#uppercase-identifiers) covers export and conservative conflict detection. The 63-byte limit remains. Compiler provenance is unchanged. Run `make sanitize`, `make verify` and `make bench BASELINE=/path/to/previous/arnie` for the regression and performance checks.
+Run `make` and `build/arnie run examples/naming.arn` to print `42`. User-defined names now require SCREAMING_SNAKE_CASE by default. Use `--legacy-names` for historical source. Preview changes with `python3 tools/migrate_names.py tests/legacy/examples/match.arn`. The [guide](./guide.html#uppercase-identifiers) covers export and scope-aware conflict detection. The 63-byte limit remains. Compiler provenance is unchanged. Run `make sanitize`, `make verify` and `make bench BASELINE=/path/to/previous/arnie` for the regression and performance checks.
 
 ## 0.23.15 · Independent fixed point
 

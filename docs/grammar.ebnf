@@ -156,7 +156,7 @@ atom        = "self" | builtin
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
             | "[", [ expressions ], "]" | "{", [ entries | expressions ], "}" ;
 entries     = expr, ":", expr, { ",", expr, ":", expr } ;
-(* Strict mode selects upperName. Compatibility also accepts context-specific legacy names. *)
+(* The default selects upperName. Compatibility also accepts context-specific legacy names. *)
 name        = upperName | legacyName ;
 upperName   = upper, { upper | digit }, { "_", ( upper | digit ), { upper | digit } } ;
 upper       = ? ASCII A through Z ? ;

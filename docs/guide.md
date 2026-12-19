@@ -28,21 +28,21 @@ IT'S SHOWTIME
     TALK TO THE HAND READ_ID(CURRENT_USER)
 ```
 
-Run `build/arnie --strict-names run examples/naming.arn` to print `42`. Both `build/arnie` and `build/bootstrap` accept the flag before the command. Use `--legacy-names` for a historical project. The default accepts both conventions during migration, so existing examples below still work. Formatting preserves spellings.
+Run `build/arnie run examples/naming.arn` to print `42`. Both `build/arnie` and `build/bootstrap` require uppercase names by default. Use `build/arnie --legacy-names check tests/legacy/examples/match.arn` to check an older project. The selector precedes the command. Formatting preserves spellings.
 
 ### Preview a migration
 
 Run from the repository root. Choose a fresh destination directory.
 
 ```sh
-python3 tools/migrate_names.py examples/match.arn
-python3 tools/migrate_names.py examples/match.arn --output build/uppercase-match
+python3 tools/migrate_names.py tests/legacy/examples/match.arn
+python3 tools/migrate_names.py tests/legacy/examples/match.arn --output build/uppercase-match
 python3 tools/migrate_names.py build/uppercase-match/match.arn
 ```
 
-The first command checks the source and shows a diff. The second exports the checked source graph. The third should print nothing. You can also pass a module directory. Review the diff and keep non-source assets separately. Only reachable source files are exported. The original tree stays untouched, including for case-only module changes on macOS. The tool rejects converging spellings such as `userId` and `userID` and lists their sites. This conservative check also flags unrelated scopes. Resolve reported conflicts before exporting.
+The first command checks the source and shows a diff. The second exports the checked source graph. The third should print nothing. You can also pass a module directory. Review the diff and keep non-source assets separately. Only reachable source files are exported. The original tree stays untouched, including for case-only module changes on macOS. The tool rejects converging spellings such as `userId` and `userID` and lists their sites. The tool checks overlapping bindings, module declarations and member namespaces. Disjoint local scopes may use the same migrated name. Resolve reported conflicts before exporting.
 
-## Legacy examples
+## Count down
 
 The hello program prints `Hello, world!`. Now open examples/countdown.arn and change the initial value.
 
@@ -161,7 +161,7 @@ Check is silent on success by default. With `--json` it writes a success object 
 
 ## Inspect local scope
 
-Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block can read `price`. Its own `discount` disappears when the block ends.
+Run `./build/arnie run examples/scopes.arn` to print 10 and 12. The inner block can read `PRICE`. Its own `DISCOUNT` disappears when the block ends.
 
 ```text
 IT'S SHOWTIME
@@ -197,7 +197,7 @@ Run `./build/arnie run examples/functions.arn`. The last line prints 5050. The r
 
 - Declare each parameter type and every result type. The current compiler accepts int, string, bool, records, enums and a void result. Parameters are immutable. Use `_: int` for a deliberately unused argument.
 - Write `TAKE IT BACK value` for a result or bare `TAKE IT BACK` for void. Both arms of a conditional must return if execution would otherwise reach the end of a function.
-- Call a void function as a statement. Bind a returned value, use it in an expression or explicitly discard it with `STAY HERE _ = call()`.
+- Call a void function as a statement. Bind a returned value, use it in an expression or explicitly discard it with `STAY HERE _ = CALL()`.
 - A function can call a later declaration. Arguments evaluate in source order. Only direct self-calls in returned expressions get guaranteed constant-stack execution. Ordinary and mutual recursion can exhaust the host stack.
 
 ## Enums
@@ -218,7 +218,7 @@ IT'S SHOWTIME
     TALK TO THE HAND ORDER == DELIVERY.SENT("North", 3)
 ```
 
-Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `Delivery.Pending` for a unit value. Supply each payload in declaration order using int, float, bool, string or bytes. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
+Run `./build/arnie run examples/enums.arn`. The order has shipped, so the first comparison prints AFFIRMATIVE. The parcel counts differ, so the second prints NEGATIVE. Use a bare variant such as `DELIVERY.PENDING` for a unit value. Supply each payload in declaration order using int, float, bool, string or bytes. Only values of the same enum can be compared. The bootstrap supports equality and inequality. Print individual payloads instead of printing an enum directly.
 
 ### Match a delivery
 
@@ -323,7 +323,7 @@ Records can hold other records, enums, lists, maps and optionals. Field types ca
 
 ## Immutable records
 
-In legacy mode declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and a parameter type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
+Declare a type with `WHAT'S IN THIS`. Give each field an uppercase name and a parameter type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
 
 ```text
 WHAT'S IN THIS TICKET
@@ -490,7 +490,7 @@ IT'S SHOWTIME
     TALK TO THE HAND ANSWER(NEGATIVE)
 ```
 
-Return one expression per position, evaluated from left to right. Bind one name or `_` per position. For example, `STAY HERE _, _ = fetch(ok)` discards both results. To keep just the error, write `STAY HERE _, err = fetch(ok)` and test or return it.
+Return one expression per position, evaluated from left to right. Bind one name or `_` per position. For example, `STAY HERE _, _ = FETCH(OK)` discards both results. To keep just the error, write `STAY HERE _, ERR = FETCH(OK)` and test or return it.
 
 The bootstrap treats any final optional enum in a list of two or more results as an error. Keep it whenever you keep a preceding value. Test the original error directly against `NO CHANCE`. A copied error or a stored comparison cannot establish success. A check on only one branch cannot protect a read after the branches rejoin.
 
@@ -514,7 +514,7 @@ IT'S SHOWTIME
         TALK TO THE HAND RIGHT
 ```
 
-In a copy, change line 11 to print `right`. Run `./build/arnie check copy.arn --json`. E010 marks `right` at line 11, column 26. The two `related` entries identify `second` at line 9, column 25 and then `pair(20)` at column 34. Move the read under the second check. If you discard the error while keeping a value, E020 marks that underscore and relates the call.
+In a copy, change line 11 to print `RIGHT`. Run `./build/arnie check copy.arn --json`. E010 marks `RIGHT` at line 11, column 26. The two `related` entries identify `SECOND` at line 9, column 25 and then `PAIR(20)` at column 34. Move the read under the second check. If you discard the error while keeping a value, E020 marks that underscore and relates the call.
 
 ## Running tests
 
@@ -769,7 +769,7 @@ IT'S SHOWTIME
     TALK TO THE HAND MEASURE(CURRENT_METER)
 ```
 
-All three lines print 42. The first call picks the method by receiver type. The second names Reader explicitly, which also resolves ambiguity if two interfaces define read. Both compile to a direct call. The third passes a Meter into a function that accepts any explicit Reader implementation.
+All three lines print 42. The first call picks the method by receiver type. The second names READER explicitly, which also resolves ambiguity if two interfaces define read. Both compile to a direct call. The third passes a METER into a function that accepts any explicit READER implementation.
 
 ## Arguments and byte files
 
@@ -840,28 +840,28 @@ Use a private cache directory you control. Entries contain source and generated 
 ./build/arnie build examples/cached.arn -o build/demo --rebuild build/cache
 ```
 
-The first explanation reports two misses. The executable prints 12. The second explanation reports hits for root and maths. The entry uses the maths directory below.
+The first explanation reports two misses. The executable prints 12. The second explanation reports hits for root and MATHS. The entry uses the MATHS directory below.
 
 ```arnie
-I HAVE DETAILED FILES maths
+I HAVE DETAILED FILES MATHS
 
 IT'S SHOWTIME
-    TALK TO THE HAND maths.twice(6)
+    TALK TO THE HAND MATHS.TWICE(6)
 ```
 
-Change the addition in examples/maths/add.arn to multiplication. Only maths should miss, and rebuilding with --cache prints 36 when you run the new program. Restore the addition afterward. Use --rebuild to ignore existing entries and refresh the current graph. Omit both options for a clean build. You can remove the dedicated cache directory between builds to reclaim space. There is no automatic eviction.
+Change the addition in examples/MATHS/add.arn to multiplication. Only MATHS should miss, and rebuilding with --cache prints 36 when you run the new program. Restore the addition afterward. Use --rebuild to ignore existing entries and refresh the current graph. Omit both options for a clean build. You can remove the dedicated cache directory between builds to reclaim space. There is no automatic eviction.
 
 A hit saves body checking and C emission. Discovery, signatures and the final native compile still run. The explain command inspects declarations and entries without populating the cache or validating changed bodies.
 
 ## Build manifests
 
-The entry in examples/manifest.arn depends on both source files in examples/maths.
+The entry in examples/manifest.arn depends on both source files in examples/MATHS.
 
 ```arnie
-I HAVE DETAILED FILES maths
+I HAVE DETAILED FILES MATHS
 
 IT'S SHOWTIME
-    TALK TO THE HAND maths.twice(12)
+    TALK TO THE HAND MATHS.TWICE(12)
 ```
 
 ```sh
@@ -876,13 +876,13 @@ Keep the original JSON bytes. Redirect stdout to a separate file, away from sour
 
 ## Parallel builds
 
-Save this entry beside the examples/maths directory as examples/parallel.arn.
+Save this entry beside the examples/MATHS directory as examples/parallel.arn.
 
 ```arnie
-I HAVE DETAILED FILES maths
+I HAVE DETAILED FILES MATHS
 
 IT'S SHOWTIME
-    TALK TO THE HAND maths.twice(8) + maths.twice(5)
+    TALK TO THE HAND MATHS.TWICE(8) + MATHS.TWICE(5)
 ```
 
 ```sh
@@ -898,29 +898,29 @@ The compiler reports two outstanding jobs on stderr. The program prints 26. Use 
 Run this example from the repository root.
 
 ```sh
-./build/arnie check examples/maths
+./build/arnie check examples/MATHS
 ./build/arnie build examples/modules.arn -o build/modules
 ./build/modules
 ```
 
-The program prints 42. [The entry file](https://github.com/kludw/arnie/blob/main/examples/modules.arn) imports the maths directory and calls its public function.
+The program prints 42. [The entry file](https://github.com/kludw/arnie/blob/main/examples/modules.arn) imports the MATHS directory and calls its public function.
 
 ```arnie
-I HAVE DETAILED FILES maths
+I HAVE DETAILED FILES MATHS
 
 IT'S SHOWTIME
-    TALK TO THE HAND maths.twice(21)
+    TALK TO THE HAND MATHS.TWICE(21)
 ```
 
-In examples/maths/double.arn the comment documents the exported function. Its helper lives in examples/maths/add.arn. Removing TURN IT ON makes twice private. Calling maths.plus from the entry fails because plus belongs to the library.
+In examples/MATHS/double.arn the comment documents the exported function. Its helper lives in examples/MATHS/add.arn. Removing TURN IT ON makes TWICE private. Calling MATHS.PLUS from the entry fails because PLUS belongs to the library.
 
 ```arnie
 ## Double an integer using checked addition.
-TURN IT ON LEARN IT WELL twice(n: int) int
-    TAKE IT BACK plus(n, n)
+TURN IT ON LEARN IT WELL TWICE(N: int) int
+    TAKE IT BACK PLUS(N, N)
 ```
 
-Pass a directory to check, build, run or emit-c to include all its regular .arn files. Pass a single entry file to keep unrelated programs in its directory out of the build. Put imports first in each file. For a nested directory like tools/maths use `I HAVE DETAILED FILES tools.maths` and refer to `maths.twice`. Paths always start in the root directory of the build.
+Pass a directory to check, build, run or emit-c to include all its regular .arn files. Pass a single entry file to keep unrelated programs in its directory out of the build. Put imports first in each file. For a nested directory like TOOLS/MATHS use `I HAVE DETAILED FILES TOOLS.MATHS` and refer to `MATHS.TWICE`. Paths always start in the root directory of the build.
 
 ## Inspect source tokens
 
@@ -1012,7 +1012,7 @@ Resolve retains source and tokens for up to 128 files and inherits parser depth 
 
 Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and uses two temporary files. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.
 
-A build opens at most 128 source files. Keep imported paths lowercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
+A build opens at most 128 source files. Keep imported paths uppercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
 
 
 Request 0 through 65,536 bytes per read. A zero request consumes nothing. Keep only the current chunk to bound memory. Integer handles expire on explicit close or return from the opening function, including a tail call. Loop iterations share that lifetime, so close each file within the loop. Automatic cleanup cannot report close failures. Host file descriptor limits apply.
@@ -1058,11 +1058,11 @@ IT'S SHOWTIME
 ```sh
 build/arnie run examples/context.arn
 build/arnie describe examples/context.arn
-build/arnie context examples/modules.arn --module maths --name plus
+build/arnie context examples/modules.arn --module MATHS --name PLUS
 build/arnie context examples/modules.arn --bytes 64
 ```
 
-The program prints 42. Describe lists nextNumber with an int parameter and result. The third command finds the private plus helper. The last returns an empty array with truncated set to true. Increase the budget before treating an empty result as evidence that a declaration is absent.
+The program prints 42. Describe lists NEXT_NUMBER with an int parameter and result. The third command finds the private PLUS helper. The last returns an empty array with truncated set to true. Increase the budget before treating an empty result as evidence that a declaration is absent.
 
 ## Compare the two checkers
 
@@ -1167,7 +1167,7 @@ The program prints gogo and 4. The allocation report on stderr shows one allocat
 
 ## Lower imported functions
 
-From the repository root, run this example with the existing maths directory beside [graph.arn](https://github.com/kludw/arnie/blob/main/examples/graph.arn).
+From the repository root, run this example with the existing MATHS directory beside [graph.arn](https://github.com/kludw/arnie/blob/main/examples/graph.arn).
 
 ```sh
 make
@@ -1177,7 +1177,7 @@ cc -std=c17 build/graph.c -o build/graph
 build/graph
 ```
 
-The program prints 22. The root function `twice` calls `maths.twice`, which can use the private `maths.plus` in another file of the same module. Look for `source 2:70:75 maths` just before the imported function. Those bytes spell `twice` in the third file listed by `build/arnie resolve examples/graph.arn`.
+The program prints 22. The root function `TWICE` calls `MATHS.TWICE`, which can use the private `MATHS.PLUS` in another file of the same module. Look for `source 2:70:75 MATHS` just before the imported function. Those bytes spell `TWICE` in the third file listed by `build/arnie resolve examples/graph.arn`.
 
 Pass a directory to include every .arn file directly inside it as the root module. The graph can include up to 128 files. All reachable bodies must fit the IR subset, even when the program never calls them.
 
@@ -1261,7 +1261,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/parity.arn` to print Answer: 42. Remove the spaces around the multiplication sign and try `build/arnie fmt examples/parity.arn --stdout`. The preview restores the spacing and preserves the comment.
 
-After make, run `build/arnie parity build/bootstrap examples/parity.arn src/scanner.arn`. Expect two inputs and zero differences. Supply a trusted reference executable and regular source files. The comparison uses Python 3, leaves the files alone and checks both successful and rejected inputs. It compares generated C, diagnostics and formatting. Use the test suite for native execution and commands that write files. To preview the compiler's own private driver use `build/arnie fmt-driver src/driver.arn`.
+After make, run `build/arnie parity build/bootstrap examples/parity.arn src/scanner.arn`. Expect two inputs and zero differences. Supply a trusted reference executable and regular source files. The comparison uses Python 3, leaves the files alone and checks both successful and rejected inputs. It compares generated C, diagnostics and formatting. Use the test suite for native execution and commands that write files. To preview the compiler's own private driver use `build/arnie --legacy-names fmt-driver src/driver.arn`.
 
 ## Checking a fixed point
 

@@ -55,7 +55,7 @@ The 0.23.0 fixed point covered a mixed build. The Arnie driver and scanner still
 
 ## 0.24.0 · Uppercase identifiers
 
-Keep the independent compiler opt-in. Add checked uppercase identifiers to the C compiler and preview existing projects before migration. Preserve historical fixtures, both boot paths, and cache isolation. Keep compatibility enabled until a strict default passes all existing checks. See the [guide](./guide.html#uppercase-identifiers).
+Keep the independent compiler opt-in. Add checked uppercase identifiers to the C compiler and preview existing projects before migration. Preserve historical fixtures, both boot paths, and cache isolation. Use strict naming for current examples and explicit compatibility for historical tests. See the [guide](./guide.html#uppercase-identifiers).
 
 ## Performance and reliability between features
 
