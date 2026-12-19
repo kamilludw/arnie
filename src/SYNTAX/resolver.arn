@@ -25,6 +25,7 @@ WHAT'S IN THIS LOCAL_BINDING
 WHAT'S IN THIS BINDING_SCOPE
     LIVE: [LOCAL_BINDING]
     LOCALS: {string: int}
+    READ_COUNT: int
 
 LEARN IT WELL TOKEN_KIND(U: UNIT, I: int) string
     WHAT IF THIS IS A DREAM I < 0 || I >= list.length(U.TOKENS)
@@ -190,6 +191,9 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
     LIQUID METAL PARENTS: [BINDING_SCOPE] = []
     LIQUID METAL LIVE: [LOCAL_BINDING] = []
     LIQUID METAL LOCALS: {string: int} = {}
+    # All entries before readCount have been read in this frame. Keep a
+    # sparse set for out-of-order reads and references into parent frames.
+    LIQUID METAL READ_COUNT = 0
     LIQUID METAL READS: {string: int} = {}
     LIQUID METAL IMPORTS: {string: int} = {}
     LIQUID METAL DEPTH = 0
@@ -214,7 +218,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             WHAT IF THIS IS A DREAM list.length(LIVE) > 0 && LIVE[0].DEPTH > DEPTH
                 ACTIVE -= list.length(LIVE)
                 LIQUID METAL REMAINING = list.length(LIVE)
-                REPEAT REMAINING > 0 && UNREAD < 0
+                REPEAT REMAINING > READ_COUNT && UNREAD < 0
                     REMAINING -= 1
                     STAY HERE LAST = LIVE[REMAINING]
                     STAY HERE USED_BEFORE, _ = READ_STATUS(READS, LAST.NAME, LAST.TOKEN)
@@ -226,9 +230,12 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 WHAT IF THIS IS A DREAM COUNT == 0
                     LIVE = []
                     LOCALS = {}
+                    READ_COUNT = 0
+                    READS = {}
                 I GUESS NOT
                     LIVE = PARENTS[COUNT - 1].LIVE
                     LOCALS = PARENTS[COUNT - 1].LOCALS
+                    READ_COUNT = PARENTS[COUNT - 1].READ_COUNT
                     PARENTS = PARENTS[0..COUNT - 1]
             GO ON
         WHAT IF THIS IS A DREAM K == "TURN IT ON"
@@ -309,10 +316,14 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                             WHAT IF THIS IS A DREAM LISTING
                                 TALK TO THE HAND "ref {LOC} {S} {LOCATION(U, LOCAL)}"
                             WHAT IF THIS IS A DREAM NEXT != "="
-                                # Replacing an existing entry would copy the read set.
-                                STAY HERE SEEN_READ, USE = READ_STATUS(READS, SPELLING, LOCAL)
-                                WHAT IF THIS IS A DREAM !SEEN_READ
-                                    READS = map.put(READS, USE, LOCAL)
+                                WHAT IF THIS IS A DREAM READ_COUNT < list.length(LIVE) && LIVE[READ_COUNT].TOKEN == LOCAL
+                                    READ_COUNT += 1
+                                I GUESS NOT
+                                    # Tokens before this frame can belong to an ancestor.
+                                    WHAT IF THIS IS A DREAM READ_COUNT == 0 || LOCAL < LIVE[0].TOKEN || LOCAL > LIVE[READ_COUNT - 1].TOKEN
+                                        STAY HERE SEEN_READ, USE = READ_STATUS(READS, SPELLING, LOCAL)
+                                        WHAT IF THIS IS A DREAM !SEEN_READ
+                                            READS = map.put(READS, USE, LOCAL)
                         I GUESS NOT
                             STAY HERE KEY = "{U.OWNER}.{S}"
                             STAY HERE SYMBOL = GLOBALS[KEY]
@@ -356,9 +367,10 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 B = PENDING[ORDINAL - 1]
             ORDINAL += 1
             WHAT IF THIS IS A DREAM list.length(LIVE) > 0 && LIVE[0].DEPTH < B.DEPTH
-                PARENTS = list.append(PARENTS, BINDING_SCOPE(LIVE = LIVE, LOCALS = LOCALS))
+                PARENTS = list.append(PARENTS, BINDING_SCOPE(LIVE = LIVE, LOCALS = LOCALS, READ_COUNT = READ_COUNT))
                 LIVE = []
                 LOCALS = {}
+                READ_COUNT = 0
             STAY HERE PREVIOUS, SLOT, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, B.NAME, MEASURED)
             PROBES += COMPARED
             WHAT IF THIS IS A DREAM PREVIOUS != NO CHANCE

@@ -18,4 +18,4 @@ class RehearsalRoots(unittest.TestCase):
         self.assertEqual((p.returncode, p.stderr), (0, b""))
         self.assertEqual(json.loads(p.stdout), dict(stages=3, recovered=True, regression_runs=4,
                                                   seed_tampers=2, source_tampers=2,
-                                                  bundle_sha256="6861383bd104d571f2e1e33c4c6803d03c541dac115dc158142b8d81da37077a"))
+                                                  bundle_sha256="18c2ca09b7d0f9ab78544a5cf8200abb07c6b86e877d83560be31a5b16969619"))
