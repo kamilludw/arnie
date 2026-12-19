@@ -17,12 +17,12 @@ WHAT'S IN THIS GLOBAL_SYMBOL
 
 WHAT'S IN THIS LOCAL_BINDING
     NAME: string
-    DEPTH: int
     TOKEN: int
 
 # Only nonempty scopes need a frame. Both collections are shared unchanged
 # while the child suite is active.
 WHAT'S IN THIS BINDING_SCOPE
+    DEPTH: int
     LIVE: [LOCAL_BINDING]
     LOCALS: {string: int}
     READ_COUNT: int
@@ -202,6 +202,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
     LIQUID METAL ACTIVE = 0
     LIQUID METAL CAPACITY = 4
     LIQUID METAL PARENTS: [BINDING_SCOPE] = []
+    LIQUID METAL FRAME_DEPTH = -1
     LIQUID METAL LIVE: [LOCAL_BINDING] = []
     LIQUID METAL LOCALS: {string: int} = {}
     # All entries before readCount have been read in this frame. Keep a
@@ -228,7 +229,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 ARMS = ARMS[0..list.length(ARMS) - 1]
             # A loop or match arm publishes its targets before the INDENT.
             # Scopes without declarations leave the current frame intact.
-            WHAT IF THIS IS A DREAM list.length(LIVE) > 0 && LIVE[0].DEPTH > DEPTH
+            WHAT IF THIS IS A DREAM FRAME_DEPTH > DEPTH
                 ACTIVE -= list.length(LIVE)
                 LIQUID METAL REMAINING = list.length(LIVE)
                 REPEAT REMAINING > READ_COUNT && UNREAD < 0
@@ -241,11 +242,13 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                         UNREAD = LAST.TOKEN
                 STAY HERE COUNT = list.length(PARENTS)
                 WHAT IF THIS IS A DREAM COUNT == 0
+                    FRAME_DEPTH = -1
                     LIVE = []
                     LOCALS = {}
                     READ_COUNT = 0
                     READS = {}
                 I GUESS NOT
+                    FRAME_DEPTH = PARENTS[COUNT - 1].DEPTH
                     LIVE = PARENTS[COUNT - 1].LIVE
                     LOCALS = PARENTS[COUNT - 1].LOCALS
                     READ_COUNT = PARENTS[COUNT - 1].READ_COUNT
@@ -272,7 +275,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
         STAY HERE LOOP = K == "REPEAT" && (TOKEN_KIND(U, I + 2) == "in" || TOKEN_KIND(U, I + 2) == ",")
         STAY HERE BIND = K == "STAY HERE" || K == "LIQUID METAL"
         # Hold the first target inline. Additional targets preserve source order.
-        LIQUID METAL FIRST_PENDING = LOCAL_BINDING(NAME = "", DEPTH = 0, TOKEN = -1)
+        LIQUID METAL FIRST_PENDING = LOCAL_BINDING(NAME = "", TOKEN = -1)
         LIQUID METAL PENDING: [LOCAL_BINDING] = []
         LIQUID METAL J = I
         WHAT IF THIS IS A DREAM DECLARATION_KIND(K) != ""
@@ -315,10 +318,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     WHAT IF THIS IS A DREAM LISTING
                         TALK TO THE HAND "{FIELD_LABEL} {LOCATION(U, J)} {S} {DECLARED}"
                     WHAT IF THIS IS A DREAM CONTEXT != "interface"
-                        LIQUID METAL SCOPE = DEPTH
-                        WHAT IF THIS IS A DREAM !BIND
-                            SCOPE += 1
-                        STAY HERE NEXT_PENDING = LOCAL_BINDING(NAME = S, DEPTH = SCOPE, TOKEN = J)
+                        STAY HERE NEXT_PENDING = LOCAL_BINDING(NAME = S, TOKEN = J)
                         WHAT IF THIS IS A DREAM FIRST_PENDING.TOKEN < 0
                             FIRST_PENDING = NEXT_PENDING
                         I GUESS NOT
@@ -379,17 +379,25 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             PREV = T
             J += 1
         # No target is visible until its whole initializer has resolved.
+        # Every target on this line enters the same frame. Parameters,
+        # loop targets and arm bindings precede the INDENT of their suite.
+        WHAT IF THIS IS A DREAM FIRST_PENDING.TOKEN >= 0
+            LIQUID METAL SCOPE = DEPTH
+            WHAT IF THIS IS A DREAM !BIND
+                SCOPE += 1
+            WHAT IF THIS IS A DREAM FRAME_DEPTH < SCOPE
+                WHAT IF THIS IS A DREAM FRAME_DEPTH >= 0
+                    PARENTS = list.append(PARENTS, BINDING_SCOPE(DEPTH = FRAME_DEPTH, LIVE = LIVE, LOCALS = LOCALS, READ_COUNT = READ_COUNT))
+                    LIVE = []
+                    LOCALS = {}
+                    READ_COUNT = 0
+                FRAME_DEPTH = SCOPE
         LIQUID METAL ORDINAL = 0
         REPEAT FIRST_PENDING.TOKEN >= 0 && ORDINAL <= list.length(PENDING)
             LIQUID METAL B = FIRST_PENDING
             WHAT IF THIS IS A DREAM ORDINAL > 0
                 B = PENDING[ORDINAL - 1]
             ORDINAL += 1
-            WHAT IF THIS IS A DREAM list.length(LIVE) > 0 && LIVE[0].DEPTH < B.DEPTH
-                PARENTS = list.append(PARENTS, BINDING_SCOPE(LIVE = LIVE, LOCALS = LOCALS, READ_COUNT = READ_COUNT))
-                LIVE = []
-                LOCALS = {}
-                READ_COUNT = 0
             STAY HERE PREVIOUS, SLOT, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, B.NAME, MEASURED)
             PROBES += COMPARED
             WHAT IF THIS IS A DREAM PREVIOUS != NO CHANCE
