@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `5267cc22903b10779fed3e535ab128dd76db4da1`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `2585c127de5b872d1e4a2371fd38e4d89d8a53ff`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1853,7 +1853,7 @@ The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/
 
 Build `./build/arnie build examples/stream.arn -o build/stream`. Run `./build/stream README.md build/readme-copy` and compare with `cmp README.md build/readme-copy`. Choose a separate destination you can overwrite. Opening the writer truncates it immediately, even if it names the input through a link.
 
-For a positive request, keep writing every nonempty chunk, including a short final one. A successful write can leave bytes buffered. Check both closes before returning success. Early error returns release open streams automatically.
+For a positive request, keep writing every nonempty chunk, including a short final one. A successful write can leave bytes buffered. Check both closes before returning success. Early error returns release open streams automatically. Returning from a callee leaves the caller’s streams open. When a recursive call reuses a frame, the current invocation closes its own streams before restarting.
 
 ```text
 DO IT LEARN IT WELL COPY(SOURCE: string, DESTINATION: string) int
@@ -2025,6 +2025,16 @@ IT'S SHOWTIME
 ```
 
 Run `build/arnie run examples/tokens.arn` to print 5. Then try `build/arnie tokens examples/tokens.arn`. The first row, `KEYWORD 0 13`, covers the whole entry phrase. Slice the original bytes from offset 0 up to but excluding 13 to recover the spelling. The comment gets its own row. Look for a seven-byte STRING span including both quotes and the two bytes of é.
+
+The token rows show half-open byte ranges. The scanner keeps both offsets even when they exceed its compact representation. To check a UTF-8 range and verify the file survives streaming, run these commands from the project root after `make`. The example writes to `build/replayed-tokens.arn`.
+
+```sh
+build/arnie tokens examples/tokens.arn | grep '^STRING 59 66$'
+build/arnie run examples/stream.arn -- examples/tokens.arn build/replayed-tokens.arn
+cmp examples/tokens.arn build/replayed-tokens.arn
+```
+
+The first command prints `STRING 59 66`. The copy and comparison finish silently.
 
 Run `make build/scanner` and `build/scanner src/scanner.arn` to inspect the scanner itself. It keeps the full input in memory and limits nested strings and paired delimiters to 128 levels each. A failed scan can leave partial output. Use `check` for syntax, scope and type errors.
 

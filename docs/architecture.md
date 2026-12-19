@@ -10,7 +10,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. The uppercase scanner and driver use `src/scanner.arn`, `src/driver.arn` and `src/SYNTAX`. The second pair of generated objects uses separate host symbols and the original grammar. Both links use the selector in `src/offline_selector.h`. A missing selector dispatches to the uppercase entry point. A leading `--names=legacy` dispatches to the older one. Selection happens once before any source is read. Public compilation never retries an invalid program in another grammar.
 
-The reviewed generator and overlays come from `5267cc22903b10779fed3e535ab128dd76db4da1`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
+The reviewed generator and overlays come from `2585c127de5b872d1e4a2371fd38e4d89d8a53ff`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
 
 `make compatibility` reconstructs a separate historical source tree from `tools/legacy`, `tools/fixtures`, the original seed pair and the current test files. Builds never import existing executable artifacts from the working tree. The root runs the migrated guide and examples, while the reconstructed tree runs the complete original test recipes and discovery. Sanitizer flags pass into the recursive builds. Standalone executables have one grammar each. Use the corresponding tree for historical tools and migration rehearsals described below.
 
@@ -18,7 +18,11 @@ The reviewed generator and overlays come from `5267cc22903b10779fed3e535ab128dd7
 
 Each scanner command builds an index of the fixed vocabulary, sorted by initial byte. Neighboring offsets delimit candidates for one letter. Full spelling and boundary checks still decide each match. The same immutable lists serve imported files and recursive interpolation scans.
 
-The parser borrows each file's token list separately from its cursor. The caller keeps the list alive through parsing and recovery. The cursor stops at the final EOF slot. Suite members reuse the token kind that selected them. Recovery runs on a failed member, and only syntax dumps compute postorder node indices and byte ranges.
+A significant token occupies 16 bytes on ARM64. It retains a shared kind string and packs a nonnegative start below 2³¹ and an exclusive end below 2³² into one integer. Division and remainder by 2³² recover the offsets. Wider tokens keep `-1 - start` in the integer and prefix the kind with the decimal end and a colon. Both endpoints still cover the full nonnegative signed 64-bit range. The first colon terminates the number, so punctuation remains unambiguous. The lexer and syntax module project ordinary tokens locally. Wide projections use the shared syntax helpers.
+
+The spelling pass retains the previous kind as it iterates. It reuses the current token for interpolation checks and consults the declaration context only if the spelling would require a library exception.
+
+The parser borrows each file’s token list separately from its cursor. The caller keeps the list alive through parsing and recovery. The cursor stops at the final EOF slot. Suite members reuse the token kind that selected them. Recovery runs on a failed member, and only syntax dumps compute postorder node indices and byte ranges.
 
 The resolver reads adjacent tokens when it encounters a name and finds the line terminator during the same walk. It still checks all pending targets after resolving their initializer.
 
@@ -29,6 +33,8 @@ While scanning each file the scanner records whether a string contains an unesca
 The resolver holds the first pending binding directly and allocates a list for subsequent targets. It publishes all targets in declaration order after resolving the complete initializer. The checker returns an unannotated primitive scalar type to the enclosing block for direct insertion. It still records mutability and folded integers. Annotated, optional and multiple results continue through the general additions map.
 
 After expansion, checked units own their source bytes and either the original or the expanded token list. Once at least half the remaining files have been processed, the scanner keeps just the unprocessed suffix of the file list. Each slice copies at most as many file records as it drops. Token arrays remain shared until the last owner releases them. Both streams can be live during expansion, and the final original file list is released before body checking.
+
+The runtime dependency scan marks each function whose call instructions produce a fresh `__handle` result. Only those frames save the stream serial and clean up at every return or tail restart. A method reached through an interface follows the same ownership rule. Explicit closes continue to report errors. Callers keep their earlier streams unless a callee explicitly closes them.
 
 The formatter renders into a private temporary stream. Only the active driver writes it, so output uses `putc_unlocked`. The independent host checks stream errors and flushes before comparing 8 KiB blocks. A length or byte difference marks the file changed. Both outcomes still require validation before publication.
 

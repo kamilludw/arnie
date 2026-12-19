@@ -6,6 +6,26 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Token ranges and lookup costs
+
+The [measurements](./token-ranges.json) compare `c905d15` and `2585c12` on the same inputs. On ARM64 a significant token previously used 24 bytes. Its eight-byte kind pointer accounted for 524,280 bytes of reserved capacity on the 4,000-pair workload. The tags observed on these inputs were shared literals. Keeping that pointer and packing both offsets reduced the record to 16 bytes. The wide representation preserves offsets through 2⁶³ − 1. Run `python3 -B tests/frontend_cost.py` after `make` to exercise both the ordinary representation and synthetic wide tokens, including EOF at the maximum offset.
+
+| Workload | Peak token capacity in bytes before / after | Peak RSS in bytes before / after | Whole check in ms before / after |
+| --- | ---: | ---: | ---: |
+| 4,000 binding pairs | 1,572,840 / 1,048,560 | 4,145,152 / 3,915,776 | 5.749 / 5.082 |
+| 1,500 nested interpolations | 1,769,808 / 1,179,872 | 3,833,856 / 3,342,336 | 6.400 / 5.903 |
+| Scanner and ten imports | 3,883,512 / 2,589,008 | 7,094,272 / 5,799,936 | 23.017 / 21.744 |
+
+These are medians of nine alternating samples after warmup. Peak capacity counts live token buffers including spare slots. Process RSS also includes other allocations and the loaded executable. On binding pairs, scanning took 0.648 ms against 0.969, spelling 0.223 against 0.333 and parsing with expansion 0.770 against 0.906. Resolution and indexing changed little at 0.935 against 0.932. The spelling pass reused the preceding token kind, reducing token reads from 80,009 to 40,005 and tag projections from 316,039 to 40,005. Checking the declaration context only for failed spellings reduced comparison work.
+
+The compact representation added projection calls. On 4,000 pairs the scanner initially called stream cleanup 1,581,067 times, up from 1,197,013. No function in this compiler run opened a stream handle. Emitting cleanup only for functions that receive fresh handles removed all those calls. The stream tests exercise early returns, tail recursion, a caller’s live writer and an interface method opening a reader.
+
+In the raw report, `token_counts` starts with record and pointer widths. Each subsequent group contains token reads, tag projections, token ownership calls and ownership calls with dynamic tags. Groups are scanning, spelling, parsing and expansion, resolution and indexing, then body checking and teardown. `spelling_comparisons` counts string comparisons inside the spelling passes. `cleanup_calls` counts actual invocations throughout the check. Each stage reads the same final input files.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/c905d15/build/arnie --baseline-names uppercase` gave 4,000-binding checks of 4.979–5.192 ms against 5.625–5.781 ms. Formatting took 6.574–6.722 versus 7.469–7.623 ms. Peak check RSS ranged from 3,883,008 to 3,915,776 bytes against 4,128,768 to 4,145,152.
+
+Against v0.23.15, checking 4,000 bindings took 5.104 versus 3.414 ms, formatting took 6.636 versus 10.118 ms and peak check RSS was 3,932,160 versus 2,473,984 bytes. The 4,000-binding check still warned. Next, measure repeated token projections during resolution and indexing, especially neighboring token reads and the cost of decoding a name after its kind has already been read.
+
 ## Identifier decoding and map probes
 
 The [measurements](./name-distributions.json) compare `09acd21` with `5267cc2` on identical inputs. Each program in the table binds names to integers, then reads each name once in declaration order. The resolver decodes each name twice. The old map index put many unrelated names in the same probe sequences. Folding the upper bits of FNV-1a into the bucket index and reusing an empty slot on a unique append reduced the number of visits.
