@@ -78,9 +78,41 @@ static Value subscript(Value a, char *start) {
     return v;
 }
 
-// Each stage borrows the receiver for one complete left-to-right pass.
-static Value list_chain(Value a) {
-    Type item = a.type-LIST;
+// Only a checked inline lambda with a body made of names, integral
+// literals, comparisons and boolean operators can precede another stage.
+// Excluding calls, indexing, interpolation and arithmetic rules out traps
+// and divergence. The last callback still runs in the original item order.
+static bool total_lambda(const char *start, const char *end) {
+    if (*start != '(') return false;
+    const char *arrow = strstr(start,"=>");
+    if (!arrow || arrow >= end) return false;
+    for (const char *p=arrow+2; p<end; p++)
+        if (!word(*p) && !strchr(" !<>=&|",*p)) return false;
+    return true;
+}
+
+// Never hoist a factory call or computed seed ahead of a loop.
+static bool direct_stage(void) {
+    if (!take(".")) return false;
+    if (take("fold")) {
+        if (!take("(")) return false;
+        spaces();
+        if (!isdigit((unsigned char)*cur)) return false;
+        cur += strspn(cur,"0123456789");
+        if (!take(",")) return false;
+    } else if ((!take("map") && !take("filter")) || !take("(")) return false;
+    spaces();
+    if (*cur == '(') return true;
+    while (word(*cur)) cur++;
+    return take(")");
+}
+
+typedef struct {
+    Value fn, seed, result;
+    bool map, fold, total;
+} ListStage;
+
+static ListStage list_stage(Type item) {
     if (item >= VOID) fail(10,"list callbacks require scalar elements");
     bool fold = take("fold"), map = !fold && take("map");
     if ((!fold && !map && !take("filter")) || !take("(")) fail(4,"expected list operation");
@@ -92,37 +124,67 @@ static Value list_chain(Value a) {
         if (!take(",")) fail(21,"expected fold callback after seed");
         shape = fold_shape[item][seed.type];
     }
+    spaces();
+    char *start = cur;
     Value fn = callback_argument(shape,map);
+    bool total = !fold && total_lambda(start,cur);
     if (!take(")")) fail(21,"expected ')' after list callback");
     if (fn.type < CALLBACK) fail(10,"expected a function");
     Function *f = &callbacks[fn.type-CALLBACK];
     if (f->effect) diagnostic(18,fn.at,f->decl,"callback effect mismatch");
     if (map) shape = unary_shape[item][f->result];
     if (fn.type != shape) diagnostic(10,fn.at,f->decl,"list callback type mismatch");
-    Value out = {.type=fold ? seed.type : LIST+(map ? f->result : item),.id=++temp};
-    if (fold) {
-        emit("%s v%d = v%d;\n",ctype_name(seed.type),out.id,seed.id);
+    return (ListStage){fn,seed,{.type=f->result,.id=++temp},map,fold,total};
+}
+
+static Value list_chain(Value a) {
+    // Bound planning storage independently of source chain length.
+    ListStage stages[8];
+    size_t n = 0;
+    Type item = a.type-LIST;
+    for (;;) {
+        ListStage stage = stages[n++] = list_stage(item);
+        if (stage.map) item = stage.result.type;
+        if (!stage.total || n == sizeof stages/sizeof *stages) break;
+        char *save = cur;
+        bool direct = direct_stage();
+        cur = save;
+        if (!direct) break;
+        take(".");
+    }
+    ListStage last = stages[n-1];
+    Value out = {.type=last.fold ? last.seed.type : LIST+item,.id=++temp};
+    if (last.fold) {
+        emit("%s v%d = v%d;\n",ctype_name(out.type),out.id,last.seed.id);
         ownership(out,true);
     } else emit("List v%d = {0};\n",out.id);
     int index = ++temp;
     emit("for(int64_t v%d=0;v%d<v%d.length;v%d++){\n",index,index,a.id,index);
     Value x = list_item(a,index);
-    Value y = {.type=f->result,.id=++temp};
-    emit("%s v%d = invoke%s(v%d,",ctype_name(y.type),y.id,f->name,fn.id);
-    if (fold) emit("v%d,",out.id);
-    emit("v%d);\n",x.id);
-    if (fold) {
-        ownership(out,false);
-        emit("v%d = v%d;\n",out.id,y.id);
-    } else {
-        if (!map) emit("if(v%d){\n",y.id);
-        Value value = map ? y : x;
+    for (size_t i=0; i<n; i++) {
+        ListStage stage = stages[i];
+        Value y = stage.result;
+        Function *f = &callbacks[stage.fn.type-CALLBACK];
+        emit("%s v%d = invoke%s(v%d,",ctype_name(y.type),y.id,f->name,stage.fn.id);
+        if (stage.fold) emit("v%d,",out.id);
+        emit("v%d);\n",x.id);
+        if (stage.fold) {
+            ownership(out,false);
+            emit("v%d = v%d;\n",out.id,y.id);
+        } else if (stage.map) x = y;
+        else emit("if(v%d){\n",y.id);
+    }
+    if (!last.fold) {
         emit("List next = list_append(v%d,&v%d,sizeof v%d,%d);\n",
-             out.id,value.id,value.id,value.type);
+             out.id,x.id,x.id,x.type);
         ownership(out,false);
         emit("v%d = next;\n",out.id);
-        if (map) ownership(y,false);
-        else emit("}\n");
+    }
+    // Unwind in reverse so rejected items release exactly the maps run.
+    while (n) {
+        ListStage stage = stages[--n];
+        if (stage.map) ownership(stage.result,false);
+        else if (!stage.fold) emit("}\n");
     }
     emit("}\n");
     temporary(out);
