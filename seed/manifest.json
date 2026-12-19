@@ -2,13 +2,13 @@
   "generation": "tools/target.py --self-host, reviewed uppercase grammar",
   "generator": "0.24.0+names.uppercase",
   "legacy_manifest_sha256": "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6",
-  "review_sha256": "55240d22ec66638efaefbe50c4f3cca49ac46019ae47fca06a03f6e6b38ff2c1",
+  "review_sha256": "a3822d792aeb3fcd81014fb76efbd7e15d8c1c1a72e222909727da587f499a54",
   "sha256": {
     "driver.c": "55edff89e577ab7629ab17a9fdc5f77863798b7335cf7c456d283549e0303acd",
-    "scanner.c": "da37a74367c192da04d00754120e6281438884b9781e81baf126fe5277903eaa"
+    "scanner.c": "aa8a1645e16038457ae6237d6f0da508bf832eb47638b63364f46565e66d087c"
   },
   "source_sha256": {
-    "SYNTAX/checker.arn": "58b0133a19941d245aab8cc05efb6075162e477430aff6fc31f073e3e8d7dec7",
+    "SYNTAX/checker.arn": "a2c269f0433ef837a4e2287c25793539c1d5e30c2b8369914ccf3e6859359601",
     "SYNTAX/diagnostics.arn": "e9b585521d3b960a7ecc8e98323be1f895303306252c0169a322a889976751ac",
     "SYNTAX/emitter.arn": "adaf2e02b21a72f3695113be098f3529fc5224b13e7b9129c76be758f43bde17",
     "SYNTAX/inspect.arn": "0767ce9ddaeeb05bbfede46e47e0f4627c7c746d38b33dd297e45e69d2448258",

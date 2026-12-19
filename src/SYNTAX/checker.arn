@@ -634,7 +634,7 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
             GO ON
         LIQUID METAL POS = I
         LIQUID METAL WANT = ""
-        STAY HERE IDENT = LEXEME(U, I)
+        LIQUID METAL IDENT = ""
         WHAT IF THIS IS A DREAM INDEPENDENT && K == "NO FEAR"
             WHAT IF THIS IS A DREAM TOKEN_KIND(U, C.RESULT) != "COME OVER AND FIND OUT"
                 TAKE IT BACK PROBLEM(U, I, I + 1, "E003"), STOPPED, ENV
@@ -649,6 +649,7 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
             POS += 1
         STAY HERE ASSIGNMENT = TOKEN_KIND(U, I + 1)
         WHAT IF THIS IS A DREAM ASSIGNMENT == "=" || (INDEPENDENT && (ASSIGNMENT == "+=" || ASSIGNMENT == "-=" || ASSIGNMENT == "*=" || ASSIGNMENT == "/="))
+            IDENT = LEXEME(U, I)
             WHAT IF THIS IS A DREAM ENV[IDENT] == NO CHANCE
                 TAKE IT BACK PROBLEM(U, I, I + 1, "E007"), STOPPED, ENV
             WHAT IF THIS IS A DREAM ENV["mutable {IDENT}"] == NO CHANCE
@@ -693,7 +694,7 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
             WHAT IF THIS IS A DREAM INDEPENDENT && POS == I + 2
                 ENV = INVALIDATE(ENV, IDENT, I)
             I GUESS NOT
-                ENV = map.delete(ENV, "fact {IDENT}")
+                ENV = map.delete(ENV, "fact {LEXEME(U, I)}")
         I = END + 1
     WHAT IF THIS IS A DREAM !STOPPED && OBLIGATIONS(U, ENV, START) < 0
         TAKE IT BACK -1, STOPPED, ENV

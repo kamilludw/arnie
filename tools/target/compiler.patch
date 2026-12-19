@@ -1788,6 +1788,26 @@
 +                    env = map.put(env, targetName, scalarType)
                  REPEAT key, added in additions
                      WHAT IF THIS IS A DREAM key != "@optional" || env[key] == NO CHANCE
+@@ -617,5 +635,5 @@
+         LIQUID METAL pos = i
+         LIQUID METAL want = ""
+-        STAY HERE ident = lexeme(u, i)
++        LIQUID METAL ident = ""
+         WHAT IF THIS IS A DREAM independent && k == "NO FEAR"
+             WHAT IF THIS IS A DREAM tokenKind(u, c.result) != "COME OVER AND FIND OUT"
+@@ -632,4 +650,5 @@
+         STAY HERE assignment = tokenKind(u, i + 1)
+         WHAT IF THIS IS A DREAM assignment == "=" || (independent && (assignment == "+=" || assignment == "-=" || assignment == "*=" || assignment == "/="))
++            ident = lexeme(u, i)
+             WHAT IF THIS IS A DREAM env[ident] == NO CHANCE
+                 TAKE IT BACK problem(u, i, i + 1, "E007"), stopped, env
+@@ -676,5 +695,5 @@
+                 env = invalidate(env, ident, i)
+             I GUESS NOT
+-                env = map.delete(env, "fact {ident}")
++                env = map.delete(env, "fact {lexeme(u, i)}")
+         i = end + 1
+     WHAT IF THIS IS A DREAM !stopped && obligations(u, env, start) < 0
 --- a/syntax/ir.arn
 +++ b/syntax/ir.arn
 @@ -39,9 +39,11 @@
