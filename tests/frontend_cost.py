@@ -2104,6 +2104,29 @@ int main(int argc, char **argv) {
         self.assertLessEqual(many[0] - once[0], 128 * len("TAY HERE"))
         self.assertLessEqual(many[2] - once[2], 128 * 16)
 
+    def test_continuation_lookahead(self):
+        # Padding before a comment belongs to validation and one scan.
+        def reads(width):
+            text = "    TALK TO THE HAND 42\r\n" + " " * width + "# note\r\n"
+            return self.scanner_reads("IT'S SHOWTIME\r\n" + text * 128)[1]
+        delta = reads(36) - reads(4)
+        self.assertGreater(delta, 0)
+        self.assertLessEqual(delta, 2 * 32 * 128)
+
+    def test_continuation_spaces(self):
+        for newline in (b"\n", b"\r\n"):
+            with self.subTest(newline=newline):
+                data = newline.join([b"IT'S SHOWTIME", b"    TALK TO THE HAND bytes",
+                                     b"        .length(bytes.encode(\"ok\"))", b"    # done", b"  "])
+                self.source.write_bytes(data)
+                output = subprocess.check_output(["build/arnie", "tokens", self.source])
+                spans = [(kind, data[int(start):int(end)]) for line in output.splitlines()
+                         for kind, start, end in [line.split()]]
+                self.assertEqual([span for kind, span in spans if kind == b"SPACE"],
+                                 [b"    ", b" ", b"        ", b"    ", b"  "])
+                self.assertIn((b"BREAK", newline), spans)
+                self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"2\n")
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
