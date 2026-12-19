@@ -1543,3 +1543,16 @@ Check doubling moved from 1.344× to 1.352×. Check RSS stayed at 2,539,520 byte
 Loop over I from 0 through 99,999, format I − 50,000 with `time.format`, parse each present string with `time.parse` and sum present timestamps. Compile the 12,121 emitted C bytes with `cc -std=c17 -O2`. After warmup, nine subprocess runs including startup and capture took 17.1534–18.5054 ms, median 17.5973 ms. Each printed −50000 with empty stderr. This measures short UTC conversions across the epoch, excluding host clock reads.
 
 Single runs of `/usr/bin/time -p sh tests/milestones/0.40.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.27 and 0.09 s. Corresponding `python3 tests/clocks.py build/arnie` runs took 0.14 s each including formatter checks, diagnostics, generated C sanitizers and zero live ARC objects and bytes.
+
+### Clock detection in the dot scan
+
+Before the scanner change, a paired 4,000-binding check took 3.4644 ms at 4f41aca against 3.3157 ms at v0.39.0. At d096b32 the compiler reuses the existing dot search and checks the word immediately before each dot, skipping spaces. To reproduce, build the two references in clean worktrees and run `make bench BASELINE=/path/to/reference/build/arnie` three times per reference from a clean d096b32 worktree. These are 4,000-binding check medians in milliseconds, reference then candidate, over nine alternating rounds per run on the same Mac.
+
+| Reference | Run 1 | Run 2 | Run 3 |
+|---|---:|---:|---:|
+| 4f41aca | 3.5038 / 3.3723 | 3.4748 / 3.4002 | 3.5930 / 3.4749 |
+| v0.39.0 | 3.3514 / 3.3875 | 3.4925 / 3.3146 | 3.3544 / 3.4090 |
+
+All six paired runs passed output validation without review warnings. Check peak RSS remained 2,539,520 bytes. The new scan reduced all three medians against 4f41aca. Differences against v0.39.0 went both ways. Samples overlap and the workload contains no dots. It measures the common case of skipping clock detection and includes process startup.
+
+For a program consisting of the entry point and `TALK TO THE HAND "runtime.wall"`, emitted C shrank from 11,596 to 8,032 bytes by excluding unused helpers. The expanded `python3 tests/clocks.py build/arnie` and bootstrap checks took 0.16 s each, including the new suffix, leading dot and spaced call cases. Single milestone script runs took 0.32 and 0.09 s respectively.

@@ -345,6 +345,6 @@ A source scan enables list support, optional bytes and the embedded src/bases.h 
 
 ## Time and duration
 
-The declaration scan looks for `time.` with optional spaces and includes src/clocks.h after the optional and string helpers. Matches inside literals may include unused code. Native C requests POSIX 2008 before any headers. The built-in checker marks both zero-argument readings as effects. All other calls use the ordinary argument temporaries and optional flow checks.
+The declaration scan reuses its dot search. Before each dot it skips spaces backwards to the first nonspace or the start of the code on that line. A complete preceding word `time` enables src/clocks.h after the optional and string helpers. A suffix such as `runtime` does not qualify. Matches inside literals may include unused code. Native C requests POSIX 2008 before any headers. The built-in checker marks both zero-argument readings as effects. All other calls use the ordinary argument temporaries and optional flow checks.
 
 Calendar arithmetic counts whole days from 0001-01-01 and subtracts the Unix epoch for parsing. Formatting first bounds the timestamp and shifts to that nonnegative origin, then binary searches year starts and walks at most twelve months. This avoids platform calendar limits and process timezone state. The formatter copies one 24-byte result through the normal ARC allocator. Tests inject records with independently chosen wall and monotonic readings, without mutable runtime overrides.
