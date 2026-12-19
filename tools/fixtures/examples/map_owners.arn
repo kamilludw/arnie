@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    LIQUID METAL labels = {"door": string.concat("op", "en")}
+    STAY HERE before = labels
+    labels = map.put(labels, "door", "closed")
+    REPEAT value in before
+        TALK TO THE HAND value
+    REPEAT value in labels
+        TALK TO THE HAND value
