@@ -91,3 +91,10 @@ IT'S SHOWTIME
         invoke(["check"], f"""IT'S SHOWTIME
     TALK TO THE HAND bytes.{call} == NO CHANCE
 """, code)
+    for expr, col, kind in [('bytes.baseEncodeChunks([1], "hex") == NO CHANCE', 45, "bytes"),
+                            ('bytes.baseDecodeChunks([1], "hex") == NO CHANCE', 45, "string"),
+                            ('string.join([2], ",")', 34, "string")]:
+        invoke(["check"], f"IT'S SHOWTIME\n    TALK TO THE HAND {expr}\n",
+               f"{path}:2:{col}: E010: expected [{kind}]\n"
+               f"expected [{kind}], received [int]\n"
+               "help: Use a value of the expected type.\n")
