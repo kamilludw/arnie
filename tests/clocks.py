@@ -85,3 +85,14 @@ IT'S SHOWTIME
 IT'S SHOWTIME
     TALK TO THE HAND READ() == NO CHANCE
 """, "E018")
+
+    # Dots close to the line start and suffixes of other names are not clocks.
+    invoke(["check"], "IT'S SHOWTIME\n    .\n", "E003")
+    plain = invoke(["emit-c"], """IT'S SHOWTIME
+    TALK TO THE HAND ". .. ... runtime.wall other_time . parse"
+""")
+    assert "static OptInt clock_ms(" not in plain, "unrelated suffix emitted clock helpers"
+    spaced = invoke(["emit-c"], """IT'S SHOWTIME
+    TALK TO THE HAND time   .  wall() != NO CHANCE
+""")
+    assert "static OptInt clock_ms(" in spaced
