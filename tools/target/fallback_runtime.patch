@@ -10,3 +10,42 @@
 +    hash ^= hash >> 16;
 +    size_t mask = 2*s->capacity-1;
      size_t b = hash & mask;
+@@ -39,6 +42,8 @@
+ }
+-
+-static size_t map_find(Map m, String *key) {
+-    if (!m.length) return 0;
+-    size_t pos = m.store->slots[map_bucket(m.store,key)];
++// IR: maps
++static size_t map_find(Map m, String *key, size_t *bucket) {
++    if (!m.store) return 0;
++    size_t b = map_bucket(m.store,key);
++    if (bucket) *bucket = b;
++    size_t pos = m.store->slots[b];
+     return pos <= (size_t)m.length ? pos : 0;
+@@ -47,3 +52,3 @@
+ static int map_get(Map m, String *key, void *out) {
+-    size_t pos = map_find(m,key);
++    size_t pos = map_find(m,key,NULL);
+     if (pos) memcpy(out,m.store->items+(pos-1)*m.store->width,m.store->width);
+@@ -76,3 +81,3 @@
+ static Map map_delete(Map m, String *key) {
+-    size_t pos = map_find(m,key);
++    size_t pos = map_find(m,key,NULL);
+     if (!pos) {
+@@ -87,3 +92,4 @@
+ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
+-    size_t pos = map_find(m,key);
++    size_t bucket = 0;
++    size_t pos = map_find(m,key,&bucket);
+     if (!pos && m.length == INT64_MAX) abort();
+@@ -101,2 +107,4 @@
+         s = m.store;
++        // An empty slot is reusable only in the original, exclusive table.
++        if (!pos) bucket = map_bucket(s,key);
+     }
+@@ -108,3 +116,3 @@
+         pos = ++s->used;
+-        s->slots[map_bucket(s,key)] = pos;
++        s->slots[bucket] = pos;
+         ++m.length;

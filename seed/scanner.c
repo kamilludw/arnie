@@ -371,14 +371,16 @@ static size_t map_bucket(Table *s, String *key) {
     return b;
 }
 
-static size_t map_find(Map m, String *key) {
-    if (!m.length) return 0;
-    size_t pos = m.store->slots[map_bucket(m.store,key)];
+static size_t map_find(Map m, String *key, size_t *bucket) {
+    if (!m.store) return 0;
+    size_t b = map_bucket(m.store,key);
+    if (bucket) *bucket = b;
+    size_t pos = m.store->slots[b];
     return pos <= (size_t)m.length ? pos : 0;
 }
 
 static int map_get(Map m, String *key, void *out) {
-    size_t pos = map_find(m,key);
+    size_t pos = map_find(m,key,NULL);
     if (pos) memcpy(out,m.store->items+(pos-1)*m.store->width,m.store->width);
     return pos != 0;
 }
@@ -407,7 +409,7 @@ static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type)
 }
 
 static Map map_delete(Map m, String *key) {
-    size_t pos = map_find(m,key);
+    size_t pos = map_find(m,key,NULL);
     if (!pos) {
         arcMap(m,1);
         return m;
@@ -418,7 +420,8 @@ static Map map_delete(Map m, String *key) {
 }
 
 static Map map_put(Map m, String *key, void *item, size_t width, int type) {
-    size_t pos = map_find(m,key);
+    size_t bucket = 0;
+    size_t pos = map_find(m,key,&bucket);
     if (!pos && m.length == INT64_MAX) abort();
     Table *s = m.store;
     // Only an append can leave the input prefix unchanged in the same table.
@@ -432,6 +435,8 @@ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
         }
         m = map_copy(m,0,capacity,width,type);
         s = m.store;
+        // An empty slot is reusable only in the original, exclusive table.
+        if (!pos) bucket = map_bucket(s,key);
     }
     if (pos) {
         element_arc(type,s->items+(pos-1)*width,0);
@@ -439,7 +444,7 @@ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
         arc(key,1);
         s->keys[s->used] = key;
         pos = ++s->used;
-        s->slots[map_bucket(s,key)] = pos;
+        s->slots[bucket] = pos;
         ++m.length;
     }
     memcpy(s->items+(pos-1)*width,item,width);

@@ -1252,8 +1252,7 @@ int main(int argc,char **argv) {
                 self.assertLess(int(out.stdout), n * 16)
 
     def test_map_value_order(self):
-        if not Path("build/independent").is_file():
-            subprocess.run(["make", "-s", "build/independent"], check=True)
+        subprocess.run(["make", "-s", "build/independent"], check=True)
         self.source.write_text("""IT'S SHOWTIME
     LIQUID METAL M = {"B0": "first", "AQ": "second", "": "empty", "é": "accent"}
     STAY HERE OLD = M
