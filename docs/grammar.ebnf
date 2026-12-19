@@ -46,7 +46,8 @@ unit        = { import }, { declaration } ;
    TURN IT ON requires a nonempty ## comment immediately above the declaration.
    A module name can qualify a function call or a type, including a constructor. *)
 import      = "I HAVE DETAILED FILES", moduleName, { ".", moduleName }, NL ;
-moduleName  = ? lowercase ASCII name as restricted by the specification ? ;
+moduleName  = upperName | legacyModule ;
+legacyModule = ? legacy lowercase module as restricted by the specification ? ;
 path        = name, { ".", name } ;
 declaration = "IT'S SHOWTIME", block
             | [ "TURN IT ON" ], ( function | constant | record | enumeration | interface )
@@ -155,7 +156,12 @@ atom        = "self" | builtin
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
             | "[", [ expressions ], "]" | "{", [ entries | expressions ], "}" ;
 entries     = expr, ":", expr, { ",", expr, ":", expr } ;
-name        = ? ASCII letter followed by zero or more ASCII letters, digits or underscores ? ;
+(* Strict mode selects upperName. Compatibility also accepts context-specific legacy names. *)
+name        = upperName | legacyName ;
+upperName   = upper, { upper | digit }, { "_", ( upper | digit ), { upper | digit } } ;
+upper       = ? ASCII A through Z ? ;
+digit       = ? ASCII 0 through 9 ? ;
+legacyName  = ? legacy name as restricted by context in the specification ? ;
 integer     = ? one or more decimal digits ? ;
 float       = ? decimal digits, a dot and decimal digits ? ;
 title       = '"', { stringPart }, '"' ;

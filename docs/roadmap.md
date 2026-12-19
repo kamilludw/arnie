@@ -4,7 +4,7 @@ section: ROADMAP
 ---
 # When Arnie compiles Arnie
 
-**Start writing the compiler in Arnie at 0.15.0. Make it the default at 0.24.0. Retire the handwritten C compiler at 0.26.0 only if the evidence supports it.** These are proposed version targets. Each transition has its own acceptance criteria.
+The mixed compiler remains the default. The C bootstrap and fallback remain supported. A self-hosted default, rollback rehearsal and retirement require a separate decision.
 
 [Milestone briefs](https://github.com/kludw/arnie/tree/main/milestones) · [What has shipped](./history.html) · [Build results](https://github.com/kludw/arnie/actions)
 
@@ -53,27 +53,13 @@ The 0.23.0 fixed point covered a mixed build. The Arnie driver and scanner still
 | [0.23.14](https://github.com/kludw/arnie/blob/main/milestones/0.23.14.md) | Independent compiler build |
 | [0.23.15](https://github.com/kludw/arnie/blob/main/milestones/0.23.15.md) | Independent fixed point |
 
-Keep the independent path opt-in through 0.23.15. Compare it with the released compiler on successful and rejected programs. Prove the independent build works with the handwritten checker and emitter excluded. At the switch, require the default to report all four components as Arnie and verify both generated translations against the seed.
+## 0.24.0 · Uppercase identifiers
 
-## 0.24.0 · Switch the default
-
-Require the complete macOS ARM64 suite. Exercise allocation checks, sanitizers and the complete historical regression suite. Record compiler build time, peak memory, binary size and runtime on fixed fixtures. Investigate unexplained regressions before switching.
-
-Check in a reproducible C translation of the Arnie compiler as a **seed**. Record its generating revision, compiler version, target assumptions, regeneration command and checksums. A clean offline checkout must build the seed using ordinary host tools, compile the current Arnie sources and verify the result. The old handwritten compiler remains available for recovery. Normal fixes and features now go into Arnie.
-
-## 0.25.0 · Rehearse rollback
-
-Ship a second consecutive self-hosted release. Build independently from the prior compiler and from the generated seed. Verify the fixed point and full macOS suite again. Run a recovery exercise in a disposable checkout using the final known-good fallback tag. Preserve a report with exact revisions, commands, hashes, timing and results for both releases.
-
-## 0.26.0 · Retirement decision
-
-Remove the handwritten compiler from the active tree only after both self-hosted releases pass every gate, the offline rebuild and rollback succeed, and the maintainer approves the evidence. A failure keeps the fallback in place. Do not retire it merely because the version number has arrived.
-
-Keep the tagged fallback, generated seed, minimal native runtime and host C toolchain. The compiler implementation can be entirely Arnie while still emitting C. Eliminating the C backend or runtime is a separate project. If a released compiler fails, restore the last verified release in a clean checkout, regenerate the seed and repeat the comparison before resuming releases.
+Keep the independent compiler opt-in. Add checked uppercase identifiers to the C compiler and preview existing projects before migration. Preserve historical fixtures, both boot paths, and cache isolation. Keep compatibility enabled until a strict default passes all existing checks. See the [guide](./guide.html#uppercase-identifiers).
 
 ## Performance and reliability between features
 
-The [full queue](https://github.com/kludw/arnie/tree/main/milestones) includes 24 original milestones, 26 engineering milestones and 14 additional compiler port releases through the retirement decision. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
+The [full queue](https://github.com/kludw/arnie/tree/main/milestones) includes 24 original milestones, 26 engineering milestones and 14 additional compiler port releases including deferred plans. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
 
 | Sequence | Engineering work |
 |---|---|

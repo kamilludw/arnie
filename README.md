@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Use `build/arnie --strict-names run examples/naming.arn` to try uppercase identifiers. It prints `42`. See the [migration guide](docs/guide.md#uppercase-identifiers) for the compatibility default, explicit legacy checks and read-only project previews.
+
 ## Build from source
 
 **Supported target: macOS ARM64 (Apple silicon).** Install the Xcode Command Line Tools for Make and Apple Clang. The native driver uses `cc` from PATH.

@@ -12,7 +12,39 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
-You should see `Hello, world!`. Now open examples/countdown.arn and change the initial value.
+## Uppercase identifiers
+
+Use uppercase ASCII letters, digits after the first letter and single underscores between groups. Names are case sensitive and limited to 63 bytes. Write `USER_ID`, `HTTP_2` or `X`. Keep primitives such as `int`, built-ins such as `ioRead`, implicit `self` and the discard `_` as written.
+
+```text
+WHAT'S IN THIS USER
+    USER_ID: int
+
+LEARN IT WELL READ_ID(ACCOUNT: USER) int
+    TAKE IT BACK ACCOUNT.USER_ID
+
+IT'S SHOWTIME
+    STAY HERE CURRENT_USER = USER(USER_ID = 42)
+    TALK TO THE HAND READ_ID(CURRENT_USER)
+```
+
+Run `build/arnie --strict-names run examples/naming.arn` to print `42`. Both `build/arnie` and `build/bootstrap` accept the flag before the command. Use `--legacy-names` for a historical project. The default accepts both conventions during migration, so existing examples below still work. Formatting preserves spellings.
+
+### Preview a migration
+
+Run from the repository root. Choose a fresh destination directory.
+
+```sh
+python3 tools/migrate_names.py examples/match.arn
+python3 tools/migrate_names.py examples/match.arn --output build/uppercase-match
+python3 tools/migrate_names.py build/uppercase-match/match.arn
+```
+
+The first command checks the source and shows a diff. The second exports the checked source graph. The third should print nothing. You can also pass a module directory. Review the diff and keep non-source assets separately. Only reachable source files are exported. The original tree stays untouched, including for case-only module changes on macOS. The tool rejects converging spellings such as `userId` and `userID` and lists their sites. This conservative check also flags unrelated scopes. Resolve reported conflicts before exporting.
+
+## Legacy examples
+
+The hello program prints `Hello, world!`. Now open examples/countdown.arn and change the initial value.
 
 ```text
 IT'S SHOWTIME
@@ -291,7 +323,7 @@ Records can hold other records, enums, lists, maps and optionals. Field types ca
 
 ## Immutable records
 
-Declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and a parameter type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
+In legacy mode declare a PascalCase type with `WHAT'S IN THIS`. Give each field a lowerCamelCase name and a parameter type. Construct a value by naming every field once. Expressions run left to right in the order written, even when the declaration uses a different order.
 
 ```text
 WHAT'S IN THIS Ticket

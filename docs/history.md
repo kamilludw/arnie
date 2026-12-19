@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.24.0 · Uppercase names in the C checker
+
+Run `make` and `build/arnie --strict-names run examples/naming.arn` to print `42`. The default accepts both styles and `--legacy-names` checks historical source. Preview changes with `python3 tools/migrate_names.py examples/match.arn`. The [guide](./guide.html#uppercase-identifiers) covers export and conservative conflict detection. The 63-byte limit remains. Compiler provenance is unchanged. Run `make sanitize`, `make verify` and `make bench BASELINE=/path/to/previous/arnie` for the regression and performance checks.
+
 ## 0.23.15 · Independent fixed point
 
 Run `make independent-check` to rebuild from 0.23.14, compare successive translations and exercise offline recovery. The opt-in compiler adds `rebuild-c`. The source language and default mixed build stay compatible. The independent link still needs a POSIX C host, and verified lowering still excludes interface implementations. See the [rebuild instructions](./guide.html#rebuild-the-independent-compiler) and [measurements](./performance.html).

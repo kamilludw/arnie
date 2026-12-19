@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Identifier migration
+
+The mixed compiler and bootstrap share C name validation, nominal lookup and code generation. A leading naming selector sets the policy for a single invocation. The module cache key includes that policy. The C checker can emit a private source-site stream for `tools/migrate_names.py`. The tool consumes it only after successful checking, deduplicates sites across passes, checks spelling conflicts and validates the rewritten graph with strict checking in a fresh directory. C and Arnie formatters preserve identifier bytes. The independent build remains opt-in.
+
 ## Private driver calls
 
 The generated driver dispatches `driver-ir` directly to the scanner with runtime fragments supplied by the host. Arnie parses the file and builds the private signature table in `syntax/ir.arn`. It removes locally declared functions from that table before checking effects and arguments. The remaining names seed effect reachability, typed calls and C symbol lookup. Ordinary passes receive empty tables. The independent path skips the bootstrap checker. The ABI test reads both macros in `src/native.h` and links emitted C with typed stubs.
