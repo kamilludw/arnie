@@ -791,6 +791,39 @@ int main(int argc, char **argv) {
                                  (code, start, end))
                 self.assertEqual([(r["start"], r["end"]) for r in error["related"]], related)
 
+    def test_read_probes(self):
+        # Count logical lookups, independent of the runtime hash and collisions.
+        marker = "static int map_get(Map m, String *key, void *out) {"
+        source = Path("seed/scanner.c").read_text()
+        self.assertEqual(source.count(marker), 1)
+        source = source.replace(marker, "static size_t queries;\n" + marker + " ++queries;")
+        source += r'''
+#undef main
+static size_t initial;
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) initial = queries;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) printf("%zu\n",queries-initial);
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("queries")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        n = 512
+        declarations = "".join(f"    STAY HERE VAR_{i} = {i}\n" for i in range(n))
+        reads = "".join(f"    STAY HERE _ = VAR_{i}\n" for i in reversed(range(n)))
+        self.source.write_text("IT'S SHOWTIME\n" + declarations + reads + reads)
+        for action in ("check-arnie", "check-stats"):
+            with self.subTest(action=action):
+                out = subprocess.check_output([exe, action, ".", self.source])
+                queries = int(out.splitlines()[0])
+                self.assertGreaterEqual(queries, n)
+                self.assertLess(queries, 7 * n)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
