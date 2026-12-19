@@ -1350,6 +1350,13 @@ int main(int argc,char **argv) {
                     counts.append(int(subprocess.check_output([exe, "check-arnie", ".", self.source])))
                 self.assertEqual(counts[1] - counts[0], 511)
 
+    def test_map_preamble(self):
+        # The handwritten bootstrap embeds all maps as one C17 literal.
+        fragment = subprocess.check_output(["awk", "-f", "src/embed.awk", "src/maps.h"])
+        subprocess.run(["cc", "-std=c17", "-Werror=overlength-strings", "-fsyntax-only",
+                        "-x", "c", "-"], check=True,
+                       input=b"const char maps[] =\n" + fragment + b";\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
