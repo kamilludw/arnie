@@ -167,3 +167,22 @@ IT'S SHOWTIME
         self.assertEqual(result.returncode, 1)
         for token in [b"USER_ID", b"OLD_ID", b"main.arn:2:", b"main.arn:3:", b"main.arn:5:"]:
             self.assertIn(token, result.stderr)
+
+    def test_default(self):
+        source = "IT'S SHOWTIME\n    STAY HERE oldId = 42\n    TALK TO THE HAND oldId\n"
+        for command in ["check", "run", "fmt", "emit-c"]:
+            self.compile_source(source, mode=None, command=command, error=b"E004")
+            self.assertEqual(self.file.read_text(), source)
+        self.compile_source(source.replace("oldId", "OLD_ID"), b"42\n", "run", mode=None)
+
+    def test_current_sources(self):
+        for file in Path("examples").glob("*.arn"):
+            with self.subTest(file=file):
+                subprocess.run(["build/arnie", "--strict-names", "fmt", file, "--check"], check=True)
+                self.assertEqual(subprocess.check_output(["python3", "tools/migrate_names.py", file]), b"")
+
+    def test_benchmark_inputs(self):
+        from tools import bench
+        for source in [bench.names(3, uppercase=True), bench.kernel(3, uppercase=True)[0]]:
+            self.compile_source(source)
+        self.assertEqual(bench.kernel(3, uppercase=True)[1], bench.kernel(3)[1])
