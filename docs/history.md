@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.41.0 · Time zones
+
+Run `make` and `build/arnie run examples/time/zones.arn` to [resolve a local time](./guide.html#resolve-a-local-time). The mixed compiler and bootstrap add pure local parsing and offset lookup with IANA 2026f rules for 1970–2037. Gaps and overlaps return NO CHANCE. Existing fixed-offset syntax and the independent compiler and public IR limits are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.40.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.40.0 · Time and duration
 
 Run `make` and `build/arnie run examples/time/timer.arn` to [test a timer](./guide.html#test-a-timer) across a backwards wall clock adjustment. The mixed compiler and bootstrap add millisecond wall and monotonic readings, checked elapsed time and fixed-offset Gregorian timestamps for years 0001–9999. Existing syntax remains valid. Native output now requests POSIX 2008. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.39.0/build/arnie`. See [measurements](./performance.html).

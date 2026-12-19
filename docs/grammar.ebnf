@@ -165,7 +165,7 @@ setCall     = "set", ".", "length", "(", expr, ")"
 builtin     = listCall | mapCall | setCall
             | "time", ".", ("wall" | "monotonic"), "(", ")"
             | "time", ".", ("parse" | "format"), "(", expr, ")"
-            | "time", ".", "elapsed", "(", expr, ",", expr, ")"
+            | "time", ".", ("elapsed" | "parseLocal" | "offsetSeconds"), "(", expr, ",", expr, ")"
             | "string", ".", ("search" | "split" | "join" | "regex"), "(", expr, ",", expr, ")"
             | "string", ".", "replace", "(", expr, ",", expr, ",", expr, ")"
             | "string", ".", "trim", "(", expr, ")"

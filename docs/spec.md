@@ -268,7 +268,11 @@ The following calls are pure. Evaluate arguments once from left to right. An imp
 
 - `time.elapsed(START, END)` takes two ints and returns `int?`, the difference END − START in milliseconds. Reversal and signed overflow yield NO CHANCE.
 - `time.parse(S)` takes a string and returns Unix milliseconds as `int?`. Require ASCII `YYYY-MM-DDThh:mm:ss`, optional exactly three fractional digits preceded by a dot, then Z or a signed HH:MM offset. Require Gregorian years 0001 through 9999, valid calendar dates, hours 00–23 and minutes and seconds 00–59. Offset hours and minutes have the same limits. Subtract the signed offset, treating either zero as UTC. Reject leap seconds, missing zones, trailing bytes and dates outside the year range before or after normalization with NO CHANCE.
-- `time.format(N)` takes integer Unix milliseconds and returns a UTC `string?` with exactly three fractional digits and Z. Values outside −62135596800000 through 253402300799999 yield NO CHANCE. There is no named timezone or daylight saving lookup.
+- `time.format(N)` takes integer Unix milliseconds and returns a UTC `string?` with exactly three fractional digits and Z. Values outside −62135596800000 through 253402300799999 yield NO CHANCE.
+- `time.offsetSeconds(N, Z)` takes Unix milliseconds as an int and a zone name as a string. Return signed seconds east of UTC as `int?`. The new offset applies at the instant of a transition.
+- `time.parseLocal(S, Z)` takes two strings. Parse S using the calendar and fractional precision of `time.parse` but forbid a suffix, including Z or an explicit offset. Return Unix milliseconds as `int?` only when exactly one instant in zone Z has those local fields. Return NO CHANCE for invalid input, a skipped time (gap) or a repeated time (overlap).
+
+Both named-zone calls use the 597 case-sensitive names and links in the [pinned table](https://github.com/kludw/arnie/blob/v0.41.0/src/zone_data.h) from IANA 2026f. Unknown names yield NO CHANCE. Require years 1970 through 2037 for the supplied local date and the UTC instant (0 through 2145916799999 ms), otherwise return NO CHANCE. Host settings do not affect these calls.
 
 ### Host I/O
 

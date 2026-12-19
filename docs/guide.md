@@ -763,6 +763,25 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Resolve a local time
+
+Run `build/arnie run examples/time/zones.arn`. In New York, the clock jumps past 02:00 in March and passes 01:30 twice in November. Both checks print AFFIRMATIVE. If you know which occurrence you need, supply its explicit offset to `time.parse`, for example `2024-11-03T01:30:00-04:00` for the earlier one.
+
+```text
+IT'S SHOWTIME
+    STAY HERE NY = "America/New_York"
+    TALK TO THE HAND time.parseLocal("2024-03-10T02:00:00", NY) == NO CHANCE
+    TALK TO THE HAND time.parseLocal("2024-11-03T01:30:00", NY) == NO CHANCE
+    STAY HERE INSTANT = time.parseLocal("1970-01-01T05:30:00.123", "Asia/Kolkata")
+    WHAT IF THIS IS A DREAM INSTANT != NO CHANCE
+        TALK TO THE HAND INSTANT
+        STAY HERE OFFSET = time.offsetSeconds(INSTANT, "Asia/Kolkata")
+        WHAT IF THIS IS A DREAM OFFSET != NO CHANCE
+            TALK TO THE HAND OFFSET
+```
+
+Kolkata is five and a half hours east of UTC. The last two lines print 123 milliseconds since the epoch and the offset in seconds, 19800.
+
 ## Test a timer
 
 Run `build/arnie run examples/time/timer.arn`. The local date falls on March 1, but subtracting the offset takes it back to February 29 in UTC. The two CLOCK values simulate a wall clock moving backwards while a five-millisecond timer expires.
@@ -1306,6 +1325,8 @@ Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/
 The comparison pass reads a single file and checks scalar functions and simple enum matches. Expression analysis stops after 128 recursive steps. Use the bootstrap check for all build decisions. Some valid programs are rejected and some invalid ones can pass. See [comparison limits](./spec.html#comparison-check).
 
 ## Current limits
+
+Named zones use IANA 2026f, including backward links. Use exact capitalization. Both the local input and UTC result must fall in 1970–2037. Future rules can change after this snapshot. The independent compiler and public IR omit named zones.
 
 Resolve retains source and tokens for up to 128 files and inherits parser depth limits. It reports the first name error. It shows inferred locals as `inferred` and omits member dispatch, implicit receivers and built-in definitions. It does not validate arity, type compatibility or control flow. Use `check` before building.
 

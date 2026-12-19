@@ -1556,3 +1556,20 @@ Before the scanner change, a paired 4,000-binding check took 3.4644 ms at 4f41ac
 All six paired runs passed output validation without review warnings. Check peak RSS remained 2,539,520 bytes. The new scan reduced all three medians against 4f41aca. Differences against v0.39.0 went both ways. Samples overlap and the workload contains no dots. It measures the common case of skipping clock detection and includes process startup.
 
 For a program consisting of the entry point and `TALK TO THE HAND "runtime.wall"`, emitted C shrank from 11,596 to 8,032 bytes by excluding unused helpers. The expanded `python3 tests/clocks.py build/arnie` and bootstrap checks took 0.16 s each, including the new suffix, leading dot and spaced call cases. Single milestone script runs took 0.32 and 0.09 s respectively.
+
+## 0.41.0 · Time zones
+
+On Darwin arm64 with Apple Clang 21.0.0, run `make bench BASELINE=/path/to/0.40.0/build/arnie` in clean worktrees at v0.40.0 and a22044e. Output validation passed with no review warnings. Nine alternating pairs after warmup gave these medians including startup.
+
+| Workload | 0.40.0 (ms) | a22044e (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.3437 | 3.3604 |
+| Format 4,000 | 10.5806 | 10.1043 |
+| Native build | 35.9925 | 35.8807 |
+| Recurrence | 10.2417 | 10.1665 |
+
+Check doubling moved from 1.353× to 1.366×. Check RSS stayed at 2,539,520 bytes and runtime RSS rose from 1,458,176 to 1,474,560. Candidate native builds took 35.0395–36.9227 ms with MAD 0.3413 ms. The embedded table grew the compiler from 1,058,248 to 1,471,112 bytes. The recurrence uses no zones and stayed at 8,236 generated C bytes and 33,432 native bytes.
+
+Sum present values of `time.offsetSeconds(1710000000000 + I * 1000, "America/New_York")` over I from 0 to 99,999. Compile the 448,822 emitted C bytes with `cc -std=c17 -O2` for a 182,344-byte executable. After warmup, nine runs including startup and capture took 4.1211–5.7316 ms, median 4.9707 ms. Each printed −1634400000 with empty stderr, covering 54,000 seconds before the spring transition and 46,000 after. This measures repeated lookup of one zone.
+
+Single runs of `/usr/bin/time -p sh tests/milestones/0.41.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.14 and 0.13 s. Corresponding `python3 tests/zones.py build/arnie` runs took 0.17 s each including formatter, diagnostic, generated C sanitizer and ARC checks.
