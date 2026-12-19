@@ -389,7 +389,7 @@ DO IT LEARN IT WELL PROJECT_EXPR(C: CHECK_CONTEXT, ENV: {string: string}, I: int
         STAY HERE _ = DETAIL(U, SPLIT + 1, END, "E010", "expected {LEFT}", LEFT, RIGHT, -1)
         TAKE IT BACK ""
     WHAT IF THIS IS A DREAM K == "-" && TOKEN_KIND(U, I + 1) == "INT" && END == I + 2
-        TAKE IT BACK CHECKED_LITERAL(U, I, END)
+        TAKE IT BACK CHECKED_LITERAL(U, I, END, K)
     WHAT IF THIS IS A DREAM K == "-" || K == "!"
         STAY HERE T = INFER(C, ENV, I + 1, END, "", DEPTH + 1)
         WHAT IF THIS IS A DREAM K == "-" && T == "int"
@@ -495,7 +495,7 @@ DO IT LEARN IT WELL PROJECT_ATOM(C: CHECK_CONTEXT, ENV: {string: string}, I: int
     WHAT IF THIS IS A DREAM K == "PART" || K == "STRING"
         TAKE IT BACK "string"
     WHAT IF THIS IS A DREAM K == "INT" || K == "FLOAT"
-        TAKE IT BACK CHECKED_LITERAL(U, I, END)
+        TAKE IT BACK CHECKED_LITERAL(U, I, END, K)
     WHAT IF THIS IS A DREAM K == "AFFIRMATIVE" || K == "NEGATIVE"
         TAKE IT BACK "bool"
     WHAT IF THIS IS A DREAM K == "NO CHANCE"

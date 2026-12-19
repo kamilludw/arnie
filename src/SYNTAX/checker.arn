@@ -138,17 +138,19 @@ LEARN IT WELL FLOAT_BOUNDARY(TEXT: string) int
             TAKE IT BACK -1
     TAKE IT BACK 0
 
-DO IT LEARN IT WELL CHECKED_LITERAL(U: UNIT, I: int, END: int) string
-    WHAT IF THIS IS A DREAM TOKEN_KIND(U, I) == "FLOAT"
+DO IT LEARN IT WELL CHECKED_LITERAL(U: UNIT, I: int, END: int, KIND: string) string
+    WHAT IF THIS IS A DREAM KIND == "FLOAT"
         WHAT IF THIS IS A DREAM FLOAT_BOUNDARY(LEXEME(U, I)) > 0
             TAKE IT BACK MISMATCH(U, I, I + 1, "E011")
         TAKE IT BACK "float"
     # INT tokens contain only decimal digits. Up to 18 always fit in int64.
-    WHAT IF THIS IS A DREAM END == I + 1 && TOKEN_KIND(U, I) == "INT" && U.TOKENS[I].END - U.TOKENS[I].START <= 18
+    WHAT IF THIS IS A DREAM END == I + 1 && KIND == "INT" && U.TOKENS[I].END - U.TOKENS[I].START <= 18
         TAKE IT BACK "int"
-    LIQUID METAL NUMBER = LEXEME(U, I)
+    LIQUID METAL NUMBER = ""
     WHAT IF THIS IS A DREAM END == I + 2
         NUMBER = COMPACT(U, I, END)
+    I GUESS NOT
+        NUMBER = LEXEME(U, I)
     WHAT IF THIS IS A DREAM int.parse(NUMBER) == NO CHANCE
         TAKE IT BACK MISMATCH(U, I, END, "E011")
     TAKE IT BACK "int"
@@ -198,7 +200,7 @@ DO IT LEARN IT WELL INFER(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: 
     WHAT IF THIS IS A DREAM K == "("
         TAKE IT BACK INFER(C, ENV, I + 1, END - 1, WANT, DEPTH + 1)
     WHAT IF THIS IS A DREAM K == "-" && TOKEN_KIND(U, I + 1) == "INT" && END == I + 2
-        TAKE IT BACK CHECKED_LITERAL(U, I, END)
+        TAKE IT BACK CHECKED_LITERAL(U, I, END, K)
     WHAT IF THIS IS A DREAM K == "-" || K == "!"
         STAY HERE OPERAND = INFER(C, ENV, I + 1, END, WANT, DEPTH + 1)
         WHAT IF THIS IS A DREAM OPERAND != "" && ((K == "!" && OPERAND != "bool") || (K == "-" && OPERAND != "int" && OPERAND != "float"))
@@ -206,7 +208,7 @@ DO IT LEARN IT WELL INFER(C: CHECK_CONTEXT, ENV: {string: string}, I: int, END: 
             TAKE IT BACK ""
         TAKE IT BACK OPERAND
     WHAT IF THIS IS A DREAM K == "INT" || K == "FLOAT"
-        TAKE IT BACK CHECKED_LITERAL(U, I, END)
+        TAKE IT BACK CHECKED_LITERAL(U, I, END, K)
     WHAT IF THIS IS A DREAM K == "STRING"
         TAKE IT BACK "string"
     WHAT IF THIS IS A DREAM K == "AFFIRMATIVE" || K == "NEGATIVE"

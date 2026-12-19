@@ -918,7 +918,14 @@
 +    STAY HERE split = splitExpr(u, i, end)
      WHAT IF THIS IS A DREAM split < end
          STAY HERE op = tokenKind(u, split)
-@@ -489,4 +489,8 @@
+@@ -390,5 +390,5 @@
+         TAKE IT BACK ""
+     WHAT IF THIS IS A DREAM k == "-" && tokenKind(u, i + 1) == "INT" && end == i + 2
+-        TAKE IT BACK checkedLiteral(u, i, end)
++        TAKE IT BACK checkedLiteral(u, i, end, k)
+     WHAT IF THIS IS A DREAM k == "-" || k == "!"
+         STAY HERE t = infer(c, env, i + 1, end, "", depth + 1)
+@@ -489,8 +489,12 @@
      WHAT IF THIS IS A DREAM k == "("
          TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
 +    TAKE IT BACK projectAtom(c, env, i, end, want, k)
@@ -927,6 +934,11 @@
 +    STAY HERE u = c.u
      WHAT IF THIS IS A DREAM k == "PART" || k == "STRING"
          TAKE IT BACK "string"
+     WHAT IF THIS IS A DREAM k == "INT" || k == "FLOAT"
+-        TAKE IT BACK checkedLiteral(u, i, end)
++        TAKE IT BACK checkedLiteral(u, i, end, k)
+     WHAT IF THIS IS A DREAM k == "AFFIRMATIVE" || k == "NEGATIVE"
+         TAKE IT BACK "bool"
 @@ -531,7 +535,8 @@
      REPEAT open > i && level > 0
          open -= 1
@@ -1737,22 +1749,49 @@
      STAY HERE _ = renderDiagnostic(u, at.start, at.end, "E003", "expected {p.problem}", "", "", -1)
 --- a/syntax/checker.arn
 +++ b/syntax/checker.arn
-@@ -144,4 +144,7 @@
+@@ -139,12 +139,17 @@
+     TAKE IT BACK 0
+
+-DO IT LEARN IT WELL checkedLiteral(u: Unit, i: int, end: int) string
+-    WHAT IF THIS IS A DREAM tokenKind(u, i) == "FLOAT"
++DO IT LEARN IT WELL checkedLiteral(u: Unit, i: int, end: int, kind: string) string
++    WHAT IF THIS IS A DREAM kind == "FLOAT"
+         WHAT IF THIS IS A DREAM floatBoundary(lexeme(u, i)) > 0
              TAKE IT BACK mismatch(u, i, i + 1, "E011")
          TAKE IT BACK "float"
+-    LIQUID METAL number = lexeme(u, i)
 +    # INT tokens contain only decimal digits. Up to 18 always fit in int64.
-+    WHAT IF THIS IS A DREAM end == i + 1 && tokenKind(u, i) == "INT" && u.tokens[i].end - u.tokens[i].start <= 18
++    WHAT IF THIS IS A DREAM end == i + 1 && kind == "INT" && u.tokens[i].end - u.tokens[i].start <= 18
 +        TAKE IT BACK "int"
-     LIQUID METAL number = lexeme(u, i)
++    LIQUID METAL number = ""
      WHAT IF THIS IS A DREAM end == i + 2
-@@ -154,5 +157,5 @@
+         number = compact(u, i, end)
++    I GUESS NOT
++        number = lexeme(u, i)
+     WHAT IF THIS IS A DREAM int.parse(number) == NO CHANCE
+         TAKE IT BACK mismatch(u, i, end, "E011")
+@@ -154,5 +159,5 @@
      STAY HERE u = c.u
      WHAT IF THIS IS A DREAM i >= end && u.style != 0
 -        STAY HERE _ = detail(u, i, i, "E004", "expected a lowerCamelCase name", "", "", -1)
 +        STAY HERE _ = detail(u, i, i, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK ""
      WHAT IF THIS IS A DREAM i >= end || depth > 128
-@@ -394,7 +397,9 @@
+@@ -196,5 +201,5 @@
+         TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
+     WHAT IF THIS IS A DREAM k == "-" && tokenKind(u, i + 1) == "INT" && end == i + 2
+-        TAKE IT BACK checkedLiteral(u, i, end)
++        TAKE IT BACK checkedLiteral(u, i, end, k)
+     WHAT IF THIS IS A DREAM k == "-" || k == "!"
+         STAY HERE operand = infer(c, env, i + 1, end, want, depth + 1)
+@@ -204,5 +209,5 @@
+         TAKE IT BACK operand
+     WHAT IF THIS IS A DREAM k == "INT" || k == "FLOAT"
+-        TAKE IT BACK checkedLiteral(u, i, end)
++        TAKE IT BACK checkedLiteral(u, i, end, k)
+     WHAT IF THIS IS A DREAM k == "STRING"
+         TAKE IT BACK "string"
+@@ -394,7 +399,9 @@
      LIQUID METAL i = start
      LIQUID METAL stopped = NEGATIVE
 -    REPEAT tokenKind(u, i) != "DEDENT" && tokenKind(u, i) != "EOF"
@@ -1764,7 +1803,7 @@
 +        STAY HERE end = lineEnd(u, i + 1)
          WHAT IF THIS IS A DREAM stopped
              TAKE IT BACK problem(u, i, end, "E015"), stopped, env
-@@ -546,8 +551,21 @@
+@@ -546,8 +553,21 @@
          WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
              WHAT IF THIS IS A DREAM independent
 -                STAY HERE eq = boundary(u, i + 1, end, "=")
@@ -1788,20 +1827,20 @@
 +                    env = map.put(env, targetName, scalarType)
                  REPEAT key, added in additions
                      WHAT IF THIS IS A DREAM key != "@optional" || env[key] == NO CHANCE
-@@ -617,5 +635,5 @@
+@@ -617,5 +637,5 @@
          LIQUID METAL pos = i
          LIQUID METAL want = ""
 -        STAY HERE ident = lexeme(u, i)
 +        LIQUID METAL ident = ""
          WHAT IF THIS IS A DREAM independent && k == "NO FEAR"
              WHAT IF THIS IS A DREAM tokenKind(u, c.result) != "COME OVER AND FIND OUT"
-@@ -632,4 +650,5 @@
+@@ -632,4 +652,5 @@
          STAY HERE assignment = tokenKind(u, i + 1)
          WHAT IF THIS IS A DREAM assignment == "=" || (independent && (assignment == "+=" || assignment == "-=" || assignment == "*=" || assignment == "/="))
 +            ident = lexeme(u, i)
              WHAT IF THIS IS A DREAM env[ident] == NO CHANCE
                  TAKE IT BACK problem(u, i, i + 1, "E007"), stopped, env
-@@ -676,5 +695,5 @@
+@@ -676,5 +697,5 @@
                  env = invalidate(env, ident, i)
              I GUESS NOT
 -                env = map.delete(env, "fact {ident}")
