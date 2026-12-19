@@ -1,0 +1,11 @@
+LEARN IT WELL INNER(DATA: bytes) string
+    STAY HERE TEXT = string.decode(bytes.slice(DATA, 1, bytes.length(DATA)))
+    WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+        TAKE IT BACK TEXT
+    TAKE IT BACK "invalid"
+
+LEARN IT WELL LABEL(DATA: bytes) string
+    TAKE IT BACK INNER(DATA)
+
+IT'S SHOWTIME
+    TALK TO THE HAND LABEL(bytes.encode("_BLUE"))

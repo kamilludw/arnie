@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `5fce4d65fe96dd49dd1492e93ce7812d46f3dbcb`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `6bec71e498aca8f26ed04910071f04a456c07f9f`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1549,6 +1549,34 @@ IT'S SHOWTIME
 Run `./build/arnie run examples/benchmark.arn` to check the answer, 499500. Then run `./build/arnie bench examples/benchmark.arn --json`. Look for the same checksum. Compare `median_ns` with `mad_ns` to see how much the batches vary. Each sample covers 64 calls. Divide the median by 64 for an estimate per call. Drop `--json` for a short report.
 
 Use a pure block and return an int with `TAKE IT BACK`. Keep printing in the entry. The runner compiles once and skips the entry and tests. Two warmup batches precede nine measured batches. Local initialization inside the block counts towards the time.
+
+## Return a decoded label
+
+Run `build/arnie run examples/DECODE/label.arn`. The first byte is an underscore. The remaining bytes decode to `BLUE`, which the program prints.
+
+```text
+LEARN IT WELL INNER(DATA: bytes) string
+    STAY HERE TEXT = string.decode(bytes.slice(DATA, 1, bytes.length(DATA)))
+    WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+        TAKE IT BACK TEXT
+    TAKE IT BACK "invalid"
+
+LEARN IT WELL LABEL(DATA: bytes) string
+    TAKE IT BACK INNER(DATA)
+
+IT'S SHOWTIME
+    TALK TO THE HAND LABEL(bytes.encode("_BLUE"))
+```
+
+This example assumes a nonempty input. A slice starting at byte one can split a multibyte character. Change `_BLUE` to `éBLUE` and the decoder reports absence, so the program prints `invalid`. The decoded value survives both function exits. Check the generated program's ownership counters with these commands.
+
+```sh
+build/arnie emit-c examples/DECODE/label.arn > build/label.c
+cc -std=c17 -DARNIE_ARC_STATS build/label.c -o build/label
+build/label
+```
+
+With the original input, expect one allocation, two retains, three releases and zero live allocations.
 
 ## Compare byte sequences
 

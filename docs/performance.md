@@ -6,6 +6,36 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Decoded names and file storage
+
+The [measurements](./decoded-names.json) compare `b66f7f5` and `6bec71e` in that order. Each timing is the whole-process median of 101 alternating pairs after four warmups. Memory comes from nine separate peak RSS pairs. Every checked command succeeded with empty output. Both compilers checked the same scanner source graph.
+
+| Input | Check in ms | Peak RSS in bytes |
+| --- | ---: | ---: |
+| 4,000 declarations then reads | 4.424 / 4.262 | 3,833,856 / 3,522,560 |
+| Reverse reads | 4.618 / 4.443 | 4,014,080 / 3,719,168 |
+| Interleaved declarations and reads | 4.392 / 4.252 | 3,801,088 / 3,506,176 |
+| Scanner and ten imports | 19.544 / 19.157 | 5,767,168 / 5,636,096 |
+| 1,000 assignments with map.put | 3.193 / 3.164 | 2,654,208 / 2,621,440 |
+
+### Cost of keeping decoded names
+
+On the first input, resolution and body checking each requested 8,000 slices covering 37,780 bytes. A separate scanner probe verified that every request in the second phase named the same buffer and byte range in the same order as in the first. This ordering is specific to that input. The source remains live through both phases.
+
+In the probe only, retaining each slice through its next use eliminated 237,780 bytes of cumulative requests. The median time from resolution through scanner return fell from 1.232 to 1.136 ms over 51 alternating pairs. Peak RSS rose from 3,588,096 to 3,702,784 bytes in nine pairs measured with `/usr/bin/time -l`. Both variants held a 192,000-byte trace array outside the runtime observer. Tracking arbitrary access orders would add lookup work. The default releases the slices normally and does not keep this index.
+
+### Changes in the compiler
+
+The emitter transfers an already owned result to the caller across scope cleanup. This reduced string ownership calls during resolution from 720,777 to 656,761 and during body checking from 600,539 to 408,527. The counts include immortal strings. The first name after a binding keyword also avoids a redundant spelling scan. Both changes preserve the slice and decode counts. The file reader now grows the returned string's own storage, removing the overlap between an input buffer and a second copy.
+
+In a separate run of 51 rotating groups, the 4,000-binding medians were 4.414 ms at baseline, 4.243 after result transfer, 4.235 after spelling reuse and 4.253 after the input change. Scanner times were 19.735, 19.294, 19.261 and 19.393 ms. The last change traded some time for lower memory use. The linked executable grew from 2,382,552 to 2,382,600 bytes.
+
+### Release comparison
+
+Three runs of `make bench BASELINE=/path/to/v0.23.15/arnie` reported no warnings. The 4,000-binding medians were 4.226, 4.172 and 4.213 ms against 3.370, 3.464 and 3.291 ms. The first run measured peak check RSS at 3,555,328 against 2,473,984 bytes and formatting at 5.777 against 9.971 ms. Checking still takes longer and uses more memory than the release. Three runs of `python3 tools/bench.py --baseline /path/to/previous/arnie --baseline-names uppercase` also reported no warnings.
+
+After `make`, run `python3 -B tests/frontend_cost.py` and try the [decoded label](./guide.html#return-a-decoded-label). Next, measure the resident pages occupied by token labels and ranges against those occupied by the native code and source files. Keep full offsets for wide tokens in any smaller representation.
+
 ## Temporary ownership in generated code
 
 The [paired measurements](./map-owners.json) compare `6a99940` with `5fce4d6`. A map result already owns its reference when an immediate assignment takes it. Skipping the extra retain and release also helps the compiler itself, which stores token projections, strings, lists and maps in locals. The default executable shrank from 2,465,512 to 2,382,552 bytes.

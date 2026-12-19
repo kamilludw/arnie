@@ -301,6 +301,8 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
 
+The uppercase runtime keeps the complete `ioRead` result in memory. A successful read produces one owned byte buffer, including for empty input. Internal resizes count separately in storage profiles. Use chunked reads for a bounded working set.
+
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. A callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 
 Success uses NO CHANCE. Paths pass unchanged to the host. Embedded zeros yield Path and failed opens yield Open. Write covers output, flush and output close failures. No atomicity or durability guarantee. The test runner supplies no program arguments and controls its own status.
