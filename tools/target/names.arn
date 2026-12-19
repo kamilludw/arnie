@@ -66,36 +66,39 @@ DO IT LEARN IT WELL spellingError(u: Unit, i: int, last: int) int
 TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
     LIQUID METAL importing = NEGATIVE
     LIQUID METAL interpolating = NEGATIVE
+    LIQUID METAL priorTag = ""
     REPEAT i, tok in u.tokens
+        STAY HERE currentTag = tok.tag
+        STAY HERE prev = priorTag
+        priorTag = currentTag
         # JOIN begins an expanded expression. No declaration can follow it
         # before the end of this statement.
-        WHAT IF THIS IS A DREAM tok.tag == "JOIN"
+        WHAT IF THIS IS A DREAM currentTag == "JOIN"
             interpolating = AFFIRMATIVE
-        STAY HERE prev = tokenKind(u, i - 1)
-        WHAT IF THIS IS A DREAM tok.tag == "NL"
+        WHAT IF THIS IS A DREAM currentTag == "NL"
             interpolating = NEGATIVE
             importing = NEGATIVE
-        WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES" && (i == 0 || prev == "NL")
+        WHAT IF THIS IS A DREAM currentTag == "I HAVE DETAILED FILES" && (i == 0 || prev == "NL")
             importing = AFFIRMATIVE
             GO ON
         STAY HERE declaring = prev == "STAY HERE" || prev == "LIQUID METAL" || prev == "WHAT'S IN THIS" || prev == "WHAT THE HELL ARE YOU" || prev == "LEARN IT WELL" || prev == "TRUST ME" || prev == "JUDGMENT DAY IS INEVITABLE"
         STAY HERE iteration = prev == "REPEAT" && (tokenKind(u, i + 1) == "in" || tokenKind(u, i + 1) == ",")
-        LIQUID METAL invalid = iteration && tok.tag != "NAME"
+        LIQUID METAL invalid = iteration && currentTag != "NAME"
         WHAT IF THIS IS A DREAM interpolating && reservedOperand(u, i)
             invalid = AFFIRMATIVE
-        WHAT IF THIS IS A DREAM tok.tag == "_" && prev == "LIQUID METAL" && tokenKind(u, i + 1) == "="
+        WHAT IF THIS IS A DREAM currentTag == "_" && prev == "LIQUID METAL" && tokenKind(u, i + 1) == "="
             invalid = AFFIRMATIVE
         LIQUID METAL last = tok.end
-        WHAT IF THIS IS A DREAM tok.tag == "NAME" && !targetRange(u.data, tok.start, tok.end)
+        WHAT IF THIS IS A DREAM currentTag == "NAME" && !targetRange(u.data, tok.start, tok.end)
             invalid = declaring || importing || !libraryUse(u, i)
-        WHAT IF THIS IS A DREAM tok.tag == "_" || tok.tag == "INT"
+        WHAT IF THIS IS A DREAM currentTag == "_" || currentTag == "INT"
             REPEAT last < bytes.length(u.data)
                 STAY HERE c = bytes.at(u.data, last)
                 WHAT IF THIS IS A DREAM (c < 65 || c > 90) && (c < 97 || c > 122) && (c < 48 || c > 57) && c != 95
                     ABORT MISSION
                 last += 1
                 invalid = AFFIRMATIVE
-        WHAT IF THIS IS A DREAM importing && tok.tag != "NAME" && tok.tag != "."
+        WHAT IF THIS IS A DREAM importing && currentTag != "NAME" && currentTag != "."
             invalid = AFFIRMATIVE
         WHAT IF THIS IS A DREAM invalid
             TAKE IT BACK spellingError(u, i, last)
