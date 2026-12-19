@@ -1458,3 +1458,20 @@ For Unicode input, repeat the 41-byte literal in `examples/text/graphemes.arn` 1
 These times include startup, file I/O, decoding, output capture and releasing results. They do not isolate segmentation or establish a speedup. Cluster traversal allocates 60,000 strings on this input.
 
 Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.35.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.13 and 0.12 s. Corresponding runs of `python3 tests/code_points.py build/arnie` took 0.42 and 0.41 s, and `python3 tests/graphemes.py build/arnie` took 0.42 and 0.40 s. These include sanitizer-instrumented native checks for zero live ARC objects and bytes. All 766 Unicode 17.0.0 grapheme cases passed.
+
+## 0.36.0 · String operations
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.35.0/build/arnie` compared clean Git worktrees at v0.35.0 and e01fa46. Output validation passed without review warnings. Medians include startup over nine alternating rounds after warmup.
+
+| Workload | 0.35.0 (ms) | e01fa46 (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.4665 | 3.3857 |
+| Format 4,000 | 10.2611 | 10.3623 |
+| Native build | 36.6956 | 36.5539 |
+| Runtime | 10.1448 | 10.1298 |
+
+Check doubling went from 1.345× to 1.315×. Check and runtime peak RSS stayed at 2,539,520 and 1,458,176 bytes. Both produced 8,204 C bytes and 33,432 native bytes. The compiler grew from 1,025,048 to 1,041,592 bytes. Candidate runtime ranged from 9.8151 to 11.0397 ms with MAD 0.1957 ms. This recurrence does not exercise string operations.
+
+Write N copies of 🦋 without a newline. Check `ioRead` and `string.decode` for success, then print `string.length(string.join(string.split(S, ""), ","))` for decoded S. Compile emitted C with `cc -std=c17 -O2`. After one warmup, nine subprocess runs including startup, I/O, decoding, output capture and cleanup had median 1.7252 ms for 10,000 copies and 4.1250 ms for 100,000. Every run printed 2N − 1 with empty stderr.
+
+Single runs of `/usr/bin/time -p sh tests/milestones/0.36.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.60 and 0.12 s. The replay checks 10,009 ARC allocations across the table including 10,000 single-character fields and one large join, with zero surviving objects or bytes. ARC excludes scratch arrays and list storage. Corresponding runs of `python3 tests/string_ops.py build/arnie` took 0.35 and 0.24 s including native address and undefined behavior sanitizers.

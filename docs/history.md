@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.36.0 · String operations
+
+Run `make` and `build/arnie run examples/text/routes.arn` to [edit a route](./guide.html#edit-a-route). The mixed compiler and bootstrap add pure search, split, replace, trim and join calls without changing existing syntax. Matching is case-sensitive and trim uses ASCII whitespace. Search indices count code points. The independent compiler and public IR retain their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.35.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.35.0 · Unicode text
 
 Run `make` and `build/arnie run examples/text/graphemes.arn` to [traverse six clusters](./guide.html#walk-grapheme-clusters). The mixed compiler and C bootstrap add `string.codePoints` for scalar values and `string.graphemes` using Unicode 17.0.0 default extended boundaries. The list copies each cluster. Byte offsets and code-point lengths are unchanged. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.34.0/build/arnie`. See [measurements](./performance.html).

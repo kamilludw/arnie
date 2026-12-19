@@ -763,6 +763,22 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Edit a route
+
+Run `build/arnie run examples/text/routes.arn`. The first line prints 9, the zero-based code-point index of Ł. If the stop is absent, the search returns `NO CHANCE` and the program skips that line. The second line prints Gdańsk, Toruń, Kraków.
+
+```text
+IT'S SHOWTIME
+    STAY HERE ROUTE = string.trim("  Gdańsk → Łódź → Kraków  ")
+    STAY HERE STOP = string.search(ROUTE, "Łódź")
+    WHAT IF THIS IS A DREAM STOP != NO CHANCE
+        TALK TO THE HAND STOP
+    STAY HERE UPDATED = string.replace(ROUTE, "Łódź", "Toruń")
+    TALK TO THE HAND string.join(string.split(UPDATED, " → "), ", ")
+```
+
+Matching is case-sensitive. Searching for ł misses Ł. Split and replace consume matches from the left without overlap, so replacing aa in aaa with X gives Xa. An empty separator splits into code points. Use `string.graphemes` to keep combining accents with their base letters.
+
 ## Walk grapheme clusters
 
 Run `build/arnie run examples/text/graphemes.arn`. The first three lines count 41 UTF-8 bytes, 13 code points and 6 extended grapheme clusters. The loop prints each cluster on its own line. The first combines an e with an acute accent. The next keeps the emoji, skin tone and laptop together.
@@ -1234,6 +1250,8 @@ Lists hold one scalar, record or enum type. Nested lists, optional elements, who
 Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 through 18. The independent compiler and public IR do not support the decimal calls.
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
+
+The mixed compiler and bootstrap provide `string.search`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Split copies nonempty fields and join needs temporary storage proportional to the field count.
 
 Slices copy their bytes. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. Both traversal calls require the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
 

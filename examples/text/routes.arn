@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE ROUTE = string.trim("  Gdańsk → Łódź → Kraków  ")
+    STAY HERE STOP = string.search(ROUTE, "Łódź")
+    WHAT IF THIS IS A DREAM STOP != NO CHANCE
+        TALK TO THE HAND STOP
+    STAY HERE UPDATED = string.replace(ROUTE, "Łódź", "Toruń")
+    TALK TO THE HAND string.join(string.split(UPDATED, " → "), ", ")
