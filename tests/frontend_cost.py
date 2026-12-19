@@ -1670,6 +1670,47 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(reads, n)
                 self.assertLess(reads, 2 * tokens * n + 32)
 
+    def test_prevalidated_declarations(self):
+        # Count byte reads on short dynamic spellings during resolution.
+        # The initial spelling pass already excludes library exceptions
+        # immediately after a binding keyword.
+        marker = "static int64_t at_byte(String *s, int64_t i, int line) {"
+        code = Path("seed/scanner.c").read_text()
+        self.assertEqual(code.count(marker), 1)
+        code = "static int active, reads;\n" + code.replace(
+            marker, marker + " if (active && s->refs && s->length<=63) ++reads;")
+        code += r"""
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase) active=!strcmp(phase,"SYNTAX.PROJECT");
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int result=checker(argc,argv);
+    printf("%d\n",reads);
+    return result || arc_live;
+}
+"""
+        exe = self.exe.with_name("spelling-visits")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=code.encode(), check=True)
+        for head in ("STAY HERE", "LIQUID METAL"):
+            with self.subTest(head=head):
+                body = "".join(f"    {head} LONG_NAME_{i} = 1\n    STAY HERE _ = LONG_NAME_{i}\n"
+                               for i in range(512))
+                self.source.write_text("IT'S SHOWTIME\n" + body)
+                self.assertLess(int(subprocess.check_output([exe, "check-arnie", ".", self.source])), 32)
+        for program in ("LEARN IT WELL READ(IoError: int) int\n    TAKE IT BACK IoError\n\n"
+                        "IT'S SHOWTIME\n    TALK TO THE HAND READ(1)\n",
+                        "IT'S SHOWTIME\n    STAY HERE IoError = 1\n"):
+            self.source.write_text(program)
+            result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            diag = json.loads(result.stderr)
+            start = program.index("IoError")
+            self.assertEqual((diag["code"], diag["start"], diag["end"]), ("E004", start, start + 7))
+
     def test_resolution_neighbors(self):
         # A first binding needs neither a preceding separator lookup nor a
         # following type lookup when we are not printing a declaration list.
