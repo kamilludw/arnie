@@ -26,6 +26,17 @@ def overlay(work):
 
 def prepare(work):
     overlay(work)
+    # Build the current emission preamble without changing legacy host objects.
+    with tempfile.TemporaryDirectory() as tmp:
+        tree = Path(tmp)
+        src = tree / "src"
+        src.mkdir()
+        for path in [ROOT / "src/embed.awk", *(ROOT / "src").glob("*.h")]:
+            shutil.copyfile(path, src / path.name)
+        subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / "fallback_runtime.patch"],
+                       cwd=src, check=True)
+        subprocess.run(["make", "-s", "-f", ROOT / "Makefile", "build/ir.inc"], cwd=tree, check=True)
+        shutil.copyfile(tree / "build/ir.inc", work / "ir.inc")
     with (work / "generated.c").open("wb") as code:
         subprocess.run([ROOT / "build/arnie", "emit-c", work / "scanner.arn"],
                        check=True, stdout=code)
@@ -74,6 +85,7 @@ def self_host(work, dest, choices):
     # and manifest toolchain. The dual builder reuses this staged host.
     metadata = work.parent / "build"
     metadata.mkdir()
+    shutil.copyfile(work / "ir.inc", metadata / "ir.inc")
     (metadata / "version.inc").write_text("#define ARNIE_VERSION " + json.dumps(uppercase_version()) + "\n")
     shutil.copyfile(ROOT / "src/cache_io.h", work / "cache_io.h")
     # Use the same exact-case inventory headers for the linked compiler.

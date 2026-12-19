@@ -63,7 +63,8 @@ def prepare(tree, upper):
     files["src/keywords.inc"] = "".join(json.dumps(k["keyword"]) + ",\n" for k in keywords).encode()
     files["read_id.arn"] = (target.OVERLAY / "read_id.arn").read_bytes()
     snapshot.write_new(tree, files)
-    for dest, name in (("src", "fallback.patch"), ("src", "inventory.patch"), ("tools", "seed.patch")):
+    for dest, name in (("src", "fallback.patch"), ("src", "fallback_runtime.patch"),
+                       ("src", "inventory.patch"), ("tools", "seed.patch")):
         subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", target.OVERLAY / name],
                        cwd=tree / dest, check=True)
     (tree / "src/arnie.c").rename(tree.parent / "arnie.c")

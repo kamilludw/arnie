@@ -360,8 +360,11 @@ static void arcMap(Map m, int retain) {
 }
 
 static size_t map_bucket(Table *s, String *key) {
-    size_t hash = 5381, mask = 2*s->capacity-1;
-    for (size_t i=0; i<key->length; ++i) hash = hash*33 + (unsigned char)key->bytes[i];
+    // FNV-1a with high bits folded into the power-of-two bucket index.
+    uint32_t hash = 2166136261u;
+    for (size_t i=0; i<key->length; ++i) hash = (hash ^ (unsigned char)key->bytes[i])*16777619u;
+    hash ^= hash >> 16;
+    size_t mask = 2*s->capacity-1;
     size_t b = hash & mask;
     while (s->slots[b] && !same(s->keys[s->slots[b]-1],key)) b = (b+1) & mask;
     map_probe(((b-hash) & mask)+1);

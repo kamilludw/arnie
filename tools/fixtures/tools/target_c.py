@@ -66,8 +66,9 @@ def build(output, roots=None):
             shutil.copyfile(path, src / path.name)
         keywords = json.loads((ROOT / "docs/keywords.json").read_text())
         (src / "keywords.inc").write_text("".join(json.dumps(k["keyword"]) + ",\n" for k in keywords))
-        subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / "fallback.patch"],
-                       cwd=src, check=True)
+        for patch in ("fallback.patch", "fallback_runtime.patch"):
+            subprocess.run(["patch", "-s", "-f", "-F", "0", "-p1", "-i", OVERLAY / patch],
+                           cwd=src, check=True)
         subprocess.run(["make", "-s", "build/bootstrap"], cwd=tree, check=True)
         compiler = recover(tree, roots) if roots else tree / "build/bootstrap"
         with output.open("xb") as dest:
