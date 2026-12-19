@@ -1601,6 +1601,19 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(visits, 2 * n)
                 self.assertLess(visits, 24 * n + 32)
 
+    def test_resolution_subjects(self):
+        # The declaration and body passes each visit all ten tokens. Allow
+        # one additional lookahead to distinguish references from labels.
+        n = 512
+        for template in ("X_{i}", "SENSOR_GROUP_READING_{i}"):
+            with self.subTest(template=template):
+                names = [template.format(i=i) for i in range(n)]
+                body = "".join(f"    STAY HERE {name} = 42\n" for name in names)
+                body += "".join(f"    STAY HERE _ = {name}\n" for name in names)
+                counts = self.token_counts(body)
+                self.assertGreaterEqual(counts["SYNTAX.PROJECT_BODIES"], n)
+                self.assertLess(counts["SYNTAX.PROJECT_BODIES"], 21 * n + 32)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
