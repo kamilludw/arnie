@@ -20,7 +20,7 @@
     "start": 135,
     "end": 139,
     "name": "Slot",
-    "sha256": "9477def2fb0188dda384456b0401e041f56bf32c7b70ad25dc6295f4d1a46b2c",
+    "sha256": "92c4e38539716e756a7662de46e75d1dc0974653358a59f11a75744b9a414424",
     "target": "IR_SLOT"
   },
   {
@@ -28,7 +28,7 @@
     "start": 24717,
     "end": 24723,
     "name": "repeat",
-    "sha256": "9477def2fb0188dda384456b0401e041f56bf32c7b70ad25dc6295f4d1a46b2c",
+    "sha256": "92c4e38539716e756a7662de46e75d1dc0974653358a59f11a75744b9a414424",
     "target": "IS_LOOP"
   },
   {
@@ -36,7 +36,7 @@
     "start": 38581,
     "end": 38585,
     "name": "Body",
-    "sha256": "9477def2fb0188dda384456b0401e041f56bf32c7b70ad25dc6295f4d1a46b2c",
+    "sha256": "92c4e38539716e756a7662de46e75d1dc0974653358a59f11a75744b9a414424",
     "target": "FUNCTION_BODY"
   },
   {
@@ -52,7 +52,7 @@
     "start": 192,
     "end": 198,
     "name": "Symbol",
-    "sha256": "3f553401c2b6d528b18f219c4f3fded3ef9d01794d11e27dc1ef190926c782ff",
+    "sha256": "806259753d7f328387336f9e6f579b96d3b27d0fdc71c872c3d64a97d2db8a1b",
     "target": "GLOBAL_SYMBOL"
   },
   {
@@ -60,15 +60,15 @@
     "start": 322,
     "end": 329,
     "name": "Binding",
-    "sha256": "3f553401c2b6d528b18f219c4f3fded3ef9d01794d11e27dc1ef190926c782ff",
+    "sha256": "806259753d7f328387336f9e6f579b96d3b27d0fdc71c872c3d64a97d2db8a1b",
     "target": "LOCAL_BINDING"
   },
   {
     "path": "syntax/resolver.arn",
-    "start": 23337,
-    "end": 23342,
+    "start": 23473,
+    "end": 23478,
     "name": "token",
-    "sha256": "3f553401c2b6d528b18f219c4f3fded3ef9d01794d11e27dc1ef190926c782ff",
+    "sha256": "806259753d7f328387336f9e6f579b96d3b27d0fdc71c872c3d64a97d2db8a1b",
     "target": "CURRENT_TOKEN"
   },
   {

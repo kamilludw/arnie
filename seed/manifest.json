@@ -2,21 +2,21 @@
   "generation": "tools/target.py --self-host, reviewed uppercase grammar",
   "generator": "0.24.0+names.uppercase",
   "legacy_manifest_sha256": "f524f379bcb58fb87086549d372aa8d31ca3c1a61925d37371a5513bc09298a6",
-  "review_sha256": "c99aa5c786cfff34558413db585f03789dab6d749be1ae24383a2ab0bddb60d4",
+  "review_sha256": "1d64d025c7e81d2f06e259b42f3f5372c491c5dabe14c08c423c0b5337c10c6c",
   "sha256": {
     "driver.c": "55edff89e577ab7629ab17a9fdc5f77863798b7335cf7c456d283549e0303acd",
-    "scanner.c": "e71337add0a79ff0510534aee83d092c65550ed10a3d204cd83193f8462891fe"
+    "scanner.c": "a5ffbc372cf965f35b7355cdcfad784c2c8e068558fa270923911182b957847c"
   },
   "source_sha256": {
     "SYNTAX/checker.arn": "58b0133a19941d245aab8cc05efb6075162e477430aff6fc31f073e3e8d7dec7",
     "SYNTAX/diagnostics.arn": "e9b585521d3b960a7ecc8e98323be1f895303306252c0169a322a889976751ac",
     "SYNTAX/emitter.arn": "adaf2e02b21a72f3695113be098f3529fc5224b13e7b9129c76be758f43bde17",
     "SYNTAX/inspect.arn": "0767ce9ddaeeb05bbfede46e47e0f4627c7c746d38b33dd297e45e69d2448258",
-    "SYNTAX/ir.arn": "3244c88b77e1c336660f8d35d2bb4053298a3813490b024aa90c14e395426960",
+    "SYNTAX/ir.arn": "c15b9593fc24bde4caa34b993d31ce04f7e33219e36225b52b3f9da2fb77171a",
     "SYNTAX/names.arn": "ffc7b7e20775850f1bc8296e88ab918f21fdedead4aa36279d98025fd3045710",
     "SYNTAX/parser.arn": "820e32c331e5d0a24900d2d2b25d43eb8e49b57f17ade26fccf685b46802de8b",
-    "SYNTAX/project.arn": "fa43e98d4ad447628e4b901e913777d22ba532647a16e68590c7d8fbe532564c",
-    "SYNTAX/resolver.arn": "a9286fbcf1f6274b821192ecca9d5525dd17d125dae5debdc71c8d1603160e59",
+    "SYNTAX/project.arn": "2deef8c5df39ede65c743cce3f5022f2f953d6e8d676416119b1537d2dcaeb78",
+    "SYNTAX/resolver.arn": "33844af60c2ed9e6d0830fee2be344dbf3c692da51cb80de8849fde085d85e79",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
     "driver.arn": "b08b357e6a8ff6f21065507e494a49ee7e54d072bac7065aadc57c7f213ee1fb",
     "scanner.arn": "3bf2e37af37b9ac5e63370b4d07a446b17998e6bd500e22fcec2a6005c30504b"
