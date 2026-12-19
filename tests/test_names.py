@@ -189,3 +189,7 @@ IT'S SHOWTIME
 
     def test_independent_import(self):
         self.assertEqual(subprocess.check_output(["build/independent", "run", "examples/modules.arn"]), b"42\n")
+
+    def test_pinned_corpus(self):
+        self.assertEqual(subprocess.check_output(["build/arnie", "conformance"]),
+                         b'{"cases": 11, "divergences": []}\n')
