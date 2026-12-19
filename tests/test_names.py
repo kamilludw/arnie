@@ -1,0 +1,81 @@
+"""The C bootstrap and mixed checker share the naming transition."""
+import subprocess
+import tempfile
+import unittest
+from pathlib import Path
+
+
+class Names(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.file = Path(tmp.name, "main.arn")
+
+    def compile_source(self, source, expected=b"", command="check", mode="--strict-names", error=None):
+        self.file.write_text(source)
+        for binary in ("build/bootstrap", "build/arnie"):
+            args = [binary] + ([mode] if mode else []) + [command, self.file]
+            result = subprocess.run(args, capture_output=True)
+            self.assertEqual(result.returncode, int(bool(error)), result.stderr)
+            self.assertEqual(result.stdout, expected)
+            if error:
+                self.assertIn(error, result.stderr)
+
+    def test_names(self):
+        for name in ["_NAME", "NAME_", "SOME__NAME", "2FAST", "userId", "UserId",
+                     "REPEAT", "AFFIRMATIVE", "NEGATIVE", "A" * 64]:
+            with self.subTest(name=name):
+                self.compile_source(f"IT'S SHOWTIME\n    STAY HERE {name} = 1\n", error=b"E004")
+        for name in ["A" * 63, "REPEAT_2", "HTTP_2"]:
+            self.compile_source(f"IT'S SHOWTIME\n    STAY HERE {name} = 1\n    TALK TO THE HAND {name}\n")
+        old = "IT'S SHOWTIME\n    STAY HERE oldId = 2\n    TALK TO THE HAND oldId\n"
+        self.compile_source(old, mode="--legacy-names")
+        self.compile_source(old.replace("oldId", "ID"), mode="--legacy-names", error=b"E004")
+        self.compile_source(old, error=b"OLD_ID")
+
+    def test_resolution(self):
+        lib = self.file.parent / "MY_LIB"
+        lib.mkdir()
+        (lib / "a.arn").write_text("""## Number
+TURN IT ON WHAT'S IN THIS MY_BOX
+    VALUE: int
+
+## Increment
+TURN IT ON LEARN IT WELL ADD_ONE(X: int) int
+    TAKE IT BACK X + 1
+""")
+        self.compile_source("""I HAVE DETAILED FILES MY_LIB
+WHAT THE HELL ARE YOU MY_ENUM
+    A_VALUE(int)
+
+TRUST ME CAN_READ
+    LEARN IT WELL READ_IT() int
+
+YOU ARE JOHN CONNOR CAN_READ for MY_ENUM
+    LEARN IT WELL READ_IT() int
+        HOW DO I LOOK self
+            A_VALUE(N)
+                TAKE IT BACK N
+
+IT'S SHOWTIME
+    STAY HERE B = MY_LIB.MY_BOX(VALUE = MY_LIB.ADD_ONE(40))
+    LIQUID METAL TOTAL = 0
+    REPEAT X in [MY_ENUM.A_VALUE(B.VALUE)]
+        TOTAL += X.READ_IT()
+    STAY HERE _ = TOTAL
+    TALK TO THE HAND "{TOTAL}"
+""", b"41\n", "run")
+
+    def test_conflict(self):
+        self.compile_source("""WHAT'S IN THIS BOX
+    X: int
+LEARN IT WELL BOX() int
+    TAKE IT BACK 0
+IT'S SHOWTIME
+    TALK TO THE HAND 0
+""", error=b"E009")
+
+    def test_format(self):
+        source = Path("tests/milestones/0.24.0.sh").read_text().split("exit 2\nWHAT'S")[1].split("\nARN\n")[0]
+        self.compile_source("WHAT'S" + source + "\n", command="fmt")
+        self.assertEqual(self.file.read_text(), "WHAT'S" + source + "\n")
