@@ -545,13 +545,14 @@
 
 --- a/syntax/resolver.arn
 +++ b/syntax/resolver.arn
-@@ -18,5 +18,4 @@
+@@ -18,21 +18,25 @@
  WHAT'S IN THIS Binding
      name: string
 -    depth: int
      token: int
 
-@@ -24,15 +23,19 @@
+-# Only nonempty scopes need a frame. Both collections are shared unchanged
++# Only nonempty scopes need a frame. The saved collections are shared unchanged
  # while the child suite is active.
  WHAT'S IN THIS BindingScope
 +    depth: int
@@ -559,6 +560,7 @@
 -    locals: {string: Binding}
 +    locals: {string: int}
 +    readCount: int
++    reads: {string: int}
 
  LEARN IT WELL tokenKind(u: Unit, i: int) string
      WHAT IF THIS IS A DREAM i < 0 || i >= list.length(u.tokens)
@@ -575,7 +577,7 @@
 +    STAY HERE text = string.decode(bytes.slice(data, readTokenStart(t), readTokenEnd(t)))
      WHAT IF THIS IS A DREAM text != NO CHANCE
          TAKE IT BACK text
-@@ -40,14 +43,12 @@
+@@ -40,14 +44,12 @@
 
  LEARN IT WELL location(u: Unit, i: int) string
 -    TAKE IT BACK "{u.index}:{u.tokens[i].start}"
@@ -593,7 +595,7 @@
 +            STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E007", "unknown local", "", "", -1)
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM u.style != 0 && reason == "unused binding"
-@@ -59,17 +60,20 @@
+@@ -59,17 +61,20 @@
                  reasonText = "unused parameter. Use _ to ignore it explicitly"
                  ABORT MISSION
 -        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", reasonText, "", "", -1)
@@ -618,7 +620,7 @@
 +            ABORT MISSION
          i += 1
      TAKE IT BACK i
-@@ -114,7 +118,24 @@
+@@ -114,7 +119,24 @@
  # Each bucket contains a dense prefix of bindings. Compare full names so
  # distinct identifiers with the same hash remain independently addressable.
 -LEARN IT WELL probeLocal(parents: [BindingScope], locals: {string: Binding}, ident: string) (int?, string, int)
@@ -645,14 +647,14 @@
 +    STAY HERE data = bytes.encode(ident)
      LIQUID METAL j = 0
      REPEAT j < bytes.length(data)
-@@ -123,6 +144,4 @@
+@@ -123,6 +145,4 @@
      STAY HERE firstKey = "{hash}"
      LIQUID METAL probes = 0
 -    # Search outer buckets first to preserve declaration and collision order.
 -    LIQUID METAL level = 0
      LIQUID METAL key = firstKey
      REPEAT level <= list.length(parents)
-@@ -137,6 +156,14 @@
+@@ -137,6 +157,14 @@
                  ABORT MISSION
              probes += 1
 -            WHAT IF THIS IS A DREAM hit.name == ident
@@ -669,7 +671,7 @@
 +                TAKE IT BACK candidate.token, candidate.name, probes
              offset += 1
              key = "{hash}/{offset}"
-@@ -146,11 +173,11 @@
+@@ -146,11 +174,11 @@
  DO IT LEARN IT WELL validTarget(u: Unit, i: int) bool
      STAY HERE t = u.tokens[i]
 -    STAY HERE c = bytes.at(u.data, t.start)
@@ -685,24 +687,14 @@
 +        WHAT IF THIS IS A DREAM j - readTokenStart(t) == 63 || bytes.at(u.data, j) == 95
              STAY HERE _ = renderDiagnostic(u, j, j, "E004", "expected a lowerCamelCase name of at most 63 bytes", "", "", -1)
              TAKE IT BACK NEGATIVE
-@@ -158,6 +185,15 @@
-     TAKE IT BACK AFFIRMATIVE
+@@ -159,5 +187,5 @@
 
-+# First reads reuse the binding name. A later sibling may reuse that
-+# spelling, so disambiguate it by token in a separate key namespace.
-+LEARN IT WELL readStatus(reads: {string: int}, ident: string, index: int) (bool, string)
-+    STAY HERE first = reads[ident]
-+    WHAT IF THIS IS A DREAM first != NO CHANCE && first != index
-+        STAY HERE siblingKey = ":{index}"
-+        TAKE IT BACK reads[siblingKey] != NO CHANCE, siblingKey
-+    TAKE IT BACK first != NO CHANCE, ident
-+
  # Walk each suite with a stack of live declarations. Publication follows the initializer.
 -DO IT LEARN IT WELL resolveBody(u: Unit, units: [Unit], globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats) ({string: int}, int, int, ResolutionStats)
 +DO IT LEARN IT WELL resolveBody(u: Unit, units: [Unit], globals: {string: Symbol}, listing: bool, hosts: {string: string}, initial: ResolutionStats, measured: bool) ({string: int}, int, int, ResolutionStats)
      LIQUID METAL probes = initial.probes
      LIQUID METAL dispatches = initial.dispatches
-@@ -167,6 +203,10 @@
+@@ -167,6 +195,10 @@
      LIQUID METAL capacity = 4
      LIQUID METAL parents: [BindingScope] = []
 +    LIQUID METAL frameDepth = -1
@@ -714,7 +706,7 @@
 +    LIQUID METAL readCount = 0
      LIQUID METAL reads: {string: int} = {}
      LIQUID METAL imports: {string: int} = {}
-@@ -175,10 +215,13 @@
+@@ -175,10 +207,13 @@
      LIQUID METAL arms: [int] = []
      LIQUID METAL i = 0
 -    REPEAT tokenKind(u, i) != "EOF"
@@ -731,7 +723,7 @@
 +        WHAT IF THIS IS A DREAM k == "DEDENT"
              depth -= 1
              i += 1
-@@ -187,11 +230,12 @@
+@@ -187,11 +222,11 @@
              # A loop or match arm publishes its targets before the INDENT.
              # Scopes without declarations leave the current frame intact.
 -            WHAT IF THIS IS A DREAM list.length(live) > 0 && live[0].depth > depth
@@ -743,11 +735,10 @@
                      remaining -= 1
                      STAY HERE last = live[remaining]
 -                    WHAT IF THIS IS A DREAM reads[location(u, last.token)] == NO CHANCE
-+                    STAY HERE usedBefore, _ = readStatus(reads, last.name, last.token)
-+                    WHAT IF THIS IS A DREAM !usedBefore
++                    WHAT IF THIS IS A DREAM reads[last.name] == NO CHANCE
                          WHAT IF THIS IS A DREAM listing
                              TAKE IT BACK imports, reject(u, last.token, "unused binding"), -1, initial
-@@ -199,21 +243,26 @@
+@@ -199,21 +234,34 @@
                  STAY HERE count = list.length(parents)
                  WHAT IF THIS IS A DREAM count == 0
 +                    frameDepth = -1
@@ -756,11 +747,19 @@
 +                    readCount = 0
 +                    reads = {}
                  I GUESS NOT
++                    # Names cannot shadow an active ancestor. Carry back
++                    # only references preceding the first local token.
++                    STAY HERE firstLocalToken = live[0].token
++                    STAY HERE childReads = reads
++                    reads = parents[count - 1].reads
 +                    frameDepth = parents[count - 1].depth
                      live = parents[count - 1].live
                      locals = parents[count - 1].locals
 +                    readCount = parents[count - 1].readCount
                      parents = parents[0..count - 1]
++                    REPEAT spelling, readTokenIndex in childReads
++                        WHAT IF THIS IS A DREAM readTokenIndex < firstLocalToken && reads[spelling] == NO CHANCE
++                            reads = map.put(reads, spelling, readTokenIndex)
              GO ON
 -        STAY HERE end = lineEnd(u, i)
 -        WHAT IF THIS IS A DREAM tokenKind(u, i) == "TURN IT ON"
@@ -779,14 +778,14 @@
 +            i = lineEnd(u, i) + 1
              GO ON
          STAY HERE arm = list.length(arms) > 0 && arms[list.length(arms) - 1] == depth
-@@ -226,4 +275,6 @@
+@@ -226,4 +274,6 @@
          STAY HERE loop = k == "REPEAT" && (tokenKind(u, i + 2) == "in" || tokenKind(u, i + 2) == ",")
          STAY HERE bind = k == "STAY HERE" || k == "LIQUID METAL"
 +        # Hold the first target inline. Additional targets preserve source order.
 +        LIQUID METAL firstPending = Binding(name = "", token = -1)
          LIQUID METAL pending: [Binding] = []
          LIQUID METAL j = i
-@@ -232,18 +283,24 @@
+@@ -232,18 +282,24 @@
          WHAT IF THIS IS A DREAM arm || (depth == 1 && context == "record")
              j += 1
 +        # A leading name may be a call or assignment. Every other head
@@ -820,7 +819,7 @@
 +                        STAY HERE _ = spellingError(u, j, readTokenEnd(subject))
                          TAKE IT BACK imports, 1, -1, initial
                      LIQUID METAL fieldLabel = "local"
-@@ -251,28 +308,38 @@
+@@ -251,28 +307,37 @@
                      WHAT IF THIS IS A DREAM fn
                          fieldLabel = "param"
 -                    WHAT IF THIS IS A DREAM listing && next == ":"
@@ -867,12 +866,11 @@
 +                                I GUESS NOT
 +                                    # Tokens before this frame can belong to an ancestor.
 +                                    WHAT IF THIS IS A DREAM readCount == 0 || local < live[0].token || local > live[readCount - 1].token
-+                                        STAY HERE seenRead, use = readStatus(reads, spelling, local)
-+                                        WHAT IF THIS IS A DREAM !seenRead
-+                                            reads = map.put(reads, use, local)
++                                        WHAT IF THIS IS A DREAM reads[spelling] == NO CHANCE
++                                            reads = map.put(reads, spelling, local)
                          I GUESS NOT
                              STAY HERE key = "{u.owner}.{s}"
-@@ -282,8 +349,10 @@
+@@ -282,8 +347,10 @@
                                      TAKE IT BACK imports, reject(u, j, "unknown name"), -1, initial
                              I GUESS NOT
 +                                WHAT IF THIS IS A DREAM next == "(" && tokenKind(units[symbol.file], symbol.token - 1) == "JUDGMENT DAY IS INEVITABLE"
@@ -884,7 +882,7 @@
 +                                    TALK TO THE HAND "ref {location(u, j)} {s} {symbol.location}"
                                  WHAT IF THIS IS A DREAM symbol.module != ""
                                      WHAT IF THIS IS A DREAM next != "." || tokenKind(u, j + 2) != "NAME"
-@@ -295,21 +364,52 @@
+@@ -295,21 +362,53 @@
                                      WHAT IF THIS IS A DREAM item == NO CHANCE
                                          WHAT IF THIS IS A DREAM tokenKind(u, j + 1) == "("
 -                                            TAKE IT BACK imports, afterToken(u, j, "E019", "unknown module function"), -1, initial
@@ -933,10 +931,11 @@
 +                scope += 1
 +            WHAT IF THIS IS A DREAM frameDepth < scope
 +                WHAT IF THIS IS A DREAM frameDepth >= 0
-+                    parents = list.append(parents, BindingScope(depth = frameDepth, live = live, locals = locals, readCount = readCount))
++                    parents = list.append(parents, BindingScope(depth = frameDepth, live = live, locals = locals, readCount = readCount, reads = reads))
 +                    live = []
 +                    locals = {}
 +                    readCount = 0
++                    reads = {}
 +                frameDepth = scope
 +        LIQUID METAL ordinal = 0
 +        REPEAT firstPending.token >= 0 && ordinal <= list.length(pending)
@@ -947,7 +946,7 @@
 +            STAY HERE previous, slot, compared = probeLocal(parents, live, locals, b.name, measured)
              probes += compared
              WHAT IF THIS IS A DREAM previous != NO CHANCE
-@@ -318,10 +418,12 @@
+@@ -318,10 +417,12 @@
                      WHAT IF THIS IS A DREAM fn
                          reasonText = "duplicate parameter"
 -                    STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", reasonText, "", "", previous)
@@ -963,7 +962,7 @@
 +                    STAY HERE _ = reportSite(u, readTokenStart(u.tokens[b.token]), readTokenEnd(u.tokens[b.token]), "E009", "duplicate or shadowed name", "", "", units[global.file], global.token)
                      TAKE IT BACK imports, 1, -1, initial
              WHAT IF THIS IS A DREAM previous != NO CHANCE || global != NO CHANCE
-@@ -332,14 +434,14 @@
+@@ -332,14 +433,14 @@
                  capacity *= 2
                  WHAT IF THIS IS A DREAM capacity * 156 > 67108864
 -                    TAKE IT BACK imports, afterToken(u, end - 1, "E008", "declaration storage exhausted"), -1, initial
@@ -982,7 +981,7 @@
 +    STAY HERE status, _, _, _ = resolveProject(units, declarationSites(units), AFFIRMATIVE, {}, "resolve")
      TAKE IT BACK status
 
-@@ -349,13 +451,10 @@
+@@ -349,13 +450,10 @@
      STAY HERE enumeration = tokenKind(u, start) == "WHAT THE HELL ARE YOU"
      WHAT IF THIS IS A DREAM enumeration || tokenKind(u, start) == "WHAT'S IN THIS"
 -        WHAT IF THIS IS A DREAM !pascalCase(lexeme(u, start + 1))
@@ -998,21 +997,21 @@
 +                STAY HERE _ = spellingError(u, j, readTokenEnd(u.tokens[j]))
                  TAKE IT BACK 1
              WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
-@@ -384,5 +483,5 @@
+@@ -384,5 +482,5 @@
          WHAT IF THIS IS A DREAM tokenKind(u, i) == "NAME" && tokenKind(u, i + 1) != ":" && tokenKind(u, i + 1) != "." && tokenKind(u, i - 1) != "."
              STAY HERE t = lexeme(u, i)
 -            WHAT IF THIS IS A DREAM pascalCase(t) && t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
 +            WHAT IF THIS IS A DREAM t != "IoError" && globals["{u.owner}.{t}"] == NO CHANCE
                  TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
          i += 1
-@@ -401,5 +500,5 @@
+@@ -401,5 +499,5 @@
      TAKE IT BACK 1
 
 -DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}, action: string) (int, int, int, ResolutionStats)
 +DO IT LEARN IT WELL resolveProject(units: [Unit], indexed: [UnitSites], listing: bool, hosts: {string: string}, action: string) (int, int, int, ResolutionStats)
      LIQUID METAL stats = ResolutionStats(probes = 0, dispatches = 0, branches = 0)
      LIQUID METAL globals: {string: Symbol} = {}
-@@ -408,10 +507,12 @@
+@@ -408,10 +506,12 @@
      LIQUID METAL needsEntry = !listing
      LIQUID METAL unused: {string: string} = {}
 -    REPEAT u in units
@@ -1028,7 +1027,7 @@
 +            STAY HERE k = readTokenLabel(token)
              WHAT IF THIS IS A DREAM k == "INDENT"
                  depth += 1
-@@ -423,6 +524,8 @@
+@@ -423,6 +523,8 @@
              WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "WHAT'S IN THIS" || k == "WHAT THE HELL ARE YOU"
                  headers = list.append(headers, Body(file = u.index, start = i))
 +            WHAT IF THIS IS A DREAM depth != 0
@@ -1038,14 +1037,14 @@
 +            WHAT IF THIS IS A DREAM fieldLabel == ""
                  GO ON
              STAY HERE effect = tokenKind(u, i - 1) == "DO IT"
-@@ -454,5 +557,5 @@
+@@ -454,5 +556,5 @@
                          WHAT IF THIS IS A DREAM fieldLabel == "record" && tokenKind(units[prior.file], prior.token - 1) == "WHAT'S IN THIS"
                              message = "duplicate record"
 -                    STAY HERE _ = reportSite(u, u.tokens[j].start, u.tokens[j].end, "E009", message, "", "", units[prior.file], prior.token)
 +                    STAY HERE _ = reportSite(u, readTokenStart(u.tokens[j]), readTokenEnd(u.tokens[j]), "E009", message, "", "", units[prior.file], prior.token)
                      TAKE IT BACK 1, -1, -1, stats
                  TAKE IT BACK reject(u, j, "duplicate definition"), -1, -1, stats
-@@ -469,6 +572,6 @@
+@@ -469,6 +571,6 @@
          REPEAT header in headers
              WHAT IF THIS IS A DREAM tokenKind(units[header.file], header.start) == "WHAT'S IN THIS"
 -                STAY HERE layouts = collectLayouts(units, {}, AFFIRMATIVE)
@@ -1054,7 +1053,7 @@
 +                WHAT IF THIS IS A DREAM recordStorage(units, indexed, layouts) != 0
                      TAKE IT BACK 1, -1, -1, stats
                  ABORT MISSION
-@@ -480,5 +583,5 @@
+@@ -480,5 +582,5 @@
      LIQUID METAL unread = -1
      REPEAT u in units
 -        STAY HERE used, result, pending, totals = resolveBody(u, units, globals, listing, hosts, stats)

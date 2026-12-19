@@ -19,13 +19,14 @@ WHAT'S IN THIS LOCAL_BINDING
     NAME: string
     TOKEN: int
 
-# Only nonempty scopes need a frame. Both collections are shared unchanged
+# Only nonempty scopes need a frame. The saved collections are shared unchanged
 # while the child suite is active.
 WHAT'S IN THIS BINDING_SCOPE
     DEPTH: int
     LIVE: [LOCAL_BINDING]
     LOCALS: {string: int}
     READ_COUNT: int
+    READS: {string: int}
 
 LEARN IT WELL TOKEN_KIND(U: UNIT, I: int) string
     WHAT IF THIS IS A DREAM I < 0 || I >= list.length(U.TOKENS)
@@ -184,15 +185,6 @@ DO IT LEARN IT WELL VALID_TARGET(U: UNIT, I: int) bool
         J += 1
     TAKE IT BACK AFFIRMATIVE
 
-# First reads reuse the binding name. A later sibling may reuse that
-# spelling, so disambiguate it by token in a separate key namespace.
-LEARN IT WELL READ_STATUS(READS: {string: int}, IDENT: string, INDEX: int) (bool, string)
-    STAY HERE FIRST = READS[IDENT]
-    WHAT IF THIS IS A DREAM FIRST != NO CHANCE && FIRST != INDEX
-        STAY HERE SIBLING_KEY = ":{INDEX}"
-        TAKE IT BACK READS[SIBLING_KEY] != NO CHANCE, SIBLING_KEY
-    TAKE IT BACK FIRST != NO CHANCE, IDENT
-
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
 DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBAL_SYMBOL}, LISTING: bool, HOSTS: {string: string}, INITIAL: RESOLUTION_STATS, MEASURED: bool) ({string: int}, int, int, RESOLUTION_STATS)
     LIQUID METAL PROBES = INITIAL.PROBES
@@ -235,8 +227,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 REPEAT REMAINING > READ_COUNT && UNREAD < 0
                     REMAINING -= 1
                     STAY HERE LAST = LIVE[REMAINING]
-                    STAY HERE USED_BEFORE, _ = READ_STATUS(READS, LAST.NAME, LAST.TOKEN)
-                    WHAT IF THIS IS A DREAM !USED_BEFORE
+                    WHAT IF THIS IS A DREAM READS[LAST.NAME] == NO CHANCE
                         WHAT IF THIS IS A DREAM LISTING
                             TAKE IT BACK IMPORTS, REJECT(U, LAST.TOKEN, "unused binding"), -1, INITIAL
                         UNREAD = LAST.TOKEN
@@ -248,11 +239,19 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     READ_COUNT = 0
                     READS = {}
                 I GUESS NOT
+                    # Names cannot shadow an active ancestor. Carry back
+                    # only references preceding the first local token.
+                    STAY HERE FIRST_LOCAL_TOKEN = LIVE[0].TOKEN
+                    STAY HERE CHILD_READS = READS
+                    READS = PARENTS[COUNT - 1].READS
                     FRAME_DEPTH = PARENTS[COUNT - 1].DEPTH
                     LIVE = PARENTS[COUNT - 1].LIVE
                     LOCALS = PARENTS[COUNT - 1].LOCALS
                     READ_COUNT = PARENTS[COUNT - 1].READ_COUNT
                     PARENTS = PARENTS[0..COUNT - 1]
+                    REPEAT SPELLING, READ_TOKEN_INDEX in CHILD_READS
+                        WHAT IF THIS IS A DREAM READ_TOKEN_INDEX < FIRST_LOCAL_TOKEN && READS[SPELLING] == NO CHANCE
+                            READS = map.put(READS, SPELLING, READ_TOKEN_INDEX)
             GO ON
         WHAT IF THIS IS A DREAM K == "TURN IT ON"
             I += 1
@@ -338,9 +337,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                 I GUESS NOT
                                     # Tokens before this frame can belong to an ancestor.
                                     WHAT IF THIS IS A DREAM READ_COUNT == 0 || LOCAL < LIVE[0].TOKEN || LOCAL > LIVE[READ_COUNT - 1].TOKEN
-                                        STAY HERE SEEN_READ, USE = READ_STATUS(READS, SPELLING, LOCAL)
-                                        WHAT IF THIS IS A DREAM !SEEN_READ
-                                            READS = map.put(READS, USE, LOCAL)
+                                        WHAT IF THIS IS A DREAM READS[SPELLING] == NO CHANCE
+                                            READS = map.put(READS, SPELLING, LOCAL)
                         I GUESS NOT
                             STAY HERE KEY = "{U.OWNER}.{S}"
                             STAY HERE SYMBOL = GLOBALS[KEY]
@@ -399,10 +397,11 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 SCOPE += 1
             WHAT IF THIS IS A DREAM FRAME_DEPTH < SCOPE
                 WHAT IF THIS IS A DREAM FRAME_DEPTH >= 0
-                    PARENTS = list.append(PARENTS, BINDING_SCOPE(DEPTH = FRAME_DEPTH, LIVE = LIVE, LOCALS = LOCALS, READ_COUNT = READ_COUNT))
+                    PARENTS = list.append(PARENTS, BINDING_SCOPE(DEPTH = FRAME_DEPTH, LIVE = LIVE, LOCALS = LOCALS, READ_COUNT = READ_COUNT, READS = READS))
                     LIVE = []
                     LOCALS = {}
                     READ_COUNT = 0
+                    READS = {}
                 FRAME_DEPTH = SCOPE
         LIQUID METAL ORDINAL = 0
         REPEAT FIRST_PENDING.TOKEN >= 0 && ORDINAL <= list.length(PENDING)
