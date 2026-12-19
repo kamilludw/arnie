@@ -171,7 +171,7 @@ builtin     = listCall | mapCall | setCall
             | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"
             | "bytes", ".", "at", "(", expr, ",", expr, ")"
             | "bytes", ".", ("slice" | "readBE" | "readLE"), "(", expr, ",", expr, ",", expr, ")"
-            | "bytes", ".", ("writeBE" | "writeLE"), "(", expr, ",", "(", expr, ",", expr, ",", expr, ")"
+            | "bytes", ".", ("writeBE" | "writeLE"), "(", expr, ",", expr, ",", expr, ",", expr, ")"
             | "float", ".", ("fromInt" | "fromIntExact" | "abs" | "floor" | "ceil"
                           | "trunc" | "round" | "sqrt" | "log" | "exp" | "sin" | "cos"), "(", expr, ")"
             | "float", ".", "hypot", "(", expr, ",", expr, ")"
