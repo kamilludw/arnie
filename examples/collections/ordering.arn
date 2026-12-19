@@ -1,0 +1,9 @@
+LEARN IT WELL LENGTH(WORD: string) int
+    TAKE IT BACK string.length(WORD)
+
+IT'S SHOWTIME
+    STAY HERE WORDS = ["pear", "fig", "plum", "kiwi", "a"]
+    STAY HERE SORTED = WORDS.sortby(LENGTH)
+    REPEAT WORD in SORTED
+        TALK TO THE HAND WORD
+    TALK TO THE HAND SORTED.lowerbound(4, LENGTH)

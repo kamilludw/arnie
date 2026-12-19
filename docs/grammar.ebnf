@@ -143,8 +143,8 @@ unary       = ( "!" | "-" ), unary | postfix ;
    and supply positional expressions only for non-unit variants. *)
 (* Native scalar list stages reuse postfix calls and callback arguments. *)
 (* Adjacent list stages can share a loop without a source annotation. *)
-listStage   = ".", ( ( "filter" | "map" ), "(", callbackArgument, ")"
-                   | "fold", "(", expr, ",", callbackArgument, ")" ) ;
+listStage   = ".", ( ( "filter" | "map" | "sortby" ), "(", callbackArgument, ")"
+                   | ( "fold" | "lowerbound" ), "(", expr, ",", callbackArgument, ")" ) ;
 postfix     = atom, { listStage | ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
 fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* ARC accounting is selected when compiling emitted C. The allocation

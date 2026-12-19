@@ -85,6 +85,24 @@ Run `build/arnie run examples/collections/sets.arn`. The difference prints Kim, 
 
 Start empty with `LIQUID METAL GUESTS: {string} = {}`. Assign `GUESTS = set.add(GUESTS, "Jo")` to keep the update. Test membership with `set.contains(GUESTS, "Jo")`. Use `set.delete(GUESTS, "Jo")` to get a copy without Jo. Adding Jo again after deletion puts the name last.
 
+## Stable sorting and search
+
+Use a pure function to choose an integer key. Here three words have length four. They keep their original order when the shorter words move ahead of them.
+
+```text
+LEARN IT WELL LENGTH(WORD: string) int
+    TAKE IT BACK string.length(WORD)
+
+IT'S SHOWTIME
+    STAY HERE WORDS = ["pear", "fig", "plum", "kiwi", "a"]
+    STAY HERE SORTED = WORDS.sortby(LENGTH)
+    REPEAT WORD in SORTED
+        TALK TO THE HAND WORD
+    TALK TO THE HAND SORTED.lowerbound(4, LENGTH)
+```
+
+Run `build/arnie run examples/collections/ordering.arn`. It prints `a`, `fig`, `pear`, `plum`, `kiwi`, then `2` on separate lines. Index 2 is the first position whose length is at least four. Searching for length two would give index 1, where a two-letter word could go before `fig`. Searching for five returns the list length, so check that index before reading it. Both operations preserve the original list.
+
 ## List chains
 
 To sum the squares of even numbers, keep the even items with `filter`, square each one with `map`, then combine them with `fold`. The first argument to `fold` is the starting total.
@@ -1148,6 +1166,8 @@ Interfaces accept records and enums as receivers. Use interface values in locals
 In the mixed compiler and bootstrap, sets hold int, bool, string or bytes. Sets cannot be nested, optional, indexed, compared or printed directly. Length is limited by signed int and available storage. Deleting a member or adding to a shared set may copy every entry. The independent compiler and experimental IR do not support sets.
 
 In ordinary builds and public IR, map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
+
+Sorting and lower-bound search require a scalar list and a pure key function returning int. Sort uses linear extra storage. Search assumes keys already ascend under the supplied function. It does no validation pass. Both operations run separately from fused stages and are unavailable in the independent compiler and public IR.
 
 List chains in the mixed compiler and bootstrap support scalar elements only. The compiler can combine up to eight adjacent stages per pass. Before the final stage it needs inline lambdas using just names, integer or boolean literals, comparisons and boolean operators without grouping. A following stage must use a direct name or lambda and any fold seed there must be a nonnegative decimal integer literal. Arithmetic, indexing and calls in an earlier callback force a pass boundary. Intermediate lists at boundaries can stay alive through the statement. Use a `REPEAT` loop for records, enums or effectful work. The independent compiler and experimental IR do not implement list chains.
 

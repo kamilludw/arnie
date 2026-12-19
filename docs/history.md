@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.32.0 · Stable sorting and search
+
+Run `make` and `build/arnie run examples/collections/ordering.arn` to [sort words by length](./guide.html#stable-sorting-and-search) and find the first four-letter word. The mixed compiler and bootstrap accept two new list calls with pure integer keys. Existing calls are unchanged. These operations require scalar elements and search assumes ascending keys. The independent compiler and public IR do not support them. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.31.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.31.0 · Ordered sets
 
 Run `make` and `build/arnie run examples/collections/sets.arn` to compare a guest list with arrivals. The C bootstrap and mixed compiler now accept [ordered sets](./guide.html#ordered-sets) of int, bool, string or bytes. Brace literals without colons can now construct sets. Existing maps and imported modules retain their meaning. The independent compiler and public IR do not support sets. Shared updates and deletions can copy the full table. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.30.0/build/arnie`. See [measurements](./performance.html).

@@ -1382,3 +1382,20 @@ Both emitted 8,204 C bytes and 33,432 native bytes. The candidate check doubling
 For a native set workload, start with two empty int sets A and B. Until A has 10,000 members, add its current length to A and B's current length plus 5,000 to B. Print the lengths of their union, intersection and difference in that order. Emit C and compile with `cc -std=c17 -O2`. After one warmup, nine runs including startup and construction took a median 2.970 ms. Each printed 15000, 5000 and 5000 with empty stderr. Generated C was 14,421 bytes. The measurement covers sequential integer keys on one host and excludes deletion and repeated updates to shared inputs.
 
 Single wall times from `/usr/bin/time -p sh tests/milestones/0.31.0.sh "$PWD/build/arnie"` and the bootstrap equivalent were 0.17 s and 0.19 s. The model checks 128 fixed-seed updates, aliases and ordered traversal. The same commands with `tests/sets.sh` took 0.14 s and 0.15 s including native sanitizer compilation and diagnostic checks. Both scripts checked for zero live ARC objects and bytes.
+
+## 0.32.0 stable sorting and search
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.31.0/build/arnie` compared a v0.31.0 Git worktree with 65573c7 and VERSION set to 0.32.0. Output validation passed with no review warnings. Nine alternating samples after warmup gave the following medians including startup.
+
+| Workload | 0.31.0 (ms) | 0.32.0 (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 3.4274 | 3.4872 |
+| Format 4,000 bindings | 10.4001 | 10.4147 |
+| Native build | 36.1199 | 36.2905 |
+| Recurrence | 9.7195 | 9.6429 |
+
+Both compilers emitted 8,204 C bytes and 33,432 native bytes. Peak check RSS was 2,523,136 bytes for both and runtime RSS went from 1,458,176 to 1,474,560 bytes. Candidate check doubling was 1.315×. The recurrence uses neither new operation.
+
+For a native workload, extract main.arn from `tests/milestones/0.32.0.sh`, emit C and compile the original 35,963 bytes with `cc -std=c17 -O2` before adding probe instrumentation. Warm once, then time nine subprocess runs with captured output. Each returned the two expected five-item sequences and indices 1, 0, 0 and 4096 with empty stderr. Median elapsed time was 1.7928 ms including startup, reverse input construction, sorting, validation of all 4,096 source and result pairs and both boundary searches. Other tests ran concurrently. These timings cover one machine and cheap integer keys.
+
+With the sanitizer-built mixed compiler and bootstrap respectively, `/usr/bin/time -p sh tests/milestones/0.32.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.10 and 0.11 s in single runs including native compilation. Instrumenting the key function counted 13 comparisons below the first key and 12 above the last. The empty search made none. The corresponding `/usr/bin/time -p python3 tests/ordering.py build/arnie` runs took 0.34 s each, including diagnostic checks and a native address and undefined behavior sanitizer build with zero live ARC objects and bytes at exit.
