@@ -179,6 +179,7 @@ static _Noreturn void fail(int code, const char *msg) {
     diagnostic(code,at,none,msg);
 }
 
+static bool word(char c) { return isalnum((unsigned char)c) || c == '_'; }
 static void spaces(void);
 static bool more(void);
 static void name(char *);
@@ -232,11 +233,13 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            if (!has_clocks) {
-                for (char *p=cur; (p=strstr(p,"time")); p+=4)
-                    if (p[4+strspn(p+4," ")] == '.') { has_clocks = true; break; }
-            }
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_clocks) && (p=strchr(p,'.'));) {
+                if (!has_clocks) {
+                    const char *end = p;
+                    while (end > cur && end[-1] == ' ') --end;
+                    if (end-cur >= 4 && !memcmp(end-4,"time",4) &&
+                        (end-cur == 4 || !word(end[-5]))) has_clocks = true;
+                }
                 p++;
                 while (*p == ' ') p++;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
@@ -317,7 +320,6 @@ static void end(void) {
     if (more()) fail(3, "unexpected text after statement");
     next_line();
 }
-static bool word(char c) { return isalnum((unsigned char)c) || c == '_'; }
 static bool take(const char *s) {
     spaces();
     size_t n = strlen(s);
