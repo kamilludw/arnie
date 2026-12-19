@@ -2094,6 +2094,16 @@ int main(int argc, char **argv) {
         self.assertGreater(plain[0], 0)
         self.assertEqual(grouped[0], plain[0])
 
+    def test_keyword_initial_reuse(self):
+        # S selects one fixed spelling. The current byte and offset table
+        # already establish the initial on both sides of this comparison.
+        def counts(n):
+            return self.scanner_reads("IT'S SHOWTIME\n" + "    STAY HERE _ = 1\n" * n)
+        once, many = counts(1), counts(129)
+        self.assertGreater(many[1], once[1])
+        self.assertLessEqual(many[0] - once[0], 128 * len("TAY HERE"))
+        self.assertLessEqual(many[2] - once[2], 128 * 16)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
