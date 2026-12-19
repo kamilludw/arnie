@@ -12,6 +12,25 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Named function values
+
+Pass the name `DOUBLE` without calling it. The parameter `F: (int) => int` requires a pure function taking one integer and returning one integer. Inside `APPLY`, call it with `F(X)`.
+
+```text
+LEARN IT WELL APPLY(F: (int) => int, X: int) int
+    TAKE IT BACK F(X)
+
+LEARN IT WELL DOUBLE(X: int) int
+    TAKE IT BACK X * 2
+
+IT'S SHOWTIME
+    TALK TO THE HAND APPLY(DOUBLE, 21)
+```
+
+Run `build/arnie run examples/functions/apply.arn` or `build/bootstrap run examples/functions/apply.arn` to print `42`. Change the input in the callback signature to `bool` and the checker rejects the mismatch. A callback can also be forwarded to a matching parameter. Use `() => string` for a function with no arguments.
+
+The [native subset](./spec.html#named-function-values) accepts only scalar signatures on ordinary function parameters. Effectful callbacks, lambdas and capturing local state remain future work. The independent compiler and experimental IR do not support these signatures.
+
 ## Uppercase identifiers
 
 Use uppercase ASCII letters, digits after the first letter and single underscores between groups. Names are case sensitive and limited to 63 bytes. Write `USER_ID`, `HTTP_2` or `X`. Keep primitives such as `int`, built-ins such as `ioRead`, implicit `self` and the discard `_` as written.

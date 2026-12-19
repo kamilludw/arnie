@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.25.0 · Named function values
+
+Run `make` and `build/arnie run examples/functions/apply.arn` to print `42`. The native compiler and bootstrap accept [pure named callbacks](./guide.html#named-function-values) with scalar inputs and one scalar result. Existing naming modes remain compatible. The opt-in independent compiler and IR retain their previous limits. Run `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.24.0/arnie`. See [performance measurements](./performance.html).
+
 ## 0.24.0 · Uppercase names in the C checker
 
 Run `make` and `build/arnie run examples/naming.arn` to print `42`. User-defined names now require SCREAMING_SNAKE_CASE by default. Use `--legacy-names` for historical source. Preview changes with `python3 tools/migrate_names.py tests/legacy/examples/match.arn`. The [guide](./guide.html#uppercase-identifiers) covers export and scope-aware conflict detection. The 63-byte limit remains. Compiler provenance is unchanged. Run `make sanitize`, `make verify` and `make bench BASELINE=/path/to/previous/arnie` for the regression and performance checks.

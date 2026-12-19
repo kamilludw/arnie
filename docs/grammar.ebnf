@@ -28,7 +28,12 @@
    STRING spans the entire quoted production. EOF follows pending DEDENTs. *)
 
 (* parse dumps one unit per file. The bootstrap syntax pass retains STRING as
-   one leaf and omits lambda, function types and sets from the draft below. *)
+   one leaf. The experimental Arnie parser omits lambda, function types and sets.
+   Native C accepts function types only on ordinary top-level function parameters,
+   with this subset of the draft base production. Arguments in those positions
+   must be unqualified names. *)
+callbackType = "(", [ scalar, { ",", scalar } ], ")", "=>", scalar ;
+scalar       = "int" | "float" | "string" | "bool" | "bytes" ;
 
 (* Recovery skips an erroneous line and its balanced INDENT ... DEDENT suite.
    The 16-diagnostic limit does not alter accepted productions. *)

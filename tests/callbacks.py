@@ -73,3 +73,35 @@ IT'S SHOWTIME
 """)
     run("--strict-names", "check", file, error="E004")
     assert run("--legacy-names", "run", file) == "6\n"
+
+    file.write_text("""DO IT LEARN IT WELL TRACE(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+DO IT LEARN IT WELL APPLY(F: (int, int) => int) int
+    TAKE IT BACK F(TRACE(1), TRACE(2))
+
+LEARN IT WELL SUB(X: int, Y: int) int
+    TAKE IT BACK X - Y
+
+IT'S SHOWTIME
+    TALK TO THE HAND APPLY(SUB)
+""")
+    assert run("run", file) == '1\n2\n-1\n'
+
+    file.write_text("""LEARN IT WELL LOOP(F: (int) => int, X: int) int
+    WHAT IF THIS IS A DREAM X == 0
+        TAKE IT BACK F(X)
+    TAKE IT BACK LOOP(F, X - 1)
+
+LEARN IT WELL ADD_ONE(X: int) int
+    TAKE IT BACK X + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND LOOP(ADD_ONE, 100000)
+""")
+    assert run("run", file) == '1\n'
+
+example = Path("examples/functions/apply.arn")
+run("fmt", example, "--check")
+assert run("run", example) == Path("tests/output/apply.txt").read_text()

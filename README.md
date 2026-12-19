@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/functions/apply.arn` to pass a [pure named function](docs/guide.md#named-function-values) to another function. It prints `42`. The mixed compiler and C bootstrap support callback parameters.
+
 Use `build/arnie run examples/naming.arn` to try uppercase identifiers. It prints `42`. See the [migration guide](docs/guide.md#uppercase-identifiers) for the strict default, explicit legacy checks and read-only project previews.
 
 ## Build from source

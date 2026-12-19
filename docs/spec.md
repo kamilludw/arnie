@@ -214,6 +214,16 @@ Success uses NO CHANCE. Paths pass unchanged to the host. Embedded zeros yield P
 
 Signatures specify every input and result, including void. Parameters are immutable. An underscore parameter consumes one typed argument without binding a name. Calls are positional. No defaults, implicit returns or variadic arguments. All reachable function paths must return explicitly or terminate. A returned direct call to the same function must run in constant stack space. Parentheses surrounding the call preserve tail position. A void function uses bare TAKE IT BACK. Closures capture immutable values. Pure functions may use local mutation but cannot perform I/O, access time, invoke effectful code or mutate external state. DO IT marks an effectful signature. Entry and test suites allow effects. Reject a redundant DO IT when the compiler can prove there is no reachable effect.
 
+### Named function values
+
+In native builds an ordinary top-level function parameter can declare `(T, U) => R`, with zero or more comma-separated inputs and exactly one result. Each type must be int, bool, float, string or bytes. The declaration storage budget applies. Methods cannot declare these parameters.
+
+Pass an unqualified name of a pure function from the caller’s module, including a forward declaration, or an in-scope callback parameter. Require the same arity (E021), ordered input and result types (E010) and purity (E018 for DO IT). No conversions apply. Call through the immutable parameter with ordinary argument checks, evaluating each argument exactly once from left to right. Indirect calls have no tail recursion guarantee.
+
+Function values cannot be stored, returned, compared or captured. Exclude qualified references, methods, host functions, optional and multiple results, void, nested signatures and lambdas. The independent compiler and experimental IR retain their earlier subset.
+
+### Multiple results
+
 A parenthesized result list declares two or more non-void types. Return exactly one expression per position in source order, evaluating each once with its declared context. A direct tail call to the same function may supply the whole list. Otherwise multiple results are consumed only by a binding with one target per position and a direct call on the right. Evaluate the call once before introducing any names. Each annotation must match exactly. Both binding forms accept positional discards in lists. Multiple results are not first-class tuples.
 
 Records are nominal types. Two declarations with identical fields define distinct types. Resolve record names before function signatures. Construct records using each named field exactly once, evaluating initializers in written order. A dot selects a field of a local or temporary value. Bindings, arguments and results copy records by value. Fields are immutable.

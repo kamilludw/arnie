@@ -1,0 +1,8 @@
+LEARN IT WELL APPLY(F: (int) => int, X: int) int
+    TAKE IT BACK F(X)
+
+LEARN IT WELL DOUBLE(X: int) int
+    TAKE IT BACK X * 2
+
+IT'S SHOWTIME
+    TALK TO THE HAND APPLY(DOUBLE, 21)
