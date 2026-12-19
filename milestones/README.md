@@ -65,7 +65,7 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.23.13](0.23.13.md) | Driver translation | 0.23.12 |
 | [0.23.14](0.23.14.md) | Independent compiler build | 0.23.13 |
 | [0.23.15](0.23.15.md) | Independent fixed point | 0.23.14 |
-| [0.24.0](0.24.0.md) | Uppercase identifiers in the C checker | 0.23.15 |
+| [0.24.0](0.24.0.md) | Uppercase identifiers in the C compiler | 0.23.15 |
 | [0.25.0](0.25.0.md) | Independent rebuild and rollback | 0.24.0 |
 | [0.26.0](0.26.0.md) | Retire the handwritten compiler | 0.25.0 |
 | [0.27.0](0.27.0.md) | First-class functions | 0.26.0 |
