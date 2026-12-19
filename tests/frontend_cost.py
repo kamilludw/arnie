@@ -1839,6 +1839,30 @@ int main(int argc,char **argv) {
                     messages.append(run.stderr)
                 self.assertEqual(*messages)
 
+    def test_map_index_capacity(self):
+        # Charge the key pointers, int values, table header and actual
+        # zero-filled index allocation through the production observer.
+        source = Path("seed/scanner.c").read_bytes() + b"""
+#undef main
+static size_t requested;
+static void observe(const char *phase,size_t bytes) {
+    if (!phase) requested += bytes;
+}
+int main(void) {
+    checker_observe = observe;
+    size_t capacity = 4096;
+    Map m = map_copy((Map){0},0,capacity,sizeof(int64_t),0);
+    size_t payload = capacity * (sizeof(String *) + sizeof(int64_t));
+    printf("%zu\\n",requested - sizeof(Table) - payload);
+    arcMap(m,0);
+    return arc_live != 0;
+}
+"""
+        exe = self.exe.with_name("map-index")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source, check=True)
+        self.assertEqual(int(subprocess.check_output([exe])), 2 * 4096 * 4)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
