@@ -18,6 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
+static bool has_numeric;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -229,6 +230,8 @@ static void next_line(void) {
                     if (sort) has_sort = true;
                 }
             }
+            if (!has_numeric && (strstr(cur,"float") || strstr(cur,"fromFloatExact")))
+                has_numeric = true;
             if (strchr(cur,'[')) has_lists = true;
             if (strchr(cur,'{')) has_maps = has_optional = true;
             if (strchr(cur,'?')) has_optional = true;
@@ -581,6 +584,19 @@ static Value builtin(Type scope, const char *start) {
         {STR,"fromInt","from_int",STR,{INT},1,false,true},
         {FLOAT,"fromInt","to_float",FLOAT,{INT},1,false,false},
         {INT,"fromFloat","to_int",-1-INT,{FLOAT},1,false,false},
+        {FLOAT,"fromIntExact","exact_float",-1-FLOAT,{INT},1,false,false},
+        {INT,"fromFloatExact","exact_int",-1-INT,{FLOAT},1,false,false},
+        {FLOAT,"abs","fabs",FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"floor","floor",FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"ceil","ceil",FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"round","round",FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"trunc","trunc",FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"sqrt","checked_sqrt",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"log","checked_log",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"exp","checked_exp",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"sin","checked_sin",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"cos","checked_cos",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"hypot","checked_hypot",-1-FLOAT,{FLOAT,FLOAT},2,false,false},
         {STR,"fromFloat","from_float",STR,{FLOAT},1,false,true},
         {INT,"parse","parse_int",-1-INT,{STR},1,false,false},
         {BYTES,"encode","encode",BYTES,{STR},1,false,false},

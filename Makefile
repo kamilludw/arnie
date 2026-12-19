@@ -17,7 +17,7 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap --legacy-names build src/scanner.arn -o $@
 
-build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
+build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/numeric.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	awk -f src/embed.awk src/streams.h > build/streams.inc
@@ -29,12 +29,17 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	awk -f src/embed.awk src/lists.h > build/lists.inc
 	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h > build/ir.inc
 	awk -f src/embed.awk src/runtime.h > build/runtime.inc
+	awk -f src/embed.awk src/numeric.h > build/numeric.inc
 	awk -f src/embed.awk src/bytes.h > build/bytes.inc
 	awk -f src/embed.awk src/strings.h > build/strings.inc
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.33.0.sh "$(CURDIR)/build/arnie"
+	python3 tests/numeric.py build/arnie
+	sh tests/milestones/0.33.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/numeric.py build/bootstrap
 	sh tests/milestones/0.32.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/ordering.py build/arnie
 	sh tests/milestones/0.32.0.sh "$(CURDIR)/build/bootstrap"
