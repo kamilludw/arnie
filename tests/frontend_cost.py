@@ -253,7 +253,7 @@ int main(int argc,char **argv) {
                 self.assertEqual(tokens.splitlines()[0], f"{kind} 0 {len(spelling)}")
 
     @classmethod
-    def token_counts(cls, body):
+    def token_counts(cls, body, header=""):
         # Read each generated token projection in a private observer build.
         # Unlike timings this includes the same work on busy and idle systems.
         if not hasattr(cls, "reader"):
@@ -279,7 +279,7 @@ int main(int argc,char **argv) {
                            input=("#include <stddef.h>\nstatic size_t reads;\n" +
                                   instrumented + wrapper).encode(), check=True)
             cls.reader = exe
-        cls.source.write_text("IT'S SHOWTIME\n" + body)
+        cls.source.write_text(header + "IT'S SHOWTIME\n" + body)
         output = subprocess.check_output([cls.reader, "check-arnie", ".", cls.source], text=True)
         counts = {}
         for line in output.splitlines():
@@ -555,6 +555,31 @@ int main(int argc,char **argv) {
         self.assertEqual(result.stdout, canonical)
         self.assertEqual(self.source.read_bytes(), original)
         self.assertIn(b"locked=0\n", result.stderr)
+
+    def test_layout_visits(self):
+        # Keep the same forward nominal declarations. Only the body grows.
+        header = ("WHAT'S IN THIS BOX\n    ITEM: CELL\n\n"
+                  "WHAT'S IN THIS CELL\n    VALUE: int\n\n")
+        counts = []
+        for n in (4, 516):
+            body = "".join(f"    STAY HERE T_{i} = {i}\n    STAY HERE _ = T_{i}\n" for i in range(n))
+            counts.append(self.token_counts(body, header)["SYNTAX.PROJECT_BODIES"])
+        delta = counts[1] - counts[0]
+        self.assertGreater(delta, 0)
+        self.assertLess(delta, 512 * 75)
+
+    def test_layout_references(self):
+        source = ("WHAT'S IN THIS BOX\n    ITEM: CELL\n\n"
+                  "WHAT'S IN THIS CELL\n    VALUE: int\n\n"
+                  "IT'S SHOWTIME\n    STAY HERE RESULT: int? = 42\n"
+                  "    WHAT IF THIS IS A DREAM RESULT != NO CHANCE\n"
+                  "        TALK TO THE HAND BOX(ITEM = CELL(VALUE = RESULT)).ITEM.VALUE\n")
+        self.source.write_text(source)
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"42\n")
+        for example in ("interfaces", "checked"):
+            path = Path("examples", example + ".arn")
+            output = subprocess.check_output(["build/arnie", "run", path])
+            self.assertEqual(output, Path("tests/output", example + ".txt").read_bytes())
 
     def test_siblings(self):
         for read in (True, False):
