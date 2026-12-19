@@ -366,11 +366,11 @@
              result = list.append(result, original)
 -        LIQUID METAL literal = t.start + 1
 -        WHAT IF THIS IS A DREAM t.tag != "STRING"
-+        LIQUID METAL literal = lo + 1
 +        WHAT IF THIS IS A DREAM kindText != "STRING"
              GO ON
 -        LIQUID METAL i = t.start + 1
-+        LIQUID METAL i = lo + 1
++        LIQUID METAL literal = lo + 1
++        LIQUID METAL i = literal
          LIQUID METAL depth = 0
          LIQUID METAL begin = i
 -        REPEAT i < t.end - 1
