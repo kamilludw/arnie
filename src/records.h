@@ -444,6 +444,9 @@ static void collect_records(void) {
         if (has_lists) emit("%s",
 #include "../build/lists.inc"
         );
+        if (has_lists && has_sort) emit("%s",
+#include "../build/order.inc"
+        );
     }
     for (Type t=INT; t<VOID; t++)
         if (has_optional || t == INT || t == STR) optional_type(t);

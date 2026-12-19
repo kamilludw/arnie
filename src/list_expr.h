@@ -138,7 +138,55 @@ static ListStage list_stage(Type item) {
     return (ListStage){fn,seed,{.type=f->result,.id=++temp},map,fold,total};
 }
 
+static Value list_order(Value a, bool search) {
+    Type item = a.type-LIST;
+    if (item >= VOID) fail(10,"list callbacks require scalar elements");
+    if (!take("(")) fail(4,"expected list operation");
+    Value target = {0};
+    if (search) {
+        target = read_value(expr(1));
+        expect(target,INT);
+        if (!take(",")) fail(21,"expected key callback after target");
+    }
+    Type shape = unary_shape[item][INT];
+    Value fn = callback_argument(shape,false);
+    if (!take(")")) fail(21,"expected ')' after list callback");
+    if (fn.type < CALLBACK) fail(10,"expected a function");
+    Function *f = &callbacks[fn.type-CALLBACK];
+    if (f->effect) diagnostic(18,fn.at,f->decl,"callback effect mismatch");
+    if (fn.type != shape) diagnostic(10,fn.at,f->decl,"list callback type mismatch");
+
+    Value out = {.type=search ? INT : a.type,.id=++temp};
+    int i = ++temp;
+    if (search) {
+        emit("int64_t v%d = 0; { int64_t hi = v%d.length;\n",out.id,a.id);
+        emit("while(v%d < hi){ int64_t v%d = v%d + (hi-v%d)/2;\n",out.id,i,out.id,out.id);
+    } else {
+        emit("List v%d = {0}; { int64_t n = v%d.length;\n",out.id,a.id);
+        emit("OrderEntry *entries = order_entries(n);\n");
+        emit("for(int64_t v%d=0;v%d<n;v%d++){\n",i,i,i);
+    }
+    Value x = list_item(a,i);
+    emit("int64_t key = invoke%s(v%d,v%d);\n",f->name,fn.id,x.id);
+    if (search) {
+        emit("if(key < v%d) v%d = v%d+1; else hi = v%d; }}\n",target.id,out.id,i,i);
+    } else {
+        emit("entries[v%d] = (OrderEntry){key,v%d}; }\n",i,i);
+        emit("OrderEntry *scratch = order_entries(n); order_merge(entries,scratch,n); free(scratch);\n");
+        emit("v%d = list_copy(v%d,0,0,n,sizeof(%s),%d);\n",out.id,a.id,ctype_name(item),item);
+        emit("for(int64_t j=0;j<n;j++){ int64_t v%d = entries[j].index;\n",i);
+        Value y = list_item(a,i);
+        emit("List next = list_append(v%d,&v%d,sizeof v%d,%d);\n",out.id,y.id,y.id,item);
+        ownership(out,false);
+        emit("v%d = next; } free(entries); }\n",out.id);
+        temporary(out);
+    }
+    return out;
+}
+
 static Value list_chain(Value a) {
+    if (take("sortby")) return list_order(a,false);
+    if (take("lowerbound")) return list_order(a,true);
     // Bound planning storage independently of source chain length.
     ListStage stages[8];
     size_t n = 0;

@@ -1,0 +1,23 @@
+// Decorate once in source order. Merge indices, leaving ARC values in place.
+typedef struct { int64_t key, index; } OrderEntry;
+
+static OrderEntry *order_entries(uint64_t n) {
+    if (!n) return NULL;
+    if (n > SIZE_MAX / sizeof(OrderEntry)) abort();
+    OrderEntry *entries = malloc(n * sizeof *entries);
+    if (!entries) abort();
+    return entries;
+}
+
+static void order_merge(OrderEntry *a, OrderEntry *scratch, size_t n) {
+    if (n < 2) return;
+    size_t mid = n/2;
+    order_merge(a,scratch,mid);
+    order_merge(a+mid,scratch,n-mid);
+    size_t l = 0, r = mid;
+    for (size_t i=0; i<n; i++) {
+        int left = r == n || (l < mid && a[l].key <= a[r].key);
+        scratch[i] = left ? a[l++] : a[r++];
+    }
+    memcpy(a,scratch,n * sizeof *a);
+}

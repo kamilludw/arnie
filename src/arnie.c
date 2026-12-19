@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains;
+static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -213,15 +213,21 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; !has_chains && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
-                if (!strncmp(p,"filter",6)) p += 6;
+                bool sort = !strncmp(p,"sortby",6);
+                if (sort) p += 6;
+                else if (!strncmp(p,"lowerbound",10)) p += 10;
+                else if (!strncmp(p,"filter",6)) p += 6;
                 else if (!strncmp(p,"map",3)) p += 3;
                 else if (!strncmp(p,"fold",4)) p += 4;
                 else continue;
                 while (*p == ' ') p++;
-                has_chains = *p == '(';
+                if (*p == '(') {
+                    has_chains = true;
+                    if (sort) has_sort = true;
+                }
             }
             if (strchr(cur,'[')) has_lists = true;
             if (strchr(cur,'{')) has_maps = has_optional = true;
