@@ -375,7 +375,19 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                         TAKE IT BACK IMPORTS, REJECT(U, J, "expected call"), -1, INITIAL
                                     WHAT IF THIS IS A DREAM LISTING
                                         TALK TO THE HAND "ref {LOCATION(U, J)} {MEMBER_NAME} {ITEM.LOCATION}"
-            # A qualified reference also ends in a name.
+                                    # The module separator and member are both consumed.
+                                    PREV = "NAME"
+                                    J += 1
+                                    GO ON
+                    # Reuse the reference lookahead. Neither a field
+                    # separator nor a terminator closes a target list.
+                    WHAT IF THIS IS A DREAM NEXT == "NL"
+                        J += 1
+                        ABORT MISSION
+                    WHAT IF THIS IS A DREAM NEXT == "."
+                        PREV = NEXT
+                        J += 2
+                        GO ON
             PREV = T
             J += 1
         # No target is visible until its whole initializer has resolved.
