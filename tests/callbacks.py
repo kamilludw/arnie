@@ -239,3 +239,23 @@ IT'S SHOWTIME
         run("check", file, error=code)
     file.write_text(inline.replace("A + B", "A + B + APPLY((X: int, Y: int) int => X - Y)"))
     assert run("run", file) == "40\nOK\n"
+
+example = Path("examples/functions/lambda.arn")
+run("fmt", example, "--check")
+assert run("run", example) == Path("tests/output/lambda.txt").read_text()
+
+with tempfile.TemporaryDirectory() as d:
+    file = Path(d) / "main.arn"
+    file.write_text("""LEARN IT WELL CALL(S: string, F: (string) => string) string
+    TAKE IT BACK F(S)
+
+IT'S SHOWTIME
+    TALK TO THE HAND CALL(string.concat("A", "B"), (S: string) string => S)
+    TALK TO THE HAND CALL("X", (S: string) string => string.concat(S, "Y"))
+""")
+    c = Path(d) / "program.c"
+    c.write_text(run("emit-c", file))
+    binary = Path(d) / "program"
+    subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", binary], check=True)
+    result = subprocess.run([binary], capture_output=True, text=True, check=True)
+    assert result.stdout == "AB\nXY\n" and "ARC allocations=2 live=0 live_bytes=0 " in result.stderr, result

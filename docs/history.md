@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.27.0 · Explicit typed lambdas
+
+Run `make` then `build/arnie run examples/functions/lambda.arn` to print `42`. The mixed compiler and bootstrap accept [typed lambdas](./guide.html#typed-lambdas) wherever a callback argument is expected. Existing named callbacks and chains remain compatible. Lambdas require explicit scalar signatures and a single expression. Captures, lambda stages in chains, independent compilation and experimental IR support remain outside this feature. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.26.0/arnie`. See [performance measurements](./performance.html).
+
 ## 0.26.0 · Effect-aware callbacks and function composition
 
 Run `make` then `build/arnie run examples/functions/compose.arn` to print `40` and `41`. The mixed compiler and bootstrap accept explicit callback effects and [named composition](./guide.html#named-function-values). Existing callback signatures stay pure. Chains require same-module functions and scalar links. Captures, independent compilation and experimental IR support remain outside this feature. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.25.0/arnie`. See [performance measurements](./performance.html).

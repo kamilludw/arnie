@@ -1,0 +1,5 @@
+LEARN IT WELL APPLY(F: (int) => int, X: int) int
+    TAKE IT BACK F(X)
+
+IT'S SHOWTIME
+    TALK TO THE HAND APPLY((N: int) int => N + 1, 41)

@@ -48,7 +48,23 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/functions/compose.arn`. The first line is `40` from `TRACE`. The entry prints the returned value `41`. Here both the callback type and the function calling it need `DO IT`. Removing the marker on either one produces E018. Each extra stage takes the preceding scalar result as its only argument. Use named functions from the same module for each stage.
 
-The [native subset](./spec.html#named-function-values) accepts only scalar signatures on ordinary function parameters. Lambdas and capturing local state remain future work. The independent compiler and experimental IR do not support these signatures.
+The [native subset](./spec.html#named-function-values) accepts only scalar signatures on ordinary function parameters. The independent compiler and experimental IR do not support these signatures.
+
+## Typed lambdas
+
+When a callback is used in one place, write its parameter list, result type and body at the call site. In this example, `APPLY` passes 41 to the lambda as `N`. The expression after `=>` adds one.
+
+```text
+LEARN IT WELL APPLY(F: (int) => int, X: int) int
+    TAKE IT BACK F(X)
+
+IT'S SHOWTIME
+    TALK TO THE HAND APPLY((N: int) int => N + 1, 41)
+```
+
+Run `build/arnie run examples/functions/lambda.arn` to print `42`. Remove the `int` after `(N: int)` to see E017. Each parameter and the result need explicit scalar types. Use `_` for an ignored parameter, keeping its type annotation.
+
+For an effectful callback, write `DO IT(N: int) int => TRACE(N)` with an effectful `TRACE` like the one above. The expression runs only when the callback is called. Pass any local data through parameters. A lambda cannot capture a surrounding binding or serve as a stage in a named chain.
 
 ## Uppercase identifiers
 

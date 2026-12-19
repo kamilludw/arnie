@@ -222,7 +222,9 @@ Pass an unqualified name of a function from the caller’s module, including a f
 
 In a callback argument, `A => B => C` composes named functions from the caller’s module. Callback parameters may be forwarded individually but cannot be stages. The first function accepts the declared inputs. Every later function must take exactly one argument matching the previous scalar result. The final result must match the callback result. The chain requires an effectful callback type if and only if any stage declares DO IT. Invoke each stage once from left to right on each callback invocation. No conversions apply. Call through the immutable parameter with ordinary argument checks, evaluating each argument exactly once from left to right. Indirect calls have no tail recursion guarantee.
 
-Function values cannot be stored, returned, compared or captured. Exclude qualified references, methods, host functions, optional and multiple results, void, nested signatures and lambdas. The independent compiler and experimental IR retain their earlier subset.
+A callback argument may also be a lambda such as `(N: int) int => N + 1`. Declare each parameter (including `_`) and one result with explicit scalar types (E017). The same arity, type and effect checks apply as for a named function. The single expression after `=>` must produce the declared type (E022). Evaluate it once per invocation in a fresh parameter scope. The body can call visible module functions, but surrounding locals and parameters are out of scope. Duplicate and unused parameter rules match named functions. Prefix the parameter list with `DO IT` for an effectful body. A pure body cannot invoke an effectful function (E018). An unnecessary marker produces E023. A lambda cannot be a composition stage.
+
+Function values cannot be stored, returned, compared or captured. Exclude qualified references, methods, host functions, optional and multiple results, void and nested signatures. The independent compiler and experimental IR retain their earlier subset.
 
 ### Multiple results
 

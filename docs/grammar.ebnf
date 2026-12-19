@@ -30,9 +30,11 @@
 (* parse dumps one unit per file. The bootstrap syntax pass retains STRING as
    one leaf. The experimental Arnie parser omits lambda, function types and sets.
    Native C accepts function types only on ordinary top-level function parameters,
-   with this subset of the draft base production. Arguments in those positions
-   must be unqualified names. Only module functions can form chains. *)
-callbackArgument = name, { "=>", name } ;
+   with this subset of the draft base production. Native lambdas are limited
+   to callback arguments. Only module functions can form chains. *)
+callbackArgument = name, { "=>", name } | callbackLambda ;
+callbackLambda = [ "DO IT" ], "(", [ lambdaParam, { ",", lambdaParam } ], ")", scalar, "=>", expr ;
+lambdaParam = ( name | "_" ), ":", scalar ;
 callbackType = [ "DO IT" ], "(", [ scalar, { ",", scalar } ], ")", "=>", scalar ;
 scalar       = "int" | "float" | "string" | "bool" | "bytes" ;
 
