@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Fixed-point decimals
+
+The native built-in table type-checks scalar arguments, evaluates them left to right and returns `OptInt` by value. The dotted-call scan selects `src/decimal.h` independently of checked float helpers. Matching text in strings or comments can also enable it. Parsing borrows the string, accumulates signed digits with checked arithmetic to admit the most negative int, and rejects nonzero excess digits. Rescaling uses a power of ten through 10¹⁸. A signed remainder determines rounding without negating the input. Parsing takes linear time in input bytes, scaling takes at most 18 factor steps and both use constant extra space.
+
 ## Native numeric calls
 
 The built-in table in `src/arnie.c` checks argument types and emits temporaries in source order. Absolute value and rounding call C17 math functions directly. A conservative scan for dotted checked calls enables `OptFloat` and `src/numeric.h` even when all optional types are inferred. A matching fragment in a string or comment can include unused helpers. Simple float declarations require none.

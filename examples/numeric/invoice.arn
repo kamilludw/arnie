@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE CENTS = int.parseDecimal("10.10", 2)
+    WHAT IF THIS IS A DREAM CENTS != NO CHANCE
+        STAY HERE TAX = int.roundDecimal(CENTS * 5, 4, 2)
+        WHAT IF THIS IS A DREAM TAX != NO CHANCE
+            TALK TO THE HAND TAX
+            TALK TO THE HAND CENTS + TAX

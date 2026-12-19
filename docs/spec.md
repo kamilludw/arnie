@@ -176,6 +176,18 @@ Operands and arguments evaluate left to right. Binary arithmetic is left associa
 
 Float literals require decimal digits on each side of the point and allow no exponent. Round to nearest with ties to even, allowing subnormals and underflow to zero. Reject literal overflow with E011. The pure call `float.fromInt(N)` rounds an int using the same rule. The pure call `int.fromFloat(X)` returns int? truncated toward zero for −2⁶³ ≤ X < 2⁶³ and NO CHANCE otherwise, including infinities and NaN.
 
+### Decimal arithmetic
+
+The native compiler and C bootstrap provide three pure calls returning `int?`. A coefficient N at scale S represents N × 10⁻ˢ. The caller tracks scale separately. Each scale must be an int from 0 through 18. Invalid scales and results outside signed 64-bit range give `NO CHANCE`.
+
+| Call | Result |
+|---|---|
+| `int.parseDecimal(TEXT, S)` | Exact coefficient at scale S. Accept a string of ASCII digits with an optional leading minus and optional point followed by one or more digits. Require digits before the point. Permit leading zeros and excess fractional zeros. Reject whitespace, plus, exponents, malformed text and any loss of precision with `NO CHANCE`. |
+| `int.rescaleExact(N, FROM, TO)` | Convert an int coefficient between scales. Return `NO CHANCE` if division leaves a nonzero remainder. |
+| `int.roundDecimal(N, FROM, TO)` | Convert an int coefficient, rounding to nearest with ties away from zero when reducing scale. Increasing scale is exact or fails. |
+
+Zero has no sign. No binary float conversion occurs. Ordinary integer operators retain their existing overflow behavior. Add coefficients at a common scale and add the scales for multiplication. The independent compiler and public IR do not implement these calls.
+
 ### Checked numeric operations
 
 In the mixed compiler and bootstrap these built-ins are pure. Arguments must have the indicated types. Each optional result is `NO CHANCE` on failure and requires the ordinary presence check.

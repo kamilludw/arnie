@@ -809,6 +809,22 @@ IT'S SHOWTIME
 
 Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.
 
+## Decimal arithmetic
+
+For a $10.10 invoice, store 1010 cents. The scale counts digits after the decimal point. Multiplying cents by a five percent rate (5 at scale 2) gives 5050 at scale 4. Round once to cents to get 51 cents of tax and a total of 1061 cents.
+
+```text
+IT'S SHOWTIME
+    STAY HERE CENTS = int.parseDecimal("10.10", 2)
+    WHAT IF THIS IS A DREAM CENTS != NO CHANCE
+        STAY HERE TAX = int.roundDecimal(CENTS * 5, 4, 2)
+        WHAT IF THIS IS A DREAM TAX != NO CHANCE
+            TALK TO THE HAND TAX
+            TALK TO THE HAND CENTS + TAX
+```
+
+Run `build/arnie run examples/numeric/invoice.arn`. A credit of the same amount gives −51 cents of tax because ties round away from zero. Use `int.rescaleExact` when losing any nonzero digit should give `NO CHANCE`. Check that ordinary integer products fit before using this pattern with larger values. See [decimal limits](./spec.html#decimal-arithmetic).
+
 ## Checked numeric operations
 
 Run `build/arnie run examples/numeric/distance.arn`. A three-by-four triangle has a hypotenuse of five. Round up to count whole steps, then check that the result fits an integer.

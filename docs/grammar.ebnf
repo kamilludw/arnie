@@ -171,6 +171,8 @@ builtin     = listCall | mapCall | setCall
             | "float", ".", ("fromInt" | "fromIntExact" | "abs" | "floor" | "ceil"
                           | "trunc" | "round" | "sqrt" | "log" | "exp" | "sin" | "cos"), "(", expr, ")"
             | "float", ".", "hypot", "(", expr, ",", expr, ")"
+            | "int", ".", "parseDecimal", "(", expr, ",", expr, ")"
+            | "int", ".", ("rescaleExact" | "roundDecimal"), "(", expr, ",", expr, ",", expr, ")"
             | "int", ".", ("parse" | "fromFloat" | "fromFloatExact"), "(", expr, ")" ;
 atom        = "self" | builtin
             | integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
