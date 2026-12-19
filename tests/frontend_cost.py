@@ -945,6 +945,40 @@ int main(int argc,char **argv) {
                 # At most one owner for a saved parent frame, none for the active map.
                 self.assertLessEqual(counts[1] - counts[0], 511 if nested else 0)
 
+    def test_fragment_reallocations(self):
+        # Count growth of token buffers while expanding interpolation, including
+        # any small temporary expression lists. Ignore unrelated runtime lists.
+        source = Path("seed/scanner.c").read_text()
+        token = int(source.split("enum { tagASYNTAX_46_TOKEN = ")[1].split()[0])
+        marker = "s->capacity = capacity;"
+        self.assertEqual(source.count(marker), 1)
+        source = "static int expanding, growth;\n" + source.replace(
+            marker, marker + f" if (expanding && type == {token}) ++growth;")
+        source += r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase) expanding = !strcmp(phase,"SYNTAX.PARSE_PROJECT");
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%d\n",growth);
+    return status || arc_live;
+}
+'''
+        exe = self.exe.with_name("fragment-growth")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        for expression, limit in (('"value {X}"', 0), ('"value {X + 1}"', 1),
+                                  ('"first {X} then {"inner {X}"} end {X + 1}"', 5)):
+            with self.subTest(expression=expression):
+                body = "IT'S SHOWTIME\n    STAY HERE X = 1\n"
+                self.source.write_text(body + f"    TALK TO THE HAND {expression}\n" * 512)
+                count = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+                self.assertGreater(count, 0)
+                self.assertLess(count, 512 * limit + 32)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
