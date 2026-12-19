@@ -97,7 +97,8 @@ test: build/arnie build/independent build/mixed compatibility
 	$(MAKE) historical-test; historical=$$?; \
 	wait $$current && exit $$historical
 
-current-test: seed-check
+current-test: seed-check build/independent
+	python3 -B tests/interface_cases.py
 	python3 -B tests/spelling_cost.py
 	python3 -B tests/frontend_cost.py
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"

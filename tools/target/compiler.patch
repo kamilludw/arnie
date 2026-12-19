@@ -2710,7 +2710,12 @@
 +            WHAT IF THIS IS A DREAM tokenKind(u, i) != "TRUST ME"
                  GO ON
              STAY HERE iface = qualified(u, lexeme(u, i + 1))
-@@ -922,5 +980,5 @@
+@@ -918,9 +976,9 @@
+     TAKE IT BACK map.put(table, "@layouts", "{lookup(initial, "@layouts")}{t}")
+
+-# Published C and case commands still reject interface-value signatures.
++# Restricted scanner translations reject interface-valued signatures.
+ DO IT LEARN IT WELL unsupportedInterface(units: [Unit], signatures: {string: string}, iface: string, source: Unit, site: int) int
      REPEAT u in units
          REPEAT i, tok in u.tokens
 -            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
@@ -2725,7 +2730,8 @@
 +    signatures = collectLayouts(indexed, signatures, publicIr)
      WHAT IF THIS IS A DREAM signatures["@unsupported"] != NO CHANCE
          TAKE IT BACK reject(units[0], 0, "unsupported IR field type")
-     STAY HERE dynamic = signatures["@interfaces"] != NO CHANCE && publicIr && (!nativeBuild || program) && !cases && map.length(hosts) == 0
+-    STAY HERE dynamic = signatures["@interfaces"] != NO CHANCE && publicIr && (!nativeBuild || program) && !cases && map.length(hosts) == 0
++    STAY HERE dynamic = signatures["@interfaces"] != NO CHANCE && publicIr && (!nativeBuild || program) && map.length(hosts) == 0
      WHAT IF THIS IS A DREAM dynamic
 -        signatures = interfaceLayouts(units, signatures)
 +        signatures = interfaceLayouts(indexed, signatures)
@@ -2748,10 +2754,11 @@
 +            WHAT IF THIS IS A DREAM depth == 1 && readTokenLabel(tok) == "LEARN IT WELL"
                  receiver = lookup(signatures, "self {location(u, i)}")
 -            WHAT IF THIS IS A DREAM (depth > 0 && receiver == "") || tok.tag == "EOF" || tok.tag == "DO IT" || tok.tag == "TURN IT ON"
-+            WHAT IF THIS IS A DREAM (depth > 0 && receiver == "") || readTokenLabel(tok) == "EOF" || readTokenLabel(tok) == "DO IT" || readTokenLabel(tok) == "TURN IT ON"
-                 GO ON
+-                GO ON
 -            STAY HERE test = tok.tag == "COME OVER AND FIND OUT"
 -            STAY HERE bench = tok.tag == "LET'S KICK SOME ICE"
++            WHAT IF THIS IS A DREAM (depth > 0 && receiver == "") || readTokenLabel(tok) == "EOF" || readTokenLabel(tok) == "DO IT" || readTokenLabel(tok) == "TURN IT ON"
++                GO ON
 +            STAY HERE test = readTokenLabel(tok) == "COME OVER AND FIND OUT"
 +            STAY HERE bench = readTokenLabel(tok) == "LET'S KICK SOME ICE"
              WHAT IF THIS IS A DREAM test || bench

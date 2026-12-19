@@ -975,7 +975,7 @@ LEARN IT WELL REQUIRE_INTERFACE(INITIAL: {string: string}, T: string) {string: s
     STAY HERE TABLE = map.put(INITIAL, "wrapped{T}", "yes")
     TAKE IT BACK map.put(TABLE, "@layouts", "{LOOKUP(INITIAL, "@layouts")}{T}")
 
-# Published C and case commands still reject interface-value signatures.
+# Restricted scanner translations reject interface-valued signatures.
 DO IT LEARN IT WELL UNSUPPORTED_INTERFACE(UNITS: [UNIT], SIGNATURES: {string: string}, IFACE: string, SOURCE: UNIT, SITE: int) int
     REPEAT U in UNITS
         REPEAT I, TOK in U.TOKENS
@@ -1001,7 +1001,7 @@ DO IT LEARN IT WELL LOWER_PROGRAM(UNITS: [UNIT], ACTION: string, HOSTS: {string:
     SIGNATURES = COLLECT_LAYOUTS(INDEXED, SIGNATURES, PUBLIC_IR)
     WHAT IF THIS IS A DREAM SIGNATURES["@unsupported"] != NO CHANCE
         TAKE IT BACK REJECT(UNITS[0], 0, "unsupported IR field type")
-    STAY HERE DYNAMIC = SIGNATURES["@interfaces"] != NO CHANCE && PUBLIC_IR && (!NATIVE_BUILD || PROGRAM) && !CASES && map.length(HOSTS) == 0
+    STAY HERE DYNAMIC = SIGNATURES["@interfaces"] != NO CHANCE && PUBLIC_IR && (!NATIVE_BUILD || PROGRAM) && map.length(HOSTS) == 0
     WHAT IF THIS IS A DREAM DYNAMIC
         SIGNATURES = INTERFACE_LAYOUTS(INDEXED, SIGNATURES)
     LIQUID METAL BODIES: [FUNCTION_BODY] = []
