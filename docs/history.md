@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** [Token capacity and interpolation](./performance.html#token-capacity-and-interpolation) measures the effect of reusing scan results and releasing completed files during expansion. Run `python3 -B tests/frontend_cost.py` after `make` for the allocation and diagnostic checks.
+**Blocked from release pending performance review.** [Expression ownership and body checking](./performance.html#expression-ownership-and-body-checking) measures repeated token reads and temporary ownership. Run `python3 -B tests/frontend_cost.py` after `make` for these checks and the [divisor exercise](./guide.html#check-a-divisor).
+
+[Token capacity and interpolation](./performance.html#token-capacity-and-interpolation) measures the effect of reusing scan results and releasing completed files during expansion. Run `python3 -B tests/frontend_cost.py` after `make` for the allocation and diagnostic checks.
 
 [Resolution storage and map probes](./performance.html#resolution-storage-and-map-probes) measures the cost of tracking reads across scopes. Run `python3 -B tests/frontend_cost.py` after `make` to check simultaneous live storage, map probes and unused declarations.
 

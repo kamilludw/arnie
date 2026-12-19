@@ -10,7 +10,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. The uppercase scanner and driver use `src/scanner.arn`, `src/driver.arn` and `src/SYNTAX`. The second pair of generated objects uses separate host symbols and the original grammar. Both links use the selector in `src/offline_selector.h`. A missing selector dispatches to the uppercase entry point. A leading `--names=legacy` dispatches to the older one. Selection happens once before any source is read. Public compilation never retries an invalid program in another grammar.
 
-The reviewed generator and overlays come from `1ff93940bc6840b727095c43064b4b5417d3631a`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
+The reviewed generator and overlays come from `966b2d57634c745ced68f0fc4a060bfe4a850720`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
 
 `make compatibility` reconstructs a separate historical source tree from `tools/legacy`, `tools/fixtures`, the original seed pair and the current test files. Builds never import existing executable artifacts from the working tree. The root runs the migrated guide and examples, while the reconstructed tree runs the complete original test recipes and discovery. Sanitizer flags pass into the recursive builds. Standalone executables have one grammar each. Use the corresponding tree for historical tools and migration rehearsals described below.
 
@@ -33,6 +33,8 @@ After expansion, checked units own their source bytes and either the original or
 The formatter renders into a private temporary stream. Only the active driver writes it, so output uses `putc_unlocked`. The independent host checks stream errors and flushes before comparing 8 KiB blocks. A length or byte difference marks the file changed. Both outcomes still require validation before publication.
 
 ## Body checking
+
+The checker keeps the first operand or assignment operator when finding the end of a statement. It skips an already matched equals sign in a bare binding. Annotations and multiple targets still use the full delimiter search. Only assignment targets need identifier decoding at statement entry. Numeric checks reuse the matched token kind. Expression dispatch validates the range and depth before choosing project or single-file checking. A project atom borrows the unit already held by the expression checker.
 
 For a single literal or name, the checker skips the infix and postfix searches. Atom validation still checks literal range, optional proofs and checked results. The split search only inspects the preceding token for a possible top-level operator. A synthetic string join checks its argument expressions directly without looking up a function name.
 
@@ -150,7 +152,7 @@ When changing the compiler or overlays, review the changed inputs, choices and r
 
 ## Immutable arithmetic
 
-The project scan marks bodies containing arithmetic. Only those bodies retain known integer values in their lexical type environment. The checker records values after checking immutable initializers and reads them when folding later expressions. An unknown operand stops folding. The existing depth bound and signed overflow checks also apply to these values. Nested blocks inherit the environment, and a binding leaves scope with its value.
+The project scan marks bodies containing arithmetic. Each block reads the marker once on entry and uses it for both annotated and inferred initializers. Only those bodies retain known integer values in their lexical type environment. The checker records values after checking immutable initializers and reads them when folding later expressions. An unknown operand stops folding. The existing depth bound and signed overflow checks also apply to these values. Nested blocks inherit the environment, and a binding leaves scope with its value.
 
 ## Token storage
 

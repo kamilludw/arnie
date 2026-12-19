@@ -6,6 +6,24 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Expression ownership and body checking
+
+The checker reuses matched literal kinds and statement heads. It decodes a statement’s assignment target only when needed, borrows the current unit for atomic expressions and reads arithmetic tracking metadata once per block. Run `python3 -B tests/frontend_cost.py` after `make` to exercise ownership, lookup counts, annotated assignments, literal limits and nested diagnostics.
+
+| Workload | Token-kind reads before / after | Decodes before / after | Unit retains before / after | Body time in ms before / after |
+| --- | ---: | ---: | ---: | ---: |
+| 4,000 binding pairs | 72,006 / 48,006 | 8,000 / 8,000 | 48,006 / 16,006 | 1.061 / 0.882 |
+| 4,000 mixed reads | 60,006 / 40,006 | 12,000 / 8,000 | 44,006 / 12,006 | 1.276 / 0.999 |
+| 1,500 nested interpolations | 235,520 / 231,016 | 9,002 / 7,502 | 100,513 / 27,009 | 2.364 / 1.954 |
+
+The [raw measurements](./ownership-timings.json) compare `188af68` and `966b2d5` on the same candidate sources. Each `body_counts` row records token-kind calls, slices, decodes, retains of managed strings, all string retain calls, then list, map, unit and token retain calls, followed by string and byte allocations. Private builds count operations from project body entry to completion. On binding pairs, map retain calls fell from 104,004 to 64,004 and allocations stayed at 8,004.
+
+Nine alternating samples after warmup gave whole-check medians of 6.378 versus 6.753 ms on nested interpolations and 22.564 versus 23.166 ms on the scanner with ten imports. Peak RSS rose from 3,817,472 to 3,866,624 bytes for nested interpolation and from 6,684,672 to 6,782,976 bytes for the scanner.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/188af68/build/arnie --baseline-names uppercase` gave 4,000-binding check medians of 6.003–6.091 ms against 6.212–6.401 ms. Formatting took 7.864–8.019 versus 8.027–8.252 ms. Peak check RSS ranged from 4,145,152 to 4,177,920 bytes against 4,161,536 to 4,194,304. The ranges overlap.
+
+Against v0.23.15, checking 4,000 bindings took 6.059 versus 3.425 ms, formatting took 7.832 versus 10.076 ms and peak check RSS was 4,145,152 versus 2,473,984 bytes. Checks at 2,000 and 4,000 bindings still warned. Resolution and indexing took 1.129 ms on binding pairs. Next, separate the cost of decoding identifier bytes in that phase from the cost of native map probes under different name distributions.
+
 ## Token capacity and interpolation
 
 The scanner records whether each file needs expansion while reading its strings. Embedded expressions reuse the physical file’s UTF-8 validation and omit synthetic terminators when indentation is closed. The project drops completed files in batches during expansion. Run `python3 -B tests/frontend_cost.py` after `make` to check growth, live capacity, escaped strings and invalid inputs.
