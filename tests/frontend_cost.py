@@ -454,6 +454,34 @@ int main(int argc,char **argv) {
                 self.assertLess(peak, requested)
                 self.assertLess(body * 10, peak * 9)
 
+    def test_root_profiles(self):
+        for unit, action in (("scanner", "emit-c"), ("driver", "driver-c")):
+            with self.subTest(unit=unit):
+                root = Path("src", unit + ".arn")
+                files = [root]
+                if unit == "scanner":
+                    files.extend(root.with_name("SYNTAX").glob("*.arn"))
+                report = subprocess.run(["build/arnie", action, root, "--profile"], capture_output=True)
+                self.assertEqual(report.returncode, 0, report.stderr)
+                self.assertEqual(report.stdout, Path("seed", unit + ".c").read_bytes())
+                metrics = json.loads(report.stderr)
+                self.assertEqual(metrics["files"], len(files))
+                self.assertEqual(metrics["source_bytes"], sum(p.stat().st_size for p in files))
+                self.assertEqual(list(metrics["phases"]), ["collect", "bodies"])
+                for phase in metrics["phases"].values():
+                    self.assertGreater(phase["allocations"], 0)
+                    self.assertGreaterEqual(phase["requested_bytes"], phase["allocations"])
+                    self.assertGreater(phase["peak_rss_bytes"], 0)
+                    self.assertGreaterEqual(phase["elapsed_ns"], 0)
+        self.source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND UNKNOWN\n")
+        cmd = ["build/arnie", "emit-c", self.source]
+        plain = subprocess.run(cmd, capture_output=True)
+        measured = subprocess.run([*cmd, "--profile"], capture_output=True)
+        self.assertEqual((plain.returncode, measured.returncode), (1, 1))
+        self.assertEqual(plain.stdout + measured.stdout, b"")
+        self.assertIn(b"E007", plain.stderr)
+        self.assertEqual(plain.stderr, measured.stderr)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
