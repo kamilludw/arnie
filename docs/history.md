@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** [Token ranges and lookup costs](./performance.html#token-ranges-and-lookup-costs) measures compact spans, spelling and stream cleanup. Token offsets retain their full range. Try the [token example](./guide.html#inspect-source-tokens) and run `python3 -B tests/frontend_cost.py` after `make` to exercise wide spans and stream ownership.
+**Blocked from release pending performance review.** [Resolver measurements](./performance.html#resolver-token-reads-and-scope-storage) cover name decoding, shared scope depth and declaration indexing. Follow the [nested match example](./guide.html#inspect-local-scope) to trace an outer parameter through an empty scope.
+
+[Token ranges and lookup costs](./performance.html#token-ranges-and-lookup-costs) measures compact spans, spelling and stream cleanup. Token offsets retain their full range. Try the [token example](./guide.html#inspect-source-tokens) and run `python3 -B tests/frontend_cost.py` after `make` to exercise wide spans and stream ownership.
 
 [Identifier decoding and map probes](./performance.html#identifier-decoding-and-map-probes) compares serial, dispersed and colliding keys. The current runtime reuses an empty bucket for unique appends and preserves iteration order. The original runtime remains available with `--names=legacy`. Follow the [map example](./guide.html#maps-and-symbol-lookup) to count native probes.
 

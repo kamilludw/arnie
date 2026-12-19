@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `2585c127de5b872d1e4a2371fd38e4d89d8a53ff`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `0d80724f5c978b335ffe6bd2adc11a4476615bd3`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1002,6 +1002,15 @@ Try `build/arnie check examples/reuse.arn --stats`, then `build/arnie run exampl
 Run `build/arnie run examples/siblings.arn`. The two branches each declare `ANSWER` and print 41 and 42 in order. Each declaration ends with its own branch. The name `OUTER` remains visible in both. Change either `ANSWER` declaration to `OUTER` and the checker reports a shadowed binding.
 
 Use `build/arnie resolve examples/siblings.arn` to inspect the two distinct declaration locations. The command `build/arnie check examples/siblings.arn --stats` reports six name comparisons.
+
+Follow a parameter into a nested match.
+
+```sh
+build/arnie resolve examples/nestedmatch.arn
+build/arnie run examples/nestedmatch.arn
+```
+
+The inner match reads `RIGHT` at byte 198. Its reference points back to the parameter at byte 80, across a branch that declares no names. The program prints 0 and 2 on separate lines.
 
 Run `python3 -B tests/frontend_cost.py` after `make` to exercise two colliding names, `B0` and `AQ`. The outer and inner bindings print 1, 2 and 1 in order. The explicit buckets require five comparisons. The test also compares the complete error messages with and without statistics.
 

@@ -6,6 +6,36 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Resolver token reads and scope storage
+
+The [paired measurements](./resolver-projections.json) compare `08b435c` and `0d80724`. The table gives medians of nine alternating samples after warmup. The resolution column measures CPU time between project resolution and body checking in a separate instrumented translation. Whole checks include process startup. Each pair lists the previous value first.
+
+| Workload | Resolution and indexing in ms | Whole check in ms | Peak RSS in bytes |
+| --- | ---: | ---: | ---: |
+| 4,000 bindings and 4,000 reads | 0.945 / 0.804 | 5.062 / 5.007 | 3,899,392 / 3,817,472 |
+| 1,500 nested interpolations | 0.640 / 0.473 | 5.915 / 5.806 | 3,342,336 / 3,309,568 |
+| Scanner and ten imports | 3.661 / 3.383 | 21.628 / 21.351 | 5,783,552 / 5,718,016 |
+
+On the first workload, avoiding a second visit to statement heads reduced token reads from 112,020 to 104,019. Carrying the preceding kind and deferring lookahead brought this to 92,019. Decoding the current token directly brought it to 84,019. These changes leave 8,000 slices and 8,000 decodes covering 37,780 bytes. Each name still has its original source range.
+
+In the data, each `resolution_counts` row records token reads, consecutive reads of the same slot, steps back one slot, steps forward one slot, tag projections, slices, decodes and bytes sliced. Adjacent reads count only within one backing store. The `resolution_comparisons` counts include all string equality calls during the phase. Classifying short tags before testing declaration markers helped bring that count from 1,061,279 to 605,225 on the first workload.
+
+A binding now takes 16 bytes on ARM64, down from 24. Moving depth to the scope reduced cumulative list allocation requests in this phase from 196,600 to 131,176 bytes. Those requests include growth and differ from process peak RSS. Follow the [nested match](./guide.html#inspect-local-scope) to see a parameter survive a branch with no new bindings.
+
+Whole checks improved on 12 of 14 inputs. The colliding pairs rose from 2.309 to 2.348 ms and 512 field reads from 2.021 to 2.091 ms. The three benchmark comparisons with `08b435c` had no warnings. Their 4,000-binding check medians changed from 5.084, 5.099 and 4.996 ms to 4.784, 4.926 and 4.954 ms.
+
+The v0.23.15 comparison still warns on `check_4000` at 4.849 against 3.342 ms. Peak RSS was 3,833,856 against 2,473,984 bytes. Formatting took 6.471 against 9.981 ms. The 2,000 to 4,000 check ratio was 1.455. Next, measure how often reference lookahead revisits a token and how much memory decoded names retain across scope exits, including the field and collision cases.
+
+Run these commands with separate builds of both baselines.
+
+```sh
+make
+python3 -B tests/frontend_cost.py
+python3 -B tools/bench.py --baseline /path/to/08b435c/build/arnie --baseline-names uppercase
+make bench BASELINE=/path/to/v0.23.15/build/arnie
+```
+
+
 ## Token ranges and lookup costs
 
 The [measurements](./token-ranges.json) compare `c905d15` and `2585c12` on the same inputs. On ARM64 a significant token previously used 24 bytes. Its eight-byte kind pointer accounted for 524,280 bytes of reserved capacity on the 4,000-pair workload. The tags observed on these inputs were shared literals. Keeping that pointer and packing both offsets reduced the record to 16 bytes. The wide representation preserves offsets through 2⁶³ − 1. Run `python3 -B tests/frontend_cost.py` after `make` to exercise both the ordinary representation and synthetic wide tokens, including EOF at the maximum offset.

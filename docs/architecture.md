@@ -10,7 +10,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. The uppercase scanner and driver use `src/scanner.arn`, `src/driver.arn` and `src/SYNTAX`. The second pair of generated objects uses separate host symbols and the original grammar. Both links use the selector in `src/offline_selector.h`. A missing selector dispatches to the uppercase entry point. A leading `--names=legacy` dispatches to the older one. Selection happens once before any source is read. Public compilation never retries an invalid program in another grammar.
 
-The reviewed generator and overlays come from `2585c127de5b872d1e4a2371fd38e4d89d8a53ff`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
+The reviewed generator and overlays come from `0d80724f5c978b335ffe6bd2adc11a4476615bd3`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
 
 `make compatibility` reconstructs a separate historical source tree from `tools/legacy`, `tools/fixtures`, the original seed pair and the current test files. Builds never import existing executable artifacts from the working tree. The root runs the migrated guide and examples, while the reconstructed tree runs the complete original test recipes and discovery. Sanitizer flags pass into the recursive builds. Standalone executables have one grammar each. Use the corresponding tree for historical tools and migration rehearsals described below.
 
@@ -24,7 +24,11 @@ The spelling pass retains the previous kind as it iterates. It reuses the curren
 
 The parser borrows each file’s token list separately from its cursor. The caller keeps the list alive through parsing and recovery. The cursor stops at the final EOF slot. Suite members reuse the token kind that selected them. Recovery runs on a failed member, and only syntax dumps compute postorder node indices and byte ranges.
 
-The resolver reads adjacent tokens when it encounters a name and finds the line terminator during the same walk. It still checks all pending targets after resolving their initializer.
+The resolver carries the previous token kind across a line. It visits leading names so calls and assignments still resolve, and reuses the current token’s full source range to decode a name. A declaration needs a lookahead for its type separator only when producing a listing. Ordinary references still distinguish labels, qualified names and calls.
+
+Each local stores its name and token index. The active frame records the shared lexical depth, with −1 for an empty stack. Only nonempty frames need saving. Parameters, loop variables and match bindings enter the upcoming suite. The resolver checks pending targets after resolving their initializer and restores the enclosing frame when indentation falls below the active depth.
+
+Declaration indexing handles names and single-byte tags first, including optional markers and the first arithmetic operator in each body. Other tags shorter than `INDENT` cannot be declaration markers. This comparison uses the token kind’s length, independent of the source spelling.
 
 The scanner checks for NUL and line length on each physical input. The first non-ASCII byte triggers whole-file UTF-8 validation. Invalid files still get line-specific checks. Interpolation delimiters are ASCII, so the resulting slices already have valid character boundaries.
 
