@@ -1232,6 +1232,45 @@ int main(int argc,char **argv) {
                 subprocess.run([*app, "fmt", path, "--check"], check=True)
                 self.assertEqual(subprocess.check_output([*app, "run", path]), expected)
 
+    def test_regular_input_requests(self):
+        # A regular input with a stable size can allocate its final payload
+        # once. The observer sees every successful request, including resizes.
+        wrapper = r"""
+static void element_arc(int t,void *p,int m) { (void)t; (void)p; (void)m; abort(); }
+#undef main
+static size_t calls, total;
+static void observe(const char *phase, size_t bytes) {
+    if (!phase) { ++calls; total+=bytes; }
+}
+int main(int argc,char **argv) {
+    (void)argc;
+    checker_observe=observe;
+    String path={.bytes=argv[1],.length=strlen(argv[1])};
+    IoResult result=ioRead(&path);
+    if (result.r1.Apresent || !result.r0->refs) return 1;
+    printf("%zu %zu %zu\n",calls,total-sizeof(String)-1,result.r0->length);
+    arc(result.r0,0);
+    return arc_live || arc_allocations!=1;
+}
+"""
+        for root in ("scanner", "driver"):
+            source = Path("seed", root + ".c").read_text()
+            source = source[:source.index("\n", source.index("static void ioStatus("))]
+            exe = self.exe.with_name("regular-input")
+            subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                           input=(source + wrapper).encode(), check=True)
+            for n in (0, 128, 8192, 8193, 200000):
+                with self.subTest(root=root, n=n):
+                    self.source.write_bytes(b"a" * n)
+                    data = subprocess.check_output([exe, self.source])
+                    self.assertEqual(tuple(map(int, data.split())), (1, n, n))
+            # A pipe reports no reliable size. Read beyond two growth steps.
+            data = subprocess.check_output([exe, "/dev/stdin"], input=b"x" * 32769)
+            requests, total, size = map(int, data.split())
+            self.assertGreater(requests, 1)
+            self.assertGreaterEqual(total, size)
+            self.assertEqual(size, 32769)
+
     def test_input_storage(self):
         # Count real allocator requests and compare them with the observer.
         # The final string may resize its own buffer, but a separate copy
