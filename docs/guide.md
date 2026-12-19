@@ -92,7 +92,14 @@ IT'S SHOWTIME
     TALK TO THE HAND 84 / DIVISOR
 ```
 
-In a copy, change `count - 1` to `count - 3`. The checker can now prove that `divisor` is zero and reports E012 at the end of the division. Remainder uses the same check. A mutable binding can change after initialization, so its initial value alone cannot prove a fault.
+In a copy, change `COUNT - 1` to `COUNT - 3`. The checker can now prove that `DIVISOR` is zero and reports E012 at the end of the division. Remainder uses the same check. A mutable binding can change after initialization, so its initial value alone cannot prove a fault.
+
+Run the edit in the build directory to leave the original intact. The JSON range for E012 starts and ends at byte 110.
+
+```sh
+sed 's/COUNT - 1/COUNT - 3/' examples/quotient.arn >build/divisor-fault.arn
+build/arnie check build/divisor-fault.arn --json
+```
 
 ## Look up a price
 
