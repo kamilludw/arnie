@@ -530,7 +530,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, lists, string-keyed maps, ordered sets, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Higher-order functions, nested patterns, decimal arithmetic, concurrency and the standard library are planned work.
+Nested patterns, decimal arithmetic and concurrency are planned work. Callback parameters and returns support scalar signatures.
 
 ## Referring to later declarations
 
