@@ -581,6 +581,30 @@ int main(int argc,char **argv) {
             output = subprocess.check_output(["build/arnie", "run", path])
             self.assertEqual(output, Path("tests/output", example + ".txt").read_bytes())
 
+    def test_signature_visits(self):
+        header = "LEARN IT WELL MAKE() int\n    TAKE IT BACK 42\n\n"
+        n = 512
+        body = "".join(f"    STAY HERE ID_{i} = {i}\n    STAY HERE _ = ID_{i}\n" for i in range(n))
+        reads = self.token_counts(body + "    TALK TO THE HAND MAKE()\n", header)
+        self.assertGreater(reads["SYNTAX.PROJECT_BODIES"], n)
+        self.assertLess(reads["SYNTAX.PROJECT_BODIES"], 32 * n)
+
+    def test_header_boundaries(self):
+        # A preceding body with arithmetic must not hide the next one's first
+        # operator or move the diagnostic into a neighbouring function.
+        header = ("LEARN IT WELL BEFORE(V: int) int\n    TAKE IT BACK V + 1\n\n"
+                  "LEARN IT WELL AFTER(V: int) int\n    STAY HERE ZERO = 0\n"
+                  "    WHAT IF THIS IS A DREAM V > 0\n        TAKE IT BACK V / ZERO\n"
+                  "    TAKE IT BACK 42\n\nIT'S SHOWTIME\n    TALK TO THE HAND AFTER(BEFORE(0))\n")
+        self.source.write_text(header)
+        result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        error = json.loads(result.stderr)
+        point = header.index("/ ZERO") + len("/ ZERO")
+        self.assertEqual((error["code"], error["start"], error["end"]), ("E012", point, point))
+        self.source.write_text(header.replace("ZERO = 0", "ZERO = 1"))
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"1\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
