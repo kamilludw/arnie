@@ -2127,6 +2127,48 @@ int main(int argc, char **argv) {
                 self.assertIn((b"BREAK", newline), spans)
                 self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"2\n")
 
+    def test_large_list_reservation(self):
+        # Exercise ordinary int lists, including a shared append and
+        # repeated growth. Large buffers should leave at most half spare.
+        for root in ("scanner", "driver"):
+            with self.subTest(root=root):
+                runtime = Path("seed", root + ".c").read_bytes().split(b"static int64_t fn0(", 1)[0]
+                source = runtime + b"""
+#undef main
+int main(void) {
+    List a={0};
+    size_t worst=0;
+    for (int64_t i=0; i<120000; ++i) {
+        List next=list_append(a,&i,sizeof i,tagAint);
+        arcList(a,0);
+        a=next;
+        if (i>=65536 && a.store->capacity>(size_t)a.length*3/2)
+            ++worst;
+    }
+    int64_t x=-1;
+    arcList(a,1);
+    List b=list_append(a,&x,sizeof x,tagAint);
+    arcList(a,0);
+    if (a.store==b.store || a.length!=120000 || b.length!=120001) return 1;
+    for (int64_t i=0; i<a.length; ++i)
+        if (((int64_t *)a.store->items)[i]!=i || ((int64_t *)b.store->items)[i]!=i) return 1;
+    if (((int64_t *)b.store->items)[a.length]!=x) return 1;
+    printf("%zu %zu %zu\\n",worst,b.store->capacity,list_capacity_changes);
+    arcList(a,0);
+    arcList(b,0);
+    return arc_live!=0;
+}
+"""
+                exe = self.exe.with_name("large-list")
+                subprocess.run(["cc", *shlex.split(os.getenv("CFLAGS", "")), "-std=c17",
+                                "-Wno-unused-function", "-Wno-unused-variable", "-Wno-unused-parameter",
+                                "-Dmain=embedded", "-DARNIE_LIST_STATS", "-x", "c", "-", "-o", exe],
+                               input=source, check=True)
+                excess, shared, growth = map(int, subprocess.check_output([exe]).split())
+                self.assertLess(growth, 32)
+                self.assertEqual(excess, 0)
+                self.assertLessEqual(shared, 120001 * 3 // 2)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
