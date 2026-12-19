@@ -2050,6 +2050,50 @@ int main(void) {
                 return subprocess.check_output(["build/arnie", *flags, "emit-c", source])
             self.assertEqual(emit("--names=legacy"), emit())
 
+    @classmethod
+    def scanner_reads(cls, program):
+        if not hasattr(cls, "scan_observer"):
+            source = Path("seed/scanner.c").read_text()
+            mark = "static int64_t at_byte(String *s, int64_t i, int line) {"
+            assert source.count(mark) == 1
+            source = source.replace(mark, "static size_t literals, reads, repeats;\n" + mark + r"""
+                static int64_t last = -1;
+                if (!s->refs) ++literals;
+                else {
+                    ++reads;
+                    if (i == last) ++repeats;
+                    last = i;
+                }
+            """)
+            wrapper = r"""
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.TARGET_NAMES"))
+        printf("%zu %zu %zu\n",literals,reads,repeats);
+}
+int main(int argc, char **argv) {
+    checker_observe = observe;
+    return checker(argc,argv) || arc_live;
+}
+"""
+            cls.scan_observer = cls.exe.with_name("scan-count")
+            subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", cls.scan_observer],
+                           input=(source + wrapper).encode(), check=True)
+        cls.source.write_text(program)
+        result = subprocess.check_output([cls.scan_observer, "check-arnie", ".", cls.source])
+        return tuple(map(int, result.split()))
+
+    def test_delimiter_reads(self):
+        # Parentheses and arithmetic operators only change punctuation work.
+        # The same keywords in both programs consume the same literal bytes.
+        def counts(value):
+            return self.scanner_reads("IT'S SHOWTIME\n" + f"    TALK TO THE HAND {value}\n" * 128)
+        plain, grouped = counts("1"), counts("((1 + 2) * (3 - 2))")
+        self.assertGreater(grouped[1], plain[1])
+        self.assertGreater(plain[0], 0)
+        self.assertEqual(grouped[0], plain[0])
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
