@@ -70,7 +70,7 @@
     "tools/target/fallback.patch": "8b981105ca77aec0d5b32dea06410ba95ee934dcd3cf95f8646660b903d70303",
     "tools/target/fallback_calls.h": "f9668a3d84e63cc67eb0c8055e1a239d0590ccfc537f800753f9551b0502276b",
     "tools/target/fallback_names.h": "2a865ad1cc8d68455f28186e8fe6dc46876784d086f129675a2ef46e3810bca6",
-    "tools/target/fallback_runtime.patch": "3a22a3cc68e8a94e6cd9a80e0bb7723bebf435bf8af9720077de52baa20a39e0",
+    "tools/target/fallback_runtime.patch": "31777e372f03468020a2593782c7533b00614436b61f50cd005ac3709d38ecfe",
     "tools/target/fallback_types.h": "8b6ae297479d2e47a88ddb6125325585a0b172b4da3a3fa87dc3a1afd9e093d5",
     "tools/target/inventory.patch": "e938131ec1390367547ac18bee7b5d81fd0b602dc4b54b7d65363c1aecc490e5",
     "tools/target_c.py": "51d33feaf7b5f69f69901bdbf9205b663528911bc36d52f514d5e1cf7ae975f7"

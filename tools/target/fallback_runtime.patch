@@ -204,3 +204,28 @@
 +    s->line=line; s->column=column;
 +    s->start=start; s->end=end; s->size=size;
      arc_bytes += size;
+--- a/lists.h
++++ b/lists.h
+@@ -43,2 +43,9 @@
+
++// Limit unused space once the initialized prefix reaches 256 KiB.
++// The caller has already checked that one more element fits.
++static size_t list_growth(size_t n, size_t width) {
++    size_t extra = n*width >= 256*1024 ? n/2 : n;
++    return extra < SIZE_MAX/width-n ? n+extra+1 : n+1;
++}
++
+ static List list_append(List a, void *item, size_t width, int type) {
+@@ -47,3 +54,2 @@
+     Storage *s = a.store;
+-    size_t capacity = n < SIZE_MAX/width/2 ? 2*n+1 : n+1;
+     // A sole remaining shorter prefix can still have initialized slots after it.
+@@ -51,2 +57,3 @@
+         if (n == s->capacity) {
++            size_t capacity = list_growth(n,width);
+             unsigned char *items = arnie_request(realloc(s->items,capacity*width),capacity*width);
+@@ -61,3 +68,3 @@
+     } else {
+-        a = list_copy(a,0,a.length,capacity,width,type);
++        a = list_copy(a,0,a.length,list_growth(n,width),width,type);
+         s = a.store;

@@ -251,14 +251,21 @@ static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t wi
     return (List){s,hi-lo};
 }
 
+// Limit unused space once the initialized prefix reaches 256 KiB.
+// The caller has already checked that one more element fits.
+static size_t list_growth(size_t n, size_t width) {
+    size_t extra = n*width >= 256*1024 ? n/2 : n;
+    return extra < SIZE_MAX/width-n ? n+extra+1 : n+1;
+}
+
 static List list_append(List a, void *item, size_t width, int type) {
     if (a.length == INT64_MAX || (uint64_t)a.length >= SIZE_MAX/width) abort();
     size_t n = (size_t)a.length;
     Storage *s = a.store;
-    size_t capacity = n < SIZE_MAX/width/2 ? 2*n+1 : n+1;
     // A sole remaining shorter prefix can still have initialized slots after it.
     if (s && s->refs == 1 && n == s->used) {
         if (n == s->capacity) {
+            size_t capacity = list_growth(n,width);
             unsigned char *items = arnie_request(realloc(s->items,capacity*width),capacity*width);
             if (!items) abort();
             s->items = items;
@@ -269,7 +276,7 @@ static List list_append(List a, void *item, size_t width, int type) {
         }
         arcList(a,1);
     } else {
-        a = list_copy(a,0,a.length,capacity,width,type);
+        a = list_copy(a,0,a.length,list_growth(n,width),width,type);
         s = a.store;
     }
     memcpy(s->items+n*width,item,width);
