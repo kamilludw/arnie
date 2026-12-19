@@ -24,7 +24,7 @@ WHAT'S IN THIS LOCAL_BINDING
 # while the child suite is active.
 WHAT'S IN THIS BINDING_SCOPE
     LIVE: [LOCAL_BINDING]
-    LOCALS: {string: LOCAL_BINDING}
+    LOCALS: {string: int}
 
 LEARN IT WELL TOKEN_KIND(U: UNIT, I: int) string
     WHAT IF THIS IS A DREAM I < 0 || I >= list.length(U.TOKENS)
@@ -114,7 +114,7 @@ WHAT'S IN THIS RESOLUTION_STATS
 
 # Each bucket contains a dense prefix of bindings. Compare full names so
 # distinct identifiers with the same hash remain independently addressable.
-LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LOCALS: {string: LOCAL_BINDING}, IDENT: string, MEASURED: bool) (int?, string, int)
+LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LIVE: [LOCAL_BINDING], LOCALS: {string: int}, IDENT: string, MEASURED: bool) (int?, string, int)
     # Native maps already compare identifier bytes. Only the statistics
     # command needs explicit collision buckets to count each comparison.
     LIQUID METAL FIRST_KEY = IDENT
@@ -141,8 +141,14 @@ LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LOCALS: {string: LOCAL_BINDI
             WHAT IF THIS IS A DREAM HIT == NO CHANCE
                 ABORT MISSION
             PROBES += 1
-            WHAT IF THIS IS A DREAM HIT.NAME == IDENT
-                TAKE IT BACK HIT.TOKEN, KEY, PROBES
+            # The map stores a slot in its own frame. The ordered list owns
+            # the binding used for both collision checks and unused reports.
+            LIQUID METAL ENTRIES = LIVE
+            WHAT IF THIS IS A DREAM LEVEL < list.length(PARENTS)
+                ENTRIES = PARENTS[LEVEL].LIVE
+            STAY HERE CANDIDATE = ENTRIES[HIT]
+            WHAT IF THIS IS A DREAM CANDIDATE.NAME == IDENT
+                TAKE IT BACK CANDIDATE.TOKEN, KEY, PROBES
             OFFSET += 1
             KEY = "{HASH}/{OFFSET}"
         LEVEL += 1
@@ -180,7 +186,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
     LIQUID METAL CAPACITY = 4
     LIQUID METAL PARENTS: [BINDING_SCOPE] = []
     LIQUID METAL LIVE: [LOCAL_BINDING] = []
-    LIQUID METAL LOCALS: {string: LOCAL_BINDING} = {}
+    LIQUID METAL LOCALS: {string: int} = {}
     LIQUID METAL READS: {string: int} = {}
     LIQUID METAL IMPORTS: {string: int} = {}
     LIQUID METAL DEPTH = 0
@@ -293,7 +299,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                             PENDING = list.append(PENDING, NEXT_PENDING)
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM PREV != "." && !(NEXT == "=" && J != I)
-                        STAY HERE LOCAL, _, COMPARED = PROBE_LOCAL(PARENTS, LOCALS, S, MEASURED)
+                        STAY HERE LOCAL, _, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, S, MEASURED)
                         PROBES += COMPARED
                         WHAT IF THIS IS A DREAM LOCAL != NO CHANCE
                             WHAT IF THIS IS A DREAM LISTING
@@ -349,7 +355,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 PARENTS = list.append(PARENTS, BINDING_SCOPE(LIVE = LIVE, LOCALS = LOCALS))
                 LIVE = []
                 LOCALS = {}
-            STAY HERE PREVIOUS, SLOT, COMPARED = PROBE_LOCAL(PARENTS, LOCALS, B.NAME, MEASURED)
+            STAY HERE PREVIOUS, SLOT, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, B.NAME, MEASURED)
             PROBES += COMPARED
             WHAT IF THIS IS A DREAM PREVIOUS != NO CHANCE
                 WHAT IF THIS IS A DREAM U.STYLE != 0
@@ -375,7 +381,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     TAKE IT BACK IMPORTS, AFTER_TOKEN(U, J - 1, "E008", "declaration storage exhausted"), -1, INITIAL
             ACTIVE += 1
             LIVE = list.append(LIVE, B)
-            LOCALS = map.put(LOCALS, SLOT, B)
+            LOCALS = map.put(LOCALS, SLOT, list.length(LIVE) - 1)
         I = J + 1
     TAKE IT BACK IMPORTS, 0, UNREAD, RESOLUTION_STATS(PROBES = PROBES, DISPATCHES = DISPATCHES, BRANCHES = BRANCHES)
 

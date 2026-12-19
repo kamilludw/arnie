@@ -52,7 +52,7 @@
     "start": 192,
     "end": 198,
     "name": "Symbol",
-    "sha256": "806259753d7f328387336f9e6f579b96d3b27d0fdc71c872c3d64a97d2db8a1b",
+    "sha256": "7210847073be0c8a105f6ec9f994b979180bad506a75b3951b9793d3bfdb1263",
     "target": "GLOBAL_SYMBOL"
   },
   {
@@ -60,15 +60,15 @@
     "start": 322,
     "end": 329,
     "name": "Binding",
-    "sha256": "806259753d7f328387336f9e6f579b96d3b27d0fdc71c872c3d64a97d2db8a1b",
+    "sha256": "7210847073be0c8a105f6ec9f994b979180bad506a75b3951b9793d3bfdb1263",
     "target": "LOCAL_BINDING"
   },
   {
     "path": "syntax/resolver.arn",
-    "start": 23473,
-    "end": 23478,
+    "start": 23873,
+    "end": 23878,
     "name": "token",
-    "sha256": "806259753d7f328387336f9e6f579b96d3b27d0fdc71c872c3d64a97d2db8a1b",
+    "sha256": "7210847073be0c8a105f6ec9f994b979180bad506a75b3951b9793d3bfdb1263",
     "target": "CURRENT_TOKEN"
   },
   {
