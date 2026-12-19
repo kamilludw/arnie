@@ -57,6 +57,7 @@ struct String {
 #endif
 };
 
+// Embedders renaming main retain access to the two original private counters.
 #if defined(ARNIE_ARC_STATS) || defined(main)
 static size_t arc_live, arc_allocations;
 #endif
@@ -75,7 +76,8 @@ static int arc_report(void) {
 }
 #endif
 
-// Export successful requests to a renamed entry point.
+// A renamed entry point can report exported calls and successful storage
+// requests to its embedding host. Ordinary programs have no observer.
 #ifdef main
 #define ARNIE_OBSERVER_NAME_(n) n ## _observe
 #define ARNIE_OBSERVER_NAME(n) ARNIE_OBSERVER_NAME_(n)
@@ -94,27 +96,27 @@ static inline void *arnie_request(void *p,size_t n) {
 
 static void arc_owned(String *s, int retain) {
 #ifdef ARNIE_ARC_STATS
-    if (retain) ++arc_retains;
-    else ++arc_releases;
+    if (retain) ++arc_retains; else ++arc_releases;
 #endif
     if (retain) {
-        if (s->refs == SIZE_MAX) abort();
+        if (s->refs==SIZE_MAX) abort();
         ++s->refs;
-    } else if (!--s->refs) {
+        return;
+    }
+    if (--s->refs) return;
 #ifdef ARC_FREE
-        ARC_FREE(s->bytes);
+    ARC_FREE(s->bytes);
 #endif
 #ifdef ARNIE_ARC_STATS
-        if (s->prev) s->prev->next = s->next;
-        else arc_head = s->next;
-        if (s->next) s->next->prev = s->prev;
-        arc_bytes -= s->size;
+    String *p=s->prev, *n=s->next;
+    if (p) p->next=n; else arc_head=n;
+    if (n) n->prev=p;
+    arc_bytes-=s->size;
 #endif
 #if defined(ARNIE_ARC_STATS) || defined(main)
-        --arc_live;
+    --arc_live;
 #endif
-        free(s);
-    }
+    free(s);
 }
 static inline void arc(String *s, int retain) {
     if (s->refs) arc_owned(s,retain);
@@ -134,44 +136,39 @@ static Part decimal(char *buf, int64_t n) {
 }
 
 static int same(String *a, String *b) {
-    if (a->length != b->length) return 0;
-    if (a->bytes == b->bytes || !a->length) return 1;
-    return *a->bytes == *b->bytes && !memcmp(a->bytes,b->bytes,a->length);
+    return a->length==b->length && (!a->length || a->bytes==b->bytes ||
+        (*a->bytes==*b->bytes && !memcmp(a->bytes,b->bytes,a->length)));
 }
 
 
 #ifdef ARNIE_ARC_STATS
 static String *build_string(const Part *parts, size_t count,
-                            int line, int column, size_t start, size_t end) {
+        int line,int column,size_t start,size_t end) {
 #else
 #define build_string(parts,count,...) join_strings(parts,count)
 static String *join_strings(const Part *parts, size_t count) {
 #endif
-    size_t length = 0;
+    size_t len=0, pos=0;
     for (size_t i=0; i<count; ++i) {
         size_t n = parts[i].length;
-        if (n > SIZE_MAX - length || n > INT64_MAX - length) abort();
-        length += n;
+        if (n > SIZE_MAX - len || n > INT64_MAX - len) abort();
+        len += n;
     }
-    if (length > SIZE_MAX - sizeof(String) - 1) abort();
-    size_t size = sizeof(String) + length + 1;
+    if (len > SIZE_MAX - sizeof(String) - 1) abort();
+    size_t size = sizeof(String) + len + 1;
     String *s = arnie_request(malloc(size),size);
     if (!s) abort();
     char *p = (char *)(s+1);
-    size_t offset = 0;
     for (size_t i=0; i<count; ++i) {
         size_t n = parts[i].length;
-        memcpy(p+offset,parts[i].bytes,n);
-        offset += n;
+        memcpy(p+pos,parts[i].bytes,n);
+        pos += n;
     }
-    p[offset] = 0;
-    *s = (String){.refs=1,.bytes=p,.length=offset};
+    p[pos] = 0;
+    *s = (String){.refs=1,.bytes=p,.length=pos};
 #ifdef ARNIE_ARC_STATS
-    s->line = line;
-    s->column = column;
-    s->start = start;
-    s->end = end;
-    s->size = size;
+    s->line=line; s->column=column;
+    s->start=start; s->end=end; s->size=size;
     arc_bytes += size;
     s->next = arc_head;
     if (arc_head) arc_head->prev = s;
