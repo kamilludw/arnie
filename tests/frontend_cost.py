@@ -1761,6 +1761,51 @@ int main(int argc,char **argv) {
                 self.assertGreater(count, n)
                 self.assertLess(count, limit * n + 128)
 
+    def test_scope_order_storage(self):
+        # Charge every list allocation during resolution, including spare
+        # capacity. Independently observe string retention for sparse reads.
+        source = Path("seed/scanner.c").read_text()
+        source = "#include <stddef.h>\nstatic size_t active, initial, strings, lists, peak;\n" + source
+        events = {
+            "++arc_live;": "if(active && arc_live>=initial+strings) strings=arc_live-initial+1;",
+            "Storage *s = arnie_request": "lists+=capacity*width;",
+            "s->capacity = capacity;": "lists+=(capacity-s->capacity)*s->width;",
+            "free(s->items);\n        free(s);": "lists-=s->capacity*s->width;",
+        }
+        for marker, event in events.items():
+            self.assertEqual(source.count(marker), 1)
+            source = source.replace(marker, event + " if(active && lists>peak) peak=lists;\n" + marker)
+        source += r'''
+#undef main
+static size_t entry;
+static void observe(const char *phase,size_t bytes) {
+    if (!phase) return;
+    active = !strcmp(phase,"SYNTAX.PROJECT");
+    if (active) {initial=arc_live; entry=peak=lists;}
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int result=checker(argc,argv);
+    printf("%zu %zu\n",peak-entry,strings);
+    return result || arc_live || lists;
+}
+'''
+        exe = self.exe.with_name("scope-order")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        n = 4000
+        names = [f"ITEM_{i}" for i in range(n)]
+        declarations = "".join(f"    STAY HERE {name} = 1\n" for name in names)
+        for order, limit in ((names, 10), (names[::-1], 18), (names[::2] + names[1::2], 18)):
+            with self.subTest(first=order[:2]):
+                body = declarations + "".join(f"    STAY HERE _ = {name}\n" for name in order)
+                self.source.write_text("IT'S SHOWTIME\n" + body)
+                storage, strings = map(int, subprocess.check_output([exe, "check-arnie", ".", self.source]).split())
+                self.assertGreater(storage, n)
+                self.assertLess(storage, limit * n)
+                self.assertGreaterEqual(strings, n)
+                self.assertLess(strings, n + 16)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
