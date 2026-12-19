@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal;
+static bool has_numeric, has_decimal, has_graphemes;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -232,11 +232,13 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
+                if (!strncmp(p,"graphemes",9) && p[9+strspn(p+9," ")] == '(')
+                    has_lists = has_graphemes = true;
                 bool sort = !strncmp(p,"sortby",6);
                 if (sort) p += 6;
                 else if (!strncmp(p,"lowerbound",10)) p += 10;
@@ -597,6 +599,7 @@ static Value builtin(Type scope, const char *start) {
     } Builtin;
     static const Builtin calls[] = {
         {STR,"concat","concat",STR,{STR,STR},2,false,true},
+        {STR,"graphemes","graphemes",LIST+STR,{STR},1,false,true},
         {STR,"length","codepoints",INT,{STR},1,false,false},
         {STR,"decode","decode",-1-STR,{BYTES},1,false,false},
         {STR,"fromInt","from_int",STR,{INT},1,false,true},

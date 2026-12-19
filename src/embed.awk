@@ -11,4 +11,5 @@
     next
 }
 ir && section == "-" { next }
+chunks && NR > 1 && NR % chunks == 1 { print "," }
 { gsub(/"/, "\\\""); print "\"" $0 "\\n\"" }

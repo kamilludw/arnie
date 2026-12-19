@@ -462,6 +462,13 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
+    if (has_graphemes) {
+        static const char *const chunks[] = {
+#include "../build/graphemes.inc"
+        };
+        emit("enum { GB_STRING = %d };\n",STR);
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_decimal) emit("%s",
 #include "../build/decimal.inc"
     );
