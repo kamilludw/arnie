@@ -485,7 +485,17 @@
 +            WHAT IF THIS IS A DREAM fieldLabel == ""
                  GO ON
              STAY HERE effect = tokenKind(u, i - 1) == "DO IT"
-@@ -480,5 +520,5 @@
+@@ -469,6 +509,7 @@
+         REPEAT header in headers
+             WHAT IF THIS IS A DREAM tokenKind(units[header.file], header.start) == "WHAT'S IN THIS"
+-                STAY HERE layouts = collectLayouts(units, {}, AFFIRMATIVE)
+-                WHAT IF THIS IS A DREAM recordStorage(units, layouts) != 0
++                STAY HERE indexed = declarationSites(units)
++                STAY HERE layouts = collectLayouts(indexed, {}, AFFIRMATIVE)
++                WHAT IF THIS IS A DREAM recordStorage(units, indexed, layouts) != 0
+                     TAKE IT BACK 1, -1, -1, stats
+                 ABORT MISSION
+@@ -480,5 +521,5 @@
      LIQUID METAL unread = -1
      REPEAT u in units
 -        STAY HERE used, result, pending, totals = resolveBody(u, units, globals, listing, hosts, stats)
@@ -494,7 +504,22 @@
          WHAT IF THIS IS A DREAM result != 0
 --- a/syntax/project.arn
 +++ b/syntax/project.arn
-@@ -247,26 +247,18 @@
+@@ -9,5 +9,6 @@
+     WHAT IF THIS IS A DREAM resolution != 0
+         TAKE IT BACK 1
+-    LIQUID METAL table = collectLayouts(units, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
++    STAY HERE indexed = declarationSites(units)
++    LIQUID METAL table = collectLayouts(indexed, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
+     WHAT IF THIS IS A DREAM table["@unsupported"] != NO CHANCE
+         TAKE IT BACK reject(units[0], 0, "invalid field")
+@@ -103,5 +104,5 @@
+             WHAT IF THIS IS A DREAM receiver != "" || iface == ""
+                 bodies = list.append(bodies, Body(file = u.index, start = i))
+-    WHAT IF THIS IS A DREAM checkDeclarations(units, table) != 0
++    WHAT IF THIS IS A DREAM checkDeclarations(units, indexed, table) != 0
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM action == "cache-key"
+@@ -247,26 +248,18 @@
 
  # Return only new entries. The caller owns the live environment.
 -DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
@@ -527,14 +552,14 @@
 +        TAKE IT BACK noEntries, 0, actual
      # NO CHANCE is one contextual value, never a result sequence.
      LIQUID METAL outputs = parts(" {actual}")
-@@ -286,5 +278,5 @@
+@@ -286,5 +279,5 @@
      REPEAT output in outputs
          WHAT IF THIS IS A DREAM pos >= eq
 -            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
 +            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021"), ""
          STAY HERE stop = boundary(u, pos, eq, ",")
          STAY HERE ident = lexeme(u, pos)
-@@ -293,9 +285,9 @@
+@@ -293,9 +286,9 @@
              STAY HERE annotation = resultType(u, pos + 2, stop, c.table)
              WHAT IF THIS IS A DREAM (!compatible(t, annotation) && c.table["implements {t} {annotation}"] == NO CHANCE) || (list.length(outputs) > 1 && t != annotation)
 -                TAKE IT BACK initial, detail(u, eq + 1, end, "E010", "initializer does not match type", annotation, t, pos)
@@ -546,7 +571,7 @@
 +                TAKE IT BACK initial, uncheckedError(u, tail), ""
              env = install(env, ident, t)
              WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
-@@ -311,9 +303,12 @@
+@@ -311,9 +304,12 @@
          pos = stop + 1
      WHAT IF THIS IS A DREAM pos < eq
 -        TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
@@ -561,7 +586,7 @@
 +    TAKE IT BACK env, 0, ""
 
  DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: int, end: int, depth: int, strength: int) string
-@@ -353,6 +348,9 @@
+@@ -353,6 +349,9 @@
  DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
      STAY HERE u = c.u
 -    STAY HERE split = splitExpr(u, i, end)
@@ -572,7 +597,7 @@
 +    STAY HERE split = splitExpr(u, i, end)
      WHAT IF THIS IS A DREAM split < end
          STAY HERE op = tokenKind(u, split)
-@@ -489,4 +487,8 @@
+@@ -489,4 +488,8 @@
      WHAT IF THIS IS A DREAM k == "("
          TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
 +    TAKE IT BACK projectAtom(c, env, i, end, want, k)
@@ -581,7 +606,7 @@
 +    STAY HERE u = c.u
      WHAT IF THIS IS A DREAM k == "PART" || k == "STRING"
          TAKE IT BACK "string"
-@@ -531,7 +533,8 @@
+@@ -531,7 +534,8 @@
      REPEAT open > i && level > 0
          open -= 1
 -        WHAT IF THIS IS A DREAM tokenKind(u, open) == "("
@@ -592,28 +617,28 @@
 +        WHAT IF THIS IS A DREAM delimiter == ")"
              level += 1
      TAKE IT BACK open
-@@ -543,6 +546,4 @@
+@@ -543,6 +547,4 @@
          TAKE IT BACK mismatch(u, i, end, "E010")
      STAY HERE table = c.table
 -    STAY HERE first = lexeme(u, i)
 -    LIQUID METAL fn = callName(u, i, open, table)
      LIQUID METAL pos = open + 1
      WHAT IF THIS IS A DREAM tokenKind(u, i) == "JOIN"
-@@ -556,4 +557,6 @@
+@@ -556,4 +558,6 @@
              pos = stop + 1
          TAKE IT BACK "string"
 +    STAY HERE first = lexeme(u, i)
 +    LIQUID METAL fn = callName(u, i, open, table)
      WHAT IF THIS IS A DREAM open > i + 1 && first != "list" && first != "map" && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")" || tokenKind(u, open - 3) == "]")
          STAY HERE receiver = infer(c, env, i, open - 2, "", depth)
-@@ -583,5 +586,5 @@
+@@ -583,5 +587,5 @@
      WHAT IF THIS IS A DREAM open >= i + 3
          ownerType = nominal(u, i, open - 2, table)
 -        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE && pascalCase(lexeme(u, open - 1))
 +        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
          WHAT IF THIS IS A DREAM variant && result == ""
              WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
-@@ -693,13 +696,4 @@
+@@ -693,13 +697,4 @@
                  REPEAT j < lineEnd(u, i)
                      STAY HERE part = lexeme(u, j)
 -                    STAY HERE data = bytes.encode(part)
@@ -627,7 +652,7 @@
 -                        n += 1
                      WHAT IF THIS IS A DREAM module != ""
                          module = "{module}/"
-@@ -707,6 +701,6 @@
+@@ -707,6 +702,6 @@
                      j += 2
                  WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
 -                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
@@ -636,13 +661,21 @@
 +                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = i + 1))
                  deps = "{deps} {module}"
          pending = map.put(pending, u.owner, deps)
-@@ -738,5 +732,5 @@
+@@ -738,11 +733,11 @@
                          WHAT IF THIS IS A DREAM site == NO CHANCE
                              TAKE IT BACK 1
 -                        TAKE IT BACK afterToken(units[site.file], site.start, "E009", "import cycle")
 +                        TAKE IT BACK importError(units[site.file], site.start, "E009", "import cycle")
                      owner = destination
                      ABORT MISSION
+     TAKE IT BACK 0
+
+-DO IT LEARN IT WELL checkDeclarations(units: [Unit], table: {string: string}) int
+-    WHAT IF THIS IS A DREAM recordStorage(units, table) != 0
++DO IT LEARN IT WELL checkDeclarations(units: [Unit], indexed: [UnitSites], table: {string: string}) int
++    WHAT IF THIS IS A DREAM recordStorage(units, indexed, table) != 0
+         TAKE IT BACK 1
+     REPEAT u in units
 --- a/syntax/diagnostics.arn
 +++ b/syntax/diagnostics.arn
 @@ -152,4 +152,6 @@
@@ -895,3 +928,102 @@
 +                    best = strength
          i += 1
      TAKE IT BACK split
+@@ -778,14 +780,37 @@
+     TAKE IT BACK table
+
++# Preserve source order without copying any token or its spelling.
++WHAT'S IN THIS UnitSites
++    source: Unit
++    markers: [int]
++
++LEARN IT WELL declarationSites(units: [Unit]) [UnitSites]
++    LIQUID METAL indexed: [UnitSites] = []
++    REPEAT u in units
++        LIQUID METAL markers: [int] = []
++        REPEAT i, tok in u.tokens
++            STAY HERE k = tok.tag
++            # Calls to the public host and optional types can occur inside bodies.
++            WHAT IF THIS IS A DREAM k == "NAME"
++                WHAT IF THIS IS A DREAM tok.end - tok.start >= 2 && bytes.at(u.data, tok.start + 1) == 111 && (bytes.at(u.data, tok.start) == 105 || bytes.at(u.data, tok.start) == 73)
++                    markers = list.append(markers, i)
++                GO ON
++            WHAT IF THIS IS A DREAM k == "?" || k == "TRUST ME" || k == "YOU ARE JOHN CONNOR" || k == "I HAVE DETAILED FILES" || k == "WHAT'S IN THIS" || k == "WHAT THE HELL ARE YOU"
++                markers = list.append(markers, i)
++        indexed = list.append(indexed, UnitSites(source = u, markers = markers))
++    TAKE IT BACK indexed
++
+ # Collect imports and nominal identities before resolving forward fields.
+-LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr: bool) {string: string}
++LEARN IT WELL collectLayouts(indexed: [UnitSites], initial: {string: string}, publicIr: bool) {string: string}
+     LIQUID METAL table = initial
+     LIQUID METAL all = ""
+     LIQUID METAL ordinal = 0
+     WHAT IF THIS IS A DREAM publicIr
+-        REPEAT u in units
+-            REPEAT i, tok in u.tokens
++        REPEAT selected in indexed
++            STAY HERE u = selected.source
++            REPEAT i in selected.markers
++                STAY HERE tok = u.tokens[i]
+                 # All public host calls start with io. Check IoError too.
+-                WHAT IF THIS IS A DREAM tok.tag == "NAME" && tok.end - tok.start >= 2 && bytes.at(u.data, tok.start + 1) == 111 && (bytes.at(u.data, tok.start) == 105 || bytes.at(u.data, tok.start) == 73)
++                WHAT IF THIS IS A DREAM tok.tag == "NAME"
+                     STAY HERE word = lexeme(u, i)
+                     WHAT IF THIS IS A DREAM word == "IoError" || table["@host.{word}"] != NO CHANCE
+@@ -807,6 +832,8 @@
+                 table = map.put(table, "member {pair} r0", first)
+                 table = map.put(table, "member {pair} r1", " IoError?")
+-    REPEAT u in units
+-        REPEAT i, tok in u.tokens
++    REPEAT selected in indexed
++        STAY HERE u = selected.source
++        REPEAT i in selected.markers
++            STAY HERE tok = u.tokens[i]
+             WHAT IF THIS IS A DREAM tok.tag == "TRUST ME"
+                 table = map.put(table, "@interfaces", "yes")
+@@ -832,6 +859,8 @@
+     # Only public IR has flow proofs for optional payloads.
+     WHAT IF THIS IS A DREAM publicIr
+-        REPEAT u in units
+-            REPEAT i, tok in u.tokens
++        REPEAT selected in indexed
++            STAY HERE u = selected.source
++            REPEAT i in selected.markers
++                STAY HERE tok = u.tokens[i]
+                 WHAT IF THIS IS A DREAM tok.tag != "?"
+                     GO ON
+@@ -846,6 +875,8 @@
+                     table = map.put(table, "member {base}? value", " {base}")
+                     table = map.put(table, "member {base}? present", " bool")
+-    REPEAT u in units
+-        REPEAT i, tok in u.tokens
++    REPEAT selected in indexed
++        STAY HERE u = selected.source
++        REPEAT i in selected.markers
++            STAY HERE tok = u.tokens[i]
+             WHAT IF THIS IS A DREAM tok.tag != "WHAT'S IN THIS" && tok.tag != "WHAT THE HELL ARE YOU"
+                 GO ON
+@@ -940,5 +971,5 @@
+         signatures = map.put(signatures, ident, " int")
+         signatures = map.put(signatures, "args {ident}", hostArgs)
+-    signatures = collectLayouts(units, signatures, publicIr)
++    signatures = collectLayouts(declarationSites(units), signatures, publicIr)
+     WHAT IF THIS IS A DREAM signatures["@unsupported"] != NO CHANCE
+         TAKE IT BACK reject(units[0], 0, "unsupported IR field type")
+--- a/syntax/inspect.arn
++++ b/syntax/inspect.arn
+@@ -203,9 +203,11 @@
+ # Follow ownership through collections as well as inline fields. Once a
+ # record is complete every occurrence reuses its size, even in another unit.
+-DO IT LEARN IT WELL recordStorage(units: [Unit], table: {string: string}) int
++DO IT LEARN IT WELL recordStorage(units: [Unit], indexed: [UnitSites], table: {string: string}) int
+     LIQUID METAL sites: {string: Body} = {}
+     LIQUID METAL complete: {string: RecordSize} = {}
+-    REPEAT source in units
+-        REPEAT index, tok in source.tokens
++    REPEAT selected in indexed
++        STAY HERE source = selected.source
++        REPEAT index in selected.markers
++            STAY HERE tok = source.tokens[index]
+             WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
+                 sites = map.put(sites, qualified(source, lexeme(source, index + 1)), Body(file = source.index, start = index + 1))

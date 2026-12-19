@@ -779,16 +779,39 @@ LEARN IT WELL INDEX_IMPLEMENTATION(U: UNIT, START: int, INITIAL: {string: string
         I += 1
     TAKE IT BACK TABLE
 
+# Preserve source order without copying any token or its spelling.
+WHAT'S IN THIS UNIT_SITES
+    SOURCE: UNIT
+    MARKERS: [int]
+
+LEARN IT WELL DECLARATION_SITES(UNITS: [UNIT]) [UNIT_SITES]
+    LIQUID METAL INDEXED: [UNIT_SITES] = []
+    REPEAT U in UNITS
+        LIQUID METAL MARKERS: [int] = []
+        REPEAT I, TOK in U.TOKENS
+            STAY HERE K = TOK.TAG
+            # Calls to the public host and optional types can occur inside bodies.
+            WHAT IF THIS IS A DREAM K == "NAME"
+                WHAT IF THIS IS A DREAM TOK.END - TOK.START >= 2 && bytes.at(U.DATA, TOK.START + 1) == 111 && (bytes.at(U.DATA, TOK.START) == 105 || bytes.at(U.DATA, TOK.START) == 73)
+                    MARKERS = list.append(MARKERS, I)
+                GO ON
+            WHAT IF THIS IS A DREAM K == "?" || K == "TRUST ME" || K == "YOU ARE JOHN CONNOR" || K == "I HAVE DETAILED FILES" || K == "WHAT'S IN THIS" || K == "WHAT THE HELL ARE YOU"
+                MARKERS = list.append(MARKERS, I)
+        INDEXED = list.append(INDEXED, UNIT_SITES(SOURCE = U, MARKERS = MARKERS))
+    TAKE IT BACK INDEXED
+
 # Collect imports and nominal identities before resolving forward fields.
-LEARN IT WELL COLLECT_LAYOUTS(UNITS: [UNIT], INITIAL: {string: string}, PUBLIC_IR: bool) {string: string}
+LEARN IT WELL COLLECT_LAYOUTS(INDEXED: [UNIT_SITES], INITIAL: {string: string}, PUBLIC_IR: bool) {string: string}
     LIQUID METAL TABLE = INITIAL
     LIQUID METAL ALL = ""
     LIQUID METAL ORDINAL = 0
     WHAT IF THIS IS A DREAM PUBLIC_IR
-        REPEAT U in UNITS
-            REPEAT I, TOK in U.TOKENS
+        REPEAT SELECTED in INDEXED
+            STAY HERE U = SELECTED.SOURCE
+            REPEAT I in SELECTED.MARKERS
+                STAY HERE TOK = U.TOKENS[I]
                 # All public host calls start with io. Check IoError too.
-                WHAT IF THIS IS A DREAM TOK.TAG == "NAME" && TOK.END - TOK.START >= 2 && bytes.at(U.DATA, TOK.START + 1) == 111 && (bytes.at(U.DATA, TOK.START) == 105 || bytes.at(U.DATA, TOK.START) == 73)
+                WHAT IF THIS IS A DREAM TOK.TAG == "NAME"
                     STAY HERE WORD = LEXEME(U, I)
                     WHAT IF THIS IS A DREAM WORD == "IoError" || TABLE["@host.{WORD}"] != NO CHANCE
                         ALL = " IoError IoError? __argument __data __handle"
@@ -808,8 +831,10 @@ LEARN IT WELL COLLECT_LAYOUTS(UNITS: [UNIT], INITIAL: {string: string}, PUBLIC_I
                 TABLE = map.put(TABLE, "names {PAIR}", " r0 r1")
                 TABLE = map.put(TABLE, "member {PAIR} r0", FIRST)
                 TABLE = map.put(TABLE, "member {PAIR} r1", " IoError?")
-    REPEAT U in UNITS
-        REPEAT I, TOK in U.TOKENS
+    REPEAT SELECTED in INDEXED
+        STAY HERE U = SELECTED.SOURCE
+        REPEAT I in SELECTED.MARKERS
+            STAY HERE TOK = U.TOKENS[I]
             WHAT IF THIS IS A DREAM TOK.TAG == "TRUST ME"
                 TABLE = map.put(TABLE, "@interfaces", "yes")
                 TABLE = map.put(TABLE, "interface {QUALIFIED(U, LEXEME(U, I + 1))}", "yes")
@@ -833,8 +858,10 @@ LEARN IT WELL COLLECT_LAYOUTS(UNITS: [UNIT], INITIAL: {string: string}, PUBLIC_I
                 TABLE = map.put(TABLE, "kind {T}", KIND)
     # Only public IR has flow proofs for optional payloads.
     WHAT IF THIS IS A DREAM PUBLIC_IR
-        REPEAT U in UNITS
-            REPEAT I, TOK in U.TOKENS
+        REPEAT SELECTED in INDEXED
+            STAY HERE U = SELECTED.SOURCE
+            REPEAT I in SELECTED.MARKERS
+                STAY HERE TOK = U.TOKENS[I]
                 WHAT IF THIS IS A DREAM TOK.TAG != "?"
                     GO ON
                 LIQUID METAL START = I - 1
@@ -847,8 +874,10 @@ LEARN IT WELL COLLECT_LAYOUTS(UNITS: [UNIT], INITIAL: {string: string}, PUBLIC_I
                     TABLE = map.put(TABLE, "names {BASE}?", " value present")
                     TABLE = map.put(TABLE, "member {BASE}? value", " {BASE}")
                     TABLE = map.put(TABLE, "member {BASE}? present", " bool")
-    REPEAT U in UNITS
-        REPEAT I, TOK in U.TOKENS
+    REPEAT SELECTED in INDEXED
+        STAY HERE U = SELECTED.SOURCE
+        REPEAT I in SELECTED.MARKERS
+            STAY HERE TOK = U.TOKENS[I]
             WHAT IF THIS IS A DREAM TOK.TAG != "WHAT'S IN THIS" && TOK.TAG != "WHAT THE HELL ARE YOU"
                 GO ON
             STAY HERE T = QUALIFIED(U, LEXEME(U, I + 1))
@@ -941,7 +970,7 @@ DO IT LEARN IT WELL LOWER_PROGRAM(UNITS: [UNIT], ACTION: string, HOSTS: {string:
     REPEAT IDENT, HOST_ARGS in HOSTS
         SIGNATURES = map.put(SIGNATURES, IDENT, " int")
         SIGNATURES = map.put(SIGNATURES, "args {IDENT}", HOST_ARGS)
-    SIGNATURES = COLLECT_LAYOUTS(UNITS, SIGNATURES, PUBLIC_IR)
+    SIGNATURES = COLLECT_LAYOUTS(DECLARATION_SITES(UNITS), SIGNATURES, PUBLIC_IR)
     WHAT IF THIS IS A DREAM SIGNATURES["@unsupported"] != NO CHANCE
         TAKE IT BACK REJECT(UNITS[0], 0, "unsupported IR field type")
     STAY HERE DYNAMIC = SIGNATURES["@interfaces"] != NO CHANCE && PUBLIC_IR && (!NATIVE_BUILD || PROGRAM) && !CASES && map.length(HOSTS) == 0

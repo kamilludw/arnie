@@ -202,11 +202,13 @@ WHAT'S IN THIS RECORD_VISIT
 
 # Follow ownership through collections as well as inline fields. Once a
 # record is complete every occurrence reuses its size, even in another unit.
-DO IT LEARN IT WELL RECORD_STORAGE(UNITS: [UNIT], TABLE: {string: string}) int
+DO IT LEARN IT WELL RECORD_STORAGE(UNITS: [UNIT], INDEXED: [UNIT_SITES], TABLE: {string: string}) int
     LIQUID METAL SITES: {string: FUNCTION_BODY} = {}
     LIQUID METAL COMPLETE: {string: RECORD_SIZE} = {}
-    REPEAT SOURCE in UNITS
-        REPEAT INDEX, TOK in SOURCE.TOKENS
+    REPEAT SELECTED in INDEXED
+        STAY HERE SOURCE = SELECTED.SOURCE
+        REPEAT INDEX in SELECTED.MARKERS
+            STAY HERE TOK = SOURCE.TOKENS[INDEX]
             WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS"
                 SITES = map.put(SITES, QUALIFIED(SOURCE, LEXEME(SOURCE, INDEX + 1)), FUNCTION_BODY(FILE = SOURCE.INDEX, START = INDEX + 1))
             WHAT IF THIS IS A DREAM TOK.TAG == "WHAT THE HELL ARE YOU"
