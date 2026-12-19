@@ -466,7 +466,10 @@ static _Noreturn void mismatch(int code, Value v, Type t, Span decl, const char 
 }
 
 static void expect(Value v, Type t) {
-    if (v.type != t) mismatch(10,v,t,none, t == BOOL ? "expected bool" : t == STR ? "expected string" : t == BYTES ? "expected bytes" : t == FLOAT ? "expected float" : "expected int");
+    if (v.type == t) return;
+    char message[64];
+    snprintf(message,sizeof message,"expected %s",type_name(t));
+    mismatch(10,v,t,none,message);
 }
 static Value number(int64_t x, Type t) {
     Value v = { t, ++temp, true, x,none,0 };
