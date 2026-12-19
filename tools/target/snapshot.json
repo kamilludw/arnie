@@ -1,5 +1,5 @@
 {
-  "choices": "77caaa7384e06538f3c360db0ebe1daa187d0963499b3e2a74ea0a5686a91970",
+  "choices": "9a14a1bd07204227da214d1a7314526d21c61e7b4de03ad943bf02b6a67a6152",
   "export": {
     "src/driver.arn": "fd7e03b575fdcf7b1f647aa96c89f3d9823f23c531f9d9509cded145a16c89d5",
     "src/scanner.arn": "3b1344c2fb7cae3843da86bb01b6606ef99b9f935789ad708726557a7a55f525",
@@ -14,7 +14,7 @@
     "src/syntax/verify.arn": "8e4bf8455cab7503351f668f45bea6110da5a5a673f62bec8fb0432427e41fa4",
     "tools/naming.py": "5164fc830fc7edf8880230fb6e39f6493d888b60ee55b5fd4c9cb2333854ea2d",
     "tools/target.py": "191d594b2bf5764a27080e50083bae7263a36c7a5a23faf7f87b49a7166e9ce4",
-    "tools/target/compiler.patch": "1b0a5b4f69d1de113f8c3c124fbb9f79014429342f37ef2ab27aa6409ef71bca",
+    "tools/target/compiler.patch": "eaac409a05cb86570bf65cbddb80843d88113c7254d0ab8dcf8daa30e5cadb18",
     "tools/target/driver.patch": "17103afce808f08b31b073aceb11cf75c820fc8fe5263cc9ed0fb04c1c611287",
     "tools/target/names.arn": "194575de5bc07cb0876875d8d30a26729b49dcbc329e2c1625ff09d17300459d"
   },
@@ -75,14 +75,14 @@
     "tools/target_c.py": "0e8836f49b17033d2605dac1a484c205553316b4ed66e006d741553d467a180d"
   },
   "sources": {
-    "SYNTAX/checker.arn": "0324903d38d50c8cd02c23f421037e138b8726ef0bd4f13b8e8b201c869444cd",
+    "SYNTAX/checker.arn": "c60ee893ac7cc411f2bad9b19c4af35e09d1db7c4069f56afb42d7248c907413",
     "SYNTAX/diagnostics.arn": "e9b585521d3b960a7ecc8e98323be1f895303306252c0169a322a889976751ac",
     "SYNTAX/emitter.arn": "adaf2e02b21a72f3695113be098f3529fc5224b13e7b9129c76be758f43bde17",
     "SYNTAX/inspect.arn": "0767ce9ddaeeb05bbfede46e47e0f4627c7c746d38b33dd297e45e69d2448258",
     "SYNTAX/ir.arn": "c15b9593fc24bde4caa34b993d31ce04f7e33219e36225b52b3f9da2fb77171a",
     "SYNTAX/names.arn": "ffc7b7e20775850f1bc8296e88ab918f21fdedead4aa36279d98025fd3045710",
     "SYNTAX/parser.arn": "333e717060ccdfe15a768589e8791d6f4cb7a269e37a2f985ff23a75f5d66ce4",
-    "SYNTAX/project.arn": "51a161fd6a5c2de5c44956ff5a8eeffa373b1923aa6901855e24822b2c21d4b1",
+    "SYNTAX/project.arn": "112ef5971d7841f76a01353bb9f07d9635f8ccd1a4d17b7bcecf4449239c3609",
     "SYNTAX/resolver.arn": "611fdb84d5cc125bce7757219a4ff734982f974a40c48e94db637206c8e46601",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
     "driver.arn": "b08b357e6a8ff6f21065507e494a49ee7e54d072bac7065aadc57c7f213ee1fb",

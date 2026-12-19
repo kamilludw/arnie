@@ -248,7 +248,7 @@ DO IT LEARN IT WELL LIST_FAILURE(U: UNIT, I: int, END: int, MESSAGE: string, EXP
     TAKE IT BACK ""
 
 # Return only new entries. The caller owns the live environment.
-DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I: int, EQ: int, END: int) ({string: string}, int, string)
+DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I: int, EQ: int, END: int, TRACK_INTEGERS: bool) ({string: string}, int, string)
     STAY HERE U = C.U
     LIQUID METAL WANT = "optional"
     WHAT IF THIS IS A DREAM EQ > I + 1 && TOKEN_KIND(U, I + 1) == ":" && BOUNDARY(U, I, EQ, ",") == EQ
@@ -294,7 +294,7 @@ DO IT LEARN IT WELL PROJECT_BIND(C: CHECK_CONTEXT, INITIAL: {string: string}, I:
             ENV = INSTALL(ENV, IDENT, T)
             WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "LIQUID METAL"
                 ENV = map.put(ENV, "mutable {IDENT}", IDENT)
-            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "STAY HERE" && T == "int" && list.length(OUTPUTS) == 1 && INITIAL["@arithmetic"] != NO CHANCE
+            WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 1) == "STAY HERE" && T == "int" && list.length(OUTPUTS) == 1 && TRACK_INTEGERS
                 ENV = REMEMBER_INTEGER(U, INITIAL, ENV, IDENT, EQ + 1, END)
             WHAT IF THIS IS A DREAM GUARD == IDENT
                 ENV = map.put(ENV, "pending {IDENT}", "{POS}")

@@ -403,11 +403,13 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
     LIQUID METAL ENV = INITIAL
     LIQUID METAL I = START
     LIQUID METAL STOPPED = NEGATIVE
+    # Project mode and arithmetic tracking are fixed at block entry.
+    STAY HERE INDEPENDENT = map.length(C.TABLE) > 0
+    STAY HERE TRACK_INTEGERS = INDEPENDENT && INITIAL["@arithmetic"] != NO CHANCE
     REPEAT
         STAY HERE K = TOKEN_KIND(U, I)
         WHAT IF THIS IS A DREAM K == "DEDENT" || K == "EOF"
             ABORT MISSION
-        STAY HERE INDEPENDENT = map.length(C.TABLE) > 0
         STAY HERE BINDING_HEAD = K == "STAY HERE" || K == "LIQUID METAL"
         STAY HERE SECOND = TOKEN_KIND(U, I + 1)
         # Keep the first operand or assignment operator. For a bare binding
@@ -569,7 +571,7 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
                 LIQUID METAL EQ = I + 2
                 WHAT IF THIS IS A DREAM REST != EQ + 1
                     EQ = BOUNDARY(U, I + 1, END, "=")
-                STAY HERE ADDITIONS, FAILED, SCALAR_TYPE = PROJECT_BIND(C, ENV, I + 1, EQ, END)
+                STAY HERE ADDITIONS, FAILED, SCALAR_TYPE = PROJECT_BIND(C, ENV, I + 1, EQ, END, TRACK_INTEGERS)
                 WHAT IF THIS IS A DREAM FAILED < 0
                     TAKE IT BACK -1, STOPPED, ENV
                 # Publish a checked scalar directly into the live environment.
@@ -578,7 +580,7 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
                     WHAT IF THIS IS A DREAM K == "LIQUID METAL"
                         ENV = map.put(ENV, "mutable {TARGET_NAME}", TARGET_NAME)
                     I GUESS NOT
-                        WHAT IF THIS IS A DREAM SCALAR_TYPE == "int" && ENV["@arithmetic"] != NO CHANCE
+                        WHAT IF THIS IS A DREAM SCALAR_TYPE == "int" && TRACK_INTEGERS
                             STAY HERE FIXED_INT = FOLDED(U, ENV, EQ + 1, END, 0)
                             WHAT IF THIS IS A DREAM FIXED_INT != NO CHANCE
                                 ENV = map.put(ENV, "integer {TARGET_NAME}", "{FIXED_INT}")

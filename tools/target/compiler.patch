@@ -844,7 +844,7 @@
 
  # Return only new entries. The caller owns the live environment.
 -DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
-+DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int, string)
++DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int, trackIntegers: bool) ({string: string}, int, string)
      STAY HERE u = c.u
      LIQUID METAL want = "optional"
 -    WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == ":" && boundary(u, i, eq, ",") == eq
@@ -880,7 +880,7 @@
 +            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021"), ""
          STAY HERE stop = boundary(u, pos, eq, ",")
          STAY HERE ident = lexeme(u, pos)
-@@ -293,9 +287,9 @@
+@@ -293,13 +287,13 @@
              STAY HERE annotation = resultType(u, pos + 2, stop, c.table)
              WHAT IF THIS IS A DREAM (!compatible(t, annotation) && c.table["implements {t} {annotation}"] == NO CHANCE) || (list.length(outputs) > 1 && t != annotation)
 -                TAKE IT BACK initial, detail(u, eq + 1, end, "E010", "initializer does not match type", annotation, t, pos)
@@ -892,6 +892,11 @@
 +                TAKE IT BACK initial, uncheckedError(u, tail), ""
              env = install(env, ident, t)
              WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
+                 env = map.put(env, "mutable {ident}", ident)
+-            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "STAY HERE" && t == "int" && list.length(outputs) == 1 && initial["@arithmetic"] != NO CHANCE
++            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "STAY HERE" && t == "int" && list.length(outputs) == 1 && trackIntegers
+                 env = rememberInteger(u, initial, env, ident, eq + 1, end)
+             WHAT IF THIS IS A DREAM guard == ident
 @@ -311,9 +305,12 @@
          pos = stop + 1
      WHAT IF THIS IS A DREAM pos < eq
@@ -1806,16 +1811,18 @@
 +        TAKE IT BACK checkedLiteral(u, i, end, k)
      WHAT IF THIS IS A DREAM k == "STRING"
          TAKE IT BACK "string"
-@@ -394,10 +404,21 @@
+@@ -394,10 +404,23 @@
      LIQUID METAL i = start
      LIQUID METAL stopped = NEGATIVE
 -    REPEAT tokenKind(u, i) != "DEDENT" && tokenKind(u, i) != "EOF"
 -        STAY HERE end = lineEnd(u, i)
++    # Project mode and arithmetic tracking are fixed at block entry.
++    STAY HERE independent = map.length(c.table) > 0
++    STAY HERE trackIntegers = independent && initial["@arithmetic"] != NO CHANCE
 +    REPEAT
          STAY HERE k = tokenKind(u, i)
 +        WHAT IF THIS IS A DREAM k == "DEDENT" || k == "EOF"
 +            ABORT MISSION
-+        STAY HERE independent = map.length(c.table) > 0
 +        STAY HERE bindingHead = k == "STAY HERE" || k == "LIQUID METAL"
 +        STAY HERE second = tokenKind(u, i + 1)
 +        # Keep the first operand or assignment operator. For a bare binding
@@ -1831,7 +1838,7 @@
 -        STAY HERE independent = map.length(c.table) > 0
          WHAT IF THIS IS A DREAM independent && k == "REPEAT"
              REPEAT variable, prior in env
-@@ -544,10 +565,23 @@
+@@ -544,10 +567,23 @@
              i = arm + 1
              GO ON
 -        WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
@@ -1842,7 +1849,7 @@
 +                LIQUID METAL eq = i + 2
 +                WHAT IF THIS IS A DREAM rest != eq + 1
 +                    eq = boundary(u, i + 1, end, "=")
-+                STAY HERE additions, failed, scalarType = projectBind(c, env, i + 1, eq, end)
++                STAY HERE additions, failed, scalarType = projectBind(c, env, i + 1, eq, end, trackIntegers)
                  WHAT IF THIS IS A DREAM failed < 0
                      TAKE IT BACK -1, stopped, env
 +                # Publish a checked scalar directly into the live environment.
@@ -1851,21 +1858,21 @@
 +                    WHAT IF THIS IS A DREAM k == "LIQUID METAL"
 +                        env = map.put(env, "mutable {targetName}", targetName)
 +                    I GUESS NOT
-+                        WHAT IF THIS IS A DREAM scalarType == "int" && env["@arithmetic"] != NO CHANCE
++                        WHAT IF THIS IS A DREAM scalarType == "int" && trackIntegers
 +                            STAY HERE fixedInt = folded(u, env, eq + 1, end, 0)
 +                            WHAT IF THIS IS A DREAM fixedInt != NO CHANCE
 +                                env = map.put(env, "integer {targetName}", "{fixedInt}")
 +                    env = map.put(env, targetName, scalarType)
                  REPEAT key, added in additions
                      WHAT IF THIS IS A DREAM key != "@optional" || env[key] == NO CHANCE
-@@ -617,5 +651,5 @@
+@@ -617,5 +653,5 @@
          LIQUID METAL pos = i
          LIQUID METAL want = ""
 -        STAY HERE ident = lexeme(u, i)
 +        LIQUID METAL ident = ""
          WHAT IF THIS IS A DREAM independent && k == "NO FEAR"
              WHAT IF THIS IS A DREAM tokenKind(u, c.result) != "COME OVER AND FIND OUT"
-@@ -630,6 +664,7 @@
+@@ -630,6 +666,7 @@
                  TAKE IT BACK problem(u, i, i + 1, "E018"), stopped, env
              pos += 1
 -        STAY HERE assignment = tokenKind(u, i + 1)
@@ -1874,14 +1881,14 @@
 +            ident = lexeme(u, i)
              WHAT IF THIS IS A DREAM env[ident] == NO CHANCE
                  TAKE IT BACK problem(u, i, i + 1, "E007"), stopped, env
-@@ -666,5 +701,5 @@
+@@ -666,5 +703,5 @@
                  TAKE IT BACK -1, stopped, env
              TAKE IT BACK problem(u, pos, end, "E010"), stopped, env
 -        WHAT IF THIS IS A DREAM pos == i && (independent || tokenKind(u, i + 1) == "(") && actual != "void"
 +        WHAT IF THIS IS A DREAM pos == i && (independent || second == "(") && actual != "void"
              WHAT IF THIS IS A DREAM independent && list.length(parts(" {actual}")) > 1
                  TAKE IT BACK targetCount(c, i, end, "E020"), stopped, env
-@@ -676,5 +711,5 @@
+@@ -676,5 +713,5 @@
                  env = invalidate(env, ident, i)
              I GUESS NOT
 -                env = map.delete(env, "fact {ident}")
