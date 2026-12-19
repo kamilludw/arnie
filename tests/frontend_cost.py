@@ -1703,6 +1703,38 @@ int main(int argc,char **argv) {
                 self.assertEqual((error["code"], error["start"], error["end"]),
                                  ("E014", start, start + 4))
 
+    def test_host_signature_storage(self):
+        source = Path("seed/scanner.c").read_text()
+        marker = "static Map map_put(Map m, String *key, void *item, size_t width, int type) {"
+        self.assertEqual(source.count(marker), 1)
+        source = source.replace(marker, "static size_t writes;\n" + marker +
+                                ' if (key->length>=6 && !memcmp(key->bytes,"@host.",6)) ++writes;')
+        source += r'''
+#undef main
+int main(int argc,char **argv) {
+    int status = checker(argc,argv);
+    printf("%zu\n",writes);
+    return status || arc_live;
+}
+'''
+        exe = self.exe.with_name("host-index")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        for line, uses_host in [("TALK TO THE HAND 42", False),
+                                ('TALK TO THE HAND "ioStatus"', False),
+                                ("ioStatus(0)", True)]:
+            with self.subTest(line=line):
+                self.source.write_text("IT'S SHOWTIME\n    " + line + "\n")
+                count = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+                self.assertEqual(count > 0, uses_host, count)
+        self.source.write_text('IT\'S SHOWTIME\n    ioStatus("X")\n')
+        result = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        diagnostic = json.loads(result.stderr)
+        self.assertEqual((diagnostic["code"], diagnostic["start"], diagnostic["end"],
+                          diagnostic["expected"], diagnostic["received"]),
+                         ("E010", 27, 30, "int", "string"))
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
