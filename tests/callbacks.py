@@ -146,3 +146,37 @@ with tempfile.TemporaryDirectory() as d:
         run("check", file, error=code)
     file.write_text(effects.replace("F: DO IT", "_: DO IT").replace("F(X)", "X"))
     run("check", file, error="E023")
+
+    composed = effects.replace("FORWARD(TRACE)", "FORWARD(TRACE => INC => TRACE)")
+    file.write_text(composed.replace(" => ", "=>"))
+    assert run("run", file) == "41\n43\n44\n"
+    run("fmt", file)
+    assert file.read_text() == composed
+    run("fmt", file, "--check")
+    for stages, result in [
+        ("INC => TRACE", "42\n43\n"),
+        ("TRACE => INC", "41\n43\n"),
+    ]:
+        file.write_text(effects.replace("FORWARD(TRACE)", f"FORWARD({stages})"))
+        assert run("run", file) == result
+    for old, new, code in [
+        ("TRACE => INC => TRACE", "INC => INC", "E018"),
+        ("TRACE => INC => TRACE", "TRACE => APPLY", "E021"),
+        ("TRACE => INC => TRACE", "TRACE => MISSING", "E019"),
+        ("TRACE => INC => TRACE", "TRACE => ", "E010"),
+        ("APPLY(G, 41)", "APPLY(G => INC, 41)", "E010"),
+        ("APPLY(G, 41)", "APPLY(INC => G, 41)", "E010"),
+        ("INC(X: int) int\n    TAKE IT BACK X + 1", "INC(_: bool) int\n    TAKE IT BACK 0", "E010"),
+    ]:
+        file.write_text(composed.replace(old, new))
+        run("check", file, error=code)
+    pure = source.replace("FORWARD(ADD)", "FORWARD(ADD => INC)").replace(
+        "IT'S SHOWTIME", "LEARN IT WELL INC(X: int) int\n    TAKE IT BACK X + 1\n\nIT'S SHOWTIME")
+    file.write_text(pure)
+    assert run("run", file) == "43\nOK\n"
+    file.write_text(pure.replace("LEARN IT WELL INC(X: int) int",
+                                "DO IT LEARN IT WELL INC(X: int) int\n    TALK TO THE HAND X"))
+    run("check", file, error="E018")
+    file.write_text(source.replace("GET(MESSAGE)", "GET(MESSAGE => MORE)").replace(
+        "IT'S SHOWTIME", 'LEARN IT WELL MORE(X: string) string\n    TAKE IT BACK string.concat(X, "!")\n\nIT\'S SHOWTIME'))
+    assert run("run", file) == "42\nOK!\n"
