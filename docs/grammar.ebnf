@@ -164,7 +164,7 @@ setCall     = "set", ".", "length", "(", expr, ")"
               "(", expr, ",", expr, ")" ;
 builtin     = listCall | mapCall | setCall
             | ("string" | "bytes"), ".", "concat", "(", expr, ",", expr, ")"
-            | "string", ".", ("length" | "decode" | "fromInt" | "fromFloat"), "(", expr, ")"
+            | "string", ".", ("length" | "graphemes" | "decode" | "fromInt" | "fromFloat"), "(", expr, ")"
             | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"
             | "bytes", ".", "at", "(", expr, ",", expr, ")"
             | "bytes", ".", "slice", "(", expr, ",", expr, ",", expr, ")"

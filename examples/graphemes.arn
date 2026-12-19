@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE S = "é👩🏽‍💻東京क्ष🇵🇱"
+    STAY HERE PARTS = string.graphemes(S)
+    TALK TO THE HAND bytes.length(bytes.encode(S))
+    TALK TO THE HAND string.length(S)
+    TALK TO THE HAND list.length(PARTS)
+    REPEAT PART in PARTS
+        TALK TO THE HAND PART

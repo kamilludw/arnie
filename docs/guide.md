@@ -763,6 +763,23 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Walk grapheme clusters
+
+Run `build/arnie run examples/graphemes.arn`. The first three lines count 41 UTF-8 bytes, 13 code points and 6 extended grapheme clusters. The loop prints each cluster on its own line. The first combines an e with an acute accent. The next keeps the emoji, skin tone and laptop together.
+
+```text
+IT'S SHOWTIME
+    STAY HERE S = "é👩🏽‍💻東京क्ष🇵🇱"
+    STAY HERE PARTS = string.graphemes(S)
+    TALK TO THE HAND bytes.length(bytes.encode(S))
+    TALK TO THE HAND string.length(S)
+    TALK TO THE HAND list.length(PARTS)
+    REPEAT PART in PARTS
+        TALK TO THE HAND PART
+```
+
+Use `string.graphemes` when a cursor should step over a cluster at a time. It builds a list and copies each cluster, so keep the list for repeated traversal. Empty input returns an empty list. Unicode 17.0.0 supplies the default boundaries. Display width still depends on the renderer.
+
 ## Check string lifetimes
 
 The [accounting example](https://github.com/kludw/arnie/blob/main/examples/accounting.arn) passes a boxed string through 10,000 tail jumps and returns the payload early. Both prints use the same allocation.
@@ -1209,7 +1226,7 @@ Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 throu
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 
-Slices copy their bytes. Code-point counts and decoding scan the input. No normalisation or grapheme segmentation is applied. Raw zeros are allowed in values and forbidden in source files.
+Slices copy their bytes. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. It requires the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
 
 ARC reporting covers heap strings and bytes on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
 

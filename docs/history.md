@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.35.0 · Unicode text
+
+Run `make` and `build/arnie run examples/graphemes.arn` to [traverse six clusters](./guide.html#walk-grapheme-clusters). The mixed compiler and C bootstrap add `string.graphemes` using Unicode 17.0.0 default extended boundaries. The list copies each cluster. Byte offsets and code-point lengths are unchanged. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.34.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.34.0 · Decimal arithmetic
 
 Run `make` and `build/arnie run examples/numeric/invoice.arn` to [calculate invoice tax](./guide.html#decimal-arithmetic). The mixed compiler and C bootstrap add exact decimal parsing, exact rescaling and explicit nearest rounding with ties away from zero. Coefficients are signed integers with scales 0 through 18. Existing syntax and conversions are unchanged. The independent compiler and public IR retain their earlier limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.33.0/build/arnie`. See [measurements](./performance.html).
