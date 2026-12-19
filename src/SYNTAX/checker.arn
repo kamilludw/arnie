@@ -407,10 +407,19 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
         STAY HERE K = TOKEN_KIND(U, I)
         WHAT IF THIS IS A DREAM K == "DEDENT" || K == "EOF"
             ABORT MISSION
-        STAY HERE END = LINE_END(U, I + 1)
+        STAY HERE INDEPENDENT = map.length(C.TABLE) > 0
+        STAY HERE BINDING_HEAD = K == "STAY HERE" || K == "LIQUID METAL"
+        STAY HERE SECOND = TOKEN_KIND(U, I + 1)
+        # Keep the first operand or assignment operator. For a bare binding
+        # also consume the equals sign before finding the end of the line.
+        LIQUID METAL REST = I + 1
+        WHAT IF THIS IS A DREAM SECOND != "NL" && SECOND != "EOF"
+            REST += 1
+            WHAT IF THIS IS A DREAM BINDING_HEAD && INDEPENDENT && TOKEN_KIND(U, REST) == "="
+                REST += 1
+        STAY HERE END = LINE_END(U, REST)
         WHAT IF THIS IS A DREAM STOPPED
             TAKE IT BACK PROBLEM(U, I, END, "E015"), STOPPED, ENV
-        STAY HERE INDEPENDENT = map.length(C.TABLE) > 0
         WHAT IF THIS IS A DREAM INDEPENDENT && K == "REPEAT"
             REPEAT VARIABLE, PRIOR in ENV
                 STAY HERE _ = PRIOR
@@ -555,16 +564,16 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
             ENV = MERGE_FACTS(ENV, JOINED, JOINED)
             I = ARM + 1
             GO ON
-        WHAT IF THIS IS A DREAM K == "STAY HERE" || K == "LIQUID METAL"
+        WHAT IF THIS IS A DREAM BINDING_HEAD
             WHAT IF THIS IS A DREAM INDEPENDENT
                 LIQUID METAL EQ = I + 2
-                WHAT IF THIS IS A DREAM TOKEN_KIND(U, EQ) != "="
+                WHAT IF THIS IS A DREAM REST != EQ + 1
                     EQ = BOUNDARY(U, I + 1, END, "=")
                 STAY HERE ADDITIONS, FAILED, SCALAR_TYPE = PROJECT_BIND(C, ENV, I + 1, EQ, END)
                 WHAT IF THIS IS A DREAM FAILED < 0
                     TAKE IT BACK -1, STOPPED, ENV
                 # Publish a checked scalar directly into the live environment.
-                WHAT IF THIS IS A DREAM SCALAR_TYPE != "" && TOKEN_KIND(U, I + 1) != "_"
+                WHAT IF THIS IS A DREAM SCALAR_TYPE != "" && SECOND != "_"
                     STAY HERE TARGET_NAME = LEXEME(U, I + 1)
                     WHAT IF THIS IS A DREAM K == "LIQUID METAL"
                         ENV = map.put(ENV, "mutable {TARGET_NAME}", TARGET_NAME)
@@ -654,7 +663,7 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
             WHAT IF THIS IS A DREAM !C.EFFECTS
                 TAKE IT BACK PROBLEM(U, I, I + 1, "E018"), STOPPED, ENV
             POS += 1
-        STAY HERE ASSIGNMENT = TOKEN_KIND(U, I + 1)
+        STAY HERE ASSIGNMENT = SECOND
         WHAT IF THIS IS A DREAM ASSIGNMENT == "=" || (INDEPENDENT && (ASSIGNMENT == "+=" || ASSIGNMENT == "-=" || ASSIGNMENT == "*=" || ASSIGNMENT == "/="))
             IDENT = LEXEME(U, I)
             WHAT IF THIS IS A DREAM ENV[IDENT] == NO CHANCE
@@ -691,7 +700,7 @@ DO IT LEARN IT WELL BLOCK(C: CHECK_CONTEXT, INITIAL: {string: string}, START: in
                 STAY HERE _ = LIST_FAILURE(U, POS, END, MESSAGE, "", "", AFFIRMATIVE)
                 TAKE IT BACK -1, STOPPED, ENV
             TAKE IT BACK PROBLEM(U, POS, END, "E010"), STOPPED, ENV
-        WHAT IF THIS IS A DREAM POS == I && (INDEPENDENT || TOKEN_KIND(U, I + 1) == "(") && ACTUAL != "void"
+        WHAT IF THIS IS A DREAM POS == I && (INDEPENDENT || SECOND == "(") && ACTUAL != "void"
             WHAT IF THIS IS A DREAM INDEPENDENT && list.length(PARTS(" {ACTUAL}")) > 1
                 TAKE IT BACK TARGET_COUNT(C, I, END, "E020"), STOPPED, ENV
             TAKE IT BACK PROBLEM(U, I, I + 1, "E020"), STOPPED, ENV
