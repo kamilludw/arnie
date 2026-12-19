@@ -1863,6 +1863,35 @@ int main(void) {
                        input=source, check=True)
         self.assertEqual(int(subprocess.check_output([exe])), 2 * 4096 * 4)
 
+    def test_large_map_positions(self):
+        # Exercise both sides of the width transition without allocating
+        # a multi-gigabyte key table. The final dense index equals capacity.
+        runtime = Path("src/maps.h").read_bytes()
+        table = runtime[runtime.index(b"typedef struct {"):runtime.index(b"} Table;") + 8]
+        lookup = runtime[runtime.index(b"static size_t map_slot("):runtime.index(b"static size_t map_bucket(")]
+        code = (b"#include <stdint.h>\n#include <stddef.h>\ntypedef struct String String;\n" +
+                table + b"\n" + lookup + b"""
+int main(void) {
+    uint32_t small[2] = {0};
+    Table t = {.capacity=UINT32_MAX,.slots=small};
+    map_slot(&t,1,UINT32_MAX);
+    if (map_slot(&t,1,0)!=UINT32_MAX || map_slot(&t,0,0)) return 1;
+#if SIZE_MAX > UINT32_MAX
+    size_t wide[2] = {0};
+    t.capacity = (size_t)UINT32_MAX + 1;
+    t.slots = (void *)wide;
+    map_slot(&t,1,t.capacity);
+    if (map_slot(&t,1,0)!=t.capacity || map_slot(&t,0,0)) return 2;
+#endif
+    return 0;
+}
+""")
+        exe = self.exe.with_name("large-map")
+        subprocess.run(["cc", *shlex.split(os.getenv("CFLAGS", "")),
+                        "-std=c17", "-x", "c", "-", "-o", exe],
+                       input=code, check=True)
+        subprocess.run([exe], check=True)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
