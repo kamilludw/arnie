@@ -979,6 +979,20 @@ int main(int argc,char **argv) {
                 self.assertGreater(count, 0)
                 self.assertLess(count, 512 * limit + 32)
 
+    def test_unexpanded_reads(self):
+        n = 512
+        for line, limit in (("    STAY HERE _ = 1", 9),
+                            ('    TALK TO THE HAND "plain"', 6),
+                            (r'    TALK TO THE HAND "escaped \{X\}"', 6)):
+            with self.subTest(line=line):
+                reads = self.token_counts((line + "\n") * n)["SYNTAX.PROJECT"]
+                self.assertGreater(reads, n)
+                self.assertLess(reads, n * limit)
+        self.source.write_text("IT'S SHOWTIME\n    STAY HERE X = 42\n" +
+                               r'    TALK TO THE HAND "\{X\} {X}"' + "\n")
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]),
+                         b"{X} 42\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
