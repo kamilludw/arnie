@@ -468,6 +468,12 @@ static void collect_records(void) {
         };
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_zones) {
+        static const char *const chunks[] = {
+#include "../build/zones.inc"
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_bases) {
         static const char *const chunks[] = {
 #include "../build/bases.inc"

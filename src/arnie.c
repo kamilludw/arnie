@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks;
+static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -233,12 +233,18 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_clocks) && (p=strchr(p,'.'));) {
-                if (!has_clocks) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones) && (p=strchr(p,'.'));) {
+                if (!has_zones) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
                     if (end-cur >= 4 && !memcmp(end-4,"time",4) &&
-                        (end-cur == 4 || !word(end[-5]))) has_clocks = true;
+                        (end-cur == 4 || !word(end[-5]))) {
+                        has_clocks = true;
+                        const char *name = p+1;
+                        while (*name == ' ') ++name;
+                        if (!strncmp(name,"parseLocal",10) || !strncmp(name,"offsetSeconds",13))
+                            has_zones = true;
+                    }
                 }
                 p++;
                 while (*p == ' ') p++;
@@ -628,6 +634,8 @@ static Value builtin(Type scope, const char *start) {
         {TIME_SCOPE,"wall","wall_ms",-1-INT,{0},0,false,false},
         {TIME_SCOPE,"monotonic","monotonic_ms",-1-INT,{0},0,false,false},
         {TIME_SCOPE,"elapsed","elapsed_ms",-1-INT,{INT,INT},2,false,false},
+        {TIME_SCOPE,"parseLocal","parse_local",-1-INT,{STR,STR},2,false,false},
+        {TIME_SCOPE,"offsetSeconds","offset_seconds",-1-INT,{INT,STR},2,false,false},
         {TIME_SCOPE,"parse","parse_time",-1-INT,{STR},1,false,false},
         {TIME_SCOPE,"format","format_time",-1-STR,{INT},1,false,true},
         {STR,"concat","concat",STR,{STR,STR},2,false,true},

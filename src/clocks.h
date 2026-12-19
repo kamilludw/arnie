@@ -44,24 +44,24 @@ static int valid_stamp(int64_t ms) {
            ms < (int64_t)(year_start(10000)-year_start(1970))*DAY_MS;
 }
 
-static OptInt parse_time(String *s) {
+static OptInt parse_stamp(String *s, int local) {
     const char *p = s->bytes;
     size_t n = s->length;
-    if (n != 20 && n != 24 && n != 25 && n != 29) return (OptInt){0};
+    if (local ? (n != 19 && n != 23) : (n != 20 && n != 24 && n != 25 && n != 29)) return (OptInt){0};
     if (p[4]!='-' || p[7]!='-' || p[10]!='T' || p[13]!=':' || p[16]!=':') return (OptInt){0};
     int y = digits_at(p,4), m = digits_at(p+5,2), d = digits_at(p+8,2);
     int h = digits_at(p+11,2), min = digits_at(p+14,2), sec = digits_at(p+17,2);
     if (y < 1 || m < 1 || m > 12 || d < 1 || d > month_days(y,m) ||
         h < 0 || h > 23 || min < 0 || min > 59 || sec < 0 || sec > 59) return (OptInt){0};
     int fraction = 0;
-    if (n == 24 || n == 29) {
+    if (n == 23 || n == 24 || n == 29) {
         if (p[19]!='.' || (fraction=digits_at(p+20,3)) < 0) return (OptInt){0};
         p += 4;
         n -= 4;
     }
     if (n == 20) {
         if (p[19]!='Z') return (OptInt){0};
-    } else {
+    } else if (!local) {
         int oh = digits_at(p+20,2), om = digits_at(p+23,2);
         if ((p[19]!='+' && p[19]!='-') || p[22]!=':' || oh < 0 || oh > 23 ||
             om < 0 || om > 59) return (OptInt){0};
@@ -72,6 +72,8 @@ static OptInt parse_time(String *s) {
     int64_t ms = (int64_t)days*DAY_MS + ((h*60+min)*60+sec)*1000 + fraction;
     return valid_stamp(ms) ? (OptInt){1,ms} : (OptInt){0};
 }
+
+static OptInt parse_time(String *s) { return parse_stamp(s,0); }
 
 static OptString format_time(int64_t ms, int line, int column, size_t start, size_t end) {
     if (!valid_stamp(ms)) return (OptString){0};
