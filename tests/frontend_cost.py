@@ -1656,6 +1656,40 @@ IT'S SHOWTIME
                 self.assertEqual(p.returncode, 1)
                 self.assertEqual(json.loads(p.stderr)["code"], code)
 
+    def test_heading_comparisons(self):
+        # Count real comparisons between the project and body boundaries.
+        # Symbols and literals do not need the full declaration keyword scan.
+        code = Path("seed/scanner.c").read_text()
+        marker = "static int same(String *a, String *b) {"
+        self.assertEqual(code.count(marker), 1)
+        code = "static int resolving, comparisons;\n" + code.replace(
+            marker, marker + " comparisons+=resolving;")
+        code += r'''
+#undef main
+static void observe(const char *phase,size_t bytes) {
+    (void)bytes;
+    if (phase) resolving=!strcmp(phase,"SYNTAX.PROJECT");
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%d\n",comparisons);
+    return status || arc_live;
+}
+'''
+        exe = self.exe.with_name("heading-comparisons")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=code.encode(), check=True)
+        n = 512
+        bindings = "".join(f"    STAY HERE X_{i} = {i}\n    STAY HERE _ = X_{i}\n" for i in range(n))
+        nested = "    STAY HERE X = 1\n" + '    TALK TO THE HAND "first {X} then {"inner {X}"} end {X + 1}"\n' * n
+        for body, limit in ((bindings, 190), (nested, 440)):
+            with self.subTest(limit=limit):
+                self.source.write_text("IT'S SHOWTIME\n" + body)
+                comparisons = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+                self.assertGreater(comparisons, n)
+                self.assertLess(comparisons, limit * n)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
