@@ -29,7 +29,26 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/functions/apply.arn` or `build/bootstrap run examples/functions/apply.arn` to print `42`. Change the input in the callback signature to `bool` and the checker rejects the mismatch. A callback can also be forwarded to a matching parameter. Use `() => string` for a function with no arguments.
 
-The [native subset](./spec.html#named-function-values) accepts only scalar signatures on ordinary function parameters. Effectful callbacks, lambdas and capturing local state remain future work. The independent compiler and experimental IR do not support these signatures.
+Use `DO IT(int) => int` when the callback performs I/O. Pass `DOUBLE => TRACE` to run the two functions from left to right.
+
+```text
+DO IT LEARN IT WELL APPLY(F: DO IT(int) => int, X: int) int
+    TAKE IT BACK F(X)
+
+LEARN IT WELL DOUBLE(X: int) int
+    TAKE IT BACK X * 2
+
+DO IT LEARN IT WELL TRACE(X: int) int
+    TALK TO THE HAND X
+    TAKE IT BACK X + 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND APPLY(DOUBLE => TRACE, 20)
+```
+
+Run `build/arnie run examples/functions/compose.arn`. The first line is `40` from `TRACE`. The entry prints the returned value `41`. Here both the callback type and the function calling it need `DO IT`. Removing the marker on either one produces E018. Each extra stage takes the preceding scalar result as its only argument. Use named functions from the same module for each stage.
+
+The [native subset](./spec.html#named-function-values) accepts only scalar signatures on ordinary function parameters. Lambdas and capturing local state remain future work. The independent compiler and experimental IR do not support these signatures.
 
 ## Uppercase identifiers
 

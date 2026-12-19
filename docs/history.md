@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.26.0 · Effect-aware callbacks and function composition
+
+Run `make` then `build/arnie run examples/functions/compose.arn` to print `40` and `41`. The mixed compiler and bootstrap accept explicit callback effects and [named composition](./guide.html#named-function-values). Existing callback signatures stay pure. Chains require same-module functions and scalar links. Captures, independent compilation and experimental IR support remain outside this feature. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.25.0/arnie`. See [performance measurements](./performance.html).
+
 ## 0.25.0 · Named function values
 
 Run `make` and `build/arnie run examples/functions/apply.arn` to print `42`. The native compiler and bootstrap accept [pure named callbacks](./guide.html#named-function-values) with scalar inputs and one scalar result. Existing naming modes remain compatible. The opt-in independent compiler and IR retain their previous limits. Run `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.24.0/arnie`. See [performance measurements](./performance.html).

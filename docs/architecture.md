@@ -8,7 +8,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 ## Native callback parameters
 
-During signature collection the C checker records each callback shape in declaration storage and emits a C17 function pointer typedef before the enclosing prototype. It compares signatures structurally when forwarding a parameter or passing a named function. Only checked functions reach the generated pointer assignment. Indirect calls reuse the ordinary argument temporaries, result handling and diagnostics. The pointer owns no environment. String and byte arguments and results follow the usual ARC rules. Both formatters preserve the adjacent characters in `=>`.
+During signature collection the C checker records each callback shape in declaration storage and emits a C17 function pointer typedef before the enclosing prototype. It compares signatures structurally when forwarding a parameter or passing a named function. Only checked functions reach the generated pointer assignment. Indirect calls reuse the ordinary argument temporaries, result handling and diagnostics. The pointer owns no environment. String and byte arguments and results follow the usual ARC rules. The checker treats invocation of an effectful parameter as a source of effects for the call graph. For each named composition the emitter declares a typed wrapper at the argument site and writes its definition after the enclosing body in the same module cache fragment. The wrapper borrows the initial arguments, releases each managed intermediate after the next call and transfers the final result. Both formatters preserve the adjacent characters in `=>`.
 
 ## Identifier migration
 

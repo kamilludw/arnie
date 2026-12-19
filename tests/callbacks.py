@@ -180,3 +180,7 @@ with tempfile.TemporaryDirectory() as d:
     file.write_text(source.replace("GET(MESSAGE)", "GET(MESSAGE => MORE)").replace(
         "IT'S SHOWTIME", 'LEARN IT WELL MORE(X: string) string\n    TAKE IT BACK string.concat(X, "!")\n\nIT\'S SHOWTIME'))
     assert run("run", file) == "42\nOK!\n"
+
+example = Path("examples/functions/compose.arn")
+run("fmt", example, "--check")
+assert run("run", example) == Path("tests/output/compose.txt").read_text()

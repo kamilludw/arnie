@@ -1280,3 +1280,20 @@ The 64 original examples matched their migrated counterparts and the expected ou
 On macOS ARM64 with Apple Clang 21 and the default Make flags, `make bench BASELINE=/path/to/0.24.0/arnie` compared a935525 with v0.24.0. Both used uppercase names. Nine measured samples per task followed warmup. The candidate and baseline medians in milliseconds were 3.358 and 3.397 for checking 4,000 bindings, 10.278 and 10.151 for formatting, 35.163 and 35.326 for native builds, and 10.563 and 10.615 for execution. The checker doubling ratio was 1.313. Both passed the 3,000,000-step result check and produced 8,204 bytes of C and 33,432-byte executables. The report flagged no timing regressions.
 
 These workloads check existing programs. They do not measure indirect call overhead. Run `python3 tests/callbacks.py build/arnie` for callback correctness, including left-to-right evaluation and forwarding through 100,000 direct tail calls.
+
+## 0.26.0 callback effects and composition
+
+On Darwin ARM64 with Apple Clang 21 and default flags, `make bench BASELINE=/path/to/0.25.0/arnie` compared v0.25.0 with the compiler sources at 229e0f5 and VERSION 0.26.0. After warmup, nine alternating samples gave the following medians in milliseconds.
+
+| Task | 0.25.0 | 0.26.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.447 | 3.426 |
+| Format check | 9.808 | 10.240 |
+| Native build | 36.785 | 36.524 |
+| Native execution | 10.207 | 10.029 |
+
+Both passed the checksum, emitted 8,204 C bytes and produced 33,432-byte executables. Both checker doubling ratios were 1.304 and checker peak RSS was 2,490,368 bytes. Runtime peak RSS grew 16,384 bytes. No review thresholds fired. The format median rose 0.432 ms, below the 1 ms threshold.
+
+For a separate callback workload, tail-recurse 3,000,000 times from zero, passing a callback and replacing the accumulator with its result each step. Define ADD_ONE as integer addition by one and REDUCE as remainder modulo 999983. With STEP calling REDUCE(ADD_ONE(X)), native medians were 8.731 ms on v0.25.0 and 8.772 ms on the candidate. Passing ADD_ONE => REDUCE directly on the candidate took 8.795 ms. All runs printed 51 with empty stderr. These nine-sample medians include process startup and allow host optimization. They do not isolate dispatch cost.
+
+Running the v0.25.0 `tests/callbacks.py` took median 487 ms on the baseline and 499 ms on the candidate. The expanded suite took about 1.06 s on the candidate, including the new run, format and diagnostic cases. This measures additional test coverage and native builds. Run `python3 tests/callbacks.py build/arnie` and repeat with `build/bootstrap` for both paths.
