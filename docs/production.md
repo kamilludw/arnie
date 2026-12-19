@@ -16,7 +16,7 @@ Go's [library catalogue](https://pkg.go.dev/std) provides a checklist for common
 
 | Releases | Demonstration required |
 |---|---|
-| 0.25–0.28 | Named function values, effect-aware callbacks and composition, explicit typed lambdas, then immutable closures. |
+| 0.25–0.28 | Named function values in 0.25.0, effect-aware callbacks and composition in 0.26.0, explicit typed lambdas in 0.27.0, then immutable closures in 0.28.0. |
 | 0.29–0.32 | A typed collection pipeline that preserves evaluation order and failure semantics under optimisation. |
 | 0.33–0.42 | A multilingual data converter with decimal rounding, time zones, byte codecs and reproducible fixtures. |
 | 0.43–0.54 | A CLI that streams a large CSV input, converts records to JSON and closes files correctly on failure. |

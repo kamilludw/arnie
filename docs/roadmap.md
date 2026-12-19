@@ -4,7 +4,7 @@ section: ROADMAP
 ---
 # When Arnie compiles Arnie
 
-The mixed compiler remains the default throughout the roadmap. Keep the handwritten C checker, emitter and bootstrap in production indefinitely. The independent compiler is an opt-in experiment. For an [independent rebuild](./guide.html#rebuild-the-independent-compiler), use a separate executable. To roll back, select `build/arnie` again or run `make clean && make` in a clean checkout of the last known-good release tag.
+The mixed compiler remains the default throughout the roadmap. Keep the handwritten C checker, emitter and bootstrap in production indefinitely. The independent compiler is an opt-in experiment. For an [independent rebuild](./guide.html#rebuild-the-independent-compiler), use a separate executable. For rollback, select `build/arnie` again or run `make clean && make` in a clean checkout of the last known-good release tag.
 
 ## C-led development through 1.0
 
