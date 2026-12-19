@@ -176,6 +176,23 @@ Operands and arguments evaluate left to right. Binary arithmetic is left associa
 
 Float literals require decimal digits on each side of the point and allow no exponent. Round to nearest with ties to even, allowing subnormals and underflow to zero. Reject literal overflow with E011. The pure call `float.fromInt(N)` rounds an int using the same rule. The pure call `int.fromFloat(X)` returns int? truncated toward zero for −2⁶³ ≤ X < 2⁶³ and NO CHANCE otherwise, including infinities and NaN.
 
+### Checked numeric operations
+
+In the mixed compiler and bootstrap these built-ins are pure. Arguments must have the indicated types. Each optional result is `NO CHANCE` on failure and requires the ordinary presence check.
+
+| Call | Result | Rule |
+|---|---|---|
+| `float.fromIntExact(N)` | float? | Require an int exactly representable in binary64. This includes some values beyond ±2⁵³. |
+| `int.fromFloatExact(X)` | int? | Require a finite integral float in [−2⁶³, 2⁶³). Both zeros convert to 0. |
+| `float.abs(X)` | float | Magnitude, including positive zero for either zero. |
+| `float.floor(X)`, `float.ceil(X)`, `float.trunc(X)`, `float.round(X)` | float | Round down, up, toward zero or to nearest with halfway cases away from zero, respectively. Zero results retain the input sign. |
+| `float.sqrt(X)` | float? | Nonnegative input. Preserve negative zero. |
+| `float.log(X)`, `float.exp(X)` | float? | Natural logarithm requires positive input. Exponential accepts any finite input. |
+| `float.sin(X)`, `float.cos(X)` | float? | Radians. Sine preserves signed zero. |
+| `float.hypot(X, Y)` | float? | Euclidean length, positive zero at the origin. |
+
+X and Y are floats. Absolute value and rounding propagate NaN and accept infinities. All float? math calls reject nonfinite inputs and nonfinite results, including overflow. Finite underflow results, including zero, are valid. Tests compare exact conversions, rounding and signed zeros exactly. For nontrivial square roots and transcendental reference vectors the tolerance is relative error at most 2e−15 with no absolute allowance. The host C math library determines the last bits. Public IR and the independent compiler omit these new calls.
+
 Printing and the pure call `string.fromFloat(X)` use C-locale `%.17g` for finite values, preserving negative zero as `-0`. Special values print as `inf`, `-inf` or `nan`. Output can include an exponent or omit the decimal point.
 
 Collections have value semantics. Infer the element type from homogeneous contents or an annotation. Empty literals need a type context. A missing map key produces an optional. Replacing a map entry preserves its position. Iteration follows insertion order, including for sets. Indices start at zero. Ranges and slices exclude the upper endpoint. Out-of-bounds access traps. Text has no integer subscript. Use explicit byte or character operations.

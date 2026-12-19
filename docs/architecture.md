@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native numeric calls
+
+The built-in table in `src/arnie.c` checks argument types and emits temporaries in source order. Absolute value and rounding call C17 math functions directly. A conservative scan for dotted checked calls enables `OptFloat` and `src/numeric.h` even when all optional types are inferred. A matching fragment in a string or comment can include unused helpers. Simple float declarations require none.
+
+The helpers reuse the range guard in `to_int` before casting and compare round trips to detect lost precision. This avoids an out-of-range cast when the largest signed integer rounds to 2⁶³. Math helpers check domains and finite results without relying on errno. They return scalar optionals by value with no managed allocation.
+
 ## Native list chains
 
 The bootstrap looks for dotted list calls during source discovery. When a list and a possible call are present, it interns the 25 pure unary and 25 accumulator signatures over the five scalars before module workers fork. This keeps callback IDs stable across serial and parallel emission. These declarations share storage with user signatures. The conservative scan can also match call text in strings or comments.

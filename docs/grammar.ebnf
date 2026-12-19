@@ -168,8 +168,10 @@ builtin     = listCall | mapCall | setCall
             | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"
             | "bytes", ".", "at", "(", expr, ",", expr, ")"
             | "bytes", ".", "slice", "(", expr, ",", expr, ",", expr, ")"
-            | "float", ".", "fromInt", "(", expr, ")"
-            | "int", ".", ("parse" | "fromFloat"), "(", expr, ")" ;
+            | "float", ".", ("fromInt" | "fromIntExact" | "abs" | "floor" | "ceil"
+                          | "trunc" | "round" | "sqrt" | "log" | "exp" | "sin" | "cos"), "(", expr, ")"
+            | "float", ".", "hypot", "(", expr, ",", expr, ")"
+            | "int", ".", ("parse" | "fromFloat" | "fromFloatExact"), "(", expr, ")" ;
 atom        = "self" | builtin
             | integer | float | string | "AFFIRMATIVE" | "NEGATIVE" | "NO CHANCE"
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"

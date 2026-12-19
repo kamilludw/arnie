@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.33.0 · Checked numeric operations
+
+Run `make` and `build/arnie run examples/numeric/distance.arn` to print `5` and `AFFIRMATIVE`. The mixed compiler and bootstrap add [exact conversions, rounding and math calls](./guide.html#checked-numeric-operations). Existing conversions retain their rounding and truncation rules. Invalid domains and nonfinite checked results give `NO CHANCE`. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.32.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.32.0 · Stable sorting and search
 
 Run `make` and `build/arnie run examples/collections/ordering.arn` to [sort words by length](./guide.html#stable-sorting-and-search) and find the first four-letter word. The mixed compiler and bootstrap accept two new list calls with pure integer keys. Existing calls are unchanged. These operations require scalar elements and search assumes ascending keys. The independent compiler and public IR do not support them. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.31.0/build/arnie`. See [measurements](./performance.html).

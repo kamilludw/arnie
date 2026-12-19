@@ -809,6 +809,22 @@ IT'S SHOWTIME
 
 Write a digit on both sides of the point. Convert both operands to the same type before arithmetic. Large integers may round when converted to float. Printing, interpolation and `string.fromFloat` use up to 17 significant digits, so adding 0.1 and 0.2 prints 0.30000000000000004. Use int for exact counts and remainder.
 
+## Checked numeric operations
+
+Run `build/arnie run examples/numeric/distance.arn`. A three-by-four triangle has a hypotenuse of five. Round up to count whole steps, then check that the result fits an integer.
+
+```text
+IT'S SHOWTIME
+    STAY HERE DISTANCE = float.hypot(3.0, 4.0)
+    WHAT IF THIS IS A DREAM DISTANCE != NO CHANCE
+        STAY HERE STEPS = int.fromFloatExact(float.ceil(DISTANCE))
+        WHAT IF THIS IS A DREAM STEPS != NO CHANCE
+            TALK TO THE HAND STEPS
+    TALK TO THE HAND float.sqrt(-1.0) == NO CHANCE
+```
+
+This prints `5` and then `AFFIRMATIVE` because a negative number has no real square root. Use `float.fromIntExact` for the reverse conversion when every digit matters. For example, 9007199254740993 rounds to 9007199254740992 with `float.fromInt` and gives `NO CHANCE` with `float.fromIntExact`. See [numeric domains and precision](./spec.html#checked-numeric-operations) for the other calls.
+
 ## Lists and iteration
 
 Run `./build/arnie run examples/lists.arn`. Appending blue leaves two tokens in the original list. The slice includes green and blue, indexed from zero again.

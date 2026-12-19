@@ -1399,3 +1399,20 @@ Both compilers emitted 8,204 C bytes and 33,432 native bytes. Peak check RSS was
 For a native workload, extract main.arn from `tests/milestones/0.32.0.sh`, emit C and compile the original 35,963 bytes with `cc -std=c17 -O2` before adding probe instrumentation. Warm once, then time nine subprocess runs with captured output. Each returned the two expected five-item sequences and indices 1, 0, 0 and 4096 with empty stderr. Median elapsed time was 1.7928 ms including startup, reverse input construction, sorting, validation of all 4,096 source and result pairs and both boundary searches. Other tests ran concurrently. These timings cover one machine and cheap integer keys.
 
 With the sanitizer-built mixed compiler and bootstrap respectively, `/usr/bin/time -p sh tests/milestones/0.32.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.10 and 0.11 s in single runs including native compilation. Instrumenting the key function counted 13 comparisons below the first key and 12 above the last. The empty search made none. The corresponding `/usr/bin/time -p python3 tests/ordering.py build/arnie` runs took 0.34 s each, including diagnostic checks and a native address and undefined behavior sanitizer build with zero live ARC objects and bytes at exit.
+
+## 0.33.0 checked numeric operations
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.32.0/build/arnie` compared Git worktrees at v0.32.0 and 69ef274 with VERSION set to 0.33.0. Output validation passed without review warnings. Nine alternating pairs after warmup gave these medians including startup.
+
+| Workload | 0.32.0 (ms) | 0.33.0 (ms) |
+|---|---:|---:|
+| Check 4,000 bindings | 3.7260 | 3.7701 |
+| Format 4,000 bindings | 11.9655 | 12.0138 |
+| Native build | 48.7092 | 49.4985 |
+| Recurrence | 10.6989 | 10.7873 |
+
+Both emitted 8,204 C bytes and 33,432 native bytes. Peak check RSS stayed at 2,523,136 bytes and runtime RSS went from 1,458,176 to 1,474,560 bytes. Check doubling rose from 1.273× to 1.297×. Candidate native builds ranged from 42.53 to 55.09 ms with MAD 3.155 ms. Other verification work ran concurrently.
+
+For a native workload, loop over I from 1 through 1,000,000 and compute `float.sqrt(float.fromInt(I))`. On presence, apply `float.ceil` and then `int.fromFloatExact`. Add each present integer to an initially zero total. Emit C (9,765 bytes) and build with `cc -std=c17 -O2`. After one warmup, nine subprocess runs with output capture took a median 2.6148 ms including startup. Each printed 667166500 with empty stderr, matching Python's `sum(math.isqrt(i) + 1 for i in range(1000000))`. This measures successful calls on one machine and allows compiler optimizations.
+
+Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.33.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.08 s each. The corresponding `/usr/bin/time -p python3 tests/numeric.py build/arnie` runs took 0.37 and 0.35 s. These include diagnostics, formatter previews, evaluation order and a native build with address, undefined behavior and float cast overflow sanitizers.
