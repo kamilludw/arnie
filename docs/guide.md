@@ -763,6 +763,23 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Write a mixed-endian packet
+
+Run `build/arnie run examples/binary/packet.arn`. Write the two-byte marker 16706 in big-endian order (41 42 in hex), then the count 513 in little-endian order (01 02). The program prints 513.
+
+```text
+IT'S SHOWTIME
+    STAY HERE HEADER = bytes.writeBE(bytes.encode("...."), 0, 2, 16706)
+    WHAT IF THIS IS A DREAM HEADER != NO CHANCE
+        STAY HERE PACKET = bytes.writeLE(HEADER, 2, 2, 513)
+        WHAT IF THIS IS A DREAM PACKET != NO CHANCE
+            STAY HERE COUNT = bytes.readLE(PACKET, 2, 2)
+            WHAT IF THIS IS A DREAM COUNT != NO CHANCE
+                TALK TO THE HAND COUNT
+```
+
+Each call takes bytes, a zero-based offset and a width in octets. Writes also take the unsigned value and return a new packet. Check each optional before use. For incoming data, check the marker with `bytes.readBE` and require exactly four bytes. A three-byte packet lacks byte 3. A count above your protocol limit starts at byte 2. Any extra data starts at byte 4.
+
 ## Find capture offsets
 
 Run `build/arnie run examples/text/captures.arn`. The first pair, 1 and 5, covers 東京éé. The next pairs cover 東京 (1 to 3), 京 (2 to 3) and éé (3 to 5). Count code points from zero and exclude the end. The butterfly takes one position.

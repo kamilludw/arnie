@@ -1492,3 +1492,20 @@ Check doubling went from 1.324× to 1.321×. Peak check RSS stayed at 2,539,520 
 Write N copies of ASCII a without a newline. Check `ioRead` and `string.decode` for success and print `list.length(string.regex(S, "a*a*a*a*a*a*a*a*b"))` for decoded S. Build emitted C with `cc -std=c17 -O2`. After warmup, reverse size order each round for nine rounds. Every run printed 0 with empty stderr. Medians for 100,000, 200,000 and 400,000 characters were 8.758, 16.048 and 29.768 ms (1.83× then 1.85×). These include startup, I/O, decoding and output capture for one fixed nonmatching pattern.
 
 Single runs of `/usr/bin/time -p sh tests/milestones/0.37.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.10 and 0.11 s. Corresponding runs of `python3 tests/regex.py build/arnie` took 0.46 and 0.35 s including sanitizer-instrumented native checks.
+
+## 0.38.0 · Binary codecs
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.37.0/build/arnie` compared clean worktrees at v0.37.0 and 9cd7960. Output validation passed without review warnings. Nine alternating pairs after warmup gave these medians including startup.
+
+| Workload | 0.37.0 (ms) | 9cd7960 (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.4048 | 3.3474 |
+| Format 4,000 | 10.0509 | 10.4000 |
+| Native build | 36.9700 | 36.7809 |
+| Recurrence | 10.1668 | 10.1107 |
+
+Check doubling went from 1.410× to 1.426×. Peak check RSS stayed at 2,539,520 bytes and runtime RSS rose from 1,458,176 to 1,474,560. Both generated 8,204 C bytes and 33,432 native bytes. The compiler grew from 1,041,624 to 1,041,640 bytes. The candidate 500-name check included a 2.8638 ms sample with median 1.9099 and MAD 0.0756 ms.
+
+For I from 0 through 999,999, write I using `bytes.writeLE(B, 2, 4, I)` into the same original eight ASCII dots B. On success read the same field using `bytes.readLE` and add each present value to a running sum. Emit C (10,331 bytes) and compile with `cc -std=c17 -O2`. After one warmup, nine runs including startup and output capture took 14.852–16.897 ms with median 15.273 ms. Each printed 499999500000 with empty stderr. Writes copy the whole packet, so these times describe small packets only.
+
+Single runs of `/usr/bin/time -p sh tests/milestones/0.38.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.09 and 0.08 s. Corresponding runs of `python3 tests/fields.py build/arnie` took 0.44 s each, including sanitizer-instrumented native comparisons against Python wire bytes and a check for zero live ARC objects and bytes.

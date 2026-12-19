@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE HEADER = bytes.writeBE(bytes.encode("...."), 0, 2, 16706)
+    WHAT IF THIS IS A DREAM HEADER != NO CHANCE
+        STAY HERE PACKET = bytes.writeLE(HEADER, 2, 2, 513)
+        WHAT IF THIS IS A DREAM PACKET != NO CHANCE
+            STAY HERE COUNT = bytes.readLE(PACKET, 2, 2)
+            WHAT IF THIS IS A DREAM COUNT != NO CHANCE
+                TALK TO THE HAND COUNT
