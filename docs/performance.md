@@ -1433,3 +1433,28 @@ Check doubling was 1.603× and 1.506× respectively. Check peak RSS stayed at 2,
 For one million invoices, loop over I from 1 through 1,000,000. Parse `string.concat(string.fromInt(I), ".10")` at scale 2 and sum present `int.roundDecimal(CENTS * 5, 4, 2)` results. Emit C (10,488 bytes), build with `cc -std=c17 -O2` and run once to warm up. Nine subprocess runs including startup, string construction and output capture took 66.84–82.15 ms with a 71.34 ms median. All printed 2500003500000 with empty stderr, the sum of 5 × I + 1 for the positive ties.
 
 Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.34.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.09 and 0.08 s. The corresponding `/usr/bin/time -p python3 tests/decimals.py build/arnie` runs took 0.20 s each including diagnostics, formatter checks and sanitizer-instrumented native vectors.
+
+## 0.35.0 Unicode traversal
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.34.0/build/arnie` compared Git worktrees at v0.34.0 and ff154cc. Both passed output validation with no review warnings. These medians cover nine alternating rounds after warmup.
+
+| Workload | 0.34.0 (ms) | 0.35.0 (ms) |
+|---|---:|---:|
+| Check 4,000 | 4.0370 | 4.0066 |
+| Format 4,000 | 12.2939 | 12.8256 |
+| Native build | 50.3614 | 48.2564 |
+| Runtime | 10.8499 | 10.9271 |
+
+Check doubling went from 1.317× to 1.292×. Peak check and runtime RSS each rose by 16,384 bytes to 2,539,520 and 1,474,560 bytes respectively. The embedded data increased compiler size from 975,416 to 1,025,048 bytes. Both compilers emitted 8,204 C bytes and produced 33,432 native bytes for the recurrence. The candidate native build ranged from 40.4562 through 52.3161 ms with MAD 2.2898 ms. Other verification ran concurrently.
+
+For Unicode input, repeat the 41-byte literal in `examples/graphemes.arn` 10,000 times in a file without newlines. Use `ioRead` and `string.decode`, check both results and print one of the following expressions for decoded S. Emit three programs with the candidate and build with `cc -std=c17 -O2`. Warm each once, then reverse order each round over nine rounds. All outputs matched with empty stderr.
+
+| Expression | Output | Generated C bytes | Median (ms) |
+|---|---:|---:|---:|
+| `string.length(S)` | 130000 | 11,179 | 2.845 |
+| `list.length(string.codePoints(S))` | 130000 | 14,447 | 2.790 |
+| `list.length(string.graphemes(S))` | 60000 | 71,722 | 4.250 |
+
+These times include startup, file I/O, decoding, output capture and releasing results. They do not isolate segmentation or establish a speedup. Cluster traversal allocates 60,000 strings on this input.
+
+Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.35.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.13 and 0.12 s. Corresponding runs of `python3 tests/code_points.py build/arnie` took 0.42 and 0.41 s, and `python3 tests/graphemes.py build/arnie` took 0.42 and 0.40 s. These include sanitizer-instrumented native checks for zero live ARC objects and bytes. All 766 Unicode 17.0.0 grapheme cases passed.
