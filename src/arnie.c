@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones;
+static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -233,10 +233,12 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones) && (p=strchr(p,'.'));) {
-                if (!has_zones) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+                if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
+                    if (end-cur >= 6 && !memcmp(end-6,"random",6) &&
+                        (end-cur == 6 || !word(end[-7]))) has_random = true;
                     if (end-cur >= 4 && !memcmp(end-4,"time",4) &&
                         (end-cur == 4 || !word(end[-5]))) {
                         has_clocks = true;
@@ -621,7 +623,7 @@ static Value string_expression(const char *start) {
 }
 
 // All operands become temporaries before the generated runtime call.
-enum { TIME_SCOPE = -100 };
+enum { TIME_SCOPE = -100, RANDOM_SCOPE = -101 };
 static Value builtin(Type scope, const char *start) {
     typedef struct {
         Type scope;
@@ -631,6 +633,8 @@ static Value builtin(Type scope, const char *start) {
         bool checked, allocates;
     } Builtin;
     static const Builtin calls[] = {
+        {RANDOM_SCOPE,"at","random_at",INT,{INT,INT},2,false,false},
+        {RANDOM_SCOPE,"entropy","random_entropy",-1-INT,{0},0,false,false},
         {TIME_SCOPE,"wall","wall_ms",-1-INT,{0},0,false,false},
         {TIME_SCOPE,"monotonic","monotonic_ms",-1-INT,{0},0,false,false},
         {TIME_SCOPE,"elapsed","elapsed_ms",-1-INT,{INT,INT},2,false,false},
@@ -690,7 +694,7 @@ static Value builtin(Type scope, const char *start) {
     for (size_t i=0; i<sizeof calls/sizeof *calls; ++i)
         if (calls[i].scope == scope && take(calls[i].name)) { op = &calls[i]; break; }
     if (!op || !take("(")) fail(4,"expected a built-in call");
-    if (scope == TIME_SCOPE && !op->arity) {
+    if ((scope == TIME_SCOPE || scope == RANDOM_SCOPE) && !op->arity) {
         require_effect((int)(start-line)+1);
         if (current) current->uses_io = true;
     }
@@ -790,6 +794,11 @@ static Value atom(Type context) {
             cur = member;
             return list_builtin(context);
         }
+    }
+    cur = prefix;
+    if (take("random") && !imported(module,"random") && !find("random")) {
+        spaces();
+        if (*cur == '.') return builtin(RANDOM_SCOPE,prefix);
     }
     cur = prefix;
     if (take("time") && !imported(module,"time") && !find("time")) {

@@ -462,6 +462,9 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
+    if (has_random) emit("%s",
+#include "../build/random.inc"
+    );
     if (has_clocks) {
         static const char *const chunks[] = {
 #include "../build/clocks.inc"
