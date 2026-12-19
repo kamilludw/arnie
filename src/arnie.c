@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric;
+static bool has_numeric, has_decimal;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -195,13 +195,16 @@ static const char *cache_dir;
 static void cache_declaration(void);
 
 // Optional numeric results can be inferred without a '?' anywhere in the source.
-static bool numeric_call(const char *p) {
+static bool numeric_call(const char *p, bool decimal) {
     static const char *names[] = {
         "sqrt","log","exp","sin","cos","hypot","fromIntExact","fromFloatExact"
     };
-    for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
-        size_t n = strlen(names[i]);
-        if (strncmp(p,names[i],n)) continue;
+    static const char *decimals[] = {"parseDecimal","rescaleExact","roundDecimal"};
+    const char **calls = decimal ? decimals : names;
+    size_t count = decimal ? sizeof decimals/sizeof *decimals : sizeof names/sizeof *names;
+    for (size_t i=0; i<count; ++i) {
+        size_t n = strlen(calls[i]);
+        if (strncmp(p,calls[i],n)) continue;
         p += n;
         while (*p == ' ') p++;
         return *p == '(';
@@ -229,10 +232,11 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
-                if (!has_numeric && numeric_call(p)) has_numeric = true;
+                if (!has_numeric && numeric_call(p,false)) has_numeric = true;
+                if (!has_decimal && numeric_call(p,true)) has_decimal = true;
                 bool sort = !strncmp(p,"sortby",6);
                 if (sort) p += 6;
                 else if (!strncmp(p,"lowerbound",10)) p += 10;
@@ -612,6 +616,9 @@ static Value builtin(Type scope, const char *start) {
         {FLOAT,"cos","checked_cos",-1-FLOAT,{FLOAT},1,false,false},
         {FLOAT,"hypot","checked_hypot",-1-FLOAT,{FLOAT,FLOAT},2,false,false},
         {STR,"fromFloat","from_float",STR,{FLOAT},1,false,true},
+        {INT,"parseDecimal","parse_decimal",-1-INT,{STR,INT},2,false,false},
+        {INT,"rescaleExact","rescale_exact",-1-INT,{INT,INT,INT},3,false,false},
+        {INT,"roundDecimal","round_decimal",-1-INT,{INT,INT,INT},3,false,false},
         {INT,"parse","parse_int",-1-INT,{STR},1,false,false},
         {BYTES,"encode","encode",BYTES,{STR},1,false,false},
         {BYTES,"length","byte_length",INT,{BYTES},1,false,false},

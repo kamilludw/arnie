@@ -462,6 +462,9 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
+    if (has_decimal) emit("%s",
+#include "../build/decimal.inc"
+    );
     if (has_numeric) emit("%s",
 #include "../build/numeric.inc"
     );
