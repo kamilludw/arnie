@@ -1053,6 +1053,40 @@ int main(int argc,char **argv) {
             self.assertEqual(error["message"], "oversized line or NUL byte" if bad == b"\0"
                              else "invalid UTF-8")
 
+    def test_statement_decoding(self):
+        marker = "static OptString decode(String *s) {"
+        text = Path("seed/scanner.c").read_text()
+        self.assertEqual(text.count(marker), 1)
+        text = text.replace(marker, "static int in_body, decodes;\n" + marker +
+                            " if (in_body) ++decodes;")
+        text += r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) in_body=1;
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%d\n",decodes);
+    return status || !in_body || arc_live;
+}
+'''
+        exe = self.exe.with_name("statement-decodes")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=text.encode(), check=True)
+        prefix = "IT'S SHOWTIME\n    LIQUID METAL N = 3\n    N = 7\n    TALK TO THE HAND N\n"
+        for operand, cost in (("N", 1), ("7", 0), ('"label"', 0)):
+            with self.subTest(operand=operand):
+                counts = []
+                for n in (1, 257):
+                    self.source.write_text(prefix + f"    TALK TO THE HAND {operand}\n" * n)
+                    out = subprocess.check_output([exe, "check-arnie", ".", self.source])
+                    counts.append(int(out))
+                self.assertEqual(counts[1] - counts[0], cost * 256)
+        self.source.write_text(prefix)
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"7\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
