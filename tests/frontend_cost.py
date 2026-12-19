@@ -1232,6 +1232,54 @@ int main(int argc,char **argv) {
                 subprocess.run([*app, "fmt", path, "--check"], check=True)
                 self.assertEqual(subprocess.check_output([*app, "run", path]), expected)
 
+    def test_input_storage(self):
+        # Count real allocator requests and compare them with the observer.
+        # The final string may resize its own buffer, but a separate copy
+        # would require another fresh allocation while the input is live.
+        for root in ("scanner", "driver"):
+            source = Path("seed", root + ".c").read_text()
+            source = source[:source.index("\n", source.index("static void ioStatus("))]
+            source = r"""
+#include <stdlib.h>
+static size_t fresh, requested, observed;
+static void *allocate(void *p, size_t n) {
+    fresh += p == NULL;
+    requested += n;
+    return realloc(p,n);
+}
+#define malloc(n) allocate(NULL,n)
+#define realloc(p,n) allocate(p,n)
+""" + source + r"""
+static void element_arc(int t,void *p,int m) { (void)t; (void)p; (void)m; abort(); }
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    if (!phase) observed+=bytes;
+}
+int main(int argc, char **argv) {
+    (void)argc;
+    checker_observe=observe;
+    String path={.bytes=argv[1],.length=strlen(argv[1])};
+    IoResult result=ioRead(&path);
+    String *data=result.r0;
+    size_t n=strtoul(argv[2],NULL,10);
+    if (result.r1.Apresent || data->length!=n || data->bytes[n]) return 1;
+    for (size_t i=0;i<n;i++) if ((unsigned char)data->bytes[i]!=(unsigned char)i) return 2;
+    if (observed!=requested || observed<sizeof(String)+n+1) return 3;
+    if (arc_allocations!=1 || arc_bytes!=sizeof(String)+n+1) return 4;
+    arc(data,0);
+    printf("%zu\n",fresh);
+    return arc_live || arc_head || arc_bytes;
+}
+"""
+            exe = self.exe.with_name("input")
+            subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-DARNIE_ARC_STATS",
+                            "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                            "-x", "c", "-", "-o", exe], input=source.encode(), check=True)
+            for n in (0, 8191, 8192, 8193, 200000):
+                with self.subTest(root=root, n=n):
+                    self.source.write_bytes((bytes(range(256)) * (n // 256 + 1))[:n])
+                    self.assertEqual(int(subprocess.check_output([exe, self.source, str(n)])), 1)
+
     def test_decoded_returns(self):
         # The successful decode and optional projection each acquire one
         # reference. Returning the projection through another call needs no more.
