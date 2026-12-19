@@ -678,6 +678,29 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(peak, expected)
                 self.assertLess(peak, expected + 128)
 
+    def test_matched_reads(self):
+        n = 512
+        source = "".join(f"    STAY HERE V_{i} = {i}\n    STAY HERE _ = V_{i}\n" for i in range(n))
+        reads = self.token_counts(source)["SYNTAX.PROJECT"]
+        self.assertGreater(reads, n)
+        self.assertLess(reads, n * 30)
+
+    def test_matched_dumps(self):
+        valid = b"IT'S SHOWTIME\n    STAY HERE X = -1\n    TALK TO THE HAND X\n"
+        self.source.write_bytes(valid)
+        head = b"0 NAME 28 29 0\n1 target 28 29 0\n"
+        self.assertEqual(subprocess.check_output(["build/arnie", "parse", self.source]),
+                         head + b"2 INT 33 34 2\n3 unary- 32 34 2\n4 bind 18 34 0\n"
+                                b"5 NAME 56 57 5\n6 print 39 57 5\n7 entry 0 58 0\n8 module 0 58 0\n")
+        self.source.write_bytes(valid.replace(b" -1", b"").replace(b"HAND X", b"HAND 2"))
+        bad = subprocess.run(["build/arnie", "parse", self.source], capture_output=True, timeout=10)
+        self.assertEqual((bad.returncode, bad.stderr), (1, b"expected expression at byte 31\n"))
+        self.assertEqual(bad.stdout, head + b"2 INT 53 54 2\n3 print 36 54 2\n4 entry 0 55 0\n")
+        checked = subprocess.run(["build/arnie", "check", self.source, "--json"], capture_output=True)
+        self.assertEqual(checked.returncode, 1)
+        error = json.loads(checked.stderr)
+        self.assertEqual((error["code"], error["start"], error["end"]), ("E004", 31, 31))
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
