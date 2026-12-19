@@ -181,7 +181,7 @@ static _Noreturn void fail(int code, const char *msg) {
 static void spaces(void);
 static bool more(void);
 static void name(char *);
-static bool strict_names, legacy_names;
+static bool strict_names, legacy_names, name_sites;
 static bool screaming(const char *);
 #include <limits.h>
 #include "storage.h"
@@ -289,6 +289,13 @@ static void identifier(char *buf, bool nominal, bool host) {
     memcpy(buf,start,n);
     buf[n] = 0;
     if (host) return;
+    if (name_sites) {
+        fputc('[',stdout);
+        quoted(stdout,inputs[input].file);
+        printf(",%zu,%d,%d,",at.start,local_line(row),at.column);
+        quoted(stdout,buf);
+        puts("]");
+    }
     if (!legacy_names && screaming(buf)) {
         if (reserved_token(buf)) diagnostic(4,at,none,"reserved name");
         return;
@@ -660,7 +667,7 @@ static Value atom(Type context) {
     char *start = cur;
     char s[64];
     if (current && current->contract && take("self")) strcpy(s,"self");
-    else name(s);
+    else reference_name(s);
     if (imported(module,s)) return module_call(s,start,false,0,NULL);
     if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
@@ -791,7 +798,7 @@ static void destructure(bool mut, Parameter first) {
     spaces();
     char *start = cur;
     char s[64];
-    name(s);
+    reference_name(s);
     Function *f;
     Value bundle;
     if (imported(module,s)) bundle = module_call(s,start,false,n,&f);
@@ -866,7 +873,7 @@ static void assign(void) {
     char *start = cur;
     char s[64];
     if (current && current->contract && take("self")) strcpy(s,"self");
-    else name(s);
+    else reference_name(s);
     Local *l = find(s);
     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }

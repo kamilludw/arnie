@@ -247,9 +247,10 @@ int64_t driverIr(void) {
 
 int main(int argc, char **argv) {
     if (argc >= 4) {
+        name_sites = argc == 4 && !strcmp(argv[1],"--name-sites") && !strcmp(argv[2],"check");
         strict_names = !strcmp(argv[1],"--strict-names");
         legacy_names = !strcmp(argv[1],"--legacy-names");
-        if (strict_names || legacy_names) {
+        if (strict_names || legacy_names || name_sites) {
             argv[1] = argv[0];
             argv++;
             argc--;

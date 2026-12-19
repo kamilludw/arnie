@@ -79,6 +79,25 @@ static Function *callable(const char *s) {
     return NULL;
 }
 
+// Only exempt a host spelling when the actual call resolves to the host.
+static void reference_name(char key[64]) {
+    spaces();
+    if ((strict_names || name_sites) && !strncmp(cur,"io",2)) {
+        const char *p = cur;
+        while (word(*p)) p++;
+        if (p-cur <= 63 && p[strspn(p," ")] == '(') {
+            memcpy(key,cur,(size_t)(p-cur));
+            key[p-cur] = 0;
+            Function *f = callable(key);
+            if (f && f->id == -1) {
+                identifier(key,false,true);
+                return;
+            }
+        }
+    }
+    name(key);
+}
+
 static bool interface_type(Type t) {
     return t >= RECORD && t < LIST && records[t-RECORD].interface;
 }

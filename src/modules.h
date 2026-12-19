@@ -35,6 +35,10 @@ static void select_input(int i) {
     input = i;
     module = inputs[i].module;
     source = inputs[i].stream;
+    if (name_sites) {
+        quoted(stdout,inputs[i].file);
+        putchar('\n');
+    }
     inputs[i].base = row;
     next_start = 0;
     if (!discovering && fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
