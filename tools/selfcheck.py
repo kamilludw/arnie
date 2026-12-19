@@ -26,7 +26,7 @@ def outputs(root):
     for unit, mode in (("scanner", "emit-c"), ("driver", "driver-c")):
         name = unit + ".c"
         data[name] = (root / "build" / name).read_bytes()
-        compare({name: data[name]}, {name: run(mode, f"src/{unit}.arn")})
+        compare({name: data[name]}, {name: run("--legacy-names", mode, f"src/{unit}.arn")})
         print(name, len(data[name]), hashlib.sha256(data[name]).hexdigest(), flush=True)
     for path in sorted((root / "examples").glob("*.arn")):
         source = str(path.relative_to(root))
@@ -37,7 +37,7 @@ def outputs(root):
                              ("type", "STAY HERE x: int = NEGATIVE", "E010")):
         source = name + ".arn"
         (root / source).write_text("IT'S SHOWTIME\n    " + body + "\n")
-        diagnostic = json.loads(run("check", source, "--json", status=1))
+        diagnostic = json.loads(run("--legacy-names", "check", source, "--json", status=1))
         if diagnostic["code"] != code or diagnostic["line"] != 2:
             raise ValueError(diagnostic)
         data[name + ".json"] = json.dumps(diagnostic, sort_keys=True).encode()
@@ -64,7 +64,7 @@ def main():
             root = Path(tmp, str(i))
             shutil.copytree(source, root)
             sp.run(["make", f"GENERATOR={generator}", "build/arnie"], cwd=root, check=True)
-            generator = f"../{i}/build/arnie"
+            generator = f"../{i}/build/arnie --legacy-names"
             if i >= 2:
                 stages.append(root)
 

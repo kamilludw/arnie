@@ -34,7 +34,7 @@ class Modules(unittest.TestCase):
         self.a.write_text(LIB)
 
     def command(self, *args, rc=0):
-        p = subprocess.run([ARNIE, *args], cwd=self.root, capture_output=True, timeout=10)
+        p = subprocess.run([ARNIE, "--legacy-names", *args], cwd=self.root, capture_output=True, timeout=10)
         self.assertEqual(p.returncode, rc, p.stderr)
         return p.stdout if not rc else p.stderr
 

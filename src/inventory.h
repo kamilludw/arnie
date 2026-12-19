@@ -20,7 +20,7 @@ static void project_files(void) {
             char *dir = modules[0].directory;
             for (;;) {
                 p += strspn(p," ");
-                size_t n = strspn(p,"abcdefghijklmnopqrstuvwxyz0123456789");
+                size_t n = strspn(p,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789_");
                 if (!n || n>63) break;
                 char component[64] = {0};
                 memcpy(component,p,n);

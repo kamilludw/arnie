@@ -1,5 +1,5 @@
 CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
-GENERATOR ?= build/bootstrap
+GENERATOR ?= build/bootstrap --legacy-names
 .PHONY: all test clean
 all: build/arnie
 
@@ -15,7 +15,7 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o build/driver.o -o $@
 
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
-	build/bootstrap build src/scanner.arn -o $@
+	build/bootstrap --legacy-names build src/scanner.arn -o $@
 
 build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/lists.h src/list_expr.h src/strings.h src/bytes.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
@@ -33,6 +33,13 @@ build/bootstrap: src/arnie.c src/io.h src/streams.h src/maps.h src/map_stats.h s
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	python3 tests/historical.py "$(MAKE)" "$(CFLAGS)"
+	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/independent.py build/arnie build/independent
+
+.PHONY: historical
+historical:
 	sh tests/milestones/0.23.15.sh "$(CURDIR)/build/independent"
 	python3 tests/rebuild.py build/independent
 	sh tests/milestones/0.23.14.sh "$(CURDIR)/build/arnie"

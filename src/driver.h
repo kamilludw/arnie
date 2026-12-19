@@ -246,11 +246,14 @@ int64_t driverIr(void) {
 #endif
 
 int main(int argc, char **argv) {
+    const char *policy = getenv("ARNIE_NAMES");
+    strict_names = !policy || strcmp(policy,"compat");
     if (argc >= 4) {
         name_sites = argc == 4 && !strcmp(argv[1],"--name-sites") && !strcmp(argv[2],"check");
-        strict_names = !strcmp(argv[1],"--strict-names");
+        bool strict = !strcmp(argv[1],"--strict-names");
         legacy_names = !strcmp(argv[1],"--legacy-names");
-        if (strict_names || legacy_names || name_sites) {
+        if (strict || legacy_names || name_sites) {
+            strict_names = strict;
             argv[1] = argv[0];
             argv++;
             argc--;

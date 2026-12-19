@@ -23,7 +23,7 @@ def invoke(cmd):
 
 
 def measure(compilers, mode, source, error=None):
-    commands = {name: [exe, mode, source] for name, exe in compilers.items()}
+    commands = {name: [exe, *(["--legacy-names"] if name == "candidate" else []), mode, source] for name, exe in compilers.items()}
     expected, _ = invoke(commands["bootstrap"])
     status, out, err = expected
     if error:

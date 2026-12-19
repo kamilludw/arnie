@@ -514,10 +514,13 @@ DO IT LEARN IT WELL checkImports(units: [Unit]) int
                     STAY HERE data = bytes.encode(part)
                     WHAT IF THIS IS A DREAM part == "list" || part == "map" || bytes.length(data) > 63
                         TAKE IT BACK reject(u, j, "invalid module")
+                    STAY HERE uppercase = bytes.at(data, 0) >= 65 && bytes.at(data, 0) <= 90
                     LIQUID METAL n = 0
                     REPEAT n < bytes.length(data)
                         STAY HERE ch = bytes.at(data, n)
-                        WHAT IF THIS IS A DREAM (ch < 97 || ch > 122) && (n == 0 || ch < 48 || ch > 57)
+                        STAY HERE letter = (uppercase && ch >= 65 && ch <= 90) || (!uppercase && ch >= 97 && ch <= 122)
+                        STAY HERE separator = uppercase && ch == 95 && n + 1 < bytes.length(data) && bytes.at(data, n + 1) != 95
+                        WHAT IF THIS IS A DREAM !letter && !separator && (n == 0 || ch < 48 || ch > 57)
                             TAKE IT BACK reject(u, j, "invalid module")
                         n += 1
                     WHAT IF THIS IS A DREAM module != ""

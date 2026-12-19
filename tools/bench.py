@@ -12,24 +12,28 @@ import time
 from pathlib import Path
 
 
-def names(n):
+def names(n, uppercase=False):
+    prefix = "X" if uppercase else "x"
     return ("IT'S SHOWTIME\n" +
-            ''.join(f'    STAY HERE x{i} = {i}\n' for i in range(n)) +
-            ''.join(f'    STAY HERE _ = x{i}\n' for i in range(n)))
+            ''.join(f'    STAY HERE {prefix}{i} = {i}\n' for i in range(n)) +
+            ''.join(f'    STAY HERE _ = {prefix}{i}\n' for i in range(n)))
 
 
-def kernel(n):
+def kernel(n, uppercase=False):
     result = 1
     for _ in range(n):
         result = result * 48271 % 2147483647
-    return f"""IT'S SHOWTIME
+    source = f"""IT'S SHOWTIME
     LIQUID METAL state = 1
     LIQUID METAL n = {n}
     REPEAT n > 0
         state = state * 48271 % 2147483647
         n -= 1
     TALK TO THE HAND state
-""", f'{result}\n'.encode()
+"""
+    if uppercase:
+        source = source.replace("state", "STATE").replace(" n ", " N ")
+    return source, f'{result}\n'.encode()
 
 
 def stats(times):
@@ -64,16 +68,17 @@ print(resource.getrusage(resource.RUSAGE_CHILDREN).ru_maxrss)
 
 
 def measure(compilers, folder, repeats):
-    source, answer = kernel(3000000)
-    program = folder/'kernel.arn'
-    program.write_text(source)
     tasks, reports = {}, {}
     for key, exe in compilers.items():
+        uppercase = key == "candidate"
+        source, answer = kernel(3000000, uppercase)
+        program = folder/f'{key}-kernel.arn'
+        program.write_text(source)
         binary = folder/key
         jobs = tasks[key] = {}
         for n in (500,1000,2000,4000):
-            path = folder/f'names-{n}.arn'
-            path.write_text(names(n))
+            path = folder/f'{key}-names-{n}.arn'
+            path.write_text(names(n, uppercase))
             jobs[f'check_{n}'] = ([exe,'check',path],b'')
         jobs['format_4000'] = ([exe,'fmt',path,'--check'],b'')
         jobs['native_build'] = ([exe,'build',program,'-o',binary],b'')

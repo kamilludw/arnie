@@ -12,7 +12,7 @@ class Runner(unittest.TestCase):
         self.file = Path(directory.name) / "suite.arn"
 
     def invoke(self, command, *flags, status=0):
-        result = subprocess.run(["build/arnie", command, self.file, *flags],
+        result = subprocess.run(["build/arnie", "--legacy-names", command, self.file, *flags],
                                 capture_output=True, text=True, timeout=15)
         self.assertEqual(result.returncode, status, result.stderr)
         if result.stderr:

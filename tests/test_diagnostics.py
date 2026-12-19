@@ -11,7 +11,7 @@ class ReturnLocations(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             path = Path(tmp, "return.arn")
             path.write_bytes(program)
-            result = subprocess.run(["build/arnie", "check", path, "--json"], capture_output=True)
+            result = subprocess.run(["build/arnie", "--legacy-names", "check", path, "--json"], capture_output=True)
         self.assertEqual(result.returncode, 1)
         error = json.loads(result.stderr)
         self.assertEqual(error["code"], "E022")
