@@ -6,6 +6,47 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Scanner work and list capacity
+
+The [measurements](./scanner-costs.json) compare `889e8b3` and `a889eae`. Median whole-check time decreased on 18 of 19 workloads over 51 alternating pairs after warmup. The 4,000-binding difference is small relative to run-to-run variation. Peak RSS fell on 14 workloads in nine separate paired invocations of `/usr/bin/time -l`. Each cell gives the previous value first.
+
+| Workload | Whole check in ms | Peak RSS in bytes |
+| --- | ---: | ---: |
+| 4,000 declarations | 4.477 / 4.451 | 3,817,472 / 3,801,088 |
+| Reverse reads | 4.702 / 4.669 | 3,997,696 / 3,981,312 |
+| Mixed lookup | 4.450 / 4.343 | 3,801,088 / 3,768,320 |
+| Colliding names | 2.195 / 2.163 | 2,654,208 / 2,637,824 |
+| Field reads | 2.041 / 2.042 | 2,441,216 / 2,424,832 |
+| Record constructors | 2.286 / 2.284 | 2,588,672 / 2,572,288 |
+| Nested interpolation | 4.946 / 4.876 | 3,391,488 / 3,375,104 |
+| Scanner and ten imports | 19.945 / 19.813 | 5,816,320 / 5,849,088 |
+
+### Inside a linked check
+
+The following medians use 51 runs per revision in alternating order. A probe in separate linked executables timestamps file reads and scanner boundaries on the same 4,000-binding program. Setup includes host work before the scanner's file read. Classification includes token construction and append. Growth measures the time inside observed list reallocations during scanning, subtracted from classification. These short intervals include clock overhead. The linked total runs from entry through exit before process teardown. Individual phase medians need not sum to it.
+
+| Revision | Setup ms | Read ms | Validate ms | Classify ms | Grow ms | Linked total ms |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| `889e8b3` | 0.175 | 0.035 | 0.137 | 0.477 | 0.017 | 2.903 |
+| `78d0a73` direct bracket tests | 0.175 | 0.034 | 0.137 | 0.424 | 0.017 | 2.858 |
+| `13424d4` reuse initials | 0.174 | 0.035 | 0.137 | 0.423 | 0.018 | 2.856 |
+| `01a1df1` reuse indentation | 0.172 | 0.035 | 0.137 | 0.405 | 0.017 | 2.833 |
+| `a889eae` smaller growth steps | 0.175 | 0.035 | 0.137 | 0.414 | 0.017 | 2.853 |
+
+The fixed punctuation checks and initial-byte index reduced reads of literal bytes from 144,106 to 64,105. Reusing initial bytes and indentation reduced source reads from 589,371 to 509,369. The separate physical-file validation still examines every byte. The scanner preserves the original newline and space spans when looking through indentation for a continuation dot.
+
+The `scan-counts` and `scan-stages` keys use the revision order in the table with labels `889`, `delim`, `initial`, `continuation` and `candidate`. Counts report literal reads, source reads and consecutive reads at the same source index through the first spelling check. Time samples give nanoseconds ending at each named boundary. Memory rows give peak RSS, sampled interval heap peak, current heap use, reserved heap, external bytes, internal bytes and resident bytes.
+
+### Storage and release comparison
+
+At 256 KiB of initialized list data, growth changes from doubling plus one slot to adding half the length plus one. The [list example](./guide.html#list-storage-counters) shows the extra growth step on 100,000 integers. All elements and the shared prefix are unchanged. The 4,000-binding program reserved 786,416 bytes of token slots against 1,048,560 previously. Peak observed heap use fell from 1,531,920 to 1,269,776 bytes. Those values are medians of three separate runs sampling the allocator after successful requests and at phase boundaries. Samples can miss intermediate peaks.
+
+The instrumented task's final resident size rose from 3,948,544 to 4,014,080 bytes. Its external component held at 1,359,872 bytes. Reserved slots need not be physically resident and the allocator can retain pages. The smaller growth step increased linked time by 0.020 ms compared with the preceding revision. Large lists can require more reallocations and some final lengths can land on a larger capacity than before.
+
+Three unmodified benchmark comparisons with `889e8b3` gave 4,000-binding medians of 4.534, 4.463 and 4.480 ms previously and 4.358, 4.468 and 4.519 ms now. The next three reports compare v0.23.15 against the candidate. They gave 3.392, 3.330 and 3.456 ms previously and 4.388, 4.464 and 4.527 ms now. Two flagged `check_4000`. The first difference was just below the one-millisecond floor. The first release comparison measured formatting at 6.085 against 10.220 ms and peak check RSS at 3,866,624 against 2,473,984 bytes. Performance review remains open.
+
+Run `make`, then `python3 -B tests/frontend_cost.py` for deterministic checks. Run `make bench BASELINE=/path/to/previous/arnie` for the release comparison. Resolution and indexing now take 0.678 ms and body checking through exit takes 0.660 ms. Next, separate native map work from token and string ownership in those phases.
+
 ## String comparisons and process memory
 
 The [measurements](./linked-residency.json) compare `61a2723` and `2db5636`, previous value first. Median whole-check time fell on all 19 workloads. The table shows 51 alternating pairs after warmup with rotating workload order. Peak RSS comes from nine separate paired invocations of `/usr/bin/time -l` and fell on seven workloads.

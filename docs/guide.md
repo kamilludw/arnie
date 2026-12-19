@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `2db563647a416ac7fa8e51fe4c53eedc4ad86e7a`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `a889eae2342a11b701bae4c28cee2484972cdf27`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1794,7 +1794,17 @@ cc -std=c17 -O2 -DARNIE_LIST_STATS build/growth.c -o build/growth
 ./build/growth
 ```
 
-Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts explicit copies of existing slots, including slices, and each nonempty buffer allocation or growth. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
+Expect `LIST copied_bytes=800000 capacity_changes=19` on stderr. Once a list has at least 256 KiB of initialized elements, the next growth reserves about half as many new slots as the list already holds. For smaller lists, a growth reserves twice the length plus one slot. Shared appends copy only the visible prefix.
+
+The legacy example uses the original growth policy. Run the same comparison with the legacy compiler to see 18 capacity changes and the same copy count.
+
+```sh
+build/arnie --names=legacy emit-c tools/fixtures/examples/growth.arn > build/legacy-growth.c
+cc -std=c17 -O2 -DARNIE_LIST_STATS build/legacy-growth.c -o build/legacy-growth
+build/legacy-growth
+```
+
+The counter reports explicit copies of existing slots, including slices, and each nonempty buffer allocation or growth. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
 
 For a smaller comparison, keep the original three integers alive during the next append.
 
