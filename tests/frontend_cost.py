@@ -482,6 +482,44 @@ int main(int argc,char **argv) {
         self.assertIn(b"E007", plain.stderr)
         self.assertEqual(plain.stderr, measured.stderr)
 
+    def test_format_comparison(self):
+        # Count single-character host reads in an otherwise unchanged compiler.
+        text = Path("src/independent.c").read_text()
+        marker = "int64_t driverFormat(void) {"
+        self.assertEqual(text.count(marker), 1)
+        instrumented = text.replace(marker, r'''
+static size_t single_reads;
+static int read_character(FILE *f) { ++single_reads; return fgetc(f); }
+#undef fgetc
+#define fgetc(f) read_character(f)
+''' + marker)
+        instrumented += r'''
+#undef main
+int main(int argc,char **argv) {
+    (void)read_character;
+    int status = host_main(argc,argv);
+    fprintf(stderr,"reads=%zu\n",single_reads);
+    return status;
+}
+'''
+        exe = self.exe.with_name("compare")
+        subprocess.run(["cc", *shlex.split(os.getenv("CFLAGS", "")), "-std=c17", "-Isrc",
+                        "-Dmain=host_main", "build/arnie-scanner.o", "build/arnie-driver.o",
+                        "-x", "c", "-", "-o", exe], input=instrumented.encode(), check=True)
+        prefix = b"IT'S SHOWTIME\n    TALK TO THE HAND 42\n"
+        for size in (8191, 8192, 8193, 32768):
+            with self.subTest(size=size):
+                canonical = prefix + b"    # " + b"x" * (size - len(prefix) - 7) + b"\n"
+                self.assertEqual(len(canonical), size)
+                for version in (canonical, canonical[:-1], canonical[:-1] + b"  \n", canonical + b"\n"):
+                    self.source.write_bytes(version)
+                    result = subprocess.run([exe, "fmt", self.source, "--check"], capture_output=True)
+                    self.assertEqual(result.returncode, int(version != canonical), result.stderr)
+                    self.assertEqual(self.source.read_bytes(), version)
+                    if version != canonical:
+                        self.assertIn(b"needs formatting", result.stderr)
+                    self.assertIn(b"reads=0\n", result.stderr)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
