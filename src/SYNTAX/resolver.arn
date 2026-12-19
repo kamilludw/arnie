@@ -282,6 +282,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
         WHAT IF THIS IS A DREAM J == I && K != "NAME" && K != "NL" && K != "EOF" && K != ""
             J += 1
         LIQUID METAL TARGETS_OPEN = FN || LOOP || BIND || ARM
+        # A skipped declaration or statement head cannot be a separator.
+        LIQUID METAL PREV = ""
         # Find the terminator during the same walk that resolves the line.
         REPEAT
             STAY HERE T = TOKEN_KIND(U, J)
@@ -290,8 +292,6 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             WHAT IF THIS IS A DREAM T == "=" || T == ")" || T == "in"
                 TARGETS_OPEN = NEGATIVE
             WHAT IF THIS IS A DREAM T == "NAME"
-                STAY HERE PREV = TOKEN_KIND(U, J - 1)
-                STAY HERE NEXT = TOKEN_KIND(U, J + 1)
                 WHAT IF THIS IS A DREAM TARGETS_OPEN && (PREV == "(" || PREV == "," || J == I + 1)
                     STAY HERE S = LEXEME(U, J)
                     WHAT IF THIS IS A DREAM !TARGET_SPELLING(S)
@@ -301,7 +301,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     LIQUID METAL DECLARED = "inferred"
                     WHAT IF THIS IS A DREAM FN
                         FIELD_LABEL = "param"
-                    WHAT IF THIS IS A DREAM LISTING && NEXT == ":"
+                    WHAT IF THIS IS A DREAM LISTING && TOKEN_KIND(U, J + 1) == ":"
                         LIQUID METAL STOP = J + 2
                         REPEAT
                             STAY HERE DELIMITER = TOKEN_KIND(U, STOP)
@@ -321,6 +321,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                         I GUESS NOT
                             PENDING = list.append(PENDING, NEXT_PENDING)
                 I GUESS NOT
+                    STAY HERE NEXT = TOKEN_KIND(U, J + 1)
                     WHAT IF THIS IS A DREAM PREV != "." && !(NEXT == "=" && J != I)
                         STAY HERE S = LEXEME(U, J)
                         STAY HERE LOCAL, SPELLING, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, S, MEASURED)
@@ -371,6 +372,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                         TAKE IT BACK IMPORTS, REJECT(U, J, "expected call"), -1, INITIAL
                                     WHAT IF THIS IS A DREAM LISTING
                                         TALK TO THE HAND "ref {LOCATION(U, J)} {MEMBER_NAME} {ITEM.LOCATION}"
+            # A qualified reference also ends in a name.
+            PREV = T
             J += 1
         # No target is visible until its whole initializer has resolved.
         LIQUID METAL ORDINAL = 0
