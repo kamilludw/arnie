@@ -6,6 +6,24 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Project indexing and local storage
+
+Compare `ea4f3e1` with `103fd52`. On 4,000 binding pairs a private scanner probe counted nine complete walks of 40,005 tokens between project and body entry. Layout collection alone made four walks over all 40,000 tokens in the entry body, plus the five structural tokens per walk. Import checks, global resolution, signature collection, record sizing and implementation checks each walked the same list. One walk now builds ordered positions for these passes. Each pass still visits its own selected sites. Name resolution still checks every initializer.
+
+| Workload | Reads before | After sharing layout sites | After sharing headings | Before check ms | After check ms |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 4,000 binding pairs | 432,051 | 272,031 | 112,020 | 7.754 | 7.302 |
+| 1,500 nested interpolations | 420,106 | 258,066 | 96,038 | 7.644 | 7.168 |
+| Scanner and ten imported modules | 776,532 | 526,333 | 256,054 | 25.283 | 24.600 |
+
+The [raw results](./index-timings.json) include `indexing` counts for all five builds. Reads count all indexed token accesses in this phase, including the work outside full walks. Peak counts track live runtime strings and byte buffers during the phase. On the 4,000-binding case, storing scope-local positions cut cumulative map requests from 675,904 to 544,896 bytes. Sharing declaration spellings cut peak live strings and byte buffers from 8,005 to 4,006. The scanner graph retained a peak of 1,641 in both builds. The table uses nine alternating CLI samples after warmup. All builds checked the same candidate sources.
+
+Three runs of `python3 -B tools/bench.py --baseline /path/to/ea4f3e1/build/arnie --baseline-names uppercase` gave 4,000-binding check medians of 7.277–7.564 ms against 7.682–7.974 ms. Peak check RSS was 4,325,376 bytes against 4,587,520–4,603,904 bytes. Formatting took 9.125–9.338 ms against 9.575–9.710 ms.
+
+Against v0.23.15 the 4,000-binding check took 7.706 versus 3.397 ms, formatting took 9.561 versus 10.279 ms and peak check RSS was 4,308,992 versus 2,473,984 bytes. Checks at 1,000, 2,000 and 4,000 bindings triggered warnings. The 500-binding case cleared the threshold in this run and warned in the preceding comparison.
+
+Run `python3 -B tests/frontend_cost.py` after `make` to check indexed reads, scope payloads, retained spellings and diagnostics. Instrumented resolution and indexing fell from 2.062 to 1.618 ms. Parsing and expansion took 1.486 ms. Measure how often the parser checks the same token while consuming an already matched operand, alongside cursor ownership costs.
+
 ## Expression checking and formatter IO
 
 Compare `df903d9` with `ab604cd` on Apple silicon. The [raw results](./expression-timings.json) include three paired runs against the previous candidate, one against v0.23.15, separate phase measurements and both compiler profiles. Reproduce the candidate comparison with `python3 -B tools/bench.py --baseline /path/to/df903d9/build/arnie --baseline-names uppercase`.

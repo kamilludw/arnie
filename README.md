@@ -31,7 +31,7 @@ build/arnie run examples/namemode.arn
 build/arnie --names=legacy run tools/fixtures/examples/namemode.arn
 ```
 
-See [checker and formatter measurements](docs/performance.md#expression-checking-and-formatter-io) for remaining performance warnings.
+See [checker and formatter measurements](docs/performance.md#project-indexing-and-local-storage) for remaining performance warnings.
 
 ### Reproduce the migration
 

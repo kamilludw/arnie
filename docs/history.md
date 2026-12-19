@@ -8,7 +8,9 @@ section: RELEASES
 
 ## 0.24.0 · Self-hosted default candidate
 
-**Blocked from release pending performance review.** The [expression and formatter measurements](./performance.html#expression-checking-and-formatter-io) show that formatting now clears the timing threshold. All four checker sizes still warn against v0.23.15. Both compiler roots again produce `--profile` reports with byte-identical C. The [profiling example](./guide.html#profiling-a-translation) includes commands for both roots.
+**Blocked from release pending performance review.** [Project indexing and local storage](./performance.html#project-indexing-and-local-storage) reduced repeated token scans and peak memory on the binding workload. The latest comparison against v0.23.15 still warned on checks at 1,000, 2,000 and 4,000 bindings. The [forward reference exercise](./guide.html#referring-to-later-declarations) now checks both successful name resolution and a missing uppercase type.
+
+The earlier [expression and formatter measurements](./performance.html#expression-checking-and-formatter-io) show that formatting now clears the timing threshold. All four checker sizes still warn against v0.23.15. Both compiler roots again produce `--profile` reports with byte-identical C. The [profiling example](./guide.html#profiling-a-translation) includes commands for both roots.
 
 [Token reads and interpolation](./performance.html#token-reads-and-interpolation) records paired checks, formatting, peak memory and four remaining timing warnings against v0.23.15. Run `python3 -B tests/frontend_cost.py` after `make` to check token reads, storage and nested diagnostic spans.
 

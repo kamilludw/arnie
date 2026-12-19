@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `ab604cd20982768fac03b8abc3977f212d59af75`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `103fd521669a55d43443882443672bcf3e6612d0`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1303,16 +1303,18 @@ IT'S SHOWTIME
 To see where the checker looks for a type, run the smaller [forward reference](https://github.com/kludw/arnie/blob/main/examples/forward.arn). Remove the declaration from a temporary copy and check it again.
 
 ```sh
+build/arnie resolve examples/forward.arn
 build/arnie run examples/forward.arn
-sed '/^WHAT.*Box/,$d' examples/forward.arn >build/partial.arn
-build/arnie check build/partial.arn --json
+mkdir -p build/layout-sample
+sed '/^WHAT.*BOX/,$d' examples/forward.arn >build/layout-sample/partial.arn
+build/arnie check build/layout-sample/partial.arn --json
 ```
 
-The complete program prints 42. The last command fails with E017 immediately after `Box` in the function signature. Even though the copy also lacks an entry point, the checker reports the missing type first.
+The resolver links both uses of `BOX` to its declaration at byte 94 in file 0. The complete program prints 42. The last command fails with E017 immediately after `BOX` in the function signature at byte 39. Even though the copy also lacks an entry point, the checker reports the missing type first.
 
-Checking a private helper file on its own can produce E003 because the file has no entry, public declaration, test or benchmark. For example, `build/arnie check examples/maths/add.arn` reports a missing entry. Check `examples/modules.arn` to include both files from the imported maths module.
+Checking a private helper file on its own can produce E003 because the file has no entry, public declaration, test or benchmark. For example, `build/arnie check examples/MATHS/add.arn` reports a missing entry. Check `examples/modules.arn` to include both files from the imported maths module.
 
-A public declaration allows a library to be checked on its own. Generating a native executable still requires an entry. For example, checking `examples/maths/double.arn` alone reports the unresolved call to `plus`. Running `build/arnie emit-c examples/maths/double.arn` reports the missing entry first and writes no C.
+A public declaration allows a library to be checked on its own. Generating a native executable still requires an entry. For example, checking `examples/MATHS/double.arn` alone reports the unresolved call to `PLUS`. Running `build/arnie emit-c examples/MATHS/double.arn` reports the missing entry first and writes no C.
 
 ## Optional values
 
