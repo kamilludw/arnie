@@ -148,7 +148,9 @@ LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LIVE: [LOCAL_BINDING], LOCAL
                 ENTRIES = PARENTS[LEVEL].LIVE
             STAY HERE CANDIDATE = ENTRIES[HIT]
             WHAT IF THIS IS A DREAM CANDIDATE.NAME == IDENT
-                TAKE IT BACK CANDIDATE.TOKEN, KEY, PROBES
+                # On a hit, share the declaration spelling with the read set.
+                # A miss still returns the insertion key for this frame.
+                TAKE IT BACK CANDIDATE.TOKEN, CANDIDATE.NAME, PROBES
             OFFSET += 1
             KEY = "{HASH}/{OFFSET}"
         LEVEL += 1
@@ -299,14 +301,14 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                             PENDING = list.append(PENDING, NEXT_PENDING)
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM PREV != "." && !(NEXT == "=" && J != I)
-                        STAY HERE LOCAL, _, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, S, MEASURED)
+                        STAY HERE LOCAL, SPELLING, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, S, MEASURED)
                         PROBES += COMPARED
                         WHAT IF THIS IS A DREAM LOCAL != NO CHANCE
                             WHAT IF THIS IS A DREAM LISTING
                                 TALK TO THE HAND "ref {LOC} {S} {LOCATION(U, LOCAL)}"
                             WHAT IF THIS IS A DREAM NEXT != "="
                                 # Replacing an existing entry would copy the read set.
-                                STAY HERE USE = READ_KEY(READS, S, LOCAL)
+                                STAY HERE USE = READ_KEY(READS, SPELLING, LOCAL)
                                 WHAT IF THIS IS A DREAM READS[USE] == NO CHANCE
                                     READS = map.put(READS, USE, LOCAL)
                         I GUESS NOT
