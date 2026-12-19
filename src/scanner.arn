@@ -359,6 +359,10 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
         WHAT IF THIS IS A DREAM STYLE != 0
             OPENING = STACK[list.length(STACK) - 1]
         TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "delimiter", OPENING)
+    # Interpolation fragments feed the enclosing expression directly.
+    # Preserve physical EOF sentinels and any pending indentation closure.
+    WHAT IF THIS IS A DREAM BASE > 0 && LEVEL == 0
+        TAKE IT BACK TOKENS, 0
     WHAT IF THIS IS A DREAM !FRESH
         WHAT IF THIS IS A DREAM PARSING
             TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "NL", START = SIZE, END = SIZE))
