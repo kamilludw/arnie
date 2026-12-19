@@ -1245,3 +1245,32 @@ At fd3fa79, `make bench BASELINE=/path/to/0.23.14/build/arnie` validated outputs
 | Runtime | 9.6597 | 9.7043 |
 
 Both emitted 8,204 C bytes and a 33,432-byte executable. Check peak RSS stayed at 2,473,984 bytes. Runtime peak RSS rose from 1,458,176 to 1,474,560 bytes.
+
+## 0.24.0 uppercase identifiers
+
+On Darwin arm64 with Apple Clang 21 and `-O2`, revision `2414582` passed standalone `make bench`, `make bench BASELINE="$PWD/build/arnie"` and a paired run against the mixed 0.23.15 binary built from `6db3b0a`. All three validated output and reported zero threshold warnings.
+
+The candidate always uses uppercase identifiers. Before timing, the harness checks a one-binding uppercase source with the baseline. A clean check selects uppercase. E004 at the first binding selects legacy spelling only after a successful lowercase check. Other failures stop measurement. The JSON records each choice as `names`. Both sides used uppercase in the same-binary run. The previous release used lowercase. Neither path changes the number of locals, source lengths, arithmetic, iteration count or expected result.
+
+After one warmup, nine alternating pairs produced these medians. The two RSS rows are single observations from separate child processes. Other verification jobs overlapped the run, so small timing differences are inconclusive.
+
+| Workload | 0.23.15 | 0.24.0 |
+|---|---:|---:|
+| Check 4,000 names (ms) | 3.7113 | 4.0387 |
+| Format 4,000 names (ms) | 11.8285 | 12.4941 |
+| Native build (ms) | 42.8625 | 40.0569 |
+| Runtime (ms) | 10.6408 | 10.5042 |
+| Check peak RSS (bytes) | 2,473,984 | 2,473,984 |
+| Runtime peak RSS (bytes) | 1,458,176 | 1,474,560 |
+| Compiler (bytes) | 923,992 | 941,240 |
+
+Both generated 8,204 C bytes and a 33,432-byte native executable. The candidate's 2,000 to 4,000 check ratio was 1.356.
+
+Test costs include process startup. Python `time.perf_counter` around `subprocess.run` with captured streams, one warmup and three subsequent samples gave the following results.
+
+| Command | Median (ms) | Range (ms) |
+|---|---:|---:|
+| `sh tests/milestones/0.24.0.sh "$PWD/build/arnie"` | 86.321 | 84.154–87.785 |
+| `python3 -B -m unittest discover -s tests -p test_names.py` | 4,263.984 | 4,215.172–4,310.971 |
+
+The 64 original examples matched their migrated counterparts and the expected output files. The preview exported 55 directly with empty repeat previews. Nine needed explicit choices where a type and binding converged on the same spelling. The independent rebuild matched 131 artifacts in stages 2 and 3, including a 1,532,508-byte compiler bundle. The offline link and the frozen compiler recovery passed.
