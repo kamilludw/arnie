@@ -102,8 +102,7 @@ LEARN IT WELL SPACES(DATA: bytes, START: int) int
         I += 1
     TAKE IT BACK I
 
-LEARN IT WELL DOT(DATA: bytes, START: int) bool
-    STAY HERE I = SPACES(DATA, START)
+LEARN IT WELL DOT(DATA: bytes, I: int) bool
     TAKE IT BACK PEEK(DATA, I) == 46 && PEEK(DATA, I + 1) != 46
 
 # Operators are ASCII. Prefer a complete two-byte token when available.
@@ -261,7 +260,9 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
                     TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "newline", I), NEEDS_EXPANSION
                 I += 1
             I += 1
-            WHAT IF THIS IS A DREAM FRESH || list.length(STACK) > 0 || DOT(DATA, I)
+            # Look through indentation once, keeping the newline span separate.
+            STAY HERE AFTER = SPACES(DATA, I)
+            WHAT IF THIS IS A DREAM FRESH || list.length(STACK) > 0 || DOT(DATA, AFTER)
                 WHAT IF THIS IS A DREAM !PARSING
                     TALK TO THE HAND "BREAK {START} {I}"
             I GUESS NOT
@@ -270,7 +271,10 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
                 I GUESS NOT
                     TALK TO THE HAND "NL {START} {I}"
                 FRESH = AFFIRMATIVE
-            WIDTH = 0
+            WIDTH = AFTER - I
+            WHAT IF THIS IS A DREAM !PARSING && AFTER > I
+                TALK TO THE HAND "SPACE {I} {AFTER}"
+            I = AFTER
             GO ON
         WHAT IF THIS IS A DREAM FRESH
             WHAT IF THIS IS A DREAM WIDTH % 4 != 0 || WIDTH > LEVEL + 4 || (FIRST && WIDTH > 0)
