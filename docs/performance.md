@@ -1297,3 +1297,20 @@ Both passed the checksum, emitted 8,204 C bytes and produced 33,432-byte executa
 For a separate callback workload, tail-recurse 3,000,000 times from zero, passing a callback and replacing the accumulator with its result each step. Define ADD_ONE as integer addition by one and REDUCE as remainder modulo 999983. With STEP calling REDUCE(ADD_ONE(X)), native medians were 8.731 ms on v0.25.0 and 8.772 ms on the candidate. Passing ADD_ONE => REDUCE directly on the candidate took 8.795 ms. All runs printed 51 with empty stderr. These nine-sample medians include process startup and allow host optimization. They do not isolate dispatch cost.
 
 Running the v0.25.0 `tests/callbacks.py` took median 487 ms on the baseline and 499 ms on the candidate. The expanded suite took about 1.06 s on the candidate, including the new run, format and diagnostic cases. This measures additional test coverage and native builds. Run `python3 tests/callbacks.py build/arnie` and repeat with `build/bootstrap` for both paths.
+
+## 0.27.0 typed lambdas
+
+On Darwin ARM64 with Apple Clang 21 and default Make flags, `make bench BASELINE=/path/to/0.26.0/arnie` compared v0.26.0 with the compiler sources at 1cbed1e and VERSION 0.27.0. After warmup, nine alternating samples per compiler gave these medians.
+
+| Task (ms) | 0.26.0 | 0.27.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3500 | 3.4005 |
+| Format check | 10.3702 | 10.3768 |
+| Native build | 37.1348 | 37.0556 |
+| Native execution | 10.1465 | 10.2848 |
+
+Both passed the checksum, generated 8,204 C bytes and produced 33,432-byte executables. The checker doubling ratio rose from 1.393 to 1.402. Peak check RSS stayed at 2,490,368 bytes and runtime RSS rose 32,768 bytes. The raw report flagged no regressions. The largest median increase was 0.1383 ms on execution, below the 1 ms review threshold.
+
+For a separate callback workload, start at zero and tail-recurse 3,000,000 times, passing the callback unchanged and replacing the accumulator with its result each step. Use a named STEP computing `(X + 1) % 999983` on both versions. Then pass `(X: int) int => (X + 1) % 999983` on the candidate. All three native builds used `cc -std=c17 -O2` and printed 51 with empty stderr. After one warmup, nine rounds reversing order each time gave medians of 9.013, 9.158 and 9.394 ms respectively. These samples include startup and overlapped sanitizer checks. They cannot isolate callback overhead.
+
+With the optimized builds, single runs under `/usr/bin/time -p` took 0.23 s for `sh tests/milestones/0.27.0.sh "$PWD/build/arnie"`, 1.57 s for `python3 tests/callbacks.py build/arnie` and 1.61 s for `python3 tests/callbacks.py build/bootstrap`. The suite includes native builds, formatting and diagnostic checks. The generated C probe returned AB and XY with two allocations, zero live objects and zero live bytes.
