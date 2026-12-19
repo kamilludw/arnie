@@ -1144,6 +1144,23 @@ int main(int argc,char **argv) {
                 self.assertLess(units, n * budget)
                 self.assertLess(contexts, 8)
 
+    def test_statement_head_reads(self):
+        n = 512
+        pairs = "".join(f"    STAY HERE N_{i} = {i}\n    STAY HERE _ = N_{i}\n"
+                        for i in range(n))
+        prints = "    STAY HERE N = 1\n" + "    TALK TO THE HAND N\n" * n
+        for body, budget in ((pairs, 17), (prints, 6)):
+            with self.subTest(budget=budget):
+                reads = self.token_counts(body)["body"]
+                self.assertGreater(reads, n)
+                self.assertLess(reads, budget * n)
+        header = ("LEARN IT WELL BOTH(N: int) (int, int)\n"
+                  "    TAKE IT BACK N, N + 1\n\nIT'S SHOWTIME\n")
+        self.source.write_text(header + "    STAY HERE A: int, B = BOTH(20)\n"
+                               "    LIQUID METAL C: int = A\n    C += B\n"
+                               "    TALK TO THE HAND C\n")
+        self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"41\n")
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
