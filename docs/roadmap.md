@@ -4,7 +4,7 @@ section: ROADMAP
 ---
 # When Arnie compiles Arnie
 
-The mixed compiler remains the default. The C bootstrap and fallback remain supported. A self-hosted default, rollback rehearsal and retirement require a separate decision.
+The mixed compiler remains the default. The C bootstrap and fallback remain supported. A self-hosted default, the 0.25.0 rollback rehearsal and 0.26.0 retirement require a separate decision.
 
 [Milestone briefs](https://github.com/kludw/arnie/tree/main/milestones) · [What has shipped](./history.html) · [Build results](https://github.com/kludw/arnie/actions)
 

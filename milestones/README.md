@@ -66,8 +66,8 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.23.14](0.23.14.md) | Independent compiler build | 0.23.13 |
 | [0.23.15](0.23.15.md) | Independent fixed point | 0.23.14 |
 | [0.24.0](0.24.0.md) | Uppercase identifiers in the C checker | 0.23.15 |
-| [0.25.0](0.25.0.md) | Deferred independent rebuild and rollback | 0.24.0 |
-| [0.26.0](0.26.0.md) | Deferred retirement decision | 0.25.0 |
+| [0.25.0](0.25.0.md) | Independent rebuild and rollback | 0.24.0 |
+| [0.26.0](0.26.0.md) | Retire the handwritten compiler | 0.25.0 |
 | [0.27.0](0.27.0.md) | First-class functions | 0.26.0 |
 | [0.28.0](0.28.0.md) | Immutable closures | 0.27.0 |
 | [0.29.0](0.29.0.md) | Collection chaining | 0.28.0 |
@@ -149,6 +149,6 @@ See [the migration plan](../docs/roadmap.md) for the compiler transition. Versio
 
 ## Promotion
 
-Use one branch named milestone/X.Y.Z. Use milestone/0.24.0-c for naming. Preserve both earlier self-hosting branches as historical evidence. Test-only red commits and implementation commits travel together in one push. The CI release gate reads history, so preserve commits. A successful branch build allows a fast-forward of the same revision to main. The local coordinator verifies GitHub commit statuses and the exact main SHA before publishing. An existing release is never replaced. If publication fails, inspect the failure and retry the local checks on the same commit. Never queue another version while release or documentation checks are outstanding.
+Use one branch named milestone/X.Y.Z. The 0.25.0 rollback and 0.26.0 retirement briefs are deferred pending a separate decision. Use milestone/0.24.0-c for naming. Preserve both earlier self-hosting branches as historical evidence. Test-only red commits and implementation commits travel together in one push. The CI release gate reads history, so preserve commits. A successful branch build allows a fast-forward of the same revision to main. The local coordinator verifies GitHub commit statuses and the exact main SHA before publishing. An existing release is never replaced. If publication fails, inspect the failure and retry the local checks on the same commit. Never queue another version while release or documentation checks are outstanding.
 
 Local work depends on the Mac being awake and Codex available. GitHub hosts public PR checks and Pages. A fresh agent resumes from Git files and test evidence if a run is interrupted. End the queue after the last approved brief. Do not add speculative work.
