@@ -286,12 +286,17 @@ int64_t driverFormat(void) {
     row = 0;
     if (!preview) {
         if (fseek(source,0,SEEK_SET) || fseek(formatted,0,SEEK_SET)) return 2;
-        int c;
-        do {
-            c = fgetc(source);
-            if (c!=fgetc(formatted)) { changed=true; break; }
-        } while (c!=EOF);
-        if (ferror(source) || ferror(formatted)) return 2;
+        unsigned char original[8192], rendered[sizeof original];
+        for (;;) {
+            size_t n = fread(original,1,sizeof original,source);
+            size_t m = fread(rendered,1,sizeof rendered,formatted);
+            if (ferror(source) || ferror(formatted)) return 2;
+            if (n != m || memcmp(original,rendered,n)) {
+                changed = true;
+                break;
+            }
+            if (n < sizeof original) break;
+        }
     }
     char candidate[64];
     snprintf(candidate,sizeof candidate,"/dev/fd/%d",fileno(formatted));
