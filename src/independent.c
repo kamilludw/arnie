@@ -68,7 +68,8 @@ static void observe_translation(const char *function, size_t bytes) {
     if (!function) {
         allocation_calls++;
         requested_bytes += bytes;
-    } else if (!checking_bodies && !strcmp(function,"syntax.projectBodies")) {
+    } else if (!checking_bodies && (!strcmp(function,"SYNTAX.PROJECT_BODIES") ||
+                                    !strcmp(function,"syntax.projectBodies"))) {
         declarations = finish_phase(phase_start);
         checking_bodies = true;
         phase_start = profile_clock();
