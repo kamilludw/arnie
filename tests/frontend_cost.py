@@ -1317,6 +1317,39 @@ int main(void) {
                 self.assertGreaterEqual(searches, 512 + 508)
                 self.assertLess(searches, 512 + 508 + 10)
 
+    def test_member_label_decodes(self):
+        # Field labels and names after a dot have no unqualified binding.
+        source = Path("seed/scanner.c").read_text()
+        marker = "static OptString decode(String *s) {"
+        self.assertEqual(source.count(marker), 1)
+        source = ("static int resolving, decodes;\n" +
+                  source.replace(marker, marker + " decodes += resolving;"))
+        source += r'''
+#undef main
+static void observe(const char *phase,size_t bytes) {
+    (void)bytes;
+    if (phase) resolving=!strcmp(phase,"SYNTAX.PROJECT");
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int result=checker(argc,argv);
+    printf("%d\n",decodes);
+    return result || arc_live;
+}
+'''
+        exe = self.exe.with_name("labels")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        header = ("WHAT'S IN THIS POINT\n    VALUE: int\n\nIT'S SHOWTIME\n"
+                  "    STAY HERE P = POINT(VALUE = 1)\n    TALK TO THE HAND P.VALUE\n")
+        for expression in ("P.VALUE", "POINT(VALUE = 42)"):
+            with self.subTest(expression=expression):
+                counts = []
+                for n in (1, 512):
+                    self.source.write_text(header + f"    STAY HERE _ = {expression}\n" * n)
+                    counts.append(int(subprocess.check_output([exe, "check-arnie", ".", self.source])))
+                self.assertEqual(counts[1] - counts[0], 511)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
