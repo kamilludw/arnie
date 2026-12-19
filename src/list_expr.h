@@ -51,6 +51,7 @@ static Value list_item(Value a, int index) {
 }
 
 static Value subscript(Value a, char *start) {
+    if (a.type >= CALLBACK) fail(10,"cannot subscript a callback");
     if (a.type >= MAP) return map_lookup(a);
     if (a.type < LIST) fail(10,"subscript requires a list");
     Value lo = read_value(expr(1)), hi = lo;

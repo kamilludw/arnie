@@ -684,8 +684,9 @@ static Value atom(Type context) {
     if (imported(module,s)) return module_call(s,start,false,0,NULL);
     if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
+    if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
-    if (l->v.type >= CALLBACK) fail(10,"call the callback or pass it to a callback parameter");
+    if (l->v.type >= CALLBACK && context != VOID && context < CALLBACK) fail(10,"expected a scalar value");
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
@@ -865,6 +866,7 @@ static void binding(bool mut) {
     check_name(s,decl);
     Type annotation = t.type;
     Value v = expected_expr(1,annotation);
+    if (mut && v.type >= CALLBACK) fail(10,"callbacks require immutable bindings");
     if (annotation != VOID) v = contextual(v,annotation);
     else if (v.type == ABSENT) read_value(v);
     if (annotation != VOID && v.type != annotation) mismatch(10,v,annotation,decl,"initializer does not match type");
@@ -891,6 +893,7 @@ static void assign(void) {
     Local *l = find(s);
     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }
+    if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
     if (take(".")) {
         spaces();
@@ -1102,7 +1105,7 @@ static void iteration(int indent) {
     if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
         fail(3,"expected name or index, name followed by in");
     Value input = read_value(expr(1));
-    if (input.type < LIST) diagnostic(10,input.at,none,"iteration requires a list");
+    if (input.type < LIST || input.type >= CALLBACK) diagnostic(10,input.at,none,"iteration requires a list");
     int base = count;
     Value snapshot = {.type=input.type,.id=++temp};
     emit("%s v%d = v%d;\n",ctype_name(input.type),snapshot.id,input.id);

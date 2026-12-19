@@ -155,10 +155,33 @@ static Type callback_type(Span decl, bool effect) {
     if (!take("=>")) fail(17,"expected => after callback inputs");
     f->result = scalar_type();
     if (f->result == VOID || take("?")) fail(17,"expected one scalar callback result");
-    emit("typedef %s (*%s)(",ctype_name(f->result),f->name);
+    // Identical shapes must share a C struct type across declarations.
+    for (int i=0; i<callback_count; i++) {
+        Function *g = &callbacks[i];
+        if (g->effect != effect || g->result != f->result || g->arity != f->arity) continue;
+        int j = 0;
+        while (j < f->arity && f->params[j].type == g->params[j].type) j++;
+        if (j == f->arity) {
+            resize(f->params,f->capacity,0,sizeof *f->params);
+            *f = (Function){0};
+            return CALLBACK+i;
+        }
+    }
+    emit("typedef struct { %s (*plain)(",ctype_name(f->result));
     if (!f->arity) emit("void");
     for (int i=0; i<f->arity; i++) emit("%s%s",i ? "," : "",ctype_name(f->params[i].type));
-    emit(");\n");
+    emit("); %s (*call)(String *",ctype_name(f->result));
+    for (int i=0; i<f->arity; i++) emit(",%s",ctype_name(f->params[i].type));
+    emit("); String *env; void (*drop)(String *); } %s;\n",f->name);
+    emit("static void arc%s(%s f,int retain){if(f.env){"
+         "if(!retain && f.env->refs==1) f.drop(f.env); arc(f.env,retain);}}\n",f->name,f->name);
+    emit("static %s invoke%s(%s f",ctype_name(f->result),f->name,f->name);
+    for (int i=0; i<f->arity; i++) emit(",%s a%d",ctype_name(f->params[i].type),i);
+    emit("){return f.plain ? f.plain(");
+    for (int i=0; i<f->arity; i++) emit("%sa%d",i ? "," : "",i);
+    emit(") : f.call(f.env");
+    for (int i=0; i<f->arity; i++) emit(",a%d",i);
+    emit(");}\n");
     return CALLBACK + callback_count++;
 }
 
@@ -250,7 +273,12 @@ static void signature(Implementation *block) {
         release_index(&names);
         if (!take(")")) fail(5,"expected ')' after parameters");
     }
-    if (take("(")) {
+    spaces();
+    bool marked = !block && take("DO IT");
+    char *close = *cur == '(' ? strchr(cur,')') : NULL;
+    if (marked || (!block && close && !strncmp(close+1+strspn(close+1," "),"=>",2))) {
+        f->result = callback_type(f->decl,marked);
+    } else if (take("(")) {
         if (block) fail(17,"methods require a single result or void");
         emit("typedef struct {\n");
         do {
@@ -404,17 +432,56 @@ static void emit_lambdas(void) {
     lambda_count = 0;
 }
 
+// A nested use also needs a copy in each intervening environment.
+typedef struct CaptureScope {
+    struct CaptureScope *parent;
+    Local *outer;
+    Index names;
+    Value *values;
+    int size, capacity;
+} CaptureScope;
+static CaptureScope *captures;
+
+static Local *capture(CaptureScope *scope, const char *key, Span use) {
+    if (!scope) return NULL;
+    int i = resolve(&scope->names,scope->outer,sizeof(Local),key,&name_probes);
+    Local *l = i < 0 ? capture(scope->parent,key,use) : &scope->outer[i];
+    if (!l) return NULL;
+    if (l->mut) diagnostic(10,use,l->v.at,"cannot capture a mutable local");
+    if (l->v.type >= CALLBACK) diagnostic(10,use,l->v.at,"cannot capture a callback");
+    if (l->v.type < 0 || l->guard || interface_type(l->v.type))
+        diagnostic(10,use,l->v.at,"bind a checked concrete value before capture");
+    for (int j=0; j<scope->size; j++)
+        if (scope->values[j].id == l->v.id) return l;
+    if (scope->size == scope->capacity)
+        scope->values = grow(scope->values,&scope->capacity,sizeof *scope->values);
+    scope->values[scope->size++] = l->v;
+    return l;
+}
+
+// Pack only referenced values in one ARC buffer. Copy through memcpy so
+// each borrowed value has its natural alignment, including after a byte.
+static void load_captures(CaptureScope *scope, bool drop) {
+    if (scope->size) emit("const char *p = env->bytes;\n");
+    for (int i=0; i<scope->size; i++) {
+        Value v = scope->values[i];
+        emit("%s v%d; memcpy(&v%d,p,sizeof v%d); p+=sizeof v%d;\n",
+             ctype_name(v.type),v.id,v.id,v.id,v.id);
+        if (drop) ownership(v,false);
+    }
+}
+
 static Value lambda_argument(Type t, char *start, bool effect) {
     Function *expected = &callbacks[t-CALLBACK];
     Function fn = {.decl=expression(start),.effect=effect,.id=-1,.result=expected->result};
     if (effect != expected->effect) diagnostic(18,fn.decl,expected->decl,"callback effect mismatch");
     int id = ++temp;
-    emit("%s lambda%d_%d(",ctype_name(fn.result),module,id);
-    if (!expected->arity) emit("void");
-    for (int i=0; i<expected->arity; i++)
-        emit("%s%s",i ? "," : "",ctype_name(expected->params[i].type));
-    emit(");\n%s v%d = lambda%d_%d;\n",ctype_name(t),id,module,id);
+    emit("%s lambda%d_%d(String *",ctype_name(fn.result),module,id);
+    for (int i=0; i<expected->arity; i++) emit(",%s",ctype_name(expected->params[i].type));
+    emit(");\n%s v%d = {.call=lambda%d_%d};\n",ctype_name(t),id,module,id);
 
+    CaptureScope scope = {.parent=captures,.outer=locals,.names=local_names};
+    captures = &scope;
     Local *outer = locals;
     int outer_count = count, outer_capacity = local_capacity, base = owner_count;
     Index outer_names = local_names;
@@ -427,8 +494,6 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     char *body = NULL;
     size_t size;
     if (saved && !(output = open_memstream(&body,&size))) { perror("lambda"); exit(2); }
-    emit("%s lambda%d_%d(",ctype_name(fn.result),module,id);
-    if (!expected->arity) emit("void");
     if (!take(")")) {
         do {
             if (count == expected->arity) fail(21,"too many lambda parameters");
@@ -443,7 +508,7 @@ static Value lambda_argument(Type t, char *start, bool effect) {
             if (input == VOID || take("?")) fail(17,"expected scalar lambda input");
             if (input != expected->params[count].type)
                 diagnostic(10,decl,expected->decl,"callback input mismatch");
-            emit("%s%s v%d",count ? "," : "",ctype_name(input),++temp);
+            ++temp;
             push_local(key,(Local){.v={.type=input,.id=temp,.at=decl}});
         } while (take(","));
         if (!take(")")) fail(5,"expected ')' after lambda parameters");
@@ -453,7 +518,6 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     if (result == VOID || take("?")) fail(17,"expected scalar lambda result");
     if (result != fn.result) diagnostic(10,fn.decl,expected->decl,"callback result mismatch");
     if (!take("=>")) fail(17,"expected => before lambda expression");
-    emit("){\n");
     if (has_streams) emit("int64_t ioMark = ioSerial;\n");
     Value v = contextual(expected_expr(1,result),result);
     if (v.type != result) mismatch(22,v,result,fn.decl,"lambda result does not match signature");
@@ -463,6 +527,21 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     drop_temporaries(base);
     emit("return v%d;\n}\n",v.id);
     if (saved) {
+        if (fclose(output)) { perror("lambda"); exit(2); }
+        char *expression_body = body;
+        body = NULL;
+        if (!(output = open_memstream(&body,&size))) { perror("lambda"); exit(2); }
+        emit("%s lambda%d_%d(String *env",ctype_name(fn.result),module,id);
+        for (int i=0; i<count; i++) emit(",%s v%d",ctype_name(locals[i].v.type),locals[i].v.id);
+        emit("){\n");
+        load_captures(&scope,false);
+        emit("%s",expression_body);
+        free(expression_body);
+        if (scope.size) {
+            emit("void drop%d_%d(String *env){\n",module,id);
+            load_captures(&scope,true);
+            emit("}\n");
+        }
         if (fclose(output)) { perror("lambda"); exit(2); }
         if (lambda_count == lambda_capacity)
             lambda_bodies = grow(lambda_bodies,&lambda_capacity,sizeof *lambda_bodies);
@@ -480,7 +559,20 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     local_capacity = outer_capacity;
     local_names = outer_names;
     current = parent;
-    return (Value){.type=t,.id=id,.at=expression(start)};
+    captures = scope.parent;
+    Value closure = {.type=t,.id=id,.at=expression(start)};
+    if (scope.size) {
+        emit("void drop%d_%d(String *); v%d.drop=drop%d_%d;\n",module,id,id,module,id);
+        for (int i=0; i<scope.size; i++) ownership(scope.values[i],true);
+        emit("v%d.env=build_string(((Part[]){",id);
+        for (int i=0; i<scope.size; i++)
+            emit("{(const char *)&v%d,sizeof v%d},",scope.values[i].id,scope.values[i].id);
+        emit("}),%d,%d,%d,%zu,%zu);\n",scope.size,closure.at.line,closure.at.column,closure.at.start,closure.at.end);
+        temporary(closure);
+    }
+    resize(scope.values,scope.capacity,0,sizeof *scope.values);
+    return closure;
+
 }
 
 static Value callback_argument(Type t) {
@@ -493,6 +585,11 @@ static Value callback_argument(Type t) {
     Span use = expression(start);
     Function *expected = &callbacks[t-CALLBACK];
     Local *local = find(key);
+    if (!local) local = capture(captures,key,use);
+    if (!local && *cur == '(') {
+        cur = start;
+        return expected_expr(1,t);
+    }
     if (local && local->v.type < CALLBACK)
         diagnostic(10,use,local->v.at,"expected a function");
     Function *actual = local ? &callbacks[local->v.type-CALLBACK] : lookup(key);
@@ -530,14 +627,14 @@ static Value callback_argument(Type t) {
         diagnostic(10,use,expected->decl,"callback result mismatch");
     if (composed) {
         composition_signature(module,++temp,actual,last->result);
-        emit(";\n%s v%d = compose%d_%d;\n",ctype_name(t),temp,module,temp);
+        emit(";\n%s v%d = {.plain=compose%d_%d};\n",ctype_name(t),temp,module,temp);
         return (Value){.type=t,.id=temp,.at=use};
     }
     if (local) {
         local->read = true;
         return (Value){.type=t,.id=local->v.id,.at=use};
     }
-    emit("%s v%d = fn%d;\n",ctype_name(t),++temp,actual->id);
+    emit("%s v%d = {.plain=fn%d};\n",ctype_name(t),++temp,actual->id);
     return (Value){.type=t,.id=temp,.at=use};
 }
 
@@ -601,10 +698,10 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         else if (targets) emit("Results%d v%d = ",f->id,v.id);
         else emit("%s v%d = ",ctype_name(v.type),v.id);
     }
-    if (!f->contract && receiver.id) emit("v%d(",receiver.id);
+    if (!f->contract && receiver.id) emit("invoke%s(v%d",ctype_name(receiver.type),receiver.id);
     else if (f->id < 0) emit("%s(",f->name);
     else emit("fn%d(",f->id);
-    for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
+    for (int i=0; i<n; ++i) emit("%sv%d",i || receiver.type >= CALLBACK ? "," : "",args[i]);
     emit(");\n");
     if (writes) emit("#ifdef SIGPIPE\nif(!v%d.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,v.id,v.id);
     resize(args,n,0,sizeof(int));
@@ -628,6 +725,7 @@ static Value module_call(char *alias, char *start, bool statement, int targets, 
 
 static Value call(const char *s, char *start, bool statement, int targets) {
     Local *l = callback_count ? find(s) : NULL;
+    if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (l && l->v.type >= CALLBACK) {
         l->read = true;
         return invoke(&callbacks[l->v.type-CALLBACK],s,start,statement,targets,l->v);
@@ -676,7 +774,7 @@ static void return_statement(void) {
     for (int i=0; i<n; i++) {
         if ((i && !take(",")) || !more()) fail(22,"too few return values");
         Type t = current->result_count ? current->results[i] : current->result;
-        Value v = expected_expr(1,t);
+        Value v = t >= CALLBACK ? callback_argument(t) : expected_expr(1,t);
         tail_start = NULL;
         if (tail_jump) return;
         v = contextual(v,t);

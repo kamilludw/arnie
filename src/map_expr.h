@@ -16,7 +16,7 @@ static Value map_literal(Type context) {
     Value m = {.type=VOID,.id=++temp};
     emit("Map v%d = {0};\n",m.id);
     if (take("}")) {
-        if (context < MAP) fail(10,"empty map requires a map type");
+        if (context < MAP || context >= CALLBACK) fail(10,"empty map requires a map type");
         m.type = context;
     } else {
         do {
@@ -35,7 +35,7 @@ static Value map_literal(Type context) {
 
 static Value map_builtin(Type context, bool put, bool del) {
     Value m = read_value(expected_expr(1,put || del ? context : VOID));
-    if (m.type < MAP) diagnostic(10,m.at,none,"expected a map");
+    if (m.type < MAP || m.type >= CALLBACK) diagnostic(10,m.at,none,"expected a map");
     Value result;
     if (put || del) {
         if (!take(",")) fail(21,"expected key after map");
