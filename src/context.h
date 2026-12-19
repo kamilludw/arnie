@@ -34,7 +34,7 @@ static const char *symbol_module(Span decl) {
 static void write_type(FILE *out, Type t) {
     if (t >= CALLBACK) {
         Function *f = &callbacks[t-CALLBACK];
-        fputs("\"(",out);
+        fputs(f->effect ? "\"DO IT(" : "\"(",out);
         for (int i=0; i<f->arity; i++)
             fprintf(out,"%s%s",i ? ", " : "",type_name(f->params[i].type));
         fprintf(out,") => %s\"",type_name(f->result));

@@ -135,11 +135,13 @@ static int callback_count, callback_capacity;
 
 static const char *callback_name(Type t) { return callbacks[t-CALLBACK].name; }
 
-static Type callback_type(Span decl) {
+static Type callback_type(Span decl, bool effect) {
+    if (!take("(")) fail(17,"expected '(' after DO IT");
     if (callback_count == callback_capacity)
         callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
     Function *f = &callbacks[callback_count];
     f->decl = decl;
+    f->effect = effect;
     snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
     if (!take(")")) {
         do {
@@ -241,7 +243,8 @@ static void signature(Implementation *block) {
                 diagnostic(9,p->decl,f->params[j].decl,"duplicate parameter");
             insert_name(&names,f->params,sizeof *f->params,f->arity);
             if (!take(":")) fail(17,"parameter requires an explicit type");
-            p->type = !block && take("(") ? callback_type(p->decl) : parse_type(false);
+            bool effect = !block && take("DO IT");
+            p->type = !block && (effect || *cur == '(') ? callback_type(p->decl,effect) : parse_type(false);
             f->arity++;
         } while (take(","));
         release_index(&names);
@@ -358,7 +361,7 @@ static Value callback_argument(Type t) {
         diagnostic(10,use,local->v.at,"expected a function");
     Function *actual = local ? &callbacks[local->v.type-CALLBACK] : lookup(key);
     if (!actual) diagnostic(19,use,none,"unknown callback");
-    if (actual->effect) diagnostic(18,use,actual->decl,"callback must be pure");
+    if (actual->effect != expected->effect) diagnostic(18,use,actual->decl,"callback effect mismatch");
     if (actual->arity != expected->arity)
         diagnostic(21,use,expected->decl,"callback arity mismatch");
     if (actual->result_count || actual->result != expected->result)
@@ -383,7 +386,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
                NULL,NULL,"Add a name or _ for each result.");
     if (f->effect) require_effect(col);
-    if (current && f->effect && (f->id < 0 || interface_type(receiver.type))) current->uses_io = true;
+    if (current && f->effect && (f->id < 0 || receiver.type >= CALLBACK || interface_type(receiver.type))) current->uses_io = true;
     else if (current && f->effect) {
         if (f->caller_count == f->caller_capacity)
             f->callers = grow(f->callers,&f->caller_capacity,sizeof *f->callers);
