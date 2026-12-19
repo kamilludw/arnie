@@ -462,7 +462,7 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
-    if (has_points || has_graphemes) emit("enum { SCALAR_INT = %d };\n%s",INT,
+    if (has_points || has_graphemes || has_regex) emit("enum { SCALAR_INT = %d };\n%s",INT,
 #include "../build/code_points.inc"
     );
     if (has_graphemes) {
@@ -470,6 +470,12 @@ static void collect_records(void) {
 #include "../build/graphemes.inc"
         };
         emit("enum { GB_STRING = %d };\n",STR);
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
+    if (has_regex) {
+        static const char *const chunks[] = {
+#include "../build/regex.inc"
+        };
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
     if (has_text) {

@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points, has_text;
+static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -232,11 +232,13 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
+                if (!strncmp(p,"regex",5) && p[5+strspn(p+5," ")] == '(')
+                    has_lists = has_regex = true;
                 if (!has_text) {
                     static const char *const names[] = {"join","trim","split","search","replace"};
                     for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
@@ -609,6 +611,7 @@ static Value builtin(Type scope, const char *start) {
     } Builtin;
     static const Builtin calls[] = {
         {STR,"concat","concat",STR,{STR,STR},2,false,true},
+        {STR,"regex","text_regex",LIST+INT,{STR,STR},2,false,false},
         {STR,"search","text_search",-1-INT,{STR,STR},2,false,false},
         {STR,"split","text_split",LIST+STR,{STR,STR},2,false,true},
         {STR,"replace","text_replace",STR,{STR,STR,STR},3,false,true},
