@@ -641,6 +641,43 @@ int main(int argc,char **argv) {
                 self.assertGreater(measured[1], measured[0])
                 self.assertLess(measured[1] - measured[0], 512 * 40)
 
+    def test_retained_spelling(self):
+        # Measure peak live strings only during resolution. The decoded use
+        # should die after lookup. Explicit stats also retain a bucket key.
+        source = Path("seed/scanner.c").read_text()
+        marker = "++arc_live;"
+        self.assertEqual(source.count(marker), 1)
+        source = "static int indexing; static unsigned long peak;\n" + source.replace(
+            marker, marker + "\nif (indexing && arc_live > peak) peak = arc_live;")
+        source += r'''
+#undef main
+static void observe(const char *phase,size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) indexing = 1;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) {
+        indexing = 0;
+        printf("%lu\n",peak);
+    }
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("spellings")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        n = 512
+        body = "".join(f"    STAY HERE LONG_LOCAL_{i} = {i}\n" for i in range(n))
+        uses = "".join(f"    STAY HERE _ = LONG_LOCAL_{i}\n" for i in range(n))
+        self.source.write_text("IT'S SHOWTIME\n" + body + uses)
+        for action, expected in (("check-arnie", n), ("check-stats", 2 * n)):
+            with self.subTest(action=action):
+                out = subprocess.check_output([exe, action, ".", self.source])
+                peak = int(out.splitlines()[0])
+                self.assertGreaterEqual(peak, expected)
+                self.assertLess(peak, expected + 128)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
