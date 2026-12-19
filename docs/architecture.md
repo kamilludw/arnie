@@ -10,7 +10,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 Make checks the canonical seed manifest before compiling the two C files. The hashes detect accidental edits. Verify the revision independently when establishing trust. The seed executable translates the current Arnie roots into build/stage. The final executable repeats the translation and checks those bytes. The uppercase scanner and driver use `src/scanner.arn`, `src/driver.arn` and `src/SYNTAX`. The second pair of generated objects uses separate host symbols and the original grammar. Both links use the selector in `src/offline_selector.h`. A missing selector dispatches to the uppercase entry point. A leading `--names=legacy` dispatches to the older one. Selection happens once before any source is read. Public compilation never retries an invalid program in another grammar.
 
-The reviewed generator and overlays come from `0d80724f5c978b335ffe6bd2adc11a4476615bd3`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
+The reviewed generator and overlays come from `8f6c99c263c53a3764ed7622db856def2d738016`. The [reproduction steps](./guide.html#rebuild-the-default-from-the-seed) compare both generated units. The generator identity is pinned separately from the current release number. The historical manifest in `seed/legacy` records its generator and source revisions. Recovery uses `make fallback` for the uppercase C bootstrap or `make build/mixed` for a mixed driver built without either seed.
 
 `make compatibility` reconstructs a separate historical source tree from `tools/legacy`, `tools/fixtures`, the original seed pair and the current test files. Builds never import existing executable artifacts from the working tree. The root runs the migrated guide and examples, while the reconstructed tree runs the complete original test recipes and discovery. Sanitizer flags pass into the recursive builds. Standalone executables have one grammar each. Use the corresponding tree for historical tools and migration rehearsals described below.
 
@@ -24,7 +24,7 @@ The spelling pass retains the previous kind as it iterates. It reuses the curren
 
 The parser borrows each file’s token list separately from its cursor. The caller keeps the list alive through parsing and recovery. The cursor stops at the final EOF slot. Suite members reuse the token kind that selected them. Recovery runs on a failed member, and only syntax dumps compute postorder node indices and byte ranges.
 
-The resolver carries the previous token kind across a line. It visits leading names so calls and assignments still resolve, and reuses the current token’s full source range to decode a name. A declaration needs a lookahead for its type separator only when producing a listing. Ordinary references still distinguish labels, qualified names and calls.
+The resolver carries the previous token kind across a line. It visits leading names so calls and assignments still resolve, and reuses the current token’s full source range to decode a name. A declaration needs a lookahead for its type separator only when producing a listing. When the next token is a line ending or field separator, the resolver consumes it directly. A module reference still requires export and call checks before resolution resumes after the member.
 
 Each local stores its name and token index. The active frame records the shared lexical depth, with −1 for an empty stack. Only nonempty frames need saving. Parameters, loop variables and match bindings enter the upcoming suite. The resolver checks pending targets after resolving their initializer and restores the enclosing frame when indentation falls below the active depth.
 
@@ -56,7 +56,7 @@ A single integer token contains only decimal digits. Up to 18 digits always fit 
 
 One walk per unit records two ordered lists of token indices. Layout passes need imports, nominal declarations, implementations, optional markers and possible public host references. Signature checks need declaration starts, visibility, scope changes and the first arithmetic operator in each body. Keeping the two lists separate lets the checker preserve forward references and diagnostic order. Optional types and host references can occur in a function body, so indexing still examines every token.
 
-The checker shares these positions during import checks, resolution, layout, signature collection and implementation checks. Independent lowering builds its own index. Source bytes and token offsets stay in the original unit.
+The checker shares these positions during import checks, resolution, layout, signature collection and implementation checks. Each unit also records whether a name beginning with `io` or `Io` occurred. If any unit sets this flag, the checker installs public I/O signatures for the whole project. This includes imported calls and uses of `IoError`. String contents alone do not count. Independent lowering builds its own index and retains its full set of public signatures. Source bytes and token offsets stay in the original unit.
 
 ## Local probes
 
@@ -70,7 +70,11 @@ The independent resolver borrows the active map and uses the decoded identifier 
 
 ## Read tracking and formatter storage
 
-Each active frame counts an initial sequence of declarations known to have been read. Reading the next declaration advances the count. This count is saved and restored with the frame. Reads beyond a gap and reads of ancestors go into a sparse map. Its first entry for each spelling stores the declaration token under the existing name. A sibling with the same spelling uses a colon and token index, which cannot coincide with a valid identifier. A single lookup returns membership and the insertion key for an unambiguous spelling. At scope exit the resolver checks the remaining declarations in reverse order, consulting the map for each. The map is released when the last frame closes. Reporting still uses the original token coordinates. The formatter constructs the immutable command list once per input and passes it through token scanning, literal copying and recursive interpolation.
+Each active frame counts an initial sequence of declarations known to have been read. Reading the next declaration advances the count. Reads beyond a gap and reads of ancestors go into the frame’s own sparse map. Each entry shares the original name and records the declaration token. Active scopes cannot shadow a name.
+
+At scope exit the resolver checks remaining declarations in reverse order. It restores the parent’s count and map, then transfers only reads whose declaration token precedes the child’s first local. This preserves reads across intermediate scopes and releases the child’s names. A sibling can reuse a spelling without inheriting an earlier read. Unused diagnostics still refer to the original declaration.
+
+The formatter constructs the immutable command list once per input and passes it through token scanning, literal copying and recursive interpolation.
 
 ## Spelling checks
 

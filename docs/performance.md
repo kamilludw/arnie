@@ -6,6 +6,40 @@ section: ENGINEERING
 
 A faster wrong answer fails the build. The compiler and programs it produces have separate budgets. A change to one never cancels out a regression in the other.
 
+## Name lifetimes and reference lookahead
+
+The [measurements](./scope-lifetimes.json) compare `fb233ce` and `8f6c99c`, previous value first. Each row gives medians of nine alternating samples after warmup. Resolution and indexing use a separate instrumented build to measure phase CPU time. Whole checks include process startup. Peak RSS comes from separate invocations with `/usr/bin/time -l`.
+
+| Workload | Resolution and indexing in ms | Whole check in ms | Peak RSS in bytes |
+| --- | ---: | ---: | ---: |
+| 4,000 bindings and 4,000 reads | 0.829 / 0.805 | 5.062 / 4.974 | 3,833,856 / 3,768,320 |
+| 512 sibling scopes with distinct second names | 0.452 / 0.453 | 3.177 / 3.156 | 3,031,040 / 2,850,816 |
+| 512 siblings reusing a name | 0.487 / 0.433 | 3.204 / 3.089 | 2,981,888 / 2,867,200 |
+| 512 colliding names | 0.182 / 0.166 | 2.256 / 2.273 | 2,654,208 / 2,555,904 |
+| 512 field reads | 0.109 / 0.095 | 2.092 / 2.038 | 2,424,832 / 2,392,064 |
+| 512 record constructions | 0.144 / 0.131 | 2.343 / 2.539 | 2,555,904 / 2,490,368 |
+| Scanner and ten imports | 3.378 / 3.523 | 21.956 / 21.740 | 5,750,784 / 5,750,784 |
+
+For 4,000 bindings, all 4,000 repeated token reads examined line endings. Reusing lookahead eliminated these repeats, reducing resolution reads from 84,019 to 80,019. All 512 repeats disappeared on the collision case. On field reads, the resolver avoided rereading 513 dots and 513 line endings. The [field example](./guide.html#inspect-local-scope) illustrates the distinction between a receiver and a member.
+
+Each sibling declares two locals, reads the second before the first, then references an outer binding. With distinct second names, the peak number of decoded strings fell from 515 to 4 and their requested bytes from 17,388 to 124. Reusing the second spelling lowered the old decoded-string peak to 5, but each sibling still needed a synthetic read key. Map storage peaked at 49,664 bytes either way. Releasing each child’s read set reduced that peak to 4,544 bytes. Omitting unused I/O signatures brought it to 2,176. The checker still installs those signatures when any module contains a possible I/O identifier. A quoted string alone does not trigger them.
+
+Each `resolution_counts` row lists token reads, consecutive reads of the same slot in one buffer, repeated line endings, repeated dots, decode calls, peak live decoded strings, peak bytes for those strings and peak map backing bytes. The probe tracks decoded strings until final release, including the string header and terminator. Maps include spare capacity and overlapping tables during growth. These peaks may occur separately. The stages are `fb233ce`, `631d851`, `e9a4223` and `8f6c99c`. On the 4,000-binding input all 4,001 peak decoded strings and 196,736 peak map bytes remain. RSS declined on 14 of 16 inputs, stayed level on the scanner and rose by 32,768 bytes for literal strings.
+
+A second run alternated compiler order and rotated the 16 workloads for 51 measured pairs after warmup. Whole-check medians for distinct siblings went from 3.170 to 3.094 ms. Binding checks were nearly level at 5.027 and 5.035 ms. Record constructions remained slower at 2.371 and 2.425 ms. Next, profile the repeated equals signs in constructor labels and the cost of keeping decoded keys for the entire lifetime of a large single scope.
+
+The three unchanged benchmark runs against `fb233ce` gave no warnings and showed no consistent 4,000-binding timing gain. Check medians moved from 5.066, 5.174 and 5.060 ms to 5.069, 5.065 and 5.080 ms. The v0.23.15 comparison still warns on `check_4000` at 5.087 against 3.503 ms. Peak RSS was 3,784,704 against 2,473,984 bytes. Formatting took 6.765 against 10.268 ms. Check time grew by 1.471× from 2,000 to 4,000 bindings.
+
+Run the storage regressions and compare with separate baseline builds.
+
+```sh
+make
+python3 -B tests/frontend_cost.py
+python3 -B tools/bench.py --baseline /path/to/fb233ce/build/arnie --baseline-names uppercase
+make bench BASELINE=/path/to/v0.23.15/build/arnie
+```
+
+
 ## Resolver token reads and scope storage
 
 The [paired measurements](./resolver-projections.json) compare `08b435c` and `0d80724`. The table gives medians of nine alternating samples after warmup. The resolution column measures CPU time between project resolution and body checking in a separate instrumented translation. Whole checks include process startup. Each pair lists the previous value first.

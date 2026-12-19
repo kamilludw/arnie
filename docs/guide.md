@@ -34,7 +34,7 @@ IT'S SHOWTIME
     TALK TO THE HAND STAGES[1] + STAGES[2]
 ```
 
-Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `0d80724f5c978b335ffe6bd2adc11a4476615bd3`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
+Run `make seed-check` to compare both translations and exercise recovery in an isolated directory. The seed manifest pins the reviewed source inventory and both generated C files. The prior grammar has its own seed and source inventory under `seed/legacy` and `tools/legacy`. The generator and its reviewed overlays come from revision `8f6c99c263c53a3764ed7622db856def2d738016`. To reproduce the uppercase translations in a new directory, run the reviewed self-host procedure below.
 
 ```sh
 make compatibility
@@ -1002,6 +1002,16 @@ Try `build/arnie check examples/reuse.arn --stats`, then `build/arnie run exampl
 Run `build/arnie run examples/siblings.arn`. The two branches each declare `ANSWER` and print 41 and 42 in order. Each declaration ends with its own branch. The name `OUTER` remains visible in both. Change either `ANSWER` declaration to `OUTER` and the checker reports a shadowed binding.
 
 Use `build/arnie resolve examples/siblings.arn` to inspect the two distinct declaration locations. The command `build/arnie check examples/siblings.arn --stats` reports six name comparisons.
+
+To see how the resolver treats a field access, run the following commands.
+
+```sh
+build/arnie resolve examples/field.arn
+build/arnie check examples/field.arn --stats
+build/arnie run examples/field.arn
+```
+
+The reference to `STATUS_FLAG` at byte 126 points to its declaration at byte 66. The field `ACTIVE` belongs to the record. Checking reports one name comparison, and the program prints `AFFIRMATIVE`.
 
 Follow a parameter into a nested match.
 
