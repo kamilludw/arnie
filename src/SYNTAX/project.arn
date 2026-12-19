@@ -149,7 +149,7 @@ TURN IT ON DO IT LEARN IT WELL PROJECT_BODIES(UNITS: [UNIT], BODIES: [FUNCTION_B
         WHAT IF THIS IS A DREAM !DONE && K == "LEARN IT WELL"
             WHAT IF THIS IS A DREAM U.STYLE == 0
                 TAKE IT BACK REJECT(U, I + 1, "missing return")
-            STAY HERE _ = REPORT_NOTES(U, U.TOKENS[I + 1].START, U.TOKENS[I + 1].END, "E022", "function can reach its end. Add TAKE IT BACK on every path", "", "", U, -1, "", -1, "")
+            STAY HERE _ = REPORT_NOTES(U, READ_TOKEN_START(U.TOKENS[I + 1]), READ_TOKEN_END(U.TOKENS[I + 1]), "E022", "function can reach its end. Add TAKE IT BACK on every path", "", "", U, -1, "", -1, "")
             TAKE IT BACK 1
     WHAT IF THIS IS A DREAM UNREAD >= 0
         TAKE IT BACK REJECT(UNITS[FILE_INDEX], UNREAD, "unused binding")
@@ -238,8 +238,8 @@ DO IT LEARN IT WELL MISMATCH(U: UNIT, I: int, END: int, CODE: string) string
 # Some list errors describe a completed operation, others a specific operand.
 DO IT LEARN IT WELL LIST_FAILURE(U: UNIT, I: int, END: int, MESSAGE: string, EXPECTED_TYPE: string, ACTUAL: string, AFTER: bool) string
     WHAT IF THIS IS A DREAM EXPECTED_TYPE == "" && U.STYLE != 0
-        LIQUID METAL START = U.TOKENS[I].START
-        STAY HERE FINISH = U.TOKENS[END - 1].END
+        LIQUID METAL START = READ_TOKEN_START(U.TOKENS[I])
+        STAY HERE FINISH = READ_TOKEN_END(U.TOKENS[END - 1])
         WHAT IF THIS IS A DREAM AFTER
             START = FINISH
         STAY HERE _ = REPORT_NOTES(U, START, FINISH, "E010", MESSAGE, "", "", U, -1, "", -1, "")
@@ -648,7 +648,7 @@ DO IT LEARN IT WELL PROJECT_CALL(C: CHECK_CONTEXT, ENV: {string: string}, I: int
                 REPEAT ORIGIN in C.UNITS
                     STAY HERE SITE = PARAMETER_SITE(ORIGIN, FN, ORDINAL)
                     WHAT IF THIS IS A DREAM SITE >= 0
-                        STAY HERE _ = REPORT_SITE(U, U.TOKENS[POS].START, U.TOKENS[STOP - 1].END, "E010", "argument type does not match parameter", REQUIRED, ACTUAL, ORIGIN, SITE)
+                        STAY HERE _ = REPORT_SITE(U, READ_TOKEN_START(U.TOKENS[POS]), READ_TOKEN_END(U.TOKENS[STOP - 1]), "E010", "argument type does not match parameter", REQUIRED, ACTUAL, ORIGIN, SITE)
                         TAKE IT BACK ""
             STAY HERE _ = DETAIL(U, POS, STOP, "E010", "argument type does not match parameter", REQUIRED, ACTUAL, -1)
             TAKE IT BACK ""
@@ -688,12 +688,12 @@ DO IT LEARN IT WELL CHECK_IMPORTS(UNITS: [UNIT], INDEXED: [UNIT_SITES]) int
         LIQUID METAL DEPS = LOOKUP(PENDING, U.OWNER)
         REPEAT I in SELECTED.HEADINGS
             STAY HERE TOK = U.TOKENS[I]
-            WHAT IF THIS IS A DREAM (TOK.TAG == "COME OVER AND FIND OUT" || TOK.TAG == "LET'S KICK SOME ICE") && TOKEN_KIND(U, I + 1) == "JOIN"
+            WHAT IF THIS IS A DREAM (READ_TOKEN_LABEL(TOK) == "COME OVER AND FIND OUT" || READ_TOKEN_LABEL(TOK) == "LET'S KICK SOME ICE") && TOKEN_KIND(U, I + 1) == "JOIN"
                 STAY HERE _ = PROBLEM(U, I + 1, I + 2, "E006")
                 TAKE IT BACK 1
-            WHAT IF THIS IS A DREAM TOK.TAG == "TURN IT ON" && !DOCUMENTED(U, TOK.START)
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "TURN IT ON" && !DOCUMENTED(U, READ_TOKEN_START(TOK))
                 TAKE IT BACK AFTER_TOKEN(U, I, "E003", "public declaration requires a preceding ## documentation comment")
-            WHAT IF THIS IS A DREAM TOK.TAG == "I HAVE DETAILED FILES"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "I HAVE DETAILED FILES"
                 LIQUID METAL MODULE = ""
                 LIQUID METAL J = I + 1
                 REPEAT J < LINE_END(U, I)
@@ -848,18 +848,18 @@ DO IT LEARN IT WELL CACHE_DECLARATIONS(UNITS: [UNIT], TABLE: {string: string}) i
         LIQUID METAL DEPTH = 0
         LIQUID METAL MEMBERS = NEGATIVE
         REPEAT I, TOK in U.TOKENS
-            WHAT IF THIS IS A DREAM TOK.TAG == "INDENT"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "INDENT"
                 DEPTH += 1
                 GO ON
-            WHAT IF THIS IS A DREAM TOK.TAG == "DEDENT"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "DEDENT"
                 DEPTH -= 1
                 GO ON
             WHAT IF THIS IS A DREAM DEPTH == 0
-                STAY HERE KIND = DECLARATION_KIND(TOK.TAG)
-                WHAT IF THIS IS A DREAM KIND != "" || TOK.TAG == "IT'S SHOWTIME" || TOK.TAG == "COME OVER AND FIND OUT" || TOK.TAG == "LET'S KICK SOME ICE" || TOK.TAG == "YOU ARE JOHN CONNOR"
-                    MEMBERS = KIND == "record" || KIND == "enum" || KIND == "interface" || TOK.TAG == "YOU ARE JOHN CONNOR"
+                STAY HERE KIND = DECLARATION_KIND(READ_TOKEN_LABEL(TOK))
+                WHAT IF THIS IS A DREAM KIND != "" || READ_TOKEN_LABEL(TOK) == "IT'S SHOWTIME" || READ_TOKEN_LABEL(TOK) == "COME OVER AND FIND OUT" || READ_TOKEN_LABEL(TOK) == "LET'S KICK SOME ICE" || READ_TOKEN_LABEL(TOK) == "YOU ARE JOHN CONNOR"
+                    MEMBERS = KIND == "record" || KIND == "enum" || KIND == "interface" || READ_TOKEN_LABEL(TOK) == "YOU ARE JOHN CONNOR"
             WHAT IF THIS IS A DREAM DEPTH == 0 || (DEPTH == 1 && MEMBERS)
-                TALK TO THE HAND "{TOK.TAG} {ENCODED_TEXT(LEXEME(U, I))}"
+                TALK TO THE HAND "{READ_TOKEN_LABEL(TOK)} {ENCODED_TEXT(LEXEME(U, I))}"
     TAKE IT BACK 0
 
 # Validate supplied names in source order, including extra arguments, before

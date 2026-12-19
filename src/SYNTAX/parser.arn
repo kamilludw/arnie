@@ -1,8 +1,62 @@
 ## Significant token with a half-open original byte span.
 TURN IT ON WHAT'S IN THIS TOKEN
     TAG: string
-    START: int
-    END: int
+    PACKED_RANGE: int
+
+## Store 31 bits of start and 32 bits of end in one nonnegative integer.
+TURN IT ON LEARN IT WELL MAKE_TOKEN(KIND_TEXT: string, START: int, END: int) TOKEN
+    WHAT IF THIS IS A DREAM START < 2147483648 && END < 4294967296
+        TAKE IT BACK TOKEN(TAG = KIND_TEXT, PACKED_RANGE = START * 4294967296 + END)
+    # A negative range stores the full start. Prefix only wide labels with
+    # the decimal end and a colon. Even a colon token remains unambiguous.
+    TAKE IT BACK TOKEN(TAG = "{END}:{KIND_TEXT}", PACKED_RANGE = -1 - START)
+
+## Read the original spelling of the token kind.
+LEARN IT WELL READ_TOKEN_LABEL(T: TOKEN) string
+    WHAT IF THIS IS A DREAM T.PACKED_RANGE >= 0
+        TAKE IT BACK T.TAG
+    TAKE IT BACK TOKEN_LABEL(T)
+
+## Read the first byte, including the full signed offset for a wide token.
+LEARN IT WELL READ_TOKEN_START(T: TOKEN) int
+    WHAT IF THIS IS A DREAM T.PACKED_RANGE >= 0
+        TAKE IT BACK T.PACKED_RANGE / 4294967296
+    TAKE IT BACK -1 - T.PACKED_RANGE
+
+## Read the exclusive byte end without narrowing either endpoint.
+LEARN IT WELL READ_TOKEN_END(T: TOKEN) int
+    WHAT IF THIS IS A DREAM T.PACKED_RANGE >= 0
+        TAKE IT BACK T.PACKED_RANGE % 4294967296
+    TAKE IT BACK TOKEN_END(T)
+
+## Return the kind of a scanned token.
+TURN IT ON LEARN IT WELL TOKEN_LABEL(T: TOKEN) string
+    WHAT IF THIS IS A DREAM T.PACKED_RANGE >= 0
+        TAKE IT BACK T.TAG
+    STAY HERE DATA = bytes.encode(T.TAG)
+    LIQUID METAL I = 0
+    REPEAT bytes.at(DATA, I) != 58
+        I += 1
+    STAY HERE KIND_TEXT = string.decode(bytes.slice(DATA, I + 1, bytes.length(DATA)))
+    WHAT IF THIS IS A DREAM KIND_TEXT != NO CHANCE
+        TAKE IT BACK KIND_TEXT
+    TAKE IT BACK ""
+
+## Return the start offset of a scanned token.
+TURN IT ON LEARN IT WELL TOKEN_START(T: TOKEN) int
+    TAKE IT BACK READ_TOKEN_START(T)
+
+## Return the end offset of a scanned token.
+TURN IT ON LEARN IT WELL TOKEN_END(T: TOKEN) int
+    WHAT IF THIS IS A DREAM T.PACKED_RANGE >= 0
+        TAKE IT BACK T.PACKED_RANGE % 4294967296
+    STAY HERE DATA = bytes.encode(T.TAG)
+    LIQUID METAL I = 0
+    LIQUID METAL END_VALUE = 0
+    REPEAT bytes.at(DATA, I) != 58
+        END_VALUE = END_VALUE * 10 + (bytes.at(DATA, I) - 48)
+        I += 1
+    TAKE IT BACK END_VALUE
 
 WHAT'S IN THIS PARSE_CURSOR
     POS: int
@@ -16,7 +70,7 @@ WHAT'S IN THIS PARSE_CURSOR
 LEARN IT WELL LOOK(TOKENS: [TOKEN], P: PARSE_CURSOR, AHEAD: int) string
     WHAT IF THIS IS A DREAM P.PROBLEM != "" || P.POS + AHEAD >= list.length(TOKENS)
         TAKE IT BACK ""
-    TAKE IT BACK TOKENS[P.POS + AHEAD].TAG
+    TAKE IT BACK READ_TOKEN_LABEL(TOKENS[P.POS + AHEAD])
 
 LEARN IT WELL TAG(TOKENS: [TOKEN], P: PARSE_CURSOR) string
     TAKE IT BACK LOOK(TOKENS, P, 0)
@@ -43,8 +97,8 @@ DO IT LEARN IT WELL NODE(TOKENS: [TOKEN], START: PARSE_CURSOR, P: PARSE_CURSOR, 
     # Only syntax dumps publish node indices.
     WHAT IF THIS IS A DREAM !P.DUMP || P.PROBLEM != ""
         TAKE IT BACK P
-    STAY HERE LO = TOKENS[START.POS].START
-    STAY HERE HI = TOKENS[P.POS - 1].END
+    STAY HERE LO = READ_TOKEN_START(TOKENS[START.POS])
+    STAY HERE HI = READ_TOKEN_END(TOKENS[P.POS - 1])
     TALK TO THE HAND "{P.COUNT} {KIND} {LO} {HI} {START.COUNT}"
     TAKE IT BACK PARSE_CURSOR(DUMP = P.DUMP, POS = P.POS, COUNT = P.COUNT + 1, PROBLEM = "", ERRORS = P.ERRORS)
 
@@ -168,7 +222,7 @@ DO IT LEARN IT WELL TYPE_REF(TOKENS: [TOKEN], START: PARSE_CURSOR) PARSE_CURSOR
             TAKE IT BACK EXPECTED(ADVANCE(TOKENS, P), "string map key type")
         P = TYPE_REF(TOKENS, ADVANCE(TOKENS, P))
         WHAT IF THIS IS A DREAM K == "["
-            WHAT IF THIS IS A DREAM P.ERRORS < 0 && P.POS > 0 && TOKENS[P.POS - 1].TAG == "?"
+            WHAT IF THIS IS A DREAM P.ERRORS < 0 && P.POS > 0 && READ_TOKEN_LABEL(TOKENS[P.POS - 1]) == "?"
                 TAKE IT BACK EXPECTED(P, "list element type")
             P = NEED(TOKENS, P, "]")
         I GUESS NOT
@@ -263,9 +317,9 @@ DO IT LEARN IT WELL SIMPLE(TOKENS: [TOKEN], START: PARSE_CURSOR, AFTER: PARSE_CU
         TAKE IT BACK NODE(TOKENS, START, VALUE(TOKENS, ADVANCE(TOKENS, P)), OP)
     WHAT IF THIS IS A DREAM K == "NAME" || K == "self"
         P = EXPR(TOKENS, START, 7, 0)
-        WHAT IF THIS IS A DREAM P.ERRORS < 0 && TAG(TOKENS, P) == "=" && P.POS >= 2 && TOKENS[P.POS - 2].TAG == "."
+        WHAT IF THIS IS A DREAM P.ERRORS < 0 && TAG(TOKENS, P) == "=" && P.POS >= 2 && READ_TOKEN_LABEL(TOKENS[P.POS - 2]) == "."
             TAKE IT BACK EXPECTED(P, "immutable field")
-        WHAT IF THIS IS A DREAM TOKENS[P.POS - 1].TAG == ")"
+        WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOKENS[P.POS - 1]) == ")"
             TAKE IT BACK NODE(TOKENS, START, P, "invoke")
     TAKE IT BACK EXPECTED(START, "statement")
 
@@ -335,7 +389,7 @@ DO IT LEARN IT WELL MEMBER(TOKENS: [TOKEN], START: PARSE_CURSOR, CONTEXT: string
 DO IT LEARN IT WELL RECOVER(TOKENS: [TOKEN], P: PARSE_CURSOR) PARSE_CURSOR
     WHAT IF THIS IS A DREAM P.PROBLEM == "" || P.ERRORS < 0 || P.ERRORS >= 16
         TAKE IT BACK P
-    STAY HERE OFFSET = TOKENS[P.POS].START
+    STAY HERE OFFSET = READ_TOKEN_START(TOKENS[P.POS])
     STAY HERE _ = ioStderr(bytes.encode("expected {P.PROBLEM} at byte {OFFSET}\n"))
     STAY HERE ERRORS = P.ERRORS + 1
     # Keep the last error pending so all enclosing suites unwind.
@@ -410,7 +464,7 @@ TURN IT ON DO IT LEARN IT WELL PARSE(TOKENS: [TOKEN], DUMP: bool) int
     STAY HERE P = PARSE_FILE(TOKENS, DUMP, 0)
     WHAT IF THIS IS A DREAM P.ERRORS > 0
         TAKE IT BACK 1
-    STAY HERE SIZE = TOKENS[P.POS].END
+    STAY HERE SIZE = READ_TOKEN_END(TOKENS[P.POS])
     WHAT IF THIS IS A DREAM P.DUMP
         TALK TO THE HAND "{P.COUNT} module 0 {SIZE} 0"
     TAKE IT BACK 0
@@ -448,13 +502,13 @@ TURN IT ON DO IT LEARN IT WELL PARSE_PROJECT(U: UNIT) int
         REPEAT I, TOK in U.TOKENS
             WHAT IF THIS IS A DREAM I >= INDEX - 1
                 ABORT MISSION
-            WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS" && LEXEME(U, I + 1) == KEY
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "WHAT'S IN THIS" && LEXEME(U, I + 1) == KEY
                 STAY HERE _ = DETAIL(U, INDEX, INDEX + 1, "E009", "duplicate record", "", "", I + 1)
                 TAKE IT BACK 1
     WHAT IF THIS IS A DREAM P.PROBLEM == "scalar payload"
         TAKE IT BACK AFTER_TOKEN(U, P.POS - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
     WHAT IF THIS IS A DREAM P.PROBLEM == "variant name"
-        TAKE IT BACK SPELLING_ERROR(U, P.POS, AT.END)
+        TAKE IT BACK SPELLING_ERROR(U, P.POS, READ_TOKEN_END(AT))
     WHAT IF THIS IS A DREAM P.PROBLEM == "parameter type"
         TAKE IT BACK AFTER_TOKEN(U, P.POS - 1, "E017", "parameter requires an explicit type")
     WHAT IF THIS IS A DREAM P.PROBLEM == "result type"
@@ -462,31 +516,31 @@ TURN IT ON DO IT LEARN IT WELL PARSE_PROJECT(U: UNIT) int
     WHAT IF THIS IS A DREAM P.PROBLEM == "string map key type"
         TAKE IT BACK AFTER_TOKEN(U, P.POS - 1, "E017", "expected string map key type")
     WHAT IF THIS IS A DREAM P.PROBLEM == "':' after map key"
-        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.START, "E005", "expected {P.PROBLEM}", "", "", -1)
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(AT), READ_TOKEN_START(AT), "E005", "expected {P.PROBLEM}", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM P.PROBLEM == "NAME"
-        WHAT IF THIS IS A DREAM AT.TAG == "void" && TOKEN_KIND(U, P.POS - 1) == ":"
+        WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(AT) == "void" && TOKEN_KIND(U, P.POS - 1) == ":"
             STAY HERE _ = DETAIL(U, P.POS, P.POS, "E017", "expected int, float, bool, string or bytes", "", "", -1)
             TAKE IT BACK 1
-        TAKE IT BACK SPELLING_ERROR(U, P.POS, AT.END)
+        TAKE IT BACK SPELLING_ERROR(U, P.POS, READ_TOKEN_END(AT))
     WHAT IF THIS IS A DREAM P.PROBLEM == "expression" && RESERVED_OPERAND(U, P.POS)
-        TAKE IT BACK SPELLING_ERROR(U, P.POS, AT.END)
-    WHAT IF THIS IS A DREAM TOKEN_KIND(U, P.POS - 1) == "_" && AT.START == U.TOKENS[P.POS - 1].END && AT.TAG == "NAME"
-        STAY HERE POINT = U.TOKENS[P.POS - 1].START
+        TAKE IT BACK SPELLING_ERROR(U, P.POS, READ_TOKEN_END(AT))
+    WHAT IF THIS IS A DREAM TOKEN_KIND(U, P.POS - 1) == "_" && READ_TOKEN_START(AT) == READ_TOKEN_END(U.TOKENS[P.POS - 1]) && READ_TOKEN_LABEL(AT) == "NAME"
+        STAY HERE POINT = READ_TOKEN_START(U.TOKENS[P.POS - 1])
         STAY HERE _ = RENDER_DIAGNOSTIC(U, POINT, POINT, "E004", "expected an uppercase identifier", "", "", -1)
         TAKE IT BACK 1
-    WHAT IF THIS IS A DREAM P.PROBLEM == "NL" && !(AT.TAG == "?" && TOKEN_KIND(U, P.POS - 1) == "?")
-        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.START, "E003", "unexpected text after statement", "", "", -1)
+    WHAT IF THIS IS A DREAM P.PROBLEM == "NL" && !(READ_TOKEN_LABEL(AT) == "?" && TOKEN_KIND(U, P.POS - 1) == "?")
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(AT), READ_TOKEN_START(AT), "E003", "unexpected text after statement", "", "", -1)
         TAKE IT BACK 1
-    WHAT IF THIS IS A DREAM AT.TAG == "I HAVE DETAILED FILES"
+    WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(AT) == "I HAVE DETAILED FILES"
         TAKE IT BACK AFTER_TOKEN(U, P.POS, "E003", "imports must come before declarations")
-    WHAT IF THIS IS A DREAM AT.TAG == "INDENT"
+    WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(AT) == "INDENT"
         TAKE IT BACK AFTER_TOKEN(U, P.POS, "E002", "unexpected top-level indentation")
-    WHAT IF THIS IS A DREAM AT.TAG == "?" && TOKEN_KIND(U, P.POS - 1) == "?"
-        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.END, AT.END, "E017", "nested optionals are unsupported", "", "", -1)
+    WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(AT) == "?" && TOKEN_KIND(U, P.POS - 1) == "?"
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_END(AT), READ_TOKEN_END(AT), "E017", "nested optionals are unsupported", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM P.PROBLEM == "INDENT"
-        LIQUID METAL POINT = AT.START
+        LIQUID METAL POINT = READ_TOKEN_START(AT)
         WHAT IF THIS IS A DREAM POINT == bytes.length(U.DATA) && POINT > 0
             POINT -= 1
             REPEAT POINT > 0 && bytes.at(U.DATA, POINT - 1) != 10
@@ -496,8 +550,8 @@ TURN IT ON DO IT LEARN IT WELL PARSE_PROJECT(U: UNIT) int
             MESSAGE = "expected an indented field"
         STAY HERE _ = RENDER_DIAGNOSTIC(U, POINT, POINT, "E002", MESSAGE, "", "", -1)
         TAKE IT BACK 1
-    WHAT IF THIS IS A DREAM P.PROBLEM == "expression" && (AT.TAG == "NL" || AT.TAG == "EOF" || AT.TAG == "]" || AT.TAG == ".." || AT.TAG == ".")
-        STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.START, "E004", "expected an uppercase identifier", "", "", -1)
+    WHAT IF THIS IS A DREAM P.PROBLEM == "expression" && (READ_TOKEN_LABEL(AT) == "NL" || READ_TOKEN_LABEL(AT) == "EOF" || READ_TOKEN_LABEL(AT) == "]" || READ_TOKEN_LABEL(AT) == ".." || READ_TOKEN_LABEL(AT) == ".")
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(AT), READ_TOKEN_START(AT), "E004", "expected an uppercase identifier", "", "", -1)
         TAKE IT BACK 1
-    STAY HERE _ = RENDER_DIAGNOSTIC(U, AT.START, AT.END, "E003", "expected {P.PROBLEM}", "", "", -1)
+    STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(AT), READ_TOKEN_END(AT), "E003", "expected {P.PROBLEM}", "", "", -1)
     TAKE IT BACK 1

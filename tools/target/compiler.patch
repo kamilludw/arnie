@@ -90,7 +90,32 @@
 +    TAKE IT BACK i, "string", NEGATIVE
 
  LEARN IT WELL spaces(data: bytes, start: int) int
-@@ -171,21 +187,32 @@
+@@ -159,4 +175,16 @@
+     TAKE IT BACK ""
+
++# The lexer handles common spans locally. Only wide offsets need the
++# extended representation and its shared conversion routines.
++LEARN IT WELL scannedToken(kindText: string, start: int, end: int) syntax.Token
++    WHAT IF THIS IS A DREAM start < 2147483648 && end < 4294967296
++        TAKE IT BACK syntax.Token(tag = kindText, packedRange = start * 4294967296 + end)
++    TAKE IT BACK syntax.makeToken(kindText, start, end)
++
++LEARN IT WELL tokenParts(t: syntax.Token) (string, int, int)
++    WHAT IF THIS IS A DREAM t.packedRange >= 0
++        TAKE IT BACK t.tag, t.packedRange / 4294967296, t.packedRange % 4294967296
++    TAKE IT BACK syntax.tokenLabel(t), syntax.tokenStart(t), syntax.tokenEnd(t)
++
+ DO IT LEARN IT WELL fail(data: bytes, path: string, style: int, tokens: [syntax.Token], base: int, problem: string, pos: int) int
+     WHAT IF THIS IS A DREAM style != 0
+@@ -165,5 +193,6 @@
+             original = []
+             REPEAT t in tokens
+-                original = list.append(original, syntax.Token(tag = t.tag, start = base + t.start, end = base + t.end))
++                STAY HERE kindText, lo, hi = tokenParts(t)
++                original = list.append(original, scannedToken(kindText, base + lo, base + hi))
+         STAY HERE u = syntax.Unit(owner = ".", path = path, data = data, tokens = original, index = 0, style = style)
+         TAKE IT BACK syntax.lexical(u, problem, base + pos)
+@@ -171,21 +200,32 @@
      TAKE IT BACK 1
 
 -DO IT LEARN IT WELL scan(data: bytes, parsing: bool, path: string, style: int, source: bytes, base: int) ([syntax.Token], int)
@@ -137,7 +162,7 @@
 +                line = i
      LIQUID METAL first = AFFIRMATIVE
      LIQUID METAL level = 0
-@@ -206,8 +233,8 @@
+@@ -206,8 +246,8 @@
              GO ON
          WHAT IF THIS IS A DREAM c == 9
 -            TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", i)
@@ -148,14 +173,21 @@
 +                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "interpolation", i), needsExpansion
              REPEAT i < size && peek(data, i) != 10 && peek(data, i) != 13
                  i += 1
-@@ -218,5 +245,5 @@
+@@ -218,5 +258,5 @@
              WHAT IF THIS IS A DREAM c == 13
                  WHAT IF THIS IS A DREAM peek(data, i + 1) != 10
 -                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "newline", i)
 +                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "newline", i), needsExpansion
                  i += 1
              i += 1
-@@ -235,8 +262,8 @@
+@@ -226,5 +266,5 @@
+             I GUESS NOT
+                 WHAT IF THIS IS A DREAM parsing
+-                    tokens = list.append(tokens, syntax.Token(tag = "NL", start = start, end = i))
++                    tokens = list.append(tokens, scannedToken("NL", start, i))
+                 I GUESS NOT
+                     TALK TO THE HAND "NL {start} {i}"
+@@ -235,11 +275,11 @@
              WHAT IF THIS IS A DREAM width % 4 != 0 || width > level + 4 || (first && width > 0)
                  WHAT IF THIS IS A DREAM style != 0 && width % 4 != 0
 -                    TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", start)
@@ -167,7 +199,18 @@
 +                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "indent", start - width), needsExpansion
              WHAT IF THIS IS A DREAM width > level
                  WHAT IF THIS IS A DREAM parsing
-@@ -254,9 +281,5 @@
+-                    tokens = list.append(tokens, syntax.Token(tag = "INDENT", start = i, end = i))
++                    tokens = list.append(tokens, scannedToken("INDENT", i, i))
+                 I GUESS NOT
+                     TALK TO THE HAND "INDENT {i} {i}"
+@@ -247,5 +287,5 @@
+             REPEAT width < level
+                 WHAT IF THIS IS A DREAM parsing
+-                    tokens = list.append(tokens, syntax.Token(tag = "DEDENT", start = i, end = i))
++                    tokens = list.append(tokens, scannedToken("DEDENT", i, i))
+                 I GUESS NOT
+                     TALK TO THE HAND "DEDENT {i} {i}"
+@@ -254,13 +294,9 @@
              fresh = NEGATIVE
          WHAT IF THIS IS A DREAM letter(c)
 -            LIQUID METAL word = ""
@@ -178,21 +221,41 @@
 +            STAY HERE word = keyword(data, start, commands, offsets)
              WHAT IF THIS IS A DREAM word != ""
                  i += bytes.length(bytes.encode(word))
-@@ -277,5 +300,5 @@
+                 WHAT IF THIS IS A DREAM parsing
+-                    tokens = list.append(tokens, syntax.Token(tag = word, start = start, end = i))
++                    tokens = list.append(tokens, scannedToken(word, start, i))
+                 I GUESS NOT
+                     TALK TO THE HAND "KEYWORD {start} {i}"
+@@ -269,5 +305,5 @@
+                     i += 1
+                 WHAT IF THIS IS A DREAM parsing
+-                    tokens = list.append(tokens, syntax.Token(tag = "NAME", start = start, end = i))
++                    tokens = list.append(tokens, scannedToken("NAME", start, i))
+                 I GUESS NOT
+                     TALK TO THE HAND "NAME {start} {i}"
+@@ -277,5 +313,5 @@
                  i += 1
              WHAT IF THIS IS A DREAM style != 0 && peek(data, i) == 46 && peek(data, i + 1) != 46 && !digit(peek(data, i + 1))
 -                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "decimal", start)
 +                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "decimal", start), needsExpansion
              WHAT IF THIS IS A DREAM peek(data, i) == 46 && digit(peek(data, i + 1))
                  i += 1
-@@ -289,5 +312,5 @@
+@@ -289,28 +325,29 @@
                          REPEAT digit(peek(data, exponent))
                              exponent += 1
 -                        TAKE IT BACK tokens, fail(source, path, style, tokens, base, "exponent", exponent)
 +                        TAKE IT BACK tokens, fail(source, path, style, tokens, base, "exponent", exponent), needsExpansion
                  WHAT IF THIS IS A DREAM parsing
-                     tokens = list.append(tokens, syntax.Token(tag = "FLOAT", start = start, end = i))
-@@ -301,13 +324,14 @@
+-                    tokens = list.append(tokens, syntax.Token(tag = "FLOAT", start = start, end = i))
++                    tokens = list.append(tokens, scannedToken("FLOAT", start, i))
+                 I GUESS NOT
+                     TALK TO THE HAND "FLOAT {start} {i}"
+             I GUESS NOT
+                 WHAT IF THIS IS A DREAM parsing
+-                    tokens = list.append(tokens, syntax.Token(tag = "INT", start = start, end = i))
++                    tokens = list.append(tokens, scannedToken("INT", start, i))
+                 I GUESS NOT
+                     TALK TO THE HAND "INT {start} {i}"
              GO ON
          WHAT IF THIS IS A DREAM c == 34
 -            STAY HERE end, problem = quoted(data, start, 1)
@@ -212,7 +275,11 @@
 +            needsExpansion = needsExpansion || holes
              i = end
              WHAT IF THIS IS A DREAM parsing
-@@ -322,20 +346,20 @@
+-                tokens = list.append(tokens, syntax.Token(tag = "STRING", start = start, end = i))
++                tokens = list.append(tokens, scannedToken("STRING", start, i))
+             I GUESS NOT
+                 TALK TO THE HAND "STRING {start} {i}"
+@@ -322,23 +359,23 @@
                  opening = i
              WHAT IF THIS IS A DREAM count >= 128
 -                TAKE IT BACK tokens, fail(source, path, style, tokens, base, "depth", i)
@@ -238,7 +305,11 @@
 +            TAKE IT BACK tokens, fail(source, path, style, tokens, base, "character", i), needsExpansion
          i += bytes.length(bytes.encode(op))
          WHAT IF THIS IS A DREAM parsing
-@@ -346,5 +370,9 @@
+-            tokens = list.append(tokens, syntax.Token(tag = op, start = start, end = i))
++            tokens = list.append(tokens, scannedToken(op, start, i))
+         I GUESS NOT
+             TALK TO THE HAND "OP {start} {i}"
+@@ -346,47 +383,47 @@
          WHAT IF THIS IS A DREAM style != 0
              opening = stack[list.length(stack) - 1]
 -        TAKE IT BACK tokens, fail(source, path, style, tokens, base, "delimiter", opening)
@@ -249,7 +320,20 @@
 +        TAKE IT BACK tokens, 0, needsExpansion
      WHAT IF THIS IS A DREAM !fresh
          WHAT IF THIS IS A DREAM parsing
-@@ -362,17 +390,11 @@
+-            tokens = list.append(tokens, syntax.Token(tag = "NL", start = size, end = size))
++            tokens = list.append(tokens, scannedToken("NL", size, size))
+         I GUESS NOT
+             TALK TO THE HAND "NL {size} {size}"
+     REPEAT level > 0
+         WHAT IF THIS IS A DREAM parsing
+-            tokens = list.append(tokens, syntax.Token(tag = "DEDENT", start = size, end = size))
++            tokens = list.append(tokens, scannedToken("DEDENT", size, size))
+         I GUESS NOT
+             TALK TO THE HAND "DEDENT {size} {size}"
+         level -= 4
+     WHAT IF THIS IS A DREAM parsing
+-        tokens = list.append(tokens, syntax.Token(tag = "EOF", start = size, end = size))
++        tokens = list.append(tokens, scannedToken("EOF", size, size))
      I GUESS NOT
          TALK TO THE HAND "EOF {size} {size}"
 -    TAKE IT BACK tokens, 0
@@ -271,13 +355,30 @@
 +        TAKE IT BACK tokens, 0
      LIQUID METAL result: [syntax.Token] = []
      REPEAT t in tokens
-@@ -388,4 +410,5 @@
+-        WHAT IF THIS IS A DREAM base > 0 && (t.tag == "NL" || t.tag == "EOF")
++        STAY HERE kindText, lo, hi = tokenParts(t)
++        WHAT IF THIS IS A DREAM base > 0 && (kindText == "NL" || kindText == "EOF")
+             GO ON
+-        STAY HERE original = syntax.Token(tag = t.tag, start = t.start + base, end = t.end + base)
+-        WHAT IF THIS IS A DREAM !lowering || t.tag != "STRING"
++        STAY HERE original = scannedToken(kindText, lo + base, hi + base)
++        WHAT IF THIS IS A DREAM !lowering || kindText != "STRING"
+             result = list.append(result, original)
+-        LIQUID METAL literal = t.start + 1
+-        WHAT IF THIS IS A DREAM t.tag != "STRING"
++        LIQUID METAL literal = lo + 1
++        WHAT IF THIS IS A DREAM kindText != "STRING"
+             GO ON
+-        LIQUID METAL i = t.start + 1
++        LIQUID METAL i = lo + 1
          LIQUID METAL depth = 0
          LIQUID METAL begin = i
+-        REPEAT i < t.end - 1
 +        LIQUID METAL nested = NEGATIVE
-         REPEAT i < t.end - 1
++        REPEAT i < hi - 1
              STAY HERE c = peek(data, i)
-@@ -394,5 +417,6 @@
+             WHAT IF THIS IS A DREAM c == 92
+@@ -394,5 +431,6 @@
                  GO ON
              WHAT IF THIS IS A DREAM c == 34
 -                STAY HERE after, _ = quoted(data, i, 1)
@@ -285,13 +386,24 @@
 +                STAY HERE after, _, _ = quoted(data, i, 1)
                  i = after
                  GO ON
-@@ -406,4 +430,5 @@
-                         result = list.append(result, syntax.Token(tag = ",", start = base + i, end = base + i + 1))
+@@ -400,10 +438,11 @@
+                 WHAT IF THIS IS A DREAM depth == 0
+                     WHAT IF THIS IS A DREAM lowering
+-                        WHAT IF THIS IS A DREAM literal == t.start + 1
+-                            result = list.append(result, syntax.Token(tag = "JOIN", start = original.start, end = original.start + 1))
+-                            result = list.append(result, syntax.Token(tag = "(", start = original.start, end = original.start))
+-                        result = list.append(result, syntax.Token(tag = "PART", start = base + literal, end = base + i))
+-                        result = list.append(result, syntax.Token(tag = ",", start = base + i, end = base + i + 1))
++                        WHAT IF THIS IS A DREAM literal == lo + 1
++                            result = list.append(result, scannedToken("JOIN", base + lo, base + lo + 1))
++                            result = list.append(result, scannedToken("(", base + lo, base + lo))
++                        result = list.append(result, scannedToken("PART", base + literal, base + i))
++                        result = list.append(result, scannedToken(",", base + i, base + i + 1))
                      begin = spaces(data, i + 1)
 +                    nested = NEGATIVE
                  depth += 1
              WHAT IF THIS IS A DREAM c == 125
-@@ -411,12 +436,20 @@
+@@ -411,25 +450,39 @@
                  WHAT IF THIS IS A DREAM depth == 0
                      STAY HERE fragment = bytes.slice(data, begin, i)
 -                    STAY HERE inner, failed = scan(fragment, AFFIRMATIVE, path, style, source, base + begin)
@@ -313,12 +425,23 @@
 +                        # No inner string requires expansion. Shift each token once.
 +                        STAY HERE origin = base + begin
 +                        REPEAT rawToken in inner
-+                            STAY HERE partToken: syntax.Token = rawToken
-+                            WHAT IF THIS IS A DREAM partToken.tag != "NL" && partToken.tag != "EOF"
-+                                result = list.append(result, syntax.Token(tag = partToken.tag, start = origin + partToken.start, end = origin + partToken.end))
++                            STAY HERE partLabel, left, right = tokenParts(rawToken)
++                            WHAT IF THIS IS A DREAM partLabel != "NL" && partLabel != "EOF"
++                                result = list.append(result, scannedToken(partLabel, origin + left, origin + right))
                      WHAT IF THIS IS A DREAM lowering
-                         result = list.append(result, syntax.Token(tag = ",", start = base + i, end = base + i + 1))
-@@ -431,5 +464,11 @@
+-                        result = list.append(result, syntax.Token(tag = ",", start = base + i, end = base + i + 1))
++                        result = list.append(result, scannedToken(",", base + i, base + i + 1))
+                         literal = i + 1
+             i += 1
+         WHAT IF THIS IS A DREAM lowering
+-            WHAT IF THIS IS A DREAM literal == t.start + 1
++            WHAT IF THIS IS A DREAM literal == lo + 1
+                 result = list.append(result, original)
+             I GUESS NOT
+-                result = list.append(result, syntax.Token(tag = "PART", start = base + literal, end = original.end - 1))
+-                result = list.append(result, syntax.Token(tag = ")", start = original.end - 1, end = original.end))
++                result = list.append(result, scannedToken("PART", base + literal, base + hi - 1))
++                result = list.append(result, scannedToken(")", base + hi - 1, base + hi))
      TAKE IT BACK result, 0
 
 +# Keep the lexical decision with its file through the project-wide scan.
@@ -330,14 +453,14 @@
 +    STAY HERE commands, offsets = vocabulary()
      LIQUID METAL action = request
      WHAT IF THIS IS A DREAM request == "program-ir"
-@@ -437,5 +476,5 @@
+@@ -437,5 +490,5 @@
      WHAT IF THIS IS A DREAM request == "program-cache-ir"
          action = "cache-ir"
 -    LIQUID METAL files: [syntax.Unit] = []
 +    LIQUID METAL files: [ScannedFile] = []
      LIQUID METAL i = 1
      LIQUID METAL lowering = NEGATIVE
-@@ -453,21 +492,37 @@
+@@ -453,21 +506,37 @@
          WHAT IF THIS IS A DREAM problem != NO CHANCE
              TAKE IT BACK 2
 -        STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style, data, 0)
@@ -380,7 +503,7 @@
 +    files = []
      WHAT IF THIS IS A DREAM lowering
          WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
-@@ -489,5 +544,7 @@
+@@ -489,5 +558,7 @@
          WHAT IF THIS IS A DREAM mode == "."
              WHAT IF THIS IS A DREAM path == "driver-c"
 -                TAKE IT BACK readUnits("driver-project-ir", 1)
@@ -389,20 +512,20 @@
 +                TAKE IT BACK readUnits(path, 2)
              WHAT IF THIS IS A DREAM path == "check-json"
                  TAKE IT BACK readUnits("check-arnie", 2)
-@@ -500,4 +557,5 @@
+@@ -500,4 +571,5 @@
              WHAT IF THIS IS A DREAM path == "driver-project-ir" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir"
                  TAKE IT BACK readUnits(path, 0)
 +    STAY HERE commands, offsets = vocabulary()
      STAY HERE data, problem = ioRead(path)
      WHAT IF THIS IS A DREAM problem != NO CHANCE
-@@ -506,5 +564,5 @@
+@@ -506,5 +578,5 @@
      WHAT IF THIS IS A DREAM absent == NO CHANCE
          WHAT IF THIS IS A DREAM mode == "driver-ir" || mode == "parse" || mode == "typecheck"
 -            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0, data, 0)
 +            STAY HERE tokens, result, needsExpansion = scan(data, AFFIRMATIVE, path, 0, data, 0, commands, offsets)
              WHAT IF THIS IS A DREAM result != 0
                  TAKE IT BACK result
-@@ -514,9 +572,16 @@
+@@ -514,9 +586,16 @@
                  TAKE IT BACK syntax.driverProgram(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
              WHAT IF THIS IS A DREAM mode == "typecheck"
 +                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 2)) != 0
@@ -422,7 +545,7 @@
 
 --- a/syntax/resolver.arn
 +++ b/syntax/resolver.arn
-@@ -25,5 +25,6 @@
+@@ -25,14 +25,15 @@
  WHAT'S IN THIS BindingScope
      live: [Binding]
 -    locals: {string: Binding}
@@ -430,14 +553,51 @@
 +    readCount: int
 
  LEARN IT WELL tokenKind(u: Unit, i: int) string
-@@ -44,6 +45,4 @@
+     WHAT IF THIS IS A DREAM i < 0 || i >= list.length(u.tokens)
+         TAKE IT BACK ""
+-    TAKE IT BACK u.tokens[i].tag
++    TAKE IT BACK readTokenLabel(u.tokens[i])
+
+ LEARN IT WELL lexeme(u: Unit, i: int) string
+     STAY HERE t = u.tokens[i]
+-    STAY HERE text = string.decode(bytes.slice(u.data, t.start, t.end))
++    STAY HERE text = string.decode(bytes.slice(u.data, readTokenStart(t), readTokenEnd(t)))
+     WHAT IF THIS IS A DREAM text != NO CHANCE
+         TAKE IT BACK text
+@@ -40,14 +41,12 @@
+
+ LEARN IT WELL location(u: Unit, i: int) string
+-    TAKE IT BACK "{u.index}:{u.tokens[i].start}"
++    TAKE IT BACK "{u.index}:{readTokenStart(u.tokens[i])}"
+
  DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
      WHAT IF THIS IS A DREAM u.style != 0 && reason == "unknown name"
 -        WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "(" && pascalCase(lexeme(u, i))
 -            TAKE IT BACK afterToken(u, i, "E017", "unknown record type")
          WHAT IF THIS IS A DREAM tokenKind(u, i + 1) == "("
-             STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E019", "unknown function", "", "", -1)
-@@ -71,5 +70,8 @@
+-            STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E019", "unknown function", "", "", -1)
++            STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E019", "unknown function", "", "", -1)
+         I GUESS NOT
+-            STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E007", "unknown local", "", "", -1)
++            STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E007", "unknown local", "", "", -1)
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM u.style != 0 && reason == "unused binding"
+@@ -59,17 +58,20 @@
+                 reasonText = "unused parameter. Use _ to ignore it explicitly"
+                 ABORT MISSION
+-        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E014", reasonText, "", "", -1)
++        STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E014", reasonText, "", "", -1)
+         WHAT IF THIS IS A DREAM u.style == 1
+             STAY HERE _ = ioStderr(bytes.encode("unused binding {lexeme(u, i)}\n"))
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM u.style == 2
+-        STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, "E003", reason, "", "", -1)
++        STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E003", reason, "", "", -1)
+         TAKE IT BACK 1
+-    STAY HERE _ = ioStderr(bytes.encode("{u.path} at byte {u.tokens[i].start}: {reason} {lexeme(u, i)}\n"))
++    STAY HERE _ = ioStderr(bytes.encode("{u.path} at byte {readTokenStart(u.tokens[i])}: {reason} {lexeme(u, i)}\n"))
+     TAKE IT BACK 1
+
  LEARN IT WELL lineEnd(u: Unit, start: int) int
      LIQUID METAL i = start
 -    REPEAT tokenKind(u, i) != "NL" && tokenKind(u, i) != "EOF"
@@ -498,6 +658,22 @@
 +                TAKE IT BACK candidate.token, candidate.name, probes
              offset += 1
              key = "{hash}/{offset}"
+@@ -146,11 +171,11 @@
+ DO IT LEARN IT WELL validTarget(u: Unit, i: int) bool
+     STAY HERE t = u.tokens[i]
+-    STAY HERE c = bytes.at(u.data, t.start)
++    STAY HERE c = bytes.at(u.data, readTokenStart(t))
+     WHAT IF THIS IS A DREAM c < 97 || c > 122
+         STAY HERE _ = detail(u, i, i, "E004", "expected a lowerCamelCase name", "", "", -1)
+         TAKE IT BACK NEGATIVE
+-    LIQUID METAL j = t.start + 1
+-    REPEAT j < t.end
+-        WHAT IF THIS IS A DREAM j - t.start == 63 || bytes.at(u.data, j) == 95
++    LIQUID METAL j = readTokenStart(t) + 1
++    REPEAT j < readTokenEnd(t)
++        WHAT IF THIS IS A DREAM j - readTokenStart(t) == 63 || bytes.at(u.data, j) == 95
+             STAY HERE _ = renderDiagnostic(u, j, j, "E004", "expected a lowerCamelCase name of at most 63 bytes", "", "", -1)
+             TAKE IT BACK NEGATIVE
 @@ -158,6 +183,15 @@
      TAKE IT BACK AFFIRMATIVE
 
@@ -613,7 +789,7 @@
 -                    WHAT IF THIS IS A DREAM (fn || bind || loop) && u.style != 0 && !validTarget(u, j)
 +                    STAY HERE s = lexeme(u, j)
 +                    WHAT IF THIS IS A DREAM !targetSpelling(s)
-+                        STAY HERE _ = spellingError(u, j, u.tokens[j].end)
++                        STAY HERE _ = spellingError(u, j, readTokenEnd(u.tokens[j]))
                          TAKE IT BACK imports, 1, -1, initial
                      LIQUID METAL fieldLabel = "local"
 @@ -253,26 +300,38 @@
@@ -714,8 +890,11 @@
 +            STAY HERE previous, slot, compared = probeLocal(parents, live, locals, b.name, measured)
              probes += compared
              WHAT IF THIS IS A DREAM previous != NO CHANCE
-@@ -320,5 +390,7 @@
-                     STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", reasonText, "", "", previous)
+@@ -318,10 +388,12 @@
+                     WHAT IF THIS IS A DREAM fn
+                         reasonText = "duplicate parameter"
+-                    STAY HERE _ = renderDiagnostic(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", reasonText, "", "", previous)
++                    STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[b.token]), readTokenEnd(u.tokens[b.token]), "E009", reasonText, "", "", previous)
                      TAKE IT BACK imports, 1, -1, initial
 -            STAY HERE global = globals["{u.owner}.{b.name}"]
 +            LIQUID METAL global: Symbol? = NO CHANCE
@@ -723,6 +902,10 @@
 +                global = globals["{u.owner}.{b.name}"]
              WHAT IF THIS IS A DREAM global != NO CHANCE
                  WHAT IF THIS IS A DREAM u.style != 0
+-                    STAY HERE _ = reportSite(u, u.tokens[b.token].start, u.tokens[b.token].end, "E009", "duplicate or shadowed name", "", "", units[global.file], global.token)
++                    STAY HERE _ = reportSite(u, readTokenStart(u.tokens[b.token]), readTokenEnd(u.tokens[b.token]), "E009", "duplicate or shadowed name", "", "", units[global.file], global.token)
+                     TAKE IT BACK imports, 1, -1, initial
+             WHAT IF THIS IS A DREAM previous != NO CHANCE || global != NO CHANCE
 @@ -332,14 +404,14 @@
                  capacity *= 2
                  WHAT IF THIS IS A DREAM capacity * 156 > 67108864
@@ -755,7 +938,7 @@
 -            WHAT IF THIS IS A DREAM enumeration && !pascalCase(key)
 -                STAY HERE _ = detail(u, j, j, "E004", "expected a PascalCase name", "", "", -1)
 +            WHAT IF THIS IS A DREAM !targetSpelling(key)
-+                STAY HERE _ = spellingError(u, j, u.tokens[j].end)
++                STAY HERE _ = spellingError(u, j, readTokenEnd(u.tokens[j]))
                  TAKE IT BACK 1
              WHAT IF THIS IS A DREAM enumeration && tokenKind(u, j + 1) == "("
 @@ -384,5 +453,5 @@
@@ -772,7 +955,7 @@
 +DO IT LEARN IT WELL resolveProject(units: [Unit], indexed: [UnitSites], listing: bool, hosts: {string: string}, action: string) (int, int, int, ResolutionStats)
      LIQUID METAL stats = ResolutionStats(probes = 0, dispatches = 0, branches = 0)
      LIQUID METAL globals: {string: Symbol} = {}
-@@ -408,9 +477,11 @@
+@@ -408,10 +477,12 @@
      LIQUID METAL needsEntry = !listing
      LIQUID METAL unused: {string: string} = {}
 -    REPEAT u in units
@@ -782,10 +965,12 @@
              TALK TO THE HAND "file {u.index} {u.owner} {u.path}"
          LIQUID METAL depth = 0
 -        REPEAT i, token in u.tokens
+-            STAY HERE k = token.tag
 +        REPEAT i in selected.headings
 +            STAY HERE token = u.tokens[i]
-             STAY HERE k = token.tag
++            STAY HERE k = readTokenLabel(token)
              WHAT IF THIS IS A DREAM k == "INDENT"
+                 depth += 1
 @@ -423,6 +494,8 @@
              WHAT IF THIS IS A DREAM k == "LEARN IT WELL" || k == "WHAT'S IN THIS" || k == "WHAT THE HELL ARE YOU"
                  headers = list.append(headers, Body(file = u.index, start = i))
@@ -796,6 +981,13 @@
 +            WHAT IF THIS IS A DREAM fieldLabel == ""
                  GO ON
              STAY HERE effect = tokenKind(u, i - 1) == "DO IT"
+@@ -454,5 +527,5 @@
+                         WHAT IF THIS IS A DREAM fieldLabel == "record" && tokenKind(units[prior.file], prior.token - 1) == "WHAT'S IN THIS"
+                             message = "duplicate record"
+-                    STAY HERE _ = reportSite(u, u.tokens[j].start, u.tokens[j].end, "E009", message, "", "", units[prior.file], prior.token)
++                    STAY HERE _ = reportSite(u, readTokenStart(u.tokens[j]), readTokenEnd(u.tokens[j]), "E009", message, "", "", units[prior.file], prior.token)
+                     TAKE IT BACK 1, -1, -1, stats
+                 TAKE IT BACK reject(u, j, "duplicate definition"), -1, -1, stats
 @@ -469,6 +542,6 @@
          REPEAT header in headers
              WHAT IF THIS IS A DREAM tokenKind(units[header.file], header.start) == "WHAT'S IN THIS"
@@ -852,6 +1044,22 @@
 +    WHAT IF THIS IS A DREAM checkDeclarations(units, indexed, table) != 0
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM action == "cache-key"
+@@ -148,5 +150,5 @@
+             WHAT IF THIS IS A DREAM u.style == 0
+                 TAKE IT BACK reject(u, i + 1, "missing return")
+-            STAY HERE _ = reportNotes(u, u.tokens[i + 1].start, u.tokens[i + 1].end, "E022", "function can reach its end. Add TAKE IT BACK on every path", "", "", u, -1, "", -1, "")
++            STAY HERE _ = reportNotes(u, readTokenStart(u.tokens[i + 1]), readTokenEnd(u.tokens[i + 1]), "E022", "function can reach its end. Add TAKE IT BACK on every path", "", "", u, -1, "", -1, "")
+             TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM unread >= 0
+@@ -237,6 +239,6 @@
+ DO IT LEARN IT WELL listFailure(u: Unit, i: int, end: int, message: string, expectedType: string, actual: string, after: bool) string
+     WHAT IF THIS IS A DREAM expectedType == "" && u.style != 0
+-        LIQUID METAL start = u.tokens[i].start
+-        STAY HERE finish = u.tokens[end - 1].end
++        LIQUID METAL start = readTokenStart(u.tokens[i])
++        STAY HERE finish = readTokenEnd(u.tokens[end - 1])
+         WHAT IF THIS IS A DREAM after
+             start = finish
 @@ -247,26 +249,18 @@
 
  # Return only new entries. The caller owns the live environment.
@@ -987,7 +1195,14 @@
 +        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
          WHAT IF THIS IS A DREAM variant && result == ""
              WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
-@@ -675,12 +679,14 @@
+@@ -645,5 +649,5 @@
+                     STAY HERE site = parameterSite(origin, fn, ordinal)
+                     WHAT IF THIS IS A DREAM site >= 0
+-                        STAY HERE _ = reportSite(u, u.tokens[pos].start, u.tokens[stop - 1].end, "E010", "argument type does not match parameter", required, actual, origin, site)
++                        STAY HERE _ = reportSite(u, readTokenStart(u.tokens[pos]), readTokenEnd(u.tokens[stop - 1]), "E010", "argument type does not match parameter", required, actual, origin, site)
+                         TAKE IT BACK ""
+             STAY HERE _ = detail(u, pos, stop, "E010", "argument type does not match parameter", required, actual, -1)
+@@ -675,31 +679,24 @@
 
  # Topologically remove modules whose imports have already been visited.
 -DO IT LEARN IT WELL checkImports(units: [Unit]) int
@@ -1001,11 +1216,19 @@
 +        STAY HERE u = selected.source
          LIQUID METAL deps = lookup(pending, u.owner)
 -        REPEAT i, tok in u.tokens
+-            WHAT IF THIS IS A DREAM (tok.tag == "COME OVER AND FIND OUT" || tok.tag == "LET'S KICK SOME ICE") && tokenKind(u, i + 1) == "JOIN"
 +        REPEAT i in selected.headings
 +            STAY HERE tok = u.tokens[i]
-             WHAT IF THIS IS A DREAM (tok.tag == "COME OVER AND FIND OUT" || tok.tag == "LET'S KICK SOME ICE") && tokenKind(u, i + 1) == "JOIN"
++            WHAT IF THIS IS A DREAM (readTokenLabel(tok) == "COME OVER AND FIND OUT" || readTokenLabel(tok) == "LET'S KICK SOME ICE") && tokenKind(u, i + 1) == "JOIN"
                  STAY HERE _ = problem(u, i + 1, i + 2, "E006")
-@@ -693,13 +699,4 @@
+                 TAKE IT BACK 1
+-            WHAT IF THIS IS A DREAM tok.tag == "TURN IT ON" && !documented(u, tok.start)
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "TURN IT ON" && !documented(u, readTokenStart(tok))
+                 TAKE IT BACK afterToken(u, i, "E003", "public declaration requires a preceding ## documentation comment")
+-            WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "I HAVE DETAILED FILES"
+                 LIQUID METAL module = ""
+                 LIQUID METAL j = i + 1
                  REPEAT j < lineEnd(u, i)
                      STAY HERE part = lexeme(u, j)
 -                    STAY HERE data = bytes.encode(part)
@@ -1051,15 +1274,91 @@
 +            WHAT IF THIS IS A DREAM tokenKind(u, i) == "YOU ARE JOHN CONNOR"
                  STAY HERE end = lineEnd(u, i)
                  STAY HERE sep = boundary(u, i, end, "for")
+@@ -851,16 +849,16 @@
+         LIQUID METAL members = NEGATIVE
+         REPEAT i, tok in u.tokens
+-            WHAT IF THIS IS A DREAM tok.tag == "INDENT"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "INDENT"
+                 depth += 1
+                 GO ON
+-            WHAT IF THIS IS A DREAM tok.tag == "DEDENT"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "DEDENT"
+                 depth -= 1
+                 GO ON
+             WHAT IF THIS IS A DREAM depth == 0
+-                STAY HERE kind = declarationKind(tok.tag)
+-                WHAT IF THIS IS A DREAM kind != "" || tok.tag == "IT'S SHOWTIME" || tok.tag == "COME OVER AND FIND OUT" || tok.tag == "LET'S KICK SOME ICE" || tok.tag == "YOU ARE JOHN CONNOR"
+-                    members = kind == "record" || kind == "enum" || kind == "interface" || tok.tag == "YOU ARE JOHN CONNOR"
++                STAY HERE kind = declarationKind(readTokenLabel(tok))
++                WHAT IF THIS IS A DREAM kind != "" || readTokenLabel(tok) == "IT'S SHOWTIME" || readTokenLabel(tok) == "COME OVER AND FIND OUT" || readTokenLabel(tok) == "LET'S KICK SOME ICE" || readTokenLabel(tok) == "YOU ARE JOHN CONNOR"
++                    members = kind == "record" || kind == "enum" || kind == "interface" || readTokenLabel(tok) == "YOU ARE JOHN CONNOR"
+             WHAT IF THIS IS A DREAM depth == 0 || (depth == 1 && members)
+-                TALK TO THE HAND "{tok.tag} {encodedText(lexeme(u, i))}"
++                TALK TO THE HAND "{readTokenLabel(tok)} {encodedText(lexeme(u, i))}"
+     TAKE IT BACK 0
+
 --- a/syntax/diagnostics.arn
 +++ b/syntax/diagnostics.arn
-@@ -152,4 +152,6 @@
+@@ -87,8 +87,8 @@
+     WHAT IF THIS IS A DREAM related >= 0
+         STAY HERE t = origin.tokens[related]
+-        STAY HERE line, col = position(origin.data, t.start)
+-        info = "\{{coordinates(line, col, t.start, t.end)}\}"
++        STAY HERE line, col = position(origin.data, readTokenStart(t))
++        info = "\{{coordinates(line, col, readTokenStart(t), readTokenEnd(t))}\}"
+         WHAT IF THIS IS A DREAM origin.index != u.index
+-            info = "\{\"file\":{encodedText(origin.path)},{coordinates(line, col, t.start, t.end)}\}"
++            info = "\{\"file\":{encodedText(origin.path)},{coordinates(line, col, readTokenStart(t), readTokenEnd(t))}\}"
+         note = "{origin.path}:{line}:{col}: {noteLabel}\n"
+     WHAT IF THIS IS A DREAM guardIndex >= 0
+@@ -96,9 +96,9 @@
+         STAY HERE eq = boundary(u, guardIndex, stop, "=")
+         WHAT IF THIS IS A DREAM eq + 1 < stop
+-            STAY HERE begin = u.tokens[eq + 1].start
++            STAY HERE begin = readTokenStart(u.tokens[eq + 1])
+             STAY HERE line, col = position(u.data, begin)
+             WHAT IF THIS IS A DREAM info != ""
+                 info = "{info},"
+-            info = "{info}\{{coordinates(line, col, begin, u.tokens[stop - 1].end)}\}"
++            info = "{info}\{{coordinates(line, col, begin, readTokenEnd(u.tokens[stop - 1]))}\}"
+             note = "{note}{u.path}:{line}:{col}: produced here\n"
+     LIQUID METAL out = ""
+@@ -134,7 +134,7 @@
+     REPEAT origin in c.units
+         REPEAT i, t in origin.tokens
+-            WHAT IF THIS IS A DREAM t.tag == "LEARN IT WELL" && lookup(c.table, "fn {location(origin, i)}") == fn
+-                TAKE IT BACK reportNotes(u, callee.start, callee.end, code, message, "", "", origin, i + 1, "declared here", -1, hint)
+-    TAKE IT BACK reportNotes(u, callee.start, callee.end, code, message, "", "", u, -1, "", -1, hint)
++            WHAT IF THIS IS A DREAM readTokenLabel(t) == "LEARN IT WELL" && lookup(c.table, "fn {location(origin, i)}") == fn
++                TAKE IT BACK reportNotes(u, readTokenStart(callee), readTokenEnd(callee), code, message, "", "", origin, i + 1, "declared here", -1, hint)
++    TAKE IT BACK reportNotes(u, readTokenStart(callee), readTokenEnd(callee), code, message, "", "", u, -1, "", -1, hint)
+
+ DO IT LEARN IT WELL optionalRead(u: Unit, i: int, fact: string) int
+@@ -149,7 +149,9 @@
+         WHAT IF THIS IS A DREAM tokenKind(u, loss) == "REPEAT"
+             noteLabel = "loop invalidated optional proof here"
+-    TAKE IT BACK reportNotes(u, u.tokens[i].start, u.tokens[i].end, "E010", "check against NO CHANCE before reading an optional", "", "", u, related, noteLabel, -1, "")
++    TAKE IT BACK reportNotes(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E010", "check against NO CHANCE before reading an optional", "", "", u, related, noteLabel, -1, "")
 
  DO IT LEARN IT WELL resultRead(u: Unit, env: {string: string}, i: int, ident: string, message: string) int
 +    WHAT IF THIS IS A DREAM env["@guarded"] == NO CHANCE
 +        TAKE IT BACK 0
      STAY HERE guard = lookup(env, "guard {ident}")
      WHAT IF THIS IS A DREAM guard == "" || lookup(env, "fact {guard}") == "absent"
+@@ -158,5 +160,5 @@
+     WHAT IF THIS IS A DREAM u.style != 0
+         WHAT IF THIS IS A DREAM guardIndex != NO CHANCE
+-            TAKE IT BACK reportNotes(u, u.tokens[i].start, u.tokens[i].end, "E010", message, "", "", u, guardIndex, "error bound here", guardIndex, "")
++            TAKE IT BACK reportNotes(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E010", message, "", "", u, guardIndex, "error bound here", guardIndex, "")
+     TAKE IT BACK problem(u, i, i + 1, "E010")
+
+@@ -167,5 +169,5 @@
+     WHAT IF THIS IS A DREAM lexeme(u, i) == "_"
+         message = "cannot discard the error while retaining results"
+-    TAKE IT BACK reportNotes(u, u.tokens[i].start, u.tokens[i].end, "E020", message, "", "", u, -1, "", i, "")
++    TAKE IT BACK reportNotes(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), "E020", message, "", "", u, -1, "", i, "")
+
+ LEARN IT WELL priorBinding(u: Unit, i: int) int
 @@ -189,5 +191,5 @@
                      REPEAT open > 0 && tokenKind(u, open) != "(" && tokenKind(u, open) != "NL"
                          open -= 1
@@ -1067,8 +1366,18 @@
 +                    WHAT IF THIS IS A DREAM tokenKind(u, open - 1) == "NAME"
                          TAKE IT BACK j
              WHAT IF THIS IS A DREAM prev == ","
-@@ -221,11 +223,7 @@
-             WHAT IF THIS IS A DREAM t.start == offset && t.tag == "(" && tokenKind(u, i - 1) == "NAME" && tokenKind(u, i - 2) != "."
+@@ -202,5 +204,5 @@
+ LEARN IT WELL parameterSite(u: Unit, fn: string, ordinal: int) int
+     REPEAT i, t in u.tokens
+-        WHAT IF THIS IS A DREAM t.tag == "LEARN IT WELL" && qualified(u, lexeme(u, i + 1)) == fn
++        WHAT IF THIS IS A DREAM readTokenLabel(t) == "LEARN IT WELL" && qualified(u, lexeme(u, i + 1)) == fn
+             STAY HERE end = boundary(u, i + 3, lineEnd(u, i), ")")
+             LIQUID METAL j = i + 3
+@@ -219,16 +221,12 @@
+     WHAT IF THIS IS A DREAM reason == "delimiter"
+         REPEAT i, t in u.tokens
+-            WHAT IF THIS IS A DREAM t.start == offset && t.tag == "(" && tokenKind(u, i - 1) == "NAME" && tokenKind(u, i - 2) != "."
++            WHAT IF THIS IS A DREAM readTokenStart(t) == offset && readTokenLabel(t) == "(" && tokenKind(u, i - 1) == "NAME" && tokenKind(u, i - 2) != "."
                  STAY HERE ident = lexeme(u, i - 1)
 -                WHAT IF THIS IS A DREAM pascalCase(ident)
 -                    STAY HERE point = u.tokens[list.length(u.tokens) - 1].end
@@ -1077,9 +1386,20 @@
                  LIQUID METAL known = builtin(ident, "(")
                  REPEAT j, other in u.tokens
 -                    WHAT IF THIS IS A DREAM other.tag == "LEARN IT WELL" && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident
-+                    WHAT IF THIS IS A DREAM (other.tag == "LEARN IT WELL" || other.tag == "WHAT'S IN THIS") && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident
++                    WHAT IF THIS IS A DREAM (readTokenLabel(other) == "LEARN IT WELL" || readTokenLabel(other) == "WHAT'S IN THIS") && j + 1 < list.length(u.tokens) && lexeme(u, j + 1) == ident
                          known = AFFIRMATIVE
                  WHAT IF THIS IS A DREAM !known
+-                    STAY HERE _ = renderDiagnostic(u, u.tokens[i - 1].start, u.tokens[i - 1].end, "E019", "unknown function", "", "", -1)
++                    STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[i - 1]), readTokenEnd(u.tokens[i - 1]), "E019", "unknown function", "", "", -1)
+                     TAKE IT BACK 1
+     LIQUID METAL code = "E003"
+@@ -263,5 +261,5 @@
+     WHAT IF THIS IS A DREAM reason == "delimiter" && list.length(u.tokens) > 0
+         STAY HERE last = list.length(u.tokens) - 1
+-        point = u.tokens[last].end
++        point = readTokenEnd(u.tokens[last])
+         REPEAT point < bytes.length(u.data) && bytes.at(u.data, point) == 32
+             point += 1
 @@ -273,5 +271,5 @@
          WHAT IF THIS IS A DREAM rank(k) > 0 || k == "("
              code = "E004"
@@ -1087,15 +1407,96 @@
 +            message = "expected an uppercase identifier"
      WHAT IF THIS IS A DREAM point > bytes.length(u.data)
          point = bytes.length(u.data)
+@@ -283,5 +281,5 @@
+     WHAT IF THIS IS A DREAM u.style == 0
+         TAKE IT BACK reject(u, i, message)
+-    STAY HERE point = u.tokens[i].end
++    STAY HERE point = readTokenEnd(u.tokens[i])
+     STAY HERE _ = renderDiagnostic(u, point, point, code, message, "", "", -1)
+     TAKE IT BACK 1
+@@ -294,5 +292,5 @@
+         REPEAT origin in c.units
+             REPEAT j, tok in origin.tokens
+-                WHAT IF THIS IS A DREAM (tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU") && qualified(origin, lexeme(origin, j + 1)) == t
++                WHAT IF THIS IS A DREAM (readTokenLabel(tok) == "WHAT'S IN THIS" || readTokenLabel(tok) == "WHAT THE HELL ARE YOU") && qualified(origin, lexeme(origin, j + 1)) == t
+                     LIQUID METAL site = j + 1
+                     WHAT IF THIS IS A DREAM key != ""
+@@ -302,5 +300,5 @@
+                         WHAT IF THIS IS A DREAM tokenKind(origin, site) == "DEDENT"
+                             site = j + 1
+-                    TAKE IT BACK reportSite(u, u.tokens[i].start, u.tokens[end - 1].end, code, message, required, actual, origin, site)
++                    TAKE IT BACK reportSite(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[end - 1]), code, message, required, actual, origin, site)
+     TAKE IT BACK detail(u, i, end, code, message, required, actual, -1)
+
 --- a/syntax/parser.arn
 +++ b/syntax/parser.arn
-@@ -6,5 +6,4 @@
+@@ -2,9 +2,62 @@
+ TURN IT ON WHAT'S IN THIS Token
+     tag: string
+-    start: int
+-    end: int
++    packedRange: int
 
++## Store 31 bits of start and 32 bits of end in one nonnegative integer.
++TURN IT ON LEARN IT WELL makeToken(kindText: string, start: int, end: int) Token
++    WHAT IF THIS IS A DREAM start < 2147483648 && end < 4294967296
++        TAKE IT BACK Token(tag = kindText, packedRange = start * 4294967296 + end)
++    # A negative range stores the full start. Prefix only wide labels with
++    # the decimal end and a colon. Even a colon token remains unambiguous.
++    TAKE IT BACK Token(tag = "{end}:{kindText}", packedRange = -1 - start)
++
++## Read the original spelling of the token kind.
++LEARN IT WELL readTokenLabel(t: Token) string
++    WHAT IF THIS IS A DREAM t.packedRange >= 0
++        TAKE IT BACK t.tag
++    TAKE IT BACK tokenLabel(t)
++
++## Read the first byte, including the full signed offset for a wide token.
++LEARN IT WELL readTokenStart(t: Token) int
++    WHAT IF THIS IS A DREAM t.packedRange >= 0
++        TAKE IT BACK t.packedRange / 4294967296
++    TAKE IT BACK -1 - t.packedRange
++
++## Read the exclusive byte end without narrowing either endpoint.
++LEARN IT WELL readTokenEnd(t: Token) int
++    WHAT IF THIS IS A DREAM t.packedRange >= 0
++        TAKE IT BACK t.packedRange % 4294967296
++    TAKE IT BACK tokenEnd(t)
++
++## Return the kind of a scanned token.
++TURN IT ON LEARN IT WELL tokenLabel(t: Token) string
++    WHAT IF THIS IS A DREAM t.packedRange >= 0
++        TAKE IT BACK t.tag
++    STAY HERE data = bytes.encode(t.tag)
++    LIQUID METAL i = 0
++    REPEAT bytes.at(data, i) != 58
++        i += 1
++    STAY HERE kindText = string.decode(bytes.slice(data, i + 1, bytes.length(data)))
++    WHAT IF THIS IS A DREAM kindText != NO CHANCE
++        TAKE IT BACK kindText
++    TAKE IT BACK ""
++
++## Return the start offset of a scanned token.
++TURN IT ON LEARN IT WELL tokenStart(t: Token) int
++    TAKE IT BACK readTokenStart(t)
++
++## Return the end offset of a scanned token.
++TURN IT ON LEARN IT WELL tokenEnd(t: Token) int
++    WHAT IF THIS IS A DREAM t.packedRange >= 0
++        TAKE IT BACK t.packedRange % 4294967296
++    STAY HERE data = bytes.encode(t.tag)
++    LIQUID METAL i = 0
++    LIQUID METAL endValue = 0
++    REPEAT bytes.at(data, i) != 58
++        endValue = endValue * 10 + (bytes.at(data, i) - 48)
++        i += 1
++    TAKE IT BACK endValue
++
  WHAT'S IN THIS Cursor
 -    tokens: [Token]
      pos: int
      count: int
-@@ -13,39 +12,45 @@
+@@ -13,39 +66,45 @@
      dump: bool
 
 -LEARN IT WELL look(p: Cursor, ahead: int) string
@@ -1106,7 +1507,7 @@
 +    WHAT IF THIS IS A DREAM p.problem != "" || p.pos + ahead >= list.length(tokens)
          TAKE IT BACK ""
 -    TAKE IT BACK p.tokens[p.pos + ahead].tag
-+    TAKE IT BACK tokens[p.pos + ahead].tag
++    TAKE IT BACK readTokenLabel(tokens[p.pos + ahead])
 
 -LEARN IT WELL tag(p: Cursor) string
 -    TAKE IT BACK look(p, 0)
@@ -1149,8 +1550,8 @@
 -    WHAT IF THIS IS A DREAM p.dump
 -        TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
 -    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
-+    STAY HERE lo = tokens[start.pos].start
-+    STAY HERE hi = tokens[p.pos - 1].end
++    STAY HERE lo = readTokenStart(tokens[start.pos])
++    STAY HERE hi = readTokenEnd(tokens[p.pos - 1])
 +    TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
 +    TAKE IT BACK Cursor(dump = p.dump, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
 
@@ -1162,7 +1563,7 @@
 +    TAKE IT BACK node(tokens, p, need(tokens, p, "NAME"), "NAME")
 
  LEARN IT WELL primitive(k: string) bool
-@@ -67,329 +72,336 @@
+@@ -67,329 +126,336 @@
      TAKE IT BACK 0
 
 -DO IT LEARN IT WELL items(start: Cursor, close: string, depth: int) Cursor
@@ -1317,7 +1718,7 @@
 +        p = typeRef(tokens, advance(tokens, p))
          WHAT IF THIS IS A DREAM k == "["
 -            WHAT IF THIS IS A DREAM p.errors < 0 && p.pos > 0 && p.tokens[p.pos - 1].tag == "?"
-+            WHAT IF THIS IS A DREAM p.errors < 0 && p.pos > 0 && tokens[p.pos - 1].tag == "?"
++            WHAT IF THIS IS A DREAM p.errors < 0 && p.pos > 0 && readTokenLabel(tokens[p.pos - 1]) == "?"
                  TAKE IT BACK expected(p, "list element type")
 -            p = need(p, "]")
 +            p = need(tokens, p, "]")
@@ -1450,14 +1851,15 @@
 -            REPEAT tag(p) == ","
 -                p = value(advance(p))
 -        TAKE IT BACK node(start, p, "return")
+-    WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
+-        p = targets(p, NEGATIVE)
+-        p = value(need(p, "="))
 +        WHAT IF THIS IS A DREAM tag(tokens, p) != "NL"
 +            p = value(tokens, p)
 +            REPEAT tag(tokens, p) == ","
 +                p = value(tokens, advance(tokens, p))
 +        TAKE IT BACK node(tokens, start, p, "return")
-     WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
--        p = targets(p, NEGATIVE)
--        p = value(need(p, "="))
++    WHAT IF THIS IS A DREAM k == "STAY HERE" || k == "LIQUID METAL"
 +        p = targets(tokens, p, NEGATIVE)
 +        p = value(tokens, need(tokens, p, "="))
          WHAT IF THIS IS A DREAM k == "STAY HERE"
@@ -1477,11 +1879,11 @@
 -        p = expr(start, 7, 0)
 -        WHAT IF THIS IS A DREAM p.errors < 0 && tag(p) == "=" && p.pos >= 2 && p.tokens[p.pos - 2].tag == "."
 +        p = expr(tokens, start, 7, 0)
-+        WHAT IF THIS IS A DREAM p.errors < 0 && tag(tokens, p) == "=" && p.pos >= 2 && tokens[p.pos - 2].tag == "."
++        WHAT IF THIS IS A DREAM p.errors < 0 && tag(tokens, p) == "=" && p.pos >= 2 && readTokenLabel(tokens[p.pos - 2]) == "."
              TAKE IT BACK expected(p, "immutable field")
 -        WHAT IF THIS IS A DREAM p.tokens[p.pos - 1].tag == ")"
 -            TAKE IT BACK node(start, p, "invoke")
-+        WHAT IF THIS IS A DREAM tokens[p.pos - 1].tag == ")"
++        WHAT IF THIS IS A DREAM readTokenLabel(tokens[p.pos - 1]) == ")"
 +            TAKE IT BACK node(tokens, start, p, "invoke")
      TAKE IT BACK expected(start, "statement")
 
@@ -1596,7 +1998,7 @@
      WHAT IF THIS IS A DREAM p.problem == "" || p.errors < 0 || p.errors >= 16
          TAKE IT BACK p
 -    STAY HERE offset = p.tokens[p.pos].start
-+    STAY HERE offset = tokens[p.pos].start
++    STAY HERE offset = readTokenStart(tokens[p.pos])
      STAY HERE _ = ioStderr(bytes.encode("expected {p.problem} at byte {offset}\n"))
      STAY HERE errors = p.errors + 1
      # Keep the last error pending so all enclosing suites unwind.
@@ -1702,7 +2104,14 @@
 +        TAKE IT BACK node(tokens, start, suite(tokens, name(tokens, advance(tokens, p)), "methods", 0), "interface")
      TAKE IT BACK expected(p, "declaration")
 
-@@ -406,13 +418,13 @@
+@@ -399,5 +465,5 @@
+     WHAT IF THIS IS A DREAM p.errors > 0
+         TAKE IT BACK 1
+-    STAY HERE size = tokens[p.pos].end
++    STAY HERE size = readTokenEnd(tokens[p.pos])
+     WHAT IF THIS IS A DREAM p.dump
+         TALK TO THE HAND "{p.count} module 0 {size} 0"
+@@ -406,13 +472,13 @@
  # Normal parsing recovers. Project diagnostics use only the first failure.
  DO IT LEARN IT WELL parseFile(tokens: [Token], dump: bool, errors: int) Cursor
 -    LIQUID METAL p = Cursor(dump = dump, tokens = tokens, pos = 0, count = 0, problem = "", errors = errors)
@@ -1724,7 +2133,7 @@
 +            p = recover(tokens, expected(advance(tokens, p), "top-level declaration"))
      TAKE IT BACK p
 
-@@ -431,6 +443,6 @@
+@@ -431,11 +497,11 @@
          STAY HERE index = p.pos - 2
          STAY HERE key = lexeme(u, index)
 -        WHAT IF THIS IS A DREAM !pascalCase(key)
@@ -1733,38 +2142,92 @@
 +            STAY HERE _ = detail(u, index, index, "E004", "expected an uppercase identifier", "", "", -1)
              TAKE IT BACK 1
          REPEAT i, tok in u.tokens
-@@ -443,5 +455,5 @@
+             WHAT IF THIS IS A DREAM i >= index - 1
+                 ABORT MISSION
+-            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" && lexeme(u, i + 1) == key
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT'S IN THIS" && lexeme(u, i + 1) == key
+                 STAY HERE _ = detail(u, index, index + 1, "E009", "duplicate record", "", "", i + 1)
+                 TAKE IT BACK 1
+@@ -443,5 +509,5 @@
          TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected scalar payload type (int, float, bool, string or bytes)")
      WHAT IF THIS IS A DREAM p.problem == "variant name"
 -        TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
-+        TAKE IT BACK spellingError(u, p.pos, at.end)
++        TAKE IT BACK spellingError(u, p.pos, readTokenEnd(at))
      WHAT IF THIS IS A DREAM p.problem == "parameter type"
          TAKE IT BACK afterToken(u, p.pos - 1, "E017", "parameter requires an explicit type")
-@@ -457,11 +469,10 @@
+@@ -451,30 +517,29 @@
+         TAKE IT BACK afterToken(u, p.pos - 1, "E017", "expected string map key type")
+     WHAT IF THIS IS A DREAM p.problem == "':' after map key"
+-        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E005", "expected {p.problem}", "", "", -1)
++        STAY HERE _ = renderDiagnostic(u, readTokenStart(at), readTokenStart(at), "E005", "expected {p.problem}", "", "", -1)
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM p.problem == "NAME"
+-        WHAT IF THIS IS A DREAM at.tag == "void" && tokenKind(u, p.pos - 1) == ":"
++        WHAT IF THIS IS A DREAM readTokenLabel(at) == "void" && tokenKind(u, p.pos - 1) == ":"
              STAY HERE _ = detail(u, p.pos, p.pos, "E017", "expected int, float, bool, string or bytes", "", "", -1)
              TAKE IT BACK 1
 -        WHAT IF THIS IS A DREAM primitive(at.tag) || at.tag == "void" || at.tag == "self" || at.tag == "in" || at.tag == "for"
 -            TAKE IT BACK afterToken(u, p.pos, "E004", "reserved name")
 -        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
--        TAKE IT BACK 1
-+        TAKE IT BACK spellingError(u, p.pos, at.end)
++        TAKE IT BACK spellingError(u, p.pos, readTokenEnd(at))
 +    WHAT IF THIS IS A DREAM p.problem == "expression" && reservedOperand(u, p.pos)
-+        TAKE IT BACK spellingError(u, p.pos, at.end)
-     WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 1) == "_" && at.start == u.tokens[p.pos - 1].end && at.tag == "NAME"
-         STAY HERE point = u.tokens[p.pos - 1].start
--        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected a lowerCamelCase name", "", "", -1)
++        TAKE IT BACK spellingError(u, p.pos, readTokenEnd(at))
++    WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 1) == "_" && readTokenStart(at) == readTokenEnd(u.tokens[p.pos - 1]) && readTokenLabel(at) == "NAME"
++        STAY HERE point = readTokenStart(u.tokens[p.pos - 1])
 +        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK 1
-     WHAT IF THIS IS A DREAM p.problem == "NL" && !(at.tag == "?" && tokenKind(u, p.pos - 1) == "?")
-@@ -487,5 +498,5 @@
+-    WHAT IF THIS IS A DREAM tokenKind(u, p.pos - 1) == "_" && at.start == u.tokens[p.pos - 1].end && at.tag == "NAME"
+-        STAY HERE point = u.tokens[p.pos - 1].start
+-        STAY HERE _ = renderDiagnostic(u, point, point, "E004", "expected a lowerCamelCase name", "", "", -1)
++    WHAT IF THIS IS A DREAM p.problem == "NL" && !(readTokenLabel(at) == "?" && tokenKind(u, p.pos - 1) == "?")
++        STAY HERE _ = renderDiagnostic(u, readTokenStart(at), readTokenStart(at), "E003", "unexpected text after statement", "", "", -1)
          TAKE IT BACK 1
-     WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
+-    WHAT IF THIS IS A DREAM p.problem == "NL" && !(at.tag == "?" && tokenKind(u, p.pos - 1) == "?")
+-        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E003", "unexpected text after statement", "", "", -1)
+-        TAKE IT BACK 1
+-    WHAT IF THIS IS A DREAM at.tag == "I HAVE DETAILED FILES"
++    WHAT IF THIS IS A DREAM readTokenLabel(at) == "I HAVE DETAILED FILES"
+         TAKE IT BACK afterToken(u, p.pos, "E003", "imports must come before declarations")
+-    WHAT IF THIS IS A DREAM at.tag == "INDENT"
++    WHAT IF THIS IS A DREAM readTokenLabel(at) == "INDENT"
+         TAKE IT BACK afterToken(u, p.pos, "E002", "unexpected top-level indentation")
+-    WHAT IF THIS IS A DREAM at.tag == "?" && tokenKind(u, p.pos - 1) == "?"
+-        STAY HERE _ = renderDiagnostic(u, at.end, at.end, "E017", "nested optionals are unsupported", "", "", -1)
++    WHAT IF THIS IS A DREAM readTokenLabel(at) == "?" && tokenKind(u, p.pos - 1) == "?"
++        STAY HERE _ = renderDiagnostic(u, readTokenEnd(at), readTokenEnd(at), "E017", "nested optionals are unsupported", "", "", -1)
+         TAKE IT BACK 1
+     WHAT IF THIS IS A DREAM p.problem == "INDENT"
+-        LIQUID METAL point = at.start
++        LIQUID METAL point = readTokenStart(at)
+         WHAT IF THIS IS A DREAM point == bytes.length(u.data) && point > 0
+             point -= 1
+@@ -486,7 +551,7 @@
+         STAY HERE _ = renderDiagnostic(u, point, point, "E002", message, "", "", -1)
+         TAKE IT BACK 1
+-    WHAT IF THIS IS A DREAM p.problem == "expression" && (at.tag == "NL" || at.tag == "EOF" || at.tag == "]" || at.tag == ".." || at.tag == ".")
 -        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected a lowerCamelCase name", "", "", -1)
-+        STAY HERE _ = renderDiagnostic(u, at.start, at.start, "E004", "expected an uppercase identifier", "", "", -1)
++    WHAT IF THIS IS A DREAM p.problem == "expression" && (readTokenLabel(at) == "NL" || readTokenLabel(at) == "EOF" || readTokenLabel(at) == "]" || readTokenLabel(at) == ".." || readTokenLabel(at) == ".")
++        STAY HERE _ = renderDiagnostic(u, readTokenStart(at), readTokenStart(at), "E004", "expected an uppercase identifier", "", "", -1)
          TAKE IT BACK 1
-     STAY HERE _ = renderDiagnostic(u, at.start, at.end, "E003", "expected {p.problem}", "", "", -1)
+-    STAY HERE _ = renderDiagnostic(u, at.start, at.end, "E003", "expected {p.problem}", "", "", -1)
++    STAY HERE _ = renderDiagnostic(u, readTokenStart(at), readTokenEnd(at), "E003", "expected {p.problem}", "", "", -1)
+     TAKE IT BACK 1
 --- a/syntax/checker.arn
 +++ b/syntax/checker.arn
+@@ -12,10 +12,10 @@
+
+ DO IT LEARN IT WELL detail(u: Unit, i: int, end: int, code: string, reason: string, required: string, actual: string, related: int) int
+-    LIQUID METAL begin = u.tokens[i].start
++    LIQUID METAL begin = readTokenStart(u.tokens[i])
+     WHAT IF THIS IS A DREAM i == end && tokenKind(u, i - 1) == ","
+-        begin = u.tokens[i - 1].end
++        begin = readTokenEnd(u.tokens[i - 1])
+     LIQUID METAL finish = begin
+     WHAT IF THIS IS A DREAM end > i
+-        finish = u.tokens[end - 1].end
++        finish = readTokenEnd(u.tokens[end - 1])
+     WHAT IF THIS IS A DREAM u.style != 0
+         WHAT IF THIS IS A DREAM code == "E011"
 @@ -139,12 +139,17 @@
      TAKE IT BACK 0
 
@@ -1777,7 +2240,7 @@
          TAKE IT BACK "float"
 -    LIQUID METAL number = lexeme(u, i)
 +    # INT tokens contain only decimal digits. Up to 18 always fit in int64.
-+    WHAT IF THIS IS A DREAM end == i + 1 && kind == "INT" && u.tokens[i].end - u.tokens[i].start <= 18
++    WHAT IF THIS IS A DREAM end == i + 1 && kind == "INT" && readTokenEnd(u.tokens[i]) - readTokenStart(u.tokens[i]) <= 18
 +        TAKE IT BACK "int"
 +    LIQUID METAL number = ""
      WHAT IF THIS IS A DREAM end == i + 2
@@ -1907,6 +2370,20 @@
 +                env = map.delete(env, "fact {lexeme(u, i)}")
          i = end + 1
      WHAT IF THIS IS A DREAM !stopped && obligations(u, env, start) < 0
+@@ -690,10 +727,10 @@
+     LIQUID METAL bodies: [int] = []
+     REPEAT i, t in u.tokens
+-        WHAT IF THIS IS A DREAM t.tag == "LEARN IT WELL"
++        WHAT IF THIS IS A DREAM readTokenLabel(t) == "LEARN IT WELL"
+             declarations = map.put(declarations, lexeme(u, i + 1), i + 1)
+             bodies = list.append(bodies, i)
+-        WHAT IF THIS IS A DREAM t.tag == "IT'S SHOWTIME"
++        WHAT IF THIS IS A DREAM readTokenLabel(t) == "IT'S SHOWTIME"
+             bodies = list.append(bodies, i)
+-        WHAT IF THIS IS A DREAM t.tag == "WHAT THE HELL ARE YOU"
++        WHAT IF THIS IS A DREAM readTokenLabel(t) == "WHAT THE HELL ARE YOU"
+             STAY HERE ident = lexeme(u, i + 1)
+             LIQUID METAL j = lineEnd(u, i) + 2
 --- a/syntax/ir.arn
 +++ b/syntax/ir.arn
 @@ -39,9 +39,11 @@
@@ -1926,10 +2403,9 @@
 +                    best = strength
          i += 1
      TAKE IT BACK split
-@@ -777,15 +779,57 @@
-         i += 1
+@@ -778,14 +780,56 @@
      TAKE IT BACK table
-+
+
 +# Preserve source order without copying any token or its spelling.
 +WHAT'S IN THIS UnitSites
 +    source: Unit
@@ -1943,10 +2419,10 @@
 +        LIQUID METAL headings: [int] = []
 +        LIQUID METAL arithmetic = NEGATIVE
 +        REPEAT i, tok in u.tokens
-+            STAY HERE k = tok.tag
++            STAY HERE k = readTokenLabel(tok)
 +            # Calls to the public host and optional types can occur inside bodies.
 +            WHAT IF THIS IS A DREAM k == "NAME"
-+                WHAT IF THIS IS A DREAM tok.end - tok.start >= 2 && bytes.at(u.data, tok.start + 1) == 111 && (bytes.at(u.data, tok.start) == 105 || bytes.at(u.data, tok.start) == 73)
++                WHAT IF THIS IS A DREAM readTokenEnd(tok) - readTokenStart(tok) >= 2 && bytes.at(u.data, readTokenStart(tok) + 1) == 111 && (bytes.at(u.data, readTokenStart(tok)) == 105 || bytes.at(u.data, readTokenStart(tok)) == 73)
 +                    markers = list.append(markers, i)
 +                GO ON
 +            WHAT IF THIS IS A DREAM k == "?"
@@ -1969,7 +2445,7 @@
 +                headings = list.append(headings, i)
 +        indexed = list.append(indexed, UnitSites(source = u, markers = markers, headings = headings))
 +    TAKE IT BACK indexed
-
++
  # Collect imports and nominal identities before resolving forward fields.
 -LEARN IT WELL collectLayouts(units: [Unit], initial: {string: string}, publicIr: bool) {string: string}
 +LEARN IT WELL collectLayouts(indexed: [UnitSites], initial: {string: string}, publicIr: bool) {string: string}
@@ -1985,42 +2461,83 @@
 +                STAY HERE tok = u.tokens[i]
                  # All public host calls start with io. Check IoError too.
 -                WHAT IF THIS IS A DREAM tok.tag == "NAME" && tok.end - tok.start >= 2 && bytes.at(u.data, tok.start + 1) == 111 && (bytes.at(u.data, tok.start) == 105 || bytes.at(u.data, tok.start) == 73)
-+                WHAT IF THIS IS A DREAM tok.tag == "NAME"
++                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "NAME"
                      STAY HERE word = lexeme(u, i)
                      WHAT IF THIS IS A DREAM word == "IoError" || table["@host.{word}"] != NO CHANCE
-@@ -807,6 +851,8 @@
+@@ -807,12 +851,14 @@
                  table = map.put(table, "member {pair} r0", first)
                  table = map.put(table, "member {pair} r1", " IoError?")
 -    REPEAT u in units
 -        REPEAT i, tok in u.tokens
+-            WHAT IF THIS IS A DREAM tok.tag == "TRUST ME"
 +    REPEAT selected in indexed
 +        STAY HERE u = selected.source
 +        REPEAT i in selected.markers
 +            STAY HERE tok = u.tokens[i]
-             WHAT IF THIS IS A DREAM tok.tag == "TRUST ME"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "TRUST ME"
                  table = map.put(table, "@interfaces", "yes")
-@@ -832,6 +878,8 @@
+                 table = map.put(table, "interface {qualified(u, lexeme(u, i + 1))}", "yes")
+-            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "YOU ARE JOHN CONNOR"
+                 table = indexImplementation(u, i, table)
+-            WHAT IF THIS IS A DREAM tok.tag == "I HAVE DETAILED FILES"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "I HAVE DETAILED FILES"
+                 LIQUID METAL j = i + 1
+                 LIQUID METAL owner = lexeme(u, j)
+@@ -821,8 +867,8 @@
+                     owner = "{owner}/{lexeme(u, j)}"
+                 table = map.put(table, "import {u.owner}.{lexeme(u, j)}", owner)
+-            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT'S IN THIS" || readTokenLabel(tok) == "WHAT THE HELL ARE YOU"
+                 STAY HERE t = qualified(u, lexeme(u, i + 1))
+                 LIQUID METAL kind = "record"
+-                WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
++                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT THE HELL ARE YOU"
+                     kind = "enum"
+                 table = map.put(table, "ordinal {t}", "{ordinal}")
+@@ -832,7 +878,9 @@
      # Only public IR has flow proofs for optional payloads.
      WHAT IF THIS IS A DREAM publicIr
 -        REPEAT u in units
 -            REPEAT i, tok in u.tokens
+-                WHAT IF THIS IS A DREAM tok.tag != "?"
 +        REPEAT selected in indexed
 +            STAY HERE u = selected.source
 +            REPEAT i in selected.markers
 +                STAY HERE tok = u.tokens[i]
-                 WHAT IF THIS IS A DREAM tok.tag != "?"
++                WHAT IF THIS IS A DREAM readTokenLabel(tok) != "?"
                      GO ON
-@@ -846,6 +894,8 @@
+                 LIQUID METAL start = i - 1
+@@ -846,7 +894,9 @@
                      table = map.put(table, "member {base}? value", " {base}")
                      table = map.put(table, "member {base}? present", " bool")
 -    REPEAT u in units
 -        REPEAT i, tok in u.tokens
+-            WHAT IF THIS IS A DREAM tok.tag != "WHAT'S IN THIS" && tok.tag != "WHAT THE HELL ARE YOU"
 +    REPEAT selected in indexed
 +        STAY HERE u = selected.source
 +        REPEAT i in selected.markers
 +            STAY HERE tok = u.tokens[i]
-             WHAT IF THIS IS A DREAM tok.tag != "WHAT'S IN THIS" && tok.tag != "WHAT THE HELL ARE YOU"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) != "WHAT'S IN THIS" && readTokenLabel(tok) != "WHAT THE HELL ARE YOU"
                  GO ON
+             STAY HERE t = qualified(u, lexeme(u, i + 1))
+@@ -858,5 +908,5 @@
+                 names = "{names} {key}"
+                 LIQUID METAL args = ""
+-                WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
++                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT'S IN THIS"
+                     args = " {resultType(u, j + 2, end, table)}"
+                     WHAT IF THIS IS A DREAM !valueType(table, args)
+@@ -884,7 +934,7 @@
+     # User declarations take precedence over the native ABI.
+     REPEAT i, tok in u.tokens
+-        WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
++        WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT'S IN THIS" || readTokenLabel(tok) == "WHAT THE HELL ARE YOU"
+             TAKE IT BACK reject(u, i, "unsupported driver IR declaration")
+-        WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
++        WHAT IF THIS IS A DREAM readTokenLabel(tok) == "LEARN IT WELL"
+             hosts = map.delete(hosts, lexeme(u, i + 1))
+     WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0
 @@ -894,9 +944,10 @@
  # Assign one stable tag per implementation in discovery order. The type
  # of the payload is also the key used to find the concrete method body.
@@ -2036,7 +2553,14 @@
 +            WHAT IF THIS IS A DREAM tokenKind(u, i) != "TRUST ME"
                  GO ON
              STAY HERE iface = qualified(u, lexeme(u, i + 1))
-@@ -940,14 +991,17 @@
+@@ -922,5 +973,5 @@
+     REPEAT u in units
+         REPEAT i, tok in u.tokens
+-            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
+                 TAKE IT BACK reject(u, i, "unsupported IR declaration")
+     TAKE IT BACK reject(source, site, "unsupported IR declaration")
+@@ -940,33 +991,36 @@
          signatures = map.put(signatures, ident, " int")
          signatures = map.put(signatures, "args {ident}", hostArgs)
 -    signatures = collectLayouts(units, signatures, publicIr)
@@ -2054,13 +2578,69 @@
 +        STAY HERE u = selected.source
          LIQUID METAL depth = 0
 -        REPEAT i, tok in u.tokens
+-            WHAT IF THIS IS A DREAM tok.tag == "INDENT"
 +        REPEAT i in selected.headings
 +            STAY HERE tok = u.tokens[i]
-             WHAT IF THIS IS A DREAM tok.tag == "INDENT"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "INDENT"
                  depth += 1
+-            WHAT IF THIS IS A DREAM tok.tag == "DEDENT"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "DEDENT"
+                 depth -= 1
+             LIQUID METAL receiver = ""
+-            WHAT IF THIS IS A DREAM depth == 1 && tok.tag == "LEARN IT WELL"
++            WHAT IF THIS IS A DREAM depth == 1 && readTokenLabel(tok) == "LEARN IT WELL"
+                 receiver = lookup(signatures, "self {location(u, i)}")
+-            WHAT IF THIS IS A DREAM (depth > 0 && receiver == "") || tok.tag == "EOF" || tok.tag == "DO IT" || tok.tag == "TURN IT ON"
++            WHAT IF THIS IS A DREAM (depth > 0 && receiver == "") || readTokenLabel(tok) == "EOF" || readTokenLabel(tok) == "DO IT" || readTokenLabel(tok) == "TURN IT ON"
+                 GO ON
+-            STAY HERE test = tok.tag == "COME OVER AND FIND OUT"
+-            STAY HERE bench = tok.tag == "LET'S KICK SOME ICE"
++            STAY HERE test = readTokenLabel(tok) == "COME OVER AND FIND OUT"
++            STAY HERE bench = readTokenLabel(tok) == "LET'S KICK SOME ICE"
+             WHAT IF THIS IS A DREAM test || bench
+                 WHAT IF THIS IS A DREAM u.owner == "." && ((test && action == "test-ir") || (bench && action == "bench-ir"))
+                     bodies = list.append(bodies, Body(file = u.index, start = i))
+                 GO ON
+-            WHAT IF THIS IS A DREAM tok.tag == "IT'S SHOWTIME" && !cases
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "IT'S SHOWTIME" && !cases
+                 bodies = list.append(bodies, Body(file = u.index, start = i))
+                 GO ON
+-            WHAT IF THIS IS A DREAM tok.tag == "LEARN IT WELL"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "LEARN IT WELL"
+                 bodies = list.append(bodies, Body(file = u.index, start = i))
+                 LIQUID METAL ident = qualified(u, lexeme(u, i + 1))
+@@ -1116,5 +1170,5 @@
+             WHAT IF THIS IS A DREAM !g.main
+                 declToken += 1
+-            TALK TO THE HAND "source {location(u, declToken)}:{u.tokens[declToken].end} {u.owner}"
++            TALK TO THE HAND "source {location(u, declToken)}:{readTokenEnd(u.tokens[declToken])} {u.owner}"
+         TALK TO THE HAND "function {g.fn} ({g.params}) -> {g.result}"
+         REPEAT row in g.code
 --- a/syntax/inspect.arn
 +++ b/syntax/inspect.arn
-@@ -203,9 +203,11 @@
+@@ -101,11 +101,11 @@
+             LIQUID METAL depth = 0
+             REPEAT i, tok in u.tokens
+-                WHAT IF THIS IS A DREAM tok.tag == "INDENT"
++                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "INDENT"
+                     depth += 1
+-                WHAT IF THIS IS A DREAM tok.tag == "DEDENT"
++                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "DEDENT"
+                     depth -= 1
+                 WHAT IF THIS IS A DREAM depth != 0
+                     GO ON
+-                STAY HERE kind = declarationKind(tok.tag)
++                STAY HERE kind = declarationKind(readTokenLabel(tok))
+                 WHAT IF THIS IS A DREAM kind != group && !(group == "types" && (kind == "record" || kind == "enum"))
+                     GO ON
+@@ -172,5 +172,5 @@
+     REPEAT u in units
+         REPEAT i, tok in u.tokens
+-            WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT THE HELL ARE YOU"
+                 STAY HERE ident = lexeme(u, i + 1)
+                 STAY HERE t = " {qualified(u, ident)}"
+@@ -203,12 +203,14 @@
  # Follow ownership through collections as well as inline fields. Once a
  # record is complete every occurrence reuses its size, even in another unit.
 -DO IT LEARN IT WELL recordStorage(units: [Unit], table: {string: string}) int
@@ -2069,9 +2649,37 @@
      LIQUID METAL complete: {string: RecordSize} = {}
 -    REPEAT source in units
 -        REPEAT index, tok in source.tokens
+-            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
 +    REPEAT selected in indexed
 +        STAY HERE source = selected.source
 +        REPEAT index in selected.markers
 +            STAY HERE tok = source.tokens[index]
-             WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT'S IN THIS"
                  sites = map.put(sites, qualified(source, lexeme(source, index + 1)), Body(file = source.index, start = index + 1))
+-            WHAT IF THIS IS A DREAM tok.tag == "WHAT THE HELL ARE YOU"
++            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT THE HELL ARE YOU"
+                 STAY HERE ident = qualified(source, lexeme(source, index + 1))
+                 STAY HERE shape = enumLayout(" {ident}", parts(lookup(table, "names {ident}")), table)
+@@ -255,5 +257,5 @@
+                 WHAT IF THIS IS A DREAM known == NO CHANCE
+                     WHAT IF THIS IS A DREAM started[child] != NO CHANCE
+-                        STAY HERE _ = reportSite(u, u.tokens[field].start, u.tokens[field].end, "E017", "cyclic record ownership", "", "", units[siteInfo.file], siteInfo.start)
++                        STAY HERE _ = reportSite(u, readTokenStart(u.tokens[field]), readTokenEnd(u.tokens[field]), "E017", "cyclic record ownership", "", "", units[siteInfo.file], siteInfo.start)
+                         TAKE IT BACK 1
+                     parents = list.append(parents, RecordVisit(owner = owner, field = field, size = size))
+--- a/syntax/emitter.arn
++++ b/syntax/emitter.arn
+@@ -4,5 +4,5 @@
+ # Preserve the checked operator line and the full allocation span.
+ LEARN IT WELL located(u: Unit, first: int, last: int, op: string, ident: string, pop: string, push: string) Instruction
+-    STAY HERE start = u.tokens[first].start
++    STAY HERE start = readTokenStart(u.tokens[first])
+     LIQUID METAL line = 1
+     LIQUID METAL column = 1
+@@ -16,5 +16,5 @@
+     LIQUID METAL site = "{line}"
+     WHAT IF THIS IS A DREAM op == "assert" || op == "join" || allocationSite(ident)
+-        site = "{line},{column},{start},{u.tokens[last].end}"
++        site = "{line},{column},{start},{readTokenEnd(u.tokens[last])}"
+     WHAT IF THIS IS A DREAM ident == "bytes.slice" || ident == "bytes.fromInt"
+         site = "{line},{site}"

@@ -3,7 +3,7 @@ LEARN IT WELL ALLOCATION_SITE(IDENT: string) bool
 
 # Preserve the checked operator line and the full allocation span.
 LEARN IT WELL LOCATED(U: UNIT, FIRST: int, LAST: int, OP: string, IDENT: string, POP: string, PUSH: string) INSTRUCTION
-    STAY HERE START = U.TOKENS[FIRST].START
+    STAY HERE START = READ_TOKEN_START(U.TOKENS[FIRST])
     LIQUID METAL LINE = 1
     LIQUID METAL COLUMN = 1
     LIQUID METAL I = 0
@@ -15,7 +15,7 @@ LEARN IT WELL LOCATED(U: UNIT, FIRST: int, LAST: int, OP: string, IDENT: string,
         I += 1
     LIQUID METAL SITE = "{LINE}"
     WHAT IF THIS IS A DREAM OP == "assert" || OP == "join" || ALLOCATION_SITE(IDENT)
-        SITE = "{LINE},{COLUMN},{START},{U.TOKENS[LAST].END}"
+        SITE = "{LINE},{COLUMN},{START},{READ_TOKEN_END(U.TOKENS[LAST])}"
     WHAT IF THIS IS A DREAM IDENT == "bytes.slice" || IDENT == "bytes.fromInt"
         SITE = "{LINE},{SITE}"
     TAKE IT BACK INSTRUCTION(OP = OP, NAME = IDENT, POP = POP, PUSH = PUSH, YES = -1, NO = -1, SITE = SITE)

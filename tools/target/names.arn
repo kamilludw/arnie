@@ -49,17 +49,17 @@ LEARN IT WELL reservedOperand(u: Unit, i: int) bool
     WHAT IF THIS IS A DREAM k == "NAME" || k == "AFFIRMATIVE" || k == "NEGATIVE" || k == "NO CHANCE" || k == "GIVE ME THE GODDAMN PAGE"
         TAKE IT BACK NEGATIVE
     STAY HERE tok = u.tokens[i]
-    WHAT IF THIS IS A DREAM tok.start >= tok.end
+    WHAT IF THIS IS A DREAM readTokenStart(tok) >= readTokenEnd(tok)
         TAKE IT BACK NEGATIVE
-    STAY HERE c = bytes.at(u.data, tok.start)
+    STAY HERE c = bytes.at(u.data, readTokenStart(tok))
     TAKE IT BACK c >= 65 && c <= 90 && lexeme(u, i) == k
 
 DO IT LEARN IT WELL spellingError(u: Unit, i: int, last: int) int
     STAY HERE tok = u.tokens[i]
     LIQUID METAL hint = "Use uppercase ASCII groups separated by single underscores."
-    WHAT IF THIS IS A DREAM tok.tag == "_" && last == tok.end
+    WHAT IF THIS IS A DREAM readTokenLabel(tok) == "_" && last == readTokenEnd(tok)
         hint = "Use _ only to discard a value. Bind a name to read or change it."
-    STAY HERE _ = reportNotes(u, tok.start, last, "E004", "expected an uppercase identifier", "", "", u, -1, "", -1, hint)
+    STAY HERE _ = reportNotes(u, readTokenStart(tok), last, "E004", "expected an uppercase identifier", "", "", u, -1, "", -1, hint)
     TAKE IT BACK 1
 
 ## Validate names at original byte offsets, including nested interpolations.
@@ -68,7 +68,7 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
     LIQUID METAL interpolating = NEGATIVE
     LIQUID METAL priorTag = ""
     REPEAT i, tok in u.tokens
-        STAY HERE currentTag = tok.tag
+        STAY HERE currentTag = readTokenLabel(tok)
         STAY HERE prev = priorTag
         priorTag = currentTag
         # JOIN begins an expanded expression. No declaration can follow it
@@ -88,8 +88,8 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
             invalid = AFFIRMATIVE
         WHAT IF THIS IS A DREAM currentTag == "_" && prev == "LIQUID METAL" && tokenKind(u, i + 1) == "="
             invalid = AFFIRMATIVE
-        LIQUID METAL last = tok.end
-        WHAT IF THIS IS A DREAM currentTag == "NAME" && !targetRange(u.data, tok.start, tok.end)
+        LIQUID METAL last = readTokenEnd(tok)
+        WHAT IF THIS IS A DREAM currentTag == "NAME" && !targetRange(u.data, readTokenStart(tok), readTokenEnd(tok))
             invalid = declaring || importing || !libraryUse(u, i)
         WHAT IF THIS IS A DREAM currentTag == "_" || currentTag == "INT"
             REPEAT last < bytes.length(u.data)
@@ -105,10 +105,10 @@ TURN IT ON DO IT LEARN IT WELL targetNames(u: Unit) int
     TAKE IT BACK 0
 
 DO IT LEARN IT WELL memberError(u: Unit, i: int, code: string, message: string) int
-    STAY HERE _ = renderDiagnostic(u, u.tokens[i].start, u.tokens[i].end, code, message, "", "", -1)
+    STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[i]), readTokenEnd(u.tokens[i]), code, message, "", "", -1)
     TAKE IT BACK 1
 
 DO IT LEARN IT WELL importError(u: Unit, first: int, code: string, message: string) int
     STAY HERE last = lineEnd(u, first) - 1
-    STAY HERE _ = renderDiagnostic(u, u.tokens[first].start, u.tokens[last].end, code, message, "", "", -1)
+    STAY HERE _ = renderDiagnostic(u, readTokenStart(u.tokens[first]), readTokenEnd(u.tokens[last]), code, message, "", "", -1)
     TAKE IT BACK 1

@@ -792,10 +792,10 @@ LEARN IT WELL DECLARATION_SITES(UNITS: [UNIT]) [UNIT_SITES]
         LIQUID METAL HEADINGS: [int] = []
         LIQUID METAL ARITHMETIC = NEGATIVE
         REPEAT I, TOK in U.TOKENS
-            STAY HERE K = TOK.TAG
+            STAY HERE K = READ_TOKEN_LABEL(TOK)
             # Calls to the public host and optional types can occur inside bodies.
             WHAT IF THIS IS A DREAM K == "NAME"
-                WHAT IF THIS IS A DREAM TOK.END - TOK.START >= 2 && bytes.at(U.DATA, TOK.START + 1) == 111 && (bytes.at(U.DATA, TOK.START) == 105 || bytes.at(U.DATA, TOK.START) == 73)
+                WHAT IF THIS IS A DREAM READ_TOKEN_END(TOK) - READ_TOKEN_START(TOK) >= 2 && bytes.at(U.DATA, READ_TOKEN_START(TOK) + 1) == 111 && (bytes.at(U.DATA, READ_TOKEN_START(TOK)) == 105 || bytes.at(U.DATA, READ_TOKEN_START(TOK)) == 73)
                     MARKERS = list.append(MARKERS, I)
                 GO ON
             WHAT IF THIS IS A DREAM K == "?"
@@ -830,7 +830,7 @@ LEARN IT WELL COLLECT_LAYOUTS(INDEXED: [UNIT_SITES], INITIAL: {string: string}, 
             REPEAT I in SELECTED.MARKERS
                 STAY HERE TOK = U.TOKENS[I]
                 # All public host calls start with io. Check IoError too.
-                WHAT IF THIS IS A DREAM TOK.TAG == "NAME"
+                WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "NAME"
                     STAY HERE WORD = LEXEME(U, I)
                     WHAT IF THIS IS A DREAM WORD == "IoError" || TABLE["@host.{WORD}"] != NO CHANCE
                         ALL = " IoError IoError? __argument __data __handle"
@@ -854,22 +854,22 @@ LEARN IT WELL COLLECT_LAYOUTS(INDEXED: [UNIT_SITES], INITIAL: {string: string}, 
         STAY HERE U = SELECTED.SOURCE
         REPEAT I in SELECTED.MARKERS
             STAY HERE TOK = U.TOKENS[I]
-            WHAT IF THIS IS A DREAM TOK.TAG == "TRUST ME"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "TRUST ME"
                 TABLE = map.put(TABLE, "@interfaces", "yes")
                 TABLE = map.put(TABLE, "interface {QUALIFIED(U, LEXEME(U, I + 1))}", "yes")
-            WHAT IF THIS IS A DREAM TOK.TAG == "YOU ARE JOHN CONNOR"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "YOU ARE JOHN CONNOR"
                 TABLE = INDEX_IMPLEMENTATION(U, I, TABLE)
-            WHAT IF THIS IS A DREAM TOK.TAG == "I HAVE DETAILED FILES"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "I HAVE DETAILED FILES"
                 LIQUID METAL J = I + 1
                 LIQUID METAL OWNER = LEXEME(U, J)
                 REPEAT TOKEN_KIND(U, J + 1) == "."
                     J += 2
                     OWNER = "{OWNER}/{LEXEME(U, J)}"
                 TABLE = map.put(TABLE, "import {U.OWNER}.{LEXEME(U, J)}", OWNER)
-            WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS" || TOK.TAG == "WHAT THE HELL ARE YOU"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "WHAT'S IN THIS" || READ_TOKEN_LABEL(TOK) == "WHAT THE HELL ARE YOU"
                 STAY HERE T = QUALIFIED(U, LEXEME(U, I + 1))
                 LIQUID METAL KIND = "record"
-                WHAT IF THIS IS A DREAM TOK.TAG == "WHAT THE HELL ARE YOU"
+                WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "WHAT THE HELL ARE YOU"
                     KIND = "enum"
                 TABLE = map.put(TABLE, "ordinal {T}", "{ORDINAL}")
                 ORDINAL += 1
@@ -881,7 +881,7 @@ LEARN IT WELL COLLECT_LAYOUTS(INDEXED: [UNIT_SITES], INITIAL: {string: string}, 
             STAY HERE U = SELECTED.SOURCE
             REPEAT I in SELECTED.MARKERS
                 STAY HERE TOK = U.TOKENS[I]
-                WHAT IF THIS IS A DREAM TOK.TAG != "?"
+                WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) != "?"
                     GO ON
                 LIQUID METAL START = I - 1
                 WHAT IF THIS IS A DREAM TOKEN_KIND(U, I - 2) == "."
@@ -897,7 +897,7 @@ LEARN IT WELL COLLECT_LAYOUTS(INDEXED: [UNIT_SITES], INITIAL: {string: string}, 
         STAY HERE U = SELECTED.SOURCE
         REPEAT I in SELECTED.MARKERS
             STAY HERE TOK = U.TOKENS[I]
-            WHAT IF THIS IS A DREAM TOK.TAG != "WHAT'S IN THIS" && TOK.TAG != "WHAT THE HELL ARE YOU"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) != "WHAT'S IN THIS" && READ_TOKEN_LABEL(TOK) != "WHAT THE HELL ARE YOU"
                 GO ON
             STAY HERE T = QUALIFIED(U, LEXEME(U, I + 1))
             LIQUID METAL J = I + 4
@@ -907,7 +907,7 @@ LEARN IT WELL COLLECT_LAYOUTS(INDEXED: [UNIT_SITES], INITIAL: {string: string}, 
                 STAY HERE KEY = LEXEME(U, J)
                 NAMES = "{NAMES} {KEY}"
                 LIQUID METAL ARGS = ""
-                WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS"
+                WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "WHAT'S IN THIS"
                     ARGS = " {RESULT_TYPE(U, J + 2, END, TABLE)}"
                     WHAT IF THIS IS A DREAM !VALUE_TYPE(TABLE, ARGS)
                         TAKE IT BACK map.put(TABLE, "@unsupported", T)
@@ -933,9 +933,9 @@ TURN IT ON DO IT LEARN IT WELL DRIVER_PROGRAM(U: UNIT) int
     # Only ordinary IR has bootstrap validation of layout cycles and names.
     # User declarations take precedence over the native ABI.
     REPEAT I, TOK in U.TOKENS
-        WHAT IF THIS IS A DREAM TOK.TAG == "WHAT'S IN THIS" || TOK.TAG == "WHAT THE HELL ARE YOU"
+        WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "WHAT'S IN THIS" || READ_TOKEN_LABEL(TOK) == "WHAT THE HELL ARE YOU"
             TAKE IT BACK REJECT(U, I, "unsupported driver IR declaration")
-        WHAT IF THIS IS A DREAM TOK.TAG == "LEARN IT WELL"
+        WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "LEARN IT WELL"
             HOSTS = map.delete(HOSTS, LEXEME(U, I + 1))
     WHAT IF THIS IS A DREAM CHECK_UNIT(U, HOSTS) != 0
         TAKE IT BACK 1
@@ -972,7 +972,7 @@ LEARN IT WELL REQUIRE_INTERFACE(INITIAL: {string: string}, T: string) {string: s
 DO IT LEARN IT WELL UNSUPPORTED_INTERFACE(UNITS: [UNIT], SIGNATURES: {string: string}, IFACE: string, SOURCE: UNIT, SITE: int) int
     REPEAT U in UNITS
         REPEAT I, TOK in U.TOKENS
-            WHAT IF THIS IS A DREAM TOK.TAG == "YOU ARE JOHN CONNOR" && NOMINAL(U, I + 1, BOUNDARY(U, I, LINE_END(U, I), "for"), SIGNATURES) == IFACE
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "YOU ARE JOHN CONNOR" && NOMINAL(U, I + 1, BOUNDARY(U, I, LINE_END(U, I), "for"), SIGNATURES) == IFACE
                 TAKE IT BACK REJECT(U, I, "unsupported IR declaration")
     TAKE IT BACK REJECT(SOURCE, SITE, "unsupported IR declaration")
 
@@ -1003,25 +1003,25 @@ DO IT LEARN IT WELL LOWER_PROGRAM(UNITS: [UNIT], ACTION: string, HOSTS: {string:
         LIQUID METAL DEPTH = 0
         REPEAT I in SELECTED.HEADINGS
             STAY HERE TOK = U.TOKENS[I]
-            WHAT IF THIS IS A DREAM TOK.TAG == "INDENT"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "INDENT"
                 DEPTH += 1
-            WHAT IF THIS IS A DREAM TOK.TAG == "DEDENT"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "DEDENT"
                 DEPTH -= 1
             LIQUID METAL RECEIVER = ""
-            WHAT IF THIS IS A DREAM DEPTH == 1 && TOK.TAG == "LEARN IT WELL"
+            WHAT IF THIS IS A DREAM DEPTH == 1 && READ_TOKEN_LABEL(TOK) == "LEARN IT WELL"
                 RECEIVER = LOOKUP(SIGNATURES, "self {LOCATION(U, I)}")
-            WHAT IF THIS IS A DREAM (DEPTH > 0 && RECEIVER == "") || TOK.TAG == "EOF" || TOK.TAG == "DO IT" || TOK.TAG == "TURN IT ON"
+            WHAT IF THIS IS A DREAM (DEPTH > 0 && RECEIVER == "") || READ_TOKEN_LABEL(TOK) == "EOF" || READ_TOKEN_LABEL(TOK) == "DO IT" || READ_TOKEN_LABEL(TOK) == "TURN IT ON"
                 GO ON
-            STAY HERE TEST = TOK.TAG == "COME OVER AND FIND OUT"
-            STAY HERE BENCH = TOK.TAG == "LET'S KICK SOME ICE"
+            STAY HERE TEST = READ_TOKEN_LABEL(TOK) == "COME OVER AND FIND OUT"
+            STAY HERE BENCH = READ_TOKEN_LABEL(TOK) == "LET'S KICK SOME ICE"
             WHAT IF THIS IS A DREAM TEST || BENCH
                 WHAT IF THIS IS A DREAM U.OWNER == "." && ((TEST && ACTION == "test-ir") || (BENCH && ACTION == "bench-ir"))
                     BODIES = list.append(BODIES, FUNCTION_BODY(FILE = U.INDEX, START = I))
                 GO ON
-            WHAT IF THIS IS A DREAM TOK.TAG == "IT'S SHOWTIME" && !CASES
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "IT'S SHOWTIME" && !CASES
                 BODIES = list.append(BODIES, FUNCTION_BODY(FILE = U.INDEX, START = I))
                 GO ON
-            WHAT IF THIS IS A DREAM TOK.TAG == "LEARN IT WELL"
+            WHAT IF THIS IS A DREAM READ_TOKEN_LABEL(TOK) == "LEARN IT WELL"
                 BODIES = list.append(BODIES, FUNCTION_BODY(FILE = U.INDEX, START = I))
                 LIQUID METAL IDENT = QUALIFIED(U, LEXEME(U, I + 1))
                 WHAT IF THIS IS A DREAM RECEIVER != ""
@@ -1169,7 +1169,7 @@ DO IT LEARN IT WELL LOWER_PROGRAM(UNITS: [UNIT], ACTION: string, HOSTS: {string:
             LIQUID METAL DECL_TOKEN = ITEM.START
             WHAT IF THIS IS A DREAM !G.MAIN
                 DECL_TOKEN += 1
-            TALK TO THE HAND "source {LOCATION(U, DECL_TOKEN)}:{U.TOKENS[DECL_TOKEN].END} {U.OWNER}"
+            TALK TO THE HAND "source {LOCATION(U, DECL_TOKEN)}:{READ_TOKEN_END(U.TOKENS[DECL_TOKEN])} {U.OWNER}"
         TALK TO THE HAND "function {G.FN} ({G.PARAMS}) -> {G.RESULT}"
         REPEAT ROW in G.CODE
             WHAT IF THIS IS A DREAM ROW.OP == "block"

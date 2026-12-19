@@ -174,13 +174,26 @@ LEARN IT WELL PUNCTUATION(C: int, NEXT: int) string
         TAKE IT BACK ">"
     TAKE IT BACK ""
 
+# The lexer handles common spans locally. Only wide offsets need the
+# extended representation and its shared conversion routines.
+LEARN IT WELL SCANNED_TOKEN(KIND_TEXT: string, START: int, END: int) SYNTAX.TOKEN
+    WHAT IF THIS IS A DREAM START < 2147483648 && END < 4294967296
+        TAKE IT BACK SYNTAX.TOKEN(TAG = KIND_TEXT, PACKED_RANGE = START * 4294967296 + END)
+    TAKE IT BACK SYNTAX.MAKE_TOKEN(KIND_TEXT, START, END)
+
+LEARN IT WELL TOKEN_PARTS(T: SYNTAX.TOKEN) (string, int, int)
+    WHAT IF THIS IS A DREAM T.PACKED_RANGE >= 0
+        TAKE IT BACK T.TAG, T.PACKED_RANGE / 4294967296, T.PACKED_RANGE % 4294967296
+    TAKE IT BACK SYNTAX.TOKEN_LABEL(T), SYNTAX.TOKEN_START(T), SYNTAX.TOKEN_END(T)
+
 DO IT LEARN IT WELL FAIL(DATA: bytes, PATH: string, STYLE: int, TOKENS: [SYNTAX.TOKEN], BASE: int, PROBLEM: string, POS: int) int
     WHAT IF THIS IS A DREAM STYLE != 0
         LIQUID METAL ORIGINAL = TOKENS
         WHAT IF THIS IS A DREAM BASE > 0 && PROBLEM == "delimiter"
             ORIGINAL = []
             REPEAT T in TOKENS
-                ORIGINAL = list.append(ORIGINAL, SYNTAX.TOKEN(TAG = T.TAG, START = BASE + T.START, END = BASE + T.END))
+                STAY HERE KIND_TEXT, LO, HI = TOKEN_PARTS(T)
+                ORIGINAL = list.append(ORIGINAL, SCANNED_TOKEN(KIND_TEXT, BASE + LO, BASE + HI))
         STAY HERE U = SYNTAX.UNIT(OWNER = ".", PATH = PATH, DATA = DATA, TOKENS = ORIGINAL, INDEX = 0, STYLE = STYLE)
         TAKE IT BACK SYNTAX.LEXICAL(U, PROBLEM, BASE + POS)
     STAY HERE _ = ioStderr(bytes.encode("{PROBLEM} at byte {POS}\n"))
@@ -252,7 +265,7 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
                     TALK TO THE HAND "BREAK {START} {I}"
             I GUESS NOT
                 WHAT IF THIS IS A DREAM PARSING
-                    TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "NL", START = START, END = I))
+                    TOKENS = list.append(TOKENS, SCANNED_TOKEN("NL", START, I))
                 I GUESS NOT
                     TALK TO THE HAND "NL {START} {I}"
                 FRESH = AFFIRMATIVE
@@ -267,13 +280,13 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
                 TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "indent", START - WIDTH), NEEDS_EXPANSION
             WHAT IF THIS IS A DREAM WIDTH > LEVEL
                 WHAT IF THIS IS A DREAM PARSING
-                    TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "INDENT", START = I, END = I))
+                    TOKENS = list.append(TOKENS, SCANNED_TOKEN("INDENT", I, I))
                 I GUESS NOT
                     TALK TO THE HAND "INDENT {I} {I}"
                 LEVEL += 4
             REPEAT WIDTH < LEVEL
                 WHAT IF THIS IS A DREAM PARSING
-                    TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "DEDENT", START = I, END = I))
+                    TOKENS = list.append(TOKENS, SCANNED_TOKEN("DEDENT", I, I))
                 I GUESS NOT
                     TALK TO THE HAND "DEDENT {I} {I}"
                 LEVEL -= 4
@@ -284,14 +297,14 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
             WHAT IF THIS IS A DREAM WORD != ""
                 I += bytes.length(bytes.encode(WORD))
                 WHAT IF THIS IS A DREAM PARSING
-                    TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = WORD, START = START, END = I))
+                    TOKENS = list.append(TOKENS, SCANNED_TOKEN(WORD, START, I))
                 I GUESS NOT
                     TALK TO THE HAND "KEYWORD {START} {I}"
             I GUESS NOT
                 REPEAT PART(PEEK(DATA, I))
                     I += 1
                 WHAT IF THIS IS A DREAM PARSING
-                    TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "NAME", START = START, END = I))
+                    TOKENS = list.append(TOKENS, SCANNED_TOKEN("NAME", START, I))
                 I GUESS NOT
                     TALK TO THE HAND "NAME {START} {I}"
             GO ON
@@ -313,12 +326,12 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
                             EXPONENT += 1
                         TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "exponent", EXPONENT), NEEDS_EXPANSION
                 WHAT IF THIS IS A DREAM PARSING
-                    TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "FLOAT", START = START, END = I))
+                    TOKENS = list.append(TOKENS, SCANNED_TOKEN("FLOAT", START, I))
                 I GUESS NOT
                     TALK TO THE HAND "FLOAT {START} {I}"
             I GUESS NOT
                 WHAT IF THIS IS A DREAM PARSING
-                    TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "INT", START = START, END = I))
+                    TOKENS = list.append(TOKENS, SCANNED_TOKEN("INT", START, I))
                 I GUESS NOT
                     TALK TO THE HAND "INT {START} {I}"
             GO ON
@@ -335,7 +348,7 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
             NEEDS_EXPANSION = NEEDS_EXPANSION || HOLES
             I = END
             WHAT IF THIS IS A DREAM PARSING
-                TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "STRING", START = START, END = I))
+                TOKENS = list.append(TOKENS, SCANNED_TOKEN("STRING", START, I))
             I GUESS NOT
                 TALK TO THE HAND "STRING {START} {I}"
             GO ON
@@ -363,7 +376,7 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
             TAKE IT BACK TOKENS, FAIL(SOURCE, PATH, STYLE, TOKENS, BASE, "character", I), NEEDS_EXPANSION
         I += bytes.length(bytes.encode(OP))
         WHAT IF THIS IS A DREAM PARSING
-            TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = OP, START = START, END = I))
+            TOKENS = list.append(TOKENS, SCANNED_TOKEN(OP, START, I))
         I GUESS NOT
             TALK TO THE HAND "OP {START} {I}"
     WHAT IF THIS IS A DREAM list.length(STACK) > 0
@@ -376,17 +389,17 @@ DO IT LEARN IT WELL SCAN(DATA: bytes, PARSING: bool, PATH: string, STYLE: int, S
         TAKE IT BACK TOKENS, 0, NEEDS_EXPANSION
     WHAT IF THIS IS A DREAM !FRESH
         WHAT IF THIS IS A DREAM PARSING
-            TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "NL", START = SIZE, END = SIZE))
+            TOKENS = list.append(TOKENS, SCANNED_TOKEN("NL", SIZE, SIZE))
         I GUESS NOT
             TALK TO THE HAND "NL {SIZE} {SIZE}"
     REPEAT LEVEL > 0
         WHAT IF THIS IS A DREAM PARSING
-            TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "DEDENT", START = SIZE, END = SIZE))
+            TOKENS = list.append(TOKENS, SCANNED_TOKEN("DEDENT", SIZE, SIZE))
         I GUESS NOT
             TALK TO THE HAND "DEDENT {SIZE} {SIZE}"
         LEVEL -= 4
     WHAT IF THIS IS A DREAM PARSING
-        TOKENS = list.append(TOKENS, SYNTAX.TOKEN(TAG = "EOF", START = SIZE, END = SIZE))
+        TOKENS = list.append(TOKENS, SCANNED_TOKEN("EOF", SIZE, SIZE))
     I GUESS NOT
         TALK TO THE HAND "EOF {SIZE} {SIZE}"
     TAKE IT BACK TOKENS, 0, NEEDS_EXPANSION
@@ -398,19 +411,20 @@ DO IT LEARN IT WELL REFERENCES(DATA: bytes, TOKENS: [SYNTAX.TOKEN], NEEDED: bool
         TAKE IT BACK TOKENS, 0
     LIQUID METAL RESULT: [SYNTAX.TOKEN] = []
     REPEAT T in TOKENS
-        WHAT IF THIS IS A DREAM BASE > 0 && (T.TAG == "NL" || T.TAG == "EOF")
+        STAY HERE KIND_TEXT, LO, HI = TOKEN_PARTS(T)
+        WHAT IF THIS IS A DREAM BASE > 0 && (KIND_TEXT == "NL" || KIND_TEXT == "EOF")
             GO ON
-        STAY HERE ORIGINAL = SYNTAX.TOKEN(TAG = T.TAG, START = T.START + BASE, END = T.END + BASE)
-        WHAT IF THIS IS A DREAM !LOWERING || T.TAG != "STRING"
+        STAY HERE ORIGINAL = SCANNED_TOKEN(KIND_TEXT, LO + BASE, HI + BASE)
+        WHAT IF THIS IS A DREAM !LOWERING || KIND_TEXT != "STRING"
             RESULT = list.append(RESULT, ORIGINAL)
-        LIQUID METAL LITERAL = T.START + 1
-        WHAT IF THIS IS A DREAM T.TAG != "STRING"
+        LIQUID METAL LITERAL = LO + 1
+        WHAT IF THIS IS A DREAM KIND_TEXT != "STRING"
             GO ON
-        LIQUID METAL I = T.START + 1
+        LIQUID METAL I = LO + 1
         LIQUID METAL DEPTH = 0
         LIQUID METAL BEGIN = I
         LIQUID METAL NESTED = NEGATIVE
-        REPEAT I < T.END - 1
+        REPEAT I < HI - 1
             STAY HERE C = PEEK(DATA, I)
             WHAT IF THIS IS A DREAM C == 92
                 I += 2
@@ -423,11 +437,11 @@ DO IT LEARN IT WELL REFERENCES(DATA: bytes, TOKENS: [SYNTAX.TOKEN], NEEDED: bool
             WHAT IF THIS IS A DREAM C == 123
                 WHAT IF THIS IS A DREAM DEPTH == 0
                     WHAT IF THIS IS A DREAM LOWERING
-                        WHAT IF THIS IS A DREAM LITERAL == T.START + 1
-                            RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = "JOIN", START = ORIGINAL.START, END = ORIGINAL.START + 1))
-                            RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = "(", START = ORIGINAL.START, END = ORIGINAL.START))
-                        RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = "PART", START = BASE + LITERAL, END = BASE + I))
-                        RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = ",", START = BASE + I, END = BASE + I + 1))
+                        WHAT IF THIS IS A DREAM LITERAL == LO + 1
+                            RESULT = list.append(RESULT, SCANNED_TOKEN("JOIN", BASE + LO, BASE + LO + 1))
+                            RESULT = list.append(RESULT, SCANNED_TOKEN("(", BASE + LO, BASE + LO))
+                        RESULT = list.append(RESULT, SCANNED_TOKEN("PART", BASE + LITERAL, BASE + I))
+                        RESULT = list.append(RESULT, SCANNED_TOKEN(",", BASE + I, BASE + I + 1))
                     BEGIN = SPACES(DATA, I + 1)
                     NESTED = NEGATIVE
                 DEPTH += 1
@@ -448,19 +462,19 @@ DO IT LEARN IT WELL REFERENCES(DATA: bytes, TOKENS: [SYNTAX.TOKEN], NEEDED: bool
                         # No inner string requires expansion. Shift each token once.
                         STAY HERE ORIGIN = BASE + BEGIN
                         REPEAT RAW_TOKEN in INNER
-                            STAY HERE PART_TOKEN: SYNTAX.TOKEN = RAW_TOKEN
-                            WHAT IF THIS IS A DREAM PART_TOKEN.TAG != "NL" && PART_TOKEN.TAG != "EOF"
-                                RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = PART_TOKEN.TAG, START = ORIGIN + PART_TOKEN.START, END = ORIGIN + PART_TOKEN.END))
+                            STAY HERE PART_LABEL, LEFT, RIGHT = TOKEN_PARTS(RAW_TOKEN)
+                            WHAT IF THIS IS A DREAM PART_LABEL != "NL" && PART_LABEL != "EOF"
+                                RESULT = list.append(RESULT, SCANNED_TOKEN(PART_LABEL, ORIGIN + LEFT, ORIGIN + RIGHT))
                     WHAT IF THIS IS A DREAM LOWERING
-                        RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = ",", START = BASE + I, END = BASE + I + 1))
+                        RESULT = list.append(RESULT, SCANNED_TOKEN(",", BASE + I, BASE + I + 1))
                         LITERAL = I + 1
             I += 1
         WHAT IF THIS IS A DREAM LOWERING
-            WHAT IF THIS IS A DREAM LITERAL == T.START + 1
+            WHAT IF THIS IS A DREAM LITERAL == LO + 1
                 RESULT = list.append(RESULT, ORIGINAL)
             I GUESS NOT
-                RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = "PART", START = BASE + LITERAL, END = ORIGINAL.END - 1))
-                RESULT = list.append(RESULT, SYNTAX.TOKEN(TAG = ")", START = ORIGINAL.END - 1, END = ORIGINAL.END))
+                RESULT = list.append(RESULT, SCANNED_TOKEN("PART", BASE + LITERAL, BASE + HI - 1))
+                RESULT = list.append(RESULT, SCANNED_TOKEN(")", BASE + HI - 1, BASE + HI))
     TAKE IT BACK RESULT, 0
 
 # Keep the lexical decision with its file through the project-wide scan.

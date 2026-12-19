@@ -30,24 +30,24 @@ WHAT'S IN THIS BINDING_SCOPE
 LEARN IT WELL TOKEN_KIND(U: UNIT, I: int) string
     WHAT IF THIS IS A DREAM I < 0 || I >= list.length(U.TOKENS)
         TAKE IT BACK ""
-    TAKE IT BACK U.TOKENS[I].TAG
+    TAKE IT BACK READ_TOKEN_LABEL(U.TOKENS[I])
 
 LEARN IT WELL LEXEME(U: UNIT, I: int) string
     STAY HERE T = U.TOKENS[I]
-    STAY HERE TEXT = string.decode(bytes.slice(U.DATA, T.START, T.END))
+    STAY HERE TEXT = string.decode(bytes.slice(U.DATA, READ_TOKEN_START(T), READ_TOKEN_END(T)))
     WHAT IF THIS IS A DREAM TEXT != NO CHANCE
         TAKE IT BACK TEXT
     TAKE IT BACK ""
 
 LEARN IT WELL LOCATION(U: UNIT, I: int) string
-    TAKE IT BACK "{U.INDEX}:{U.TOKENS[I].START}"
+    TAKE IT BACK "{U.INDEX}:{READ_TOKEN_START(U.TOKENS[I])}"
 
 DO IT LEARN IT WELL REJECT(U: UNIT, I: int, REASON: string) int
     WHAT IF THIS IS A DREAM U.STYLE != 0 && REASON == "unknown name"
         WHAT IF THIS IS A DREAM TOKEN_KIND(U, I + 1) == "("
-            STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[I].START, U.TOKENS[I].END, "E019", "unknown function", "", "", -1)
+            STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(U.TOKENS[I]), READ_TOKEN_END(U.TOKENS[I]), "E019", "unknown function", "", "", -1)
         I GUESS NOT
-            STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[I].START, U.TOKENS[I].END, "E007", "unknown local", "", "", -1)
+            STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(U.TOKENS[I]), READ_TOKEN_END(U.TOKENS[I]), "E007", "unknown local", "", "", -1)
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM U.STYLE != 0 && REASON == "unused binding"
         LIQUID METAL REASON_TEXT = "unused local"
@@ -57,14 +57,14 @@ DO IT LEARN IT WELL REJECT(U: UNIT, I: int, REASON: string) int
             WHAT IF THIS IS A DREAM TOKEN_KIND(U, START) == "LEARN IT WELL"
                 REASON_TEXT = "unused parameter. Use _ to ignore it explicitly"
                 ABORT MISSION
-        STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[I].START, U.TOKENS[I].END, "E014", REASON_TEXT, "", "", -1)
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(U.TOKENS[I]), READ_TOKEN_END(U.TOKENS[I]), "E014", REASON_TEXT, "", "", -1)
         WHAT IF THIS IS A DREAM U.STYLE == 1
             STAY HERE _ = ioStderr(bytes.encode("unused binding {LEXEME(U, I)}\n"))
         TAKE IT BACK 1
     WHAT IF THIS IS A DREAM U.STYLE == 2
-        STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[I].START, U.TOKENS[I].END, "E003", REASON, "", "", -1)
+        STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(U.TOKENS[I]), READ_TOKEN_END(U.TOKENS[I]), "E003", REASON, "", "", -1)
         TAKE IT BACK 1
-    STAY HERE _ = ioStderr(bytes.encode("{U.PATH} at byte {U.TOKENS[I].START}: {REASON} {LEXEME(U, I)}\n"))
+    STAY HERE _ = ioStderr(bytes.encode("{U.PATH} at byte {READ_TOKEN_START(U.TOKENS[I])}: {REASON} {LEXEME(U, I)}\n"))
     TAKE IT BACK 1
 
 LEARN IT WELL LINE_END(U: UNIT, START: int) int
@@ -170,13 +170,13 @@ LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LIVE: [LOCAL_BINDING], LOCAL
 
 DO IT LEARN IT WELL VALID_TARGET(U: UNIT, I: int) bool
     STAY HERE T = U.TOKENS[I]
-    STAY HERE C = bytes.at(U.DATA, T.START)
+    STAY HERE C = bytes.at(U.DATA, READ_TOKEN_START(T))
     WHAT IF THIS IS A DREAM C < 97 || C > 122
         STAY HERE _ = DETAIL(U, I, I, "E004", "expected a lowerCamelCase name", "", "", -1)
         TAKE IT BACK NEGATIVE
-    LIQUID METAL J = T.START + 1
-    REPEAT J < T.END
-        WHAT IF THIS IS A DREAM J - T.START == 63 || bytes.at(U.DATA, J) == 95
+    LIQUID METAL J = READ_TOKEN_START(T) + 1
+    REPEAT J < READ_TOKEN_END(T)
+        WHAT IF THIS IS A DREAM J - READ_TOKEN_START(T) == 63 || bytes.at(U.DATA, J) == 95
             STAY HERE _ = RENDER_DIAGNOSTIC(U, J, J, "E004", "expected a lowerCamelCase name of at most 63 bytes", "", "", -1)
             TAKE IT BACK NEGATIVE
         J += 1
@@ -291,7 +291,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                 WHAT IF THIS IS A DREAM TARGETS_OPEN && (PREV == "(" || PREV == "," || J == I + 1)
                     STAY HERE S = LEXEME(U, J)
                     WHAT IF THIS IS A DREAM !TARGET_SPELLING(S)
-                        STAY HERE _ = SPELLING_ERROR(U, J, U.TOKENS[J].END)
+                        STAY HERE _ = SPELLING_ERROR(U, J, READ_TOKEN_END(U.TOKENS[J]))
                         TAKE IT BACK IMPORTS, 1, -1, INITIAL
                     LIQUID METAL FIELD_LABEL = "local"
                     LIQUID METAL DECLARED = "inferred"
@@ -387,14 +387,14 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                     LIQUID METAL REASON_TEXT = "duplicate or shadowed name"
                     WHAT IF THIS IS A DREAM FN
                         REASON_TEXT = "duplicate parameter"
-                    STAY HERE _ = RENDER_DIAGNOSTIC(U, U.TOKENS[B.TOKEN].START, U.TOKENS[B.TOKEN].END, "E009", REASON_TEXT, "", "", PREVIOUS)
+                    STAY HERE _ = RENDER_DIAGNOSTIC(U, READ_TOKEN_START(U.TOKENS[B.TOKEN]), READ_TOKEN_END(U.TOKENS[B.TOKEN]), "E009", REASON_TEXT, "", "", PREVIOUS)
                     TAKE IT BACK IMPORTS, 1, -1, INITIAL
             LIQUID METAL GLOBAL: GLOBAL_SYMBOL? = NO CHANCE
             WHAT IF THIS IS A DREAM map.length(GLOBALS) > 0
                 GLOBAL = GLOBALS["{U.OWNER}.{B.NAME}"]
             WHAT IF THIS IS A DREAM GLOBAL != NO CHANCE
                 WHAT IF THIS IS A DREAM U.STYLE != 0
-                    STAY HERE _ = REPORT_SITE(U, U.TOKENS[B.TOKEN].START, U.TOKENS[B.TOKEN].END, "E009", "duplicate or shadowed name", "", "", UNITS[GLOBAL.FILE], GLOBAL.TOKEN)
+                    STAY HERE _ = REPORT_SITE(U, READ_TOKEN_START(U.TOKENS[B.TOKEN]), READ_TOKEN_END(U.TOKENS[B.TOKEN]), "E009", "duplicate or shadowed name", "", "", UNITS[GLOBAL.FILE], GLOBAL.TOKEN)
                     TAKE IT BACK IMPORTS, 1, -1, INITIAL
             WHAT IF THIS IS A DREAM PREVIOUS != NO CHANCE || GLOBAL != NO CHANCE
                 TAKE IT BACK IMPORTS, REJECT(U, B.TOKEN, "duplicate binding"), -1, INITIAL
@@ -425,7 +425,7 @@ DO IT LEARN IT WELL CHECK_HEADER_TYPES(U: UNIT, START: int, GLOBALS: {string: GL
         REPEAT TOKEN_KIND(U, J) != "DEDENT"
             STAY HERE KEY = LEXEME(U, J)
             WHAT IF THIS IS A DREAM !TARGET_SPELLING(KEY)
-                STAY HERE _ = SPELLING_ERROR(U, J, U.TOKENS[J].END)
+                STAY HERE _ = SPELLING_ERROR(U, J, READ_TOKEN_END(U.TOKENS[J]))
                 TAKE IT BACK 1
             WHAT IF THIS IS A DREAM ENUMERATION && TOKEN_KIND(U, J + 1) == "("
                 LIQUID METAL ARG = J + 2
@@ -483,7 +483,7 @@ DO IT LEARN IT WELL RESOLVE_PROJECT(UNITS: [UNIT], INDEXED: [UNIT_SITES], LISTIN
         LIQUID METAL DEPTH = 0
         REPEAT I in SELECTED.HEADINGS
             STAY HERE CURRENT_TOKEN = U.TOKENS[I]
-            STAY HERE K = CURRENT_TOKEN.TAG
+            STAY HERE K = READ_TOKEN_LABEL(CURRENT_TOKEN)
             WHAT IF THIS IS A DREAM K == "INDENT"
                 DEPTH += 1
             WHAT IF THIS IS A DREAM K == "DEDENT"
@@ -526,7 +526,7 @@ DO IT LEARN IT WELL RESOLVE_PROJECT(UNITS: [UNIT], INDEXED: [UNIT_SITES], LISTIN
                         MESSAGE = "duplicate type"
                         WHAT IF THIS IS A DREAM FIELD_LABEL == "record" && TOKEN_KIND(UNITS[PRIOR.FILE], PRIOR.TOKEN - 1) == "WHAT'S IN THIS"
                             MESSAGE = "duplicate record"
-                    STAY HERE _ = REPORT_SITE(U, U.TOKENS[J].START, U.TOKENS[J].END, "E009", MESSAGE, "", "", UNITS[PRIOR.FILE], PRIOR.TOKEN)
+                    STAY HERE _ = REPORT_SITE(U, READ_TOKEN_START(U.TOKENS[J]), READ_TOKEN_END(U.TOKENS[J]), "E009", MESSAGE, "", "", UNITS[PRIOR.FILE], PRIOR.TOKEN)
                     TAKE IT BACK 1, -1, -1, STATS
                 TAKE IT BACK REJECT(U, J, "duplicate definition"), -1, -1, STATS
             GLOBALS = map.put(GLOBALS, KEY, GLOBAL_SYMBOL(LOCATION = LOC, FILE = U.INDEX, TOKEN = J, EXPORTED = PUBLIC, MODULE = MODULE, CALLABLE = FIELD_LABEL == "function"))
