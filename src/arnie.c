@@ -893,7 +893,6 @@ static void assign(void) {
     Local *l = find(s);
     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }
-    if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
     if (take(".")) {
         spaces();

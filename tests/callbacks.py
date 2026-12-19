@@ -295,3 +295,32 @@ with tempfile.TemporaryDirectory() as d:
     ]:
         file.write_text(closure.replace(old, new))
         run("check", file, error=error)
+
+tail = """LEARN IT WELL MAKE(S: string) () => string
+    TAKE IT BACK () string => S
+
+LEARN IT WELL KEEP(F: () => string, N: int) () => string
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK F
+    TAKE IT BACK KEEP(F, N - 1)
+
+IT'S SHOWTIME
+    STAY HERE F = KEEP(MAKE(string.concat("O", "K")), 100000)
+    TALK TO THE HAND F()
+"""
+with tempfile.TemporaryDirectory() as d:
+    file = Path(d) / "main.arn"
+    file.write_text(tail)
+    c = Path(d) / "program.c"
+    c.write_text(run("emit-c", file))
+    binary = Path(d) / "program"
+    subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", binary], check=True)
+    result = subprocess.run([binary], capture_output=True, text=True, check=True)
+    assert result.stdout == "OK\n" and "ARC allocations=2 live=0 live_bytes=0 " in result.stderr, result
+    file.write_text(tail.replace("F: () => string", "F: () => int").replace(
+        "N: int) () => string", "N: int) () => int"))
+    run("check", file, error="E010")
+
+example = Path("examples/functions/closure.arn")
+run("fmt", example, "--check")
+assert run("run", example) == Path("tests/output/closure.txt").read_text()

@@ -1,0 +1,8 @@
+LEARN IT WELL MAKE(S: string) () => string
+    TAKE IT BACK () string => S
+
+IT'S SHOWTIME
+    STAY HERE F = MAKE(string.concat("O", "K"))
+    STAY HERE G = F
+    TALK TO THE HAND F()
+    TALK TO THE HAND G()

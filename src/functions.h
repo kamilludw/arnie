@@ -129,7 +129,7 @@ static Type parse_type(bool result) {
                    : "expected int, float, bool, string or bytes");
 }
 
-// Each parameter owns a signature. Forwarding checks structure, not table identity.
+// Intern callback shapes so forwarded and returned values use compatible C types.
 static Function *callbacks;
 static int callback_count, callback_capacity;
 
@@ -535,7 +535,7 @@ static Value lambda_argument(Type t, char *start, bool effect) {
         for (int i=0; i<count; i++) emit(",%s v%d",ctype_name(locals[i].v.type),locals[i].v.id);
         emit("){\n");
         load_captures(&scope,false);
-        emit("%s",expression_body);
+        if (fputs(expression_body,output) == EOF) { perror("lambda"); exit(2); }
         free(expression_body);
         if (scope.size) {
             emit("void drop%d_%d(String *env){\n",module,id);
@@ -572,7 +572,6 @@ static Value lambda_argument(Type t, char *start, bool effect) {
     }
     resize(scope.values,scope.capacity,0,sizeof *scope.values);
     return closure;
-
 }
 
 static Value callback_argument(Type t) {
@@ -586,6 +585,7 @@ static Value callback_argument(Type t) {
     Function *expected = &callbacks[t-CALLBACK];
     Local *local = find(key);
     if (!local) local = capture(captures,key,use);
+    spaces();
     if (!local && *cur == '(') {
         cur = start;
         return expected_expr(1,t);
