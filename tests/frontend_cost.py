@@ -1216,6 +1216,12 @@ int main(int argc,char **argv) {
         error = json.loads(result.stderr)
         self.assertEqual((error["code"], error["start"], error["end"]), ("E012", 110, 110))
 
+    def test_replay_examples(self):
+        # Keep the historical discovery inventory and its goldens paired.
+        names = {p.stem for p in Path("tools/fixtures/examples").glob("*.arn")}
+        self.assertEqual(names, {p.stem for p in Path("tests/output").glob("*.txt")})
+        self.assertEqual(len(names), 109)
+
     def test_map_owners_example(self):
         expected = Path("tests/output/map_owners.txt").read_bytes()
         for mode, folder in (("uppercase", "examples"), ("legacy", "tools/fixtures/examples")):
