@@ -1285,6 +1285,39 @@ int main(int argc,char **argv) {
             self.assertEqual(out.stdout, expected)
             self.assertIn(b" live=0 live_bytes=0 ", out.stderr)
 
+    def test_map_append_searches(self):
+        # Count searches separately from collisions. Growth must still reindex
+        # the dense prefix, including the keys from every earlier capacity.
+        self.source.write_text("""IT'S SHOWTIME
+    LIQUID METAL ITEMS: {string: int} = {}
+    LIQUID METAL I = 0
+    REPEAT I < 512
+        ITEMS = map.put(ITEMS, "ITEM_{I}", I)
+        I += 1
+    TALK TO THE HAND map.length(ITEMS)
+""")
+        for action in ("emit-c", "emit-ir"):
+            with self.subTest(action=action):
+                code = subprocess.check_output(["build/arnie", action, self.source]).decode()
+                marker = "static size_t map_bucket(Table *s, String *key) {"
+                self.assertEqual(code.count(marker), 1)
+                code = "static int searches;\n" + code.replace(marker, marker + " ++searches;")
+                code += """
+#undef main
+int main(void) {
+    int result=program();
+    printf("%d\\n", searches);
+    return result || arc_live;
+}
+"""
+                exe = self.exe.with_name("map-append")
+                subprocess.run(["cc", "-std=c17", "-Dmain=program", "-x", "c", "-", "-o", exe],
+                               input=code.encode(), check=True)
+                length, searches = map(int, subprocess.check_output([exe]).splitlines())
+                self.assertEqual(length, 512)
+                self.assertGreaterEqual(searches, 512 + 508)
+                self.assertLess(searches, 512 + 508 + 10)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
