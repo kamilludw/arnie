@@ -66,6 +66,7 @@ static void add_import(void) {
         dir = join(dir,edge.alias);
     } while (take("."));
     edge.at = expression(start);
+    declaration_site("global",module,edge.alias,edge.at);
     if (more()) fail(3,"unexpected text after import");
     if (imported(module,edge.alias)) fail(9,"duplicate import name");
     int target = 1;

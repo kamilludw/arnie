@@ -183,6 +183,7 @@ static bool more(void);
 static void name(char *);
 static bool strict_names, legacy_names, name_sites;
 static bool screaming(const char *);
+static void declaration_site(const char *, int, const char *, Span);
 #include <limits.h>
 #include "storage.h"
 static bool take(const char *);
@@ -272,6 +273,16 @@ static bool screaming(const char *s) {
         } else if ((*p < 'A' || *p > 'Z') && (*p < '0' || *p > '9')) return false;
     }
     return true;
+}
+
+// The migration tool consumes these events only after a full successful check.
+static void declaration_site(const char *kind, int owner, const char *key, Span at) {
+    if (!name_sites || !strcmp(key,"_") || !strcmp(key,"self")) return;
+    printf("[\"%s\",%d,",kind,owner);
+    quoted(stdout,filename(at.line));
+    printf(",%d,%d,",local_line(at.line),at.column);
+    quoted(stdout,key);
+    puts("]");
 }
 
 static bool reserved_token(const char *key) {
@@ -366,6 +377,7 @@ static int last_optional = -1, optional_count;
 
 static void push_local(const char *s, Local l) {
     if (count == local_capacity) locals = grow(locals,&local_capacity,sizeof *locals);
+    declaration_site("push",module,s,l.v.at);
     strcpy(l.name,s);
     if (l.v.type < 0) {
         l.previous_optional = last_optional;
@@ -378,6 +390,7 @@ static void push_local(const char *s, Local l) {
 
 static Local *pop_local(void) {
     Local *l = &locals[--count];
+    if (name_sites) declaration_site("pop",inputs[origin(l->v.at.line)].module,l->name,l->v.at);
     if (l->v.type < 0) {
         last_optional = l->previous_optional;
         optional_count--;

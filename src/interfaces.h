@@ -20,6 +20,7 @@ static void collect_interfaces(void) {
         r->interface = true;
         r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));
+        declaration_site("global",module,r->name,r->decl);
         if (imported(module,r->name)) fail(9,"type shadows import");
         snprintf(r->ctype,sizeof r->ctype,"Interface%d",record_count);
         insert_name(&record_names,records,sizeof *records,record_count++);

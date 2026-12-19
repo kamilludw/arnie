@@ -25,18 +25,47 @@ def migrate(args, stage):
         return result.returncode
     files = {}
     names = {}
+    active = {}
+    conflicts = {}
+
+    def declare(kind, owner, path, line, column, old):
+        new = spelling(old)
+        key = owner, new
+        site = f"{path}:{line}:{column}"
+        if kind == "pop":
+            active[key].pop()
+            return
+        if kind == "push":
+            # A local may collide with any still-live binding or module declaration.
+            visible = active.setdefault(key, [])
+            prior = names.get(("global", owner, new), {})
+            if visible or prior:
+                group = conflicts.setdefault(key, {})
+                for original, location in visible + [(old, site)]:
+                    group.setdefault(original, set()).add(location)
+                for original, sites in prior.items():
+                    group.setdefault(original, set()).update(sites)
+            visible.append((old, site))
+        else:
+            names.setdefault((kind, owner, new), {}).setdefault(old, set()).add(site)
+
     for row in result.stdout.splitlines():
         site = json.loads(row)
         if isinstance(site, str):
             files.setdefault(Path(site), {})
             continue
+        if len(site) == 6:
+            declare(*site)
+            continue
         path, offset, line, column, old = site
         new = spelling(old)
         files.setdefault(Path(path), {})[offset] = (old, new)
-        names.setdefault(new, {}).setdefault(old, set()).add(f"{path}:{line}:{column}")
+        if len(new) > 63 or new in {"AFFIRMATIVE", "NEGATIVE", "REPEAT"}:
+            names.setdefault(("invalid", 0, new), {}).setdefault(old, set()).add(f"{path}:{line}:{column}")
 
     failed = False
-    for name, origins in names.items():
+    for key, origins in list(names.items()) + list(conflicts.items()):
+        name = key[-1]
         if len(origins) > 1 or len(name) > 63 or name in {"AFFIRMATIVE", "NEGATIVE", "REPEAT"}:
             failed = True
             print(f"unsafe rename to {name}", file=sys.stderr)

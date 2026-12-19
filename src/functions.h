@@ -172,6 +172,8 @@ static void signature(Implementation *block) {
     char *start = cur;
     name(block ? f->method : f->name);
     f->decl = expression(start);
+    if (block) declaration_site("method",block->decl.line,f->method,f->decl);
+    else declaration_site("global",module,f->name,f->decl);
     if (block) {
         f->contract = block->contract;
         f->params = grow(NULL,&f->capacity,sizeof *f->params);
@@ -202,6 +204,7 @@ static void signature(Implementation *block) {
             if (take("_")) strcpy(p->name,"_");
             else name(p->name);
             p->decl = expression(start);
+            if (abstract) declaration_site("abstract",f->decl.line,p->name,p->decl);
             int j = resolve(&names,f->params,sizeof *f->params,p->name,NULL);
             if (j >= 0 && p->name[0] != '_')
                 diagnostic(9,p->decl,f->params[j].decl,"duplicate parameter");

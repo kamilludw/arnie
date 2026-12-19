@@ -382,6 +382,7 @@ static void collect_records(void) {
         r->enumeration = enumeration;
         r->decl = expression(start);
         memcpy(r->name,start,(size_t)(cur-start));
+        declaration_site("global",module,r->name,r->decl);
         if (imported(module,r->name)) fail(9,"type shadows import");
         insert_name(&record_names,records,sizeof *records,record_count);
         snprintf(r->ctype,sizeof r->ctype,enumeration ? "Enum%d" : "Record%d",record_count++);
@@ -411,6 +412,7 @@ static void collect_records(void) {
                 nominal_name(f->name,false);
             } else name(f->name);
             f->decl = expression(start);
+            declaration_site("member",r->decl.line,f->name,f->decl);
             int prior = field_index(r,f->name);
             if (prior >= 0) diagnostic(9,f->decl,r->fields[prior].decl,enumeration ? "duplicate variant" : "duplicate field");
             if (enumeration) {
