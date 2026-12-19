@@ -17,9 +17,11 @@ def invoke(command, source, error=None):
 
 
 # https://www.unicode.org/Public/17.0.0/ucd/auxiliary/GraphemeBreakTest.txt
+# Original SHA-256 e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec
+# Trimmed trailing spaces on two comment lines for git diff --check.
 fixture = Path(__file__).with_name("unicode") / "GraphemeBreakTest.txt"
 assert hashlib.sha256(fixture.read_bytes()).hexdigest() == (
-    "e2d134d2c52919bace503ebb6a551c1855fe1a1faec18478c78fff254a1793ec")
+    "88ead7e1c192b5d9767eb4c54cb62e177ab82afd972efc247e04599fab66b719")
 clusters = []
 cases = 0
 for row in fixture.read_text(encoding="utf-8").splitlines():
