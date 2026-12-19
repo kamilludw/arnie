@@ -13,6 +13,8 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 Run `build/arnie run examples/functions/apply.arn` to pass a [pure named function](docs/guide.md#named-function-values) to another function. It prints `42`. Run `build/arnie run examples/functions/compose.arn` to double 20, print 40 and return 41 through a composed callback. Try an [inline lambda](docs/guide.md#typed-lambdas) with `build/arnie run examples/functions/lambda.arn` to print `42`. To return a function that remembers a string, run `build/arnie run examples/functions/closure.arn`. It prints `OK` twice. These examples work with the mixed compiler and C bootstrap.
 
+Run `build/arnie run examples/functions/chains.arn` to [filter, map and fold a list](docs/guide.md#list-chains). It squares the even numbers and prints their sum, `20`.
+
 Use `build/arnie run examples/naming.arn` to try uppercase identifiers. It prints `42`. See the [migration guide](docs/guide.md#uppercase-identifiers) for the strict default, explicit legacy checks and read-only project previews.
 
 ## Build from source

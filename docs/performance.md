@@ -1331,3 +1331,20 @@ Both validated the checksum, generated 8,204 C bytes and produced 33,432-byte ex
 For a callback workload, tail-recurse 3,000,000 times from zero, passing the same callback and replacing the accumulator with its result. Compare a named function computing `(X + 1) % 999983` with a factory returning `(X: int) int => (X + D) % 999983` for D equal to one. Compile emitted C using `cc -std=c17 -O2`. After one warmup and nine rounds reversing order each time, native medians including startup were 9.5780 ms and 9.4605 ms for named functions on the baseline and candidate, and 9.6223 ms for the candidate closure. Generated C sizes were 8,560, 8,985 and 9,504 bytes respectively. Every run printed 51 with empty stderr. The host may optimize calls, so these times cannot isolate dispatch cost.
 
 With optimized compilers, single runs under `/usr/bin/time -p` took 0.09 s for `sh tests/milestones/0.28.0.sh "$PWD/build/arnie"`, 1.86 s for `python3 tests/callbacks.py build/arnie` and 1.91 s for `python3 tests/callbacks.py build/bootstrap`. The alias and 100,000-step tail forwarding probes each reported two allocations (one string and one environment), zero live objects and zero live bytes.
+
+## 0.29.0 list chains
+
+On Darwin ARM64 with Apple Clang 21 and default flags, `make bench BASELINE=/path/to/0.28.0/arnie` compared v0.28.0 with compiler sources at ad24716. A clean archive build with VERSION 0.29.0 ran alongside sanitizer work. The nine alternating pairs produced these medians.
+
+| Task (ms) | 0.28.0 | 0.29.0 |
+|---|---:|---:|
+| Check 4,000 names | 3.5846 | 3.6025 |
+| Format check | 11.8655 | 11.1668 |
+| Native build | 41.6197 | 38.7267 |
+| Native execution | 10.7706 | 10.5429 |
+
+Both compilers passed output validation, emitted 8,204 bytes of C and produced 33,432-byte executables. Check scaling from 2,000 to 4,000 bindings was 1.257× and 1.223× respectively. Peak check and runtime RSS each rose by 16,384 bytes. Review of the raw samples found no timing warnings. The candidate build MAD was 1.3005 ms.
+
+For a collection workload, replace the example input in `examples/functions/chains.arn` with a list built by appending its current length until it holds 100,000 integers. Compare the chain with one REPEAT loop that adds X * X to an initially zero total when EVEN(X) holds. Compile emitted C with `cc -O2 -std=c17`. Warm each executable once and reverse order on each of nine rounds. Validate empty stderr and the Python sum of squares over `range(0, 100000, 2)`. Including startup, native medians were 1.8612 ms for the v0.28.0 loop, 1.8518 ms for the candidate loop and 2.0140 ms for the candidate chain. Both loops emitted 11,381 C bytes. The chain emitted 31,076 bytes, including declarations for 50 scalar callback shapes, and built two intermediate lists. These measurements include input construction and do not isolate callback overhead.
+
+Single optimized runs timed with `/usr/bin/time -p` took 0.10 s and 0.14 s for `sh tests/milestones/0.29.0.sh "$PWD/build/arnie"` and its bootstrap equivalent. `python3 tests/list_chains.py build/arnie` and its bootstrap equivalent took 0.23 s and 0.22 s. The milestone test compares empty, singleton and 100,000-element inputs to a loop and checks zero live ARC objects and bytes after a captured string map and ordered fold.

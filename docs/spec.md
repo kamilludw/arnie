@@ -186,6 +186,10 @@ Pure `map.put(M, KEY, VALUE)` evaluates arguments once from left to right and re
 
 The bootstrap accepts `[T]` for a non-optional scalar, record or enum T. List elements evaluate once from left to right and must have the same type. For `[]`, supply a list context through a declaration, assignment, parameter or return type. Pure `list.length(XS)` returns an int. Pure `list.append(XS, X)` returns the original sequence followed by one element of exactly the element type. Old values remain unchanged.
 
+For scalar T, U and A, the mixed compiler and bootstrap accept three pure operations on a receiver of type [T]. `XS.filter(P)` requires (T) => bool and returns [T] containing the items for which P returns AFFIRMATIVE. `XS.map(F)` requires (T) => U and returns [U]. `XS.fold(SEED, F)` requires a scalar seed A and (A, T) => A. Start with the seed and replace the accumulator with F(accumulator, item) for each item. The result is the final accumulator. The ordinary callback rules apply, including E018 for effect mismatches.
+
+Evaluate the receiver and arguments once, left to right. Invoke the callback once per input item in ascending index order. Finish the entire stage before evaluating the next stage's arguments. A runtime fault stops the chain. Empty inputs make no callback invocations and yield empty lists or the original seed. All stages leave the receiver unchanged. Supply an explicit list type for an empty source binding.
+
 The bootstrap can extend a uniquely owned list in geometric steps while preserving visible lengths. Appending to a shared buffer copies its visible prefix. Storage identity and capacity are private.
 
 Evaluate the sequence and then each int bound once in order. For `XS[I]` require `0 <= I < list.length(XS)`. For `XS[LO..HI]` require `0 <= LO <= HI <= list.length(XS)`. Violations exit with status 1 and `line N: list range out of bounds`. Runners identify the subscript span. A REPEAT item and its optional preceding int index are immutable locals scoped to the loop body. Reassigning the source does not change the sequence being traversed.

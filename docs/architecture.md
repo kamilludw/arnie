@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native list chains
+
+The bootstrap looks for dotted list calls during source discovery. When a list and a possible call are present, it interns the 25 pure unary and 25 accumulator signatures over the five scalars before module workers fork. This keeps callback IDs stable across serial and parallel emission. These declarations share storage with user signatures. The conservative scan can also match call text in strings or comments.
+
+The postfix checker selects a signature from the item type, seed and callback result. Each stage emits a C loop over a borrowed list snapshot. Filter and map append to a fresh list, releasing the previous buffer reference at every step. Map releases each managed callback result after append retains it. Fold owns a copy of the seed and releases the prior accumulator after each successful call. Ordinary statement cleanup releases the remaining temporaries. There is no loop fusion.
+
 ## Native callback parameters
 
 During signature collection the C checker interns each callback shape in declaration storage and emits a C17 struct typedef before the enclosing prototype. It compares signatures structurally when forwarding a parameter or passing a named function. Only checked functions reach the generated pointer assignment. Indirect calls reuse the ordinary argument temporaries, result handling and diagnostics. The struct selects a plain function or a lambda with a hidden environment argument. Plain functions and capture-free lambdas allocate no environment. String and byte arguments and results follow the usual ARC rules. The checker treats invocation of an effectful parameter as a source of effects for the call graph. For each named composition the emitter declares a typed wrapper at the argument site and writes its definition after the enclosing body in the same module cache fragment. The wrapper borrows the initial arguments, releases each managed intermediate after the next call and transfers the final result. Both formatters preserve the adjacent characters in `=>`.

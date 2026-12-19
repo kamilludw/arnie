@@ -66,6 +66,26 @@ Run `build/arnie run examples/functions/lambda.arn` to print `42`. Remove the `i
 
 For an effectful callback, write `DO IT(N: int) int => TRACE(N)` with an effectful `TRACE` like the one above. The expression runs only when the callback is called. A lambda cannot serve as a stage in a named chain.
 
+## List chains
+
+To sum the squares of even numbers, keep the even items with `filter`, square each one with `map`, then combine them with `fold`. The first argument to `fold` is the starting total.
+
+```text
+LEARN IT WELL EVEN(X: int) bool
+    TAKE IT BACK X % 2 == 0
+
+LEARN IT WELL ADD(A: int, X: int) int
+    TAKE IT BACK A + X
+
+IT'S SHOWTIME
+    STAY HERE XS = [1, 2, 3, 4]
+    TALK TO THE HAND XS.filter(EVEN).map((X: int) int => X * X).fold(0, ADD)
+```
+
+Run `build/arnie run examples/functions/chains.arn`. The filter keeps 2 and 4. The map produces 4 and 16. The fold calls `ADD(0, 4)` then `ADD(4, 16)` and prints `20`. Try starting at 5 instead of 0 to get 25. If the filter keeps nothing, the result is the starting total.
+
+Each stage visits its input in order and finishes before the next stage starts. Use pure callbacks with scalar inputs and results. A map can change element type. A fold can use any scalar accumulator, provided its callback takes the accumulator first and returns that same type.
+
 ## Immutable closures
 
 A function can return a lambda that remembers a value. Here `MAKE` takes a string and returns a function of type `() => string`. Calling that function needs no arguments.
@@ -1092,6 +1112,8 @@ Interfaces accept records and enums as receivers. Use interface values in locals
 
 
 In ordinary builds and public IR, map keys must be strings. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. Replacement and shared updates copy all entries. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
+
+List chains in the mixed compiler and bootstrap support scalar elements only. Each filter and map builds a new list. Intermediate lists can stay alive through the statement. Use a `REPEAT` loop for records, enums or effectful work. The independent compiler and experimental IR do not implement list chains.
 
 Lists hold one scalar, record or enum type. Nested lists, optional elements, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 

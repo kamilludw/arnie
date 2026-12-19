@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.29.0 · Collection chaining
+
+Run `make` then `build/arnie run examples/functions/chains.arn` to print `20`. The C bootstrap and mixed compiler add [list chains](./guide.html#list-chains) with pure scalar callbacks. Existing list operations keep their syntax. Filter and map allocate intermediate lists. Fold returns its seed on empty input. Records, enums, effectful callbacks, independent compilation and experimental IR remain outside this feature. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.28.0/arnie`. See [measurements](./performance.html).
+
 ## 0.28.0 · Immutable closures
 
 Run `make` and `build/arnie run examples/functions/closure.arn` to print `OK` twice. The mixed compiler and bootstrap support [immutable closures](./guide.html#immutable-closures) in callback arguments and returns. Previously unknown names can now resolve to immutable outer bindings. Mutable and callback captures are errors. Existing named callbacks, compositions and capture-free lambdas keep their source syntax. Rebuild generated C because the private callback representation changed. The independent compiler and experimental IR keep their prior limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.27.0/arnie`. See [measurements](./performance.html).

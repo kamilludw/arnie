@@ -14,8 +14,9 @@ The mixed compiler remains the default throughout the roadmap. Keep the handwrit
 | 0.26.0 | Named function values | Effect-aware callbacks and function composition |
 | 0.27.0 | Explicit callback effects | Explicit typed lambdas |
 | 0.28.0 | Typed lambdas | Immutable closures |
+| 0.29.0 | Immutable closures | Collection chaining |
 
-Continue with collection chaining in 0.29.0 and the [production sequence](./production.html) through the second release candidate in 0.99.0. Preserve each predecessor in the milestone queue. Version 1.0.0 requires a separate stability and support decision by the maintainer.
+Continue with the [production sequence](./production.html) through the second release candidate in 0.99.0. Preserve each predecessor in the milestone queue. Version 1.0.0 requires a separate stability and support decision by the maintainer.
 
 [Milestone briefs](https://github.com/kludw/arnie/tree/main/milestones) · [What has shipped](./history.html) · [Build results](https://github.com/kludw/arnie/actions)
 

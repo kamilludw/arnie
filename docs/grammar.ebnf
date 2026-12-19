@@ -141,7 +141,10 @@ product     = unary, { ( "*" | "/" | "%" ), unary } ;
 unary       = ( "!" | "-" ), unary | postfix ;
 (* For enum construction, start with the type name, select one variant
    and supply positional expressions only for non-unit variants. *)
-postfix     = atom, { ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
+(* Native scalar list stages reuse postfix calls and callback arguments. *)
+listStage   = ".", ( ( "filter" | "map" ), "(", callbackArgument, ")"
+                   | "fold", "(", expr, ",", callbackArgument, ")" ) ;
+postfix     = atom, { listStage | ".", name | "(", [ expressions | fields ], ")" | "[", expr, "]" } ;
 fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* ARC accounting is selected when compiling emitted C. The allocation
    range covers an allocating call through the closing parenthesis. *)

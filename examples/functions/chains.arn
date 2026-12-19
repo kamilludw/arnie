@@ -1,0 +1,9 @@
+LEARN IT WELL EVEN(X: int) bool
+    TAKE IT BACK X % 2 == 0
+
+LEARN IT WELL ADD(A: int, X: int) int
+    TAKE IT BACK A + X
+
+IT'S SHOWTIME
+    STAY HERE XS = [1, 2, 3, 4]
+    TALK TO THE HAND XS.filter(EVEN).map((X: int) int => X * X).fold(0, ADD)
