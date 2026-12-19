@@ -348,6 +348,7 @@ static const OptIoError ioReadError = {.Apresent=1,.Avalue.tag=4};
 static const OptIoError ioWriteError = {.Apresent=1,.Avalue.tag=5};
 // Embedded after the language's generated IoError declaration.
 #include <signal.h>
+#include <sys/stat.h>
 typedef struct { String *r0; OptIoError r1; } IoResult;
 static int ioCount, ioExit;
 static char **ioArgs;
@@ -369,6 +370,11 @@ static IoResult ioRead(String *path) {
     if (!file) return (IoResult){&ioEmpty,ioOpenError};
     // One spare byte distinguishes EOF at capacity from a longer input.
     size_t used = 0, capacity = 8192, overhead = sizeof(String)+1;
+    // A regular file's size is only a hint. Continue to EOF even if it changes.
+    struct stat info;
+    if (!fstat(fileno(file),&info) && S_ISREG(info.st_mode) && info.st_size >= 0 &&
+        (uintmax_t)info.st_size <= SIZE_MAX-overhead && (uintmax_t)info.st_size <= INT64_MAX)
+        capacity = (size_t)info.st_size;
     String *data = NULL;
     for (;;) {
         size_t size = overhead + capacity;
@@ -377,7 +383,7 @@ static IoResult ioRead(String *path) {
         used += fread((char *)(data+1)+used,1,capacity+1-used,file);
         if (used <= capacity) break;
         if (capacity > (SIZE_MAX-overhead)/2 || capacity > INT64_MAX/2) abort();
-        capacity *= 2;
+        capacity = capacity < 4096 ? 8192 : capacity*2;
     }
     int failed = ferror(file) || !feof(file);
     if (fclose(file)) failed = 1;
