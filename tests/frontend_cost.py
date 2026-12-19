@@ -1614,6 +1614,21 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(counts["SYNTAX.PROJECT_BODIES"], n)
                 self.assertLess(counts["SYNTAX.PROJECT_BODIES"], 21 * n + 32)
 
+    def test_reference_lookahead(self):
+        # A reference can consume the terminator or field separator it
+        # already inspected. Keep both index and resolver visits visible.
+        n = 512
+        bindings = "".join(f"    STAY HERE X_{i} = {i}\n" for i in range(n))
+        reads = "".join(f"    STAY HERE _ = X_{i}\n" for i in range(n))
+        fields = ("    STAY HERE P = POINT(VALUE = 1)\n" +
+                  "    STAY HERE _ = P.VALUE\n" * n)
+        record = "WHAT'S IN THIS POINT\n    VALUE: int\n\n"
+        for body, header, tokens in ((bindings + reads, "", 10), (fields, record, 7)):
+            with self.subTest(tokens=tokens):
+                count = self.token_counts(body, header)["SYNTAX.PROJECT_BODIES"]
+                self.assertGreaterEqual(count, n * tokens)
+                self.assertLess(count, 2 * n * tokens + 160)
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
