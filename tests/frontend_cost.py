@@ -824,6 +824,89 @@ int main(int argc,char **argv) {
                 self.assertGreaterEqual(queries, n)
                 self.assertLess(queries, 7 * n)
 
+    def test_resolution_peak(self):
+        # Charge all live token buffers and map arrays, including spare slots
+        # and the transient overlap when a table grows.
+        source = Path("seed/scanner.c").read_text()
+        token = int(source.split("enum { tagASYNTAX_46_TOKEN = ")[1].split()[0])
+        source = f"#define TOKEN_ID {token}\n" + r'''
+#include <stddef.h>
+static size_t maps, tokens, peak, at_entry;
+static int resolving;
+static void sample(void) {
+    if (resolving && maps + tokens > peak) peak = maps + tokens;
+}
+''' + source
+        events = {
+            "Storage *s = arnie_request": "if(type==TOKEN_ID) tokens+=capacity*width; sample();",
+            "s->capacity = capacity;":
+                "if(s->type==TOKEN_ID) tokens+=(capacity-s->capacity)*s->width; sample();",
+            "free(s->items);\n        free(s);":
+                "if(s->type==TOKEN_ID) tokens-=s->capacity*s->width;",
+            "size_t prefix = skip":
+                "maps+=sizeof *s+capacity*(width+sizeof *s->keys+2*sizeof *s->slots); sample();",
+            "free(s->keys);":
+                "maps-=sizeof *s+s->capacity*(s->width+sizeof *s->keys+2*sizeof *s->slots);",
+        }
+        for marker, event in events.items():
+            self.assertEqual(source.count(marker), 1)
+            source = source.replace(marker, event + "\n" + marker)
+        source += r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (!phase) return;
+    resolving = !strcmp(phase,"SYNTAX.PROJECT");
+    if (resolving) { at_entry=tokens; sample(); }
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%zu %zu\n",at_entry,peak);
+    return status || arc_live || maps || tokens;
+}
+'''
+        exe = self.exe.with_name("overlap")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        n = 1024
+        declarations = [f"    STAY HERE VAR_{i} = {i}\n" for i in range(n)]
+        reads = [f"    TALK TO THE HAND VAR_{i}\n" for i in range(n)]
+        for interleaved in (False, True):
+            body = "".join(a + b for a, b in zip(declarations, reads)) if interleaved else (
+                "".join(declarations) + "".join(reads) * 2)
+            self.source.write_text("IT'S SHOWTIME\n" + body)
+            for action in ("check-arnie", "check-stats"):
+                with self.subTest(action=action, interleaved=interleaved):
+                    out = subprocess.check_output([exe, action, ".", self.source])
+                    entry, peak = map(int, out.splitlines()[-1].split())
+                    self.assertGreater(entry, n * 24)
+                    self.assertGreater(peak, entry + n * 32)
+                    self.assertLess(peak, entry + n * 60)
+
+    def test_read_scope_identity(self):
+        header = ("IT'S SHOWTIME\n    STAY HERE A = 1\n    STAY HERE B = 2\n"
+                  "    STAY HERE C = 3\n    TALK TO THE HAND C\n")
+        child = ("    WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                 "        STAY HERE D = 4\n        TALK TO THE HAND D\n")
+        for missing in (None, "A", "B"):
+            with self.subTest(missing=missing):
+                body = header + child
+                if missing != "A":
+                    body += "        TALK TO THE HAND A\n"
+                body += child
+                if missing != "B":
+                    body += "    TALK TO THE HAND B\n"
+                self.source.write_text(body)
+                result = subprocess.run(["build/arnie", "check", self.source, "--json"],
+                                        capture_output=True)
+                self.assertEqual(result.returncode, int(missing is not None))
+                if missing:
+                    point = body.index(missing + " =")
+                    error = json.loads(result.stderr)
+                    self.assertEqual((error["code"], error["start"], error["end"]),
+                                     ("E014", point, point + 1))
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
