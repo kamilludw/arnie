@@ -1,0 +1,92 @@
+// Both operands are validated UTF-8. A nonempty needle starts with a
+// leading byte, so exact byte matches always align with scalar boundaries.
+static size_t text_find(String *s, String *needle, size_t from) {
+    if (!needle->length) return from;
+    for (size_t i=from; needle->length <= s->length-i; ++i)
+        if (!memcmp(s->bytes+i,needle->bytes,needle->length)) return i;
+    return SIZE_MAX;
+}
+
+static OptInt text_search(String *s, String *needle) {
+    size_t pos = text_find(s,needle,0);
+    if (pos == SIZE_MAX) return (OptInt){0};
+    return (OptInt){1,utf8_length((const unsigned char *)s->bytes,pos)};
+}
+
+static size_t text_next(String *s, size_t i) {
+    do ++i; while (i < s->length && (s->bytes[i] & 192) == 128);
+    return i;
+}
+
+static List text_split(String *s, String *sep, int line, int column, size_t start, size_t end) {
+    List result = {0};
+    size_t lo = 0;
+    while (sep->length || lo < s->length) {
+        size_t pos = sep->length ? text_find(s,sep,lo) : text_next(s,lo);
+        size_t hi = pos == SIZE_MAX ? s->length : pos;
+        static String empty = {.bytes=""};
+        String *part = lo == hi ? &empty : slice(s,lo,hi,line,line,column,start,end);
+        List next = list_append(result,&part,sizeof part,TEXT_STRING);
+        arc(part,0);
+        arcList(result,0);
+        result = next;
+        if (pos == SIZE_MAX) break;
+        lo = hi + sep->length;
+    }
+    return result;
+}
+
+// Collect borrowed parts, then allocate and copy the owned result once.
+static Part *text_parts(size_t pairs) {
+    if (pairs > (SIZE_MAX/sizeof(Part)-1)/2) abort();
+    Part *parts = malloc((2*pairs+1)*sizeof *parts);
+    if (!parts) abort();
+    return parts;
+}
+
+static String *text_replace(String *s, String *old, String *replacement, int line, int column, size_t start, size_t end) {
+    size_t matches = 0;
+    if (!old->length) matches = (size_t)codepoints(s)+1;
+    else {
+        size_t pos = 0;
+        while ((pos = text_find(s,old,pos)) != SIZE_MAX) {
+            ++matches;
+            pos += old->length;
+        }
+    }
+    Part *parts = text_parts(matches);
+    size_t lo = 0, n = 0;
+    for (size_t i=0; i<matches; ++i) {
+        size_t pos = old->length ? text_find(s,old,lo) : (i ? text_next(s,lo) : 0);
+        parts[n++] = (Part){s->bytes+lo,pos-lo};
+        parts[n++] = view(replacement);
+        lo = pos + old->length;
+    }
+    parts[n++] = (Part){s->bytes+lo,s->length-lo};
+    String *result = build_string(parts,n,line,column,start,end);
+    free(parts);
+    return result;
+}
+
+static String *text_join(List list, String *sep, int line, int column, size_t start, size_t end) {
+    if (!list.length) return build_string(NULL,0,line,column,start,end);
+    Part *parts = text_parts((size_t)list.length-1);
+    String **items = (String **)list.store->items;
+    size_t n = 0;
+    for (int64_t i=0; i<list.length; ++i) {
+        if (i) parts[n++] = view(sep);
+        parts[n++] = view(items[i]);
+    }
+    String *result = build_string(parts,n,line,column,start,end);
+    free(parts);
+    return result;
+}
+
+static int text_space(char c) { return c == 32 || (c >= 9 && c <= 13); }
+
+static String *text_trim(String *s, int line, int column, size_t start, size_t end) {
+    size_t lo = 0, hi = s->length;
+    while (lo < hi && text_space(s->bytes[lo])) ++lo;
+    while (hi > lo && text_space(s->bytes[hi-1])) --hi;
+    return slice(s,lo,hi,line,line,column,start,end);
+}

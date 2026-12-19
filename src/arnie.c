@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points;
+static bool has_numeric, has_decimal, has_graphemes, has_points, has_text;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -232,11 +232,19 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text) && (p=strchr(p,'.'));) {
                 p++;
                 while (*p == ' ') p++;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
+                if (!has_text) {
+                    static const char *const names[] = {"join","trim","split","search","replace"};
+                    for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
+                        size_t n = strlen(names[i]);
+                        if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(')
+                            has_lists = has_text = true;
+                    }
+                }
                 if (!strncmp(p,"codePoints",10) && p[10+strspn(p+10," ")] == '(')
                     has_lists = has_points = true;
                 if (!strncmp(p,"graphemes",9) && p[9+strspn(p+9," ")] == '(')
@@ -601,6 +609,11 @@ static Value builtin(Type scope, const char *start) {
     } Builtin;
     static const Builtin calls[] = {
         {STR,"concat","concat",STR,{STR,STR},2,false,true},
+        {STR,"search","text_search",-1-INT,{STR,STR},2,false,false},
+        {STR,"split","text_split",LIST+STR,{STR,STR},2,false,true},
+        {STR,"replace","text_replace",STR,{STR,STR,STR},3,false,true},
+        {STR,"trim","text_trim",STR,{STR},1,false,true},
+        {STR,"join","text_join",STR,{LIST+STR,STR},2,false,true},
         {STR,"codePoints","code_points",LIST+INT,{STR},1,false,false},
         {STR,"graphemes","graphemes",LIST+STR,{STR},1,false,true},
         {STR,"length","codepoints",INT,{STR},1,false,false},
@@ -641,7 +654,7 @@ static Value builtin(Type scope, const char *start) {
     Value args[3];
     for (int i=0; i<op->arity; ++i) {
         if ((i && !take(",")) || take(")")) fail(21,"missing built-in argument");
-        args[i] = read_value(expr(1));
+        args[i] = read_value(expected_expr(1,op->args[i] == LIST+STR ? LIST+STR : VOID));
         expect(args[i],op->args[i]);
     }
     if (!take(")")) fail(21,"expected ')' after built-in arguments");
