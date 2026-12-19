@@ -156,6 +156,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `bytes.encode(S)` | UTF-8 bytes of string S |
 | `string.decode(B)` | string? containing the decoded bytes, or NO CHANCE for malformed, truncated, overlong, surrogate or out-of-range input |
 | `string.length(S)` | int count of Unicode code points, including U+0000 |
+| `string.codePoints(S)` | [int] of Unicode scalar values of string S, in order from the first code point to the last |
 | `string.graphemes(S)` | [string] of extended grapheme clusters of string S in source order |
 | `bytes.length(B)` | int count of octets |
 | `bytes.at(B, I)` | int from 0 through 255 at zero-based int index I |
@@ -165,7 +166,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.fromInt(N)` | signed decimal string in interpolation format |
 | `int.parse(S)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
 
-The mixed compiler and bootstrap use the [Unicode 17.0.0 default extended grapheme cluster rules](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries) without tailoring. Empty input gives an empty list. Each element contains the exact bytes between successive boundaries, including embedded U+0000 where present. The independent compiler and public IR do not implement `string.graphemes`.
+The mixed compiler and bootstrap use the [Unicode 17.0.0 default extended grapheme cluster rules](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries) without tailoring. Both traversal calls return empty lists for empty input. Scalar values range from 0 through 0x10FFFF excluding 0xD800 through 0xDFFF. Each grapheme element contains the exact bytes between successive boundaries, including embedded U+0000 where present. The independent compiler and public IR do not implement `string.codePoints` or `string.graphemes`.
 
 Require `0 <= I < bytes.length(B)`, `0 <= LO <= HI <= bytes.length(B)` and `0 <= N <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
 

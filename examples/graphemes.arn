@@ -6,3 +6,10 @@ IT'S SHOWTIME
     TALK TO THE HAND list.length(PARTS)
     REPEAT PART in PARTS
         TALK TO THE HAND PART
+    STAY HERE FIRST = PARTS[0]
+    REPEAT CP in string.codePoints(FIRST)
+        TALK TO THE HAND CP
+    STAY HERE DATA = bytes.encode(FIRST)
+    TALK TO THE HAND bytes.at(DATA, 0)
+    TALK TO THE HAND bytes.at(DATA, 1)
+    TALK TO THE HAND bytes.at(DATA, 2)

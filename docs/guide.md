@@ -776,7 +776,16 @@ IT'S SHOWTIME
     TALK TO THE HAND list.length(PARTS)
     REPEAT PART in PARTS
         TALK TO THE HAND PART
+    STAY HERE FIRST = PARTS[0]
+    REPEAT CP in string.codePoints(FIRST)
+        TALK TO THE HAND CP
+    STAY HERE DATA = bytes.encode(FIRST)
+    TALK TO THE HAND bytes.at(DATA, 0)
+    TALK TO THE HAND bytes.at(DATA, 1)
+    TALK TO THE HAND bytes.at(DATA, 2)
 ```
+
+The second loop prints 101 and 769, the two Unicode scalar values in the first cluster. Its three bytes are 101, 204 and 129. Use `string.codePoints` for an ordered list of integer scalar values and `bytes.at` for individual octets.
 
 Use `string.graphemes` when a cursor should step over a cluster at a time. It builds a list and copies each cluster, so keep the list for repeated traversal. Empty input returns an empty list. Unicode 17.0.0 supplies the default boundaries. Display width still depends on the renderer.
 
@@ -1226,7 +1235,7 @@ Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 throu
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 
-Slices copy their bytes. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. It requires the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
+Slices copy their bytes. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. Both traversal calls require the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
 
 ARC reporting covers heap strings and bytes on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
 
