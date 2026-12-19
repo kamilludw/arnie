@@ -1434,6 +1434,84 @@ IT'S SHOWTIME
                         "EOF 9223372036854775807 9223372036854775807\n")
             self.assertEqual(subprocess.check_output(["build/arnie", "run", source], text=True), expected)
 
+    def test_stream_cleanup_scope(self):
+        # A callee may close its own readers or writers, never a caller's
+        # still-live handle. Pure calls have no stream cleanup to perform.
+        self.source.write_text("""LEARN IT WELL NEXT(N: int) int
+    TAKE IT BACK N + 1
+
+DO IT LEARN IT WELL OPEN_INPUT(PATH: string) int
+    STAY HERE HANDLE, FAILURE = ioReader(PATH)
+    WHAT IF THIS IS A DREAM FAILURE != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK HANDLE
+
+DO IT LEARN IT WELL OPEN_OUTPUT(PATH: string, DEPTH: int) int
+    STAY HERE HANDLE, FAILURE = ioWriter(PATH)
+    WHAT IF THIS IS A DREAM FAILURE != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM DEPTH > 0
+        TAKE IT BACK OPEN_OUTPUT(PATH, DEPTH - 1)
+    TAKE IT BACK HANDLE
+
+IT'S SHOWTIME
+    STAY HERE PATH, FIRST = ioArgument(0)
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        STAY HERE LIVE, SECOND = ioWriter(PATH)
+        WHAT IF THIS IS A DREAM SECOND == NO CHANCE
+            LIQUID METAL I = 0
+            REPEAT I < 512
+                I = NEXT(I)
+            TALK TO THE HAND I
+            STAY HERE STALE = OPEN_INPUT(PATH)
+            TALK TO THE HAND STALE > 0 && ioClose(STALE) != NO CHANCE
+            STAY HERE OLD = OPEN_OUTPUT(PATH, 2)
+            TALK TO THE HAND OLD > 0 && ioClose(OLD) != NO CHANCE
+            TALK TO THE HAND ioWriteChunk(LIVE, bytes.encode("done")) == NO CHANCE
+""")
+        for action in ("emit-c", "emit-ir"):
+            with self.subTest(action=action):
+                code = subprocess.check_output(["build/arnie", action, self.source]).decode()
+                marker = "static void ioCleanup(int64_t mark) {"
+                self.assertEqual(code.count(marker), 1)
+                code = "static int cleanups;\n" + code.replace(marker, marker + " ++cleanups;")
+                code += """
+#undef main
+int main(int argc,char **argv) {
+    int status=program(argc,argv);
+    printf("%d\\n",cleanups);
+    return status || streams || arc_live;
+}
+"""
+                exe = self.exe.with_name("cleanup")
+                path = self.source.with_suffix(".out")
+                subprocess.run(["cc", "-std=c17", "-Dmain=program", "-fsanitize=address,undefined",
+                                "-fno-sanitize-recover=all", "-x", "c", "-", "-o", exe],
+                               input=code.encode(), check=True)
+                out = subprocess.check_output([exe, path])
+                self.assertEqual(path.read_bytes(), b"done")
+                self.assertEqual(out.splitlines()[:-1], [b"512"] + [b"AFFIRMATIVE"] * 3)
+                self.assertEqual(int(out.splitlines()[-1]), 5)
+
+    def test_scanner_stream_cleanup(self):
+        code = Path("seed/scanner.c").read_text()
+        marker = "static void ioCleanup(int64_t mark) {"
+        self.assertEqual(code.count(marker), 1)
+        code = "static int cleanups;\n" + code.replace(marker, marker + " ++cleanups;")
+        code += """
+#undef main
+int main(int argc,char **argv) {
+    int status=checker(argc,argv);
+    printf("%d\\n",cleanups);
+    return status || streams || arc_live;
+}
+"""
+        exe = self.exe.with_name("stream-probe")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=code.encode(), check=True)
+        self.source.write_text("IT'S SHOWTIME\n" + '    TALK TO THE HAND "value {1}"\n' * 128)
+        self.assertEqual(int(subprocess.check_output([exe, "check-arnie", ".", self.source])), 0)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
