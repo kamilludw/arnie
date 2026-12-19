@@ -225,9 +225,10 @@ with tempfile.TemporaryDirectory() as d:
     assert run("run", file) == "42\nOK\n"
     for old, new, code in [
         ("A + B", "A", "E014"),
-        ("A + B", "A + OUTER", "E007"),
+        ("A + B", "A + MISSING", "E007"),
+        ("A + B", "A + OUTER", "E014"),
         ("A + B", "A + B + PRINT()", "E018"),
-        ("A + B", "FORWARD((X: int, Y: int) int => A + X + Y)", "E007"),
+        ("A + B", "FORWARD((X: int, Y: int) int => MISSING + X + Y)", "E007"),
     ]:
         file.write_text(inline.replace(old, new).replace("IT'S SHOWTIME", """DO IT LEARN IT WELL PRINT() int
     TALK TO THE HAND 0
@@ -259,3 +260,38 @@ IT'S SHOWTIME
     subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", c, "-o", binary], check=True)
     result = subprocess.run([binary], capture_output=True, text=True, check=True)
     assert result.stdout == "AB\nXY\n" and "ARC allocations=2 live=0 live_bytes=0 " in result.stderr, result
+
+closure = """LEARN IT WELL MAKE(N: int) (int) => int
+    STAY HERE OFFSET = N + 1
+    TAKE IT BACK (X: int) int => OFFSET + X
+
+LEARN IT WELL APPLY(F: (int) => int) int
+    TAKE IT BACK F(40)
+
+IT'S SHOWTIME
+    STAY HERE F = MAKE(1)
+    STAY HERE G = F
+    TALK TO THE HAND APPLY(G)
+    TALK TO THE HAND APPLY(MAKE(0))
+    TALK TO THE HAND APPLY((X: int) int => X + APPLY((_: int) int => X))
+"""
+with tempfile.TemporaryDirectory() as d:
+    file = Path(d) / "main.arn"
+    file.write_text(closure.replace(" => ", "=>"))
+    run("fmt", file)
+    assert file.read_text() == closure, file.read_text()
+    run("fmt", file, "--check")
+    assert run("run", file) == "42\n41\n80\n"
+    for old, new, error in [
+        ("STAY HERE OFFSET", "LIQUID METAL OFFSET", "E010: cannot capture a mutable local"),
+        ("STAY HERE G", "LIQUID METAL G", "E010"),
+        ("OFFSET + X", "OFFSET + X == 0", "E022"),
+        ("OFFSET + X", "OUTSIDE + X", "E007"),
+        ("OFFSET + X", "OFFSET + X + APPLY(F)", "E019"),
+        ("APPLY(G)", "G == F", "E010"),
+        ("APPLY(G)", "G[0]", "E010"),
+        ("APPLY(G)", "map.length(G)", "E010"),
+        ("(X: int) int => OFFSET", "(X: int) => OFFSET", "E017"),
+    ]:
+        file.write_text(closure.replace(old, new))
+        run("check", file, error=error)
