@@ -60,7 +60,9 @@ LEARN IT WELL test(x: Flag) int
 def observe(exe, phase, path, reference):
     args = {"check": ["check", path, "--json"] if reference else ["typecheck", path],
             "fmt": ["fmt", path, "--stdout"], "run": ["run", path]}
-    p = subprocess.run([exe, *args[phase]], capture_output=True, timeout=30)
+    # Both observations must use the pinned corpus's original vocabulary.
+    p = subprocess.run([exe, *args[phase]], capture_output=True, timeout=30,
+                       env=dict(os.environ, ARNIE_NAMES="compat"))
     if p.returncode < 0 or p.returncode == 2 or p.returncode >= 128:
         raise ValueError(f"{exe} {phase} {path} failed ({p.returncode}): {p.stderr!r}")
     result = {"status": p.returncode, "stdout": p.stdout.decode(errors="surrogateescape"),

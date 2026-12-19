@@ -36,7 +36,7 @@ test: build/arnie build/independent
 	python3 tests/historical.py "$(MAKE)" "$(CFLAGS)"
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/bootstrap"
-	python3 tests/independent.py build/arnie build/independent
+	ARNIE_NAMES=compat python3 tests/independent.py build/arnie build/independent
 
 .PHONY: historical
 historical:
