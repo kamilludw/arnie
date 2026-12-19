@@ -4,7 +4,18 @@ section: ROADMAP
 ---
 # When Arnie compiles Arnie
 
-The mixed compiler remains the default. The C bootstrap and fallback remain supported. A self-hosted default, the 0.25.0 rollback rehearsal and 0.26.0 retirement require a separate decision.
+The mixed compiler remains the default throughout the roadmap. Keep the handwritten C checker, emitter and bootstrap in production indefinitely. The independent compiler is an opt-in experiment. For an [independent rebuild](./guide.html#rebuild-the-independent-compiler), use a separate executable. To roll back, select `build/arnie` again or run `make clean && make` in a clean checkout of the last known-good release tag.
+
+## C-led development through 1.0
+
+| Version | Prerequisite | Delivery |
+|---|---|---|
+| 0.25.0 | Uppercase identifiers | Named function values |
+| 0.26.0 | Named function values | Effect-aware callbacks and function composition |
+| 0.27.0 | Explicit callback effects | Explicit typed lambdas |
+| 0.28.0 | Typed lambdas | Immutable closures |
+
+Continue with collection chaining in 0.29.0 and the [production sequence](./production.html) through the second release candidate in 0.99.0. Preserve each predecessor in the milestone queue. Version 1.0.0 requires a separate stability and support decision by the maintainer.
 
 [Milestone briefs](https://github.com/kludw/arnie/tree/main/milestones) · [What has shipped](./history.html) · [Build results](https://github.com/kludw/arnie/actions)
 
@@ -59,7 +70,7 @@ Keep the independent compiler opt-in. Add checked uppercase identifiers to the C
 
 ## Performance and reliability between features
 
-The [full queue](https://github.com/kludw/arnie/tree/main/milestones) includes 24 original milestones, 26 engineering milestones and 14 additional compiler port releases including deferred plans. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
+The [full queue](https://github.com/kludw/arnie/tree/main/milestones) covers compiler work and application features through 1.0.0. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
 
 | Sequence | Engineering work |
 |---|---|

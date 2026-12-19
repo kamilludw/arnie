@@ -4,9 +4,9 @@ section: ROADMAP
 ---
 # What earns Arnie 1.0?
 
-The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 124 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
+The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 138 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
 
-The first 50 cover the language core and [self-hosting](./roadmap.html). At 0.26.0 we review the evidence for retiring the handwritten compiler. The remaining 74 describe a possible path from that review to a separate 1.0.0 compatibility decision. They are planning work until the review is complete.
+Follow the [C-led roadmap](./roadmap.html) with the mixed compiler, handwritten C checker and emitter, and C bootstrap throughout. Independent builds remain optional. Each feature builds on its predecessor. The final compatibility decision is separate.
 
 ## Go as a reference
 
@@ -16,7 +16,8 @@ Go's [library catalogue](https://pkg.go.dev/std) provides a checklist for common
 
 | Releases | Demonstration required |
 |---|---|
-| 0.27–0.32 | A typed collection pipeline that preserves evaluation order and failure semantics under optimisation. |
+| 0.25–0.28 | Named function values, effect-aware callbacks and composition, explicit typed lambdas, then immutable closures. |
+| 0.29–0.32 | A typed collection pipeline that preserves evaluation order and failure semantics under optimisation. |
 | 0.33–0.42 | A multilingual data converter with decimal rounding, time zones, byte codecs and reproducible fixtures. |
 | 0.43–0.54 | A CLI that streams a large CSV input, converts records to JSON and closes files correctly on failure. |
 | 0.55–0.60 | A bounded parallel worker pool that handles cancellation, backpressure and resource cleanup under load. |
