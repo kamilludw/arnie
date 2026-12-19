@@ -454,6 +454,26 @@ int main(int argc,char **argv) {
                 self.assertLess(peak, requested)
                 self.assertLess(body * 10, peak * 9)
 
+        # Hold scan order fixed, including a root with no interpolations.
+        # By the final expansion only a small tail of original buffers should
+        # remain. Count capacity at every growth, including transient overlap.
+        with tempfile.TemporaryDirectory() as folder:
+            base = Path(folder)
+            self.source.write_text("I HAVE DETAILED FILES LIB\n\nIT'S SHOWTIME\n"
+                                   "    TALK TO THE HAND LIB.F0(42)\n")
+            paths = []
+            for i in range(8):
+                mod = base / f"part{i}.arn"
+                mod.write_text(f"## Report a value.\nTURN IT ON LEARN IT WELL F{i}(X: int) int\n" +
+                               '    STAY HERE _ = "case {X}"\n' * 256 +
+                               "    TAKE IT BACK X\n")
+                paths.extend(["LIB", mod])
+            out = subprocess.check_output([exe, "check-arnie", ".", self.source, *paths])
+            body, peak, requested = map(int, out.split())
+            self.assertGreater(peak, body)
+            self.assertLess(peak, requested)
+            self.assertLess(peak, body + body // 10)
+
     def test_root_profiles(self):
         for unit, action in (("scanner", "emit-c"), ("driver", "driver-c")):
             with self.subTest(unit=unit):
