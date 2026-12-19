@@ -1447,7 +1447,7 @@ On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.34.0/bu
 
 Check doubling went from 1.317× to 1.292×. Peak check and runtime RSS each rose by 16,384 bytes to 2,539,520 and 1,474,560 bytes respectively. The embedded data increased compiler size from 975,416 to 1,025,048 bytes. Both compilers emitted 8,204 C bytes and produced 33,432 native bytes for the recurrence. The candidate native build ranged from 40.4562 through 52.3161 ms with MAD 2.2898 ms. Other verification ran concurrently.
 
-For Unicode input, repeat the 41-byte literal in `examples/graphemes.arn` 10,000 times in a file without newlines. Use `ioRead` and `string.decode`, check both results and print one of the following expressions for decoded S. Emit three programs with the candidate and build with `cc -std=c17 -O2`. Warm each once, then reverse order each round over nine rounds. All outputs matched with empty stderr.
+For Unicode input, repeat the 41-byte literal in `examples/text/graphemes.arn` 10,000 times in a file without newlines. Use `ioRead` and `string.decode`, check both results and print one of the following expressions for decoded S. Emit three programs with the candidate and build with `cc -std=c17 -O2`. Warm each once, then reverse order each round over nine rounds. All outputs matched with empty stderr.
 
 | Expression | Output | Generated C bytes | Median (ms) |
 |---|---:|---:|---:|

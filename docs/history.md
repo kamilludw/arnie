@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.35.0 · Unicode text
 
-Run `make` and `build/arnie run examples/graphemes.arn` to [traverse six clusters](./guide.html#walk-grapheme-clusters). The mixed compiler and C bootstrap add `string.codePoints` for scalar values and `string.graphemes` using Unicode 17.0.0 default extended boundaries. The list copies each cluster. Byte offsets and code-point lengths are unchanged. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.34.0/build/arnie`. See [measurements](./performance.html).
+Run `make` and `build/arnie run examples/text/graphemes.arn` to [traverse six clusters](./guide.html#walk-grapheme-clusters). The mixed compiler and C bootstrap add `string.codePoints` for scalar values and `string.graphemes` using Unicode 17.0.0 default extended boundaries. The list copies each cluster. Byte offsets and code-point lengths are unchanged. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.34.0/build/arnie`. See [measurements](./performance.html).
 
 ## 0.34.0 · Decimal arithmetic
 

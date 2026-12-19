@@ -765,7 +765,7 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 ## Walk grapheme clusters
 
-Run `build/arnie run examples/graphemes.arn`. The first three lines count 41 UTF-8 bytes, 13 code points and 6 extended grapheme clusters. The loop prints each cluster on its own line. The first combines an e with an acute accent. The next keeps the emoji, skin tone and laptop together.
+Run `build/arnie run examples/text/graphemes.arn`. The first three lines count 41 UTF-8 bytes, 13 code points and 6 extended grapheme clusters. The loop prints each cluster on its own line. The first combines an e with an acute accent. The next keeps the emoji, skin tone and laptop together.
 
 ```text
 IT'S SHOWTIME
