@@ -52,6 +52,7 @@ IT'S SHOWTIME
     ]]
     for i, (s, p, offsets) in enumerate(cases):
         a, b = (json.dumps(x, ensure_ascii=False) for x in (s, p))
+        b = b.replace("{", r"\{").replace("}", r"\}")
         source += f"""    STAY HERE M{i} = FIND({a}, {b})
     TALK TO THE HAND list.length(M{i})
     REPEAT X in M{i}
