@@ -1545,6 +1545,39 @@ IT'S SHOWTIME
                 self.assertEqual(code.count(b"int64_t mark = ioSerial;"), 1)
                 self.assertEqual(code.count(b"ioCleanup(mark);"), 2)
 
+    def test_spelling_comparisons(self):
+        # Count string comparisons within the physical and expanded spelling
+        # passes. A declaration-context check is needed only on invalid names.
+        code = Path("seed/scanner.c").read_text()
+        marker = "static int same(String *a, String *b) {"
+        self.assertEqual(code.count(marker), 1)
+        code = "static int spelling, comparisons;\n" + code.replace(
+            marker, marker + " comparisons+=spelling;")
+        code += r'''
+#undef main
+static void observe(const char *phase,size_t bytes) {
+    (void)bytes;
+    if (phase) spelling=!strcmp(phase,"SYNTAX.TARGET_NAMES");
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%d\n",comparisons);
+    return status || arc_live;
+}
+'''
+        exe = self.exe.with_name("spelling")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=code.encode(), check=True)
+        for statement, limit in [("    STAY HERE _ = 1", 44),
+                                 ('    TALK TO THE HAND "case {1}"', 215),
+                                 ('    TALK TO THE HAND "first {1} then {"inner {1}"}"', 420)]:
+            with self.subTest(statement=statement):
+                self.source.write_text("IT'S SHOWTIME\n" + (statement + "\n") * 512)
+                count = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+                self.assertGreater(count, 512)
+                self.assertLess(count, limit * 512)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
