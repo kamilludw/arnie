@@ -6,22 +6,15 @@ static int64_t random_at(int64_t seed, int64_t index) {
     return (int64_t)((x ^ (x >> 31)) >> 1);
 }
 
-#if defined(__APPLE__) || defined(__linux__)
+#ifdef __APPLE__
 #include <sys/random.h>
 #endif
 
 static OptInt random_entropy(void) {
-#if defined(__APPLE__) || defined(__linux__)
-    uint64_t bits;
 #ifdef __APPLE__
+    uint64_t bits;
     int status = getentropy(&bits,sizeof bits);
-    if (status != 0) return (OptInt){0};
-#else
-    long count = getrandom(&bits,sizeof bits,0);
-    if (count != (long)sizeof bits) return (OptInt){0};
+    if (status == 0) return (OptInt){1,(int64_t)(bits >> 1)};
 #endif
-    return (OptInt){1,(int64_t)(bits >> 1)};
-#else
     return (OptInt){0};
-#endif
 }
