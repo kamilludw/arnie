@@ -118,18 +118,29 @@ WHAT'S IN THIS RESOLUTION_STATS
 LEARN IT WELL PROBE_LOCAL(PARENTS: [BINDING_SCOPE], LIVE: [LOCAL_BINDING], LOCALS: {string: int}, IDENT: string, MEASURED: bool) (int?, string, int)
     # Native maps already compare identifier bytes. Only the statistics
     # command needs explicit collision buckets to count each comparison.
-    LIQUID METAL FIRST_KEY = IDENT
-    LIQUID METAL HASH = 5381
-    WHAT IF THIS IS A DREAM MEASURED
-        STAY HERE DATA = bytes.encode(IDENT)
-        LIQUID METAL J = 0
-        REPEAT J < bytes.length(DATA)
-            HASH = (HASH * 33 + bytes.at(DATA, J)) % 4294967296
-            J += 1
-        FIRST_KEY = "{HASH}"
-    LIQUID METAL PROBES = 0
-    # Search outer buckets first to preserve declaration and collision order.
+    # Search outer frames first in both modes. Borrow the active map
+    # directly and project saved maps from the unchanged parent list.
     LIQUID METAL LEVEL = 0
+    WHAT IF THIS IS A DREAM !MEASURED
+        REPEAT LEVEL < list.length(PARENTS)
+            STAY HERE OUTER = PARENTS[LEVEL].LOCALS[IDENT]
+            WHAT IF THIS IS A DREAM OUTER != NO CHANCE
+                STAY HERE ANCESTOR = PARENTS[LEVEL].LIVE[OUTER]
+                TAKE IT BACK ANCESTOR.TOKEN, ANCESTOR.NAME, 1
+            LEVEL += 1
+        STAY HERE INNER = LOCALS[IDENT]
+        WHAT IF THIS IS A DREAM INNER == NO CHANCE
+            TAKE IT BACK NO CHANCE, IDENT, 0
+        STAY HERE CURRENT = LIVE[INNER]
+        TAKE IT BACK CURRENT.TOKEN, CURRENT.NAME, 1
+    LIQUID METAL HASH = 5381
+    STAY HERE DATA = bytes.encode(IDENT)
+    LIQUID METAL J = 0
+    REPEAT J < bytes.length(DATA)
+        HASH = (HASH * 33 + bytes.at(DATA, J)) % 4294967296
+        J += 1
+    STAY HERE FIRST_KEY = "{HASH}"
+    LIQUID METAL PROBES = 0
     LIQUID METAL KEY = FIRST_KEY
     REPEAT LEVEL <= list.length(PARENTS)
         LIQUID METAL BUCKET = LOCALS
