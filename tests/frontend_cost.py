@@ -761,6 +761,36 @@ int main(int argc, char **argv) {
         self.assertGreater(copies, n)
         self.assertLess(copies, 76 * n)
 
+    def test_guide_diagnostics(self):
+        guide = Path("docs/guide.md").read_text()
+        replacement = guide.split("change line 11 to print `")[1].split("`")[0]
+
+        def example(name):
+            return Path("examples", name + ".arn").read_text()
+
+        lines = example("proofs").splitlines(keepends=True)
+        cases = [
+            (example("provenance").replace("HAND LEFT", "HAND " + replacement),
+             "E010", 297, 302, [(207, 213), (216, 224)]),
+            (example("diagnostics").replace(", 2)", ", NEGATIVE)"),
+             "E010", 120, 128, [(30, 35)]),
+            (example("bindings").replace("INTEGER", "int"), "E004", 28, 31, []),
+            (example("forward").split("WHAT'S IN THIS BOX")[0], "E017", 39, 39, []),
+            ("".join(lines[:12] + lines[13:]), "E010", 345, 350, [(305, 310)]),
+            (example("proofs").replace("ERR ==", "ERR !="),
+             "E010", 236, 241, [(143, 146), (149, 155)]),
+        ]
+        for source, code, start, end, related in cases:
+            with self.subTest(code=code, start=start):
+                self.source.write_text(source)
+                result = subprocess.run(["build/arnie", "check", self.source, "--json"],
+                                        capture_output=True)
+                self.assertEqual(result.returncode, 1)
+                error = json.loads(result.stderr)
+                self.assertEqual((error["code"], error["start"], error["end"]),
+                                 (code, start, end))
+                self.assertEqual([(r["start"], r["end"]) for r in error["related"]], related)
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
