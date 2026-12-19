@@ -1735,6 +1735,18 @@ int main(int argc,char **argv) {
                           diagnostic["expected"], diagnostic["received"]),
                          ("E010", 27, 30, "int", "string"))
 
+    def test_public_io_in_import(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp, "main.arn")
+            root.write_text("I HAVE DETAILED FILES LIB\n\nIT'S SHOWTIME\n    LIB.PRINT()\n")
+            module = Path(temp, "LIB", "output.arn")
+            module.parent.mkdir()
+            module.write_text("## Print to stdout.\nTURN IT ON DO IT LEARN IT WELL PRINT() void\n"
+                              '    STAY HERE _ = ioStdout(bytes.encode("hello\\n"))\n'
+                              "    TAKE IT BACK\n")
+            subprocess.run(["build/arnie", "check", root], check=True)
+            self.assertEqual(subprocess.check_output(["build/arnie", "run", root]), b"hello\n")
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.

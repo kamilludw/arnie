@@ -9,7 +9,13 @@ TURN IT ON DO IT LEARN IT WELL PROJECT(UNITS: [UNIT], ACTION: string, OPTIONS: i
     STAY HERE RESOLUTION, FILE_INDEX, UNREAD, STATS = RESOLVE_PROJECT(UNITS, INDEXED, NEGATIVE, HOSTS, ACTION)
     WHAT IF THIS IS A DREAM RESOLUTION != 0
         TAKE IT BACK 1
-    LIQUID METAL TABLE = COLLECT_LAYOUTS(INDEXED, BUILTIN_SIGNATURES(AFFIRMATIVE), AFFIRMATIVE)
+    # Include I/O across the whole project if any file has an io or Io name.
+    LIQUID METAL PUBLIC_IO = NEGATIVE
+    REPEAT SELECTED in INDEXED
+        WHAT IF THIS IS A DREAM SELECTED.PUBLIC_IO
+            PUBLIC_IO = AFFIRMATIVE
+            ABORT MISSION
+    LIQUID METAL TABLE = COLLECT_LAYOUTS(INDEXED, CHECKER_SIGNATURES(AFFIRMATIVE, PUBLIC_IO), AFFIRMATIVE)
     WHAT IF THIS IS A DREAM TABLE["@unsupported"] != NO CHANCE
         TAKE IT BACK REJECT(UNITS[0], 0, "invalid field")
     REPEAT IDENT, ARGS in HOSTS
@@ -17,8 +23,9 @@ TURN IT ON DO IT LEARN IT WELL PROJECT(UNITS: [UNIT], ACTION: string, OPTIONS: i
         TABLE = map.put(TABLE, "args {IDENT}", ARGS)
         TABLE = map.put(TABLE, "host {IDENT}", "yes")
         TABLE = map.put(TABLE, "effect {IDENT}", "yes")
-    REPEAT HOST, RESULT in {"ioArgument": " string IoError?", "ioRead": " bytes IoError?", "ioReader": " int IoError?", "ioWriter": " int IoError?", "ioReadChunk": " bytes IoError?"}
-        TABLE = map.put(TABLE, "@host.{HOST}", RESULT)
+    WHAT IF THIS IS A DREAM PUBLIC_IO
+        REPEAT HOST, RESULT in {"ioArgument": " string IoError?", "ioRead": " bytes IoError?", "ioReader": " int IoError?", "ioWriter": " int IoError?", "ioReadChunk": " bytes IoError?"}
+            TABLE = map.put(TABLE, "@host.{HOST}", RESULT)
     LIQUID METAL BODIES: [FUNCTION_BODY] = []
     LIQUID METAL ENTRY = NEGATIVE
     REPEAT SELECTED in INDEXED

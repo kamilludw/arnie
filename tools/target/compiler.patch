@@ -1062,7 +1062,7 @@
          WHAT IF THIS IS A DREAM result != 0
 --- a/syntax/project.arn
 +++ b/syntax/project.arn
-@@ -4,10 +4,11 @@
+@@ -4,10 +4,17 @@
      WHAT IF THIS IS A DREAM action == "check-driver" || action == "driver-project-ir"
          hosts = driverHosts()
 -    WHAT IF THIS IS A DREAM checkImports(units) != 0
@@ -1074,10 +1074,23 @@
      WHAT IF THIS IS A DREAM resolution != 0
          TAKE IT BACK 1
 -    LIQUID METAL table = collectLayouts(units, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
-+    LIQUID METAL table = collectLayouts(indexed, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
++    # Include I/O across the whole project if any file has an io or Io name.
++    LIQUID METAL publicIo = NEGATIVE
++    REPEAT selected in indexed
++        WHAT IF THIS IS A DREAM selected.publicIo
++            publicIo = AFFIRMATIVE
++            ABORT MISSION
++    LIQUID METAL table = collectLayouts(indexed, checkerSignatures(AFFIRMATIVE, publicIo), AFFIRMATIVE)
      WHAT IF THIS IS A DREAM table["@unsupported"] != NO CHANCE
          TAKE IT BACK reject(units[0], 0, "invalid field")
-@@ -21,11 +22,12 @@
+@@ -17,15 +24,17 @@
+         table = map.put(table, "host {ident}", "yes")
+         table = map.put(table, "effect {ident}", "yes")
+-    REPEAT host, result in {"ioArgument": " string IoError?", "ioRead": " bytes IoError?", "ioReader": " int IoError?", "ioWriter": " int IoError?", "ioReadChunk": " bytes IoError?"}
+-        table = map.put(table, "@host.{host}", result)
++    WHAT IF THIS IS A DREAM publicIo
++        REPEAT host, result in {"ioArgument": " string IoError?", "ioRead": " bytes IoError?", "ioReader": " int IoError?", "ioWriter": " int IoError?", "ioReadChunk": " bytes IoError?"}
++            table = map.put(table, "@host.{host}", result)
      LIQUID METAL bodies: [Body] = []
      LIQUID METAL entry = NEGATIVE
 -    REPEAT u in units
@@ -1093,21 +1106,21 @@
 +            STAY HERE k = tokenKind(u, i)
              WHAT IF THIS IS A DREAM tracked < list.length(bodies) && (k == "+" || k == "-" || k == "*" || k == "/" || k == "%")
                  tracked = list.length(bodies)
-@@ -103,5 +105,5 @@
+@@ -103,5 +112,5 @@
              WHAT IF THIS IS A DREAM receiver != "" || iface == ""
                  bodies = list.append(bodies, Body(file = u.index, start = i))
 -    WHAT IF THIS IS A DREAM checkDeclarations(units, table) != 0
 +    WHAT IF THIS IS A DREAM checkDeclarations(units, indexed, table) != 0
          TAKE IT BACK 1
      WHAT IF THIS IS A DREAM action == "cache-key"
-@@ -148,5 +150,5 @@
+@@ -148,5 +157,5 @@
              WHAT IF THIS IS A DREAM u.style == 0
                  TAKE IT BACK reject(u, i + 1, "missing return")
 -            STAY HERE _ = reportNotes(u, u.tokens[i + 1].start, u.tokens[i + 1].end, "E022", "function can reach its end. Add TAKE IT BACK on every path", "", "", u, -1, "", -1, "")
 +            STAY HERE _ = reportNotes(u, readTokenStart(u.tokens[i + 1]), readTokenEnd(u.tokens[i + 1]), "E022", "function can reach its end. Add TAKE IT BACK on every path", "", "", u, -1, "", -1, "")
              TAKE IT BACK 1
      WHAT IF THIS IS A DREAM unread >= 0
-@@ -237,6 +239,6 @@
+@@ -237,6 +246,6 @@
  DO IT LEARN IT WELL listFailure(u: Unit, i: int, end: int, message: string, expectedType: string, actual: string, after: bool) string
      WHAT IF THIS IS A DREAM expectedType == "" && u.style != 0
 -        LIQUID METAL start = u.tokens[i].start
@@ -1116,7 +1129,7 @@
 +        STAY HERE finish = readTokenEnd(u.tokens[end - 1])
          WHAT IF THIS IS A DREAM after
              start = finish
-@@ -247,26 +249,18 @@
+@@ -247,26 +256,18 @@
 
  # Return only new entries. The caller owns the live environment.
 -DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, eq: int, end: int) ({string: string}, int)
@@ -1149,14 +1162,14 @@
 +        TAKE IT BACK noEntries, 0, actual
      # NO CHANCE is one contextual value, never a result sequence.
      LIQUID METAL outputs = parts(" {actual}")
-@@ -286,5 +280,5 @@
+@@ -286,5 +287,5 @@
      REPEAT output in outputs
          WHAT IF THIS IS A DREAM pos >= eq
 -            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
 +            TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021"), ""
          STAY HERE stop = boundary(u, pos, eq, ",")
          STAY HERE ident = lexeme(u, pos)
-@@ -293,13 +287,13 @@
+@@ -293,13 +294,13 @@
              STAY HERE annotation = resultType(u, pos + 2, stop, c.table)
              WHAT IF THIS IS A DREAM (!compatible(t, annotation) && c.table["implements {t} {annotation}"] == NO CHANCE) || (list.length(outputs) > 1 && t != annotation)
 -                TAKE IT BACK initial, detail(u, eq + 1, end, "E010", "initializer does not match type", annotation, t, pos)
@@ -1173,7 +1186,7 @@
 +            WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "STAY HERE" && t == "int" && list.length(outputs) == 1 && trackIntegers
                  env = rememberInteger(u, initial, env, ident, eq + 1, end)
              WHAT IF THIS IS A DREAM guard == ident
-@@ -311,9 +305,12 @@
+@@ -311,9 +312,12 @@
          pos = stop + 1
      WHAT IF THIS IS A DREAM pos < eq
 -        TAKE IT BACK initial, targetCount(c, eq + 1, end, "E021")
@@ -1188,7 +1201,7 @@
 +    TAKE IT BACK env, 0, ""
 
  DO IT LEARN IT WELL checkArithmetic(c: Context, env: {string: string}, begin: int, end: int, depth: int, strength: int) string
-@@ -353,6 +350,9 @@
+@@ -353,6 +357,9 @@
  DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: int, want: string, depth: int) string
      STAY HERE u = c.u
 -    STAY HERE split = splitExpr(u, i, end)
@@ -1199,14 +1212,14 @@
 +    STAY HERE split = splitExpr(u, i, end)
      WHAT IF THIS IS A DREAM split < end
          STAY HERE op = tokenKind(u, split)
-@@ -390,5 +390,5 @@
+@@ -390,5 +397,5 @@
          TAKE IT BACK ""
      WHAT IF THIS IS A DREAM k == "-" && tokenKind(u, i + 1) == "INT" && end == i + 2
 -        TAKE IT BACK checkedLiteral(u, i, end)
 +        TAKE IT BACK checkedLiteral(u, i, end, k)
      WHAT IF THIS IS A DREAM k == "-" || k == "!"
          STAY HERE t = infer(c, env, i + 1, end, "", depth + 1)
-@@ -489,8 +489,11 @@
+@@ -489,8 +496,11 @@
      WHAT IF THIS IS A DREAM k == "("
          TAKE IT BACK infer(c, env, i + 1, end - 1, want, depth + 1)
 +    TAKE IT BACK projectAtom(u, env, i, end, want, k)
@@ -1219,7 +1232,7 @@
 +        TAKE IT BACK checkedLiteral(u, i, end, k)
      WHAT IF THIS IS A DREAM k == "AFFIRMATIVE" || k == "NEGATIVE"
          TAKE IT BACK "bool"
-@@ -531,7 +534,8 @@
+@@ -531,7 +541,8 @@
      REPEAT open > i && level > 0
          open -= 1
 -        WHAT IF THIS IS A DREAM tokenKind(u, open) == "("
@@ -1230,35 +1243,35 @@
 +        WHAT IF THIS IS A DREAM delimiter == ")"
              level += 1
      TAKE IT BACK open
-@@ -543,6 +547,4 @@
+@@ -543,6 +554,4 @@
          TAKE IT BACK mismatch(u, i, end, "E010")
      STAY HERE table = c.table
 -    STAY HERE first = lexeme(u, i)
 -    LIQUID METAL fn = callName(u, i, open, table)
      LIQUID METAL pos = open + 1
      WHAT IF THIS IS A DREAM tokenKind(u, i) == "JOIN"
-@@ -556,4 +558,6 @@
+@@ -556,4 +565,6 @@
              pos = stop + 1
          TAKE IT BACK "string"
 +    STAY HERE first = lexeme(u, i)
 +    LIQUID METAL fn = callName(u, i, open, table)
      WHAT IF THIS IS A DREAM open > i + 1 && first != "list" && first != "map" && (env[first] != NO CHANCE || open > i + 5 || tokenKind(u, open - 3) == ")" || tokenKind(u, open - 3) == "]")
          STAY HERE receiver = infer(c, env, i, open - 2, "", depth)
-@@ -583,5 +587,5 @@
+@@ -583,5 +594,5 @@
      WHAT IF THIS IS A DREAM open >= i + 3
          ownerType = nominal(u, i, open - 2, table)
 -        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE && pascalCase(lexeme(u, open - 1))
 +        variant = lookup(table, "kind {ownerType}") == "enum" && env[first] == NO CHANCE
          WHAT IF THIS IS A DREAM variant && result == ""
              WHAT IF THIS IS A DREAM table["member {ownerType} {lexeme(u, open - 1)}"] != NO CHANCE
-@@ -645,5 +649,5 @@
+@@ -645,5 +656,5 @@
                      STAY HERE site = parameterSite(origin, fn, ordinal)
                      WHAT IF THIS IS A DREAM site >= 0
 -                        STAY HERE _ = reportSite(u, u.tokens[pos].start, u.tokens[stop - 1].end, "E010", "argument type does not match parameter", required, actual, origin, site)
 +                        STAY HERE _ = reportSite(u, readTokenStart(u.tokens[pos]), readTokenEnd(u.tokens[stop - 1]), "E010", "argument type does not match parameter", required, actual, origin, site)
                          TAKE IT BACK ""
              STAY HERE _ = detail(u, pos, stop, "E010", "argument type does not match parameter", required, actual, -1)
-@@ -675,31 +679,24 @@
+@@ -675,31 +686,24 @@
 
  # Topologically remove modules whose imports have already been visited.
 -DO IT LEARN IT WELL checkImports(units: [Unit]) int
@@ -1298,7 +1311,7 @@
 -                        n += 1
                      WHAT IF THIS IS A DREAM module != ""
                          module = "{module}/"
-@@ -707,6 +704,6 @@
+@@ -707,6 +711,6 @@
                      j += 2
                  WHAT IF THIS IS A DREAM pending[module] == NO CHANCE
 -                    TAKE IT BACK afterToken(u, j - 2, "E007", "cannot open imported module")
@@ -1307,7 +1320,7 @@
 +                sites = map.put(sites, "{u.owner} {module}", Body(file = u.index, start = i + 1))
                  deps = "{deps} {module}"
          pending = map.put(pending, u.owner, deps)
-@@ -738,15 +735,16 @@
+@@ -738,15 +742,16 @@
                          WHAT IF THIS IS A DREAM site == NO CHANCE
                              TAKE IT BACK 1
 -                        TAKE IT BACK afterToken(units[site.file], site.start, "E009", "import cycle")
@@ -1330,7 +1343,7 @@
 +            WHAT IF THIS IS A DREAM tokenKind(u, i) == "YOU ARE JOHN CONNOR"
                  STAY HERE end = lineEnd(u, i)
                  STAY HERE sep = boundary(u, i, end, "for")
-@@ -851,16 +849,16 @@
+@@ -851,16 +856,16 @@
          LIQUID METAL members = NEGATIVE
          REPEAT i, tok in u.tokens
 -            WHAT IF THIS IS A DREAM tok.tag == "INDENT"
@@ -2459,7 +2472,7 @@
 +                    best = strength
          i += 1
      TAKE IT BACK split
-@@ -778,14 +780,60 @@
+@@ -778,14 +780,63 @@
      TAKE IT BACK table
 
 +# Preserve source order without copying any token or its spelling.
@@ -2467,12 +2480,14 @@
 +    source: Unit
 +    markers: [int]
 +    headings: [int]
++    publicIo: bool
 +
 +LEARN IT WELL declarationSites(units: [Unit]) [UnitSites]
 +    LIQUID METAL indexed: [UnitSites] = []
 +    REPEAT u in units
 +        LIQUID METAL markers: [int] = []
 +        LIQUID METAL headings: [int] = []
++        LIQUID METAL publicIo = NEGATIVE
 +        LIQUID METAL arithmetic = NEGATIVE
 +        REPEAT i, tok in u.tokens
 +            STAY HERE k = readTokenLabel(tok)
@@ -2480,6 +2495,7 @@
 +            WHAT IF THIS IS A DREAM k == "NAME"
 +                WHAT IF THIS IS A DREAM readTokenEnd(tok) - readTokenStart(tok) >= 2 && bytes.at(u.data, readTokenStart(tok) + 1) == 111 && (bytes.at(u.data, readTokenStart(tok)) == 105 || bytes.at(u.data, readTokenStart(tok)) == 73)
 +                    markers = list.append(markers, i)
++                    publicIo = AFFIRMATIVE
 +                GO ON
 +            STAY HERE tagLength = bytes.length(bytes.encode(k))
 +            WHAT IF THIS IS A DREAM tagLength == 1
@@ -2503,7 +2519,7 @@
 +                GO ON
 +            WHAT IF THIS IS A DREAM k == "INDENT" || k == "DEDENT" || k == "TURN IT ON" || k == "JUDGMENT DAY IS INEVITABLE"
 +                headings = list.append(headings, i)
-+        indexed = list.append(indexed, UnitSites(source = u, markers = markers, headings = headings))
++        indexed = list.append(indexed, UnitSites(source = u, markers = markers, headings = headings, publicIo = publicIo))
 +    TAKE IT BACK indexed
 +
  # Collect imports and nominal identities before resolving forward fields.
@@ -2524,7 +2540,7 @@
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "NAME"
                      STAY HERE word = lexeme(u, i)
                      WHAT IF THIS IS A DREAM word == "IoError" || table["@host.{word}"] != NO CHANCE
-@@ -807,12 +855,14 @@
+@@ -807,12 +858,14 @@
                  table = map.put(table, "member {pair} r0", first)
                  table = map.put(table, "member {pair} r1", " IoError?")
 -    REPEAT u in units
@@ -2544,7 +2560,7 @@
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "I HAVE DETAILED FILES"
                  LIQUID METAL j = i + 1
                  LIQUID METAL owner = lexeme(u, j)
-@@ -821,8 +871,8 @@
+@@ -821,8 +874,8 @@
                      owner = "{owner}/{lexeme(u, j)}"
                  table = map.put(table, "import {u.owner}.{lexeme(u, j)}", owner)
 -            WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
@@ -2555,7 +2571,7 @@
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT THE HELL ARE YOU"
                      kind = "enum"
                  table = map.put(table, "ordinal {t}", "{ordinal}")
-@@ -832,7 +882,9 @@
+@@ -832,7 +885,9 @@
      # Only public IR has flow proofs for optional payloads.
      WHAT IF THIS IS A DREAM publicIr
 -        REPEAT u in units
@@ -2568,7 +2584,7 @@
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) != "?"
                      GO ON
                  LIQUID METAL start = i - 1
-@@ -846,7 +898,9 @@
+@@ -846,7 +901,9 @@
                      table = map.put(table, "member {base}? value", " {base}")
                      table = map.put(table, "member {base}? present", " bool")
 -    REPEAT u in units
@@ -2581,14 +2597,14 @@
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) != "WHAT'S IN THIS" && readTokenLabel(tok) != "WHAT THE HELL ARE YOU"
                  GO ON
              STAY HERE t = qualified(u, lexeme(u, i + 1))
-@@ -858,5 +912,5 @@
+@@ -858,5 +915,5 @@
                  names = "{names} {key}"
                  LIQUID METAL args = ""
 -                WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS"
 +                WHAT IF THIS IS A DREAM readTokenLabel(tok) == "WHAT'S IN THIS"
                      args = " {resultType(u, j + 2, end, table)}"
                      WHAT IF THIS IS A DREAM !valueType(table, args)
-@@ -884,7 +938,7 @@
+@@ -884,7 +941,7 @@
      # User declarations take precedence over the native ABI.
      REPEAT i, tok in u.tokens
 -        WHAT IF THIS IS A DREAM tok.tag == "WHAT'S IN THIS" || tok.tag == "WHAT THE HELL ARE YOU"
@@ -2598,7 +2614,7 @@
 +        WHAT IF THIS IS A DREAM readTokenLabel(tok) == "LEARN IT WELL"
              hosts = map.delete(hosts, lexeme(u, i + 1))
      WHAT IF THIS IS A DREAM checkUnit(u, hosts) != 0
-@@ -894,9 +948,10 @@
+@@ -894,9 +951,10 @@
  # Assign one stable tag per implementation in discovery order. The type
  # of the payload is also the key used to find the concrete method body.
 -LEARN IT WELL interfaceLayouts(units: [Unit], initial: {string: string}) {string: string}
@@ -2613,14 +2629,14 @@
 +            WHAT IF THIS IS A DREAM tokenKind(u, i) != "TRUST ME"
                  GO ON
              STAY HERE iface = qualified(u, lexeme(u, i + 1))
-@@ -922,5 +977,5 @@
+@@ -922,5 +980,5 @@
      REPEAT u in units
          REPEAT i, tok in u.tokens
 -            WHAT IF THIS IS A DREAM tok.tag == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "YOU ARE JOHN CONNOR" && nominal(u, i + 1, boundary(u, i, lineEnd(u, i), "for"), signatures) == iface
                  TAKE IT BACK reject(u, i, "unsupported IR declaration")
      TAKE IT BACK reject(source, site, "unsupported IR declaration")
-@@ -940,33 +995,36 @@
+@@ -940,33 +998,36 @@
          signatures = map.put(signatures, ident, " int")
          signatures = map.put(signatures, "args {ident}", hostArgs)
 -    signatures = collectLayouts(units, signatures, publicIr)
@@ -2669,13 +2685,45 @@
 +            WHAT IF THIS IS A DREAM readTokenLabel(tok) == "LEARN IT WELL"
                  bodies = list.append(bodies, Body(file = u.index, start = i))
                  LIQUID METAL ident = qualified(u, lexeme(u, i + 1))
-@@ -1116,5 +1174,5 @@
+@@ -1116,5 +1177,5 @@
              WHAT IF THIS IS A DREAM !g.main
                  declToken += 1
 -            TALK TO THE HAND "source {location(u, declToken)}:{u.tokens[declToken].end} {u.owner}"
 +            TALK TO THE HAND "source {location(u, declToken)}:{readTokenEnd(u.tokens[declToken])} {u.owner}"
          TALK TO THE HAND "function {g.fn} ({g.params}) -> {g.result}"
          REPEAT row in g.code
+@@ -1140,4 +1201,7 @@
+
+ LEARN IT WELL builtinSignatures(publicIr: bool) {string: string}
++    TAKE IT BACK checkerSignatures(publicIr, AFFIRMATIVE)
++
++LEARN IT WELL checkerSignatures(publicIr: bool, publicIo: bool) {string: string}
+     LIQUID METAL signatures = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
+     WHAT IF THIS IS A DREAM publicIr
+@@ -1146,13 +1210,14 @@
+         signatures = map.put(signatures, "int.fromFloat", " int?")
+         signatures = map.put(signatures, "args int.fromFloat", " float")
+-        STAY HERE inputs = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
+-        STAY HERE outputs = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
+-        REPEAT hostName, args in inputs
+-            LIQUID METAL result = " IoError?"
+-            WHAT IF THIS IS A DREAM outputs[hostName] != NO CHANCE
+-                result = lookup(outputs, hostName)
+-            signatures = map.put(signatures, "@host.{hostName}", result)
+-            signatures = map.put(signatures, "args @host.{hostName}", args)
+-            signatures = map.put(signatures, "runtime @host.{hostName}", hostName)
++        WHAT IF THIS IS A DREAM publicIo
++            STAY HERE inputs = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
++            STAY HERE outputs = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
++            REPEAT hostName, args in inputs
++                LIQUID METAL result = " IoError?"
++                WHAT IF THIS IS A DREAM outputs[hostName] != NO CHANCE
++                    result = lookup(outputs, hostName)
++                signatures = map.put(signatures, "@host.{hostName}", result)
++                signatures = map.put(signatures, "args @host.{hostName}", args)
++                signatures = map.put(signatures, "runtime @host.{hostName}", hostName)
+         signatures = map.put(signatures, "bytes.at", " int")
+         signatures = map.put(signatures, "args bytes.at", " bytes int")
 --- a/syntax/inspect.arn
 +++ b/syntax/inspect.arn
 @@ -101,11 +101,11 @@

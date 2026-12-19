@@ -784,12 +784,14 @@ WHAT'S IN THIS UNIT_SITES
     SOURCE: UNIT
     MARKERS: [int]
     HEADINGS: [int]
+    PUBLIC_IO: bool
 
 LEARN IT WELL DECLARATION_SITES(UNITS: [UNIT]) [UNIT_SITES]
     LIQUID METAL INDEXED: [UNIT_SITES] = []
     REPEAT U in UNITS
         LIQUID METAL MARKERS: [int] = []
         LIQUID METAL HEADINGS: [int] = []
+        LIQUID METAL PUBLIC_IO = NEGATIVE
         LIQUID METAL ARITHMETIC = NEGATIVE
         REPEAT I, TOK in U.TOKENS
             STAY HERE K = READ_TOKEN_LABEL(TOK)
@@ -797,6 +799,7 @@ LEARN IT WELL DECLARATION_SITES(UNITS: [UNIT]) [UNIT_SITES]
             WHAT IF THIS IS A DREAM K == "NAME"
                 WHAT IF THIS IS A DREAM READ_TOKEN_END(TOK) - READ_TOKEN_START(TOK) >= 2 && bytes.at(U.DATA, READ_TOKEN_START(TOK) + 1) == 111 && (bytes.at(U.DATA, READ_TOKEN_START(TOK)) == 105 || bytes.at(U.DATA, READ_TOKEN_START(TOK)) == 73)
                     MARKERS = list.append(MARKERS, I)
+                    PUBLIC_IO = AFFIRMATIVE
                 GO ON
             STAY HERE TAG_LENGTH = bytes.length(bytes.encode(K))
             WHAT IF THIS IS A DREAM TAG_LENGTH == 1
@@ -820,7 +823,7 @@ LEARN IT WELL DECLARATION_SITES(UNITS: [UNIT]) [UNIT_SITES]
                 GO ON
             WHAT IF THIS IS A DREAM K == "INDENT" || K == "DEDENT" || K == "TURN IT ON" || K == "JUDGMENT DAY IS INEVITABLE"
                 HEADINGS = list.append(HEADINGS, I)
-        INDEXED = list.append(INDEXED, UNIT_SITES(SOURCE = U, MARKERS = MARKERS, HEADINGS = HEADINGS))
+        INDEXED = list.append(INDEXED, UNIT_SITES(SOURCE = U, MARKERS = MARKERS, HEADINGS = HEADINGS, PUBLIC_IO = PUBLIC_IO))
     TAKE IT BACK INDEXED
 
 # Collect imports and nominal identities before resolving forward fields.
@@ -1197,21 +1200,25 @@ LEARN IT WELL DRIVER_HOSTS() {string: string}
     TAKE IT BACK HOSTS
 
 LEARN IT WELL BUILTIN_SIGNATURES(PUBLIC_IR: bool) {string: string}
+    TAKE IT BACK CHECKER_SIGNATURES(PUBLIC_IR, AFFIRMATIVE)
+
+LEARN IT WELL CHECKER_SIGNATURES(PUBLIC_IR: bool, PUBLIC_IO: bool) {string: string}
     LIQUID METAL SIGNATURES = {"string.concat": " string", "args string.concat": " string string", "bytes.encode": " bytes", "args bytes.encode": " string", "bytes.length": " int", "args bytes.length": " bytes"}
     WHAT IF THIS IS A DREAM PUBLIC_IR
         SIGNATURES = map.put(SIGNATURES, "float.fromInt", " float")
         SIGNATURES = map.put(SIGNATURES, "args float.fromInt", " int")
         SIGNATURES = map.put(SIGNATURES, "int.fromFloat", " int?")
         SIGNATURES = map.put(SIGNATURES, "args int.fromFloat", " float")
-        STAY HERE INPUTS = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
-        STAY HERE OUTPUTS = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
-        REPEAT HOST_NAME, ARGS in INPUTS
-            LIQUID METAL RESULT = " IoError?"
-            WHAT IF THIS IS A DREAM OUTPUTS[HOST_NAME] != NO CHANCE
-                RESULT = LOOKUP(OUTPUTS, HOST_NAME)
-            SIGNATURES = map.put(SIGNATURES, "@host.{HOST_NAME}", RESULT)
-            SIGNATURES = map.put(SIGNATURES, "args @host.{HOST_NAME}", ARGS)
-            SIGNATURES = map.put(SIGNATURES, "runtime @host.{HOST_NAME}", HOST_NAME)
+        WHAT IF THIS IS A DREAM PUBLIC_IO
+            STAY HERE INPUTS = {"ioArgument": " int", "ioRead": " string", "ioReader": " string", "ioWriter": " string", "ioReadChunk": " int int", "ioWriteChunk": " int bytes", "ioWrite": " string bytes", "ioClose": " int", "ioStdout": " bytes", "ioStderr": " bytes", "ioStatus": " int"}
+            STAY HERE OUTPUTS = {"ioArgument": " __argument", "ioRead": " __data", "ioReader": " __handle", "ioWriter": " __handle", "ioReadChunk": " __data", "ioStatus": " void"}
+            REPEAT HOST_NAME, ARGS in INPUTS
+                LIQUID METAL RESULT = " IoError?"
+                WHAT IF THIS IS A DREAM OUTPUTS[HOST_NAME] != NO CHANCE
+                    RESULT = LOOKUP(OUTPUTS, HOST_NAME)
+                SIGNATURES = map.put(SIGNATURES, "@host.{HOST_NAME}", RESULT)
+                SIGNATURES = map.put(SIGNATURES, "args @host.{HOST_NAME}", ARGS)
+                SIGNATURES = map.put(SIGNATURES, "runtime @host.{HOST_NAME}", HOST_NAME)
         SIGNATURES = map.put(SIGNATURES, "bytes.at", " int")
         SIGNATURES = map.put(SIGNATURES, "args bytes.at", " bytes int")
         SIGNATURES = map.put(SIGNATURES, "bytes.concat", " bytes")
