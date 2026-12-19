@@ -390,10 +390,105 @@ static void emit_compositions(void) {
     stage_count = 0;
 }
 
+// Compile each lambda in a fresh local scope. Buffer its definition until
+// the enclosing function ends so the module cache owns both pieces of C.
+static char **lambda_bodies;
+static int lambda_count, lambda_capacity;
+static void check_name(const char *s, Span decl);
+
+static void emit_lambdas(void) {
+    for (int i=0; i<lambda_count; i++) {
+        if (fputs(lambda_bodies[i],output) == EOF) { perror("generated C"); exit(2); }
+        free(lambda_bodies[i]);
+    }
+    lambda_count = 0;
+}
+
+static Value lambda_argument(Type t, char *start, bool effect) {
+    Function *expected = &callbacks[t-CALLBACK];
+    Function fn = {.decl=expression(start),.effect=effect,.id=-1,.result=expected->result};
+    if (effect != expected->effect) diagnostic(18,fn.decl,expected->decl,"callback effect mismatch");
+    int id = ++temp;
+    emit("%s lambda%d_%d(",ctype_name(fn.result),module,id);
+    if (!expected->arity) emit("void");
+    for (int i=0; i<expected->arity; i++)
+        emit("%s%s",i ? "," : "",ctype_name(expected->params[i].type));
+    emit(");\n%s v%d = lambda%d_%d;\n",ctype_name(t),id,module,id);
+
+    Local *outer = locals;
+    int outer_count = count, outer_capacity = local_capacity, base = owner_count;
+    Index outer_names = local_names;
+    locals = NULL;
+    count = local_capacity = 0;
+    local_names = (Index){0};
+    Function *parent = current;
+    current = &fn;
+    FILE *saved = output;
+    char *body = NULL;
+    size_t size;
+    if (saved && !(output = open_memstream(&body,&size))) { perror("lambda"); exit(2); }
+    emit("%s lambda%d_%d(",ctype_name(fn.result),module,id);
+    if (!expected->arity) emit("void");
+    if (!take(")")) {
+        do {
+            if (count == expected->arity) fail(21,"too many lambda parameters");
+            spaces();
+            char key[64], *p = cur;
+            if (take("_")) strcpy(key,"_");
+            else name(key);
+            Span decl = expression(p);
+            if (*key != '_') check_name(key,decl);
+            if (!take(":")) fail(17,"lambda parameter requires an explicit type");
+            Type input = scalar_type();
+            if (input == VOID || take("?")) fail(17,"expected scalar lambda input");
+            if (input != expected->params[count].type)
+                diagnostic(10,decl,expected->decl,"callback input mismatch");
+            emit("%s%s v%d",count ? "," : "",ctype_name(input),++temp);
+            push_local(key,(Local){.v={.type=input,.id=temp,.at=decl}});
+        } while (take(","));
+        if (!take(")")) fail(5,"expected ')' after lambda parameters");
+    }
+    if (count != expected->arity) fail(21,"too few lambda parameters");
+    Type result = scalar_type();
+    if (result == VOID || take("?")) fail(17,"expected scalar lambda result");
+    if (result != fn.result) diagnostic(10,fn.decl,expected->decl,"callback result mismatch");
+    if (!take("=>")) fail(17,"expected => before lambda expression");
+    emit("){\n");
+    if (has_streams) emit("int64_t ioMark = ioSerial;\n");
+    Value v = contextual(expected_expr(1,result),result);
+    if (v.type != result) mismatch(22,v,result,fn.decl,"lambda result does not match signature");
+    if (effect && !fn.uses_io) diagnostic(23,fn.decl,none,"unnecessary DO IT on lambda");
+    ownership(v,true);
+    if (has_streams) emit("ioCleanup(ioMark);\n");
+    drop_temporaries(base);
+    emit("return v%d;\n}\n",v.id);
+    if (saved) {
+        if (fclose(output)) { perror("lambda"); exit(2); }
+        if (lambda_count == lambda_capacity)
+            lambda_bodies = grow(lambda_bodies,&lambda_capacity,sizeof *lambda_bodies);
+        lambda_bodies[lambda_count++] = body;
+        output = saved;
+    }
+    while (count) {
+        Local *p = pop_local();
+        if (!p->read && *p->name != '_') diagnostic(14,p->v.at,none,"unused lambda parameter");
+    }
+    release_index(&local_names);
+    resize(locals,local_capacity,0,sizeof *locals);
+    locals = outer;
+    count = outer_count;
+    local_capacity = outer_capacity;
+    local_names = outer_names;
+    current = parent;
+    return (Value){.type=t,.id=id,.at=expression(start)};
+}
+
 static Value callback_argument(Type t) {
     spaces();
     char *start = cur, key[64];
-    if (!isalpha((unsigned char)*cur)) fail(10,"expected a named callback");
+    bool marked = take("DO IT");
+    if (take("(")) return lambda_argument(t,start,marked);
+    if (marked || !isalpha((unsigned char)*cur)) fail(10,"expected a callback name or typed lambda");
     name(key);
     Span use = expression(start);
     Function *expected = &callbacks[t-CALLBACK];
@@ -455,7 +550,9 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
                NULL,NULL,"Add a name or _ for each result.");
     if (f->effect) require_effect(col);
-    if (current && f->effect && (f->id < 0 || receiver.type >= CALLBACK || interface_type(receiver.type))) current->uses_io = true;
+    // Every declared effectful callee is independently checked for E023.
+    // Lambdas have no call graph slot and never contribute edges to their parent.
+    if (current && f->effect && (current->id < 0 || f->id < 0 || receiver.type >= CALLBACK || interface_type(receiver.type))) current->uses_io = true;
     else if (current && f->effect) {
         if (f->caller_count == f->caller_capacity)
             f->callers = grow(f->callers,&f->caller_capacity,sizeof *f->callers);
