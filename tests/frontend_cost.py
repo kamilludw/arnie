@@ -701,6 +701,41 @@ int main(int argc,char **argv) {
         error = json.loads(checked.stderr)
         self.assertEqual((error["code"], error["start"], error["end"]), ("E004", 31, 31))
 
+    def test_cursor_storage(self):
+        # Track ownership of the token list itself. A parser position change
+        # should not acquire another owner of every file's input buffer.
+        text = Path("seed/scanner.c").read_text()
+        token_type = int(text.split("enum { tagASYNTAX_46_TOKEN = ")[1].split()[0])
+        marker = "static void arcList(List a, int retain) {"
+        self.assertEqual(text.count(marker), 1)
+        instrumented = text.replace(marker, "static size_t token_retains;\n" + marker +
+                                    f"\nif (retain && a.store && a.store->type == {token_type}) ++token_retains;")
+        wrapper = r'''
+#undef main
+static size_t begin;
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PARSE_PROJECT")) begin = token_retains;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT")) printf("%zu\n",token_retains-begin);
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    return checker(argc,argv) || arc_live;
+}
+'''
+        exe = self.exe.with_name("cursor")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=(instrumented + wrapper).encode(), check=True)
+        for statement in ("    STAY HERE _ = 1\n", "    TALK TO THE HAND (1 + 2) * 3\n"):
+            with self.subTest(statement=statement):
+                totals = []
+                for n in (1, 512):
+                    self.source.write_text("IT'S SHOWTIME\n" + statement * n)
+                    out = subprocess.check_output([exe, "check-arnie", ".", self.source])
+                    totals.append(int(out))
+                self.assertGreater(totals[0], 0)
+                self.assertEqual(totals[0], totals[1])
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
