@@ -1087,6 +1087,26 @@ int main(int argc,char **argv) {
         self.source.write_text(prefix)
         self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"7\n")
 
+    def test_literal_reads(self):
+        # A matched literal already has a kind. Preserve exact limits when
+        # checking integer lengths and parsing a leading negative sign.
+        n = 256
+        for literal, limit in (("123", 7), ("-123", 11), ("0.125", 6)):
+            with self.subTest(literal=literal):
+                line = f"    TALK TO THE HAND {literal}\n"
+                reads = self.token_counts(line * n)["body"]
+                self.assertGreater(reads, n)
+                self.assertLess(reads, (limit + 1) * n)
+        for value in ("-9223372036854775809", "9223372036854775808", "9" * 310 + ".0"):
+            body = f"IT'S SHOWTIME\n    TALK TO THE HAND {value}\n"
+            self.source.write_text(body)
+            result = subprocess.run(["build/arnie", "check", self.source, "--json"],
+                                    capture_output=True)
+            self.assertEqual(result.returncode, 1)
+            error = json.loads(result.stderr)
+            point = body.index(value) + len(value)
+            self.assertEqual((error["code"], error["start"], error["end"]), ("E011", point, point))
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
