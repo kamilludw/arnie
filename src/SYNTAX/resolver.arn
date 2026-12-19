@@ -288,11 +288,8 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
             WHAT IF THIS IS A DREAM T == "NAME"
                 STAY HERE PREV = TOKEN_KIND(U, J - 1)
                 STAY HERE NEXT = TOKEN_KIND(U, J + 1)
-                STAY HERE S = LEXEME(U, J)
-                LIQUID METAL LOC = ""
-                WHAT IF THIS IS A DREAM LISTING
-                    LOC = LOCATION(U, J)
                 WHAT IF THIS IS A DREAM TARGETS_OPEN && (PREV == "(" || PREV == "," || J == I + 1)
+                    STAY HERE S = LEXEME(U, J)
                     WHAT IF THIS IS A DREAM !TARGET_SPELLING(S)
                         STAY HERE _ = SPELLING_ERROR(U, J, U.TOKENS[J].END)
                         TAKE IT BACK IMPORTS, 1, -1, INITIAL
@@ -309,7 +306,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                             STOP += 1
                         DECLARED = COMPACT(U, J + 2, STOP)
                     WHAT IF THIS IS A DREAM LISTING
-                        TALK TO THE HAND "{FIELD_LABEL} {LOC} {S} {DECLARED}"
+                        TALK TO THE HAND "{FIELD_LABEL} {LOCATION(U, J)} {S} {DECLARED}"
                     WHAT IF THIS IS A DREAM CONTEXT != "interface"
                         LIQUID METAL SCOPE = DEPTH
                         WHAT IF THIS IS A DREAM !BIND
@@ -321,11 +318,12 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                             PENDING = list.append(PENDING, NEXT_PENDING)
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM PREV != "." && !(NEXT == "=" && J != I)
+                        STAY HERE S = LEXEME(U, J)
                         STAY HERE LOCAL, SPELLING, COMPARED = PROBE_LOCAL(PARENTS, LIVE, LOCALS, S, MEASURED)
                         PROBES += COMPARED
                         WHAT IF THIS IS A DREAM LOCAL != NO CHANCE
                             WHAT IF THIS IS A DREAM LISTING
-                                TALK TO THE HAND "ref {LOC} {S} {LOCATION(U, LOCAL)}"
+                                TALK TO THE HAND "ref {LOCATION(U, J)} {S} {LOCATION(U, LOCAL)}"
                             WHAT IF THIS IS A DREAM NEXT != "="
                                 WHAT IF THIS IS A DREAM READ_COUNT < list.length(LIVE) && LIVE[READ_COUNT].TOKEN == LOCAL
                                     READ_COUNT += 1
@@ -347,7 +345,7 @@ DO IT LEARN IT WELL RESOLVE_BODY(U: UNIT, UNITS: [UNIT], GLOBALS: {string: GLOBA
                                 WHAT IF THIS IS A DREAM SYMBOL.CALLABLE && NEXT != "("
                                     TAKE IT BACK IMPORTS, REJECT(U, J, "expected call"), -1, INITIAL
                                 WHAT IF THIS IS A DREAM LISTING
-                                    TALK TO THE HAND "ref {LOC} {S} {SYMBOL.LOCATION}"
+                                    TALK TO THE HAND "ref {LOCATION(U, J)} {S} {SYMBOL.LOCATION}"
                                 WHAT IF THIS IS A DREAM SYMBOL.MODULE != ""
                                     WHAT IF THIS IS A DREAM NEXT != "." || TOKEN_KIND(U, J + 2) != "NAME"
                                         TAKE IT BACK IMPORTS, REJECT(U, J, "expected qualified name"), -1, INITIAL
