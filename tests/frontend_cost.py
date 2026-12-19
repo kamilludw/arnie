@@ -1161,6 +1161,49 @@ int main(int argc,char **argv) {
                                "    TALK TO THE HAND C\n")
         self.assertEqual(subprocess.check_output(["build/arnie", "run", self.source]), b"41\n")
 
+    def test_block_metadata(self):
+        # The arithmetic marker is installed before the body and remains
+        # unchanged through a block, including annotated initializers.
+        marker = "static int map_get(Map m, String *key, void *out) {"
+        source = Path("seed/scanner.c").read_text()
+        self.assertEqual(source.count(marker), 1)
+        source = source.replace(marker, "static int checking, markers;\n" + marker +
+                                ' if (checking && key->length==11 && '
+                                '!memcmp(key->bytes,"@arithmetic",11)) ++markers;')
+        source += r'''
+#undef main
+static void observe(const char *phase, size_t bytes) {
+    (void)bytes;
+    if (phase && !strcmp(phase,"SYNTAX.PROJECT_BODIES")) checking=1;
+}
+int main(int argc,char **argv) {
+    checker_observe=observe;
+    int status=checker(argc,argv);
+    printf("%d\n",markers);
+    return status || !checking || arc_live;
+}
+'''
+        exe = self.exe.with_name("arithmetic-markers")
+        subprocess.run(["cc", "-std=c17", "-Dmain=checker", "-x", "c", "-", "-o", exe],
+                       input=source.encode(), check=True)
+        for suffix in ("", ": int"):
+            with self.subTest(suffix=suffix):
+                body = "".join(f"    STAY HERE N_{i}{suffix} = {i}\n    STAY HERE _ = N_{i}\n"
+                               for i in range(256))
+                self.source.write_text("IT'S SHOWTIME\n" + body)
+                count = int(subprocess.check_output([exe, "check-arnie", ".", self.source]))
+                self.assertEqual(count, 1)
+        body = ("IT'S SHOWTIME\n    STAY HERE ZERO: int = 0\n"
+                "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n"
+                "        STAY HERE ALSO = ZERO\n        TALK TO THE HAND 1 / ALSO\n")
+        self.source.write_text(body)
+        result = subprocess.run(["build/arnie", "check", self.source, "--json"],
+                                capture_output=True)
+        self.assertEqual(result.returncode, 1)
+        error = json.loads(result.stderr)
+        self.assertEqual((error["code"], error["start"], error["end"]),
+                         ("E012", len(body) - 1, len(body) - 1))
+
     def test_siblings(self):
         for read in (True, False):
             body = "    WHAT IF THIS IS A DREAM AFFIRMATIVE\n        STAY HERE NAME = 42\n"
