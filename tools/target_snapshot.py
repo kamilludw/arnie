@@ -10,7 +10,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 REVIEW = "tools/target/snapshot.json"
-REVIEW_SHA256 = "28372ec582d5bfd9d097ce8c2600fa19466789b4eb1ecd9f5cf4112a31d3577e"
+REVIEW_SHA256 = "8d07d456f32057ea3c91382602b95159f5d051b4c7925ea6ca724e116af03d3d"
 
 
 def checked(path, digest):

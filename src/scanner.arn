@@ -492,7 +492,9 @@ DO IT LEARN IT WELL READ_UNITS(REQUEST: string, STYLE: int) int
     # A suite cannot continue in another file. Check each physical boundary
     # before reporting an unfinished declaration in a preceding file.
     LIQUID METAL UNITS: [SYNTAX.UNIT] = []
-    REPEAT SCANNED in FILES
+    LIQUID METAL PROCESSED = 0
+    REPEAT PROCESSED < list.length(FILES)
+        STAY HERE SCANNED = FILES[PROCESSED]
         STAY HERE U: SYNTAX.UNIT = SCANNED.SOURCE_UNIT
         WHAT IF THIS IS A DREAM SYNTAX.TARGET_NAMES(U) != 0
             TAKE IT BACK 1
@@ -507,6 +509,12 @@ DO IT LEARN IT WELL READ_UNITS(REQUEST: string, STYLE: int) int
         WHAT IF THIS IS A DREAM list.length(EXPANDED) > list.length(U.TOKENS) && SYNTAX.TARGET_NAMES(CHECKED) != 0
             TAKE IT BACK 1
         UNITS = list.append(UNITS, CHECKED)
+        PROCESSED += 1
+        # Release completed files in halves. Each slice copies at most as
+        # many file descriptors as it drops, without copying token arrays.
+        WHAT IF THIS IS A DREAM PROCESSED * 2 >= list.length(FILES) && PROCESSED < list.length(FILES)
+            FILES = FILES[PROCESSED..list.length(FILES)]
+            PROCESSED = 0
     # Checked units own all required spans and data. Drop unexpanded tokens.
     FILES = []
     WHAT IF THIS IS A DREAM LOWERING

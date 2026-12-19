@@ -14,7 +14,7 @@
     "src/syntax/verify.arn": "8e4bf8455cab7503351f668f45bea6110da5a5a673f62bec8fb0432427e41fa4",
     "tools/naming.py": "5164fc830fc7edf8880230fb6e39f6493d888b60ee55b5fd4c9cb2333854ea2d",
     "tools/target.py": "191d594b2bf5764a27080e50083bae7263a36c7a5a23faf7f87b49a7166e9ce4",
-    "tools/target/compiler.patch": "a4b6219be15553e95b2afbae89bafd9beb23732818b99ddfba2d12086c39c398",
+    "tools/target/compiler.patch": "d76e35c995a99edb76e2912426dad084cadfb6f4bd67ddd58880fafc580c8c25",
     "tools/target/driver.patch": "17103afce808f08b31b073aceb11cf75c820fc8fe5263cc9ed0fb04c1c611287",
     "tools/target/names.arn": "194575de5bc07cb0876875d8d30a26729b49dcbc329e2c1625ff09d17300459d"
   },
@@ -86,7 +86,7 @@
     "SYNTAX/resolver.arn": "611fdb84d5cc125bce7757219a4ff734982f974a40c48e94db637206c8e46601",
     "SYNTAX/verify.arn": "47bc81d72cc1245df3f150d2d59bc63d3165af6a96014619e498f36fe59dccb9",
     "driver.arn": "b08b357e6a8ff6f21065507e494a49ee7e54d072bac7065aadc57c7f213ee1fb",
-    "scanner.arn": "a31e5c2e536e741e622fadf8c335f6e3cac4cd45baff784b217b21ca840a1dcb"
+    "scanner.arn": "8a1029d880afda07e1e246ed3dbe19d549558a9f9659661cedf087c9b728f9c9"
   },
   "version": 1
 }

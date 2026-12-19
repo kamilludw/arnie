@@ -318,7 +318,7 @@
 +    LIQUID METAL files: [ScannedFile] = []
      LIQUID METAL i = 1
      LIQUID METAL lowering = NEGATIVE
-@@ -453,21 +485,29 @@
+@@ -453,21 +485,37 @@
          WHAT IF THIS IS A DREAM problem != NO CHANCE
              TAKE IT BACK 2
 -        STAY HERE tokens, status = scan(data, AFFIRMATIVE, path, style, data, 0)
@@ -332,7 +332,9 @@
      # before reporting an unfinished declaration in a preceding file.
      LIQUID METAL units: [syntax.Unit] = []
 -    REPEAT u in files
-+    REPEAT scanned in files
++    LIQUID METAL processed = 0
++    REPEAT processed < list.length(files)
++        STAY HERE scanned = files[processed]
 +        STAY HERE u: syntax.Unit = scanned.sourceUnit
 +        WHAT IF THIS IS A DREAM syntax.targetNames(u) != 0
 +            TAKE IT BACK 1
@@ -349,11 +351,17 @@
 +        WHAT IF THIS IS A DREAM list.length(expanded) > list.length(u.tokens) && syntax.targetNames(checked) != 0
 +            TAKE IT BACK 1
 +        units = list.append(units, checked)
++        processed += 1
++        # Release completed files in halves. Each slice copies at most as
++        # many file descriptors as it drops, without copying token arrays.
++        WHAT IF THIS IS A DREAM processed * 2 >= list.length(files) && processed < list.length(files)
++            files = files[processed..list.length(files)]
++            processed = 0
 +    # Checked units own all required spans and data. Drop unexpanded tokens.
 +    files = []
      WHAT IF THIS IS A DREAM lowering
          WHAT IF THIS IS A DREAM action == "describe" || action == "context" || action == "cache-key"
-@@ -489,5 +529,7 @@
+@@ -489,5 +537,7 @@
          WHAT IF THIS IS A DREAM mode == "."
              WHAT IF THIS IS A DREAM path == "driver-c"
 -                TAKE IT BACK readUnits("driver-project-ir", 1)
@@ -362,20 +370,20 @@
 +                TAKE IT BACK readUnits(path, 2)
              WHAT IF THIS IS A DREAM path == "check-json"
                  TAKE IT BACK readUnits("check-arnie", 2)
-@@ -500,4 +542,5 @@
+@@ -500,4 +550,5 @@
              WHAT IF THIS IS A DREAM path == "driver-project-ir" || path == "check-driver" || path == "resolve" || path == "ir" || path == "ir-opt" || path == "emit-ir" || path == "test-ir" || path == "bench-ir"
                  TAKE IT BACK readUnits(path, 0)
 +    STAY HERE commands, offsets = vocabulary()
      STAY HERE data, problem = ioRead(path)
      WHAT IF THIS IS A DREAM problem != NO CHANCE
-@@ -506,5 +549,5 @@
+@@ -506,5 +557,5 @@
      WHAT IF THIS IS A DREAM absent == NO CHANCE
          WHAT IF THIS IS A DREAM mode == "driver-ir" || mode == "parse" || mode == "typecheck"
 -            STAY HERE tokens, result = scan(data, AFFIRMATIVE, path, 0, data, 0)
 +            STAY HERE tokens, result, needsExpansion = scan(data, AFFIRMATIVE, path, 0, data, 0, commands, offsets)
              WHAT IF THIS IS A DREAM result != 0
                  TAKE IT BACK result
-@@ -514,9 +557,16 @@
+@@ -514,9 +565,16 @@
                  TAKE IT BACK syntax.driverProgram(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 0))
              WHAT IF THIS IS A DREAM mode == "typecheck"
 +                WHAT IF THIS IS A DREAM syntax.targetNames(syntax.Unit(owner = ".", path = path, data = data, tokens = tokens, index = 0, style = 2)) != 0
