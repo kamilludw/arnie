@@ -1926,6 +1926,49 @@ int main(int argc,char **argv) {
         self.assertGreaterEqual(counts[0], 256)
         self.assertEqual(*counts)
 
+    def test_shared_string_comparisons(self):
+        # Equal-length aliases already identify the same byte sequence.
+        # Distinct buffers still need a length-aware binary comparison.
+        for root in ("scanner", "driver"):
+            with self.subTest(root=root):
+                source = Path("seed", root + ".c").read_text()
+                marker = "static int same(String *a, String *b) {"
+                self.assertEqual(source.count(marker), 1)
+                start = source.index(marker)
+                end = source.index("\n}", start) + 2
+                code = r"""
+#include <stddef.h>
+#include <stdio.h>
+#include <string.h>
+typedef struct { size_t refs; const char *bytes; size_t length; } String;
+static int comparisons;
+static int compare(const void *a, const void *b, size_t n) {
+    comparisons++;
+    return memcmp(a,b,n);
+}
+#define memcmp compare
+""" + source[start:end] + r"""
+int main(void) {
+    char first[]="A\0B", second[]="A\0B";
+    String a={0,first,3}, alias={2,first,3}, prefix={1,first,1}, copy={0,second,3};
+    if (!same(&a,&alias) || !same(&alias,&alias) || same(&a,&prefix)) return 1;
+    printf("%d\n",comparisons);
+    if (!same(&a,&copy)) return 2;
+    second[2]='C';
+    return same(&a,&copy);
+}
+"""
+                exe = self.exe.with_name("shared-compare")
+                subprocess.run(["cc", *shlex.split(os.getenv("CFLAGS", "")),
+                                "-std=c17", "-x", "c", "-", "-o", exe], input=code.encode(), check=True)
+                self.assertEqual(int(subprocess.check_output([exe])), 0)
+
+    def test_string_preamble(self):
+        fragment = subprocess.check_output(["awk", "-f", "src/embed.awk", "src/strings.h"])
+        subprocess.run(["cc", "-std=c17", "-Werror=overlength-strings", "-fsyntax-only",
+                        "-x", "c", "-"], check=True,
+                       input=b"const char strings[] =\n" + fragment + b";\n")
+
     def test_live_binding_layout(self):
         # All names in a frame share one lexical depth. Measure the actual
         # record size, including native alignment, independently of capacity.
