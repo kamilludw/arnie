@@ -1416,3 +1416,20 @@ Both emitted 8,204 C bytes and 33,432 native bytes. Peak check RSS stayed at 2,5
 For a native workload, loop over I from 1 through 1,000,000 and compute `float.sqrt(float.fromInt(I))`. On presence, apply `float.ceil` and then `int.fromFloatExact`. Add each present integer to an initially zero total. Emit C (9,765 bytes) and build with `cc -std=c17 -O2`. After one warmup, nine subprocess runs with output capture took a median 2.6148 ms including startup. Each printed 667166500 with empty stderr, matching Python's `sum(math.isqrt(i) + 1 for i in range(1000000))`. This measures successful calls on one machine and allows compiler optimizations.
 
 Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.33.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.08 s each. The corresponding `/usr/bin/time -p python3 tests/numeric.py build/arnie` runs took 0.37 and 0.35 s. These include diagnostics, formatter previews, evaluation order and a native build with address, undefined behavior and float cast overflow sanitizers.
+
+## 0.34.0 decimal arithmetic
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.33.0/build/arnie` compared Git worktrees at v0.33.0 and 8c53895. Output validation passed with no review warnings. Medians include startup over nine alternating pairs after warmup.
+
+| Workload | 0.33.0 (ms) | 0.34.0 (ms) |
+|---|---:|---:|
+| Check 4,000 | 4.3674 | 3.9148 |
+| Format 4,000 | 12.9067 | 12.9266 |
+| Native build | 59.9158 | 54.0103 |
+| Runtime | 10.9784 | 10.9747 |
+
+Check doubling was 1.603× and 1.506× respectively. Check peak RSS stayed at 2,523,136 bytes and runtime RSS rose from 1,458,176 to 1,474,560 bytes. Both generated 8,204 C bytes and 33,432 native bytes. Emitting `examples/numeric/distance.arn` also produced byte-identical C (9,645 bytes). Verification ran concurrently. The candidate runtime had a 20.5531 ms outlier with MAD 0.2492 ms. These samples do not establish a speedup.
+
+For one million invoices, loop over I from 1 through 1,000,000. Parse `string.concat(string.fromInt(I), ".10")` at scale 2 and sum present `int.roundDecimal(CENTS * 5, 4, 2)` results. Emit C (10,488 bytes), build with `cc -std=c17 -O2` and run once to warm up. Nine subprocess runs including startup, string construction and output capture took 66.84–82.15 ms with a 71.34 ms median. All printed 2500003500000 with empty stderr, the sum of 5 × I + 1 for the positive ties.
+
+Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.34.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.09 and 0.08 s. The corresponding `/usr/bin/time -p python3 tests/decimals.py build/arnie` runs took 0.20 s each including diagnostics, formatter checks and sanitizer-instrumented native vectors.

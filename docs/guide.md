@@ -548,7 +548,7 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 
 The bootstrap covers enums, immutable records, typed functions, explicit returns, effect checking, formatting, an entry block, immutable and mutable locals, int, float, bool, bytes, immutable strings, lists, string-keyed maps, ordered sets, arithmetic, comparisons, branches, conditional loops and console output. See the [specification](./spec.html) for the wider design.
 
-Nested patterns, decimal arithmetic and concurrency are planned work. Callback parameters and returns support scalar signatures.
+Nested patterns and concurrency are planned work. Callback parameters and returns support scalar signatures.
 
 ## Referring to later declarations
 
@@ -1204,6 +1204,8 @@ Sorting and lower-bound search require a scalar list and a pure key function ret
 List chains in the mixed compiler and bootstrap support scalar elements only. The compiler can combine up to eight adjacent stages per pass. Before the final stage it needs inline lambdas using just names, integer or boolean literals, comparisons and boolean operators without grouping. A following stage must use a direct name or lambda and any fold seed there must be a nonnegative decimal integer literal. Arithmetic, indexing and calls in an earlier callback force a pass boundary. Intermediate lists at boundaries can stay alive through the statement. Use a `REPEAT` loop for records, enums or effectful work. The independent compiler and experimental IR do not implement list chains.
 
 Lists hold one scalar, record or enum type. Nested lists, optional elements, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
+
+Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 through 18. The independent compiler and public IR do not support the decimal calls.
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 
