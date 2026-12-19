@@ -241,7 +241,7 @@ IT'S SHOWTIME
     TALK TO THE HAND PARCELS(DELIVERY.SENT("London", 3))
 ```
 
-Give each variant exactly one arm, in any order. The compiler checks coverage even for a known value. Names like `count` are immutable and visible only inside their arm. You can write `count: int` to check the declared payload type. Use a separate underscore for each unused payload.
+Give each variant exactly one arm, in any order. The compiler checks coverage even for a known value. Names like `COUNT` are immutable and visible only inside their arm. You can write `COUNT: int` to check the declared payload type. Use a separate underscore for each unused payload.
 
 ### Count match arms
 
@@ -387,7 +387,7 @@ sed 's/, 2)/, NEGATIVE)/' examples/diagnostics.arn > build/wrong.arn
 ./build/arnie check build/wrong.arn --json
 ```
 
-E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 spell `NEGATIVE`. In JSON, `start` is 120 and `end` is 128. The checker expected `int` and received `bool`. The related location identifies `count` on line 1. Pass an integer to fix the call.
+E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 spell `NEGATIVE`. In JSON, `start` is 120 and `end` is 128. The checker expected `int` and received `bool`. The related location identifies `COUNT` on line 1. Pass an integer to fix the call.
 
 | Code | Meaning |
 |---|---|
@@ -442,7 +442,7 @@ IT'S SHOWTIME
     TALK TO THE HAND SCORE(NO CHANCE)
 ```
 
-Use an optional scalar, record or enum in local annotations, parameters and results. An empty string and NEGATIVE are present values. Give a bare absence a type, as in `STAY HERE name: string? = NO CHANCE`. A guard such as `name != NO CHANCE` lets the true branch read the string. After assignment, check again.
+Use an optional scalar, record or enum in local annotations, parameters and results. An empty string and NEGATIVE are present values. Give a bare absence a type, as in `STAY HERE NAME: string? = NO CHANCE`. A guard such as `NAME != NO CHANCE` lets the true branch read the string. After assignment, check again.
 
 ### Rechecking after a branch
 
@@ -616,7 +616,7 @@ IT'S SHOWTIME
         TALK TO THE HAND string.fromInt(N)
 ```
 
-Use `bytes.at(data, 0)` to read the first octet as an int. Build binary data with `bytes.concat` and `bytes.fromInt`, including zero. An index outside the data, a reversed or out-of-range slice, or an octet outside 0 through 255 stops execution with `byte range out of bounds`. Check the length before indexing.
+Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data with `bytes.concat` and `bytes.fromInt`, including zero. An index outside the data, a reversed or out-of-range slice, or an octet outside 0 through 255 stops execution with `byte range out of bounds`. Check the length before indexing.
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
@@ -683,7 +683,7 @@ IT'S SHOWTIME
     TALK TO THE HAND MORE[0].TEXT
 ```
 
-Start an empty list with `LIQUID METAL tokens: [Token] = []`. Assign the result of `list.append` back to tokens to keep the new list. Use `REPEAT token in tokens` when you only need the item. The loop reads one snapshot, even if you replace tokens inside the loop. Check that each index is nonnegative and smaller than the length. Both slice bounds are required. Equal bounds give an empty list.
+Start an empty list with `LIQUID METAL TOKENS: [TOKEN] = []`. Assign the result of `list.append` back to TOKENS to keep the new list. Use `REPEAT ITEM in TOKENS` when you only need the item. The loop reads one snapshot, even if you replace TOKENS inside the loop. Check that each index is nonnegative and smaller than the length. Both slice bounds are required. Equal bounds give an empty list.
 
 ## Maps and symbol lookup
 
@@ -714,7 +714,7 @@ IT'S SHOWTIME
     TALK TO THE HAND map.length(ORIGINAL)
 ```
 
-Start empty with `LIQUID METAL symbols: {string: int} = {}`. Assign the result of `map.put` to keep the update. Use `map.length(symbols)` to count distinct keys. A single loop binding receives the value. For record values, bind the lookup and check presence before reading a field.
+Start empty with `LIQUID METAL SYMBOLS: {string: int} = {}`. Assign the result of `map.put` to keep the update. Use `map.length(SYMBOLS)` to count distinct keys. A single loop binding receives the value. For record values, bind the lookup and check presence before reading a field.
 
 ## List storage counters
 
@@ -784,7 +784,7 @@ IT'S SHOWTIME
         TALK TO THE HAND "Pass a word"
 ```
 
-Use `ioRead(path)` just like `ioArgument(0)`. Bind the bytes and error together, then check the error against NO CHANCE before using the bytes. Inside the success branch, `STAY HERE failure = ioWrite(destination, data)` creates or replaces a file. Check failure before reporting success. Use `ioStderr(bytes.encode("copy failed"))` for diagnostics and `ioStatus(1)` to request failure at normal exit. These calls require DO IT inside functions.
+Use `ioRead(PATH)` just like `ioArgument(0)`. Bind the bytes and error together, then check the error against NO CHANCE before using the bytes. Inside the success branch, `STAY HERE FAILURE = ioWrite(DESTINATION, DATA)` creates or replaces a file. Check `FAILURE` before reporting success. Use `ioStderr(bytes.encode("copy failed"))` for diagnostics and `ioStatus(1)` to request failure at normal exit. These calls require DO IT inside functions.
 
 The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
 
@@ -959,13 +959,13 @@ IT'S SHOWTIME
     TALK TO THE HAND NEXT(TWICE(20))
 ```
 
-Save a copy and remove the colons after x and y. Run `build/arnie parse` on that copy. Each diagnostic points to the first int after a missing colon. The parser skips each damaged function’s body and resumes at the next declaration.
+Save a copy and remove the colons after X and Y. Run `build/arnie parse` on that copy. Each diagnostic points to the first int after a missing colon. The parser skips each damaged function’s body and resumes at the next declaration.
 
 Parse works on one file at a time. It keeps the source and significant tokens in memory. The scanner limits still apply. The parser allows 128 nested suites and 256 recursive expression steps. Strings include their interpolation as one leaf. Lambda expressions, function types and sets are outside the current parser profile. A syntax error can leave partial rows as parsing resumes on later lines. Parsing stops at 16 syntax diagnostics per file. Check the exit status before using a tree. Use `check` to resolve imports and validate types and names.
 
 ## Follow a name to its definition
 
-Run `build/arnie resolve examples/resolution.arn`. The row `ref 0:44 step 0:71` connects the call inside answer to step in the same file. The recursive call at byte 179 points to the same definition. Run the program with `build/arnie run examples/resolution.arn` to print Answer 42.
+Run `build/arnie resolve examples/resolution.arn`. The row `ref 0:44 STEP 0:71` connects the call inside ANSWER to STEP in the same file. The recursive call at byte 179 points to the same definition. Run the program with `build/arnie run examples/resolution.arn` to print Answer 42.
 
 ```text
 LEARN IT WELL ANSWER() int
@@ -983,7 +983,7 @@ IT'S SHOWTIME
         TALK TO THE HAND MESSAGE
 ```
 
-Try `build/arnie resolve examples/modules.arn` to see a call cross files. Read each file row to map its number to a path. File numbers and byte offsets start at zero. A local becomes visible after its initializer. Moving the print outside the branch in the first example makes message unknown. The command can print partial rows before an error, so always check its exit status.
+Try `build/arnie resolve examples/modules.arn` to see a call cross files. Read each file row to map its number to a path. File numbers and byte offsets start at zero. A local becomes visible after its initializer. Moving the print outside the branch in the first example makes MESSAGE unknown. The command can print partial rows before an error, so always check its exit status.
 
 ## Compare a guarded read
 
@@ -1002,7 +1002,7 @@ IT'S SHOWTIME
         TALK TO THE HAND ANSWER
 ```
 
-Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/arnie run examples/checked.arn` to print 42. Move the print one indentation level left and run typecheck again. The print now also runs on the error path, so E010 points at answer. Compare the code, start and end with `build/arnie check examples/checked.arn --json`.
+Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/arnie run examples/checked.arn` to print 42. Move the print one indentation level left and run typecheck again. The print now also runs on the error path, so E010 points at ANSWER. Compare the code, start and end with `build/arnie check examples/checked.arn --json`.
 
 The comparison pass reads a single file and checks scalar functions and simple enum matches. Expression analysis stops after 128 recursive steps. Use the bootstrap check for all build decisions. Some valid programs are rejected and some invalid ones can pass. See [comparison limits](./spec.html#comparison-check).
 

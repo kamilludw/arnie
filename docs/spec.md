@@ -26,13 +26,15 @@ Source is UTF-8 in files ending in `.arn`. An ASCII hash outside strings starts 
 
 A suite starts exactly four spaces deeper than its header. Tabs are forbidden as indentation. Emit one INDENT on entry and one DEDENT per exited level, including at EOF. Reject a jump over a level or an empty suite. Inside paired delimiters, physical newlines are whitespace. A line beginning with a member-access dot continues the preceding expression. No semicolons or trailing block colons.
 
-Match [keyword phrases](./keywords.html) at token boundaries with exactly one ASCII space between words. Preserve case and punctuation. No alias spellings. Lowercase primitive names, void, self, in and for are reserved. For legacy source use lowerCamelCase for locals, fields and functions, PascalCase for types and variants, lowercase for modules and UPPER_SNAKE_CASE for constants. A lone underscore discards a binding and cannot be read.
+Match [keyword phrases](./keywords.html) at token boundaries with exactly one ASCII space between words. Preserve case and punctuation. No alias spellings. Lowercase primitive names, void, self, in and for are reserved. A lone underscore discards a binding and cannot be read.
+
+### Identifiers
+
+The C checker requires SCREAMING_SNAKE_CASE by default. An explicit `--strict-names` before the command selects the same rule. Require `[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*` (1–63 bytes) on every user-defined name, including import components, nominal types, variants, interface methods, fields and bindings. A malformed declaration produces E004. Single-token keywords `REPEAT`, `AFFIRMATIVE` and `NEGATIVE` are reserved. A keyword prefix may start a name. Host APIs, primitive types and Arnold phrases retain their spelling. References use exact spelling, including in interpolation. Types, functions, imports and lexical bindings must remain distinguishable. Constructors and qualified calls resolve through declarations.
+
+Place `--legacy-names` before the command to check older source. In legacy mode use lowerCamelCase for functions, methods, parameters, fields and local bindings, PascalCase for records, enums, variants and interfaces, and lowercase for module components. The historical suite sets `ARNIE_NAMES=compat` only for subprocesses that exercise mixed generations. An explicit command-line selector takes priority. The independent compiler and experimental IR tools retain their own checks. Draft features such as constant declarations remain outside the C bootstrap subset.
 
 ### Scanner output
-
-The C checker defaults to strict names. An explicit `--strict-names` before the command selects the same rule. Require `[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*` (1–63 bytes) on every user-defined name, including import components, nominal types, variants, interface methods, fields and bindings. A malformed declaration produces E004. Single-token keywords `REPEAT`, `AFFIRMATIVE` and `NEGATIVE` are reserved. A keyword prefix may start a name. Host APIs, primitive types and Arnold phrases retain their spelling. References use exact spelling, including in interpolation. Types, functions, imports and lexical bindings must remain distinguishable. Constructors and qualified calls resolve through declarations.
-
-Use `--legacy-names` for the older spelling rules. Older source requires an explicit legacy invocation. The historical suite sets `ARNIE_NAMES=compat` only for subprocesses that exercise mixed generations. An explicit command-line selector takes priority. The independent compiler and experimental IR tools retain their own checks. Draft features such as constant declarations remain outside the C bootstrap subset.
 
 `arnie tokens FILE` emits one ASCII row per token, with kind, start and end separated by single spaces and terminated by LF. Spans are zero-based half-open original byte ranges. KEYWORD includes the selected phrases and reserved words. NAME covers other identifiers. INT and FLOAT exclude signs. STRING includes quotes and interpolation. OP includes punctuation, operators and the discard underscore. Use the source slice to distinguish spellings.
 
@@ -78,7 +80,7 @@ Keep using `check` for release builds. The experimental path shares its 128-file
 
 Compare direct scalar calls, parameter types, ordinary returns, print effects, direct optional tests and guarded results, continuing branches and enum arm coverage. Use `check` as the authority. The comparison pass does not perform complete name resolution, declaration validation, import traversal, constant or test checking, builtin typing, member dispatch, interpolation analysis or collection checks. It may accept an unchecked member or reject a valid program. Qualified expressions use their leading name. Payload constructors, pattern arity, compound assignments, mutable proofs across loops, error reassignment, multi-result tail calls, operator precedence and nested optional expressions are incomplete. It limits recursive expression checks to 128 steps.
 
-In 0.18.0 the bootstrap accepted all 40 top-level example files. The Arnie pass accepted 26. The remaining primary errors are listed below. Reproduce with `for f in examples/*.arn; do echo "$f"; build/arnie check "$f" && build/arnie typecheck "$f"; done`. Host calls, collection literals, record and interface declarations, qualified imports and conversion results account for these differences.
+In 0.18.0 the bootstrap accepted all 40 top-level example files. The Arnie pass accepted 26. The remaining primary errors are listed below. The spellings and byte ranges below refer to the 0.18.0 sources. Reproduce from that release with `for f in examples/*.arn; do echo "$f"; build/arnie check "$f" && build/arnie typecheck "$f"; done`. Host calls, collection literals, record and interface declarations, qualified imports and conversion results account for these differences.
 
 | Example | Code | Byte range | Source |
 |---|---|---|---|
@@ -145,24 +147,24 @@ Top-level names are resolved before function bodies. No overloading or shadowing
 
 In the bootstrap, one `?` is permitted on int, float, bool, string, bytes or a declared record or enum in fields, parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
 
-The pure expression `string.concat(left, right)` evaluates exactly two string arguments once each, left to right. Its result contains their UTF-8 bytes in order, without normalisation. Empty inputs are valid. Comparison uses content. Neither operand changes.
+The pure expression `string.concat(LEFT, RIGHT)` evaluates exactly two string arguments once each, left to right. Its result contains their UTF-8 bytes in order, without normalisation. Empty inputs are valid. Comparison uses content. Neither operand changes.
 
 The following pure calls evaluate arguments once from left to right. Bytes support content equality and inequality, including embedded zeros. Decode before printing or interpolating. No operation normalises text.
 
 | Call | Result |
 |---|---|
-| `bytes.encode(s)` | UTF-8 bytes of string s |
-| `string.decode(b)` | string? containing the decoded bytes, or NO CHANCE for malformed, truncated, overlong, surrogate or out-of-range input |
-| `string.length(s)` | int count of Unicode code points, including U+0000 |
-| `bytes.length(b)` | int count of octets |
-| `bytes.at(b, i)` | int from 0 through 255 at zero-based int index i |
-| `bytes.slice(b, lo, hi)` | bytes in the half-open interval from lo to hi, allowing empty slices and split UTF-8 sequences |
-| `bytes.fromInt(n)` | one octet with int value n |
-| `bytes.concat(a, b)` | bytes of a followed by bytes of b |
-| `string.fromInt(n)` | signed decimal string in interpolation format |
-| `int.parse(s)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
+| `bytes.encode(S)` | UTF-8 bytes of string S |
+| `string.decode(B)` | string? containing the decoded bytes, or NO CHANCE for malformed, truncated, overlong, surrogate or out-of-range input |
+| `string.length(S)` | int count of Unicode code points, including U+0000 |
+| `bytes.length(B)` | int count of octets |
+| `bytes.at(B, I)` | int from 0 through 255 at zero-based int index I |
+| `bytes.slice(B, LO, HI)` | bytes in the half-open interval from LO to HI, allowing empty slices and split UTF-8 sequences |
+| `bytes.fromInt(N)` | one octet with int value N |
+| `bytes.concat(A, B)` | bytes of A followed by bytes of B |
+| `string.fromInt(N)` | signed decimal string in interpolation format |
+| `int.parse(S)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
 
-Require `0 <= i < bytes.length(b)`, `0 <= lo <= hi <= bytes.length(b)` and `0 <= n <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
+Require `0 <= I < bytes.length(B)`, `0 <= LO <= HI <= bytes.length(B)` and `0 <= N <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
 
 Compile emitted C with `-DARNIE_ARC_STATS` to enable ARC reporting. Normal entry completion writes a summary to stderr with heap string and bytes allocations, live objects, live bytes, retains and releases. Live bytes include instrumented headers and terminating zeros. Initial ownership counts as allocation only. Releases include the final decrement. Literals contribute nothing. Each surviving object adds a preceding leak line with its allocating call's one-based line and byte column, zero-based half-open byte range in the input, remaining references and allocated bytes. Any survivors cause exit status 1. Accounting is disabled by default.
 
@@ -172,21 +174,21 @@ There are no implicit numeric conversions or user-defined generic types. Decimal
 
 Operands and arguments evaluate left to right. Binary arithmetic is left associative. The grammar orders precedence from range through logical OR, AND, comparison, sum, product, unary and postfix. Comparisons cannot chain. Logical operators require bool and short-circuit. Equality requires compatible types. Ordering is numeric. Arithmetic requires identical numeric types. Remainder is integer only. Integer division truncates toward zero and the remainder has the dividend's sign. Integer division or remainder by zero, minimum integer divided by minus one, and signed overflow are errors. Reject provable constant faults. Otherwise stop with a source diagnostic. Float arithmetic follows IEEE 754. Round each operation separately to binary64. Signed zeros compare equal. Division by zero gives signed infinity for finite nonzero numerators and NaN for zero over zero. NaN compares unequal to every value and all ordered comparisons with it are false.
 
-Float literals require decimal digits on each side of the point and allow no exponent. Round to nearest with ties to even, allowing subnormals and underflow to zero. Reject literal overflow with E011. The pure call `float.fromInt(n)` rounds an int using the same rule. The pure call `int.fromFloat(x)` returns int? truncated toward zero for −2⁶³ ≤ x < 2⁶³ and NO CHANCE otherwise, including infinities and NaN.
+Float literals require decimal digits on each side of the point and allow no exponent. Round to nearest with ties to even, allowing subnormals and underflow to zero. Reject literal overflow with E011. The pure call `float.fromInt(N)` rounds an int using the same rule. The pure call `int.fromFloat(X)` returns int? truncated toward zero for −2⁶³ ≤ X < 2⁶³ and NO CHANCE otherwise, including infinities and NaN.
 
-Printing and the pure call `string.fromFloat(x)` use C-locale `%.17g` for finite values, preserving negative zero as `-0`. Special values print as `inf`, `-inf` or `nan`. Output can include an exponent or omit the decimal point.
+Printing and the pure call `string.fromFloat(X)` use C-locale `%.17g` for finite values, preserving negative zero as `-0`. Special values print as `inf`, `-inf` or `nan`. Output can include an exponent or omit the decimal point.
 
 Collections have value semantics. Infer the element type from homogeneous contents or an annotation. Empty literals need a type context. A missing map key produces an optional. Replacing a map entry preserves its position. Iteration follows insertion order, including for sets. Indices start at zero. Ranges and slices exclude the upper endpoint. Out-of-bounds access traps. Text has no integer subscript. Use explicit byte or character operations.
 
 The bootstrap accepts `{string: T}` for a non-optional scalar or record T. Map literals evaluate each key then its value once in source order. Require string keys and exactly matching value types. Infer from the first pair. An empty `{}` requires map context from an annotation, assignment, parameter or return. Keys compare by exact UTF-8 bytes. Duplicate keys use the last value at the first position.
 
-Pure `map.put(m, key, value)` evaluates arguments once from left to right and returns an updated map. A new key goes last. Pure `map.delete(m, key)` evaluates the map then the string key once and returns the same map type without that entry. An absent key leaves the contents unchanged. Survivors retain their order and reinsertion goes last. Pure `map.length(m)` counts distinct keys as an int. Evaluate the map then the string key for `m[key]`. Return T? with the stored value or `NO CHANCE`. A loop traverses one snapshot, binding either the value alone or the key and value as immutable locals. Whole maps cannot be printed or compared.
+Pure `map.put(M, KEY, VALUE)` evaluates arguments once from left to right and returns an updated map. A new key goes last. Pure `map.delete(M, KEY)` evaluates the map then the string key once and returns the same map type without that entry. An absent key leaves the contents unchanged. Survivors retain their order and reinsertion goes last. Pure `map.length(M)` counts distinct keys as an int. Evaluate the map then the string key for `M[KEY]`. Return T? with the stored value or `NO CHANCE`. A loop traverses one snapshot, binding either the value alone or the key and value as immutable locals. Whole maps cannot be printed or compared.
 
-The bootstrap accepts `[T]` for a non-optional scalar, record or enum T. List elements evaluate once from left to right and must have the same type. For `[]`, supply a list context through a declaration, assignment, parameter or return type. Pure `list.length(xs)` returns an int. Pure `list.append(xs, x)` returns the original sequence followed by one element of exactly the element type. Old values remain unchanged.
+The bootstrap accepts `[T]` for a non-optional scalar, record or enum T. List elements evaluate once from left to right and must have the same type. For `[]`, supply a list context through a declaration, assignment, parameter or return type. Pure `list.length(XS)` returns an int. Pure `list.append(XS, X)` returns the original sequence followed by one element of exactly the element type. Old values remain unchanged.
 
 The bootstrap can extend a uniquely owned list in geometric steps while preserving visible lengths. Appending to a shared buffer copies its visible prefix. Storage identity and capacity are private.
 
-Evaluate the sequence and then each int bound once in order. For `xs[i]` require `0 <= i < list.length(xs)`. For `xs[lo..hi]` require `0 <= lo <= hi <= list.length(xs)`. Violations exit with status 1 and `line N: list range out of bounds`. Runners identify the subscript span. A REPEAT item and its optional preceding int index are immutable locals scoped to the loop body. Reassigning the source does not change the sequence being traversed.
+Evaluate the sequence and then each int bound once in order. For `XS[I]` require `0 <= I < list.length(XS)`. For `XS[LO..HI]` require `0 <= LO <= HI <= list.length(XS)`. Violations exit with status 1 and `line N: list range out of bounds`. Runners identify the subscript span. A REPEAT item and its optional preceding int index are immutable locals scoped to the loop body. Reassigning the source does not change the sequence being traversed.
 
 ### Host I/O
 
@@ -218,15 +220,15 @@ Records are nominal types. Two declarations with identical fields define distinc
 
 Fields accept all parameter types except interfaces, including later concrete declarations. A field initializer supplies type context for empty collections and absence. Reject direct and indirect cycles through any field, including optional values, list elements and map values (E017). Reject host size overflow (E008). A field selection requires a declared field of the current record. Bind an optional projection to a name and prove presence before reading the payload. Whole-record arithmetic, comparison and output remain unsupported.
 
-Enums share the nominal type namespace with records. Declare at least one distinct PascalCase variant per enum. Variant names are local to the enum. Write `Type.Variant` for a unit value and `Type.Variant(value)` for one payload. Multiple positional payloads require comma-separated values of exactly the declared types, evaluated once from left to right. The bootstrap accepts int, float, bool, string and bytes payloads. Bindings, arguments and results copy enum values. Equality requires the same enum type and compares the variant and all its active payloads, comparing strings by content. Inequality negates equality. Ordering, field selection and direct output are invalid.
+Enums share the nominal type namespace with records. Declare at least one variant per enum. Use distinct SCREAMING_SNAKE_CASE names for the variants. Variant names are local to the enum. Write `DELIVERY.PENDING` for a unit value and `SIGNAL.READY(42)` for a variant with one payload. Multiple positional payloads require comma-separated values of exactly the declared types, evaluated once from left to right. The bootstrap accepts int, float, bool, string and bytes payloads. Bindings, arguments and results copy enum values. Equality requires the same enum type and compares the variant and all its active payloads, comparing strings by content. Inequality negates equality. Ordering, field selection and direct output are invalid.
 
 `arnie layout FILE` validates the whole file and reports enums in declaration order, one per line. Each line gives the name followed by byte counts for total size (`size`), required alignment (`align`), tag width (`tag`), shared union size (`payload`) and payload start (`offset`). For unit-only enums the payload size is zero and the offset equals the tag width. Files without enums produce no output. Errors suppress the report. Layout arithmetic exceeding the host size_t range produces E008. These host-specific details are internal and may change between compiler versions.
 
 `HOW DO I LOOK` evaluates one enum expression once. List every variant exactly once by its unqualified name. A unit arm takes no parentheses. For other arms supply one target per positional payload. Use `_` to discard one payload or bind an immutable name, optionally annotated with its exact type. Names follow local use and shadowing rules and expire at the end of the arm. Arms may reuse names from sibling arms. Only the selected block executes, without fallthrough. The match ends control flow only when every arm does. Loop transfers target the enclosing loop.
 
-TRUST ME introduces a PascalCase nominal interface with one or more method signatures. YOU ARE JOHN CONNOR names the interface and, after for, one record or enum. Declarations may appear in any order. Reject duplicate types, implementation pairs and method names within a block. Require exactly the declared methods, with identical ordered parameter types, result type and DO IT marker. Parameter names may differ. The bootstrap supports one result or void per method.
+`TRUST ME` introduces a nominal interface with one or more method signatures. Use SCREAMING_SNAKE_CASE for the interface and method names. YOU ARE JOHN CONNOR names the interface and, after for, one record or enum. Declarations may appear in any order. Reject duplicate types, implementation pairs and method names within a block. Require exactly the declared methods, with identical ordered parameter types, result type and DO IT marker. Parameter names may differ. The bootstrap supports one result or void per method.
 
-A concrete value converts to an interface in a typed local initializer, assignment, argument or return only when the pair has an explicit implementation. Interface values cannot be fields, optional or collection elements. A receiver call x.m(args) requires a unique method on the static type. I.m(x, args) selects the named interface. Evaluate x once before the remaining arguments, from left to right. Calls on interface values select the implementation of the stored concrete type. A void call statement uses a local receiver name or a qualified call. Ordinary effect checks apply.
+A concrete value converts to an interface in a typed local initializer, assignment, argument or return only when the pair has an explicit implementation. Interface values cannot be fields, optional or collection elements. A receiver call such as `CURRENT_METER.READ(2)` requires a unique method on the static type. `READER.READ(CURRENT_METER, 2)` selects the named interface. Evaluate the receiver once before the remaining arguments, from left to right. Calls on interface values select the implementation of the stored concrete type. A void call statement uses a local receiver name or a qualified call. Ordinary effect checks apply.
 
 An implementation receives its immutable receiver as self and may leave it unused. Chaining passes the preceding value as receiver. User-visible pointers, inheritance, macros and implicit interface implementations are excluded.
 
@@ -240,11 +242,26 @@ When an assignment or loop clears a presence proof, E010 on a subsequent unguard
 
 A fallible operation returns a final optional error alongside its results. The bootstrap conservatively treats every final optional enum in a multiple-result signature as an error. Single results and other final types carry no such obligation. Test the original error directly against absence in a branch or return it as the final optional result. Checking a copy or discarding a bound error does not discharge the obligation. Each path leaving the binding scope must satisfy it. Overwriting the error requires a prior check and breaks the association with preceding values. A mutable error must also be checked before entering a loop, which conservatively breaks the association. Each result must be bound or explicitly discarded. Access a success-only result only on paths proving the error absent. A join keeps only facts true on all incoming paths. A non-empty error must be handled or returned. Discarding the error while retaining a success-only result is invalid. Discarding all outputs is explicit and valid.
 
+The [multiple-result example](./guide.html#multiple-results) checks `ERR` before reading `DATA`.
+
 ```text
-STAY HERE data, err = fs.read(path)
-WHAT IF THIS IS A DREAM err != NO CHANCE
-    TAKE IT BACK err
-TALK TO THE HAND data
+WHAT THE HELL ARE YOU PROBLEM
+    MISSING
+
+LEARN IT WELL FETCH(OK: bool) (int, PROBLEM?)
+    WHAT IF THIS IS A DREAM OK
+        TAKE IT BACK 42, NO CHANCE
+    TAKE IT BACK 0, PROBLEM.MISSING
+
+LEARN IT WELL ANSWER(OK: bool) int
+    STAY HERE DATA, ERR = FETCH(OK)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK DATA
+
+IT'S SHOWTIME
+    TALK TO THE HAND ANSWER(AFFIRMATIVE)
+    TALK TO THE HAND ANSWER(NEGATIVE)
 ```
 
 A parallel suite launches independent calls, then joins all children before the following statement. Bindings become visible after the join. Children cannot share mutable locals or consume sibling results. A failed child never implicitly cancels siblings. No detached tasks.

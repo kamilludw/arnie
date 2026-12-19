@@ -90,7 +90,7 @@ Run `build/arnie tokens examples/tokens.arn` to inspect source spans with the [s
 
 ## Status
 
-Declare multiple results with `(int, Problem?)` and bind both positions with `STAY HERE data, err = fetch(ok)`. Check that the final optional enum is absent before reading the data. Run `./build/arnie run examples/returns.arn` or see [multiple results](docs/guide.md#multiple-results).
+Declare multiple results with `(int, PROBLEM?)` and bind both positions with `STAY HERE DATA, ERR = FETCH(OK)`. Check that the final optional enum is absent before reading the data. Run `./build/arnie run examples/returns.arn` or see [multiple results](docs/guide.md#multiple-results).
 
 For independent calls, run `./build/arnie run examples/provenance.arn`. An unsafe read identifies the error to check and the call that produced it. See [finding the right error](docs/guide.md#finding-the-right-error).
 

@@ -76,16 +76,19 @@ constant    = "JUDGMENT DAY IS INEVITABLE", name, "=", expr, NL ;
 (* List lengths depend on available declaration storage. *)
 (* Bootstrap fields accept all parameter types except interfaces.
    Reject cycles even through optionals and collection elements. Named arguments construct records only. *)
-recordName  = ? PascalCase ASCII identifier with no underscores ? ;
+(* Record, enum, variant and interface names use upperName by default.
+   Only --legacy-names and explicit compatibility accept legacyNominal. *)
+recordName  = upperName | legacyNominal ;
+legacyNominal = ? legacy PascalCase ASCII identifier without underscores ? ;
 record      = "WHAT'S IN THIS", recordName, NL, INDENT, field, NL, { field, NL }, DEDENT ;
-(* Enum and variant names follow the PascalCase rule for recordName.
+(* Enum names and variant names use the same recordName production.
    Bootstrap payload types are int, bool and string. Layout inspection
    uses the same grammar and requires no source annotations. *)
 enumeration = "WHAT THE HELL ARE YOU", recordName, NL, INDENT, variant, { variant }, DEDENT ;
 variant     = recordName, [ "(", type, { ",", type }, ")" ], NL ;
-(* Bootstrap interface names are PascalCase. Methods omit implicit self,
+(* Interface methods omit implicit self,
    use one result or void and must match effects exactly. Call as
-   receiver.method(args) or Interface.method(receiver, args). *)
+   CURRENT_METER.READ(2) or READER.READ(CURRENT_METER, 2). *)
 interface   = "TRUST ME", recordName, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;
 implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
                  function, { function }, DEDENT ;
@@ -156,7 +159,8 @@ atom        = "self" | builtin
             | name | "GIVE ME THE GODDAMN PAGE", "(", ")" | "(", expr, ")"
             | "[", [ expressions ], "]" | "{", [ entries | expressions ], "}" ;
 entries     = expr, ":", expr, { ",", expr, ":", expr } ;
-(* The default selects upperName. Compatibility also accepts context-specific legacy names. *)
+(* The default selects upperName. --legacy-names selects the legacy productions.
+   Explicit compatibility accepts both conventions. *)
 name        = upperName | legacyName ;
 upperName   = upper, { upper | digit }, { "_", ( upper | digit ), { upper | digit } } ;
 upper       = ? ASCII A through Z ? ;
