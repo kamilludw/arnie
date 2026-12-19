@@ -129,7 +129,7 @@ DO IT LEARN IT WELL tokens(start: int, variant: bool, depth: int) int
             kind = Boundary.Close
         WHAT IF THIS IS A DREAM c == 44 || c == 58 || c == 63
             tight = AFFIRMATIVE
-        WHAT IF THIS IS A DREAM (next == 61 && (c == 43 || c == 45 || c == 42 || c == 47 || c == 61 || c == 60 || c == 62 || c == 33)) || ((c == 38 || c == 124) && next == c)
+        WHAT IF THIS IS A DREAM (c == 61 && next == 62) || (next == 61 && (c == 43 || c == 45 || c == 42 || c == 47 || c == 61 || c == 60 || c == 62 || c == 33)) || ((c == 38 || c == 124) && next == c)
             end += 1
         I GUESS NOT
             WHAT IF THIS IS A DREAM c == 33 || (c == 45 && prev != Boundary.Operand && prev != Boundary.Name && prev != Boundary.Close)

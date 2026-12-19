@@ -35,7 +35,9 @@ static void add_io_error(void) {
     insert_name(&record_names,records,sizeof *records,record_count++);
 }
 
+static const char *callback_name(Type t);
 static const char *type_name(Type t) {
+    if (t >= CALLBACK) return "callback";
     if (t >= LIST) {
         static char names[2][76];
         static int slot;
@@ -51,6 +53,7 @@ static const char *type_name(Type t) {
 }
 
 static const char *ctype_name(Type t) {
+    if (t >= CALLBACK) return callback_name(t);
     if (t >= MAP) return "Map";
     if (t >= LIST) return "List";
     static const char *options[] = {"OptInt","OptBool","OptString","OptBytes","OptFloat"};

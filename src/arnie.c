@@ -337,7 +337,7 @@ static void name(char *buf) { identifier(buf,false,false); }
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
-enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, ABSENT = -1-VOID };
+enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, CALLBACK = 1<<30, ABSENT = -1-VOID };
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
@@ -685,6 +685,7 @@ static Value atom(Type context) {
     if (take("(")) return call(s,start,false,0);
     Local *l = find(s);
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
+    if (l->v.type >= CALLBACK) fail(10,"call the callback or pass it to a callback parameter");
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;

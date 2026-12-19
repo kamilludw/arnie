@@ -129,6 +129,37 @@ static Type parse_type(bool result) {
                    : "expected int, float, bool, string or bytes");
 }
 
+// Each parameter owns a signature. Forwarding checks structure, not table identity.
+static Function *callbacks;
+static int callback_count, callback_capacity;
+
+static const char *callback_name(Type t) { return callbacks[t-CALLBACK].name; }
+
+static Type callback_type(Span decl) {
+    if (callback_count == callback_capacity)
+        callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+    Function *f = &callbacks[callback_count];
+    f->decl = decl;
+    snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+    if (!take(")")) {
+        do {
+            Type t = scalar_type();
+            if (t == VOID) fail(17,"expected a scalar callback input");
+            if (f->arity == f->capacity) f->params = grow(f->params,&f->capacity,sizeof *f->params);
+            f->params[f->arity++] = (Parameter){.type=t,.decl=decl};
+        } while (take(","));
+        if (!take(")")) fail(17,"expected ')' after callback inputs");
+    }
+    if (!take("=>")) fail(17,"expected => after callback inputs");
+    f->result = scalar_type();
+    if (f->result == VOID || take("?")) fail(17,"expected one scalar callback result");
+    emit("typedef %s (*%s)(",ctype_name(f->result),f->name);
+    if (!f->arity) emit("void");
+    for (int i=0; i<f->arity; i++) emit("%s%s",i ? "," : "",ctype_name(f->params[i].type));
+    emit(");\n");
+    return CALLBACK + callback_count++;
+}
+
 static void prototype(Function *f, bool definition) {
     if (f->result_count) emit("static Results%d fn%d(",f->id,f->id);
     else emit("static %s fn%d(",ctype_name(f->result),f->id);
@@ -210,7 +241,7 @@ static void signature(Implementation *block) {
                 diagnostic(9,p->decl,f->params[j].decl,"duplicate parameter");
             insert_name(&names,f->params,sizeof *f->params,f->arity);
             if (!take(":")) fail(17,"parameter requires an explicit type");
-            p->type = parse_type(false);
+            p->type = !block && take("(") ? callback_type(p->decl) : parse_type(false);
             f->arity++;
         } while (take(","));
         release_index(&names);
@@ -314,6 +345,35 @@ static bool closes_return(void) {
     return !*p || *p == '#';
 }
 
+// Callback arguments are names only. Never coerce or cast a function pointer.
+static Value callback_argument(Type t) {
+    spaces();
+    char *start = cur, key[64];
+    if (!isalpha((unsigned char)*cur)) fail(10,"expected a named callback");
+    name(key);
+    Span use = expression(start);
+    Function *expected = &callbacks[t-CALLBACK];
+    Local *local = find(key);
+    if (local && local->v.type < CALLBACK)
+        diagnostic(10,use,local->v.at,"expected a function");
+    Function *actual = local ? &callbacks[local->v.type-CALLBACK] : lookup(key);
+    if (!actual) diagnostic(19,use,none,"unknown callback");
+    if (actual->effect) diagnostic(18,use,actual->decl,"callback must be pure");
+    if (actual->arity != expected->arity)
+        diagnostic(21,use,expected->decl,"callback arity mismatch");
+    if (actual->result_count || actual->result != expected->result)
+        diagnostic(10,use,expected->decl,"callback result mismatch");
+    for (int i=0; i<actual->arity; i++)
+        if (actual->params[i].type != expected->params[i].type)
+            diagnostic(10,use,expected->decl,"callback input mismatch");
+    if (local) {
+        local->read = true;
+        return (Value){.type=t,.id=local->v.id,.at=use};
+    }
+    emit("%s v%d = fn%d;\n",ctype_name(t),++temp,actual->id);
+    return (Value){.type=t,.id=temp,.at=use};
+}
+
 static Value invoke(Function *f, const char *s, char *start, bool statement, int targets, Value receiver) {
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
@@ -338,7 +398,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (!take(")")) {
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
-            Value arg = contextual(expected_expr(1,f->params[n].type),f->params[n].type);
+            Type t = f->params[n].type;
+            Value arg = t >= CALLBACK ? callback_argument(t) : contextual(expected_expr(1,t),t);
             if (arg.type != f->params[n].type)
                 mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
             args[n++] = arg.id;
@@ -371,7 +432,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         else if (targets) emit("Results%d v%d = ",f->id,v.id);
         else emit("%s v%d = ",ctype_name(v.type),v.id);
     }
-    if (f->id < 0) emit("%s(",f->name);
+    if (!f->contract && receiver.id) emit("v%d(",receiver.id);
+    else if (f->id < 0) emit("%s(",f->name);
     else emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i ? "," : "",args[i]);
     emit(");\n");
@@ -396,6 +458,11 @@ static Value module_call(char *alias, char *start, bool statement, int targets, 
 }
 
 static Value call(const char *s, char *start, bool statement, int targets) {
+    Local *l = callback_count ? find(s) : NULL;
+    if (l && l->v.type >= CALLBACK) {
+        l->read = true;
+        return invoke(&callbacks[l->v.type-CALLBACK],s,start,statement,targets,l->v);
+    }
     return invoke(callable(s),s,start,statement,targets,(Value){0});
 }
 

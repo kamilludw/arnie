@@ -32,6 +32,14 @@ static const char *symbol_module(Span decl) {
 }
 
 static void write_type(FILE *out, Type t) {
+    if (t >= CALLBACK) {
+        Function *f = &callbacks[t-CALLBACK];
+        fputs("\"(",out);
+        for (int i=0; i<f->arity; i++)
+            fprintf(out,"%s%s",i ? ", " : "",type_name(f->params[i].type));
+        fprintf(out,") => %s\"",type_name(f->result));
+        return;
+    }
     bool optional = t < 0;
     if (optional) t = wrapped(t);
     bool map = t >= MAP, list = !map && t >= LIST;

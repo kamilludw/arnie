@@ -95,7 +95,7 @@ static void format_tokens(FILE *dst, bool variant_line, int nesting) {
         } else if (c == ')' || c == ']' || c == ',' || c == ':' || c == '?') {
             tight = true;
             if (c == ')' || c == ']') kind = CLOSE;
-        } else if ((*cur == '=' && strchr("+-*/=<>!",c)) ||
+        } else if ((c == '=' && *cur == '>') || (*cur == '=' && strchr("+-*/=<>!",c)) ||
                    ((c == '&' || c == '|') && *cur == c)) {
             cur++;
         } else if (c == '!' || (c == '-' && prev != OPERAND && prev != IDENT && prev != CLOSE)) {
