@@ -16,7 +16,9 @@ The C built-in table in `src/arnie.c` checks two arguments of the selected type 
 
 ## Language server
 
-The mixed compiler and bootstrap embed src/lsp.py and launch it with Python isolated mode on `lsp`. The server treats document URIs as opaque keys and checks snapshots serially in a private temporary directory. It never executes user code or writes the editor’s file. Each accepted revision runs `context --module .` on the snapshot. On success the server caches signatures and identifier byte offsets from `--name-sites check`. On failure it runs `check --json` for the primary diagnostic. Processes isolate the compiler’s global state. Changes are incremental at the protocol boundary. Each analysis checks the full document twice. Hover and completion reuse cached data until the next revision or close.
+The mixed compiler and bootstrap embed src/lsp.py and launch it with Python isolated mode on `lsp`. The server treats document URIs as opaque keys and checks snapshots serially in a private temporary directory. It never executes user code or writes the editor’s file. Each accepted revision runs `context --module .` on the snapshot. On success the server caches signatures and resolved sites from the private `--bindings check` stream. On failure it runs `check --json` for the primary diagnostic. Processes isolate the compiler’s global state. Changes are incremental at the protocol boundary. Each analysis checks the full document twice. Read-only queries reuse cached data until the next revision or close.
+
+The checker emits declaration byte offsets, names and kinds. Uses point to their declaration and direct calls also identify the enclosing body. Record construction and access use the field selected from the concrete record. The server deduplicates repeated visits by byte offset and converts sorted sites to UTF-16 ranges in a forward pass. Rename checks a second private snapshot. Comparing each use’s declaration by source order preserves identity even when edits shift later byte offsets. A failed preview leaves the original index intact. The migration stream and emitted C remain unchanged.
 
 ## API documentation
 

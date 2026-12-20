@@ -2032,3 +2032,11 @@ These Darwin arm64 measurements at 6a56ade include process startup and file read
 After one warmup, nine separate launches of `sh tests/milestones/0.76.2.sh "$PWD/build/arnie"` took a median 99.466 ms. The same procedure for `python3 tests/lines.py build/arnie` took 454.553 ms. These costs include compilation. The extended test also runs sanitized generated C with a four-byte stdio buffer, a split CRLF and a million-byte overflow followed by further reads.
 
 The paired `make bench BASELINE=/path/to/0.76.1/arnie` validated outputs and reported no warnings. Checking 4,000 bindings took a median 3.5791 ms on the baseline and 3.6357 ms on the candidate. Peak RSS for this check was 2,670,592 bytes on both. Both emitted 8,652 bytes of C for the recurrence. This standard workload does not exercise line reads.
+
+## 0.77.0 · Semantic navigation
+
+### Navigation costs
+
+On Darwin arm64 with Apple Clang 21, `make bench BASELINE=/path/to/0.76.2/arnie` at 5654902 with VERSION 0.77.0 validated outputs and reported no warnings. Nine paired samples gave medians of 4.2959 and 3.9983 ms checking 4,000 bindings, 39.5925 and 39.0536 ms building the native workload and 10.9558 and 11.1254 ms running it. Both emitted 8,652 C bytes. Check peak RSS rose from 2,670,592 to 2,686,976 bytes. Concurrent testing and process startup affect these measurements. They do not establish a speedup.
+
+Warm up each command once, then time nine separate Python subprocess launches with output captured and success required. The median for `sh tests/milestones/0.77.0.sh "$PWD/build/arnie"` was 206.4739 ms including checking, field rename, native rebuild and execution. For `python3 tests/navigation.py build/arnie` the median was 118.9862 ms including server startup, repeated calls, valid and invalid previews and an invalidating edit. The previous release rejects these requests. These small standalone files do not measure latency on large buffers.

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.77.0 · Semantic navigation
+
+The mixed compiler and bootstrap add [definition lookup, references, incoming calls and rename previews](./guide.html#navigate-a-checked-file) for checked standalone editor buffers. Hover now respects declaration identity. Rename excludes methods. No source syntax or runtime changes. Run `make`, `build/arnie run examples/navigation.arn` and `python3 tests/navigation.py build/arnie`. See [editor costs](./performance.html#navigation-costs).
+
 ## 0.76.2 · Buffered line reads
 
 Run `make`, `build/arnie run examples/streams/lines.arn` and `python3 tests/lines.py build/arnie`. The mixed compiler and bootstrap add [ioReadLine](./guide.html#read-a-bounded-line) with ordinary guarded results and no syntax changes. Payloads are limited to 65,536 bytes. Oversized lines drain through LF or EOF and return Argument. Existing chunk operations and the public IR are unchanged. See the [comparison with chunk reads](./performance.html#counting-lines).

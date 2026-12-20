@@ -1540,11 +1540,33 @@ IT'S SHOWTIME
 
 Hover over the call to see `DOUBLE(N: int) int`. Ask for completion with the cursor just after `DOU` inside that name. Delete the final E in the call to get E019. Restore the E to clear it. Run `build/arnie run examples/editor/main.arn` to print `😀 42`. To replay the edit without an editor, use `sh tests/milestones/0.76.0.sh "$PWD/build/arnie"`.
 
+### Navigate a checked file
+
+Open `examples/navigation.arn` with the server connected. Run `build/arnie run examples/navigation.arn` to print 9.
+
+```text
+WHAT'S IN THIS LEFT
+    VALUE: int
+
+WHAT'S IN THIS RIGHT
+    VALUE: int
+
+LEARN IT WELL READ(A: LEFT) int
+    TAKE IT BACK A.VALUE
+
+IT'S SHOWTIME
+    STAY HERE A = LEFT(VALUE = 4)
+    STAY HERE B = RIGHT(VALUE = 5)
+    TALK TO THE HAND READ(A) + B.VALUE
+```
+
+Go to definition from `A.VALUE` to reach the field of `LEFT`. Find references with declarations included to see that field, its constructor label and its read. Preview a rename to `COUNT`. The declaration in `RIGHT`, its constructor label and the read through B stay unchanged. Apply the edits in your client and run the file again to check the result. Open incoming calls on `READ` to see the call from `IT'S SHOWTIME`.
+
 ## Current limits
 
 Line reads accept 0–65,536 payload bytes on the native compiler and bootstrap. Draining an oversized line bounds storage but can block indefinitely on an open pipe.
 
-The editor command requires Python 3.9 or later. Each open buffer is a standalone file. Imports from your workspace are unavailable. A failing check clears the symbol list. Queries cover top-level declarations only. See the [protocol limits](./spec.html#editor-protocol).
+The editor command requires Python 3.9 or later. Each open buffer is a standalone file. Imports from your workspace are unavailable. A failing check clears the symbol list. Completion and hover cover top-level names. Navigation stays within the current document. Rename excludes methods, and incoming calls cover direct calls to named functions. See the [protocol limits](./spec.html#editor-protocol).
 
 URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
 
