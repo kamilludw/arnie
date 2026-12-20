@@ -17,6 +17,7 @@ static int record_capacity;
 static Index record_names;
 static int record_count;
 static Type io_error;
+static bool has_archives;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write"};
 
@@ -424,6 +425,9 @@ static void detect_host(const char *s, bool *host) {
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
         if (!strncmp(p+1,"Log",3)) *host = has_logging = true;
+        if (!strncmp(p+1,"Tar",3) || !strncmp(p+1,"Zip",3) ||
+            !strncmp(p+1,"Untar",5) || !strncmp(p+1,"Unzip",5))
+            *host = has_archives = has_lists = true;
         if (!strncmp(p+1,"Gzip",4) || !strncmp(p+1,"Gunzip",6) ||
             !strncmp(p+1,"Deflate",7) || !strncmp(p+1,"Inflate",7))
             *host = has_compression = has_streams = true;
@@ -449,7 +453,7 @@ static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!has_compression || !has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
+        if (!has_archives || !has_compression || !has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -645,6 +649,13 @@ static void collect_records(void) {
         if (has_streams) emit("%s",
 #include "../build/streams.inc"
         );
+        if (has_archives) {
+            emit("enum { ARCH_NAME=%d, ARCH_DATA=%d, ARCH_MODE=%d };\n",STR,BYTES,INT);
+            static const char *const chunks[] = {
+#include "../build/archives.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
         if (has_compression) {
             static const char *const chunks[] = {
 #include "../build/compression.inc"

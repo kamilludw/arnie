@@ -65,7 +65,14 @@ static Function *callable(const char *s) {
     static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
     static Type capture[4] = {INT,BYTES,BOOL};
     static Parameter codec[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT}};
+    static Parameter pack[] = {{.type=LIST+STR},{.type=LIST+BYTES},{.type=LIST+INT},{.type=INT},{.type=INT}};
+    static Parameter unpack[] = {{.type=BYTES},{.type=INT},{.type=INT}};
+    static Type entries[4] = {LIST+STR,LIST+BYTES,LIST+INT};
     static Function host[] = {
+        {.name="ioTar",.arity=5,.params=pack,.results=read_file,.result_count=2},
+        {.name="ioZip",.arity=5,.params=pack,.results=read_file,.result_count=2},
+        {.name="ioUntar",.arity=3,.params=unpack,.results=entries,.result_count=4},
+        {.name="ioUnzip",.arity=3,.params=unpack,.results=entries,.result_count=4},
         {.name="ioGzip",.arity=4,.params=codec},
         {.name="ioGunzip",.arity=4,.params=codec},
         {.name="ioDeflate",.arity=4,.params=codec},
@@ -835,6 +842,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         if (targets && f->id < 0) {
             const char *result = !strcmp(s,"ioOptions") ? "IoOptions" :
                                  !strcmp(s,"ioRun") ? "IoCapture" :
+                                 targets == 4 && v.type == LIST+STR ? "IoEntries" :
                                  v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?
                                  "IoMetadata" : v.type == INT ? "IoHandle" : "IoResult";
             emit("%s v%d = ",result,v.id);

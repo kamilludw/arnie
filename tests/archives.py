@@ -61,7 +61,8 @@ IT'S SHOWTIME
     STAY HERE EMPTY, OK = io{kind}([], [], [], 0, 0)
     WHAT IF THIS IS A DREAM OK == NO CHANCE
         STAY HERE _, _, _, DONE = {read}(EMPTY, 0, 0)
-        TALK TO THE HAND DONE == NO CHANCE
+        WHAT IF THIS IS A DREAM DONE == NO CHANCE
+            TALK TO THE HAND AFFIRMATIVE
     STAY HERE RAW, ERR = ioRead("in")
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         STAY HERE N, D, M, E = {read}(RAW, MARK(2), MARK(3))
