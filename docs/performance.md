@@ -2071,3 +2071,18 @@ do
     python3 tests/paths.py "$compiler" || exit 1
 done
 ```
+
+## Quick fix costs
+
+On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, run `make bench BASELINE=/path/to/0.77.2/build/arnie`. Nine alternating rounds on one host gave these medians in milliseconds. The 0.78.0 candidate validated all outputs and produced no timing warnings. Both versions emitted 8,652 bytes of C, built a 33,432-byte native program and used 2,670,592 peak resident bytes checking 4,000 bindings.
+
+| Workload | 0.77.2 | 0.78.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.5263 | 3.5120 |
+| Format check 4,000 bindings | 10.2790 | 10.2429 |
+| Native build | 35.4898 | 35.9147 |
+| Integer recurrence | 9.6978 | 9.6840 |
+
+The paired workloads exclude editor requests. One run of `/usr/bin/time -p sh tests/milestones/0.78.0.sh "$PWD/build/arnie"` took 1.18 s and the same test with `build/bootstrap` took 0.91 s. These wall times include repeated server startup, diagnostics, stale version and failure cases, and a native run. A matching preview checks the entire repaired document once. The test does not isolate interactive latency or establish a speedup.
+
+At 3ebd520 on the same host, one run of `/usr/bin/time -p make sanitize` took 295.53 s and the subsequent `/usr/bin/time -p make verify` took 190.12 s including rebuild. Both passed.
