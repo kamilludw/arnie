@@ -27,6 +27,9 @@ with tempfile.TemporaryDirectory() as d:
     path.write_text("""LEARN IT WELL PURE() int
     STAY HERE _, _, _, _, _, _ = ioOptions("p", [])
     TAKE IT BACK 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND PURE()
 """)
     invoke("check", path, error="E018")
     path.write_text("""IT'S SHOWTIME
