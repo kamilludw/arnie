@@ -31,6 +31,7 @@ static void add_io_error(void) {
                   .optional="IoError?",.enumeration=true};
     for (size_t i=0; i<sizeof io_variants/sizeof *io_variants; i++) {
         if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
+        if (!has_tcp && !strcmp(io_variants[i],"Timeout")) continue;
         strcpy(r->fields[r->size].name,io_variants[i]);
         insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
     }
@@ -425,7 +426,13 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
-        if (!strncmp(p+1,"Tcp",3)) *host = has_tcp = has_streams = true;
+        // TCP calls return multiple results and must start the initializer.
+        // A quoted example must not change IoError exhaustiveness.
+        if (!strncmp(p+1,"Tcp",3) && s+strcspn(s,"\"#") > p) {
+            const char *eq = strchr(s,'=');
+            if (eq && eq+1+strspn(eq+1," ") == p-1)
+                *host = has_tcp = has_streams = true;
+        }
         if (!strncmp(p+1,"WithStream",10)) *host = has_scope = has_streams = true;
         if (!strncmp(p+1,"Log",3)) *host = has_logging = true;
         if (!strncmp(p+1,"Tar",3) || !strncmp(p+1,"Zip",3) ||
@@ -627,7 +634,6 @@ static void collect_records(void) {
     if (host) {
         Record *r = &records[io_error-RECORD];
         for (int i=0; i<r->size; i++) {
-            if (!has_tcp && !strcmp(r->fields[i].name,"Timeout")) continue;
             emit("static const OptIoError io%sError = {1,{%d}};\n",r->fields[i].name,i);
         }
         emit("%s",

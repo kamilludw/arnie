@@ -103,8 +103,8 @@ static uint64_t make_key(int id, long *size) {
 }
 
 static void lookup_cache(void) {
-    if (fprintf(shared_key,"features %d%d%d%d%d%d\n",has_lists,has_maps,has_optional,
-                has_interfaces,!!io_error,has_streams)<0) cache_error();
+    if (fprintf(shared_key,"features %d%d%d%d%d%d%d\n",has_lists,has_maps,has_optional,
+                has_interfaces,!!io_error,has_streams,has_tcp)<0) cache_error();
     for (int id=0; id<module_count; id++) {
         long size;
         uint64_t key = make_key(id,&size);
