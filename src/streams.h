@@ -5,7 +5,7 @@ struct Stream {
     Stream *next;
     FILE *file;
     int64_t id, offset;
-    int writing, failed;
+    int writing, failed, borrowed;
     uint64_t line, field, issue_line;
     const char *issue;
 };
@@ -20,7 +20,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (!file) return (IoHandle){0,ioOpenError};
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Stream){streams,file,++ioSerial,0,writing,0,1,0,0,NULL};
+    *s = (Stream){streams,file,++ioSerial,0,writing,0,0,1,0,0,NULL};
     streams = s;
     return (IoHandle){s->id,{0}};
 }
@@ -86,7 +86,7 @@ static IoHandle ioWriteSome(int64_t id, String *data) {
 static OptIoError ioClose(int64_t id) {
     Stream **p = ioFind(id);
     Stream *s = *p;
-    if (!s) return ioArgumentError;
+    if (!s || s->borrowed) return ioArgumentError;
     *p = s->next;
     int failed = fclose(s->file) || s->failed;
     OptIoError error = s->writing ? ioWriteError : ioReadError;

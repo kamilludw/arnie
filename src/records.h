@@ -18,6 +18,7 @@ static Index record_names;
 static int record_count;
 static Type io_error;
 static bool has_archives;
+static bool has_scope;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write"};
 
@@ -424,6 +425,7 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
+        if (!strncmp(p+1,"WithStream",10)) *host = has_scope = has_streams = true;
         if (!strncmp(p+1,"Log",3)) *host = has_logging = true;
         if (!strncmp(p+1,"Tar",3) || !strncmp(p+1,"Zip",3) ||
             !strncmp(p+1,"Untar",5) || !strncmp(p+1,"Unzip",5))
@@ -453,7 +455,7 @@ static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!has_archives || !has_compression || !has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
+        if (!has_scope || !has_archives || !has_compression || !has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }

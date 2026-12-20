@@ -33,6 +33,7 @@ static Function *lookup(const char *s) { return lookup_in(module,s); }
 #include "native.h"
 static bool driver_source;
 
+static Function scoped_stream = {.name="ioWithStream",.id=-1,.effect=true,.arity=3,.result=INT,.result_count=3};
 static Function logger = {.name="ioLog",.id=-1,.effect=true};
 
 // User functions take precedence. Host calls reuse argument and result checks.
@@ -50,6 +51,7 @@ static Function *callable(const char *s) {
             if (!strcmp(s,adapter[i].name)) return &adapter[i];
     }
     if (!io_error) return NULL;
+    if (has_scope && !strcmp(s,scoped_stream.name)) return &scoped_stream;
     if (has_logging && !strcmp(s,logger.name)) return &logger;
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
     static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
@@ -255,6 +257,28 @@ static void list_callbacks(void) {
 }
 
 // Intern the two effectful signatures before module workers start.
+static void stream_callback(void) {
+    static Parameter params[] = {{.type=STR},{.type=BOOL},{0}};
+    static Type results[] = {INT,0,0};
+    scoped_stream.params = params;
+    scoped_stream.results = results;
+    results[1] = results[2] = wrapped(io_error);
+    if (callback_count == callback_capacity)
+        callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+    Function *f = &callbacks[callback_count];
+    snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+    f->effect = true;
+    f->result = INT;
+    f->arity = f->capacity = 1;
+    f->params = resize(NULL,0,1,sizeof *f->params);
+    f->params[0].type = INT;
+    Type t = params[2].type = intern_callback(f);
+    emit("typedef %s StreamBody;\n#define streamBody invoke%s\n",ctype_name(t),ctype_name(t));
+    emit("%s",
+#include "../build/scope.inc"
+    );
+}
+
 static void logging_callbacks(void) {
     static Parameter params[] = {{.type=STR},{.type=STR},{0},{0},{.type=STR}};
     logger.params = params;
@@ -840,7 +864,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (!statement) {
         v.id = ++temp;
         if (targets && f->id < 0) {
-            const char *result = !strcmp(s,"ioOptions") ? "IoOptions" :
+            const char *result = f == &scoped_stream ? "IoScope" :
+                                 !strcmp(s,"ioOptions") ? "IoOptions" :
                                  !strcmp(s,"ioRun") ? "IoCapture" :
                                  targets == 4 && v.type == LIST+STR ? "IoEntries" :
                                  v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?
