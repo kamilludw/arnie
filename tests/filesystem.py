@@ -114,3 +114,29 @@ example = Path("examples/filesystem/inspect.arn")
 golden = Path("tests/output/inspect.txt").read_bytes()
 subprocess.run([sys.argv[1], "fmt", example, "--check"], check=True)
 assert subprocess.check_output([sys.argv[1], "run", example], timeout=20) == golden
+
+# Force the six random suffix bytes to match the requested, absent basename.
+# At the commit point the destination must still be absent.
+with tempfile.TemporaryDirectory() as d:
+    path = Path(d) / "collision.arn"
+    c = invoke("emit-c", """IT'S SHOWTIME
+    STAY HERE ERR = ioReplace(".arnie.123456", bytes.encode("new"))
+    TALK TO THE HAND ERR == NO CHANCE
+""")
+    c = c.replace("#include <unistd.h>", """#include <unistd.h>
+#include <fcntl.h>
+static int stage(char *name) {
+    strcpy(name+strlen(name)-6,"123456");
+    return open(name,O_CREAT|O_EXCL|O_RDWR,0600);
+}
+static int commit(const char *tmp,const char *target) {
+    if (access(target,F_OK) == 0) exit(99);
+    return rename(tmp,target);
+}
+#define mkstemp stage
+#define rename commit""")
+    subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", path.with_suffix("")],
+                   input=c, text=True, check=True)
+    assert subprocess.check_output(["./collision"], cwd=d) == b"AFFIRMATIVE\n"
+    assert (Path(d) / ".arnie.123456").read_bytes() == b"new"
+    assert "signal(SIGPIPE" not in c
