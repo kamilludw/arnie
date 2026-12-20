@@ -626,8 +626,10 @@ static void collect_records(void) {
     );
     if (host) {
         Record *r = &records[io_error-RECORD];
-        for (int i=0; i<r->size; i++)
+        for (int i=0; i<r->size; i++) {
+            if (!has_tcp && !strcmp(r->fields[i].name,"Timeout")) continue;
             emit("static const OptIoError io%sError = {1,{%d}};\n",r->fields[i].name,i);
+        }
         emit("%s",
 #include "../build/io.inc"
         );
