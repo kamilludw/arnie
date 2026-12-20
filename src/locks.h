@@ -98,7 +98,7 @@ static void lock_record(int id, const char *version) {
         hash_package(pkg,digest);
         n = snprintf(record,sizeof record,"%s %s ",pkg->name,version);
     } else {
-        hash_file(manifests[0],digest);
+        hash_file(packages[0].file,digest);
         n = snprintf(record,sizeof record,"root ");
     }
     for (size_t i=0; i<sizeof digest; i++) {

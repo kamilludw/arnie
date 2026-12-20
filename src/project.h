@@ -1,6 +1,6 @@
 // A manifest at the operand root opts the reachable graph into project mode.
-static char *manifests[2*MAX_FILES+1];
 #include "versions.h"
+static char *manifests[MAX_FILES+PACKAGES+1];
 static int manifest_count;
 
 static char *read_identity(int id) {
@@ -18,6 +18,7 @@ static char *read_identity(int id) {
     }
     manifests[manifest_count++] = file;
     if (!id) {
+        packages[0].file = file;
         read_manifest(file,0,NULL);
         open_lock();
         lock_record(0,NULL);
