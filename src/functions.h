@@ -70,7 +70,14 @@ static Function *callable(const char *s) {
     static Parameter pack[] = {{.type=LIST+STR},{.type=LIST+BYTES},{.type=LIST+INT},{.type=INT},{.type=INT}};
     static Parameter unpack[] = {{.type=BYTES},{.type=INT},{.type=INT}};
     static Type entries[4] = {LIST+STR,LIST+BYTES,LIST+INT};
+    static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
     static Function host[] = {
+        {.name="ioTcpListen",.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioTcpPort",.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioTcpConnect",.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioTcpAccept",.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioTcpRead",.arity=3,.params=codec,.results=read_file,.result_count=2},
+        {.name="ioTcpWrite",.arity=3,.params=tcp_write,.results=handle,.result_count=2},
         {.name="ioTar",.arity=5,.params=pack,.results=read_file,.result_count=2},
         {.name="ioZip",.arity=5,.params=pack,.results=read_file,.result_count=2},
         {.name="ioUntar",.arity=3,.params=unpack,.results=entries,.result_count=4},

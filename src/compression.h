@@ -30,7 +30,7 @@ static OptIoError codecRead(Stream *r, z_stream *z, Bytef *buffer, int64_t *left
 
 static OptIoError codecTransfer(int64_t reader, int64_t writer, int64_t input,
                                 int64_t output, int encode, int bits) {
-    Stream *r = *ioFind(reader), *w = *ioFind(writer);
+    Stream *r = ioFile(reader), *w = ioFile(writer);
     if (!r || r->writing || !w || !w->writing || input < 0 || output < 0)
         return ioArgumentError;
     if (r->failed) return ioReadError;

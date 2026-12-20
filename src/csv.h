@@ -10,7 +10,7 @@ static int csvByte(Stream *s) {
 }
 
 static IoNames ioCsvRead(int64_t id) {
-    Stream *s = *ioFind(id);
+    Stream *s = ioFile(id);
     if (!s || s->writing) return (IoNames){{0},ioArgumentError};
     enum { START, PLAIN, QUOTED, CLOSED } state = START;
     IoNames out = {0};
@@ -87,7 +87,7 @@ static IoNames ioCsvRead(int64_t id) {
 }
 
 static IoResult ioCsvIssue(int64_t id) {
-    Stream *s = *ioFind(id);
+    Stream *s = ioFile(id);
     if (!s || s->writing) return (IoResult){&ioEmpty,ioArgumentError};
     if (!s->issue) return (IoResult){&ioEmpty,{0}};
     char buf[128];
@@ -100,7 +100,7 @@ static IoResult ioCsvIssue(int64_t id) {
 
 // Quote every field. Write contiguous spans, doubling embedded quotes.
 static OptIoError ioCsvWrite(int64_t id, List row) {
-    Stream *s = *ioFind(id);
+    Stream *s = ioFile(id);
     if (!s || !s->writing || !row.length) return ioArgumentError;
     for (int64_t i=0; i<row.length; ++i) {
         String *v = ((String **)row.store->items)[i];

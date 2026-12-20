@@ -1,11 +1,11 @@
 // IR: io
-// Newest first. Monotonic IDs keep stale handles from naming reopened files.
+#include <unistd.h>
 typedef struct Stream Stream;
 struct Stream {
     Stream *next;
     FILE *file;
     int64_t id, offset;
-    int writing, failed, borrowed;
+    int writing, failed, borrowed, fd, listener;
     uint64_t line, field, issue_line;
     const char *issue;
 };
@@ -20,7 +20,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (!file) return (IoHandle){0,ioOpenError};
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Stream){streams,file,++ioSerial,0,writing,0,0,1,0,0,NULL};
+    *s = (Stream){streams,file,++ioSerial,0,writing,0,0,-1,0,1,0,0,NULL};
     streams = s;
     return (IoHandle){s->id,{0}};
 }
@@ -33,13 +33,18 @@ static Stream **ioFind(int64_t id) {
     return p;
 }
 
-static IoHandle ioOffset(int64_t id) {
+static Stream *ioFile(int64_t id) {
     Stream *s = *ioFind(id);
+    return s && s->file ? s : NULL;
+}
+
+static IoHandle ioOffset(int64_t id) {
+    Stream *s = ioFile(id);
     return s ? (IoHandle){s->offset,{0}} : (IoHandle){0,ioArgumentError};
 }
 
 static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
-    Stream *s = *ioFind(id);
+    Stream *s = ioFile(id);
     if (!s || s->writing || count < 0 || count > 65536)
         return (IoResult){&ioEmpty,ioArgumentError};
     if (count > INT64_MAX - s->offset) s->failed = 1;
@@ -74,7 +79,7 @@ static IoHandle ioSubmitBytes(Stream *s, const char *bytes, size_t count, int al
     return (IoHandle){(int64_t)n,{0}};
 }
 static IoHandle ioSubmit(int64_t id, String *data, int allow_short) {
-    Stream *s = *ioFind(id);
+    Stream *s = ioFile(id);
     if (!s || !s->writing) return (IoHandle){0,ioArgumentError};
     return ioSubmitBytes(s,data->bytes,data->length,allow_short);
 }
@@ -88,7 +93,7 @@ static OptIoError ioClose(int64_t id) {
     Stream *s = *p;
     if (!s || s->borrowed) return ioArgumentError;
     *p = s->next;
-    int failed = fclose(s->file) || s->failed;
+    int failed = s->file ? fclose(s->file) || s->failed : close(s->fd);
     OptIoError error = s->writing ? ioWriteError : ioReadError;
     free(s);
     return failed ? error : (OptIoError){0};
