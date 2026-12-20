@@ -15,6 +15,7 @@ static IoNames ioCsvRead(int64_t id) {
     enum { START, PLAIN, QUOTED, CLOSED } state = START;
     IoNames out = {0};
     size_t used = 0, capacity = 128;
+    uint64_t first_line = s->line;
     char *buf = malloc(capacity);
     if (!buf) abort();
     s->issue = NULL;
@@ -38,6 +39,15 @@ static IoNames ioCsvRead(int64_t id) {
                 break;
             }
             if (utf8_length((const unsigned char *)buf,used) < 0) {
+                // Only rescan on failure. LF cannot split a valid scalar.
+                s->issue_line = first_line;
+                size_t start = 0;
+                for (size_t i=0; i<used; ++i) {
+                    if (buf[i] != '\n') continue;
+                    if (utf8_length((const unsigned char *)buf+start,i-start) < 0) break;
+                    ++s->issue_line;
+                    start = i+1;
+                }
                 s->issue = "invalid UTF-8";
                 if (c == '\n' || c == '\r') ++s->line;
                 break;
@@ -52,6 +62,7 @@ static IoNames ioCsvRead(int64_t id) {
                 if (c != EOF) ++s->line;
                 break;
             }
+            first_line = s->line;
             used = 0;
             state = START;
             continue;
