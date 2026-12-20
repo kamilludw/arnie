@@ -136,7 +136,8 @@ simple      = binding | assignment | callStatement
             | "NO FEAR", expr ;
 (* Native cancellation handles use only STAY HERE name = task.deadline(expr)
    or STAY HERE name = task.child(name, expr). YOU'RE FIRED names a handle.
-   task.snapshot(name) is an int expression. *)
+   task.snapshot(name) is an int expression.
+   task.wait(name, expr) is an effectful bool? expression with an int delay. *)
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
 (* ioTcpListen, ioTcpPort, ioTcpConnect, ioTcpAccept, ioTcpRead and ioTcpWrite
    use ordinary guarded two-result bindings. ioClose accepts socket handles. *)

@@ -125,3 +125,7 @@ int main(void) {
         start, used = time.monotonic(), cpu()
         assert run(exe) == "NEGATIVE\n"
         print(f"10000 cancellations, 0 outstanding waits. Elapsed {time.monotonic()-start:.6f}s, CPU {cpu()-used:.6f}s")
+
+    example = Path("examples/tasks/wait.arn")
+    run(compiler, "fmt", example, "--check")
+    assert run(compiler, "run", example) == Path("tests/output/wait.txt").read_text()

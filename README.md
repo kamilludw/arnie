@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/tasks/wait.arn` to [wait for a cancellable timer](docs/guide.md#wait-for-a-cancellable-timer) within a task scope.
+
 Run `build/arnie run examples/time/duration.arn` to [read and write durations](docs/guide.md#read-and-write-durations) in exact milliseconds.
 
 Run `build/arnie run examples/temporary/main.arn` to [use a temporary directory](docs/guide.md#use-a-temporary-directory) and check cleanup separately.

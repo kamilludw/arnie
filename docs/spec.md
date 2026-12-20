@@ -636,6 +636,12 @@ In the mixed compiler and bootstrap, `STAY HERE H = task.deadline(AT)` creates a
 
 `YOU'RE FIRED H` permanently cancels H and its descendants, including future descendants. Repeating the statement is harmless. It never cancels an ancestor or a sibling. `task.snapshot(H)` returns an int equal to the earliest cutoff along the path to the root, or the minimum signed int on cancellation. A snapshot remains valid after scope exit and never changes. The operations are local and pure.
 
+The effectful call `task.wait(H, MS)` returns bool? in the mixed compiler and bootstrap. Supply a live cancellation handle and an int delay in milliseconds. Resolve H and evaluate MS once, in order, even for a cancelled scope. A negative delay gives NO CHANCE. Otherwise a minimum signed cutoff (including inherited cancellation) immediately gives NEGATIVE without a clock read.
+
+Use the earliest inherited cutoff as an absolute monotonic millisecond reading. Add MS to the first monotonic reading to obtain expiry. Overflow, clock failure or a non-interruption sleep error gives NO CHANCE. At each reading, including the first, return NEGATIVE if the cutoff has been reached, then AFFIRMATIVE if expiry has been reached. Zero can therefore succeed immediately. Cancellation wins on a tie or a late wake that crosses both times. Retry interruptions against the original targets.
+
+The caller blocks with one stack-local timer. Returning discards all wait state. There is no registration to close, detached work or cross-thread handle mutation. Scheduler delays can extend the wait. A pure function may still create and poll a scope but cannot wait.
+
 Poll with `NOW >= LIMIT` before each unit of work, using the same clock and units for both values. Equality expires the deadline. The caller supplies readings, handles any clock failure and chooses how to report cancellation. A pure child can advance a logical clock but cannot read the host clock. Taking a snapshot as a task argument happens before launch. No later request changes that snapshot, interrupts execution, bypasses cleanup or changes checked error obligations. The independent compiler, experimental project checker and public IR exclude these operations.
 
 ## 6. Runtime and tooling

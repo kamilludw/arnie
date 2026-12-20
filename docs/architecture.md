@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Scoped timer waits
+
+The C checker reuses deadline handle resolution, the effect check for clock reads and optional bool guards. The emitter passes the minimum ancestor cutoff from taskSnapshot and a single evaluated delay to src/timers.h. Each call uses constant stack space after the ancestor walk. It sleeps for the smaller remaining interval using nanosleep, reading the monotonic clock again after wakeup or interruption. No queue, timer thread or heap storage survives a return. Tests substitute a controlled clock and sleep in emitted C.
+
 ## Native property testing
 
 The C driver parses the seed before normal test dispatch. Signature collection resolves the selected name in module zero. After body and effect checks, the emitter calls the resolved function by numeric ID from a generated main. The runner shares the SplitMix64 implementation in src/random_at.h with the random library. Each probe reuses native case isolation and failure metadata. The parent keeps the original failure during bisection, so a division trap encountered while shrinking a false predicate cannot silently replace that predicate failure.

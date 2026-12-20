@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.80.2 · Cancellable timers
+
+The mixed compiler and bootstrap add [task.wait](./guide.html#wait-for-a-cancellable-timer) to existing task scopes. Pure snapshots and independent compilation are unchanged. Each wait blocks one caller and checks cancellation before reporting expiry. Compared with [Go NewTimer](https://pkg.go.dev/time#NewTimer), the call returns a guarded result directly and provides no channel, reset or reusable timer object. Run `make`, `build/arnie run examples/tasks/wait.arn` and `python3 tests/timers.py build/arnie --measure`. See [timer costs](./performance.html#timer-costs).
+
 ## 0.80.1 · Duration text
 
 The mixed compiler and bootstrap add pure [duration conversions](./guide.html#read-and-write-durations) using existing call and guard syntax. Existing timestamps and independent compilation are unchanged. Compared with [Go time](https://pkg.go.dev/time#ParseDuration), Arnie stores signed 64-bit milliseconds instead of nanoseconds, omits microsecond and nanosecond units, requires digits on both sides of a decimal point and rejects fractional millisecond loss. Whole hours print as `1h` rather than `1h0m0s`. Run `make`, `build/arnie run examples/time/duration.arn` and `python3 tests/clocks.py build/arnie --measure`. See [duration costs](./performance.html#duration-costs).

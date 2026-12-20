@@ -2539,6 +2539,24 @@ IT'S SHOWTIME
 
 The parent keeps WORDS alive until both calls finish. You can pass the current value of a mutable binding as an argument. Changes to a child’s local copy leave the original intact. Keep callbacks local and bind an immutable snapshot before capturing a value in a closure.
 
+## Wait for a cancellable timer
+
+Run `build/arnie run examples/tasks/wait.arn`. The first five-millisecond timer expires and prints AFFIRMATIVE. Cancelling the scope makes the second wait return NEGATIVE immediately.
+
+```text
+IT'S SHOWTIME
+    STAY HERE H = task.deadline(9223372036854775807)
+    STAY HERE DONE = task.wait(H, 5)
+    WHAT IF THIS IS A DREAM DONE != NO CHANCE
+        TALK TO THE HAND DONE
+    YOU'RE FIRED H
+    STAY HERE AGAIN = task.wait(H, 5)
+    WHAT IF THIS IS A DREAM AGAIN != NO CHANCE
+        TALK TO THE HAND AGAIN
+```
+
+The largest signed int keeps the scope open for this example. To limit the wait, pass an absolute cutoff in the units of `time.monotonic()` to `task.deadline`. Guard the clock reading and check for overflow before adding a budget. Cancellation wins if both deadlines have passed when the thread wakes up. Handle NO CHANCE separately for invalid delays and host failures.
+
 ## Cancel one child
 
 Run `build/arnie run examples/tasks/cancellation.arn`. The three lines count completed ticks. SHORT stops at 3, STOP is cancelled before tick zero and ROOT completes all 10.
