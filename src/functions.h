@@ -256,7 +256,7 @@ static void list_callbacks(void) {
             }
 }
 
-// Intern the two effectful signatures before module workers start.
+// Intern effectful host callback signatures before module workers start.
 static void stream_callback(void) {
     static Parameter params[] = {{.type=STR},{.type=BOOL},{0}};
     static Type results[] = {INT,0,0};
