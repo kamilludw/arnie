@@ -1983,3 +1983,9 @@ Run `make bench BASELINE=/absolute/path/to/previous/arnie`. The paired 4,000-bin
 On Darwin arm64 with Apple Clang 21 and -O2 at d55a554, `make bench BASELINE=/path/to/0.71.0/build/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 3.469 and 3.590 for checking 4,000 bindings, 36.338 and 35.973 for native build and 10.172 and 10.113 for execution. Both emitted 8,314 bytes of C.
 
 After one warmup per operand, nine Python subprocess launches of `build/arnie check examples/versions` and then nine of `build/arnie check examples/versions/main.arn` took medians of 1.964 and 1.822 ms. Each exited zero with empty streams. This includes startup and a two-release directory scan on a shared machine during sanitizer testing. It does not measure extensive backtracking. The previous compiler rejects the requirements.
+
+## 0.73.0 · Dependency lockfiles
+
+At f1a5f82 on Darwin arm64 with Apple Clang 21, `make bench BASELINE=/path/to/0.72.0/build/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 4.025 and 4.290 for 4,000 bindings, 45.069 and 37.335 for native build and 10.521 and 10.392 for the recurrence. Both emitted 8,314 C bytes. Peak RSS for the large check was unchanged at 2,637,824 bytes.
+
+Run `build/arnie check examples/locked` and `build/arnie check examples/locked/main.arn`. After one warmup each, nine pairs of Python subprocess launches alternating order gave medians of 2.280 and 2.339 ms respectively. All exited zero with empty streams. These samples include startup, validation of one pinned package and competing sanitizer work. They do not isolate hashing cost or predict performance on larger registries. The previous compiler ignores the lock.
