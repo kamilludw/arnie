@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_html, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -234,7 +234,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -261,6 +261,8 @@ static void next_line(void) {
                 if (!strncmp(p,"readBE",6) || !strncmp(p,"readLE",6) ||
                     !strncmp(p,"writeBE",7) || !strncmp(p,"writeLE",7))
                     has_fields = true;
+                if (!strncmp(p,"html",4) && p[4+strspn(p+4," ")]=='(')
+                    has_html = has_urls = has_lists = has_optional = true;
                 if (!strncmp(p,"route",5) || !strncmp(p,"urlParse",8) || !strncmp(p,"urlResolve",10) ||
                     !strncmp(p,"queryEncode",11) || !strncmp(p,"queryDecode",11))
                     has_lists = has_urls = true;
@@ -691,6 +693,7 @@ static Value builtin(Type scope, const char *start) {
         {STR,"jsonEncode","jsonEncode",-1-STR,{LIST+STR},1,false,true},
         {STR,"jsonError","jsonError",-1-STR,{STR},1,false,true},
         {STR,"concat","concat",STR,{STR,STR},2,false,true},
+        {STR,"html","html_render",-1-STR,{STR,LIST+STR,LIST+INT},3,false,true},
         {STR,"route","url_route",LIST+STR,{STR,LIST+STR},2,false,true},
         {STR,"urlParse","url_parse",LIST+STR,{STR},1,false,true},
         {STR,"urlResolve","url_resolve",-1-STR,{STR,STR},2,false,true},
