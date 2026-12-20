@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.83.2 · Outbound HTTPS requests
+
+The mixed compiler and bootstrap support [explicit HTTPS requests](./guide.html#send-an-https-request) with verified peers, bounded headers and bodies, and no redirect following. A completed exchange returns status and bytes. Existing loopback calls and syntax are unchanged. Run `make`, `build/arnie run examples/network/outbound.arn` and `python3 tests/outbound.py build/arnie --measure`. See [limits and platform dependencies](./spec.html#outbound-https).
+
 ## 0.83.1 · HTTP requests and responses
 
 The mixed compiler and bootstrap support [binary POST and response headers](./guide.html#echo-a-post-body). Run `make`, then `build/arnie run examples/network/requests.arn` and `python3 tests/http_requests.py build/arnie --measure`. Existing GET handlers keep their signature and now receive other methods. Check ioHttpMethod before GET-only work. Request and response bodies each have a 65,536-byte limit. HEAD suppresses payload bytes. Duplicate lengths and transfer codings fail before dispatch. No grammar change. See [server limits](./spec.html#serving-loopback-http).

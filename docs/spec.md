@@ -460,6 +460,7 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioTcpAccept(int, int) | (int, IoError?) | Accept one connection from a listener within a millisecond budget. |
 | ioTcpRead(int, int, int) | (bytes, IoError?) | Receive up to 0–65,536 bytes from a connection within a millisecond budget. |
 | ioTcpWrite(int, bytes, int) | (int, IoError?) | Submit up to 65,536 bytes to a connection within a millisecond budget. Return the accepted byte count. |
+| ioHttpsRequest(string, string, [string], bytes, string, int, int) | (int, bytes, IoError?) | Send a bounded HTTPS request and return the response status and body. |
 | ioHttpsGet(int, string, string, int) | (bytes, IoError?) | Fetch a loopback target using a PEM CA file and a millisecond budget. |
 | ioRunTimed([string], [string], int, int) | (int, bytes, bool, IoError?) | Apply a millisecond budget to child execution and merged capture. |
 | ioRun([string], [string], int) | (int, bytes, bool, IoError?) | Run a child synchronously and return status, merged output prefix and truncation flag. |
@@ -514,6 +515,16 @@ The first submitted request dedicates the handle to HTTP. To cancel between call
 ioHttpsGet is an effectful native mixed compiler and bootstrap call with the TCP Timeout variant, guarded result and left-to-right argument rules. The independent compiler and public IR omit it. Pass port 1–65,535, a target following the HTTP client rules, a nonempty CA file path without NUL and 0–2,147,483,647 milliseconds. Invalid inputs yield Argument. Zero expires immediately. The budget covers connection, handshake and transfer through libcurl. Use a regular local PEM file as trust input. File access may block.
 
 Each call connects to 127.0.0.1 using TLS 1.2 or later and HTTP/1.1. Verify the chain against the supplied CA bundle, certificate dates and IP identity. No verification override, proxy or redirect following. Return the complete 2xx response body up to 65,536 bytes. Deadline expiry yields Timeout. Excess body size, partial file, receive failure and non-2xx status yield Read. Other failures including TLS, connection and CA setup yield Open. No partial result or reusable connection.
+
+### Outbound HTTPS
+
+ioHttpsRequest takes a method, URL, list of header lines, binary body, CA path, deadline in milliseconds and response body limit in bytes. It follows the same effect, guard, evaluation and compiler rules as ioHttpsGet. A local function shadows the builtin. Use GET or HEAD with an empty body, or POST, PUT, PATCH, DELETE or OPTIONS with up to 65,536 bytes. Supply a visible ASCII URL starting with `https://` and a nonempty authority, at most 4,096 bytes total. Omit credentials, fragments and backslashes. libcurl parses the host and port.
+
+Use HTTP token field names followed by a colon and a nonblank printable ASCII value. Allow horizontal tabs in values. The combined request fields supplied by the caller must fit 8,192 bytes including two bytes per line ending. Reserve Host, Content-Length, Transfer-Encoding, Connection, Trailer, Upgrade and Expect without regard to case.
+
+Pass an empty CA path for platform trust or a NUL-free local PEM file path for an explicit CA. Verify the chain and URL hostname or IP using libcurl, TLS 1.2 or later and HTTP/1.1. Disable proxies and redirects. Use the same millisecond range and zero behavior as ioHttpsGet. The libcurl transfer budget includes resolution, connection, handshake, upload and download. Synchronous DNS and CA file access can block. Limit the response body to 0–65,536 bytes and received header lines to 8,192 bytes in total including status lines and trailers.
+
+A complete response returns the status (200–599) and binary body, including redirects and error statuses. Argument covers invalid method, bounds, URL or headers. Timeout covers deadline expiry. Read covers excess response data, receive errors and partial transfers. Other transport and TLS failures yield Open. No partial result is usable. As with [Go net/http Client.Do](https://pkg.go.dev/net/http#Client.Do), a 404 is a response. Go normally follows redirects and returns a body stream to close. Arnie performs one bounded exchange per call and closes it before returning.
 
 Archive calls are effectful on the macOS mixed compiler and bootstrap. The last two arguments bound entry count and aggregate payload bytes, inclusively. Zero permits an empty archive or empty payloads respectively. Negative or exceeded limits, more than 65,534 entries, encoded length above 256 MiB, unequal list lengths or unsupported writer metadata yield Argument. Check the error before using any result. Readers reject malformed, partial and unsupported archives with Encoding and expose no partial entries. A limit may fail before full validation.
 

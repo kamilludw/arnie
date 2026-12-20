@@ -551,6 +551,8 @@ The native host scan tracks unshadowed ioHttpsGet calls separately from plain HT
 
 The write callback bounds each copy by remaining space in a 64 KiB stack buffer. A successful 2xx exchange copies the body into one immutable Arnie value. Every path after setup releases the easy handle. There is no persistent handle or pool. Each call pays for connection setup and certificate verification.
 
+ioHttpsRequest uses the same libcurl setup and transfer callbacks. The host scan also enables list storage for its request headers. The runtime validates the method, URL, fields and sizes before submission, owns a curl_slist for one transfer and borrows immutable upload bytes until curl_easy_perform returns. Separate counters bound response headers and payload. Empty CA input retains platform trust defaults. The three-result wrapper preserves HTTP statuses and guards both values with one error.
+
 ## Path routing
 
 The C checker registers string.route as a pure two-argument builtin. The existing URL runtime in src/urls.h borrows pattern bytes and decodes target segments once. A bounded pairwise scan detects duplicates. A 64-bit unsigned integer holds two bits per segment so an earlier literal outranks a later advantage. Only complete matches of the same length compete. The runtime validates every pattern before constructing a result. The list retains the winner and captured strings, then a shared cleanup releases temporary decoded values. No rule or request state persists between calls.

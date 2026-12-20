@@ -2947,6 +2947,28 @@ IT'S SHOWTIME
 
 The server dispatches only complete requests. It handles one request per connection and buffers up to 65,536 binary bytes. HEAD sends only the headers, including the length the handler would have sent. Use the ID only during the callback. See [server limits](./spec.html#serving-loopback-http).
 
+## Send an HTTPS request
+
+Run `build/arnie run examples/network/outbound.arn`. Without arguments the zero deadline exercises the timeout branch offline and prints `AFFIRMATIVE` followed by `0`. To send four bytes to a server you control, pass its HTTPS URL after `--`. The empty CA path selects system libcurl trust defaults. A completed exchange prints its status, including 3xx and 4xx. A redirect never sends the POST to another URL.
+
+```text
+DO IT LEARN IT WELL SEND(URL: string, MS: int) int
+    STAY HERE STATUS, _, ERR = ioHttpsRequest("POST", URL, ["Content-Type: text/plain"], bytes.encode("ping"), "", MS, 1024)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TALK TO THE HAND ERR == IoError.Timeout
+        TAKE IT BACK 0
+    TAKE IT BACK STATUS
+
+IT'S SHOWTIME
+    STAY HERE URL, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING == NO CHANCE
+        TALK TO THE HAND SEND(URL, 3000)
+    I GUESS NOT
+        TALK TO THE HAND SEND("https://127.0.0.1/", 0)
+```
+
+The final two arguments allow three seconds and 1,024 response bytes in the live branch. Check ERR before reading STATUS or a named body. See [outbound limits](./spec.html#outbound-https).
+
 ## Verify a loopback HTTPS peer
 
 Run `build/arnie run examples/network/https.arn`. Without a CA argument the example uses a zero budget and prints `Timed out` before opening a socket. For a local HTTPS server on port 8443 with a certificate covering IP address 127.0.0.1, run `build/arnie run examples/network/https.arn -- ca.pem`. Supply the issuing CA certificate in PEM format. A 2xx response containing exactly the two bytes `ok` prints `Healthy`.

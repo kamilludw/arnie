@@ -166,3 +166,8 @@ with tempfile.TemporaryDirectory() as tmp, socket.socket() as sink:
             exercise(server.server_port)
         finally:
             server.shutdown()
+
+example = Path("examples/network/outbound.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+p = subprocess.run([compiler, "run", example], capture_output=True, check=True)
+assert p.stdout == Path("tests/output/outbound.txt").read_bytes() and not p.stderr, p

@@ -297,6 +297,7 @@ DEDENT      = ? pop one indentation level ? ;
    ioHttpBody, ioHttpHeader, ioHttpStatus and ioHttpAddHeader use direct
    guarded two-result calls. The server callback has type DO IT(string, int) => bytes. *)
 
+(* ioHttpsRequest uses existing guarded three-result call syntax. *)
 (* ioHttpsGet uses the existing guarded two-result call syntax. *)
 
 (* string.html uses an ordinary built-in call taking string, [string] and

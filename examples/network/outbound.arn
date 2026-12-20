@@ -1,0 +1,13 @@
+DO IT LEARN IT WELL SEND(URL: string, MS: int) int
+    STAY HERE STATUS, _, ERR = ioHttpsRequest("POST", URL, ["Content-Type: text/plain"], bytes.encode("ping"), "", MS, 1024)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TALK TO THE HAND ERR == IoError.Timeout
+        TAKE IT BACK 0
+    TAKE IT BACK STATUS
+
+IT'S SHOWTIME
+    STAY HERE URL, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING == NO CHANCE
+        TALK TO THE HAND SEND(URL, 3000)
+    I GUESS NOT
+        TALK TO THE HAND SEND("https://127.0.0.1/", 0)
