@@ -50,6 +50,15 @@ int main(void) {
     int64_t q = ok(ioSqlPrepare(x,&query));
     ERROR(ioClose(x),Argument);
     assert(!ioClose(q).present);
+    // SQLite can cache private statements for a virtual table.
+    if (sqlite3_compileoption_used("ENABLE_FTS5")) {
+        const char sql[] = "create virtual table notes using fts5(body)";
+        String create = {0,sql,sizeof sql-1};
+        assert(!ioSqlExec(x,&create).present);
+        assert(!ioClose(x).present);
+        x = ok(ioSqlCheckout(ok(ioSqlRequest(pool,10000))));
+        assert(x);
+    }
     int64_t requests[300];
     for (int i=0; i<300; i++) requests[i] = ok(ioSqlRequest(pool,10000));
     for (int i=0; i<300; i+=3) assert(!ioClose(requests[i]).present);
