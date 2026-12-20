@@ -1,0 +1,24 @@
+WHAT'S IN THIS PROJECT
+    NAME: string
+    VERSION: string
+    JOBS: int
+    DEBUG: bool
+
+IT'S SHOWTIME
+    STAY HERE DATA, ERR = ioRead("examples/config/arnie.toml")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE SOURCE = string.decode(DATA)
+        WHAT IF THIS IS A DREAM SOURCE != NO CHANCE
+            STAY HERE P = string.tomlDecode(SOURCE, PROJECT)
+            WHAT IF THIS IS A DREAM P != NO CHANCE
+                TALK TO THE HAND "{P.NAME} {P.VERSION}"
+                TALK TO THE HAND P.JOBS
+                TALK TO THE HAND P.DEBUG
+            I GUESS NOT
+                STAY HERE WHY = string.tomlIssue(SOURCE, PROJECT)
+                WHAT IF THIS IS A DREAM WHY != NO CHANCE
+                    TALK TO THE HAND WHY
+        I GUESS NOT
+            TALK TO THE HAND "Invalid UTF-8"
+    I GUESS NOT
+        TALK TO THE HAND "Cannot read manifest"

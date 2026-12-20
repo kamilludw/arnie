@@ -93,3 +93,8 @@ with tempfile.TemporaryDirectory() as tmp:
                         expr + '\n    TALK TO THE HAND X == NO CHANCE\n')
         p = run(compiler, 'emit-c', path)
         assert p.returncode == 1 and not p.stdout and code in p.stderr, (expr, p)
+
+example = "examples/config/project.arn"
+sp.run([compiler, "fmt", example, "--check"], check=True)
+result = sp.run([compiler, "run", example], check=True, capture_output=True)
+assert not result.stderr and result.stdout == Path("tests/output/project.txt").read_bytes(), result

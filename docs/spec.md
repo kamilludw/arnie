@@ -312,6 +312,18 @@ Syntax errors use jsonError diagnostics. Otherwise report the first mismatch in 
 
 `string.jsonWrite(V)` evaluates a T once and returns string?. Emit compact JSON with declaration-order fields, explicit nulls, decimal integers and 17 significant digits for floats using C %g. Return NO CHANCE on nonfinite floats or depth over 64. Existing token operations remain available for exact number spelling.
 
+### Project TOML
+
+The mixed compiler and bootstrap provide pure calls that evaluate the value argument once. For a string S and a concrete record type T, `string.tomlDecode(S, T)` returns T? with NO CHANCE on failure. `string.tomlIssue(S, T)` returns string? with NO CHANCE on success. `string.tomlWrite(V)` accepts a T and returns a present string?. Require every field to be string, int or bool (E017). Independent compilation and public IR exclude the calls. File I/O and UTF-8 validation remain explicit. Builds do not consume this file automatically.
+
+The supported TOML subset is a flat UTF-8 document. Each line is blank or contains one bare key, equals sign and value. Allow spaces and tabs around these tokens and an optional trailing # comment, including on blank lines. Comments exclude ASCII controls except tab. Accept LF or CRLF and an unterminated last line. Require every field exactly once in any order using its ASCII lowercase spelling. Reject unknown keys, tables, quoted or dotted keys, arrays, dates and floats.
+
+* Use single-line double-quoted strings with no raw ASCII controls, including tab and DEL. Allow backslash escapes for quote, backslash, b, t, n, f, r and u with four hex digits denoting a Unicode scalar. No surrogate pairs or escaped slash.
+* Use signed 64-bit decimal integers with optional minus, no separators and no leading zeros except zero itself. Use lowercase true and false for bool.
+* Write declaration order, one space on either side of = and LF after every assignment. Use decimal integers and lowercase booleans. Escape quote and backslash with a backslash and ASCII controls including DEL with lowercase four-digit Unicode escapes. Discard comments and original formatting.
+
+Report the first error as `bytes START..END: reason` using zero-based, half-open UTF-8 offsets in S. Count CRLF as two bytes. A repeated key points at its entire second spelling, before checking its value. Missing fields point at EOF in declaration order with the declared field name. Input, record and output must fit in memory.
+
 ### Structured logging
 
 The mixed compiler and bootstrap provide the effectful host call `ioLog(MINIMUM, LEVEL, CLOCK, SINK, MESSAGE, ...)` returning `IoError?`. MINIMUM, LEVEL and MESSAGE are strings. CLOCK has type `DO IT() => int` and supplies signed Unix milliseconds. SINK has type `DO IT(string) => bool`. Supply zero through 32 trailing pairs, each a string key followed by an int, finite float, bool or string. These pairs are specific to ioLog. User functions still have fixed signatures.

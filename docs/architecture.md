@@ -398,3 +398,9 @@ The runtime in src/typed_json.h checks a private parse result, tracking object m
 The native record scan enables lists, streams and src/csv.h together. The checker reuses guarded host signatures, the directory list result and ordinary output handling for broken pipes. A four-state parser reads through the stream's FILE so stdio handles buffer refills without hiding bytes from raw reads. It grows scratch space geometrically for one field. Each validated field moves into an ARC list, which is released on malformed input. UTF-8 errors trigger a second scan of that field to identify the physical line.
 
 Each stream counts LF bytes, including raw reads. It stores the latest CSV failure location and a static reason separately from the guarded row. Writers submit spans between quotes through the same offset and failure accounting as raw writes. Parsing and writing take linear time in record bytes after handle lookup. Writing needs constant extra space. The reader retains no previous rows.
+
+## Project TOML
+
+The native checker shares the typed JSON call path and record offsets. It restricts TOML targets to flat required string, int and bool fields. Only TOML calls enable the embedded src/toml.h runtime. A byte cursor reads directly from the input string, using the existing escape decoder with TOML restrictions and checked decimal conversion. The writer shares string quoting with JSON and also escapes DEL.
+
+A seen bitmap serves both duplicate detection and cleanup. On failure the parser releases only completed string slots. On success the guarded result owns the record, or the issue call releases it immediately. A linear schema search for each key costs up to the number of fields times input bytes. Scratch space scales with field count and the largest string, plus the record and owned data. Encoding takes linear time and space in output bytes. File access stays in the host I/O calls.

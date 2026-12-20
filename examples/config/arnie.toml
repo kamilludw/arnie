@@ -1,0 +1,5 @@
+# Sample project
+name = "atlas"
+version = "1.2.0"
+jobs = 4
+debug = false

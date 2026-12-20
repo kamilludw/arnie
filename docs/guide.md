@@ -2043,3 +2043,38 @@ IT'S SHOWTIME
 The program prints `Ada, A. (3 fields)` and `Lin (2 fields)`. An empty list means EOF. A blank line has one empty string. Stop on an error and call `ioCsvIssue` before closing the reader to get the physical line and field number.
 
 To copy rows, open a separate handle with `ioWriter` and call `ioCsvWrite(W, ROW)` for each nonempty list. Check each returned error and both closes. The writer quotes every field and terminates each row with CRLF. Memory use for reads depends on the largest record and on rows you keep.
+
+## Read a project manifest
+
+Run `build/arnie run examples/config/project.arn` from the repository root. The example reads [arnie.toml](https://github.com/kludw/arnie/blob/main/examples/config/arnie.toml). The record defines the required keys. For example, `jobs = 4` supplies the integer JOBS.
+
+```text
+WHAT'S IN THIS PROJECT
+    NAME: string
+    VERSION: string
+    JOBS: int
+    DEBUG: bool
+
+IT'S SHOWTIME
+    STAY HERE DATA, ERR = ioRead("examples/config/arnie.toml")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE SOURCE = string.decode(DATA)
+        WHAT IF THIS IS A DREAM SOURCE != NO CHANCE
+            STAY HERE P = string.tomlDecode(SOURCE, PROJECT)
+            WHAT IF THIS IS A DREAM P != NO CHANCE
+                TALK TO THE HAND "{P.NAME} {P.VERSION}"
+                TALK TO THE HAND P.JOBS
+                TALK TO THE HAND P.DEBUG
+            I GUESS NOT
+                STAY HERE WHY = string.tomlIssue(SOURCE, PROJECT)
+                WHAT IF THIS IS A DREAM WHY != NO CHANCE
+                    TALK TO THE HAND WHY
+        I GUESS NOT
+            TALK TO THE HAND "Invalid UTF-8"
+    I GUESS NOT
+        TALK TO THE HAND "Cannot read manifest"
+```
+
+The program prints `atlas 1.2.0`, `4` and `NEGATIVE` on separate lines. A second `jobs` assignment produces a byte range covering the second key, counting from zero and excluding the end. Inside the successful decode branch, bind `STAY HERE OUT = string.tomlWrite(P)` and check OUT against NO CHANCE before using the normalized text. Writing preserves values and drops comments.
+
+Use flat lowercase keys, double-quoted strings, decimal integers and lowercase booleans. All fields are required. Tables, arrays and optional fields are outside this subset.
