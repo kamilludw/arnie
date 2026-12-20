@@ -68,7 +68,7 @@ IT'S SHOWTIME
     for mode in ("", "#define ARNIE_ARC_STATS", """
 #include <pthread.h>
 #define pthread_create(...) 1
-#define pthread_join(...) abort()
+#define pthread_join(...) (abort(),0)
 """):
         c = path.with_suffix(".c")
         c.write_text(mode + "\n" + source)
