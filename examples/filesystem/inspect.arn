@@ -1,0 +1,13 @@
+IT'S SHOWTIME
+    STAY HERE DIR = "examples/filesystem"
+    STAY HERE NAMES, ERR = ioDirectory(DIR)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        REPEAT NAME in NAMES
+            TALK TO THE HAND NAME
+            STAY HERE KIND, BAD = ioKind(ioJoin(DIR, NAME))
+            WHAT IF THIS IS A DREAM BAD == NO CHANCE
+                TALK TO THE HAND KIND
+            I GUESS NOT
+                ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)
