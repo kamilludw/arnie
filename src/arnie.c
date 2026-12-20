@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_html, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -256,7 +256,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -281,6 +281,9 @@ static void next_line(void) {
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
                 if (!strncmp(p,"baseEncode",10) || !strncmp(p,"baseDecode",10))
                     has_lists = has_bases = true;
+                if (!strncmp(p,"parseIP",7) || !strncmp(p,"parseCIDR",9) ||
+                    !strncmp(p,"formatIP",8) || !strncmp(p,"formatCIDR",10) || !strncmp(p,"ipContains",10))
+                    has_ip = has_optional = true;
                 if (!strncmp(p,"readVarint",10) || !strncmp(p,"writeVarint",11) ||
                     !strncmp(p,"readBE",6) || !strncmp(p,"readLE",6) ||
                     !strncmp(p,"writeBE",7) || !strncmp(p,"writeLE",7))
@@ -770,6 +773,11 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"baseDecode","base_decode",-1-BYTES,{STR,STR},2,false,true},
         {BYTES,"baseEncodeChunks","base_encode_chunks",-1-STR,{LIST+BYTES,STR},2,false,true},
         {BYTES,"baseDecodeChunks","base_decode_chunks",-1-BYTES,{LIST+STR,STR},2,false,true},
+        {BYTES,"parseIP","parse_ip",-1-BYTES,{STR},1,false,true},
+        {BYTES,"parseCIDR","parse_cidr",-1-BYTES,{STR},1,false,true},
+        {STR,"formatIP","format_ip",-1-STR,{BYTES},1,false,true},
+        {STR,"formatCIDR","format_cidr",-1-STR,{BYTES},1,false,true},
+        {BYTES,"ipContains","ip_contains",-1-BOOL,{BYTES,BYTES},2,false,false},
         {BYTES,"writeVarint","write_varint",BYTES,{INT},1,false,true},
         {BYTES,"readBE","read_be",-1-INT,{BYTES,INT,INT},3,false,false},
         {BYTES,"readLE","read_le",-1-INT,{BYTES,INT,INT},3,false,false},

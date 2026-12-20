@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE NET = bytes.parseCIDR("2001:db8::7/48")
+    STAY HERE IP = bytes.parseIP("2001:0DB8:0:1::42")
+    WHAT IF THIS IS A DREAM NET != NO CHANCE
+        WHAT IF THIS IS A DREAM IP != NO CHANCE
+            STAY HERE TEXT = string.formatIP(IP)
+            WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+                TALK TO THE HAND TEXT
+            STAY HERE MATCH = bytes.ipContains(NET, IP)
+            WHAT IF THIS IS A DREAM MATCH != NO CHANCE
+                TALK TO THE HAND MATCH
