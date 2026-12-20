@@ -348,6 +348,8 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioKind(string) | (string, IoError?) | Use lstat to return file, directory, link or other. Failed lookups yield Open. |
 | ioSize(string) | (int, IoError?) | Return lstat st_size in bytes. Failed lookups yield Open. |
 | ioReplace(string, bytes) | IoError? | Create a private temporary file in the same directory, write, close and rename over the destination. Empty or slash-terminated paths yield Path. Creation failures yield Open. Transfer, close or rename failures yield Write. |
+| ioTar([string], [bytes], [int], int, int), ioZip([string], [bytes], [int], int, int) | bytes, IoError? | Pack names, payloads and Unix permission modes in order. |
+| ioUntar(bytes, int, int), ioUnzip(bytes, int, int) | [string], [bytes], [int], IoError? | Validate a complete archive and return parallel entry lists. |
 | ioGzip(int, int, int, int), ioDeflate(int, int, int, int) | IoError? | Encode one gzip member or one raw DEFLATE stream. |
 | ioGunzip(int, int, int, int), ioInflate(int, int, int, int) | IoError? | Decode one gzip member or one raw DEFLATE stream. |
 | ioCsvRead(int) | ([string], IoError?) | Read one UTF-8 record. Empty success indicates EOF. |
@@ -362,6 +364,12 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioClose(int) | IoError? | Flush output and close, invalidating the handle even on failure. Report Read for input and Write for output, including prior transfer errors. |
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
+
+Archive calls are effectful on the macOS mixed compiler and bootstrap. The last two arguments bound entry count and aggregate payload bytes, inclusively. Zero permits an empty archive or empty payloads respectively. Negative or exceeded limits, more than 65,534 entries, encoded length above 256 MiB, unequal list lengths or unsupported writer metadata yield Argument. Check the error before using any result. Readers reject malformed, partial and unsupported archives with Encoding and expose no partial entries. A limit may fail before full validation.
+
+The canonical profile preserves input order and duplicates. Each regular file has a 1–100 byte printable ASCII name excluding slash, backslash, colon and the names . and .., plus a Unix mode from 0 to 511. USTAR uses type 0 (ASCII digit), zero uid, gid and modification time, empty owner and group names, zero-filled extension fields, NUL-terminated octal numbers and standard six-digit checksum followed by NUL and space. Data padding is zero. Writers finish with two zero blocks and readers allow further whole zero blocks. Only headers carry checksums in tar.
+
+ZIP uses stored entries with CRC-32, DOS date 1980-01-01 at midnight, Unix creator version 2.0, extractor version 2.0, regular file mode in the upper external attribute bits and zero remaining attributes and flags. Require matching consecutive local records and central directory in the same order, then a single-disk end record. No extra fields, descriptors, comments, compression, ZIP64 or trailing data. Readers accept only the specified metadata in both formats. Neither call accesses the filesystem. Generated archive C requires `-lz`, supplied automatically by native builds. Independent compilation and public IR omit these calls.
 
 Compression calls are effectful on the macOS mixed compiler and bootstrap. Pass a reader, a writer, a nonnegative input byte limit and a nonnegative output byte limit, in that order. Use distinct files. Both limits apply from the current offsets, including headers and trailers. Zero is valid. Exact fits succeed. The reader must reach EOF and can block waiting for it. At the input limit, a one-byte EOF probe pushes back any extra byte. Wrong handles, negative limits and exceeded budgets yield Argument. Invalid arguments transfer nothing. On failure offsets include whole input blocks already read and any output accepted. A block exceeding the output budget is withheld.
 

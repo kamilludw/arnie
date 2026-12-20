@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.53.0 · Archives
+
+Run `make` and `build/arnie run examples/archives/bundle.arn` to [build a deterministic archive](./guide.html#build-a-deterministic-archive). The mixed compiler and bootstrap support bounded in-memory regular files in canonical USTAR and stored ZIP. Readers reject unsupported metadata. Native builds link system zlib for archive calls. Add `-lz` for manual linking. Syntax, IoError variants, independent compilation and public IR stay unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.52.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.52.0 · Compression
 
 Run `make` and `build/arnie run examples/compression/gzip.arn` to [compress a stream](./guide.html#compress-a-stream). The mixed compiler and bootstrap support a single gzip member or raw DEFLATE stream with explicit input and output limits. Check completion and close before trusting the output. Native builds link system zlib automatically when enabled. Add `-lz` when linking emitted C that uses compression. Syntax, IoError variants, independent compilation and public IR stay unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.51.0/build/arnie`. See [measurements](./performance.html).

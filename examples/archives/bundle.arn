@@ -1,0 +1,13 @@
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.encode("hello")
+    STAY HERE ZIP, ERR = ioZip(["note.txt"], [DATA], [420], 1, 5)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE NAMES, FILES, MODES, ISSUE = ioUnzip(ZIP, 1, 5)
+        WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+            TALK TO THE HAND NAMES[0]
+            TALK TO THE HAND MODES[0]
+            TALK TO THE HAND bytes.length(FILES[0])
+        I GUESS NOT
+            ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)

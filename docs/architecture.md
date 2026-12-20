@@ -410,3 +410,7 @@ A seen bitmap serves both duplicate detection and cleanup. On failure the parser
 The native host scan selects src/compression.h after src/streams.h and enables system zlib linking in the driver and manifest. Four host signatures share the ordinary effect check, argument ordering, optional error checks and broken pipe handling. No codec state escapes the call.
 
 The transfer loop refills one 32 KiB input block only after zlib consumes the previous one. It tracks physical lines and reader progress, then passes each bounded output block through ioSubmitBytes. Window bits 31 select gzip and −15 selects raw DEFLATE. Encoding finishes through Z_FINISH. Decoding requires Z_STREAM_END and no remaining input through EOF. The matching end routine releases zlib storage on every initialized path. The caller owns the streams throughout.
+
+## Archive readers and writers
+
+Host detection selects src/archives.h with list storage and system zlib for ZIP CRC-32. The C checker reuses guarded multiple results and effect checking. Packing sizes all entries before allocation. Readers bound each record before reading variable fields and compare reconstructed headers byte for byte. ZIP advances local and central cursors separately. Tar checks zero padding and termination. A late failure releases all three lists through ARC. Memory scales with archive and results, including a temporary output buffer during packing.

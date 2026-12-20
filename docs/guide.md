@@ -1443,6 +1443,8 @@ The comparison pass reads a single file and checks scalar functions and simple e
 
 ## Current limits
 
+Archives are in memory and limited to 256 MiB encoded and 65,534 entries. Only canonical USTAR and stored ZIP regular files with simple ASCII names are supported. See [archive details](./spec.html#host-io).
+
 The mixed compiler and bootstrap support macOS filesystem calls. Public IR and the independent compiler omit these additions. Directory lists require memory for every name and reject invalid UTF-8. Path joining does no normalization or containment checks. Replacement creates a fresh private file and preserves neither previous permissions nor other metadata. It gives no guarantee of persistence across power loss.
 
 Seeded draws are predictable. Never use them for secrets. Each draw and each successful entropy reading contains 63 bits. Only macOS supplies entropy here. Other hosts and failed reads give NO CHANCE. The independent compiler and public IR omit both calls.
@@ -2107,3 +2109,25 @@ IT'S SHOWTIME
 ```
 
 The last two arguments cap the bytes read and written. Give the encoder room for headers and a trailer even for empty input. To decompress, open a single gzip member as input and use ioGunzip with a limit on expanded bytes. For raw DEFLATE use ioDeflate and ioInflate. Check the call and both closes. A damaged trailer can fail after all bytes have been written. Discard the output on failure.
+
+## Build a deterministic archive
+
+Run `build/arnie run examples/archives/bundle.arn` to print note.txt, 420 and 5 on separate lines.
+
+```text
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.encode("hello")
+    STAY HERE ZIP, ERR = ioZip(["note.txt"], [DATA], [420], 1, 5)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE NAMES, FILES, MODES, ISSUE = ioUnzip(ZIP, 1, 5)
+        WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+            TALK TO THE HAND NAMES[0]
+            TALK TO THE HAND MODES[0]
+            TALK TO THE HAND bytes.length(FILES[0])
+        I GUESS NOT
+            ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)
+```
+
+Supply one name, payload and Unix permission value per file in matching order. Decimal 420 means octal 0644. The last two arguments cap the entry count and total payload bytes. Both limits fit exactly here. Swap ioZip and ioUnzip for ioTar and ioUntar to use USTAR. Both formats use fixed timestamps and preserve input order, including duplicate names. Check every error before using results. Readers return data in memory and never extract paths. Treat names and modes as untrusted when saving files.

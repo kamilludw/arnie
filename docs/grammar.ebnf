@@ -116,6 +116,8 @@ simple      = binding | assignment | callStatement
             | "TALK TO THE HAND", expr | "HASTA LA VISTA, BABY", expr
             | "NO FEAR", expr ;
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
+(* Native ioTar and ioZip bind two targets. ioUntar and ioUnzip bind four.
+   All use ordinary effectful calls with guarded results. *)
 (* Native ioGzip, ioGunzip, ioDeflate and ioInflate take four int
    arguments and return IoError? via ordinary effectful calls. *)
 (* Native ioCsvRead and ioCsvIssue use two-target calls.

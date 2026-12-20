@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/archives/bundle.arn` to [build a deterministic archive](docs/guide.md#build-a-deterministic-archive) with explicit file modes and limits.
+
 Run `build/arnie run examples/compression/gzip.arn` to [compress a stream](docs/guide.md#compress-a-stream) with separate input and output limits. Native builds use macOS system zlib.
 
 Run `build/arnie run examples/config/project.arn` to [read a project manifest](docs/guide.md#read-a-project-manifest) with checked TOML fields and byte ranges for errors.

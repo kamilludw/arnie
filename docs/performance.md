@@ -1805,3 +1805,23 @@ No review warnings. Last doubling changed from 1.342× to 1.360×. Peak RSS in b
 Build `build/arnie build examples/compression/gzip.arn -o build/gzip`. In a temporary working directory create examples/streams/record.txt using one then 128 copies of Python 3.9 `random.Random(52).randbytes(131072)`. After one warmup, nine subprocess launches with captured output took median 2.920 ms for 128 KiB and 178.359 ms for 16 MiB. Every launch printed the exact input length and exited zero with empty stderr. Separate `/usr/bin/time -l` launches reported 1,949,696 peak resident bytes at both sizes. These measurements include startup and writing to /dev/null. They exclude persistent storage and other compression ratios.
 
 One `sh tests/milestones/0.52.0.sh "$PWD/build/arnie"` run took 0.12 seconds on each compiler. `python3 tests/compression.py build/arnie --manifest` took 1.97 seconds and `python3 tests/compression.py build/bootstrap` took 1.59 seconds. These include native example checks, generated C sanitizers, reference archive comparisons and separate peak RSS checks on both directions of both formats.
+
+## 0.53.0 · Archives
+
+On Darwin arm64 with Apple Clang 21 and -O2 at 3b69ea3, `make bench BASELINE=/path/to/0.52.0/build/arnie` validated outputs before sanitizer work. Nine alternating rounds after warmup had no review warnings.
+
+| Median milliseconds | 0.52.0 | 0.53.0 |
+|---|---:|---:|
+| Check 500 | 1.8717 | 1.8778 |
+| Check 1,000 | 2.2785 | 2.1334 |
+| Check 2,000 | 2.5850 | 2.5464 |
+| Check 4,000 | 3.3529 | 3.4137 |
+| Format 4,000 | 10.3780 | 10.5096 |
+| Native build | 35.5961 | 35.4839 |
+| Runtime | 10.1418 | 10.1929 |
+
+Last doubling moved from 1.297× to 1.341×. Check peak RSS rose from 2,555,904 to 2,588,672 bytes and runtime from 1,458,176 to 1,474,560. Both emitted 8,236 C bytes and 33,432 native bytes for the recurrence without archives.
+
+In examples/archives/bundle.arn replace the DATA binding with `STAY HERE DATA, OPEN = ioRead("in")`, guard the rest with `WHAT IF THIS IS A DREAM OPEN == NO CHANCE` and change both byte limits to 1048576. Build with `build/arnie build`. Fill in with 1 KiB then 1 MiB of ASCII x. After one warmup per size, nine captured Python subprocess launches had medians of 1.400 and 1.609 ms. Every run printed note.txt, 420 and the exact byte length with empty stderr and exit zero. Costs include startup, warm file read, stored ZIP packing, validation and output. They exclude tar and many-entry workloads.
+
+Single timed runs of `sh tests/milestones/0.53.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.16 and 0.17 seconds. Corresponding `python3 tests/archives.py build/arnie` runs took 0.62 and 0.69 seconds including generated C sanitizers, ARC checks, Python fixtures and the native example.

@@ -115,3 +115,7 @@ IT'S SHOWTIME
                 assert (d / "out").read_bytes() == (raw[:2560] if kind == "Tar" else raw)
             else:
                 assert p.stdout.startswith(expected + yes * 7), p
+
+example = Path("examples/archives/bundle.arn")
+assert invoke("fmt", example, "--check") == ""
+assert invoke("run", example) == Path("tests/output/bundle.txt").read_text()
