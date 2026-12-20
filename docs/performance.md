@@ -1785,3 +1785,23 @@ No review warnings. One candidate format sample reached 24.2549 ms. Last check d
 For a small manifest workload, place the decode and its entire conditional in examples/config/project.arn inside a 10,000-iteration REPEAT loop, keeping file read and UTF-8 conversion outside. Build with `build/arnie build build/project.arn -o build/project`. After one warmup, Python subprocess launches with captured output took 4.534, 4.385, 4.081, 4.018, 4.796, 4.141, 3.792, 3.964 and 3.655 ms (median 4.081). Each returned zero with empty stderr and 10,000 exact repetitions of tests/output/project.txt. This includes startup and printing. It excludes encoding, malformed documents and wide schemas. The prior release lacks this operation.
 
 Single timed runs of `sh tests/milestones/0.51.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.18 and 0.09 seconds. Corresponding `python3 tests/toml.py build/arnie` runs took 0.38 seconds each including generated C sanitizers, formatting, ARC checks and the file example.
+
+## 0.52.0 · Compression
+
+On Darwin arm64 with Apple Clang 21 and -O2 at bd90d76, `make bench BASELINE=/path/to/0.51.0/build/arnie` validated outputs before sanitizer work. Nine alternating pairs after warmup produced the following medians in milliseconds.
+
+| Workload | 0.51.0 | 0.52.0 |
+|---|---:|---:|
+| Check 500 | 1.9307 | 1.8464 |
+| Check 1,000 | 2.1347 | 2.0841 |
+| Check 2,000 | 2.5992 | 2.5187 |
+| Check 4,000 | 3.4884 | 3.4262 |
+| Format 4,000 | 10.5794 | 10.0756 |
+| Native build | 35.2648 | 35.1292 |
+| Recurrence | 9.7648 | 9.6948 |
+
+No review warnings. Last doubling changed from 1.342× to 1.360×. Peak RSS in bytes went from 2,572,288 to 2,555,904 for check and 1,458,176 to 1,474,560 for execution. Both emitted 8,236 C bytes and 33,432 native bytes for this workload without compression.
+
+Build `build/arnie build examples/compression/gzip.arn -o build/gzip`. In a temporary working directory create examples/streams/record.txt using one then 128 copies of Python 3.9 `random.Random(52).randbytes(131072)`. After one warmup, nine subprocess launches with captured output took median 2.920 ms for 128 KiB and 178.359 ms for 16 MiB. Every launch printed the exact input length and exited zero with empty stderr. Separate `/usr/bin/time -l` launches reported 1,949,696 peak resident bytes at both sizes. These measurements include startup and writing to /dev/null. They exclude persistent storage and other compression ratios.
+
+One `sh tests/milestones/0.52.0.sh "$PWD/build/arnie"` run took 0.12 seconds on each compiler. `python3 tests/compression.py build/arnie --manifest` took 1.97 seconds and `python3 tests/compression.py build/bootstrap` took 1.59 seconds. These include native example checks, generated C sanitizers, reference archive comparisons and separate peak RSS checks on both directions of both formats.
