@@ -65,6 +65,38 @@ IT'S SHOWTIME
                  "elapsed(8, 7)", "elapsed(-9223372036854775808, 0)"]:
         source += f"    TALK TO THE HAND time.{call} == NO CHANCE\n"
         expected.append("AFFIRMATIVE")
+    long = "0ms" * 1000 + "1ms"
+    source += """    TALK TO THE HAND string.concat(time.formatDuration(MARK(1)), time.formatDuration(MARK(2)))
+"""
+    expected.extend(["1", "2", "1ms2ms"])
+    for i, (text, value, spelling) in enumerate([
+        ("0", 0, "0s"), ("-0ms", 0, "0s"), ("+1h2m3.004s", 3723004, "1h2m3.004s"),
+        ("1.25h", 4500000, "1h15m"), ("0.00005m", 3, "3ms"),
+        ("-1.200000s", -1200, "-1.2s"), ("30m30m", 3600000, "1h"),
+        ("60s1ms", 60001, "1m0.001s"), (long, 1, "1ms"),
+        ("9223372036854775807ms", 2**63-1, "2562047788015h12m55.807s"),
+        ("-9223372036854775808ms", -2**63, "-2562047788015h12m55.808s"),
+    ]):
+        source += f"""    STAY HERE D{i} = READMS("{text}")
+    WHAT IF THIS IS A DREAM D{i} != NO CHANCE
+        TALK TO THE HAND D{i}
+        STAY HERE S{i} = time.formatDuration(D{i})
+        TALK TO THE HAND S{i}
+        STAY HERE R{i} = READMS(S{i})
+        WHAT IF THIS IS A DREAM R{i} != NO CHANCE
+            TALK TO THE HAND R{i}
+"""
+        expected.extend([str(value), spelling, str(value)])
+    for bad in ["", "+", "-", "1", "1d", "1m-2s", "1s ", "1.s", "0.1ms",
+                "0.0001s", "0.000001m", "0.0000001h", "1s1", "1MS", "1..5s",
+                "9223372036854775808ms", "-9223372036854775809ms",
+                "2562047788015h12m55.808s", "-9223372036854775808ms1ms", "9"*100+"h"]:
+        source += f'    TALK TO THE HAND time.parseDuration("{bad}") == NO CHANCE\n'
+        expected.append("AFFIRMATIVE")
+    source = """LEARN IT WELL READMS(S: string) int?
+    TAKE IT BACK time . parseDuration (S)
+
+""" + source
     canonical = invoke(["fmt", "--stdout"], source)
     assert invoke(["fmt", "--stdout"], canonical) == canonical
     c = invoke(["emit-c"], canonical)
@@ -78,6 +110,8 @@ IT'S SHOWTIME
     for call, code in [('elapsed(1)', "E021"), ('format("")', "E010"),
                        ('wall(1)', "E021"), ('parse(0)', "E010"), ('today()', "E004")]:
         invoke(["check"], f"IT'S SHOWTIME\n    TALK TO THE HAND time.{call} == NO CHANCE\n", code)
+    for expr in ['time.parseDuration(1)', 'time.formatDuration("s")', 'time.parseDuration("0") + 1']:
+        invoke(["check"], f"IT'S SHOWTIME\n    TALK TO THE HAND {expr}\n", "E010")
     for clock in ["wall", "monotonic"]:
         invoke(["check"], f"""LEARN IT WELL READ() int?
     TAKE IT BACK time.{clock}()
