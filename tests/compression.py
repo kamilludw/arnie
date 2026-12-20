@@ -1,0 +1,143 @@
+"""Native streaming compatibility, progress, completion and memory bounds."""
+import gzip
+import json
+from pathlib import Path
+import random
+import re
+import subprocess
+import sys
+import tempfile
+import zlib
+
+
+compiler = Path(sys.argv[1]).resolve()
+
+
+def invoke(*args, error=None):
+    p = subprocess.run([compiler, *args], capture_output=True, text=True, timeout=20)
+    if error:
+        assert p.returncode == 1 and error in p.stderr and not p.stdout, p
+    else:
+        assert not p.returncode and not p.stderr, p
+    return p.stdout
+
+
+source = """DO IT LEARN IT WELL MARK(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("in")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE W, START = ioWriter("out")
+        WHAT IF THIS IS A DREAM START == NO CHANCE
+            TALK TO THE HAND CODEC(W, R, 1, 1) != NO CHANCE
+            TALK TO THE HAND CODEC(R, W, -1, 1) != NO CHANCE
+            TALK TO THE HAND CODEC(R, W, 1, -1) != NO CHANCE
+            STAY HERE ERR = CODEC(MARK(R), MARK(W), MARK(INPUT), MARK(OUTPUT))
+            WHAT IF THIS IS A DREAM ERR == NO CHANCE
+                TALK TO THE HAND "ok"
+            I GUESS NOT
+                TALK TO THE HAND ERR == IoError.Encoding
+                TALK TO THE HAND ERR == IoError.Argument
+            STAY HERE N, BAD = ioOffset(R)
+            WHAT IF THIS IS A DREAM BAD == NO CHANCE
+                TALK TO THE HAND N
+            STAY HERE M, ISSUE = ioOffset(W)
+            WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+                TALK TO THE HAND M
+            TALK TO THE HAND ioClose(W) == NO CHANCE
+            TALK TO THE HAND CODEC(R, W, 1, 1) != NO CHANCE
+        TALK TO THE HAND ioClose(R) == NO CHANCE
+"""
+yes = "AFFIRMATIVE"
+no = "NEGATIVE"
+cap = 67108864
+
+
+def build(codec, limit=cap, output=cap, sanitize=False):
+    path.write_text(source.replace("CODEC", codec).replace("INPUT", str(limit))
+                     .replace("OUTPUT", str(output)))
+    canonical = invoke("fmt", path, "--stdout")
+    path.write_text(canonical)
+    assert invoke("fmt", path, "--stdout") == canonical
+    if sanitize:
+        c = invoke("emit-c", path)
+        subprocess.run(["cc", "-std=c17", "-O1", "-fsanitize=address,undefined",
+                        "-fno-sanitize-recover=all", "-DARNIE_ARC_STATS",
+                        "-x", "c", "-", "-lz", "-o", exe], input=c, text=True, check=True)
+    elif "--manifest" in sys.argv:
+        report = json.loads(invoke("build", path, "-o", exe, "--manifest"))
+        assert "-lz" in report["toolchain"]["flags"]
+    else:
+        invoke("build", path, "-o", exe)
+
+
+def run(data, status="ok", limit=cap, output=cap, sanitized=False, measure=False):
+    (root / "in").write_bytes(data)
+    cmd = ["/usr/bin/time", "-l", exe] if measure else [exe]
+    p = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=15)
+    result = (root / "out").read_bytes()
+    lines = [yes]*3 + ["1", "2", str(limit), str(output)]
+    lines += {"ok": ["ok"], "encoding": [yes, no], "limit": [no, yes]}[status]
+    lines += [str(min(limit, len(data))), str(len(result)), yes, yes, yes]
+    assert not p.returncode and p.stdout.splitlines() == lines, p
+    assert len(result) <= output
+    if measure:
+        rss = int(re.search(r"(\d+)\s+maximum resident set size", p.stderr)[1])
+        return result, rss
+    if sanitized:
+        assert "live=0 live_bytes=0" in p.stderr and "runtime error" not in p.stderr, p
+    else:
+        assert not p.stderr, p
+    return result
+
+
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    path = root / "main.arn"
+    exe = root / "program"
+    for call, error in [('ioGzip("bad", 2, 3, 4)', "E010"),
+                        ('ioInflate(1, 2, 3)', "E021"),
+                        ('ioGunzip(1, 2, 3, )', "E021")]:
+        path.write_text("IT'S SHOWTIME\n    STAY HERE _ = " + call + "\n")
+        invoke("emit-c", path, error=error)
+    path.write_text("""LEARN IT WELL PURE() IoError?
+    TAKE IT BACK ioDeflate(1, 2, 3, 4)
+
+IT'S SHOWTIME
+    TALK TO THE HAND PURE() == NO CHANCE
+""")
+    invoke("check", path, error="E018")
+    data = random.Random(52).randbytes(131072)
+    for write, read, bits in [("ioGzip", "ioGunzip", 31), ("ioDeflate", "ioInflate", -15)]:
+        encoder = zlib.compressobj(wbits=bits)
+        ref = encoder.compress(data) + encoder.flush()
+        build(write)
+        for raw in [b"", data]:
+            decoder = zlib.decompressobj(bits)
+            assert decoder.decompress(run(raw)) == raw and decoder.eof and not decoder.unused_data
+        small, before = run(data, measure=True)
+        big, peak = run(data * 128, measure=True)
+        assert peak <= before + 4*1024*1024, (write, before, peak)
+        assert zlib.decompress(big, bits) == data * 128
+        build(read)
+        assert run(ref) == data
+        run(ref[:-1], "encoding")
+        run(ref + b"x", "encoding")
+        run(b"", "encoding")
+        if bits == 31:
+            run(ref + ref, "encoding")
+            run(ref[:-8] + bytes([ref[-8] ^ 1]) + ref[-7:], "encoding")
+        assert run(small, measure=True)[0] == data
+        raw, large = run(big, measure=True)
+        assert raw == data * 128
+        assert large <= run(small, measure=True)[1] + 4*1024*1024
+        build(write, 3, 1, True)
+        run(b"abc", "limit", 3, 1, True)
+        build(read, len(ref), len(data), True)
+        assert run(ref, "ok", len(ref), len(data), True) == data
+        run(ref+b"!", "limit", len(ref), len(data), True)
+        build(read, cap, 0)
+        run(ref, "limit", cap, 0)
+        assert run(gzip.compress(b"") if bits == 31 else b"\x03\x00", "ok", cap, 0) == b""
