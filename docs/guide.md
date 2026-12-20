@@ -1328,6 +1328,34 @@ IT'S SHOWTIME
 
 The compiler reports two outstanding jobs on stderr. The program prints 26. Use --jobs 1 or omit the option to build serially. Place --jobs after any cache option. Small builds can take longer with extra workers.
 
+## Create an offline project
+
+From the repository root, choose a new directory or an empty one. The last argument names your module.
+
+```sh
+build/arnie new demo DEMO
+build/arnie build demo -o build/demo-app
+build/demo-app
+```
+
+The executable prints Hello, world! The directory matches [examples/starter](https://github.com/kludw/arnie/tree/main/examples/starter). Its arnie.mod contains one line, `module DEMO`. Its only root source, main.arn, contains this program.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND "Hello, world!"
+```
+
+To reuse the MATHS example, copy its sources into a subdirectory and declare the full identity. Replace the starter with the existing import example.
+
+```sh
+cp -R examples/MATHS demo/MATHS
+printf 'module DEMO.MATHS\n' > demo/MATHS/arnie.mod
+cp examples/modules.arn demo/main.arn
+build/arnie run demo
+```
+
+Expect 42. The import still spells MATHS. If you rename DEMO, update both manifests. The compiler reads local files only. Run `arnie new` inside an empty directory for the default name APP. Even a hidden file prevents initialization.
+
 ## Modules and imports
 
 Run this example from the repository root.

@@ -46,6 +46,10 @@ The generated driver dispatches `driver-ir` directly to the scanner with runtime
 
 The C entry point handles `--build-info` before dispatch. Make sets `ARNIE_TOKENS` when linking the generated driver and scanner together. Stage zero omits both. Both configurations use the C checker and emitter for ordinary native builds. The report describes these linked components, excluding experimental commands such as `typecheck` and `emit-ir`. It requires no source, subprocess or build directory.
 
+## Project discovery
+
+The mixed and bootstrap drivers share exclusive file creation in src/new.h. The C input loader reads a bounded arnie.mod through src/project.h at the root and once per newly discovered module. It derives the expected identity from the root name and the relative directory. The independent host shares validation but has no new command. Module indexes, source IDs and emitted C remain unchanged. The driver protects manifest paths using the same inode comparison as source files and passes them to the existing build report generator.
+
 ## Build manifests
 
 The native link operation reuses the checked module list and rewinds the same temporary C stream passed to cc. After linking, the host launches the embedded src/manifest.py with isolated Python 3 and that stream as stdin. Verification skips the linker and hashes the existing executable. The helper streams hashes in 64 KiB blocks and converts the recorded input names to root-relative paths. Ordinary builds skip the helper. Stage zero retains its existing private call interface.

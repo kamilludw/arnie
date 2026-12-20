@@ -25,6 +25,10 @@
 (* The 0.22.0 compiler subset is frozen in spec.md. parity, driver-c and fmt-driver
    are driver commands and add no source productions. *)
 (* Formatter previews from stdin validate the same unit as file previews. *)
+(* arnie.mod is separate from source. Root identities have one component.
+   Import components match the source import including any legacy spelling. *)
+moduleManifest = "module ", upperName, { ".", moduleName }, ? LF byte ? ;
+
 (* Manifest, cache and worker options belong to the build driver. Cached and clean units share this grammar. *)
 
 (* describe and context inspect the same checked units. Their filters are driver options. *)

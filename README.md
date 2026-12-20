@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie new demo DEMO` and `build/arnie run demo` to [create an offline project](docs/guide.md#create-an-offline-project).
+
 [Run a local visit service](docs/guide.md#run-a-local-visit-service) with typed TOML settings, structured logs, SQLite storage and graceful HTTP shutdown.
 
 Run `build/arnie run examples/database/ledger.arn` to [commit a SQLite transaction](docs/guide.md#commit-a-sqlite-transaction) and read the balance as an integer. Native builds use the system SQLite library. Run `build/arnie run examples/database/pool.arn` to [borrow a pooled connection](docs/guide.md#borrow-a-pooled-connection).

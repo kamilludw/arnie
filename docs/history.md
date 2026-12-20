@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.71.0 · Module manifests
+
+Use `arnie new DIR NAME` to create an offline project. A root arnie.mod now selects a single main.arn and explicit identities for reachable modules. Existing trees without this file keep their previous layout. Names fit 63 bytes and complete identities fit 255. The independent compiler only validates projects.
+
+Run `make`, `build/arnie run examples/starter` and `sh tests/milestones/0.71.0.sh "$PWD/build/arnie"`. See the [project guide](./guide.html#create-an-offline-project) and [measurements](./performance.html).
+
 ## 0.70.0 · Service lifecycle
 
 The native visit service combines typed TOML, structured logging and SQLite on loopback. A handler can call ioHttpUnavailable to return 503 when storage is busy. Existing handlers still send 200 by default. The new call uses existing guarded results and the HTTP Timeout variant. The service accepts up to 10000 connections per launch and serves one GET per connection.

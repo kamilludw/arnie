@@ -1971,3 +1971,9 @@ The generated C test in tests/sql_pool.py holds two simultaneous leases, queues 
 Run `sh tests/milestones/0.70.0.sh "$PWD/build/arnie" > build/service.json` on macOS ARM64. Each process handles 32 successful visits, one forced SQLite lock failure, one more successful visit and a stop. The test checks the exact HTTP statuses, bodies, JSON events and stored row counts across restart. It saves successful visit latencies in nanoseconds and per-process peak resident bytes from wait4.
 
 On Darwin arm64 at 0d7a002, the first process measured 386000 ns median and 574458 ns nearest-rank p95 over 33 visits with 2719744 peak resident bytes. Restarting with the same database measured 355917 ns median and 408917 ns p95 with 2736128 peak resident bytes. These small samples include the Python client, fresh connections, opening and closing SQLite and disk commits on a shared host. They exclude process startup from latency. They do not predict tail latency under concurrent load.
+
+## 0.71.0 module manifests
+
+On Darwin arm64 with Apple Clang 21 and -O2, nine checks of examples/starter after one warmup had median times of 1.472 ms on 0.70.0 and 1.450 ms on 0.71.0. The previous compiler ignores arnie.mod. Startup dominates this small example.
+
+Run `make bench BASELINE=/absolute/path/to/previous/arnie`. The paired 4,000-binding medians were 3.372 and 3.394 ms respectively. Native builds took 35.624 and 36.014 ms. Both produced 8,314 bytes of C. Output checks passed without timing warnings. These samples do not establish a speed change.
