@@ -1,0 +1,29 @@
+LEARN IT WELL STEP(N: int) int
+    TAKE IT BACK N + 1
+
+COME OVER AND FIND OUT "timeout"
+    HE HAD TO SPLIT
+        STAY HERE A = STEP(1)
+        STAY HERE B = STEP(2)
+    STAY HERE Q = task.queue([A, B], 1)
+    STAY HERE FIRST = task.receive(Q)
+    NO FEAR FIRST != NO CHANCE && FIRST == 2
+    STAY HERE H = task.deadline(60000)
+    STAY HERE DONE = task.wait(H, 60000)
+    NO FEAR DONE != NO CHANCE && !DONE
+    STAY HERE NOW = time.monotonic()
+    NO FEAR NOW != NO CHANCE && NOW == 60000
+    STAY HERE ERR = ioWrite("scratch", bytes.encode("timeout"))
+    NO FEAR ERR == NO CHANCE
+
+COME OVER AND FIND OUT "fresh case"
+    STAY HERE START = time.wall()
+    NO FEAR START != NO CHANCE && START == 0
+    STAY HERE NAMES, ISSUE = ioDirectory(".")
+    WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+        NO FEAR list.length(NAMES) == 0
+    I GUESS NOT
+        NO FEAR NEGATIVE
+
+IT'S SHOWTIME
+    TALK TO THE HAND STEP(1)
