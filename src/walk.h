@@ -1,4 +1,3 @@
-#define _DARWIN_C_SOURCE 1
 #include <fcntl.h>
 
 typedef struct {

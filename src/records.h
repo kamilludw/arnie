@@ -702,6 +702,8 @@ static void collect_records(void) {
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
+        // Expose O_NOFOLLOW before any runtime includes fcntl.h.
+        if (has_walk) emit("#define _DARWIN_C_SOURCE 1\n");
         if (has_directory || has_csv)
             emit("enum { IO_STRING = %d };\ntypedef struct { List r0; OptIoError r1; } IoNames;\n",STR);
         if (has_directory) {
