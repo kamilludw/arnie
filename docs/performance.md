@@ -1745,3 +1745,23 @@ Both emitted 8,236 bytes of C for the recurrence. The last doubling took 1.268×
 To measure a codec, keep SOURCE outside a 10,000-iteration REPEAT loop and indent the rest of examples/json/typed.arn inside it. Compile the emit-c output with `cc -std=c17 -O2`. After one warmup, time nine launches with captured output, checking every line against tests/output/typed.txt and requiring empty stderr and exit zero. Times in ms were 9.31, 8.84, 9.28, 9.65, 8.57, 8.61, 8.62, 8.73 and 8.53 (median 8.73). This includes process startup, decoding a tagged payload, encoding and printing. Wide schemas, large strings and failures can cost more. The previous compiler lacked the operation.
 
 One local run of `python3 tests/typed_json.py build/arnie` took 0.221 s including two native compilations. The shell replay took 0.085 s. Both run on the mixed compiler and bootstrap.
+
+## 0.50.0 · CSV streaming
+
+On Darwin arm64 with Apple Clang 21 and -O2, `make bench BASELINE=/path/to/0.49.0/build/arnie` validated outputs with no review warnings before the clean sanitizer run. Medians in milliseconds include startup over nine alternating pairs after warmup.
+
+| Workload | 0.49.0 | 0.50.0 |
+|---|---:|---:|
+| Check 500 | 1.7415 | 1.7793 |
+| Check 1,000 | 2.0222 | 2.0994 |
+| Check 2,000 | 2.4334 | 2.4521 |
+| Check 4,000 | 3.9427 | 3.7985 |
+| Format 4,000 | 12.5050 | 12.5405 |
+| Native build | 54.6947 | 54.9714 |
+| Recurrence | 10.9893 | 10.9138 |
+
+Check doubling moved from 1.620× to 1.549×. Peak RSS rose by 16,384 bytes for both large checks and execution to 2,555,904 and 1,474,560 bytes respectively. Both emitted 8,236 bytes of C and 33,432 native bytes. Candidate builds ranged from 43.65 to 61.25 ms and one baseline recurrence reached 20.11 ms. These programs do not use CSV.
+
+Run `build/arnie build examples/csv/rows.arn -o build/rows`. In a temporary working directory populate examples/csv/notes.csv with 1,000 then 10,000 concatenated copies of the example input. After one warmup per size, nine Python subprocess calls with captured output had medians of 2.385 and 9.806 ms for 2,000 and 20,000 records. Each returned zero with empty stderr and exactly the corresponding repetitions of tests/output/rows.txt. This includes startup, reading and printing small records on a warm filesystem. It excludes writing CSV and large fields.
+
+Single timed runs of `sh tests/milestones/0.50.0.sh "$PWD/build/arnie"` and its bootstrap counterpart took 0.11 and 0.09 seconds. Corresponding `python3 tests/csv_records.py build/arnie` runs took 0.35 and 0.39 seconds including generated C sanitizers, ARC checks and the native example.
