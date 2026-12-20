@@ -4,6 +4,10 @@ typedef struct Stream Stream;
 struct Stream {
     Stream *next;
 #ifdef ARNIE_SQL
+#ifdef ARNIE_SQL_POOL
+    struct SqlPool *pool;
+    int64_t deadline;
+#endif
     sqlite3 *database;
     sqlite3_stmt *statement;
     uint64_t unbound;
@@ -96,12 +100,18 @@ static IoHandle ioWriteSome(int64_t id, String *data) {
     return ioSubmit(id,data,1);
 }
 
+#ifdef ARNIE_SQL_POOL
+static OptIoError sqlPoolClose(Stream **link);
+#endif
 static OptIoError ioClose(int64_t id) {
     Stream **p = ioFind(id);
     Stream *s = *p;
     if (!s || s->borrowed) return ioArgumentError;
     int failed;
 #ifdef ARNIE_SQL
+#ifdef ARNIE_SQL_POOL
+    if (s->pool) return sqlPoolClose(p);
+#endif
     if (s->database) {
         // SQLITE_BUSY leaves the connection valid until its statements close.
         if (sqlite3_close(s->database) != SQLITE_OK) return ioArgumentError;

@@ -74,9 +74,13 @@ static Function *callable(const char *s) {
     static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
     static Parameter http_get[] = {{.type=INT},{.type=STR},{.type=INT}};
     static Parameter https_get[] = {{.type=INT},{.type=STR},{.type=STR},{.type=INT}};
+    static Parameter pool[] = {{.type=STR},{.type=INT}};
     static Parameter sql[] = {{.type=INT},{.type=STR}};
     static Parameter bind_text[] = {{.type=INT},{.type=INT},{.type=STR}};
     static Function host[] = {
+        {.name="ioSqlPool",.arity=2,.params=pool,.results=handle,.result_count=2},
+        {.name="ioSqlRequest",.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioSqlCheckout",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioSqlOpen",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioSqlPrepare",.arity=2,.params=sql,.results=handle,.result_count=2},
         {.name="ioSqlExec",.arity=2,.params=sql},

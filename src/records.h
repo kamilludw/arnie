@@ -18,7 +18,7 @@ static Index record_names;
 static int record_count;
 static Type io_error;
 static bool has_archives;
-static bool has_scope, has_tcp, has_http, has_server, has_https, has_sql;
+static bool has_scope, has_tcp, has_http, has_server, has_https, has_sql, has_pool;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
@@ -31,7 +31,7 @@ static void add_io_error(void) {
                   .optional="IoError?",.enumeration=true};
     for (size_t i=0; i<sizeof io_variants/sizeof *io_variants; i++) {
         if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
-        if (!has_tcp && !strcmp(io_variants[i],"Timeout")) continue;
+        if (!has_tcp && !has_pool && !strcmp(io_variants[i],"Timeout")) continue;
         strcpy(r->fields[r->size].name,io_variants[i]);
         insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
     }
@@ -420,11 +420,12 @@ static void order_records(void) {
 
 static bool has_interfaces;
 // IoError is declared before functions are collected. Remember possible
-// HTTP calls and shadowing declarations per module, including forward ones.
-static unsigned http_calls[MAX_FILES], http_declarations[MAX_FILES];
+// HTTP and pool calls and shadowing declarations per module, including forward ones.
+static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
 
-static unsigned http_name(const char *p) {
-    static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpsGet"};
+static unsigned timed_name(const char *p) {
+    static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpsGet",
+                                  "SqlPool","SqlRequest","SqlCheckout"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -439,15 +440,15 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
-        // TCP and HTTP calls return multiple results and must start the initializer.
+        // TCP, HTTP and pool calls return multiple results and must start the initializer.
         // A quoted example must not change IoError exhaustiveness.
-        unsigned http = p[1] == 'H' ? http_name(p+1) : 0;
-        if (http && !level && p-s >= 2 && p[-2] == ' ' && s+strcspn(s,"(\"#") > p)
-            http_declarations[module] |= http;
-        if ((http || !strncmp(p+1,"Tcp",3)) && s+strcspn(s,"\"#") > p) {
+        unsigned timed = p[1] == 'H' || p[1] == 'S' ? timed_name(p+1) : 0;
+        if (timed && !level && p-s >= 2 && p[-2] == ' ' && s+strcspn(s,"(\"#") > p)
+            timed_declarations[module] |= timed;
+        if ((timed || !strncmp(p+1,"Tcp",3)) && s+strcspn(s,"\"#") > p) {
             const char *eq = strchr(s,'=');
             if (eq && eq+1+strspn(eq+1," ") == p-1) {
-                if (http) http_calls[module] |= http;
+                if (timed) timed_calls[module] |= timed;
                 else *host = has_tcp = has_streams = true;
             }
         }
@@ -506,9 +507,11 @@ static void collect_records(void) {
         next_line();
     }
     for (int i=0; i<MAX_FILES; i++)
-        if (http_calls[i] & ~http_declarations[i]) {
-            unsigned calls = http_calls[i] & ~http_declarations[i];
-            host = has_tcp = has_streams = true;
+        if (timed_calls[i] & ~timed_declarations[i]) {
+            unsigned calls = timed_calls[i] & ~timed_declarations[i];
+            host = has_streams = true;
+            if (calls & 127u) has_tcp = true;
+            if (calls & ~127u) has_pool = true;
             if (calls & 7u) has_http = true;
             if (calls & 56u) has_server = true;
             if (calls & 64u) has_https = true;
@@ -702,6 +705,7 @@ static void collect_records(void) {
         if (has_filesystem) emit("%s",
 #include "../build/filesystem.inc"
         );
+        if (has_pool) emit("#define ARNIE_SQL_POOL 1\n");
         if (has_sql) emit("#define ARNIE_SQL 1\n#include <sqlite3.h>\n");
         if (has_streams) {
             static const char *const chunks[] = {
@@ -712,6 +716,12 @@ static void collect_records(void) {
         if (has_sql) {
             static const char *const chunks[] = {
 #include "../build/sqlite.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
+        if (has_pool) {
+            static const char *const chunks[] = {
+#include "../build/sql_pool.inc"
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
