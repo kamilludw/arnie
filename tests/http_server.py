@@ -44,7 +44,8 @@ IT'S SHOWTIME
 
     path.write_text("""IT'S SHOWTIME
     STAY HERE _, ERR = ioHttpUnavailable(1)
-    TALK TO THE HAND ERR != NO CHANCE
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TALK TO THE HAND AFFIRMATIVE
 """)
     invalid = subprocess.run([compiler, "run", path], capture_output=True, text=True)
     assert invalid.returncode == 0 and invalid.stdout == "AFFIRMATIVE\n", invalid
