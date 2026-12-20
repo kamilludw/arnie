@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.52.0 · Compression
+
+Run `make` and `build/arnie run examples/compression/gzip.arn` to [compress a stream](./guide.html#compress-a-stream). The mixed compiler and bootstrap support a single gzip member or raw DEFLATE stream with explicit input and output limits. Check completion and close before trusting the output. Native builds link system zlib automatically when enabled. Add `-lz` when linking emitted C that uses compression. Syntax, IoError variants, independent compilation and public IR stay unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.51.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.51.0 · Configuration files
 
 Run `make` and `build/arnie run examples/config/project.arn` to [read a project manifest](./guide.html#read-a-project-manifest). Native and bootstrap builds add typed TOML decoding, byte ranges for errors and canonical writing for flat records of strings, integers and booleans. Tables and arrays are excluded. Existing builds, JSON manifests, independent compilation and public IR are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.50.0/build/arnie`. See [measurements](./performance.html).

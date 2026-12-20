@@ -141,3 +141,7 @@ IT'S SHOWTIME
         build(read, cap, 0)
         run(ref, "limit", cap, 0, consumed=32768)
         assert run(gzip.compress(b"") if bits == 31 else b"\x03\x00", "ok", cap, 0) == b""
+
+example = Path("examples/compression/gzip.arn")
+invoke("fmt", example, "--check")
+assert invoke("run", example) == Path("tests/output/gzip.txt").read_text()

@@ -2078,3 +2078,32 @@ IT'S SHOWTIME
 The program prints `atlas 1.2.0`, `4` and `NEGATIVE` on separate lines. A second `jobs` assignment produces a byte range covering the second key, counting from zero and excluding the end. Inside the successful decode branch, bind `STAY HERE OUT = string.tomlWrite(P)` and check OUT against NO CHANCE before using the normalized text. Writing preserves values and drops comments.
 
 Use flat lowercase keys, double-quoted strings, decimal integers and lowercase booleans. All fields are required. Tables, arrays and optional fields are outside this subset.
+
+## Compress a stream
+
+Run `build/arnie run examples/compression/gzip.arn` from the repository root. It prints 13, the input byte count. The example sends gzip data to /dev/null so it leaves no archive behind. To keep it, replace /dev/null with a fresh output path. Opening a writer truncates its file.
+
+```text
+DO IT LEARN IT WELL PACK() int
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE W, START = ioWriter("/dev/null")
+    WHAT IF THIS IS A DREAM START != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ioGzip(R, W, 16777216, 17000000) != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE N, BAD = ioOffset(R)
+    WHAT IF THIS IS A DREAM BAD != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ioClose(W) != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ioClose(R) != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    TALK TO THE HAND PACK()
+```
+
+The last two arguments cap the bytes read and written. Give the encoder room for headers and a trailer even for empty input. To decompress, open a single gzip member as input and use ioGunzip with a limit on expanded bytes. For raw DEFLATE use ioDeflate and ioInflate. Check the call and both closes. A damaged trailer can fail after all bytes have been written. Discard the output on failure.

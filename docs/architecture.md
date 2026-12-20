@@ -404,3 +404,9 @@ Each stream counts LF bytes, including raw reads. It stores the latest CSV failu
 The native checker shares the typed JSON call path and record offsets. It restricts TOML targets to flat required string, int and bool fields. Only TOML calls enable the embedded src/toml.h runtime. A byte cursor reads directly from the input string, using the existing escape decoder with TOML restrictions and checked decimal conversion. The writer shares string quoting with JSON and also escapes DEL.
 
 A seen bitmap serves both duplicate detection and cleanup. On failure the parser releases only completed string slots. On success the guarded result owns the record, or the issue call releases it immediately. A linear schema search for each key costs up to the number of fields times input bytes. Scratch space scales with field count and the largest string, plus the record and owned data. Encoding takes linear time and space in output bytes. File access stays in the host I/O calls.
+
+## Stream compression
+
+The native host scan selects src/compression.h after src/streams.h and enables system zlib linking in the driver and manifest. Four host signatures share the ordinary effect check, argument ordering, optional error checks and broken pipe handling. No codec state escapes the call.
+
+The transfer loop refills one 32 KiB input block only after zlib consumes the previous one. It tracks physical lines and reader progress, then passes each bounded output block through ioSubmitBytes. Window bits 31 select gzip and −15 selects raw DEFLATE. Encoding finishes through Z_FINISH. Decoding requires Z_STREAM_END and no remaining input through EOF. The matching end routine releases zlib storage on every initialized path. The caller owns the streams throughout.

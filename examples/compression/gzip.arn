@@ -1,0 +1,20 @@
+DO IT LEARN IT WELL PACK() int
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE W, START = ioWriter("/dev/null")
+    WHAT IF THIS IS A DREAM START != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ioGzip(R, W, 16777216, 17000000) != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE N, BAD = ioOffset(R)
+    WHAT IF THIS IS A DREAM BAD != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ioClose(W) != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ioClose(R) != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    TALK TO THE HAND PACK()

@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/compression/gzip.arn` to [compress a stream](docs/guide.md#compress-a-stream) with separate input and output limits. Native builds use macOS system zlib.
+
 Run `build/arnie run examples/config/project.arn` to [read a project manifest](docs/guide.md#read-a-project-manifest) with checked TOML fields and byte ranges for errors.
 
 Run `build/arnie run examples/csv/rows.arn` to [read CSV records](docs/guide.md#read-csv-records) with quoted newlines and empty fields. Write checked rows with `ioCsvWrite`.

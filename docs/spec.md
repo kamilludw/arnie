@@ -348,6 +348,8 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioKind(string) | (string, IoError?) | Use lstat to return file, directory, link or other. Failed lookups yield Open. |
 | ioSize(string) | (int, IoError?) | Return lstat st_size in bytes. Failed lookups yield Open. |
 | ioReplace(string, bytes) | IoError? | Create a private temporary file in the same directory, write, close and rename over the destination. Empty or slash-terminated paths yield Path. Creation failures yield Open. Transfer, close or rename failures yield Write. |
+| ioGzip(int, int, int, int), ioDeflate(int, int, int, int) | IoError? | Encode one gzip member or one raw DEFLATE stream. |
+| ioGunzip(int, int, int, int), ioInflate(int, int, int, int) | IoError? | Decode one gzip member or one raw DEFLATE stream. |
 | ioCsvRead(int) | ([string], IoError?) | Read one UTF-8 record. Empty success indicates EOF. |
 | ioCsvIssue(int) | (string, IoError?) | Describe the latest CSV read failure on this reader, or return an empty string after success or before the first read. |
 | ioCsvWrite(int, [string]) | IoError? | Write a nonempty row with every field quoted and CRLF termination. |
@@ -360,6 +362,10 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioClose(int) | IoError? | Flush output and close, invalidating the handle even on failure. Report Read for input and Write for output, including prior transfer errors. |
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
+
+Compression calls are effectful on the macOS mixed compiler and bootstrap. Pass a reader, a writer, a nonnegative input byte limit and a nonnegative output byte limit, in that order. Use distinct files. Both limits apply from the current offsets, including headers and trailers. Zero is valid. Exact fits succeed. The reader must reach EOF and can block waiting for it. At the input limit, a one-byte EOF probe pushes back any extra byte. Wrong handles, negative limits and exceeded budgets yield Argument. Invalid arguments transfer nothing. On failure offsets include whole input blocks already read and any output accepted. A block exceeding the output budget is withheld.
+
+Require codec completion, including the gzip CRC and length checks. Reject missing or malformed data, truncation, trailing input and concatenated members with Encoding. Raw DEFLATE has no checksum or zlib wrapper. Initialization failure yields Open. Read and Write errors latch through close. Codec and budget errors alone do not. The caller retains both handles and must check ioClose separately. Discard output after any failure, even if all expected bytes arrived. Working space consists of two 32 KiB buffers, fixed zlib state and ordinary stream buffering. Native builds link system zlib when enabled and include `-lz` in manifest flags. Supply `-lz` when linking that emitted C manually. Independent compilation and public IR omit these calls.
 
 CSV calls are effectful on the mixed compiler and bootstrap only. Read from the current byte offset. Commas separate fields. LF and CRLF end records outside quotes. Accept a final record without a terminator. Empty fields, spaces, embedded zeros and quoted CR and LF are preserved. A blank line has one empty field. A quote may only start a field, double a quote inside one or close it immediately before a separator, terminator or EOF. No header handling or fixed column count applies.
 
