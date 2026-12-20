@@ -93,3 +93,8 @@ IT'S SHOWTIME
     finally:
         p.kill()
         p.wait()
+
+example = Path('examples/network/server.arn')
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+p = subprocess.run([compiler, "run", example], capture_output=True, check=True, timeout=15)
+assert p.stdout == Path("tests/output/server.txt").read_bytes() and not p.stderr
