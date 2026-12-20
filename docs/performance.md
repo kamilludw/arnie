@@ -1646,3 +1646,20 @@ Doubling moved from 1.335× to 1.382×. Peak RSS for the large check changed fro
 In examples/processes/capture.arn use `["/usr/bin/head", "-c", "1024", "/dev/zero"]` with a 65,536-byte limit, then change 1024 to 1048576. Compile emitted C with `cc -std=c17 -O2`. After one warm-up per size, nine Python subprocess runs had medians of 2.2200 and 2.2741 ms including both startups. Every run returned status zero with empty program stderr, retained 1,024 or 65,536 bytes respectively and flagged only the larger input. These are local pipe costs with one producer.
 
 Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.45.0.sh "$PWD/build/arnie"` and its bootstrap equivalent each took 0.15 s. Corresponding `python3 tests/processes.py build/arnie` checks took 0.37 and 0.24 s including sanitizers, ownership, diagnostics, formatting and golden output.
+
+## 0.46.0 CLI options
+
+On Darwin arm64 with Apple Clang 21.0.0, revision 752083d took 223.82 s for `/usr/bin/time -p make sanitize` and 133.04 s for the subsequent `make verify` including the rebuild. Separate single wall times with a built compiler were 0.11 s for `sh tests/milestones/0.46.0.sh "$PWD/build/arnie"` and 0.75 s for `python3 tests/options.py build/arnie`. These include native compilation.
+
+`make bench BASELINE=/path/to/0.45.0/build/arnie` validated output without timing warnings. Nine alternating rounds after warmup gave these medians in milliseconds including startup.
+
+| Workload | 0.45.0 | 0.46.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3810 | 3.2836 |
+| Format check 4,000 bindings | 9.9108 | 10.0998 |
+| Native build | 35.1323 | 35.1058 |
+| Integer recurrence | 9.6280 | 9.6512 |
+
+The compiler grew from 1,487,912 to 1,488,008 bytes. Peak RSS for the large check grew from 2,523,136 to 2,539,520 bytes. Both versions emitted 8,236 bytes of C and a 33,432-byte executable for the integer workload, which does not call ioOptions.
+
+Build `examples/cli/greet.arn` with `build/arnie build examples/cli/greet.arn -o build/greet`. Time Python subprocess calls capturing both streams, reversing the following order each round. After one warmup the nine-round medians were 1.6846 ms for `--wave Ada`, 1.7332 ms for `--help` and 1.8675 ms for `--wave --wave`. Check the greeting golden file, usage and duplicate diagnostic plus usage respectively, with empty stderr and exit codes 0, 0 and 2. These measurements include startup, output and concurrent test activity. They do not isolate parsing or estimate performance at the 256-declaration limit.
