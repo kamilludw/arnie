@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.80.0 · Property testing
+
+The native test runner checks a pure integer predicate against 100 bounded inputs and shrinks the first failure. Existing suites and source syntax are unchanged. Run `make`, `build/arnie test examples/properties.arn --property SQUARE --seed 42` and `python3 tests/properties.py build/arnie`. See [replay a property](./guide.html#replay-a-property) and [property testing costs](./performance.html#property-testing-costs).
+
 ## 0.79.2 · Child process deadlines
 
 The mixed compiler and bootstrap add [ioRunTimed](./guide.html#cancel-a-slow-child). Existing ioRun calls keep their behavior. Using the timed call adds Timeout to exhaustive IoError matches. Cancellation kills and reaps the direct child only. Run `make`, `build/arnie run examples/processes/deadline.arn` and `python3 tests/process_deadlines.py build/arnie`. See [child cancellation costs](./performance.html#child-cancellation-costs).

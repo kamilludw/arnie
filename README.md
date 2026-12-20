@@ -192,6 +192,8 @@ Use `T?` for a scalar or enum that may be absent. Check against `NO CHANCE` befo
 
 Run `./build/arnie bench examples/benchmark.arn --json` for native batch timings, median, median absolute deviation and checksum.
 
+Check 100 generated and boundary inputs with `build/arnie test examples/properties.arn --property SQUARE --seed 42`. See how to [replay and shrink a failure](docs/guide.md#replay-a-property).
+
 Run `./build/arnie test examples/testing.arn` for a native test summary. Add `--json` for ordered results, captured output and failure locations. See [the guide](docs/guide.md) for assertions.
 
 Record a native build with `./build/arnie build examples/manifest.arn -o build/demo --manifest > build/demo.json`. See [build manifests](docs/guide.md#build-manifests) to check the executable and its inputs.

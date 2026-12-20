@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native property testing
+
+The C driver parses the seed before normal test dispatch. Signature collection resolves the selected name in module zero. After body and effect checks, the emitter calls the resolved function by numeric ID from a generated main. The runner shares the SplitMix64 implementation in src/random_at.h with the random library. Each probe reuses native case isolation and failure metadata. The parent keeps the original failure during bisection, so a division trap encountered while shrinking a false predicate cannot silently replace that predicate failure.
+
 ## Advisory checks
 
 The shared C driver opens and checks the project with emission disabled. The checker records the resolved host close temporary for comparison with the discarded expression, tracks conditional nesting across both arms and examines argument spans on typed string concatenations. It buffers finding positions and static messages until checking succeeds, then maps positions to input files with the ordinary diagnostic helpers. Extra storage grows linearly with findings under the existing 64 MiB compiler storage budget. Other commands allocate no findings.

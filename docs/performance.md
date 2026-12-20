@@ -2149,3 +2149,7 @@ On Darwin arm64 with Apple Clang 21, run `python3 tests/process_deadlines.py bui
 Two runs of `make bench BASELINE=/path/to/0.79.1/build/arnie` reported no warnings and passed checksum validation. Both compilers generated 8,652 C bytes. Nine-sample medians for the 4,000-binding check were 3.3894 and 3.6303 ms (baseline and candidate), then 3.5960 and 3.5577 ms after simplifying feature selection. Recurrence medians were 10.1986 and 10.1007 ms, then 10.3444 and 10.2550 ms. These workloads do not measure child execution.
 
 On the same host a clean archived v0.79.1 `make verify` took 237.33 s. The candidate took 294.44 s for `make sanitize` and 198.32 s for the subsequent `make verify`. These are single full-suite wall times including builds, historical checks and concurrent activity.
+
+## Property testing costs
+
+On Darwin arm64, run `build/arnie test examples/properties.arn --property SQUARE --seed 42` once to warm up and nine times for timing. Repeat on a copy replacing `>= 0` with `< 100`. During concurrent verification the optimized compiler took a median 269.986 ms for 100 passing trials and 109.346 ms for a failure on trial 1 at 656 reduced to SQUARE(10). Each command included compilation, linking and a child process per probe. Every status, stdout and empty stderr matched. These measurements include launch costs and give no throughput guarantee for other predicates.

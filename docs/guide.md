@@ -696,6 +696,24 @@ Run `./build/arnie test examples/testing.arn`. Both cases pass and the second pr
 
 Change 6 to 7 in the first assertion and add `--json` to the test command. The first case reports the value false and the expression's location. The second still runs. The command returns 1. A test file can omit the entry. Use `NO FEAR` only inside a test and supply a bool.
 
+## Replay a property
+
+A property describes a rule for every generated input. Save this as `examples/properties.arn` or use the included file.
+
+```text
+LEARN IT WELL SQUARE(N: int) bool
+    TAKE IT BACK N * N >= 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND SQUARE(10)
+```
+
+Run `build/arnie test examples/properties.arn --property SQUARE --seed 42`. The runner checks 100 inputs between −1000 and 1000. This bound keeps the square in range. A passing sample gives evidence for the rule within that range.
+
+To see a failure, change `N * N >= 0` to `N * N < 100` in a copy and repeat the command on that file. Trial 1 fails for 656. The runner tries smaller values and prints `fixture=SQUARE(10)`. Evaluate that call directly or save `NO FEAR SQUARE(10)` inside a test. Restore the original comparison and run seed 42 again to check the repair on the same inputs.
+
+Use a pure function taking one int and returning one bool. The native runner checks the whole file and executes only the selected property. Each trial starts a process and has no timeout.
+
 ## Measuring native code
 
 Save this as `examples/benchmark.arn` or use the included example.
