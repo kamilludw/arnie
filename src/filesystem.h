@@ -56,3 +56,90 @@ static String *ioJoin(String *a, String *b) {
     Part parts[] = {view(a),{"/",b->length && a->bytes[a->length-1] != '/'},view(b)};
     return build_string(parts,3,0,0,0,0);
 }
+
+// Keep borrowed components until the final string copy. No C string scans:
+// an embedded zero is just another byte in a lexical path.
+typedef struct { Part *items; size_t count; int rooted; } PathParts;
+
+static int pathParent(Part p) {
+    return p.length == 2 && !memcmp(p.bytes,"..",2);
+}
+
+static PathParts pathSplit(String *s) {
+    size_t capacity = s->length/2 + 1;
+    if (capacity > SIZE_MAX/sizeof(Part)) abort();
+    PathParts path = {malloc(capacity*sizeof(Part)),0,s->length && s->bytes[0] == '/'};
+    if (!path.items) abort();
+    for (size_t i=0; i<s->length;) {
+        if (s->bytes[i] == '/') { i++; continue; }
+        size_t start = i;
+        while (i<s->length && s->bytes[i] != '/') i++;
+        Part p = {s->bytes+start,i-start};
+        if (p.length == 1 && p.bytes[0] == '.') continue;
+        if (pathParent(p)) {
+            if (path.count && !pathParent(path.items[path.count-1])) {
+                path.count--;
+                continue;
+            }
+            if (path.rooted) continue;
+        }
+        path.items[path.count++] = p;
+    }
+    return path;
+}
+
+static String *pathRender(int rooted, size_t parents, const Part *items, size_t count) {
+    if (parents > SIZE_MAX/2/sizeof(Part)-1 || count > SIZE_MAX/2/sizeof(Part)-1-parents) abort();
+    Part *parts = malloc(2*(parents+count+1)*sizeof(Part));
+    if (!parts) abort();
+    size_t n = 0;
+    for (size_t i=0; i<parents+count; i++) {
+        if (rooted || i) parts[n++] = (Part){"/",1};
+        parts[n++] = i<parents ? (Part){"..",2} : items[i-parents];
+    }
+    if (!n) parts[n++] = (Part){rooted ? "/" : ".",1};
+    String *out = build_string(parts,n,0,0,0,0);
+    free(parts);
+    return out;
+}
+
+static String *ioClean(String *s) {
+    PathParts path = pathSplit(s);
+    String *out = pathRender(path.rooted,0,path.items,path.count);
+    free(path.items);
+    return out;
+}
+
+static String *ioBase(String *s) {
+    size_t end = s->length;
+    while (end && s->bytes[end-1] == '/') end--;
+    size_t start = end;
+    while (start && s->bytes[start-1] != '/') start--;
+    Part p = end ? (Part){s->bytes+start,end-start} : (Part){s->length ? "/" : ".",1};
+    return build_string(&p,1,0,0,0,0);
+}
+
+static String *ioExt(String *s) {
+    Part p = {"",0};
+    for (size_t i=s->length; i && s->bytes[i-1] != '/'; i--) {
+        if (s->bytes[i-1] == '.') {
+            p = (Part){s->bytes+i-1,s->length-i+1};
+            break;
+        }
+    }
+    return build_string(&p,1,0,0,0,0);
+}
+
+static IoResult ioRel(String *base, String *target) {
+    PathParts a = pathSplit(base), b = pathSplit(target);
+    size_t i = 0;
+    while (i<a.count && i<b.count && a.items[i].length == b.items[i].length &&
+           !memcmp(a.items[i].bytes,b.items[i].bytes,a.items[i].length)) i++;
+    IoResult result = {&ioEmpty,ioPathError};
+    // An unmatched base parent would require knowing the current directory.
+    if (a.rooted == b.rooted && (i == a.count || !pathParent(a.items[i])))
+        result = (IoResult){pathRender(0,a.count-i,b.items+i,b.count-i),{0}};
+    free(a.items);
+    free(b.items);
+    return result;
+}

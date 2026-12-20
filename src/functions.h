@@ -57,8 +57,19 @@ static Function *callable(const char *s) {
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
     static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
     static Parameter paths[] = {{.type=STR},{.type=STR}};
-    static Function join = {.name="ioJoin",.id=-1,.arity=2,.params=paths,.result=STR};
-    if (!strcmp(s,join.name)) return &join;
+    static Type relative[2] = {STR};
+    static Function lexical[] = {
+        {.name="ioJoin",.id=-1,.arity=2,.params=paths,.result=STR},
+        {.name="ioClean",.id=-1,.arity=1,.params=paths,.result=STR},
+        {.name="ioBase",.id=-1,.arity=1,.params=paths,.result=STR},
+        {.name="ioExt",.id=-1,.arity=1,.params=paths,.result=STR},
+        {.name="ioRel",.id=-1,.arity=2,.params=paths,.result=STR,.results=relative,.result_count=2}
+    };
+    for (size_t i=0; i<sizeof lexical/sizeof *lexical; i++) {
+        if (strcmp(s,lexical[i].name)) continue;
+        if (lexical[i].results) relative[1] = wrapped(io_error);
+        return &lexical[i];
+    }
     static Type names[2] = {LIST+STR};
     static Type handle[2] = {INT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};

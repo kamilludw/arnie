@@ -40,7 +40,7 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 	awk -v chunks=25 -f src/embed.awk src/tcp.h > build/tcp.inc
 	awk -v chunks=25 -f src/embed.awk src/streams.h > build/streams.inc
 	awk -f src/embed.awk src/directory.h > build/directory.inc
-	awk -f src/embed.awk src/filesystem.h > build/filesystem.inc
+	awk -v chunks=32 -f src/embed.awk src/filesystem.h > build/filesystem.inc
 	awk -f src/embed.awk src/io.h > build/io.inc
 	awk -f src/embed.awk src/map_stats.h > build/map_stats.inc
 	awk -f src/embed.awk src/maps.h > build/maps.inc
@@ -71,6 +71,10 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.77.2.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.77.2.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/paths.py build/arnie
+	python3 tests/paths.py build/bootstrap
 	sh tests/milestones/0.77.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.77.0.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.77.1.sh "$(CURDIR)/build/arnie"

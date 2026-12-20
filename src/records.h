@@ -468,7 +468,9 @@ static void detect_host(const char *s, bool *host) {
         if (!strncmp(p+1,"Options",7)) *host = has_options = has_lists = true;
         if (!strncmp(p+1,"Run",3)) *host = has_capture = has_lists = true;
         if (!strncmp(p+1,"Directory",9)) *host = has_directory = has_lists = true;
-        if (!strncmp(p+1,"Join",4) || !strncmp(p+1,"Kind",4) ||
+        if (!strncmp(p+1,"Clean",5) || !strncmp(p+1,"Base",4) ||
+            !strncmp(p+1,"Ext",3) || !strncmp(p+1,"Rel",3) ||
+            !strncmp(p+1,"Join",4) || !strncmp(p+1,"Kind",4) ||
             !strncmp(p+1,"Size",4) || !strncmp(p+1,"Replace",7)) *host = has_filesystem = true;
         if (!strncmp(p+1,"ReadExact",9) || !strncmp(p+1,"Copy",4) ||
             !strncmp(p+1,"ReadLine",8) || !strncmp(p+1,"Reader",6) || !strncmp(p+1,"Writer",6) ||
@@ -706,9 +708,12 @@ static void collect_records(void) {
 #include "../build/directory.inc"
             );
         }
-        if (has_filesystem) emit("%s",
+        if (has_filesystem) {
+            static const char *const chunks[] = {
 #include "../build/filesystem.inc"
-        );
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
         if (has_pool) emit("#define ARNIE_SQL_POOL 1\n");
         if (has_sql) emit("#define ARNIE_SQL 1\n#include <sqlite3.h>\n");
         if (has_streams) {
