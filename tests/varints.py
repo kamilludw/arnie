@@ -92,3 +92,6 @@ IT'S SHOWTIME
     STAY HERE B = bytes.encode("")
     STAY HERE {binding}
 """, error)
+    example = Path("examples/binary/varints.arn").read_text()
+    assert invoke(["fmt", "--stdout"], example) == example
+    assert invoke(["run"], example) == Path("tests/output/varints.txt").read_text()

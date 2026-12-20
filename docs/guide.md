@@ -917,7 +917,7 @@ Each call takes bytes, a zero-based offset and a width in octets. Writes also ta
 
 ## Read signed varints
 
-Run `build/arnie run examples/varints.arn`. The packet contains three bytes in hex, `81 01 0e`. The first read prints -65 and consumes two bytes. Use that count as the next offset to read and print 7.
+Run `build/arnie run examples/binary/varints.arn`. The packet contains three bytes in hex, `81 01 0e`. The first read prints -65 and consumes two bytes. Use that count as the next offset to read and print 7.
 
 ```text
 IT'S SHOWTIME

@@ -38,7 +38,7 @@ int main(void) {
 """
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
-    source = Path(__file__).parents[1] / "examples/varints.arn"
+    source = Path(__file__).parents[1] / "examples/binary/varints.arn"
     c = subprocess.check_output([sys.argv[1], "emit-c", source], text=True)
     subprocess.run(["cc", "-std=c17", "-O2", "-x", "c", "-", "-o", root / "probe"],
                    input="#define main program_main\n"+c+probe, text=True, check=True)

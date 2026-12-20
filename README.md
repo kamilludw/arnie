@@ -11,7 +11,7 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
-Run `build/arnie run examples/varints.arn` to [read signed integers from a packet](docs/guide.md#read-signed-varints).
+Run `build/arnie run examples/binary/varints.arn` to [read signed integers from a packet](docs/guide.md#read-signed-varints).
 
 Run `build/arnie test examples/coverage.arn --coverage` to [find untested statements and branches](docs/guide.md#measure-test-coverage) in a JSON report.
 

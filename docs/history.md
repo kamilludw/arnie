@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.81.1 · Signed variable-length integers
 
-The mixed compiler and bootstrap add [signed ZigZag varints](./guide.html#read-signed-varints) using existing calls and bindings. Each canonical value occupies one to ten bytes. Failed reads consume zero bytes. Existing fixed-width calls and independent compilation are unchanged. Run `make`, `build/arnie run examples/varints.arn` and `python3 tests/varints.py build/arnie`. See [varint costs](./performance.html#varint-costs).
+The mixed compiler and bootstrap add [signed ZigZag varints](./guide.html#read-signed-varints) using existing calls and bindings. Each canonical value occupies one to ten bytes. Failed reads consume zero bytes. Existing fixed-width calls and independent compilation are unchanged. Run `make`, `build/arnie run examples/binary/varints.arn` and `python3 tests/varints.py build/arnie`. See [varint costs](./performance.html#varint-costs).
 
 ## 0.81.0 · Coverage reporting
 
