@@ -419,6 +419,19 @@ static void order_records(void) {
 }
 
 static bool has_interfaces;
+// IoError is declared before functions are collected. Remember possible
+// HTTP calls and shadowing declarations per module, including forward ones.
+static unsigned http_calls[MAX_FILES], http_declarations[MAX_FILES];
+
+static unsigned http_name(const char *p) {
+    static const char *names[] = {"HttpGet","HttpRead","HttpLocation"};
+    for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
+        size_t n = strlen(names[i]);
+        if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
+    }
+    return 0;
+}
+
 // All host names share a lowercase o at byte two. Only compare suffixes
 // at possible prefixes, including inside interpolation expressions.
 static void detect_host(const char *s, bool *host) {
@@ -428,13 +441,14 @@ static void detect_host(const char *s, bool *host) {
         if (p[-1] != 'i') continue;
         // TCP and HTTP calls return multiple results and must start the initializer.
         // A quoted example must not change IoError exhaustiveness.
-        bool http = !strncmp(p+1,"HttpGet",7) || !strncmp(p+1,"HttpRead",8) ||
-                    !strncmp(p+1,"HttpLocation",12);
+        unsigned http = p[1] == 'H' ? http_name(p+1) : 0;
+        if (http && !level && p-s >= 2 && p[-2] == ' ' && s+strcspn(s,"(\"#") > p)
+            http_declarations[module] |= http;
         if ((http || !strncmp(p+1,"Tcp",3)) && s+strcspn(s,"\"#") > p) {
             const char *eq = strchr(s,'=');
             if (eq && eq+1+strspn(eq+1," ") == p-1) {
-                *host = has_tcp = has_streams = true;
-                if (http) has_http = true;
+                if (http) http_calls[module] |= http;
+                else *host = has_tcp = has_streams = true;
             }
         }
         if (!strncmp(p+1,"WithStream",10)) *host = has_scope = has_streams = true;
@@ -467,7 +481,7 @@ static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!has_http || !has_scope || !has_archives || !has_compression || !has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
+        detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -490,6 +504,9 @@ static void collect_records(void) {
         snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
         next_line();
     }
+    for (int i=0; i<MAX_FILES; i++)
+        if (http_calls[i] & ~http_declarations[i])
+            host = has_tcp = has_http = has_streams = true;
     // Source discovery is complete. Choose ARC storage before emitting types.
     if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");
     emit("%s",

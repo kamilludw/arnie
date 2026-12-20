@@ -114,7 +114,8 @@ IT'S SHOWTIME
     shadow = """LEARN IT WELL ioHttpRead(n: int) int
     TAKE IT BACK n
 
-""" + legacy.replace("    # ioTcpListen(0)", "    STAY HERE result = ioHttpRead(1)").replace("_, E =", "_, e =").replace("DREAM E ", "DREAM e ").replace("LOOK E", "LOOK e")
+""" + legacy.replace("    # ioTcpListen(0)", "    STAY HERE result = ioHttpRead(1)\n    TALK TO THE HAND result")
+    shadow = shadow.replace("_, E =", "_, e =").replace("DREAM E ", "DREAM e ").replace("LOOK E", "LOOK e")
     path.write_text(shadow)
     subprocess.run([compiler, "--legacy-names", "check", path], check=True)
     network = legacy.replace('    # ', '    STAY HERE _, _ = ')
