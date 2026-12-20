@@ -1895,3 +1895,9 @@ Last check doubling moved from 1.362× to 1.363×. Peak RSS rose by 16,384 bytes
 Build the Arnie program in tests/milestones/0.57.0.sh using `build/arnie build` with limits 1, 2 and 8. After one warmup, nine captured Python subprocess launches per limit gave medians of 1.4583, 1.5094 and 1.5108 ms. Each printed only 10000 and exited zero with empty stderr. This includes startup, constructing the list, checking each enum against a direct call and thread overhead for very little arithmetic. It provides no evidence of speedup.
 
 Single runs of `sh tests/milestones/0.57.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.260 and 0.257 seconds. Corresponding `python3 tests/workers.py build/arnie` runs took 0.721 and 0.753 seconds including generated C sanitizers, launch failure injection, diagnostics and the native example.
+
+## 0.58.0 task communication
+
+On Darwin arm64 with Apple Clang 21, the paired benchmark against 0.57.0 reported no warnings. Median times in ms moved from 3.3872 to 3.4240 for checking 4,000 bindings, 10.5251 to 10.7644 for formatting, 35.9316 to 35.8818 for native build and 10.3269 to 10.1753 for execution. Both emitted 8,236 C bytes and 33,432 executable bytes. Peak check RSS stayed at 2,572,288 bytes and runtime RSS increased by 16,384 to 1,474,560 bytes.
+
+Extract the Arnie program from tests/milestones/0.58.0.sh, run emit-c and compile with `cc -O2 -std=c17 -pthread`. After one warmup, nine subprocess launches took a median 24.098 ms (19.305 to 27.410 ms). Each printed only 10000 and AFFIRMATIVE on separate lines. This includes startup, list construction, ordered delivery through one slot and shutdown. Scheduling and compiler optimization of the inner loop can affect the result. The previous release rejects the program.

@@ -161,6 +161,10 @@ product     = unary, { ( "*" | "/" | "%" ), unary } ;
 unary       = ( "!" | "-" ), unary | postfix ;
 (* For enum construction, start with the type name, select one variant
    and supply positional expressions only for non-unit variants. *)
+(* Native queues use ordinary qualified calls. Bind only with
+   STAY HERE name = task.queue(expr, expr). Use task.receive(name)
+   as an optional expression and task.close(name) as a statement. *)
+
 (* Native task.workers(expr, expr, name) uses ordinary qualified call syntax.
    The second expression is a constant int in 1..32. *)
 

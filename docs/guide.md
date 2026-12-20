@@ -2211,6 +2211,23 @@ IT'S SHOWTIME
 
 Use one clock for all cutoffs and readings. COUNT advances a fake clock and checks before each tick. A child inherits the earliest cutoff on its path. Cancelling STOP leaves SHORT and ROOT alone. Take snapshots after any cancellation request. Each worker receives a fixed integer, so later requests cannot stop a running worker. A worker can return a checked error when callers need to distinguish cancellation from success.
 
+## Drain a bounded queue
+
+Run `build/arnie run examples/tasks/queue.arn`. The program prints 3, 5 and 8 on separate lines. The one-slot queue makes the producer wait until the receiver takes each item before sending the next.
+
+```text
+IT'S SHOWTIME
+    STAY HERE Q = task.queue([3, 5, 8], 1)
+    REPEAT AFFIRMATIVE
+        STAY HERE ITEM = task.receive(Q)
+        WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+            ABORT MISSION
+        TALK TO THE HAND ITEM
+    task.close(Q)
+```
+
+Use a list of unmanaged items and a constant capacity from 1 to 1024. The producer reads the original list even if you later append to it. Each call to task.receive returns an optional item. After the last item, every call returns NO CHANCE. Call task.close early to discard unread items and join the producer. Leaving the block closes the queue automatically.
+
 ## Process a list with bounded workers
 
 Run `build/arnie run examples/tasks/workers.arn`. Two workers double three inputs. The middle input fails, and the program prints 6, negative input -1 and 16 on separate lines.

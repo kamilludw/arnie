@@ -434,3 +434,9 @@ The checker marks a lexical local and accepts it only in a handle position. Each
 The dotted member scan enables list storage and task helpers for a possible workers call. The checker validates a constant count and selects a typed wrapper for a unary pure function returning an unmanaged enum. For N positive items and limit K the parent reserves N result slots and starts W = min(N, K) stripes. Stripe I handles indices I, I + W and so on. It copies each input by value and writes only its own slots. The parent keeps the input alive and sets the initialized length after all joins. No worker changes shared reference counts.
 
 This uses linear result storage, up to 32 stack descriptors and no per-item thread or queue allocation. Uneven costs can leave some stripes idle. Task scope rules for nested execution, failed launches, instrumentation, native stacks and join failures also apply here.
+
+## Bounded task queues
+
+The dotted queue scan enables list and optional support. The owner pins the source list once, so appends use copy-on-write. A producer reads only immutable item bytes. It never updates reference counts. Each nonempty queue reserves K item slots in addition to the retained input and attempts one pthread launch. Thread launch failure switches to pulling directly from the snapshot on demand. Allocation and synchronization failures abort.
+
+The producer and receiver share one mutex and condition variable. Each checks its wait predicate in a loop. The producer advances the source cursor under the lock. The receiver terminates when the cursor reaches the end and the ring is empty. Close sets the stop flag and signals under the lock, unlocks before joining, then destroys synchronization state and releases the ring and list. Reverse local cleanup includes queue handles on every normal exit. Each open nonempty queue can retain a native thread until close, even after the final receive.

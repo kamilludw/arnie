@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE Q = task.queue([3, 5, 8], 1)
+    REPEAT AFFIRMATIVE
+        STAY HERE ITEM = task.receive(Q)
+        WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+            ABORT MISSION
+        TALK TO THE HAND ITEM
+    task.close(Q)

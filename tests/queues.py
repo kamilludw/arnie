@@ -131,3 +131,7 @@ IT'S SHOWTIME
     WHAT IF THIS IS A DREAM X != NO CHANCE
         X.READ()"""))
     assert subprocess.check_output([compiler, "run", path]) == b"40\n"
+
+example = Path("examples/tasks/queue.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/queue.txt").read_bytes()

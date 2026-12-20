@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.58.0 · Task communication
+
+Run `make` and `build/arnie run examples/tasks/queue.arn` to [drain a bounded queue](./guide.html#drain-a-bounded-queue). The mixed compiler and bootstrap add a single producer over a list of unmanaged items, capacity 1 through 1024, optional receives and explicit close. Early close drops unread items. Existing task calls are unchanged. Independent compilation and public IR omit queues. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.57.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.57.0 · Bounded workers
 
 Run `make` and `build/arnie run examples/tasks/workers.arn` to [process a list with bounded workers](./guide.html#process-a-list-with-bounded-workers). The mixed compiler and bootstrap add task.workers with a constant limit of 1 through 32 and an ordered enum outcome per item. The pure local worker accepts and returns only unmanaged values. Existing task scopes and checked errors are unchanged. Independent compilation and public IR omit this call. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.56.0/build/arnie`. See [measurements](./performance.html).

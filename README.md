@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/tasks/queue.arn` to [drain a bounded queue](docs/guide.md#drain-a-bounded-queue) in input order.
+
 Run `build/arnie run examples/tasks/workers.arn` to [process a list with bounded workers](docs/guide.md#process-a-list-with-bounded-workers) and match each outcome in order.
 
 Run `build/arnie run examples/tasks/cancellation.arn` to [cancel one child](docs/guide.md#cancel-one-child) and give another a shorter deadline.

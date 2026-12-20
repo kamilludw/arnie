@@ -472,6 +472,14 @@ The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLI
 
 Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps still terminate the process. Independent compilation, experimental project checking and public IR exclude this suite.
 
+### Bounded queues
+
+The mixed compiler and bootstrap accept `STAY HERE Q = task.queue(XS, K)`. Evaluate the list XS and capacity K once in that order. Require unmanaged element type T and an int known at compile time from 1 through 1024. A single producer feeds the original list in order and waits when K unread items are buffered. The list remains live and later assignments cannot change the input. An empty list terminates immediately.
+
+The declaring thread is the sole receiver. `task.receive(Q)` waits for the next item and returns T? exactly once per item. After draining, it returns NO CHANCE indefinitely. The statement `task.close(Q)` stops the producer, discards any remaining items and joins before returning. It is idempotent and all subsequent receives return NO CHANCE. All normal scope exits close the handle, including jumps and returns.
+
+Use one immutable, unannotated local per handle. Handles cannot escape, be copied or be used as values. The operations are local and pure. A legacy local or imported module named task takes precedence. No manual sends, shared receivers, independent compilation or public IR support.
+
 ### Bounded workers
 
 The mixed compiler and bootstrap accept `task.workers(XS, K, F)` as a pure list operation. Evaluate XS once, then K once. Require a list of unmanaged T, an int known at compile time from 1 through 32 and a named pure function F in the current module taking exactly T and returning one unmanaged enum E. Use distinct variants of E for success and each item failure. Existing checked multi-result calls must still be checked inside F before converting to an outcome. A local or imported task takes precedence.
