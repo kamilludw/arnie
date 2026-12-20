@@ -232,10 +232,9 @@ static void next_line(void) {
                 doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
                 continue;
             }
-            if (strstr(cur,"deadline")) has_deadlines = true;
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -252,6 +251,7 @@ static void next_line(void) {
                 }
                 p++;
                 while (*p == ' ') p++;
+                if (!strncmp(p,"deadline",8)) has_deadlines = true;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
                 if (!strncmp(p,"baseEncode",10) || !strncmp(p,"baseDecode",10))
@@ -862,7 +862,7 @@ static Value atom(Type context) {
         }
     }
     cur = prefix;
-    if (task_prefix()) {
+    if (has_deadlines && task_prefix()) {
         if (!take("snapshot") || !take("(")) fail(3,"expected task.snapshot(handle)");
         int handle = deadline_handle();
         if (!take(")")) fail(5,"missing closing parenthesis");
@@ -1088,7 +1088,7 @@ static void binding(bool mut) {
     Span decl = t.decl;
     check_name(s,decl);
     char *init = cur;
-    if (task_prefix()) {
+    if (has_deadlines && task_prefix()) {
         bool child = take("child");
         if (child || take("deadline")) {
             if (mut || t.type != VOID) fail(10,"use an untyped STAY HERE for a cancellation handle");
