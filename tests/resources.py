@@ -46,3 +46,8 @@ IT'S SHOWTIME
 """)
     p = subprocess.run([compiler, "run", path], cwd=tmp, capture_output=True, text=True)
     assert p.returncode == 0 and p.stdout == "1\nAFFIRMATIVE\nAFFIRMATIVE\n2\n", p
+
+example = Path("examples/resources/scoped.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+out = subprocess.check_output([compiler, "run", example])
+assert out == Path("tests/output/scoped.txt").read_bytes()
