@@ -99,3 +99,73 @@ static OptString format_time(int64_t ms, int line, int column, size_t start, siz
     Part part = {buf,24};
     return (OptString){1,build_string(&part,1,line,column,start,end)};
 }
+
+static OptInt parse_duration(String *s) {
+    const char *p = s->bytes, *end = p + s->length;
+    int negative = p < end && *p == '-';
+    if (p < end && (*p == '+' || negative)) ++p;
+    if (p == end) return (OptInt){0};
+    if (end-p == 1 && *p == '0') return (OptInt){1,0};
+    uint64_t limit = (uint64_t)INT64_MAX + negative, total = 0;
+    while (p < end) {
+        uint64_t whole = 0;
+        const char *first = p;
+        while (p < end && *p >= '0' && *p <= '9') {
+            unsigned digit = *p++ - '0';
+            if (whole > (limit-digit)/10) return (OptInt){0};
+            whole = whole*10 + digit;
+        }
+        if (first == p) return (OptInt){0};
+        const char *fraction = p;
+        if (p < end && *p == '.') {
+            fraction = ++p;
+            while (p < end && *p >= '0' && *p <= '9') ++p;
+            if (fraction == p) return (OptInt){0};
+        }
+        const char *unit = p;
+        if (p == end) return (OptInt){0};
+        unsigned scale;
+        switch (*p++) {
+        case 'h': scale = 3600000; break;
+        case 'm':
+            if (p < end && *p == 's') { ++p; scale = 1; }
+            else scale = 60000;
+            break;
+        case 's': scale = 1000; break;
+        default: return (OptInt){0};
+        }
+        // Multiply right to left. Every digit below the millisecond must vanish.
+        unsigned carry = 0;
+        while (unit > fraction) {
+            carry += (*--unit - '0') * scale;
+            if (carry % 10) return (OptInt){0};
+            carry /= 10;
+        }
+        if (carry > limit-total || whole > (limit-total-carry)/scale) return (OptInt){0};
+        total += whole*scale + carry;
+    }
+    if (total > INT64_MAX) return (OptInt){1,INT64_MIN};
+    return (OptInt){1,negative ? -(int64_t)total : (int64_t)total};
+}
+
+static String *format_duration(int64_t ms, int line, int column, size_t start, size_t end) {
+    uint64_t n = ms < 0 ? 0-(uint64_t)ms : (uint64_t)ms;
+    char buf[40];
+    int len = 0;
+    if (ms < 0) buf[len++] = '-';
+    unsigned minutes = n/60000%60, seconds = n/1000%60, fraction = n%1000;
+    if (n >= 3600000)
+        len += snprintf(buf+len,sizeof buf-len,"%lluh",(unsigned long long)(n/3600000));
+    if (minutes) len += snprintf(buf+len,sizeof buf-len,"%um",minutes);
+    if (n && n < 1000) len += snprintf(buf+len,sizeof buf-len,"%ums",fraction);
+    else if (!n || seconds || fraction) {
+        len += snprintf(buf+len,sizeof buf-len,"%u",seconds);
+        if (fraction) {
+            len += snprintf(buf+len,sizeof buf-len,".%03u",fraction);
+            while (buf[len-1] == '0') --len;
+        }
+        buf[len++] = 's';
+    }
+    Part part = {buf,len};
+    return build_string(&part,1,line,column,start,end);
+}

@@ -711,6 +711,8 @@ static Value builtin(Type scope, const char *start) {
         {TIME_SCOPE,"elapsed","elapsed_ms",-1-INT,{INT,INT},2,false,false},
         {TIME_SCOPE,"parseLocal","parse_local",-1-INT,{STR,STR},2,false,false},
         {TIME_SCOPE,"offsetSeconds","offset_seconds",-1-INT,{INT,STR},2,false,false},
+        {TIME_SCOPE,"parseDuration","parse_duration",-1-INT,{STR},1,false,false},
+        {TIME_SCOPE,"formatDuration","format_duration",STR,{INT},1,false,true},
         {TIME_SCOPE,"parse","parse_time",-1-INT,{STR},1,false,false},
         {TIME_SCOPE,"format","format_time",-1-STR,{INT},1,false,true},
         {STR,"jsonParse","jsonParse",LIST+STR,{STR},1,false,true},
