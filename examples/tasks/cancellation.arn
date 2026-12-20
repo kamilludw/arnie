@@ -1,0 +1,20 @@
+LEARN IT WELL COUNT(LIMIT: int) int
+    LIQUID METAL NOW = 0
+    REPEAT NOW < 10
+        WHAT IF THIS IS A DREAM NOW >= LIMIT
+            TAKE IT BACK NOW
+        NOW += 1
+    TAKE IT BACK NOW
+
+IT'S SHOWTIME
+    STAY HERE ROOT = task.deadline(10)
+    STAY HERE SHORT = task.child(ROOT, 3)
+    STAY HERE STOP = task.child(ROOT, 8)
+    YOU'RE FIRED STOP
+    HE HAD TO SPLIT
+        STAY HERE A = COUNT(task.snapshot(SHORT))
+        STAY HERE B = COUNT(task.snapshot(STOP))
+        STAY HERE C = COUNT(task.snapshot(ROOT))
+    TALK TO THE HAND A
+    TALK TO THE HAND B
+    TALK TO THE HAND C
