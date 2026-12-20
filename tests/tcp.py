@@ -81,3 +81,32 @@ IT'S SHOWTIME
     path.write_text("IT'S SHOWTIME\n    ioStatus(0)\n")
     source = subprocess.check_output([compiler, "emit-c", path], text=True)
     assert "static const OptIoError ioTimeoutError" not in source
+
+    # Only programs using TCP gain an extra match arm.
+    legacy = """IT'S SHOWTIME
+    # ioTcpListen(0)
+    TALK TO THE HAND "STAY HERE S, E = ioTcpListen(0)"
+    STAY HERE _, E = ioArgument(-1)
+    WHAT IF THIS IS A DREAM E != NO CHANCE
+        HOW DO I LOOK E
+            Argument
+                TALK TO THE HAND 1
+            Encoding
+                TALK TO THE HAND 2
+            Path
+                TALK TO THE HAND 3
+            Open
+                TALK TO THE HAND 4
+            Read
+                TALK TO THE HAND 5
+            Write
+                TALK TO THE HAND 6
+"""
+    path.write_text(legacy)
+    subprocess.run([compiler, "check", path], check=True)
+    network = legacy.replace('    # ', '    STAY HERE _, _ = ')
+    path.write_text(network)
+    p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
+    assert p.returncode == 1 and "E024" in p.stderr, p
+    path.write_text(network + "            Timeout\n                TALK TO THE HAND 7\n")
+    subprocess.run([compiler, "check", path], check=True)
