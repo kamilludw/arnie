@@ -242,6 +242,9 @@ builtin     = listCall | mapCall | setCall
             | "string", ".", "trim", "(", expr, ")"
             | ("string" | "bytes"), ".", ("concat" | "hasPrefix" | "hasSuffix"), "(", expr, ",", expr, ")"
             | "string", ".", ("length" | "codePoints" | "graphemes" | "decode" | "fromInt" | "fromFloat"), "(", expr, ")"
+            | "bytes", ".", ("parseIP" | "parseCIDR"), "(", expr, ")"
+            | "string", ".", ("formatIP" | "formatCIDR"), "(", expr, ")"
+            | "bytes", ".", "ipContains", "(", expr, ",", expr, ")"
             | "bytes", ".", ("length" | "encode" | "fromInt" | "writeVarint"), "(", expr, ")"
             | "bytes", ".", ("baseEncode" | "baseDecode" | "baseEncodeChunks" | "baseDecodeChunks"), "(", expr, ",", expr, ")"
             | "bytes", ".", "readVarint", "(", expr, ",", expr, ")" (* direct two-target binding only *)

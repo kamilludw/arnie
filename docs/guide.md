@@ -12,6 +12,26 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Check an IP address
+
+Run `build/arnie run examples/ip/network.arn`. The first 48 bits agree even though the host portions differ.
+
+```text
+IT'S SHOWTIME
+    STAY HERE NET = bytes.parseCIDR("2001:db8::7/48")
+    STAY HERE IP = bytes.parseIP("2001:0DB8:0:1::42")
+    WHAT IF THIS IS A DREAM NET != NO CHANCE
+        WHAT IF THIS IS A DREAM IP != NO CHANCE
+            STAY HERE TEXT = string.formatIP(IP)
+            WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+                TALK TO THE HAND TEXT
+            STAY HERE MATCH = bytes.ipContains(NET, IP)
+            WHAT IF THIS IS A DREAM MATCH != NO CHANCE
+                TALK TO THE HAND MATCH
+```
+
+You should see `2001:db8:0:1::42` and `AFFIRMATIVE`. Parse a network once and reuse its bytes across lookups. A malformed address or prefix gives `NO CHANCE`. A valid address of another family gives `NEGATIVE`, even for a zero-width prefix. Use `string.formatCIDR` to print a prefix with the original host bits.
+
 ## Review advisory findings
 
 Save this program as `main.arn` or use [the example](https://github.com/kludw/arnie/blob/main/examples/vet/main.arn).

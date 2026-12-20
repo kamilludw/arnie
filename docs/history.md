@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.82.1 · IP addresses and networks
+
+The mixed compiler and bootstrap [parse and print IP addresses](./guide.html#check-an-ip-address) and test membership using packed bytes. IPv4 and IPv6 stay separate. Zones and DNS are outside this release. Existing syntax and independent compilation are unchanged. Run `make`, `build/arnie run examples/ip/network.arn` and `python3 tests/ip.py build/arnie`. See [IP membership costs](./performance.html#ip-membership-costs).
+
 ## 0.82.0 · Deterministic test environments
 
 The mixed compiler and bootstrap can [test a timeout without sleeping](./guide.html#test-a-timeout-without-sleeping). Run `make` and `build/arnie test examples/tasks/deterministic.arn --deterministic`. Each case gets a fake clock, temporary working directory and serial tasks. Host I/O deadlines stay real. The flag takes no other options. Ordinary tests and source syntax are unchanged. See [deterministic test costs](./performance.html#deterministic-test-costs).
