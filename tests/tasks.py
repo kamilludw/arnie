@@ -1,4 +1,6 @@
 """Lexical task scope checks for both native frontends."""
+import os
+import shutil
 from pathlib import Path
 import subprocess
 import sys
@@ -80,3 +82,19 @@ IT'S SHOWTIME
             assert "live=0 " in p.stderr, p
         else:
             assert not p.stderr, p
+
+    # The native test runner updates a diagnostic location on checked math.
+    # Both workers may do this at the same time. Inspect the C fed to cc.
+    path.write_text(definitions + """COME OVER AND FIND OUT "locations"
+    HE HAD TO SPLIT
+        STAY HERE A = STEP(1)
+        STAY HERE B = STEP(2)
+    NO FEAR A + B == 7
+""")
+    cc = path.parent / "cc"
+    cc.write_text('#!/bin/sh\ntee "$TRACE" | "$COMPILER" "$@"\n')
+    cc.chmod(0o700)
+    env = dict(os.environ, TRACE=str(c), COMPILER=shutil.which("cc"), PATH=d + ":" + os.environ["PATH"])
+    subprocess.run([compiler, "test", path], check=True, env=env)
+    assert "_Thread_local int column" in c.read_text()
+    assert "_Thread_local size_t start,end" in c.read_text()
