@@ -7,7 +7,7 @@ typedef struct {
     Layout layout;
     Span decl;
     int size, capacity;
-    bool public, interface, enumeration, managed, active, emitted;
+    bool public, interface, enumeration, managed, active, emitted, codec;
     int next_field;
     Field *fields;
     Index names;
@@ -275,7 +275,63 @@ static void optional_type(Type t) {
     emit("typedef struct { int present; %s value; } %s;\n",ctype_name(t),ctype_name(wrapped(t)));
 }
 
+static bool json_supported(Type t) {
+    if (t < 0) t = wrapped(t);
+    if (t >= RECORD) return t < LIST && records[t-RECORD].codec;
+    return t != BYTES;
+}
+
+// Called in ownership order so nested declarations have already been checked.
+static void json_schema(Record *r) {
+    for (int i=0; i<r->size; ++i) {
+        Field *f = &r->fields[i];
+        if (!r->enumeration && !json_supported(f->type)) return;
+        for (int j=0; j<f->arity; ++j) if (!json_supported(f->payload[j])) return;
+    }
+    r->codec = true;
+}
+
+static void emit_schemas(void) {
+    static const char *const chunks[] = {
+#include "../build/typed_json.inc"
+    };
+    emit("enum { J_INT=%d,J_BOOL=%d,J_FLOAT=%d,J_BIT=-1 };\n",INT,BOOL,FLOAT);
+    for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    emit("static const JsonSchema *jsonSchema(int type){switch(type){\n");
+    for (int n=0; n<record_count; ++n) {
+        Record *r = &records[n];
+        if (!r->codec) continue;
+        emit("case %d:{\n",RECORD+n);
+        for (int i=0; i<r->size; ++i) {
+            Field *f = &r->fields[i];
+            if (r->enumeration && !f->arity) continue;
+            emit("static const JsonSlot slots%d[]={",i);
+            if (r->enumeration) {
+                for (int j=0; j<f->arity; ++j)
+                    emit("{%d,offsetof(%s,data.a%d.p%d),0},",f->payload[j]==BOOL ? -1 : f->payload[j],r->ctype,i,j);
+            } else {
+                Type t = f->type;
+                emit("{%d,offsetof(%s,f%d),",t < 0 ? wrapped(t) : t,r->ctype,i);
+                if (t < 0) emit("offsetof(%s,value)",ctype_name(t));
+                else emit("0");
+                emit("}");
+            }
+            emit("};\n");
+        }
+        emit("static const JsonMember fields[]={\n");
+        for (int i=0; i<r->size; ++i) {
+            Field *f = &r->fields[i];
+            int count = r->enumeration ? f->arity : 1;
+            if (count) emit("{\"%s\",%d,slots%d},\n",f->name,count,i);
+            else emit("{\"%s\",0,NULL},\n",f->name);
+        }
+        emit("};static const JsonSchema schema={%zu,%d,fields};return &schema;}\n",r->layout.tag,r->size);
+    }
+    emit("default:abort();}}\n");
+}
+
 static void emit_record(Record *r) {
+    if (has_codec) json_schema(r);
     bool enumeration = r->enumeration;
     emit("typedef struct {\n");
     if (enumeration) layout_enum(r);
@@ -521,6 +577,7 @@ static void collect_records(void) {
         emit("enum { JSON_STRING = %d };\n",STR);
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_codec) emit_schemas();
     if (has_text) {
         static const char *const chunks[] = {
 #include "../build/string_ops.inc"

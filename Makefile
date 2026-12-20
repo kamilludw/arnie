@@ -17,11 +17,12 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap --legacy-names build src/scanner.arn -o $@
 
-build/bootstrap: src/arnie.c src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/filesystem.h src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/bases.h src/clocks.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
+build/bootstrap: src/arnie.c src/typed_json.h src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/filesystem.h src/io.h src/streams.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/bases.h src/clocks.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	sed 's/\\/\\\\/g' src/json_text.h | awk -v chunks=25 -f src/embed.awk > build/json_text.inc
 	sed 's/\\/\\\\/g' src/json_values.h | awk -v chunks=25 -f src/embed.awk > build/json_values.inc
+	sed 's/\\/\\\\/g' src/typed_json.h | awk -v chunks=25 -f src/embed.awk > build/typed_json.inc
 	sed 's/\\/\\\\/g' src/logging.h | awk -v chunks=25 -f src/embed.awk > build/logging.inc
 	awk -v chunks=32 -f src/embed.awk src/options.h > build/options.inc
 	awk -v chunks=32 -f src/embed.awk src/capture.h > build/capture.inc
