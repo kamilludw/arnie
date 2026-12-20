@@ -2129,3 +2129,5 @@ On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, run `python3 tests/vet.py bui
 | src/scanner.arn with imports | 5.285 | 5.347 |
 
 Run `make bench BASELINE=/path/to/v0.78.2/build/arnie` on the same host. The paired medians for v0.78.2 and the candidate were 3.7095 and 3.5452 ms to check 4,000 bindings, 36.4256 and 36.5553 ms to build the native workload and 10.0388 and 10.0251 ms to run it. Both produced 8,652 bytes of C and 33,432-byte executables, passed the checksum and triggered no review warnings. Peak RSS for the large check was 2,670,592 and 2,637,824 bytes respectively. These measurements include startup noise and do not establish a speedup or bound the cost of a project with many findings.
+
+On the same Mac, the v0.78.2 archive took 3 min 53 s for `make verify`. The candidate took 5 min 9 s for `make sanitize` and 3 min 15 s for the subsequent `make verify`. These are individual wall-clock observations of the full suites, including builds and historical tests. They are useful for scheduling only.
