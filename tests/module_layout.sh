@@ -67,3 +67,11 @@ reject 'module name' new empty lower
 "$compiler" check empty
 mkdir default
 (cd default && "$compiler" new && "$compiler" check .)
+cd default
+touch extra.arn
+reject 'main.arn' check .
+reject 'main.arn' check main.arn
+rm extra.arn
+mv main.arn ../saved.arn
+ln -s ../saved.arn main.arn
+reject 'regular module source' check main.arn
