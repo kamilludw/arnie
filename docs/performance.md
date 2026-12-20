@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.75.0 documentation cost
+
+On Apple silicon with an optimized candidate build, run `build/arnie check examples/documentation.arn` and `build/arnie doc examples/documentation.arn` once each to warm up, then time nine separate invocations of each command including startup. During concurrent verification, the median was 2.005 ms for checking and 73.113 ms for documentation. Every page matched byte for byte (292 bytes). Documentation includes C compilation, linking and one native example. This small input does not estimate the cost of a large suite.
+
 ## 0.3.1 local lookup measurement
 
 On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, the paired 4,000-binding check produced these elapsed times in milliseconds. Each row lists its nine samples in collection order. Execution order alternated between rounds.

@@ -1,0 +1,9 @@
+## Double a small integer.
+TURN IT ON LEARN IT WELL DOUBLE(N: int) int
+    TAKE IT BACK N * 2
+
+COME OVER AND FIND OUT "double zero"
+    NO FEAR DOUBLE(0) == 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND DOUBLE(21)

@@ -2680,7 +2680,32 @@ The settings are integers. Choose 1 through 32 slots and a budget of 1 through 2
 
 Run `sh tests/milestones/0.70.0.sh "$PWD/build/arnie"` from the repository root for a repeatable load, lock, recovery and restart test.
 
-### Vendor dependencies
+### Document a public API
+
+Save this program as `demo.arn`. The comment above DOUBLE explains its contract. The test shows what happens at zero.
+
+```text
+## Double a small integer.
+TURN IT ON LEARN IT WELL DOUBLE(N: int) int
+    TAKE IT BACK N * 2
+
+COME OVER AND FIND OUT "double zero"
+    NO FEAR DOUBLE(0) == 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND DOUBLE(21)
+```
+
+```sh
+build/arnie run demo.arn
+build/arnie doc demo.arn > api.html
+```
+
+The program prints 42. Open api.html to see the public signature, its pure effect and the passing example. Change the expected zero to 1 and run the documentation command again. It reports the failed assertion and emits no page. Shell redirection truncates the old file even on failure.
+
+Use trusted sources. The command compiles and executes all root tests with your permissions. It checks imported tests without running or displaying them. A library may have no tests. Each public declaration still needs a nonempty `##` line directly above it.
+
+## Vendor dependencies
 
 A lock identifies the exact package bytes a build needs. Use `vendor` to copy them into the project for a machine without the registry. This example prints 9 with an empty build cache. The build report names arnie.vendor/MATHS/1.9.0/version.arn and records its digest.
 

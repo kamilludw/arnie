@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## API documentation
+
+The mixed driver and C bootstrap route `doc` through native test generation. During the body pass, `src/documentation.h` matches exported lines to the collected function table in source order and looks up nominal types in the current module. It reads method effects from interface requirements and error variants from the guarded result type. The renderer escapes source text into a temporary file. The runner suppresses its normal report, sends failures to stderr and copies the page to stdout only after the last successful example. A library with no examples still compiles and links a test runner.
+
 ## Fixed-point decimals
 
 The native built-in table type-checks scalar arguments, evaluates them left to right and returns `OptInt` by value. The dotted-call scan selects `src/decimal.h` independently of checked float helpers. Matching text in strings or comments can also enable it. Parsing borrows the string, accumulates signed digits with checked arithmetic to admit the most negative int, and rejects nonzero excess digits. Rescaling uses a power of ten through 10¹⁸. A signed remainder determines rounding without negating the input. Parsing takes linear time in input bytes, scaling takes at most 18 factor steps and both use constant extra space.

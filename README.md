@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie doc examples/documentation.arn > api.html` to [document a public API](docs/guide.md#document-a-public-api). This executes the root tests, so use trusted sources.
+
 Run `build/arnie vendor PROJECT` after locking to [ship pinned sources without the registry](docs/guide.md#vendor-dependencies). Try `build/arnie run examples/vendored`.
 
 Run `build/arnie run examples/locked` to [build with pinned offline dependencies](docs/guide.md#lock-dependencies). Create pins with `arnie lock PROJECT` and refresh them with `arnie upgrade PROJECT`.

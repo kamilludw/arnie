@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.75.0 · Documentation generator
+
+Run `make`, `build/arnie doc examples/documentation.arn > api.html` and `sh tests/milestones/0.75.0.sh "$PWD/build/arnie"`. The new command [documents public declarations](./guide.html#document-a-public-api) and executes root tests as examples. Imported tests remain check-only. Existing syntax and commands are unchanged. The mixed compiler and bootstrap require a native C toolchain. See [measurements](./performance.html).
+
 ## 0.74.0 · Vendoring and offline builds
 
 Run `make`, `build/arnie run examples/vendored` and `sh tests/milestones/0.74.0.sh "$PWD/build/arnie"`. The example prints 9 without a registry. [Vendor dependencies](./guide.html#vendor-dependencies) to copy up to 64 locked packages. The reserved arnie.vendor directory requires both root metadata files and disables registry fallback and upgrades. Move it aside to resume registry use. See [measurements](./performance.html).
