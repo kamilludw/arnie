@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/network/forms.arn` to [read ordered form fields](docs/guide.md#read-ordered-form-fields) with repeated keys.
+
 Run `build/arnie run examples/ip/network.arn` to [check an IP address against a network](docs/guide.md#check-an-ip-address).
 
 Run `build/arnie test examples/tasks/deterministic.arn --deterministic` to [test a timeout without sleeping](docs/guide.md#test-a-timeout-without-sleeping).

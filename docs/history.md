@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.82.2 · Ordered form query fields
+
+The mixed compiler and bootstrap [read and write ordered form fields](./guide.html#read-ordered-form-fields), including repeated keys. Malformed input yields no partial fields. The complete form must fit in memory. Raw URLs, component escapes, syntax and independent compilation are unchanged. Run `make`, `build/arnie run examples/network/forms.arn` and `python3 tests/forms.py build/arnie --measure`. See [form query costs](./performance.html#form-query-costs).
+
 ## 0.82.1 · IP addresses and networks
 
 The mixed compiler and bootstrap [parse and print IP addresses](./guide.html#check-an-ip-address) and test membership using packed bytes. IPv4 and IPv6 stay separate. Zones and DNS are outside this release. Existing syntax and independent compilation are unchanged. Run `make`, `build/arnie run examples/ip/network.arn` and `python3 tests/ip.py build/arnie`. See [IP membership costs](./performance.html#ip-membership-costs).

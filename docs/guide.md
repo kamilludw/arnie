@@ -1812,6 +1812,8 @@ Line reads accept 0–65,536 payload bytes on the native compiler and bootstrap.
 
 The editor command requires Python 3.9 or later. Each open buffer is a standalone file. Imports from your workspace are unavailable. A failing check clears the symbol list. Completion and hover cover top-level names. Navigation stays within the current document. Rename excludes methods, and incoming calls cover direct calls to named functions. See the [protocol limits](./spec.html#editor-protocol).
 
+Ordered form fields require the mixed compiler or bootstrap. The codec accepts UTF-8 and uses memory proportional to input bytes and field count.
+
 URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
 
 Servers accept bodyless loopback GET requests. Allow up to 32 concurrent exchanges, 8,192 header bytes and 65,536 response body bytes each. Handlers run one at a time and must return promptly. Check [server limits](./spec.html#serving-loopback-http) before choosing a budget.
@@ -2793,6 +2795,27 @@ IT'S SHOWTIME
 ```
 
 The five fields are scheme, authority, path, query and fragment. They keep their delimiters, so joining with an empty separator restores the exact spelling. An empty list indicates a parse failure. Split the query at literal separators before calling `string.queryDecode` on each key and value. Check for `NO CHANCE` on malformed escapes or invalid UTF-8. A literal plus stays a plus.
+
+## Read ordered form fields
+
+Run `build/arnie run examples/network/forms.arn`. The two tags are `C++` and `red fox`. The sort key between them has an empty value. The last line prints the original URL, including the lowercase escapes.
+
+```text
+IT'S SHOWTIME
+    STAY HERE PARTS = string.urlParse("/find?tag=C%2b%2b&sort&tag=red+fox")
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 5
+        STAY HERE FIELDS = string.formDecode(PARTS[3])
+        WHAT IF THIS IS A DREAM list.length(FIELDS) > 0
+            TALK TO THE HAND string.join(FIELDS, "|")
+            STAY HERE QUERY = string.formEncode(FIELDS)
+            WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+                TALK TO THE HAND QUERY
+            TALK TO THE HAND string.join(PARTS, "")
+```
+
+Pass the query from slot 3 of a parsed URL or a form body. Check for an empty list before reading any fields. An empty list signals invalid input. Slot 0 holds the leading `?` or an empty string. Read keys at 1, 3, 5 and so on, each followed by its value. An absent query gives `[""]` and an explicit empty query gives `["?"]`.
+
+For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` to `string.formEncode` and check for `NO CHANCE`. Spaces become pluses and literal pluses become `%2B`. The encoder writes an equals sign even for empty values. Keep the raw URL when exact spelling matters. Both operations hold the entire form in memory. Limit input size before decoding untrusted data.
 
 ## Read part of an HTTP response
 

@@ -2238,3 +2238,15 @@ Run `python3 tests/ip_cost.py build/arnie` and repeat with `build/bootstrap`. Th
 Run `make bench BASELINE=/path/to/v0.82.0/build/arnie` (2.10 s here). Across nine pairs the baseline and candidate medians were 4.6300 and 4.5162 ms checking 4,000 bindings, 38.2208 and 37.1332 ms for native builds and 10.5722 and 10.6342 ms for the recurrence. Both generated 8,652 bytes of C, passed output checks and triggered no timing warnings. These workloads omit IP calls.
 
 An isolated archive of v0.82.0 took 257.77 s for `make verify`. At 49c4a20, `make sanitize` took 359.60 s and the subsequent `make verify` took 260.59 s. These are single wall times with builds and concurrent activity. An earlier sanitizer run stopped after 19.26 s when new cases exposed Darwin accepting IPv6 groups with more than four digits. The parser now checks that limit before host conversion.
+
+## Form query costs
+
+Run `python3 tests/forms.py build/arnie --measure` and repeat with `build/bootstrap`. At 418748a on Darwin arm64, median CPU milliseconds over nine runs after one warmup were as follows. The probe compiles emitted C at -O2 and times decoding, encoding, exact byte comparison and release. Each field is another copy of `tag=a+%2B`. Every run checked the list length and zero live strings after release.
+
+| Fields | Mixed | Bootstrap |
+|---:|---:|---:|
+| 8,192 | 0.530 | 0.533 |
+| 16,384 | 1.057 | 1.067 |
+| 32,768 | 2.121 | 2.164 |
+
+Doubling the count took about twice the CPU time on this input. These samples exclude startup and use a fixed field width.

@@ -757,12 +757,16 @@ The collect and bodies objects each report elapsed_ns from the monotonic clock, 
 
 ## URL references
 
-The mixed compiler and bootstrap provide four pure calls with ordinary left-to-right argument evaluation. Independent compilation and public IR omit them.
+The mixed compiler and bootstrap provide six pure calls with ordinary left-to-right argument evaluation. Independent compilation and public IR omit them.
 
 * `string.urlParse(string)` returns a five-element string list or an empty list on invalid structure. Fields in order are scheme including trailing colon, authority including leading `//`, path, query including `?` and fragment including `#`. Absent fields are empty strings. Even the empty relative reference has five fields. Retain spelling, escape case, repeated keys and order.
 * `string.urlResolve(string, string)` takes a base with a scheme and a reference. Return `string?` with `NO CHANCE` for invalid input or a missing base scheme. Follow RFC 3986 section 5.2 including strict scheme handling and removal of literal dot segments. Preserve escaped dots, repeated slashes and query or fragment text. Inherit the base query only when the reference omits scheme, authority and query and has an empty path. Never inherit the base fragment.
 * `string.queryEncode(string)` returns a string. Encode one key or value as UTF-8 bytes. Keep ASCII letters, digits, hyphen, period, underscore and tilde. Use uppercase percent triplets for everything else including space and plus.
 * `string.queryDecode(string)` returns `string?`. Decode percent triplets once, accepting either hex case and retaining literal plus. Malformed escapes or invalid resulting UTF-8 give `NO CHANCE`.
+* `string.formDecode(string)` returns `[string]`. Consume one optional leading `?` and store it or `""` in slot zero. Split on literal `&`, skipping empty segments. Split each segment at its first literal `=`, treating omitted values as empty strings. Append key then value in input order, including empty keys and duplicates. Translate raw plus to space before decoding escapes once. A raw semicolon, malformed escape or invalid decoded UTF-8 in any field fails the entire call with `[]`.
+* `string.formEncode([string])` returns `string?`. Require a leading `""` or `"?"` and zero or more key/value pairs. Return `NO CHANCE` on any other shape. Emit the prefix followed by fields joined with `&`, always placing `=` between key and value. Apply queryEncode rules to each component except that space becomes `+`.
+
+[Go ParseQuery](https://pkg.go.dev/net/url#ParseQuery) groups values by key and can return valid fields alongside an error. [Go Values.Encode](https://pkg.go.dev/net/url#Values.Encode) sorts keys. Arnie preserves interleaving, recognizes the query delimiter, checks UTF-8 and rejects the whole form on error. Encode a literal initial question mark as `%3F`. Normal list and string allocation limits apply.
 
 References accept ASCII unreserved characters, RFC 3986 sub-delimiters, slash, colon, at sign, well-formed percent escapes and component delimiters. Allow one fragment delimiter. A colon in the first relative path segment introduces a required scheme starting with a letter followed by letters, digits, plus, hyphen or period. Authority accepts at most one userinfo separator and an optional port of zero or more digits. Brackets may only enclose a nonempty host. Host contents are opaque within these constraints. No address, DNS, scheme-specific or port range checks are performed. Empty authorities are allowed. Normal string allocation limits apply.
 
