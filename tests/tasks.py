@@ -98,3 +98,7 @@ IT'S SHOWTIME
     subprocess.run([compiler, "test", path], check=True, env=env)
     assert "_Thread_local int column" in c.read_text()
     assert "_Thread_local size_t start,end" in c.read_text()
+example = Path("examples/tasks/ordered.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+out = subprocess.check_output([compiler, "run", example])
+assert out == Path("tests/output/ordered.txt").read_bytes()
