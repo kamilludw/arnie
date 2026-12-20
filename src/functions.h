@@ -34,6 +34,8 @@ static Function *lookup(const char *s) { return lookup_in(module,s); }
 static bool driver_source;
 
 static Function scoped_stream = {.name="ioWithStream",.id=-1,.effect=true,.arity=3,.result=INT,.result_count=3};
+static Function temp_file = {.name="ioWithTempFile",.id=-1,.effect=true,.arity=2,.result=INT,.result_count=3};
+static Function temp_dir = {.name="ioWithTempDir",.id=-1,.effect=true,.arity=2,.result=INT,.result_count=3};
 static Parameter walk_params[] = {{.type=STR},{.type=INT},{.type=INT},{0}};
 static Parameter serve_params[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT},{0}};
 static Function logger = {.name="ioLog",.id=-1,.effect=true};
@@ -53,6 +55,8 @@ static Function *callable(const char *s) {
             if (!strcmp(s,adapter[i].name)) return &adapter[i];
     }
     if (!io_error) return NULL;
+    if (has_temporary && !strcmp(s,temp_file.name)) return &temp_file;
+    if (has_temporary && !strcmp(s,temp_dir.name)) return &temp_dir;
     if (has_scope && !strcmp(s,scoped_stream.name)) return &scoped_stream;
     if (has_logging && !strcmp(s,logger.name)) return &logger;
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
@@ -310,12 +314,7 @@ static void list_callbacks(void) {
 }
 
 // Intern effectful host callback signatures before module workers start.
-static void stream_callback(void) {
-    static Parameter params[] = {{.type=STR},{.type=BOOL},{0}};
-    static Type results[] = {INT,0,0};
-    scoped_stream.params = params;
-    scoped_stream.results = results;
-    results[1] = results[2] = wrapped(io_error);
+static Type scope_body(Type argument) {
     if (callback_count == callback_capacity)
         callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
     Function *f = &callbacks[callback_count];
@@ -324,8 +323,31 @@ static void stream_callback(void) {
     f->result = INT;
     f->arity = f->capacity = 1;
     f->params = resize(NULL,0,1,sizeof *f->params);
-    f->params[0].type = INT;
-    Type t = params[2].type = intern_callback(f);
+    f->params[0].type = argument;
+    return intern_callback(f);
+}
+
+static void temporary_callback(void) {
+    static Parameter params[] = {{.type=STR},{0}};
+    static Type results[] = {INT,0,0};
+    temp_file.params = temp_dir.params = params;
+    temp_file.results = temp_dir.results = results;
+    results[1] = results[2] = wrapped(io_error);
+    Type t = params[1].type = scope_body(STR);
+    emit("typedef %s TempBody;\n#define tempBody invoke%s\n",ctype_name(t),ctype_name(t));
+    static const char *const chunks[] = {
+#include "../build/temporary.inc"
+    };
+    for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+}
+
+static void stream_callback(void) {
+    static Parameter params[] = {{.type=STR},{.type=BOOL},{0}};
+    static Type results[] = {INT,0,0};
+    scoped_stream.params = params;
+    scoped_stream.results = results;
+    results[1] = results[2] = wrapped(io_error);
+    Type t = params[2].type = scope_body(INT);
     emit("typedef %s StreamBody;\n#define streamBody invoke%s\n",ctype_name(t),ctype_name(t));
     emit("%s",
 #include "../build/scope.inc"
@@ -1039,7 +1061,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         v.id = ++temp;
         if (vetting && f->id == -1 && !strcmp(f->name,"ioClose")) vet_close = v.id;
         if (targets && f->id < 0) {
-            const char *result = f == &scoped_stream ? "IoScope" :
+            const char *result = (f == &scoped_stream || f == &temp_file || f == &temp_dir) ? "IoScope" :
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
                                  (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :

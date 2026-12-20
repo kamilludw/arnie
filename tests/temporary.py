@@ -61,7 +61,7 @@ IT'S SHOWTIME
 """ + entry + "TALK TO THE HAND PURE()\n", "E018")
     combined = invoke("emit-c", canonical + """    STAY HERE _, _ = ioTcpListen(0)
     STAY HERE _, _, _ = ioWithStream("x", NEGATIVE, READ)
-"""+ """
+
 DO IT LEARN IT WELL READ(H: int) int
     TALK TO THE HAND H
     TAKE IT BACK H
@@ -107,7 +107,7 @@ int main(void) {
             IoScope r = mode%2 ? ioWithTempDir(&parent,callback) : ioWithTempFile(&parent,callback);
             assert(!r.r2.present && r.r0 == (mode ? -9 : 0));
             assert(r.r1.present == (mode>=2));
-            if (mode>=2) assert(equalIoError(r.r1.value,ioWriteError));
+            if (mode>=2) assert(equalIoError(r.r1.value,ioWriteError.value));
             assert(!arc_live && count()==before);
         }
         String missing = {.bytes="absent",.length=6}, bad = {.bytes="w\0rk",.length=4};

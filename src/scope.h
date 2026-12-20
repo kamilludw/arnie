@@ -1,5 +1,4 @@
 // The callback's cleanup mark includes the borrowed stream.
-typedef struct { int64_t r0; OptIoError r1, r2; } IoScope;
 
 static IoScope ioWithStream(String *path, int writing, StreamBody body) {
     IoHandle opened = ioOpen(path,writing);

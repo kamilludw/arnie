@@ -18,7 +18,7 @@ static Index record_names;
 static int record_count;
 static Type io_error;
 static bool has_archives;
-static bool has_walk, has_scope, has_tcp, has_http, has_server, has_https, has_sql, has_pool;
+static bool has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_sql, has_pool;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
@@ -456,6 +456,7 @@ static void detect_host(const char *s, bool *host) {
             }
         }
         if (!strncmp(p+1,"Sql",3)) *host = has_sql = has_streams = true;
+        if (!strncmp(p+1,"WithTemp",8)) *host = has_temporary = true;
         if (!strncmp(p+1,"WithStream",10)) *host = has_scope = has_streams = true;
         if (!strncmp(p+1,"Log",3)) *host = has_logging = true;
         if (!strncmp(p+1,"Tar",3) || !strncmp(p+1,"Zip",3) ||
@@ -704,7 +705,7 @@ static void collect_records(void) {
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
         // Expose O_NOFOLLOW before any runtime includes fcntl.h.
-        if (has_walk) emit("#define _DARWIN_C_SOURCE 1\n");
+        if (has_walk || has_temporary) emit("#define _DARWIN_C_SOURCE 1\n");
         if (has_directory || has_csv)
             emit("enum { IO_STRING = %d };\ntypedef struct { List r0; OptIoError r1; } IoNames;\n",STR);
         if (has_directory) {
