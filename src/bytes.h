@@ -82,3 +82,13 @@ static OptInt parse_int(String *s) {
     }
     return (OptInt){1,n};
 }
+
+// IR: -
+static int has_prefix(const String *s, const String *q) {
+    return !q->length || (q->length <= s->length && !memcmp(s->bytes,q->bytes,q->length));
+}
+
+static int has_suffix(const String *s, const String *q) {
+    return !q->length || (q->length <= s->length &&
+        !memcmp(s->bytes + (s->length - q->length),q->bytes,q->length));
+}
