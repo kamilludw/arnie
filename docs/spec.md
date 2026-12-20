@@ -10,6 +10,16 @@ This document defines the intended language. The [bootstrap profile](./guide.htm
 
 `arnie --build-info` takes no operands. Success returns 0 with empty stderr and a single LF-terminated ASCII line on stdout. Each field has the form `name=value`. Names in order are `driver`, `scanner`, `checker` and `emitter`. Values are `arnie` or `c`. Separate fields with one space. Extra operands yield usage on stderr, empty stdout and status 2. A detected output failure returns 2.
 
+## Advisory checks
+
+The mixed compiler and bootstrap accept `arnie vet FILE` with the same file or project directory as `check`. Check the full project first. Reject invalid source with the ordinary diagnostic on stderr and status 1, suppressing all findings. Usage, input and detected output failures return 2. On success return 0, including when advisories are present. Write one LF-terminated `file:line:column: Vnnn: message` per finding on stdout in checker encounter order, using one-based file lines and byte columns. A clean project produces no output. No flags, edits, linking or execution.
+
+- V001 identifies a host `ioClose` result discarded directly with `STAY HERE _ =`. Parentheses are transparent. No tracking through aliases or other calls, and no proof that handles are closed.
+- V002 marks each conditional with at least three enclosing conditionals. Both arms count equally. Other blocks do not increase this count.
+- V003 marks each `string.concat` with a direct empty string literal on either side. No constant propagation or removal of parentheses around the literal.
+
+These checks add no obligations to other commands. They do not change the independent compiler, public IR, grammar, effect checks or ownership rules.
+
 ## Independent compiler
 
 `make independent` adds `build/independent`. Its identity line is `driver=arnie scanner=arnie checker=arnie emitter=arnie`. The mixed compiler's `independent-host` takes no operands and writes the complete C17 host source to stdout. The host uses POSIX services. The default executable and source grammar are unchanged.

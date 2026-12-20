@@ -2118,3 +2118,14 @@ Run `make bench BASELINE=/path/to/0.78.1/build/arnie` on Darwin arm64. With Appl
 Run `python3 tests/environment.py build/arnie` and repeat with build/bootstrap. The ASan and UBSan probe checked 10,000 repeated reads of a four-byte value and finished with zero live ARC objects and bytes. Each successful present lookup validates and copies the value. Search costs depend on the host environment.
 
 On the same host at 5af2748, one `/usr/bin/time -p make sanitize` took 300.43 s and the following `/usr/bin/time -p make verify` took 233.66 s including rebuild. Both passed.
+
+## Vet costs
+
+On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, run `python3 tests/vet.py build/arnie --measure`. The test validates the runnable example, warms each command once, then alternates order for nine pairs with startup and captured output. Each sample must reproduce its warm-up output. The scanner uses the compiler's legacy naming mode.
+
+| Input | Median check (ms) | Median vet (ms) |
+|---|---:|---:|
+| examples/vet/main.arn | 1.699 | 1.823 |
+| src/scanner.arn with imports | 5.285 | 5.347 |
+
+Run `make bench BASELINE=/path/to/v0.78.2/build/arnie` on the same host. The paired medians for v0.78.2 and the candidate were 3.7095 and 3.5452 ms to check 4,000 bindings, 36.4256 and 36.5553 ms to build the native workload and 10.0388 and 10.0251 ms to run it. Both produced 8,652 bytes of C and 33,432-byte executables, passed the checksum and triggered no review warnings. Peak RSS for the large check was 2,670,592 and 2,637,824 bytes respectively. These measurements include startup noise and do not establish a speedup or bound the cost of a project with many findings.

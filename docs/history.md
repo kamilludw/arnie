@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.79.0 · Static analysis
+
+The mixed compiler and bootstrap add [vet](./guide.html#review-advisory-findings). Findings cover discarded close results, nested conditionals and direct empty string concatenation. No syntax changes or new compilation errors. These local checks cannot prove resource safety. Run `make`, `build/arnie vet examples/vet/main.arn` and `python3 tests/vet.py build/arnie --measure`. See [vet costs](./performance.html#vet-costs).
+
 ## 0.78.2 · Environment lookup
 
 The mixed compiler and bootstrap add [ioLookupEnv](./guide.html#read-an-environment-variable) with existing effect and guard rules. Read one UTF-8 value at a time. No syntax changes, environment mutation or implicit forwarding to ioRun. Run `make`, `ARNIE_LABEL= build/arnie run examples/environment/main.arn` and `python3 tests/environment.py build/arnie`. See [lookup costs](./performance.html#environment-lookup-costs).

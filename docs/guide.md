@@ -12,6 +12,20 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Review advisory findings
+
+Save this program as `main.arn` or use [the example](https://github.com/kludw/arnie/blob/main/examples/vet/main.arn).
+
+```text
+IT'S SHOWTIME
+    STAY HERE LABEL = "ready"
+    TALK TO THE HAND string.concat(LABEL, "")
+```
+
+Run `build/arnie vet main.arn`. V003 points to the call at line 3, column 22. Concatenating the empty string allocates a copy. Replace the last line with `    TALK TO THE HAND LABEL` and run vet again. It prints nothing. Both versions print `ready` with `build/arnie run main.arn`.
+
+Vet also flags a discarded `ioClose` result (V001) and four or more nested conditionals (V002). Check close errors before reporting success. Consider a guard clause when branches get hard to follow. Findings are advice and leave the exit status at zero. Correct any source errors first.
+
 ## Named function values
 
 Pass the name `DOUBLE` without calling it. The parameter `F: (int) => int` requires a pure function taking one integer and returning one integer. Inside `APPLY`, call it with `F(X)`.

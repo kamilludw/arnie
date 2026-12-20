@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Advisory checks
+
+The shared C driver opens and checks the project with emission disabled. The checker records the resolved host close temporary for comparison with the discarded expression, tracks conditional nesting across both arms and examines argument spans on typed string concatenations. It buffers finding positions and static messages until checking succeeds, then maps positions to input files with the ordinary diagnostic helpers. Extra storage grows linearly with findings under the existing 64 MiB compiler storage budget. Other commands allocate no findings.
+
 ## Exact records and bounded copies
 
 The native host table selects IoLine for ioReadExact and IoHandle for ioCopy. The emitter uses the same SIGPIPE handling as ioWriteSome. In src/streams.h, ioReceiveBytes updates offsets and LF counts for chunks, exact reads and copies. Each new operation has a single 65,536-byte stack buffer. Successful nonempty exact reads produce owned bytes. Copies drain each span through ioSubmitBytes before refilling, with no per-block ARC allocation. Time is linear in bytes transferred plus handle lookup.
