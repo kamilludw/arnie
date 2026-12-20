@@ -306,6 +306,40 @@ static void logging_callbacks(void) {
     for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
 }
 
+// Each worker receives a private copy. Pure code can allocate locally, but
+// no ARC-managed storage crosses the thread boundary in either direction.
+static bool task_safe(Function *f) {
+    if (f->effect || f->contract || f->result == VOID || managed(f->result)) return false;
+    for (int i=0; i<f->arity; i++) if (managed(f->params[i].type)) return false;
+    for (int i=0; i<f->result_count; i++) if (managed(f->results[i])) return false;
+    return true;
+}
+
+static void task_workers(void) {
+    emit("#include <pthread.h>\n"
+         "static _Thread_local int insideTask;\n"
+         "typedef struct { pthread_t thread; int started; } Task;\n"
+         "static void launchTask(Task *t, void *(*fn)(void *), void *data) {\n"
+         // Instrumented builds maintain process-wide counters and leak lists.
+         "#if !defined(ARNIE_ARC_STATS) && !defined(ARNIE_LIST_STATS) && !defined(ARNIE_MAP_STATS) && !defined(main)\n"
+         "if (!insideTask && !pthread_create(&t->thread,NULL,fn,data)) { t->started=1; return; }\n"
+         "#endif\n"
+         "t->started=0; fn(data);\n}\n"
+         "static void joinTask(Task *t) { if(t->started && pthread_join(t->thread,NULL)) abort(); }\n");
+    for (int i=0; i<function_count; i++) {
+        Function *f = &functions[i];
+        if (!task_safe(f)) continue;
+        emit("typedef struct {\n");
+        for (int j=0; j<f->arity; j++) emit("%s a%d;\n",ctype_name(f->params[j].type),j);
+        if (f->result_count) emit("Results%d",i);
+        else emit("%s",ctype_name(f->result));
+        emit(" result; } Frame%d;\nstatic void *worker%d(void *data) {\n"
+             "Frame%d *p=data; ++insideTask; p->result=fn%d(",i,i,i,i);
+        for (int j=0; j<f->arity; j++) emit("%sp->a%d",j ? "," : "",j);
+        emit("); --insideTask; return NULL; }\n");
+    }
+}
+
 static void prototype(Function *f, bool definition) {
     if (f->result_count) emit("static Results%d fn%d(",f->id,f->id);
     else emit("static %s fn%d(",ctype_name(f->result),f->id);
@@ -468,6 +502,7 @@ static void collect(void) {
         while (level > 0) next_line();
     }
     validate_interfaces();
+    if (has_tasks) task_workers();
     if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
     if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");
     if (!entry_line && !testing && !benchmarking && ((!library && !has_cases) || output)) fail(3,"expected IT'S SHOWTIME");
@@ -805,6 +840,24 @@ static Value logging_call(Span use) {
     return (Value){.type=logger.result,.id=temp,.at=use};
 }
 
+static int *call_arguments(Function *f, Span use, Value receiver) {
+    int *args = resize(NULL,0,f->arity,sizeof(int)), n = 0;
+    if (f->contract) args[n++] = receiver.id;
+    if (!take(")")) {
+        do {
+            if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
+            Type t = f->params[n].type;
+            Value arg = t >= CALLBACK ? callback_argument(t,false) : contextual(expected_expr(1,t),t);
+            if (arg.type != f->params[n].type)
+                mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
+            args[n++] = arg.id;
+        } while (take(","));
+        if (!take(")")) fail(5,"expected ')' after arguments");
+    }
+    if (n != f->arity) diagnostic(21,use,f->decl,"too few arguments");
+    return args;
+}
+
 static Value invoke(Function *f, const char *s, char *start, bool statement, int targets, Value receiver) {
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
@@ -827,20 +880,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (!statement && f->result == VOID)
         diagnostic(20,use,f->decl,"void call cannot be used as a value");
     if (f == &logger) return logging_call(use);
-    int *args = resize(NULL,0,f->arity,sizeof(int)), n = 0;
-    if (f->contract) args[n++] = receiver.id;
-    if (!take(")")) {
-        do {
-            if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
-            Type t = f->params[n].type;
-            Value arg = t >= CALLBACK ? callback_argument(t,false) : contextual(expected_expr(1,t),t);
-            if (arg.type != f->params[n].type)
-                mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
-            args[n++] = arg.id;
-        } while (take(","));
-        if (!take(")")) fail(5,"expected ')' after arguments");
-    }
-    if (n != f->arity) diagnostic(21,use,f->decl,"too few arguments");
+    int *args = call_arguments(f,use,receiver), n = f->arity;
     if (f == current && start == tail_start && closes_return()) {
         // Snapshot every argument before overwriting any parameter, including swaps.
         int first = temp+1;

@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
+static bool has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
@@ -232,6 +232,7 @@ static void next_line(void) {
                 doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
                 continue;
             }
+            if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
             for (char *p=cur; (!has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
@@ -992,6 +993,34 @@ static Parameter target(void) {
     return t;
 }
 
+static void bind_results(bool mut, Parameter *targets, int n, Function *f, Value bundle, Span site) {
+    Type last = wrapped(f->results[n-1]);
+    bool fallible = last >= RECORD && records[last-RECORD].enumeration;
+    int base = count;
+    for (int i=0; i<n; i++) {
+        Parameter t = targets[i];
+        bool error = fallible && i == n-1;
+        if (t.name[0] == '_') {
+            if (managed(f->results[i])) {
+                Value unused = {.type=f->results[i],.id=++temp};
+                emit("%s v%d = v%d.r%d;\n",ctype_name(unused.type),unused.id,bundle.id,i);
+                ownership(unused,false);
+            }
+            if (error && count != base)
+                report_at(NULL,site,20,t.decl,none,
+                          "cannot discard the error while retaining results",NULL,NULL,NULL);
+            continue;
+        }
+        check_name(t.name,t.decl);
+        Value v = {.type=f->results[i],.id=++temp,.at=t.decl};
+        if (t.type != VOID && t.type != v.type) mismatch(10,v,t.type,f->decl,"result type does not match target");
+        emit("%s v%d = v%d.r%d;\n",ctype_name(v.type),v.id,bundle.id,i);
+        if (error) for (int j=base; j<count; j++) locals[j].guard = count+1;
+        push_local(t.name,(Local){.v=v,.mut=mut,.error_origin=error ? save_witness(site,false) : 0});
+    }
+    if (count == base) emit("(void)v%d;\n",bundle.id);
+}
+
 static void destructure(bool mut, Parameter first) {
     int capacity = 0, n = 1;
     Parameter *targets = grow(NULL,&capacity,sizeof *targets);
@@ -1013,31 +1042,7 @@ static void destructure(bool mut, Parameter first) {
         f = callable(s);
         bundle = call(s,start,false,n);
     }
-    Type last = wrapped(f->results[n-1]);
-    bool fallible = last >= RECORD && records[last-RECORD].enumeration;
-    int base = count;
-    for (int i=0; i<n; i++) {
-        Parameter t = targets[i];
-        bool error = fallible && i == n-1;
-        if (t.name[0] == '_') {
-            if (managed(f->results[i])) {
-                Value unused = {.type=f->results[i],.id=++temp};
-                emit("%s v%d = v%d.r%d;\n",ctype_name(unused.type),unused.id,bundle.id,i);
-                ownership(unused,false);
-            }
-            if (error && count != base)
-                report_at(NULL,expression(start),20,t.decl,none,
-                          "cannot discard the error while retaining results",NULL,NULL,NULL);
-            continue;
-        }
-        check_name(t.name,t.decl);
-        Value v = {.type=f->results[i],.id=++temp,.at=t.decl};
-        if (t.type != VOID && t.type != v.type) mismatch(10,v,t.type,f->decl,"result type does not match target");
-        emit("%s v%d = v%d.r%d;\n",ctype_name(v.type),v.id,bundle.id,i);
-        if (error) for (int j=base; j<count; j++) locals[j].guard = count+1;
-        push_local(t.name,(Local){.v=v,.mut=mut,.error_origin=error ? save_witness(expression(start),false) : 0});
-    }
-    if (count == base) emit("(void)v%d;\n",bundle.id);
+    bind_results(mut,targets,n,f,bundle,expression(start));
     resize(targets,capacity,0,sizeof *targets);
 }
 
@@ -1068,6 +1073,74 @@ static void binding(bool mut) {
     if (mut) v.known = false;
     v.at = decl;
     push_local(s,(Local){.v=v,.mut=mut});
+}
+
+typedef struct {
+    bool mut;
+    Function *fn;
+    Parameter *targets;
+    int capacity, id;
+    Span site;
+} Child;
+
+static void task_scope(int indent) {
+    enum { LIMIT = 32 };
+    Child children[LIMIT] = {0};
+    int n = 0;
+    end();
+    if (level != indent) fail(2,"expected task bindings");
+    // Stage arguments on the parent in source order. No target is installed yet.
+    while (level == indent) {
+        if (n == LIMIT) fail(8,"at most 32 tasks per scope");
+        Child *c = &children[n++];
+        c->mut = take("LIQUID METAL");
+        if (!c->mut && !take("STAY HERE")) fail(3,"expected a task binding");
+        int size = 0;
+        do {
+            if (size == c->capacity) c->targets = grow(c->targets,&c->capacity,sizeof(Parameter));
+            c->targets[size++] = target();
+        } while (take(","));
+        if (!take("=")) fail(3,"binding needs an initializer");
+        spaces();
+        char *start = cur, key[64];
+        reference_name(key);
+        Function *f = c->fn = lookup(key);
+        if (!f || !take("(")) fail(7,"expected a direct local function call");
+        if (f->effect) fail(18,"task function must be pure");
+        if (!task_safe(f)) fail(10,"task parameters and results require unmanaged values");
+        if (size != (f->result_count ? f->result_count : 1)) fail(21,"bind one target per task result");
+        int *args = call_arguments(f,span(start,strlen(key)),(Value){0});
+        c->site = expression(start);
+        c->id = ++temp;
+        emit("Task t%d; Frame%d frame%d;\n",temp,f->id,temp);
+        for (int i=0; i<f->arity; i++) emit("frame%d.a%d=v%d;\n",temp,i,args[i]);
+        resize(args,f->arity,0,sizeof(int));
+        drop_temporaries(0);
+        end();
+    }
+    for (int i=0; i<n; i++) {
+        Child *c = &children[i];
+        emit("launchTask(&t%d,worker%d,&frame%d);\n",c->id,c->fn->id,c->id);
+    }
+    for (int i=0; i<n; i++) emit("joinTask(&t%d);\n",children[i].id);
+    for (int i=0; i<n; i++) {
+        Child *c = &children[i];
+        Function *f = c->fn;
+        Parameter t = c->targets[0];
+        Value v = {.id=c->id,.type=f->result,.at=c->site};
+        if (f->result_count) {
+            emit("Results%d v%d=frame%d.result;\n",f->id,v.id,v.id);
+            bind_results(c->mut,c->targets,f->result_count,f,v,c->site);
+        } else if (t.name[0] != '_') {
+            check_name(t.name,t.decl);
+            emit("%s v%d=frame%d.result;\n",ctype_name(v.type),v.id,v.id);
+            if (t.type != VOID) v = contextual(v,t.type);
+            if (t.type != VOID && t.type != v.type) mismatch(10,v,t.type,t.decl,"initializer does not match type");
+            v.at = t.decl;
+            push_local(t.name,(Local){.v=v,.mut=c->mut});
+        }
+        resize(c->targets,c->capacity,0,sizeof(Parameter));
+    }
 }
 
 static void require_checked(Local *l) {
@@ -1331,6 +1404,10 @@ static bool suite(int indent, Loop *loop_exit) {
     while (level >= indent) {
         if (level != indent) fail(2,"unexpected indentation");
         if (stopped) diagnostic(15,span(cur,strlen(cur)),none,"unreachable statement");
+        if (take("HE HAD TO SPLIT")) {
+            task_scope(indent+1);
+            continue;
+        }
         if (take("WHAT IF THIS IS A DREAM")) {
             Value cond = read_value(expr(1));
             expect(cond,BOOL);
