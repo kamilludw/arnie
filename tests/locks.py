@@ -40,3 +40,11 @@ with TemporaryDirectory() as directory:
         assert result.returncode == 1 and b"lock" in result.stderr, result
         assert expected.encode() == lock.read_bytes()
         file.write_bytes(original)
+
+    # Removing the root manifest must not turn the lock into a build destination.
+    manifest.unlink()
+    for operand in [root, root / "main.arn"]:
+        for args in [["check", operand], ["build", operand, "-o", lock]]:
+            result = run([compiler, *args], capture_output=True)
+            assert result.returncode == 1 and b"lockfile requires arnie.mod" in result.stderr, result
+            assert lock.read_bytes() == expected.encode()
