@@ -2108,3 +2108,5 @@ Run `python3 tests/walk.py build/arnie --measure` to add two optimized processes
 | 4,096 sibling files | 4,096 | 1 | 1,769,472 |
 
 RSS includes startup. Samples exclude transient opens between callbacks. The walker retains one stream and the complete sorted sibling list per active level, so even a short visit limit can require substantial memory for a wide directory.
+
+At d8803e1 on the same host, one run of `/usr/bin/time -p make sanitize` took 301.98 s and the following `/usr/bin/time -p make verify` took 240.99 s including rebuild. Both passed.
