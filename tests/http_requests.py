@@ -72,11 +72,18 @@ cases = [(post + h + b"\r\n\r\n", None) for h in (
     length + b"0\r\ncontent-length: 0", length + b"0\r\nTransfer-Encoding: chunked",
     length + b"65537", length + b"18446744073709551616", b"X-A: bad\nname",
     b"Bad Name: x", b"Host: b")]
-cases += [(full + b"x", None), (full + limit, limit),
+cases += [(post.replace(b"POST", method) + length + b"65536\r\n\r\n" + limit, limit)
+          for method in (b"PUT", b"DELETE", b"PATCH", b"OPTIONS")]
+prefix = post + b"X-Pad: "
+suffix = b"\r\n" + length + b"65536\r\n\r\n"
+boundary = prefix + b"x" * (8192 - len(prefix + suffix)) + suffix
+disconnect = (full + b"x", None)
+echo = (full + limit, limit)
+cases += [(boundary + limit, limit), disconnect, echo,
           (b"HEAD / HTTP/1.1\r\nHost: a\r\n\r\n", b"")]
 
 
-def exercise(work, measure=False):
+def exercise(work, measure=False, skip=0):
     path.write_text(program.replace("2, 10,", f"2, {len(work)},"))
     c.write_bytes(subprocess.check_output([compiler, "emit-c", path]))
     flags = ["-O2"] if measure else ["-fsanitize=address,undefined", "-fno-sanitize-recover=all"]
@@ -86,8 +93,9 @@ def exercise(work, measure=False):
         addr = ("127.0.0.1", int(p.stdout.readline()))
         expected = b""
         count = 0
-        start = time.monotonic()
-        for request, body in work:
+        for index, (request, body) in enumerate(work):
+            if index == skip:
+                start = time.monotonic()
             with socket.create_connection(addr, 5) as sock:
                 sock.sendall(request)
                 sock.shutdown(socket.SHUT_WR)
@@ -111,7 +119,7 @@ def exercise(work, measure=False):
         p.returncode = os.waitstatus_to_exitcode(status)
         assert p.returncode == 0 and p.stdout.read() == expected + f"{count}\n".encode()
         if measure:
-            print(len(work), count, round(len(work) / elapsed), "exchanges/s", usage.ru_maxrss, "peak RSS")
+            print(len(work), count, round((len(work) - skip) / elapsed), "exchanges/s", usage.ru_maxrss, "peak RSS")
     finally:
         p.kill()
         p.wait()
@@ -125,11 +133,20 @@ with tempfile.TemporaryDirectory() as tmp:
         path.write_text("IT'S SHOWTIME\n    STAY HERE _, _ = " + call + "\n")
         result = subprocess.run([compiler, "check", path], capture_output=True)
         assert result.returncode == 1 and diagnostic.encode() in result.stderr, result
+    for source, diagnostic in [
+        ("LEARN IT WELL F() int\n    STAY HERE _, _ = ioHttpStatus(1, 404)\n"
+         "    TAKE IT BACK 0\n\nIT'S SHOWTIME\n    TALK TO THE HAND F()", "E018"),
+        ("IT'S SHOWTIME\n    STAY HERE DATA, _ = ioHttpBody(1)", "E020"),
+        ("IT'S SHOWTIME\n    STAY HERE M, E = ioHttpMethod(1)\n    TALK TO THE HAND M", "E010"),
+    ]:
+        path.write_text(source + "\n")
+        result = subprocess.run([compiler, "check", path], capture_output=True)
+        assert result.returncode == 1 and diagnostic.encode() in result.stderr, result
     exercise(cases)
     subprocess.run([compiler, "fmt", path, "--check"], check=True)
     if "--measure" in sys.argv:
-        exercise([cases[-2]] * 128, True)
-        exercise([cases[-3]] * 512 + [cases[-2]] * 128, True)
+        exercise([echo] * 128, True)
+        exercise([disconnect] * 512 + [echo] * 128, True, skip=512)
 
 example = Path("examples/network/requests.arn")
 subprocess.run([compiler, "fmt", example, "--check"], check=True)
