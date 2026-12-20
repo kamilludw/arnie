@@ -915,6 +915,23 @@ IT'S SHOWTIME
 
 Each call takes bytes, a zero-based offset and a width in octets. Writes also take the unsigned value and return a new packet. Check each optional before use. For incoming data, check the marker with `bytes.readBE` and require exactly four bytes. A three-byte packet lacks byte 3. A count above your protocol limit starts at byte 2. Any extra data starts at byte 4.
 
+## Read signed varints
+
+Run `build/arnie run examples/varints.arn`. The packet contains three bytes in hex, `81 01 0e`. The first read prints -65 and consumes two bytes. Use that count as the next offset to read and print 7.
+
+```text
+IT'S SHOWTIME
+    STAY HERE PACKET = bytes.concat(bytes.writeVarint(-65), bytes.writeVarint(7))
+    STAY HERE FIRST, USED = bytes.readVarint(PACKET, 0)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TALK TO THE HAND FIRST
+        STAY HERE SECOND, _ = bytes.readVarint(PACKET, USED)
+        WHAT IF THIS IS A DREAM SECOND != NO CHANCE
+            TALK TO THE HAND SECOND
+```
+
+A signed integer takes one to ten bytes. Values from -64 through 63 fit in one byte. Bind both results, using `_` for an unused count. Check the optional value before using it. If the offset or encoding is invalid, the read returns `NO CHANCE` and zero. Stop there to avoid retrying the same byte forever.
+
 ## Find capture offsets
 
 Run `build/arnie run examples/text/captures.arn`. The first pair, 1 and 5, covers 東京éé. The next pairs cover 東京 (1 to 3), 京 (2 to 3) and éé (3 to 5). Count code points from zero and exclude the end. The butterfly takes one position.

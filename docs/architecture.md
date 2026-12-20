@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Signed varints
+
+The dotted-call scan selects `src/fields.h` with the existing endian operations. The built-in table emits the writer with an allocation site. Direct two-target binding routes the reader through the ordinary pure call checker and optional proof rules. Its C result contains an OptInt and a byte count. The reader validates the offset before subtracting it from the buffer length, then inspects at most ten bytes without allocation. Unsigned shifts and the expression `-1-half` avoid negating the minimum signed integer.
+
 ## Native coverage
 
 During serial test emission, the C checker assigns point indices at function statement boundaries, paired loop and conditional outcomes, and explicit match arms. The generated branch helper returns the already evaluated condition. Ordinary code generation omits all probes.

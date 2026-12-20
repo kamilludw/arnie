@@ -2184,3 +2184,7 @@ On Darwin arm64 with Apple Clang 21 and an optimized build at 3608e51, copy exam
 The larger input adds checked arithmetic whose result is discarded. The comparison includes compiler startup, native optimization, linking, one test process and report transfer. It does not isolate probe cost. File path lengths affect report size. Other checks ran concurrently, so the small input provides no evidence of a speedup.
 
 A fresh archive of v0.80.2 took 246.49 s for `make verify`. On the candidate, `make sanitize` took 341.66 s and the following `make verify` took 241.13 s. These single wall times include builds and concurrent work. Run `make bench BASELINE=/path/to/v0.80.2/build/arnie` (2.23 s here). Across nine paired samples, baseline and candidate medians were 3.6115 and 3.5394 ms checking 4,000 bindings, 35.2338 and 35.2075 ms building the recurrence and 9.6967 and 9.7905 ms executing it. Both passed the output checks and emitted 8,652 C bytes. There were no review warnings. These standard workloads leave coverage disabled.
+
+## Varint costs
+
+Run `python3 tests/varint_cost.py build/arnie` and repeat with `build/bootstrap`. The probe compiles emitted C at `-O2` and rotates the order of ten widths. Each batch alternates positive and negative values for 500,000 round trips, including allocation, length and value checks, and release. Results are median millions of round trips per CPU second over nine batches after one warmup. These repeated inputs exclude startup and do not model mixed-width streams.

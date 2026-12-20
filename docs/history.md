@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.81.1 · Signed variable-length integers
+
+The mixed compiler and bootstrap add [signed ZigZag varints](./guide.html#read-signed-varints) using existing calls and bindings. Each canonical value occupies one to ten bytes. Failed reads consume zero bytes. Existing fixed-width calls and independent compilation are unchanged. Run `make`, `build/arnie run examples/varints.arn` and `python3 tests/varints.py build/arnie`. See [varint costs](./performance.html#varint-costs).
+
 ## 0.81.0 · Coverage reporting
 
 The mixed compiler and bootstrap add [native test coverage](./guide.html#measure-test-coverage) for source functions. Run `make`, `build/arnie test examples/coverage.arn --coverage` and `python3 tests/coverage.py build/arnie`. The JSON map records whether each statement or outcome ran across all ordinary tests. Entry points, test bodies, generated helpers and expression branches are excluded. Source syntax, ordinary test output and independent compilation are unchanged. See [coverage costs](./performance.html#coverage-costs).
