@@ -56,7 +56,10 @@ static Function *callable(const char *s) {
     static Type names[2] = {LIST+STR};
     static Type handle[2] = {INT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};
+    static Parameter command[] = {{.type=LIST+STR},{.type=LIST+STR},{.type=INT}};
+    static Type capture[4] = {INT,BYTES,BOOL};
     static Function host[] = {
+        {.name="ioRun",.arity=3,.params=command,.results=capture,.result_count=4},
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
         {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
@@ -82,7 +85,7 @@ static Function *callable(const char *s) {
         f->id = -1;
         f->effect = true;
         if (f->results) {
-            f->results[1] = wrapped(io_error);
+            f->results[f->result_count-1] = wrapped(io_error);
             f->result = f->results[0];
         } else if (f->result != VOID) f->result = wrapped(io_error);
         return f;
@@ -748,7 +751,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (!statement) {
         v.id = ++temp;
         if (targets && f->id < 0) {
-            const char *result = v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?
+            const char *result = !strcmp(s,"ioRun") ? "IoCapture" :
+                                 v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?
                                  "IoMetadata" : v.type == INT ? "IoHandle" : "IoResult";
             emit("%s v%d = ",result,v.id);
         }

@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE STATUS, DATA, CUT, ERR = ioRun(["/usr/bin/printf", "%s", "hello world"], [], 5)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND STATUS
+        TALK TO THE HAND CUT
+        TALK TO THE HAND bytes.length(DATA)
+    I GUESS NOT
+        ioStatus(1)
