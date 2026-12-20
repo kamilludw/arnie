@@ -38,7 +38,10 @@ with tempfile.TemporaryDirectory() as d:
         (") RESULT", ") RESULT?", "E010"),
         (") RESULT\n", ") int\n", "E010"),
     ]:
-        path.write_text(source.replace(old, new))
+        case = source.replace(old, new)
+        if new == ") int\n":
+            case = case.replace("RESULT.OK(string.length(S))", "string.length(S)")
+        path.write_text(case)
         p = subprocess.run([compiler, "check", path], text=True, capture_output=True)
         assert p.returncode == 1 and code in p.stderr, (new, p)
     path.write_text(source)
