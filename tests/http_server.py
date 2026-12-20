@@ -19,6 +19,10 @@ with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / 'main.arn'
     call = 'ioHttpServe(1, 2, 3, 4, REPLY)'
     for statement, code in [
+        ('STAY HERE _, _ = ioHttpUnavailable("x")', 'E010'),
+        ('STAY HERE _, _ = ioHttpUnavailable()', 'E021'),
+        ('STAY HERE N, _ = ioHttpUnavailable(1)', 'E020'),
+        ('STAY HERE _, _ = ioHttpUnavailable(1)', 'E018'),
         ('STAY HERE _, _ = ioHttpCancelled("x")', 'E010'),
         ('STAY HERE _, _ = ioHttpStop()', 'E021'),
         ('STAY HERE _, _ = ioHttpServe(1, 2, 3, 4, 0)', 'E010'),
@@ -37,6 +41,13 @@ IT'S SHOWTIME
         path.write_text(program)
         p = subprocess.run([compiler, 'check', path], capture_output=True, text=True)
         assert p.returncode == 1 and code in p.stderr, p
+
+    path.write_text("""IT'S SHOWTIME
+    STAY HERE _, ERR = ioHttpUnavailable(1)
+    TALK TO THE HAND ERR != NO CHANCE
+""")
+    invalid = subprocess.run([compiler, "run", path], capture_output=True, text=True)
+    assert invalid.returncode == 0 and invalid.stdout == "AFFIRMATIVE\n", invalid
 
     path.write_text(handler + """DO IT LEARN IT WELL ARG(N: int) int
     TALK TO THE HAND N
