@@ -74,7 +74,19 @@ static Function *callable(const char *s) {
     static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
     static Parameter http_get[] = {{.type=INT},{.type=STR},{.type=INT}};
     static Parameter https_get[] = {{.type=INT},{.type=STR},{.type=STR},{.type=INT}};
+    static Parameter sql[] = {{.type=INT},{.type=STR}};
+    static Parameter bind_text[] = {{.type=INT},{.type=INT},{.type=STR}};
     static Function host[] = {
+        {.name="ioSqlOpen",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioSqlPrepare",.arity=2,.params=sql,.results=handle,.result_count=2},
+        {.name="ioSqlExec",.arity=2,.params=sql},
+        {.name="ioSqlBindInt",.arity=3,.params=codec},
+        {.name="ioSqlBindText",.arity=3,.params=bind_text},
+        {.name="ioSqlBindNull",.arity=2,.params=chunk},
+        {.name="ioSqlStep",.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioSqlInt",.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioSqlText",.arity=2,.params=chunk,.results=argument,.result_count=2},
+        {.name="ioSqlNull",.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioHttpsGet",.arity=4,.params=https_get,.results=read_file,.result_count=2},
         {.name="ioHttpServe",.arity=5,.params=serve_params,.results=handle,.result_count=2},
         {.name="ioHttpCancelled",.arity=1,.params=index,.results=handle,.result_count=2},
@@ -976,7 +988,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     Value v = {.type=f->result};
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
     bool partial = f->id < 0 && !strcmp(f->name,"ioWriteSome");
-    bool writes = partial || (f->id < 0 && f->result == wrapped(io_error) && strcmp(f->name,"ioReplace"));
+    bool writes = partial || (f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioReplace"));
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
         v.id = ++temp;

@@ -18,7 +18,7 @@ static Index record_names;
 static int record_count;
 static Type io_error;
 static bool has_archives;
-static bool has_scope, has_tcp, has_http, has_server, has_https;
+static bool has_scope, has_tcp, has_http, has_server, has_https, has_sql;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
@@ -451,6 +451,7 @@ static void detect_host(const char *s, bool *host) {
                 else *host = has_tcp = has_streams = true;
             }
         }
+        if (!strncmp(p+1,"Sql",3)) *host = has_sql = has_streams = true;
         if (!strncmp(p+1,"WithStream",10)) *host = has_scope = has_streams = true;
         if (!strncmp(p+1,"Log",3)) *host = has_logging = true;
         if (!strncmp(p+1,"Tar",3) || !strncmp(p+1,"Zip",3) ||
@@ -701,9 +702,19 @@ static void collect_records(void) {
         if (has_filesystem) emit("%s",
 #include "../build/filesystem.inc"
         );
-        if (has_streams) emit("%s",
+        if (has_sql) emit("#define ARNIE_SQL 1\n#include <sqlite3.h>\n");
+        if (has_streams) {
+            static const char *const chunks[] = {
 #include "../build/streams.inc"
-        );
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
+        if (has_sql) {
+            static const char *const chunks[] = {
+#include "../build/sqlite.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
         if (has_tcp) {
             static const char *const chunks[] = {
 #include "../build/tcp.inc"

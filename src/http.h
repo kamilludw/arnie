@@ -106,7 +106,7 @@ static OptIoError httpFailure(Http *h) {
 
 static IoHandle ioHttpGet(int64_t id, String *path, int64_t ms) {
     Stream *s = *ioFind(id);
-    if (!s || s->file || s->listener || ms < 0 || ms > INT32_MAX ||
+    if (!s || s->fd < 0 || s->file || s->listener || ms < 0 || ms > INT32_MAX ||
         !path->length || path->length > 4096 || path->bytes[0] != '/' ||
         (path->length > 1 && path->bytes[1] == '/')) return (IoHandle){0,ioArgumentError};
     for (size_t i=0; i<path->length; i++) {

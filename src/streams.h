@@ -3,6 +3,12 @@
 typedef struct Stream Stream;
 struct Stream {
     Stream *next;
+#ifdef ARNIE_SQL
+    sqlite3 *database;
+    sqlite3_stmt *statement;
+    uint64_t unbound;
+    int step;
+#endif
     FILE *file;
     struct Http *http;
     int64_t id, offset;
@@ -66,6 +72,7 @@ static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
 static IoResult ioReadChunk(int64_t id, int64_t count) { return ioReceive(id,count,0); }
 static IoResult ioReadSome(int64_t id, int64_t count) { return ioReceive(id,count,1); }
 
+// IR: io
 static IoHandle ioSubmitBytes(Stream *s, const char *bytes, size_t count, int allow_short) {
     if (allow_short && count > 65536) count = 65536;
     if (count > (size_t)(INT64_MAX - s->offset)) s->failed = 1;
@@ -93,8 +100,17 @@ static OptIoError ioClose(int64_t id) {
     Stream **p = ioFind(id);
     Stream *s = *p;
     if (!s || s->borrowed) return ioArgumentError;
+    int failed;
+#ifdef ARNIE_SQL
+    if (s->database) {
+        // SQLITE_BUSY leaves the connection valid until its statements close.
+        if (sqlite3_close(s->database) != SQLITE_OK) return ioArgumentError;
+        failed = 0;
+    } else if (s->statement) failed = sqlite3_finalize(s->statement) != SQLITE_OK;
+    else
+#endif
+        failed = s->file ? fclose(s->file) || s->failed : close(s->fd);
     *p = s->next;
-    int failed = s->file ? fclose(s->file) || s->failed : close(s->fd);
     OptIoError error = s->writing ? ioWriteError : ioReadError;
     free(s->http);
     free(s);
