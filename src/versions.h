@@ -49,10 +49,9 @@ static void require_package(int owner, char *s) {
     p += 2;
     if (!parse_release(&p,&edge.high) || *p || edge.low>=edge.high)
         fail(7,"invalid requirement");
-    if (!strcmp(name,packages[0].name)) fail(7,"dependency cycle to root");
     strcpy(edge.range,space+1);
     edge.target = package_id(name);
-    if (!edge.target) {
+    if (!edge.target && strcmp(name,packages[0].name)) {
         if (package_count==PACKAGES) fail(8,"more than 64 packages");
         edge.target = ++package_count;
         strcpy(packages[edge.target].name,name);
@@ -174,7 +173,11 @@ static bool solve_versions(int id) {
             requirement_count = edges;
         }
     }
-    if (!tried)
+    if (tried) return false;
+    if (lo==hi)
+        snprintf(conflict,sizeof conflict,"version conflict: %s requires %s %s but no release matches",
+                 packages[lo->owner].name,pkg->name,lo->range);
+    else
         snprintf(conflict,sizeof conflict,"version conflict: %s requires %s %s, %s requires %s %s",
                  packages[lo->owner].name,pkg->name,lo->range,
                  packages[hi->owner].name,pkg->name,hi->range);
