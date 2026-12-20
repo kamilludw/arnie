@@ -428,3 +428,9 @@ At most 32 children per suite can start threads. A thread-local depth counter ru
 ## Cancellation handles
 
 The checker marks a lexical local and accepts it only in a handle position. Each generated Deadline holds an int64_t cutoff and a link to a still-live ancestor. Earlier declaration and lexical scope guarantee that the parent outlives the child. Cancellation writes INT64_MIN to one node in constant time. Snapshot walks the chain iteratively in time proportional to depth with constant auxiliary space. Each handle consumes one local and one stack node. The usual compiler storage and native stack limits apply. No pointers enter worker frames. Existing joins, ARC cleanup and stream callback boundaries are unchanged.
+
+## Bounded workers
+
+The dotted member scan enables list storage and task helpers for a possible workers call. The checker validates a constant count and selects a typed wrapper for a unary pure function returning an unmanaged enum. For N positive items and limit K the parent reserves N result slots and starts W = min(N, K) stripes. Stripe I handles indices I, I + W and so on. It copies each input by value and writes only its own slots. The parent keeps the input alive and sets the initialized length after all joins. No worker changes shared reference counts.
+
+This uses linear result storage, up to 32 stack descriptors and no per-item thread or queue allocation. Uneven costs can leave some stripes idle. Task scope rules for nested execution, failed launches, instrumentation, native stacks and join failures also apply here.

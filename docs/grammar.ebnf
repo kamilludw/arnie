@@ -161,6 +161,9 @@ product     = unary, { ( "*" | "/" | "%" ), unary } ;
 unary       = ( "!" | "-" ), unary | postfix ;
 (* For enum construction, start with the type name, select one variant
    and supply positional expressions only for non-unit variants. *)
+(* Native task.workers(expr, expr, name) uses ordinary qualified call syntax.
+   The second expression is a constant int in 1..32. *)
+
 (* Native scalar list stages reuse postfix calls and callback arguments. *)
 (* Adjacent list stages can share a loop without a source annotation. *)
 listStage   = ".", ( ( "filter" | "map" | "sortby" ), "(", callbackArgument, ")"

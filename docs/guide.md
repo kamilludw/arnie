@@ -2210,3 +2210,31 @@ IT'S SHOWTIME
 ```
 
 Use one clock for all cutoffs and readings. COUNT advances a fake clock and checks before each tick. A child inherits the earliest cutoff on its path. Cancelling STOP leaves SHORT and ROOT alone. Take snapshots after any cancellation request. Each worker receives a fixed integer, so later requests cannot stop a running worker. A worker can return a checked error when callers need to distinguish cancellation from success.
+
+## Process a list with bounded workers
+
+Run `build/arnie run examples/tasks/workers.arn`. Two workers double three inputs. The middle input fails, and the program prints 6, negative input -1 and 16 on separate lines.
+
+```text
+WHAT THE HELL ARE YOU OUTCOME
+    OK(int)
+    NEGATIVE_INPUT(int)
+
+LEARN IT WELL DOUBLE(N: int) OUTCOME
+    WHAT IF THIS IS A DREAM N < 0
+        TAKE IT BACK OUTCOME.NEGATIVE_INPUT(N)
+    TAKE IT BACK OUTCOME.OK(N * 2)
+
+IT'S SHOWTIME
+    STAY HERE RESULTS = task.workers([3, -1, 8], 2, DOUBLE)
+    LIQUID METAL I = 0
+    REPEAT I < list.length(RESULTS)
+        HOW DO I LOOK RESULTS[I]
+            OK(VALUE)
+                TALK TO THE HAND VALUE
+            NEGATIVE_INPUT(N)
+                TALK TO THE HAND "negative input {N}"
+        I += 1
+```
+
+Choose a constant count from 1 to 32. DOUBLE is a pure function in this module. Give each success or failure a separate variant so that only the success arm has a doubled value. The list keeps the original order, even if the last call finishes first. Use items and outcomes without strings, bytes or other reference-counted fields. A worker can still build temporary strings for its own use.

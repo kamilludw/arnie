@@ -1,0 +1,19 @@
+WHAT THE HELL ARE YOU OUTCOME
+    OK(int)
+    NEGATIVE_INPUT(int)
+
+LEARN IT WELL DOUBLE(N: int) OUTCOME
+    WHAT IF THIS IS A DREAM N < 0
+        TAKE IT BACK OUTCOME.NEGATIVE_INPUT(N)
+    TAKE IT BACK OUTCOME.OK(N * 2)
+
+IT'S SHOWTIME
+    STAY HERE RESULTS = task.workers([3, -1, 8], 2, DOUBLE)
+    LIQUID METAL I = 0
+    REPEAT I < list.length(RESULTS)
+        HOW DO I LOOK RESULTS[I]
+            OK(VALUE)
+                TALK TO THE HAND VALUE
+            NEGATIVE_INPUT(N)
+                TALK TO THE HAND "negative input {N}"
+        I += 1

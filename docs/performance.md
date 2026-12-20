@@ -1878,3 +1878,20 @@ For a larger check, write `tools.bench.names(30000, True)` to a file. Warm each 
 At da0d306, wrap the entry body of examples/tasks/cancellation.arn in a REPEAT loop counting from zero to below 1 or 100. Build with `build/arnie build`. After one warmup per size, nine captured Python subprocess launches had medians of 1.3862 and 4.5082 ms. Each exited zero with empty stderr and exactly one copy of tests/output/cancellation.txt per iteration. These timings include startup, three worker launches per iteration, joins and printing. They exclude deep handle chains and host clock reads.
 
 Single runs of `sh tests/milestones/0.56.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.18 seconds each. Corresponding `python3 tests/cancellation.py build/arnie` runs took 0.60 and 0.41 seconds including nested workers, generated C sanitizers, diagnostics and the native example.
+
+## 0.57.0 · Bounded workers
+
+On Darwin arm64 with Apple Clang 21.0.0 and -O2, `make bench BASELINE=/path/to/0.56.0/build/arnie` validated outputs before sanitizer runs. Nine alternating pairs after warmup yielded these medians in milliseconds with no review warnings.
+
+| Workload | 0.56.0 | 0.57.0 |
+|---|---:|---:|
+| Check 4,000 | 3.6245 | 3.6741 |
+| Format 4,000 | 10.6913 | 10.6433 |
+| Native build | 36.0707 | 35.9979 |
+| Runtime | 10.1585 | 10.2311 |
+
+Last check doubling moved from 1.362× to 1.363×. Peak RSS rose by 16,384 bytes for both checking and execution to 2,572,288 and 1,474,560 bytes. Each emitted 8,236 C bytes and 33,432 native bytes for the recurrence. Write `tools.bench.names(30000, True)` to a file and run check twice per compiler to warm up. Forty alternating pairs gave medians of 16.2401 and 16.1182 ms, each with exit zero and empty streams.
+
+Build the Arnie program in tests/milestones/0.57.0.sh using `build/arnie build` with limits 1, 2 and 8. After one warmup, nine captured Python subprocess launches per limit gave medians of 1.4583, 1.5094 and 1.5108 ms. Each printed only 10000 and exited zero with empty stderr. This includes startup, constructing the list, checking each enum against a direct call and thread overhead for very little arithmetic. It provides no evidence of speedup.
+
+Single runs of `sh tests/milestones/0.57.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.260 and 0.257 seconds. Corresponding `python3 tests/workers.py build/arnie` runs took 0.721 and 0.753 seconds including generated C sanitizers, launch failure injection, diagnostics and the native example.

@@ -62,3 +62,7 @@ with tempfile.TemporaryDirectory() as d:
             assert "live=0 live_bytes=0" in p.stderr, p
         else:
             assert not p.stderr, p
+
+example = Path("examples/tasks/workers.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/workers.txt").read_bytes()

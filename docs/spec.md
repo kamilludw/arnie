@@ -472,6 +472,12 @@ The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLI
 
 Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps still terminate the process. Independent compilation, experimental project checking and public IR exclude this suite.
 
+### Bounded workers
+
+The mixed compiler and bootstrap accept `task.workers(XS, K, F)` as a pure list operation. Evaluate XS once, then K once. Require a list of unmanaged T, an int known at compile time from 1 through 32 and a named pure function F in the current module taking exactly T and returning one unmanaged enum E. Use distinct variants of E for success and each item failure. Existing checked multi-result calls must still be checked inside F before converting to an outcome. A local or imported task takes precedence.
+
+Return a fresh [E] with one call per item, preserving indices. Never run more than K calls at once in this invocation. Empty input launches nothing. Completion order is unspecified. Wait for all calls before publishing results. Error variants do not cancel other calls. Normal runtime traps still terminate the program. Existing exhaustive matching rules apply. Independent compilation, experimental project checking and public IR exclude this operation.
+
 ### Scoped cancellation and deadlines
 
 In the mixed compiler and bootstrap, `STAY HERE H = task.deadline(AT)` creates a block-local handle with a signed int cutoff. `STAY HERE C = task.child(H, AT)` derives a handle from an existing one. Evaluate each cutoff once at declaration. Use a single unannotated name. The handle cannot be copied, reassigned, captured, passed, returned or used as a value. An imported module or legacy local named task takes precedence.
