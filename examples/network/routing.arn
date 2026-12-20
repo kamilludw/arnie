@@ -1,0 +1,27 @@
+LEARN IT WELL HANDLE(ID: int, NAME: string) string
+    TAKE IT BACK "{ID}:{NAME}"
+
+LEARN IT WELL WRAP(TAG: string, NEXT: (int, string) => string, ID: int, NAME: string) string
+    TAKE IT BACK "{TAG}({NEXT(ID, NAME)})"
+
+LEARN IT WELL INNER(ID: int, NAME: string) string
+    TAKE IT BACK WRAP("inner", HANDLE, ID, NAME)
+
+LEARN IT WELL DISPATCH(PATH: string) string
+    STAY HERE HIT = string.route(PATH, ["/users/:int/:string", "/users/new"])
+    WHAT IF THIS IS A DREAM list.length(HIT) == 0
+        TAKE IT BACK "invalid"
+    WHAT IF THIS IS A DREAM HIT[0] == ""
+        TAKE IT BACK "missing"
+    WHAT IF THIS IS A DREAM HIT[0] == "/users/new"
+        TAKE IT BACK "create"
+    STAY HERE ID = int.parse(HIT[1])
+    WHAT IF THIS IS A DREAM ID != NO CHANCE
+        TAKE IT BACK WRAP("outer", INNER, ID, HIT[2])
+    TAKE IT BACK "invalid"
+
+IT'S SHOWTIME
+    TALK TO THE HAND DISPATCH("/users/0042/a%2Fb?q")
+    TALK TO THE HAND DISPATCH("/users/new")
+    TALK TO THE HAND DISPATCH("/users/bad/name")
+    TALK TO THE HAND DISPATCH("/users/1/%ff")

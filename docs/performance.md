@@ -1939,3 +1939,9 @@ On macOS ARM64, `build/arnie emit-c examples/network/server.arn > build/server.c
 On macOS ARM64 with Apple Clang 21, a paired `make bench BASELINE=/path/to/0.64.0/build/arnie` reported no warnings. Baseline and candidate medians were 3.60 and 3.85 ms for 4,000 bindings, 44.77 and 43.90 ms for native build and 10.54 and 10.33 ms for the recurrence. Both generated 8,314 bytes of C for that workload.
 
 For a separate loopback check, a Python ssl server used the replay fixture's matching certificate. Each sample launched a compiled client, fetched /health with a fresh connection and checked the binary body length or Read error. After one warmup, nine runs per case gave medians of 5.03 ms for two bytes and 4.92 ms for 65,536 bytes. The client rejected 65,537 bytes and a 302 response. Times include process startup, server work and competing local tests. These are illustrative costs on this host.
+
+## 0.66.0 routing and middleware
+
+On Darwin arm64 with Apple Clang 21 at 8f125a1, `make bench BASELINE=/path/to/0.65.0/build/arnie` validated outputs without warnings. Nine paired rounds yielded medians in milliseconds of 3.465 and 3.542 for checking 4,000 bindings, 35.729 and 36.084 for native build and 9.886 and 10.069 for execution. Both emitted 8,314 bytes of C for the recurrence. Check and execution peak RSS each grew by 16,384 bytes.
+
+Wrap the four print statements in examples/network/routing.arn in a REPEAT loop from zero to below 1 or 1,000 and build with `build/arnie build`. After one warmup, nine captured Python subprocess launches gave medians of 1.501 and 2.491 ms. Every run exited zero with empty stderr and the corresponding repetitions of tests/output/routing.txt. This measures startup, matching against two rules, typed dispatch, misses, invalid UTF-8 and printing. It excludes networking and large routing tables.

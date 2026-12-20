@@ -193,6 +193,7 @@ setCall     = "set", ".", "length", "(", expr, ")"
             | "set", ".", ( "add" | "delete" | "contains" | "union" | "intersection" | "difference" ),
               "(", expr, ",", expr, ")" ;
 builtin     = listCall | mapCall | setCall
+            | "string", ".", "route", "(", expr, ",", expr, ")"
             | "string", ".", ("jsonDecode" | "jsonIssue" | "tomlDecode" | "tomlIssue"), "(", expr, ",", path, ")"
             | "string", ".", ("jsonWrite" | "tomlWrite"), "(", expr, ")"
             | "random", ".", "at", "(", expr, ",", expr, ")"

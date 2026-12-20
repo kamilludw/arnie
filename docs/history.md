@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.66.0 · Routing and middleware
+
+Use `string.route` to select a path pattern and pass decoded values to typed handlers through explicit callback wrappers. Duplicate patterns invalidate the entire table. The limits are 128 patterns, 32 segments and 4,096 bytes per target or pattern. Existing HTTP signatures and syntax are unchanged. Independent compilation and public IR omit routing.
+
+Run `build/arnie run examples/network/routing.arn`, `sh tests/milestones/0.66.0.sh "$PWD/build/arnie"` and `python3 tests/routes.py build/arnie` to check precedence, error cases, middleware order and a loopback request.
+
 ## 0.65.0 · TLS integration
 
 Run `make` and `build/arnie run examples/network/https.arn` to [verify a loopback HTTPS peer](./guide.html#verify-a-loopback-https-peer). Native ioHttpsGet requires a CA bundle and checks the IP identity and certificate dates. It returns up to 65,536 bytes for a 2xx response. Only HTTPS callers link libcurl. Existing syntax and plain HTTP behavior are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.64.0/build/arnie`. See [measurements](./performance.html).

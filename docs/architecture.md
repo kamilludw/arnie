@@ -476,3 +476,9 @@ The calling thread lends the handler a fresh serial for one invocation. The canc
 The native host scan tracks unshadowed ioHttpsGet calls separately from plain HTTP and server calls. It selects src/https.h and adds -lcurl to the link command and build manifest. A fresh libcurl easy handle receives a fixed numeric loopback authority and a separate request target. Every option must succeed before transfer. Proxying and redirects are disabled. The caller supplies a CA file and the client clears the default CA directory. System libcurl performs TLS and HTTP framing.
 
 The write callback bounds each copy by remaining space in a 64 KiB stack buffer. A successful 2xx exchange copies the body into one immutable Arnie value. Every path after setup releases the easy handle. There is no persistent handle or pool. Each call pays for connection setup and certificate verification.
+
+## Path routing
+
+The C checker registers string.route as a pure two-argument builtin. The existing URL runtime in src/urls.h borrows pattern bytes and decodes target segments once. A bounded pairwise scan detects duplicates. A 64-bit unsigned integer holds two bits per segment so an earlier literal outranks a later advantage. Only complete matches of the same length compete. The runtime validates every pattern before constructing a result. The list retains the winner and captured strings, then a shared cleanup releases temporary decoded values. No rule or request state persists between calls.
+
+Duplicate checking costs up to 8,128 comparisons for 128 rules. Matching scans each rule with at most 32 segments. Handler composition uses the existing typed callback ABI and adds no server state.

@@ -61,3 +61,15 @@ with tempfile.TemporaryDirectory() as directory:
         path.write_text("IT'S SHOWTIME\n    STAY HERE _ = " + expr + "\n")
         p = subprocess.run([compiler, "check", path], text=True, capture_output=True)
         assert p.returncode == 1 and code in p.stderr, p
+
+    example = Path("examples/network/routing.arn")
+    expected_output = Path("tests/output/routing.txt").read_text()
+    assert subprocess.check_output([compiler, "run", example], text=True) == expected_output
+    # Route the server's raw request target through the same typed example.
+    server = Path("examples/network/server.arn").read_text()
+    server = server.replace("/health", "/users/0042/a%2Fb?q")
+    server = server.replace('    TAKE IT BACK bytes.encode(PATH)', '''    STAY HERE BODY = DISPATCH(PATH)
+    TALK TO THE HAND BODY
+    TAKE IT BACK bytes.encode(BODY)''')
+    path.write_text(example.read_text().split("IT'S SHOWTIME")[0] + server)
+    assert invoke("run") == "outer(inner(42:a/b))\nAFFIRMATIVE\n"

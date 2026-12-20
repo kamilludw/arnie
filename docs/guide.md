@@ -2478,3 +2478,41 @@ IT'S SHOWTIME
 ```
 
 The native build links system libcurl. The client checks the certificate chain, validity dates and IP identity before sending the request. It never follows redirects. Use `sh tests/milestones/0.65.0.sh "$PWD/build/arnie"` for a complete local exchange with a temporary CA and three rejection cases. The fixture uses the OpenSSL command line and Python's ssl module. It leaves system trust unchanged.
+
+## Route a request
+
+Run `build/arnie run examples/network/routing.arn`. The first request prints `outer(inner(42:a/b))`. Its first capture passes the signed integer check, and the escaped slash stays inside the second capture. The next three requests print `create`, `missing` and `invalid`.
+
+```text
+LEARN IT WELL HANDLE(ID: int, NAME: string) string
+    TAKE IT BACK "{ID}:{NAME}"
+
+LEARN IT WELL WRAP(TAG: string, NEXT: (int, string) => string, ID: int, NAME: string) string
+    TAKE IT BACK "{TAG}({NEXT(ID, NAME)})"
+
+LEARN IT WELL INNER(ID: int, NAME: string) string
+    TAKE IT BACK WRAP("inner", HANDLE, ID, NAME)
+
+LEARN IT WELL DISPATCH(PATH: string) string
+    STAY HERE HIT = string.route(PATH, ["/users/:int/:string", "/users/new"])
+    WHAT IF THIS IS A DREAM list.length(HIT) == 0
+        TAKE IT BACK "invalid"
+    WHAT IF THIS IS A DREAM HIT[0] == ""
+        TAKE IT BACK "missing"
+    WHAT IF THIS IS A DREAM HIT[0] == "/users/new"
+        TAKE IT BACK "create"
+    STAY HERE ID = int.parse(HIT[1])
+    WHAT IF THIS IS A DREAM ID != NO CHANCE
+        TAKE IT BACK WRAP("outer", INNER, ID, HIT[2])
+    TAKE IT BACK "invalid"
+
+IT'S SHOWTIME
+    TALK TO THE HAND DISPATCH("/users/0042/a%2Fb?q")
+    TALK TO THE HAND DISPATCH("/users/new")
+    TALK TO THE HAND DISPATCH("/users/bad/name")
+    TALK TO THE HAND DISPATCH("/users/1/%ff")
+```
+
+Check the list length before reading the matched pattern. Invalid input gives an empty list. This includes a repeated definition such as `["/users/new", "/users/new"]`. A valid miss gives one empty string. On success the pattern comes first, followed by decoded captures in path order. The matcher checks the range of `:int` and preserves the spelling. Use `int.parse` and prove presence before passing an actual int to the handler.
+
+The outer wrapper calls INNER, which delegates to HANDLE through the inner wrapper. Each wrapper decides when to invoke NEXT and what to return. For a loopback service pass the original target to DISPATCH inside the existing effectful REPLY function and encode its answer with `bytes.encode`. Routing itself performs no I/O.
