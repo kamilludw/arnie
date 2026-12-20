@@ -18,7 +18,7 @@ static Index record_names;
 static int record_count;
 static Type io_error;
 static bool has_archives;
-static bool has_scope, has_tcp;
+static bool has_scope, has_tcp, has_http;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
@@ -426,12 +426,16 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
-        // TCP calls return multiple results and must start the initializer.
+        // TCP and HTTP calls return multiple results and must start the initializer.
         // A quoted example must not change IoError exhaustiveness.
-        if (!strncmp(p+1,"Tcp",3) && s+strcspn(s,"\"#") > p) {
+        bool http = !strncmp(p+1,"HttpGet",7) || !strncmp(p+1,"HttpRead",8) ||
+                    !strncmp(p+1,"HttpLocation",12);
+        if ((http || !strncmp(p+1,"Tcp",3)) && s+strcspn(s,"\"#") > p) {
             const char *eq = strchr(s,'=');
-            if (eq && eq+1+strspn(eq+1," ") == p-1)
+            if (eq && eq+1+strspn(eq+1," ") == p-1) {
                 *host = has_tcp = has_streams = true;
+                if (http) has_http = true;
+            }
         }
         if (!strncmp(p+1,"WithStream",10)) *host = has_scope = has_streams = true;
         if (!strncmp(p+1,"Log",3)) *host = has_logging = true;
@@ -463,7 +467,7 @@ static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!has_tcp || !has_scope || !has_archives || !has_compression || !has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
+        if (!has_http || !has_scope || !has_archives || !has_compression || !has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -675,6 +679,12 @@ static void collect_records(void) {
         if (has_tcp) {
             static const char *const chunks[] = {
 #include "../build/tcp.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
+        if (has_http) {
+            static const char *const chunks[] = {
+#include "../build/http.inc"
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }

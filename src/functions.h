@@ -71,7 +71,11 @@ static Function *callable(const char *s) {
     static Parameter unpack[] = {{.type=BYTES},{.type=INT},{.type=INT}};
     static Type entries[4] = {LIST+STR,LIST+BYTES,LIST+INT};
     static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
+    static Parameter http_get[] = {{.type=INT},{.type=STR},{.type=INT}};
     static Function host[] = {
+        {.name="ioHttpGet",.arity=3,.params=http_get,.results=handle,.result_count=2},
+        {.name="ioHttpLocation",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioHttpRead",.arity=2,.params=chunk,.results=read_file,.result_count=2},
         {.name="ioTcpListen",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioTcpPort",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioTcpConnect",.arity=2,.params=chunk,.results=handle,.result_count=2},

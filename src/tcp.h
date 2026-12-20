@@ -27,7 +27,7 @@ static IoHandle tcpOwn(int fd, int listener) {
 
 static int tcpFd(int64_t id, int listener) {
     Stream *s = *ioFind(id);
-    return s && !s->file && s->listener == listener ? s->fd : -1;
+    return s && !s->file && !s->http && s->listener == listener ? s->fd : -1;
 }
 
 static struct sockaddr_in tcpAddress(int64_t port) {

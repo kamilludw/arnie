@@ -4,6 +4,7 @@ typedef struct Stream Stream;
 struct Stream {
     Stream *next;
     FILE *file;
+    struct Http *http;
     int64_t id, offset;
     int writing, failed, borrowed, fd, listener;
     uint64_t line, field, issue_line;
@@ -20,7 +21,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (!file) return (IoHandle){0,ioOpenError};
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Stream){streams,file,++ioSerial,0,writing,0,0,-1,0,1,0,0,NULL};
+    *s = (Stream){.next=streams,.file=file,.id=++ioSerial,.writing=writing,.fd=-1,.line=1};
     streams = s;
     return (IoHandle){s->id,{0}};
 }
@@ -95,6 +96,7 @@ static OptIoError ioClose(int64_t id) {
     *p = s->next;
     int failed = s->file ? fclose(s->file) || s->failed : close(s->fd);
     OptIoError error = s->writing ? ioWriteError : ioReadError;
+    free(s->http);
     free(s);
     return failed ? error : (OptIoError){0};
 }
