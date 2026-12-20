@@ -104,6 +104,12 @@ IT'S SHOWTIME
 """
     path.write_text(legacy)
     subprocess.run([compiler, "check", path], check=True)
+    quoted = legacy.replace("ioTcpListen(0)", "ioHttpRead(1, 2)")
+    path.write_text(quoted)
+    subprocess.run([compiler, "check", path], check=True)
+    path.write_text(quoted.replace("    # ", "    STAY HERE _, _ = ") +
+                    "            Timeout\n                TALK TO THE HAND 7\n")
+    subprocess.run([compiler, "check", path], check=True)
     network = legacy.replace('    # ', '    STAY HERE _, _ = ')
     path.write_text(network)
     p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
