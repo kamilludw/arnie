@@ -13,7 +13,12 @@ static char *read_identity(int id) {
     struct stat st;
     if (lstat(file,&st)) {
         if (errno != ENOENT) { perror(file); exit(2); }
-        if (!id) return dir;
+        if (!id) {
+            char *lock = join(dir,"arnie.lock");
+            if (!lstat(lock,&st)) fail(7,"lockfile requires arnie.mod");
+            if (errno!=ENOENT) { perror(lock); exit(2); }
+            return dir;
+        }
         fail(7,"missing module manifest");
     }
     manifests[manifest_count++] = file;

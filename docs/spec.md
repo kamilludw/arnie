@@ -139,7 +139,7 @@ Upgrade ignores the old selection and digests, resolves against the current regi
 
 Store SHA-256 of the exact root arnie.mod bytes followed by one name, release and SHA-256 per selected package in first-mention order, including transitive and unimported selections. Each package digest covers its arnie.mod and all direct source files (names longer than four bytes ending in .arn). Sort filenames by raw byte order. For each, hash the filename bytes, a zero byte and the 32 raw SHA-256 bytes of its contents into one running SHA-256. Exclude absolute paths, timestamps, local sources and unrelated files. Limit the lockfile to 16384 bytes and each hashed release to 128 source files. Use single spaces, lowercase hexadecimal digests and LF as in the grammar.
 
-Source formatting remains file based. Without a root manifest existing graph rules apply. The 128-source limit excludes manifests. The build report includes the bytes of every loaded manifest. Output paths must avoid all these inputs.
+Source formatting remains file based. A root arnie.lock without arnie.mod is an error. Without either file existing graph rules apply. The 128-source limit excludes manifests. The build report includes the bytes of every loaded manifest. Output paths must avoid all these inputs.
 
 The commands `describe FILE` and `context FILE` check the same file or directory graph as check. Describe selects public declarations across all reachable modules. Context includes private ones too. Both return one newline-terminated JSON object with integer version 1, a symbols array and a boolean truncated. Normal source errors produce diagnostics without a report.
 
