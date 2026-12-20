@@ -57,8 +57,11 @@ static Function *callable(const char *s) {
     static Type handle[2] = {INT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};
     static Parameter command[] = {{.type=LIST+STR},{.type=LIST+STR},{.type=INT}};
+    static Parameter schema[] = {{.type=STR},{.type=LIST+STR}};
+    static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
     static Type capture[4] = {INT,BYTES,BOOL};
     static Function host[] = {
+        {.name="ioOptions",.arity=2,.params=schema,.results=options,.result_count=6},
         {.name="ioRun",.arity=3,.params=command,.results=capture,.result_count=4},
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
@@ -751,7 +754,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (!statement) {
         v.id = ++temp;
         if (targets && f->id < 0) {
-            const char *result = !strcmp(s,"ioRun") ? "IoCapture" :
+            const char *result = !strcmp(s,"ioOptions") ? "IoOptions" :
+                                 !strcmp(s,"ioRun") ? "IoCapture" :
                                  v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?
                                  "IoMetadata" : v.type == INT ? "IoHandle" : "IoResult";
             emit("%s v%d = ",result,v.id);
