@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.76.2 · Buffered line reads
 
-Run `make`, `build/arnie run examples/streams/lines.arn` and `python3 tests/lines.py build/arnie`. The mixed compiler and bootstrap add [ioReadLine](./guide.html#read-a-bounded-line) with ordinary guarded results and no syntax changes. Payloads are limited to 65,536 bytes. Oversized lines drain through LF or EOF and return Argument. Existing chunk operations and the public IR are unchanged.
+Run `make`, `build/arnie run examples/streams/lines.arn` and `python3 tests/lines.py build/arnie`. The mixed compiler and bootstrap add [ioReadLine](./guide.html#read-a-bounded-line) with ordinary guarded results and no syntax changes. Payloads are limited to 65,536 bytes. Oversized lines drain through LF or EOF and return Argument. Existing chunk operations and the public IR are unchanged. See the [comparison with chunk reads](./performance.html#counting-lines).
 
 ## 0.76.1 · String and byte prefixes and suffixes
 

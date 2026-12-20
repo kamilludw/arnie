@@ -2015,3 +2015,20 @@ On Darwin arm64, `make bench BASELINE=/path/to/0.76.0/arnie` at 894d0de validate
 For a full match, read two files of repeated ASCII a with ioRead before a 100,000-iteration loop. Use a haystack twice the needle length. Count one hit each for bytes.hasPrefix and bytes.hasSuffix per iteration and require 200,000 hits. Compile emitted C with `cc -O2 -std=c17`. After one warmup, nine process launches including startup and reads took a median 1.946 ms for an 8-byte needle and 252.536 ms for 65,536 bytes. These measurements include loop overhead and reuse hot buffers. They do not estimate early mismatches.
 
 Run `python3 tests/affixes.py build/arnie` to check sanitized generated C with ARNIE_ARC_STATS. The two constructed octets and three concatenations account for all five allocations, with zero live bytes on exit. The comparisons allocate nothing.
+
+## 0.76.2 · Buffered line reads
+
+### Counting lines
+
+Run `make` and `python3 tools/bench_lines.py build/arnie`. Both programs count LF-terminated records in a 65,536-byte file. The chunk loop scans 4,096 bytes at a time for LF. The line loop requests a 65,536-byte payload limit and counts successful reads with a line present. Each process must print the expected count and leave stderr empty.
+
+| Input | Chunk median (ms) | Line median (ms) |
+|---|---:|---:|
+| 8,192 lines of 7 bytes plus LF | 1.636 | 2.942 |
+| One line of 65,535 bytes plus LF | 1.518 | 2.149 |
+
+These Darwin arm64 measurements at 6a56ade include process startup and file reads. The harness warms up each binary once and alternates order over nine timed launches. Chunk scanning was faster for both counts. It only looks for LF. Line reads also check the limit, strip delimiters and copy each nonempty payload into owned bytes. Each call uses limit + 1 scratch bytes, including space for a possible CR. Overflow drains through LF or EOF with fixed storage but can block indefinitely on a pipe. These inputs omit overflow, CRLF and unterminated final lines.
+
+After one warmup, nine separate launches of `sh tests/milestones/0.76.2.sh "$PWD/build/arnie"` took a median 99.466 ms. The same procedure for `python3 tests/lines.py build/arnie` took 454.553 ms. These costs include compilation. The extended test also runs sanitized generated C with a four-byte stdio buffer, a split CRLF and a million-byte overflow followed by further reads.
+
+The paired `make bench BASELINE=/path/to/0.76.1/arnie` validated outputs and reported no warnings. Checking 4,000 bindings took a median 3.5791 ms on the baseline and 3.6357 ms on the candidate. Peak RSS for this check was 2,670,592 bytes on both. Both emitted 8,652 bytes of C for the recurrence. This standard workload does not exercise line reads.
