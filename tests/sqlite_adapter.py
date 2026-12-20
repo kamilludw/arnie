@@ -1,0 +1,134 @@
+"""Native SQLite statement state, typed bindings, errors and cleanup."""
+import json
+from pathlib import Path
+import sqlite3
+import subprocess
+import sys
+import tempfile
+
+compiler = Path(sys.argv[1]).resolve()
+source = """DO IT LEARN IT WELL MARK(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+DO IT LEARN IT WELL STORE() bool
+    STAY HERE DB, OPEN = ioSqlOpen("notes.db")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CREATE = ioSqlExec(DB, "create table notes(id integer primary key, body text)")
+    STAY HERE BEGIN = ioSqlExec(DB, "begin")
+    WHAT IF THIS IS A DREAM CREATE != NO CHANCE || BEGIN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE STMT, PREP = ioSqlPrepare(DB, "insert into notes values(?, ?)")
+    WHAT IF THIS IS A DREAM PREP != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE EARLY = ioClose(DB)
+    STAY HERE BAD = ioSqlBindInt(STMT, 0, 2)
+    STAY HERE FIRST = ioSqlBindInt(MARK(STMT), MARK(1), MARK(7))
+    STAY HERE _, MISSING = ioSqlStep(STMT)
+    WHAT IF THIS IS A DREAM MISSING == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE SECOND = ioSqlBindText(STMT, 2, string.concat("'; drop table notes", " é"))
+    WHAT IF THIS IS A DREAM EARLY == NO CHANCE || BAD == NO CHANCE || FIRST != NO CHANCE || SECOND != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, DONE = ioSqlStep(STMT)
+    WHAT IF THIS IS A DREAM DONE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, RETRY = ioSqlStep(STMT)
+    WHAT IF THIS IS A DREAM RETRY == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE COMMIT = ioSqlExec(DB, "commit")
+    STAY HERE MULTIPLE = ioSqlExec(DB, "delete from notes; select 1")
+    STAY HERE DUP = ioSqlExec(DB, "insert into notes values(7,NULL)")
+    WHAT IF THIS IS A DREAM COMMIT != NO CHANCE || MULTIPLE == NO CHANCE || DUP == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE QUERY, ERR = ioSqlPrepare(DB, "select body,9223372036854775807,cast(x'ff' as text) from notes union all select '',0,null")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, BEFORE = ioSqlText(QUERY, 0)
+    WHAT IF THIS IS A DREAM BEFORE == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE ROW, READ = ioSqlStep(QUERY)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE TEXT, GET = ioSqlText(QUERY, 0)
+    WHAT IF THIS IS A DREAM GET != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE N, NUMBER = ioSqlInt(QUERY, 1)
+    WHAT IF THIS IS A DREAM NUMBER != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, INVALID = ioSqlText(QUERY, 2)
+    WHAT IF THIS IS A DREAM INVALID == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, BOUNDS = ioSqlInt(QUERY, 3)
+    WHAT IF THIS IS A DREAM BOUNDS == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE MORE, NEXT = ioSqlStep(QUERY)
+    WHAT IF THIS IS A DREAM NEXT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE EMPTY, E = ioSqlText(QUERY, 0)
+    WHAT IF THIS IS A DREAM E != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE END, LAST = ioSqlStep(QUERY)
+    WHAT IF THIS IS A DREAM LAST != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE AGAIN = ioSqlExec(DB, "begin")
+    STAY HERE REMOVE = ioSqlExec(DB, "delete from notes")
+    TAKE IT BACK AGAIN == NO CHANCE && REMOVE == NO CHANCE && ROW == 1 && MORE == 1 && END == 0 && TEXT == "'; drop table notes é" && N == 9223372036854775807 && EMPTY == ""
+
+IT'S SHOWTIME
+    TALK TO THE HAND STORE()
+"""
+
+with tempfile.TemporaryDirectory() as directory:
+    root = Path(directory)
+    path = root / "main.arn"
+    exe = root / "main"
+    path.write_text(source)
+
+    def invoke(*args):
+        return subprocess.check_output([compiler, args[0], path, *args[1:]], text=True)
+
+    path.write_text(invoke("fmt", "--stdout"))
+    assert invoke("fmt", "--stdout") == path.read_text()
+    code = invoke("emit-c")
+    subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                    "-DARNIE_ARC_STATS", "-x", "c", "-", "-lsqlite3", "-o", exe],
+                   input=code, text=True, check=True)
+    result = subprocess.run([exe], cwd=root, capture_output=True, text=True, check=True)
+    assert result.stdout == "2\n1\n7\nAFFIRMATIVE\n", result
+    assert " live=0 live_bytes=0 " in result.stderr and len(result.stderr.splitlines()) == 1, result
+    with sqlite3.connect(root / "notes.db") as db:
+        assert db.execute("select * from notes").fetchall() == [(7, "'; drop table notes é")]
+    if "--manifest" in sys.argv:
+        flags = json.loads(invoke("build", "-o", exe, "--manifest"))["toolchain"]["flags"]
+        assert flags.count("-lsqlite3") == 1
+    for body, code in [
+        ("STAY HERE _, _ = ioSqlOpen(42)", "E010"),
+        ("STAY HERE _ = ioSqlBindInt(1, 2, \"x\")", "E010"),
+        ("STAY HERE _, _ = ioSqlStep()", "E021"),
+        ("STAY HERE N, E = ioSqlStep(1)\n    TALK TO THE HAND N", "E010"),
+        ("STAY HERE N, E = ioSqlStep(1)", "E020"),
+        ("STAY HERE _, _ = ioSqlStep(1)", "E018"),
+    ]:
+        prefix = "LEARN IT WELL PURE() int" if code == "E018" else "IT'S SHOWTIME"
+        suffix = "    TAKE IT BACK 1\n\nIT'S SHOWTIME\n    TALK TO THE HAND PURE()\n" if code == "E018" else ""
+        path.write_text(prefix + "\n    " + body + "\n" + suffix)
+        p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
+        assert p.returncode == 1 and code in p.stderr, p
+
+    for count in (64, 65):
+        sql = "select " + ",".join("?" * count)
+        bindings = "".join(f"            TALK TO THE HAND ioSqlBindInt(Q, {i}, {i}) == NO CHANCE\n"
+                           for i in range(1, count + 1))
+        path.write_text(f"""IT'S SHOWTIME
+    STAY HERE DB, OPEN = ioSqlOpen(":memory:")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE Q, E = ioSqlPrepare(DB, "{sql}")
+        WHAT IF THIS IS A DREAM E == NO CHANCE
+{bindings}            STAY HERE R, S = ioSqlStep(Q)
+            WHAT IF THIS IS A DREAM S == NO CHANCE
+                TALK TO THE HAND R
+        TALK TO THE HAND E == NO CHANCE
+""")
+        assert invoke("run") == ("AFFIRMATIVE\n" * 64 + "1\nAFFIRMATIVE\n" if count == 64 else "NEGATIVE\n")
