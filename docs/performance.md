@@ -2171,3 +2171,16 @@ Run `python3 tests/timers.py build/arnie --measure` and repeat with `build/boots
 For a 250 ms request on Darwin arm64, the optimized native child used 1.243 ms CPU over 294.780 ms elapsed with the mixed compiler and 1.201 ms over 305.255 ms with the bootstrap. These are single observations including process startup, with other checks running. The correctness tests use simulated readings and impose no host timing threshold.
 
 Run `make verify` in a fresh archive of v0.80.1 (244.00 s here). In the candidate tree, `make sanitize` took 298.22 s and the subsequent `make verify` took 232.19 s. Run `make bench BASELINE=/path/to/0.80.1/build/arnie` (2.08 s). Baseline and candidate medians were 3.5307 and 3.5310 ms for 4,000 bindings, 36.0610 and 35.9013 ms for native builds and 10.1904 and 10.1813 ms for execution. Both passed output checks and emitted 8,652 C bytes. There were no timing warnings. The paired workload does not call task.wait.
+
+## Coverage costs
+
+On Darwin arm64 with Apple Clang 21 and an optimized build at 3608e51, copy examples/coverage.arn to sample.arn. Run `build/arnie test sample.arn --json` and `build/arnie test sample.arn --coverage` once each for warmup. Time nine more pairs with Python subprocess output capture, reversing the order each round. Repeat after inserting 999 copies of `    STAY HERE _ = N + 1` on separate lines before the return in DOUBLE. Each invocation passed one case with empty stderr. Reports matched byte for byte within each mode and input. Coverage recorded one of two outcomes and 3 of 4 or 1,002 of 1,003 statements respectively.
+
+| Function statements | JSON median (ms) | Coverage median (ms) | JSON bytes | Coverage bytes |
+|---|---:|---:|---:|---:|
+| 4 | 83.121 | 80.187 | 80 | 855 |
+| 1,003 | 94.981 | 348.285 | 80 | 119,766 |
+
+The larger input adds checked arithmetic whose result is discarded. The comparison includes compiler startup, native optimization, linking, one test process and report transfer. It does not isolate probe cost. File path lengths affect report size. Other checks ran concurrently, so the small input provides no evidence of a speedup.
+
+A fresh archive of v0.80.2 took 246.49 s for `make verify`. On the candidate, `make sanitize` took 341.66 s and the following `make verify` took 241.13 s. These single wall times include builds and concurrent work. Run `make bench BASELINE=/path/to/v0.80.2/build/arnie` (2.23 s here). Across nine paired samples, baseline and candidate medians were 3.6115 and 3.5394 ms checking 4,000 bindings, 35.2338 and 35.2075 ms building the recurrence and 9.6967 and 9.7905 ms executing it. Both passed the output checks and emitted 8,652 C bytes. There were no review warnings. These standard workloads leave coverage disabled.
