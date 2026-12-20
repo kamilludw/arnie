@@ -1933,3 +1933,9 @@ On macOS ARM64, `build/arnie emit-c examples/network/http.arn > build/http.c` pr
 ## 0.64.0 HTTP server
 
 On macOS ARM64, `build/arnie emit-c examples/network/server.arn > build/server.c` emitted 29,251 bytes. Compiling with `cc -O2 -std=c17 build/server.c -o build/server` produced 51,768 bytes. After one warmup, nine Python subprocess launches took 2.001, 1.650, 1.432, 1.518, 1.452, 1.455, 1.425, 1.452 and 1.423 ms (median 1.452 ms). All exited successfully with AFFIRMATIVE and empty stderr. These samples include startup, a loopback connection, one GET, handler stop and response submission. They do not estimate sustained throughput. The previous compiler rejects the server calls. Use the paired benchmark above for shared workloads.
+
+## 0.65.0 verified HTTPS
+
+On macOS ARM64 with Apple Clang 21, a paired `make bench BASELINE=/path/to/0.64.0/build/arnie` reported no warnings. Baseline and candidate medians were 3.60 and 3.85 ms for 4,000 bindings, 44.77 and 43.90 ms for native build and 10.54 and 10.33 ms for the recurrence. Both generated 8,314 bytes of C for that workload.
+
+For a separate loopback check, a Python ssl server used the replay fixture's matching certificate. Each sample launched a compiled client, fetched /health with a fresh connection and checked the binary body length or Read error. After one warmup, nine runs per case gave medians of 5.03 ms for two bytes and 4.92 ms for 65,536 bytes. The client rejected 65,537 bytes and a 302 response. Times include process startup, server work and competing local tests. These are illustrative costs on this host.

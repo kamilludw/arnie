@@ -470,3 +470,9 @@ A 4,096-byte receive buffer carries bytes across line, header and body boundarie
 The native checker interns the effectful handler shape before module workers start. The host scan selects src/server.h only for unshadowed server calls. The emitted poll loop owns one nonblocking socket per occupied slot and disables admission at capacity. It visits each ready slot once per pass and recomputes the earliest deadline. Input and output share one fixed buffer per slot. A partial write advances a cursor. Memory scales with configured capacity, roughly 64 KiB per slot plus callback allocations. Polling costs linear time in capacity per pass.
 
 The calling thread lends the handler a fresh serial for one invocation. The cancellation check peeks without consuming bytes. No other callback runs while the request is current. The runtime releases the target and returned body after copying the response. A stop flag suppresses new accepts before the next poll and leaves in-flight reads and writes intact.
+
+## HTTPS client
+
+The native host scan tracks unshadowed ioHttpsGet calls separately from plain HTTP and server calls. It selects src/https.h and adds -lcurl to the link command and build manifest. A fresh libcurl easy handle receives a fixed numeric loopback authority and a separate request target. Every option must succeed before transfer. Proxying and redirects are disabled. The caller supplies a CA file and the client clears the default CA directory. System libcurl performs TLS and HTTP framing.
+
+The write callback bounds each copy by remaining space in a 64 KiB stack buffer. A successful 2xx exchange copies the body into one immutable Arnie value. Every path after setup releases the easy handle. There is no persistent handle or pool. Each call pays for connection setup and certificate verification.

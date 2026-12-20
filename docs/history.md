@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.65.0 · TLS integration
+
+Run `make` and `build/arnie run examples/network/https.arn` to [verify a loopback HTTPS peer](./guide.html#verify-a-loopback-https-peer). Native ioHttpsGet requires a CA bundle and checks the IP identity and certificate dates. It returns up to 65,536 bytes for a 2xx response. Only HTTPS callers link libcurl. Existing syntax and plain HTTP behavior are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.64.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.64.0 · HTTP server
 
 Run `make` and `build/arnie run examples/network/server.arn` to [serve a loopback request](./guide.html#serve-a-loopback-request). Native typed GET handlers can check cancellation and stop acceptance while up to 32 active exchanges drain. Handlers run serially. The existing TCP Timeout variant applies. No grammar or legacy match changes. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.63.0/build/arnie`. See [measurements](./performance.html).

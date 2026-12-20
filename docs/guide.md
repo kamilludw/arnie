@@ -2453,3 +2453,28 @@ IT'S SHOWTIME
 ```
 
 The server allows two active connections, ten accepts and 2,000 milliseconds per exchange. A stop request lets accepted work finish within its original deadline. A queued connection still waiting for accept is outside that guarantee. For longer computations call `ioHttpCancelled(ID)` between units of work. Check its error before using the result and return promptly on a value of one.
+
+## Verify a loopback HTTPS peer
+
+Run `build/arnie run examples/network/https.arn`. Without a CA argument the example uses a zero budget and prints `Timed out` before opening a socket. For a local HTTPS server on port 8443 with a certificate covering IP address 127.0.0.1, run `build/arnie run examples/network/https.arn -- ca.pem`. Supply the issuing CA certificate in PEM format. A 2xx response containing exactly the two bytes `ok` prints `Healthy`.
+
+```text
+DO IT LEARN IT WELL HEALTH(CA: string, BUDGET: int) string
+    STAY HERE BODY, ISSUE = ioHttpsGet(8443, "/health", CA, BUDGET)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        WHAT IF THIS IS A DREAM ISSUE == IoError.Timeout
+            TAKE IT BACK "Timed out"
+        TAKE IT BACK "Request failed"
+    WHAT IF THIS IS A DREAM BODY == bytes.encode("ok")
+        TAKE IT BACK "Healthy"
+    TAKE IT BACK "Unexpected body"
+
+IT'S SHOWTIME
+    STAY HERE CA, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING == NO CHANCE
+        TALK TO THE HAND HEALTH(CA, 2000)
+    I GUESS NOT
+        TALK TO THE HAND HEALTH("ca.pem", 0)
+```
+
+The native build links system libcurl. The client checks the certificate chain, validity dates and IP identity before sending the request. It never follows redirects. Use `sh tests/milestones/0.65.0.sh "$PWD/build/arnie"` for a complete local exchange with a temporary CA and three rejection cases. The fixture uses the OpenSSL command line and Python's ssl module. It leaves system trust unchanged.
