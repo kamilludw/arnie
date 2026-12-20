@@ -68,6 +68,8 @@ IT'S SHOWTIME
         ('["/bin/echo"], [], 65537', 'Argument'),
         ('["echo"], ["PATH=/bin"], 1', 'Open'),
     ]
+    entries = ", ".join(f'"K{i}="' for i in range(257))
+    failures.append((f'["/bin/echo"], [{entries}], 1', 'Argument'))
     for i, (args, kind) in enumerate(failures):
         program += f"""    STAY HERE _, _, _, ERR{i} = ioRun({args})
     WHAT IF THIS IS A DREAM ERR{i} != NO CHANCE
