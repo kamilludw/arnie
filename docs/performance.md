@@ -2265,3 +2265,20 @@ Run `python3 tests/profiling.py build/arnie --measure` and repeat with `build/bo
 In a separate mixed run HOT received 20 CPU samples and no allocations. LABEL received one sample and 100,000 allocations with 31 bytes live at peak. Sample counts vary with host timer resolution. The measurement does not predict overhead on applications with many short calls, long-lived objects or competing threads.
 
 On this Mac, a fresh archive of v0.82.2 took 215.24 s for `make verify`. The candidate took 378.84 s for `make sanitize` and 297.10 s for the following `make verify`. These single wall times include builds and concurrent work. At 394a819 with Apple Clang 21, `make bench BASELINE=/path/to/v0.82.2/build/arnie` took 2.04 s. Across nine pairs, medians for baseline and candidate were 3.5782 and 3.4131 ms to check 4,000 bindings, 34.9983 and 34.9260 ms to build and 9.6923 and 9.6383 ms to run the recurrence. Both passed output checks and emitted 8,652 C bytes and a 33,432-byte executable. No timing warnings appeared. These standard workloads leave profiling off.
+
+## HTTP exchange costs
+
+Run `python3 tests/http_requests.py build/arnie --measure` and repeat with `build/bootstrap`. On Darwin arm64 with Apple Clang 21 at 9333554, the probe built generated C at -O2 and timed 128 sequential loopback POSTs, each echoing 65,536 binary bytes. A separate server first accepted 512 connections that closed the write side after one byte of a declared 65,536-byte body. Only the subsequent 128 complete requests were timed. The probe checked the exact response bodies, status, selected fields, callback trace and completed count.
+
+| Compiler | Prior disconnects | Exchanges per second in three runs | Maximum child peak RSS in bytes |
+|---|---:|---|---:|
+| Mixed | 0 | 5,555 / 5,376 / 5,213 | 1,802,240 |
+| Mixed | 512 | 9,808 / 9,818 / 10,356 | 1,802,240 |
+| Bootstrap | 0 | 5,565 / 5,137 / 5,916 | 1,802,240 |
+| Bootstrap | 512 | 8,302 / 9,996 / 11,428 | 1,802,240 |
+
+Timings include Python client work and new TCP connections. The disconnect phase also warms the server and host. The two rows per compiler start in different conditions and cannot establish a speedup. Peak RSS covers the whole server process including startup and any disconnects. Two slots were configured. This short test does not bound memory with 32 concurrent connections or retained handler data.
+
+On the same host, `make verify` in an isolated archive of v0.83.0 took 266.13 s. Candidate `make sanitize` took 313.98 s and the subsequent `make verify` took 236.60 s. These single wall times include concurrent work. An earlier sanitizer attempt stopped at 17.39 s because the example test ran before the source file was in place.
+
+At 9333554, `make bench BASELINE=/path/to/v0.83.0/build/arnie` took 2.08 s. Across nine pairs, baseline and candidate medians were 3.5259 and 3.5730 ms checking 4,000 bindings, 35.7578 and 36.1292 ms building the native program and 10.1575 and 10.2037 ms running the recurrence. Both validated outputs and emitted 8,652 C bytes and a 33,432-byte executable. The raw report had no warnings. These standard workloads omit HTTP.
