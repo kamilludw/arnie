@@ -78,7 +78,8 @@ static int pauseFor(const struct timespec *span, struct timespec *unused) {
     assert(ms > 0);
     if (fault == 2) { --active; errno=EINVAL; return -1; }
     if (fault == 3) { --active; fault=0; tick++; errno=EINTR; return -1; }
-    tick += ms > 1 ? ms-1 : ms;
+    if (fault == 4) tick += ms+1;
+    else tick += ms > 1 ? ms-1 : ms;
     --active;
     return 0;
 }
@@ -101,10 +102,19 @@ int main(void) {
     fault=3;
     b=taskWait(22,9);
     assert(b.present && !b.value && tick==22);
+    fault=4;
+    b=taskWait(25,2);
+    assert(b.present && !b.value && tick==25);
+    fault=0;
+    for (int i=0;i<10000;++i) {
+        b=taskWait(tick+1,2);
+        assert(b.present && !b.value && !active);
+    }
+    assert(tick==10025);
     fault=2;
-    assert(!taskWait(90,1).present);
+    assert(!taskWait(11000,1).present);
     fault=1;
-    assert(!taskWait(90,1).present);
+    assert(!taskWait(11000,1).present);
     fault=0;
     tick=INT64_MAX-1;
     assert(!taskWait(INT64_MAX,2).present);
@@ -124,7 +134,7 @@ int main(void) {
             return r.ru_utime + r.ru_stime
         start, used = time.monotonic(), cpu()
         assert run(exe) == "NEGATIVE\n"
-        print(f"10000 cancellations, 0 outstanding waits. Elapsed {time.monotonic()-start:.6f}s, CPU {cpu()-used:.6f}s")
+        print(f"10000 pre-cancellations and 10000 cutoff wakes, 0 outstanding waits. Elapsed {time.monotonic()-start:.6f}s, CPU {cpu()-used:.6f}s")
 
     example = Path("examples/tasks/wait.arn")
     run(compiler, "fmt", example, "--check")
