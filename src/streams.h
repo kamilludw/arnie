@@ -40,7 +40,8 @@ static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
     Stream *s = *ioFind(id);
     if (!s || s->writing || count < 0 || count > 65536)
         return (IoResult){&ioEmpty,ioArgumentError};
-    if (s->failed || count > INT64_MAX - s->offset)
+    if (count > INT64_MAX - s->offset) s->failed = 1;
+    if (s->failed)
         return (IoResult){&ioEmpty,ioReadError};
     char buffer[65536];
     size_t n = fread(buffer,1,(size_t)count,s->file);
@@ -61,7 +62,8 @@ static IoHandle ioSubmit(int64_t id, String *data, int allow_short) {
     if (!s || !s->writing) return (IoHandle){0,ioArgumentError};
     size_t count = data->length;
     if (allow_short && count > 65536) count = 65536;
-    if (s->failed || count > (size_t)(INT64_MAX - s->offset))
+    if (count > (size_t)(INT64_MAX - s->offset)) s->failed = 1;
+    if (s->failed)
         return (IoHandle){0,ioWriteError};
     size_t n = fwrite(data->bytes,1,count,s->file);
     s->offset += (int64_t)n;

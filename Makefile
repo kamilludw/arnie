@@ -48,6 +48,10 @@ build/bootstrap: src/arnie.c src/directory.h src/filesystem.h src/io.h src/strea
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.44.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.44.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/stream_progress.py build/arnie
+	python3 tests/stream_progress.py build/bootstrap
 	python3 tests/filesystem.py build/arnie
 	python3 tests/filesystem.py build/bootstrap
 	sh tests/milestones/0.43.0.sh "$(CURDIR)/build/arnie"
