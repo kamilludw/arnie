@@ -2154,3 +2154,30 @@ IT'S SHOWTIME
 ```
 
 Check OPENED first. A failed open skips FIRST. On success, check both COUNT and CLOSED. FIRST uses −1 for a failed read and 0 for an empty file. A close failure remains visible even when FIRST reports failure. A callback can also return an agreed cancellation code after checking a stop condition. This is cooperative and cannot interrupt blocked reads.
+
+## Join parallel tasks
+
+Run `build/arnie run examples/tasks/ordered.arn`. The first call succeeds and the second reports a missing value. The program prints 42 followed by AFFIRMATIVE whichever child finishes first.
+
+```text
+WHAT THE HELL ARE YOU PROBLEM
+    MISSING
+
+LEARN IT WELL FETCH(N: int) (int, PROBLEM?)
+    WHAT IF THIS IS A DREAM N < 0
+        TAKE IT BACK 0, PROBLEM.MISSING
+    TAKE IT BACK N, NO CHANCE
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE A, E = FETCH(42)
+        STAY HERE B, F = FETCH(-1)
+    WHAT IF THIS IS A DREAM E == NO CHANCE
+        TALK TO THE HAND A
+    WHAT IF THIS IS A DREAM F == NO CHANCE
+        TALK TO THE HAND B
+    I GUESS NOT
+        TALK TO THE HAND F == PROBLEM.MISSING
+```
+
+Put one to 32 bindings inside HE HAD TO SPLIT. Each child calls a pure function in this module. Use arguments and results that need no reference counting. The parent copies inputs before launching children. Read results after the suite and check each error separately. A failure leaves the other children running until they finish.

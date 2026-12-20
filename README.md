@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/tasks/ordered.arn` to [join parallel tasks](docs/guide.md#join-parallel-tasks) and check each result independently.
+
 Run `build/arnie run examples/resources/scoped.arn` to [scope a stream](docs/guide.md#scope-a-stream) and check close errors after the callback returns.
 
 Run `build/arnie run examples/archives/bundle.arn` to [build a deterministic archive](docs/guide.md#build-a-deterministic-archive) with explicit file modes and limits.

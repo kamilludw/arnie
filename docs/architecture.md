@@ -418,3 +418,9 @@ Host detection selects src/archives.h with list storage and system zlib for ZIP 
 ## Scoped streams
 
 The record scan selects stream support and src/scope.h. Intern the effectful callback before checking bodies and reuse the final optional error guard for the three results. The host opens before entering the callback, so its stream ID falls within the callback's initial cleanup mark. The borrowed flag blocks explicit closes including through aliases. Clear it after return and close with SIGPIPE suppressed. Nested calls use one stack frame and one stream each. Lookup scans active streams newest first. Physical close errors and latched failures share the ordinary close path.
+
+## Task scopes
+
+Source discovery enables pthread helpers and a typed worker for each eligible pure signature. The checker stages argument expressions in the parent before installing any names. It copies unmanaged arguments into stack frames and releases expression temporaries. Pure workers can allocate private ARC storage. Each worker writes only its frame’s result. The parent joins all started threads before reusing ordinary result binding and optional error checks. Frame storage scales with the sum of argument and result sizes. Large values and deep recursion remain subject to native stack limits.
+
+At most 32 children per suite can start threads. A thread-local depth counter runs nested suites inline. A failed pthread creation executes that child inline. A broken join aborts to prevent a frame escaping. ARC, map and list counter builds and embedders renaming main execute inline to protect global instrumentation. Test and benchmark diagnostic locations use thread-local storage.

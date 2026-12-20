@@ -468,6 +468,10 @@ IT'S SHOWTIME
 
 A parallel suite launches independent calls, then joins all children before the following statement. Bindings become visible after the join. Children cannot share mutable locals or consume sibling results. A failed child never implicitly cancels siblings. No detached tasks.
 
+The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLIT`. Each initializer must call a named pure function in the current module directly. Parameters and results must require no reference counting. This permits integers, floats, booleans and unmanaged records, enums and optionals. It excludes strings, bytes, collections, callbacks and types containing managed values.
+
+Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps still terminate the process. Independent compilation, experimental project checking and public IR exclude this suite.
+
 ## 6. Runtime and tooling
 
 Heap storage uses automatic reference counting. The language must prevent ownership cycles. An implementation may reuse storage when no observer can see a mutation. Resource cleanup that can fail must surface the failure separately from memory reclamation.
