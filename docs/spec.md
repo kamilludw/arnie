@@ -336,10 +336,16 @@ Read the clock once and call the sink once with compact UTF-8 JSON followed by L
 
 The pure call `ioJoin(string, string)` returns a string. An absolute second path or empty first path selects the second. An empty second path selects the first. Otherwise insert a slash unless the first ends in one. Keep repeated slashes, dot components and embedded zeros unchanged.
 
-The built-in enum IoError has six unit variants in order, Argument, Encoding, Path, Open, Read and Write. Its name is reserved as a type. It is excluded from layout reports. User functions take precedence over the following effectful calls. Ordinary argument evaluation, purity and result rules apply.
+The built-in enum IoError normally has six unit variants in order, Argument, Encoding, Path, Open, Read and Write. Its name is reserved as a type. It is excluded from layout reports. User functions take precedence over the following effectful calls. Ordinary argument evaluation, purity and result rules apply.
 
 | Call | Result | Semantics |
 |---|---|---|
+| ioTcpListen(int) | (int, IoError?) | Bind a listener to 127.0.0.1 on port 0–65535. Zero selects an ephemeral port. |
+| ioTcpPort(int) | (int, IoError?) | Return the listener’s assigned port. |
+| ioTcpConnect(int, int) | (int, IoError?) | Connect to 127.0.0.1 on port 1–65535 within a millisecond budget. |
+| ioTcpAccept(int, int) | (int, IoError?) | Accept one connection from a listener within a millisecond budget. |
+| ioTcpRead(int, int, int) | (bytes, IoError?) | Receive up to 0–65,536 bytes from a connection within a millisecond budget. |
+| ioTcpWrite(int, bytes, int) | (int, IoError?) | Submit up to 65,536 bytes to a connection within a millisecond budget. Return the accepted byte count. |
 | ioRun([string], [string], int) | (int, bytes, bool, IoError?) | Run a child synchronously and return status, merged output prefix and truncation flag. |
 | ioArgument(int) | (string, IoError?) | Zero-based user argument. Argument for missing or negative index, Encoding for invalid UTF-8. |
 | ioRead(string) | (bytes, IoError?) | Read through EOF. Read covers input and close failures. |
@@ -365,6 +371,12 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioClose(int) | IoError? | Flush output and close, invalidating the handle even on failure. Report Read for input and Write for output, including prior transfer errors. |
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
+
+TCP is available in the native mixed compiler and bootstrap. Evaluate each argument once from left to right. Guard the first result by checking the error for absence. Using a TCP builtin adds Timeout after Write to IoError throughout the program, including imported modules. Exhaustive matches must include this variant. Comments and literal text alone leave the six original variants unchanged.
+
+Use a relative wait budget from 0 through 2,147,483,647 milliseconds. Zero probes readiness without waiting. Each call uses one monotonic deadline across interrupted waits. Invalid arguments, stale handles and wrong handle kinds yield Argument. Setup, bind, port lookup, connect and accept failures yield Open. Transport failures yield Read or Write. An expired wait yields Timeout. Failed setup releases the descriptor. Failed operations on existing handles leave them open. Empty transfers succeed immediately after validation. A positive read may return any available prefix or empty bytes for orderly EOF. A nonempty successful write reports positive progress and may be short. No message framing or automatic retries of unsent suffixes.
+
+Listeners and connections share ordinary stream handle lifetimes and ioClose. Explicit socket close invalidates the handle and reports Read on close failure. Earlier transport errors are reported at the operation only. File operations, offsets, CSV and compression reject socket handles. Public IR and the independent compiler omit TCP.
 
 Archive calls are effectful on the macOS mixed compiler and bootstrap. The last two arguments bound entry count and aggregate payload bytes, inclusively. Zero permits an empty archive or empty payloads respectively. Negative or exceeded limits, more than 65,534 entries, encoded length above 256 MiB, unequal list lengths or unsupported writer metadata yield Argument. Check the error before using any result. Readers reject malformed, partial and unsupported archives with Encoding and expose no partial entries. A limit may fail before full validation.
 

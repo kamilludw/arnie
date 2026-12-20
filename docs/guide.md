@@ -1443,6 +1443,8 @@ The comparison pass reads a single file and checks scalar functions and simple e
 
 ## Current limits
 
+TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every exhaustive IoError match in the program.
+
 Task tracing is opt-in for native programs built by the mixed compiler or bootstrap. It writes synchronously to stderr and can change scheduling. Drain redirected output while the program runs. A crash can leave an incomplete trace.
 
 Archives are in memory and limited to 256 MiB encoded and 65,534 entries. Only canonical USTAR and stored ZIP regular files with simple ASCII names are supported. See [archive details](./spec.html#host-io).
@@ -2310,3 +2312,44 @@ IT'S SHOWTIME
 ```
 
 Choose a constant count from 1 to 32. DOUBLE is a pure function in this module. Give each success or failure a separate variant so that only the success arm has a doubled value. The list keeps the original order, even if the last call finishes first. Items may contain strings, bytes and other reference-counted data. Outcomes must still need no reference counting.
+
+## Echo a byte over loopback
+
+Run `build/arnie run examples/network/echo.arn`. Port zero asks the operating system to choose a free port. The listener queues a local connection so one thread can connect and then accept. A successful round trip prints AFFIRMATIVE.
+
+```text
+DO IT LEARN IT WELL ECHO() bool
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CLIENT, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE PEER, ACCEPT = ioTcpAccept(SERVER, 2000)
+    WHAT IF THIS IS A DREAM ACCEPT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE SENT, WRITE = ioTcpWrite(CLIENT, bytes.encode("!"), 2000)
+    WHAT IF THIS IS A DREAM WRITE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE DATA, READ = ioTcpRead(PEER, 1, 2000)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE N, ISSUE = ioTcpWrite(PEER, DATA, 2000)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE BACK, RECEIVE = ioTcpRead(CLIENT, 1, 2000)
+    WHAT IF THIS IS A DREAM RECEIVE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE A = ioClose(PEER)
+    STAY HERE B = ioClose(CLIENT)
+    STAY HERE C = ioClose(SERVER)
+    TAKE IT BACK A == NO CHANCE && B == NO CHANCE && C == NO CHANCE && SENT == 1 && N == 1 && BACK == bytes.encode("!")
+
+IT'S SHOWTIME
+    TALK TO THE HAND ECHO()
+```
+
+The last argument of each connect, accept, read and write is a wait budget in milliseconds. A timeout leaves an existing handle open. An empty read for a positive request means the peer finished sending. This example sends just one byte. For larger messages, check each write count and retry only the unsent suffix. A read can return any available prefix. Check ioClose to detect close failures. Early returns release remaining sockets automatically.
