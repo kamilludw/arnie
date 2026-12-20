@@ -1703,3 +1703,25 @@ After one warmup, reverse execution order each round. Python subprocess timings 
 The difference of medians is about 3.53 ns per iteration for this single integer field on one host. It includes any difference in compiler optimization of the loops. Enabled serialization, output and expensive field expressions are outside this measurement.
 
 One clean worktree run at c24ddb8 took 222.62 seconds for `/usr/bin/time -p make sanitize` and 137.63 seconds for the following `/usr/bin/time -p make verify`, including rebuild. Both passed, followed by successful release replay against v0.46.0.
+
+## 0.48.0 · JSON values
+
+On Darwin arm64 with Apple Clang 21.0.0 at 918ee8a, `make bench BASELINE=/path/to/0.47.0/arnie` validated all outputs and reported no timing warnings. The nine-round medians in milliseconds for baseline and candidate were 4.1400 and 3.6711 for 4,000 bindings, 11.0391 and 11.0972 for format checking, 37.4707 and 37.1218 for native build and 10.2676 and 10.1764 for the integer recurrence. Both emitted 8,236 bytes of C and 33,432-byte executables. Candidate check scaling was 1.486×. Peak check RSS changed from 2,539,520 to 2,523,136 bytes and runtime RSS from 1,458,176 to 1,474,560 bytes. This pair overlapped sanitizer work on the host and does not establish a speedup.
+
+Save this as `build/json.arn` and run `build/arnie bench build/json.arn --json`. Require checksum 40 for equality and the exact UTF-8 byte length.
+
+```text
+LET'S KICK SOME ICE "nested JSON"
+    STAY HERE S = "\{\"items\":[\"😀\",9007199254740993,null]\}"
+    STAY HERE OUT = string.jsonEncode(string.jsonParse(S))
+    WHAT IF THIS IS A DREAM OUT != NO CHANCE
+        WHAT IF THIS IS A DREAM OUT == S
+            TAKE IT BACK bytes.length(bytes.encode(OUT))
+    TAKE IT BACK -1
+```
+
+Two runs gave batch medians of 83 and 54 microseconds for 64 round trips after two warmups. Samples in microseconds were 84, 84, 84, 83, 83, 82, 82, 83, 82 and 54, 53, 53, 54, 53, 54, 54, 53, 54. These include conversion, encoder validation, ownership, comparison and length on one small nested value. They do not predict costs for wide objects or adversarial key collisions.
+
+Running the 0.48.0 replay script and `tests/json_values.py` sequentially on both candidate binaries took 1.05 seconds in one run, including compilation of generated C with address and undefined behavior sanitizers.
+
+In one clean worktree at 918ee8a, `/usr/bin/time -p make sanitize` took 215.64 seconds and the following `/usr/bin/time -p make verify` took 150.17 seconds including rebuild. Both passed, followed by `python3 tools/release.py --gate`. As on v0.47.0, the 0.8.2 test probe redefined the SDK memcpy macro three times across compilations.
