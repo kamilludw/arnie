@@ -424,7 +424,7 @@ static bool has_interfaces;
 static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
 
 static unsigned timed_name(const char *p) {
-    static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpsGet",
+    static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
                                   "SqlPool","SqlRequest","SqlCheckout"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
@@ -510,11 +510,11 @@ static void collect_records(void) {
         if (timed_calls[i] & ~timed_declarations[i]) {
             unsigned calls = timed_calls[i] & ~timed_declarations[i];
             host = has_streams = true;
-            if (calls & 127u) has_tcp = true;
-            if (calls & ~127u) has_pool = true;
+            if (calls & 255u) has_tcp = true;
+            if (calls & ~255u) has_pool = true;
             if (calls & 7u) has_http = true;
-            if (calls & 56u) has_server = true;
-            if (calls & 64u) has_https = true;
+            if (calls & 120u) has_server = true;
+            if (calls & 128u) has_https = true;
         }
     // Source discovery is complete. Choose ARC storage before emitting types.
     if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");

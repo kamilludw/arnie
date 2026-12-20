@@ -70,6 +70,8 @@ build/bootstrap: src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.70.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.70.0.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.69.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.69.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/sql_pool.py build/arnie

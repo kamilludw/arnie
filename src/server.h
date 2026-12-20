@@ -4,11 +4,17 @@ typedef struct {
     int fd;
     int64_t end, id;
     size_t used, sent;
-    int responding, stop;
+    int responding, stop, unavailable;
     char data[65536+128];
 } Exchange;
 
 static Exchange *currentRequest;
+
+static IoHandle ioHttpUnavailable(int64_t id) {
+    if (!currentRequest || currentRequest->id != id) return (IoHandle){0,ioArgumentError};
+    currentRequest->unavailable = 1;
+    return (IoHandle){503,{0}};
+}
 
 static IoHandle ioHttpStop(int64_t id) {
     if (!currentRequest || currentRequest->id != id) return (IoHandle){0,ioArgumentError};
@@ -83,7 +89,8 @@ static int serverStep(Exchange *r, HttpHandler handler) {
         arc(body,0);
         return -1;
     }
-    int size = snprintf(r->data,128,"HTTP/1.1 200 OK\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n",body->length);
+    const char *status = r->unavailable ? "503 Service Unavailable" : "200 OK";
+    int size = snprintf(r->data,128,"HTTP/1.1 %s\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n",status,body->length);
     memcpy(r->data+size,body->bytes,body->length);
     r->used = (size_t)size+body->length;
     arc(body,0);

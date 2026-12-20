@@ -94,6 +94,7 @@ static Function *callable(const char *s) {
         {.name="ioHttpsGet",.arity=4,.params=https_get,.results=read_file,.result_count=2},
         {.name="ioHttpServe",.arity=5,.params=serve_params,.results=handle,.result_count=2},
         {.name="ioHttpCancelled",.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioHttpUnavailable",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioHttpStop",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioHttpGet",.arity=3,.params=http_get,.results=handle,.result_count=2},
         {.name="ioHttpLocation",.arity=1,.params=index,.results=argument,.result_count=2},
