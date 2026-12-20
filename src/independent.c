@@ -146,6 +146,8 @@ int64_t driverFormat(void) {
     source = fopen(candidate,"rb");
     if (!source) return 2;
     start_inputs(false);
+    const char *leaf = strrchr(path,'/');
+    if (!strcmp(leaf ? leaf+1 : path,"main.arn")) read_identity(0);
     if (siblings) {
         const char *slash = strrchr(path,'/');
         directory(0,slash ? slash+1 : path);

@@ -72,6 +72,7 @@ build/bootstrap: src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.
 test: build/arnie build/independent
 	sh tests/milestones/0.72.0.sh "$(CURDIR)/build/arnie" --manifest
 	sh tests/milestones/0.72.0.sh "$(CURDIR)/build/bootstrap"
+	sh tests/version_example.sh build/arnie
 	sh tests/version_cycles.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.71.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.71.0.sh "$(CURDIR)/build/bootstrap"

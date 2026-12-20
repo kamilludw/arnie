@@ -172,6 +172,8 @@ static int format_file(bool check_only, bool to_stdout) {
     bool siblings = format_source(candidate);
     source = candidate;
     start_inputs(false);
+    const char *leaf = strrchr(path,'/');
+    if (!strcmp(leaf ? leaf+1 : path,"main.arn")) read_identity(0);
     if (siblings && original != stdin) {
         const char *slash = strrchr(path,'/');
         directory(0,slash ? slash+1 : path);
