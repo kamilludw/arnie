@@ -17,6 +17,9 @@ LEARN IT WELL STEP(N: int) int
 LEARN IT WELL PAIR() (int, FAILURE?)
     TAKE IT BACK 1, NO CHANCE
 
+LEARN IT WELL MAYBE() int?
+    TAKE IT BACK 9
+
 LEARN IT WELL TEXT() string
     TAKE IT BACK "ok"
 
@@ -40,6 +43,10 @@ with tempfile.TemporaryDirectory() as d:
         (scope + one.replace("STEP(1)", "SHOW()"), "E018"),
         (scope + one.replace("STEP(1)", "TEXT()"), "E010"),
         (scope + one.replace("STEP(1)", "STEP(AFFIRMATIVE)"), "E010"),
+        (scope + one.replace("A =", "A: bool ="), "E010"),
+        (scope + one.replace("STEP(1)", "MAYBE()") + read, "E010"),
+        (scope + one.replace("A = STEP(1)", "A: int = MAYBE()"), "E010"),
+        (scope + one.replace("STAY HERE A", "LIQUID METAL _"), "E004"),
         (scope + pair + read, "E010"),
         (scope + pair.replace("A,", "_,"), "E020"),
         (scope + pair.replace(", E", ", _"), "E020"),
@@ -82,6 +89,15 @@ IT'S SHOWTIME
             assert "live=0 " in p.stderr, p
         else:
             assert not p.stderr, p
+
+    path.write_text(entry + scope + """        STAY HERE X: int? = STEP(1)
+        STAY HERE Y: int? = MAYBE()
+    WHAT IF THIS IS A DREAM X != NO CHANCE
+        TALK TO THE HAND X
+    WHAT IF THIS IS A DREAM Y != NO CHANCE
+        TALK TO THE HAND Y
+""")
+    assert run(compiler, "run", path).stdout == "3\n9\n"
 
     # The native test runner updates a diagnostic location on checked math.
     # Both workers may do this at the same time. Inspect the C fed to cc.
