@@ -15,6 +15,7 @@ class Production(unittest.TestCase):
             for marker in ('Scope','First failing test','Evidence'):
                 self.assertIn(marker,brief)
     def test_library_plan(self):
+        self.assertIn('href="./stdlib.html"',Path('docs/_layouts/default.html').read_text())
         plan=Path('docs/stdlib.md').read_text()
         self.assertIn('compatible follow-up features',Path('docs/history.md').read_text().split('## ')[0])
         self.assertIn('178 briefs',Path('docs/production.md').read_text())
