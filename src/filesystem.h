@@ -26,3 +26,31 @@ static OptIoError ioReplace(String *path, String *data) {
     free(tmp);
     return error;
 }
+
+#include <sys/stat.h>
+typedef struct { int64_t r0; OptIoError r1; } IoMetadata;
+
+static IoMetadata ioSize(String *path) {
+    if (memchr(path->bytes,0,path->length)) return (IoMetadata){0,ioPathError};
+    struct stat st;
+    if (lstat(path->bytes,&st)) return (IoMetadata){0,ioOpenError};
+    return (IoMetadata){st.st_size,{0}};
+}
+
+static IoResult ioKind(String *path) {
+    if (memchr(path->bytes,0,path->length)) return (IoResult){&ioEmpty,ioPathError};
+    struct stat st;
+    if (lstat(path->bytes,&st)) return (IoResult){&ioEmpty,ioOpenError};
+    Part kind = text_part(S_ISREG(st.st_mode) ? "file" : S_ISDIR(st.st_mode) ? "directory" :
+                          S_ISLNK(st.st_mode) ? "link" : "other");
+    return (IoResult){build_string(&kind,1,0,0,0,0),{0}};
+}
+
+static String *ioJoin(String *a, String *b) {
+    if (!a->length || (b->length && b->bytes[0] == '/')) {
+        arc(b,1);
+        return b;
+    }
+    Part parts[] = {view(a),{"/",b->length && a->bytes[a->length-1] != '/'},view(b)};
+    return build_string(parts,3,0,0,0,0);
+}

@@ -17,7 +17,7 @@ static int record_capacity;
 static Index record_names;
 static int record_count;
 static Type io_error;
-static bool has_streams, has_filesystem;
+static bool has_streams, has_filesystem, has_directory;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write"};
 
 static void add_io_error(void) {
@@ -356,7 +356,9 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
-        if (!strncmp(p+1,"Replace",7)) *host = has_filesystem = true;
+        if (!strncmp(p+1,"Directory",9)) *host = has_directory = has_lists = true;
+        if (!strncmp(p+1,"Join",4) || !strncmp(p+1,"Kind",4) ||
+            !strncmp(p+1,"Size",4) || !strncmp(p+1,"Replace",7)) *host = has_filesystem = true;
         if (!strncmp(p+1,"Reader",6) || !strncmp(p+1,"Writer",6) ||
             !strncmp(p+1,"ReadChunk",9) || !strncmp(p+1,"WriteChunk",10) ||
             !strncmp(p+1,"Close",5)) {
@@ -372,7 +374,7 @@ static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!has_streams || !has_filesystem) detect_host(cur,&host);
+        if (!has_streams || !has_filesystem || !has_directory) detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -522,6 +524,12 @@ static void collect_records(void) {
         emit("%s",
 #include "../build/io.inc"
         );
+        if (has_directory) {
+            emit("enum { IO_STRING = %d };\n",STR);
+            emit("%s",
+#include "../build/directory.inc"
+            );
+        }
         if (has_filesystem) emit("%s",
 #include "../build/filesystem.inc"
         );
