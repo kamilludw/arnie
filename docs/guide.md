@@ -1610,7 +1610,20 @@ IT'S SHOWTIME
 
 Go to definition from `A.VALUE` to reach the field of `LEFT`. Find references with declarations included to see that field, its constructor label and its read. Preview a rename to `COUNT`. The declaration in `RIGHT`, its constructor label and the read through B stay unchanged. Apply the edits in your client and run the file again to check the result. Open incoming calls on `READ` to see the call from `IT'S SHOWTIME`.
 
+### Preview a quick fix
+
+Open `examples/fixes.arn` in your connected editor.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND "😀"
+```
+
+Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
+
 ## Current limits
+
+Quick fixes require a client that returns diagnostic data and checks versioned document edits. Only an unexpected semicolon at the end of a statement qualifies. If the edited file fails checking, including for an unhandled error or unused result, no fix appears.
 
 Lexical paths use slash and compare exact bytes on the mixed compiler and bootstrap. Temporary memory can grow linearly with input length. No filesystem length checks, Unicode normalization, case folding or link resolution apply.
 

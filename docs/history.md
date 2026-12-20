@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.78.0 · Safe fixes
+
+The mixed compiler and bootstrap support a [versioned editor quick fix](./guide.html#preview-a-quick-fix) for a trailing semicolon. Clients must preserve diagnostic data and enforce edit versions. Only a fully checked repair is offered. Existing syntax and command-line diagnostics stay unchanged. Run `make`, `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"` and `build/arnie run examples/fixes.arn`. See [quick fix costs](./performance.html#quick-fix-costs).
+
 ## 0.77.2 · Lexical file paths
 
 The mixed compiler and bootstrap add [pure path operations](./guide.html#compare-file-paths) with no syntax changes. Existing ioJoin behavior stays intact. Only slash separates components. Cleaning cannot prove containment. Public IR and the independent compiler omit these calls. Run `make`, `build/arnie run examples/paths/main.arn` and `python3 tests/paths.py build/arnie`. See [path measurements](./performance.html#lexical-path-costs).

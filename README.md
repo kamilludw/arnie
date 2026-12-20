@@ -13,7 +13,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 Run `build/arnie run examples/paths/main.arn` to [clean and compare paths](docs/guide.md#compare-file-paths) without touching the filesystem.
 
-Use `build/arnie lsp` with a stdio client for [diagnostics, hover, completion, definitions, references, callers and rename previews](docs/guide.md#connect-an-editor). This command requires Python 3.9 or later.
+Use `build/arnie lsp` with a stdio client for [diagnostics, hover, completion, definitions, references, callers, rename previews and quick fixes](docs/guide.md#connect-an-editor). This command requires Python 3.9 or later.
 
 Run `build/arnie doc examples/documentation.arn > api.html` to [document a public API](docs/guide.md#document-a-public-api). This executes the root tests, so use trusted sources.
 
