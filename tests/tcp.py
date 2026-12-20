@@ -110,3 +110,58 @@ IT'S SHOWTIME
     assert p.returncode == 1 and "E024" in p.stderr, p
     path.write_text(network + "            Timeout\n                TALK TO THE HAND 7\n")
     subprocess.run([compiler, "check", path], check=True)
+
+    example = Path('examples/network/echo.arn')
+    subprocess.run([compiler, 'fmt', example, '--check'], check=True)
+    result = subprocess.run([compiler, 'run', example], capture_output=True, timeout=15, check=True)
+    assert result.stdout == Path('tests/output/echo.txt').read_bytes() and not result.stderr
+    path.write_text(example.read_text() + """    STAY HERE _, _ = ioCsvRead(0)
+    STAY HERE ISSUE = ioGzip(0, 0, 0, 0)
+    TALK TO THE HAND ISSUE == NO CHANCE
+""")
+    source = subprocess.check_output([compiler, "emit-c", path], text=True)
+    (path.parent / 'main.c').write_text(source)
+    probe = path.with_suffix(".cprobe")
+    probe.write_text(r"""#define _POSIX_C_SOURCE 200809L
+#include <assert.h>
+#include <unistd.h>
+static int closes;
+static int counted(int fd) {
+    ++closes;
+    return close(fd);
+}
+#define close counted
+#define main program
+#include "main.c"
+#undef main
+static void expect(OptIoError got, OptIoError want) {
+    assert(got.present && got.value.tag == want.value.tag);
+}
+int main(void) {
+    alarm(10);
+    IoHandle server = ioTcpListen(0), port = ioTcpPort(server.r0);
+    assert(!server.r1.present && !port.r1.present);
+    expect(ioTcpListen(port.r0).r1,ioOpenError);
+    assert(closes == 1);
+    IoHandle c = ioTcpConnect(port.r0,2000), s = ioTcpAccept(server.r0,2000);
+    assert(!c.r1.present && !s.r1.present);
+    expect(ioCsvRead(c.r0).r1,ioArgumentError);
+    expect(ioCsvIssue(c.r0).r1,ioArgumentError);
+    expect(ioCsvWrite(c.r0,(List){0}),ioArgumentError);
+    expect(ioGzip(c.r0,s.r0,1,1),ioArgumentError);
+    int fd = tcpFd(c.r0,0);
+    assert(fcntl(fd,F_GETFD) & FD_CLOEXEC);
+    struct linger reset = {1,0};
+    assert(!setsockopt(fd,SOL_SOCKET,SO_LINGER,&reset,sizeof reset));
+    assert(!ioClose(c.r0).present);
+    expect(ioTcpRead(s.r0,1,2000).r1,ioReadError);
+    String data = {.bytes="x",.length=1};
+    expect(ioTcpWrite(s.r0,&data,2000).r1,ioWriteError);
+    ioCleanup(0);
+    assert(!streams && closes == 4);
+}
+""")
+    exe = path.parent / 'probe'
+    subprocess.run(['cc', '-x', 'c', '-std=c17', '-fsanitize=address,undefined',
+                    '-fno-sanitize-recover=all', probe, '-lz', '-o', exe], check=True)
+    subprocess.run([exe], check=True, timeout=15)
