@@ -1,0 +1,17 @@
+DO IT LEARN IT WELL HEADER() int
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE DATA, FOUND, ERR = ioReadExact(R, 5)
+    STAY HERE CLOSED = ioClose(R)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM FOUND
+        TALK TO THE HAND DATA == bytes.encode("short")
+        TAKE IT BACK bytes.length(DATA)
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND HEADER()

@@ -413,6 +413,8 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioCsvWrite(int, [string]) | IoError? | Write a nonempty row with every field quoted and CRLF termination. |
 | ioWithStream(string, bool, DO IT(int) => int) | (int, IoError?, IoError?) | Callback status, close error and guarding open error. |
 | ioReader(string), ioWriter(string) | (int, IoError?) | Open binary input or create/truncate binary output. |
+| ioReadExact(int, int) | (bytes, bool, IoError?) | Request a complete 0–65,536 byte record. The bool indicates presence. |
+| ioCopy(int, int, int) | (int, IoError?) | Copy from reader to writer up to a nonnegative byte limit. Return bytes accepted. |
 | ioReadLine(int, int) | (bytes, bool, IoError?) | Read one binary line with a payload limit of 0–65,536 bytes. The bool indicates whether a line was present. |
 | ioReadSome(int, int) | (bytes, IoError?) | Request 0–65,536 bytes. Accept positive short reads without error. Zero consumes nothing. Empty success for a positive request means EOF. |
 | ioWriteSome(int, bytes) | (int, IoError?) | Submit at most the first 65,536 bytes and return the count accepted. Empty input succeeds with zero. A positive short write without error succeeds. |
@@ -470,6 +472,10 @@ The three partial transfer and progress calls require effects and guarded result
 The native mixed compiler and bootstrap evaluate ioWithStream arguments once left to right. Open as ioWriter for AFFIRMATIVE or ioReader for NEGATIVE. Failure returns the open error without invoking the callback or closing anything. Require proof of absent open error before reading either earlier result. On success invoke the callback once with a borrowed stream. Any ioClose on this handle during the callback returns Argument without invalidation. On every normal callback return, including early return, close exactly once and return both the unchanged signed integer and the ioClose result, including latched failures. Stale IDs yield Argument. Nested scopes finish inside out. Ordinary streams opened separately retain their existing cleanup rules.
 
 Cancellation is cooperative by callback return with an application-defined status. No preemption, process exit or trap unwinding is provided. The callback must check its own operations and select its status. Independent compilation and public IR omit ioWithStream.
+
+The mixed compiler and bootstrap evaluate ioReadExact and ioCopy arguments once from left to right. Both borrow file streams, retry positive short transfers and leave handles open. Validate directions and counts even at zero. On healthy handles zero transfers nothing and succeeds. A zero-length exact record is present. For positive counts initial EOF gives empty bytes and NEGATIVE. EOF after a partial record gives Read without latching a device failure. The partial bytes are consumed. A complete record gives AFFIRMATIVE.
+
+ioCopy stops successfully at EOF or the limit without consuming the next byte. A failed write may leave the reader ahead by up to one 65,536-byte block. Inspect both offsets for actual progress. Device errors and stalls without EOF latch Read or Write through close. The error guards all earlier results. Neither operation is available in public IR or independent compilation.
 
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. Except for the borrowed handle above, a callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 

@@ -14,6 +14,9 @@ def invoke(*args, error=None):
     return p.stdout
 
 
+example = "examples/streams/exact.arn"
+invoke("fmt", example, "--check")
+assert invoke("run", example) == Path("tests/output/exact.txt").read_text()
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
     path = root / "test.arn"

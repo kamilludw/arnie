@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.77.1 · Exact reads and bounded stream copies
+
+The mixed compiler and bootstrap add [ioReadExact and ioCopy](./guide.html#read-an-exact-record) without changing syntax or existing calls. Exact reads accept up to 65,536 bytes. Copies stop at EOF or the caller’s limit. Both leave handles open. The independent compiler and public IR omit these operations. Run `make`, `build/arnie run examples/streams/exact.arn` and `python3 tests/exact.py build/arnie`. See [copy measurements](./performance.html#bounded-stream-copies).
+
 ## 0.77.0 · Semantic navigation
 
 The mixed compiler and bootstrap add [definition lookup, references, incoming calls and rename previews](./guide.html#navigate-a-checked-file) for checked standalone editor buffers. Hover now respects declaration identity. Rename excludes methods. No source syntax or runtime changes. Run `make`, `build/arnie run examples/navigation.arn` and `python3 tests/navigation.py build/arnie`. See [editor costs](./performance.html#navigation-costs).

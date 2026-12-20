@@ -1186,6 +1186,36 @@ IT'S SHOWTIME
 
 Expect 0, AFFIRMATIVE and 5 on separate lines. The child exited successfully and only the first five bytes of hello world fit. The capture combines standard output and error. A nonzero status also counts as a completed call. Check ERR before reading any of the three values. Use a trusted executable path. The call waits for the pipe to close and the child to finish, even after reaching the limit.
 
+## Read an exact record
+
+Run `build/arnie run examples/streams/exact.arn` from the project root. The program checks the five bytes at the start of the sample and prints AFFIRMATIVE and 5.
+
+```text
+DO IT LEARN IT WELL HEADER() int
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE DATA, FOUND, ERR = ioReadExact(R, 5)
+    STAY HERE CLOSED = ioClose(R)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM FOUND
+        TALK TO THE HAND DATA == bytes.encode("short")
+        TAKE IT BACK bytes.length(DATA)
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND HEADER()
+```
+
+For a positive request, an empty file gives FOUND equal to NEGATIVE. A truncated header gives IoError.Read. Zero requests a complete empty record. The maximum is 65,536 bytes.
+
+To copy the following payload, call `ioCopy(R, W, LIMIT)` before closing the reader, with an open writer W and a nonnegative byte limit. Bind the count and error, then check the error before using the count. A smaller count means EOF. Check both closes, especially the final flush. On failure, inspect `ioOffset` on each handle before closing.
+
+Go’s [ReadFull](https://pkg.go.dev/io#ReadFull) uses a caller buffer and reports EOF or ErrUnexpectedEOF with a count. Arnie returns owned bytes and a presence flag on success. Unlike Go’s [CopyN](https://pkg.go.dev/io#CopyN), ioCopy takes the reader first and accepts early EOF as success. Both Arnie calls use file handles and retry positive short transfers.
+
 ## Read a bounded line
 
 Run `build/arnie run examples/streams/lines.arn` from the repository root. It prints 12 for the first line, excluding the newline. A blank line gives 0, EOF gives −2 and an error gives −1.

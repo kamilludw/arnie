@@ -135,6 +135,8 @@ simple      = binding | assignment | callStatement
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
 (* ioTcpListen, ioTcpPort, ioTcpConnect, ioTcpAccept, ioTcpRead and ioTcpWrite
    use ordinary guarded two-result bindings. ioClose accepts socket handles. *)
+(* ioReadExact and ioCopy use ordinary calls with three and two binding targets respectively. *)
+
 (* ioWithStream uses an ordinary call with a callbackArgument and three binding targets. *)
 (* Native ioTar and ioZip bind two targets. ioUntar and ioUnzip bind four.
    All use ordinary effectful calls with guarded results. *)

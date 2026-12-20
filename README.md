@@ -73,6 +73,8 @@ Run `build/arnie run examples/cli/greet.arn -- --wave Ada` to [parse command arg
 
 Run `build/arnie run examples/processes/capture.arn` to [capture a child process](docs/guide.md#capture-a-child-process) with explicit arguments, environment and output limit on macOS.
 
+Run `build/arnie run examples/streams/exact.arn` to [check a fixed header](docs/guide.md#read-an-exact-record) before copying a bounded payload with `ioCopy`.
+
 Run `build/arnie run examples/streams/lines.arn` to [read a bounded line](docs/guide.md#read-a-bounded-line) and distinguish a blank record from EOF.
 
 Run `build/arnie run examples/streams/progress.arn` to [count bytes in small reads](docs/guide.md#track-stream-progress). Check `ioOffset` before closing a stream and `ioClose` for final errors.
