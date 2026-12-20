@@ -135,10 +135,13 @@ static Type record_type(void) {
         module = edge->target;
         take(".");
     }
+    spaces();
+    char *start = cur;
     int i = record_index();
     if (i >= 0 && owner != module && !records[i].public) fail(7,"private type");
     module = owner;
     if (i < 0) fail(17,"unknown record type");
+    binding_site(expression(start),records[i].decl,false);
     return RECORD+i;
 }
 
@@ -773,10 +776,13 @@ static void skip_record(void) {
 static Value construct_enum(Type t, Record *r) {
     if (!take(".")) fail(24,"expected '.' before variant");
     char key[64];
+    spaces();
+    char *start = cur;
     nominal_name(key,t == io_error);
     int index = field_index(r,key);
     if (index < 0) fail(24,"unknown variant");
     Field *f = &r->fields[index];
+    binding_site(expression(start),f->decl,false);
     bool args = take("(");
     if (args && !f->arity) fail(24,"unit variant takes no parentheses");
     if (!args && f->arity) fail(24,"wrong variant arity");
@@ -803,10 +809,12 @@ static Value construct(void) {
             char s[64];
             spaces();
             if (!isalpha((unsigned char)*cur)) fail(24,"record requires named fields");
+            char *start = cur;
             name(s);
             if (!take("=") || *cur == '=') fail(24,"record requires named fields");
             int i = field_index(r,s);
             if (i < 0) fail(24,"unknown field");
+            binding_site(span(start,strlen(s)),r->fields[i].decl,false);
             if (args[i]) fail(24,"duplicate field");
             Type field = r->fields[i].type;
             Value v = contextual(expected_expr(1,field),field);
@@ -826,12 +834,13 @@ static Value construct(void) {
     return out;
 }
 
-static Value read_field(Value v, const char *s) {
+static Value read_field(Value v, const char *s, char *start) {
     if (v.type < RECORD || v.type >= LIST || records[v.type-RECORD].enumeration) fail(10,"field access requires a record");
     Record *r = &records[v.type-RECORD];
 
     int i = field_index(r,s);
     if (i < 0) fail(24,"unknown field");
+    binding_site(span(start,strlen(s)),r->fields[i].decl,false);
     Value out = {.type=r->fields[i].type,.id=++temp};
     emit("%s v%d = v%d.f%d;\n",ctype_name(out.type),out.id,v.id,i);
     return out;

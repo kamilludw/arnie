@@ -332,10 +332,11 @@ int main(int argc, char **argv) {
     strict_names = !policy || strcmp(policy,"compat");
     if (argc >= 4) {
         name_sites = argc == 4 && !strcmp(argv[1],"--name-sites") && !strcmp(argv[2],"check");
+        bindings = argc == 4 && !strcmp(argv[1],"--bindings") && !strcmp(argv[2],"check");
         bool strict = !strcmp(argv[1],"--strict-names");
         legacy_names = !strcmp(argv[1],"--legacy-names");
-        if (strict || legacy_names || name_sites) {
-            strict_names = strict;
+        if (strict || legacy_names || name_sites || bindings) {
+            strict_names = strict || bindings;
             argv[1] = argv[0];
             argv++;
             argc--;

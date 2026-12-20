@@ -183,7 +183,7 @@ static bool word(char c) { return isalnum((unsigned char)c) || c == '_'; }
 static void spaces(void);
 static bool more(void);
 static void name(char *);
-static bool strict_names, legacy_names, name_sites;
+static bool strict_names, legacy_names, name_sites, bindings;
 static void declaration_site(const char *, int, const char *, Span);
 #include <limits.h>
 #include "storage.h"
@@ -356,9 +356,20 @@ static bool take(const char *s) {
     cur += n;
     return true;
 }
+// Private editor stream. Byte offsets identify declarations in a checked snapshot.
+static size_t caller_start;
+static void binding_site(Span use, Span decl, bool call) {
+    if (bindings && decl.line)
+        printf("[%zu,%zu,%lld]\n",use.start,decl.start,call ? (long long)caller_start : -1LL);
+}
+
 // The migration tool consumes these events only after a full successful check.
 static void declaration_site(const char *kind, int owner, const char *key, Span at) {
-    if (!name_sites || !strcmp(key,"_") || !strcmp(key,"self")) return;
+    if ((!name_sites && !bindings) || !strcmp(key,"_") || !strcmp(key,"self")) return;
+    if (bindings) {
+        printf("[%zu,\"%s\",\"%s\"]\n",at.start,kind,key);
+        return;
+    }
     printf("[\"%s\",%d,",kind,owner);
     quoted(stdout,filename(at.line));
     printf(",%d,%d,",local_line(at.line),at.column);
@@ -796,6 +807,7 @@ static Local *queue_handle(void) {
     Local *l = find(key);
     Span at = span(start,strlen(key));
     if (!l) diagnostic(7,at,none,"unknown queue handle");
+    binding_site(at,l->v.at,false);
     if (!l->queue) diagnostic(10,at,l->v.at,"expected a queue handle");
     if (!take(")")) fail(5,"expected ')' after queue handle");
     l->read = true;
@@ -810,6 +822,7 @@ static int deadline_handle(void) {
     Local *l = find(key);
     Span at = span(start,strlen(key));
     if (!l) diagnostic(7,at,none,"unknown cancellation handle");
+    binding_site(at,l->v.at,false);
     if (!l->deadline) diagnostic(10,at,l->v.at,"expected a cancellation handle");
     l->read = true;
     return l->v.id;
@@ -935,6 +948,7 @@ static Value atom(Type context) {
     Local *l = find(s);
     if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
+    binding_site(span(start,strlen(s)),l->v.at,false);
     if (l->queue) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.receive to read a queue");
     if (l->deadline) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.snapshot to read a cancellation handle");
     if (l->v.type >= CALLBACK && context != VOID && context < CALLBACK) fail(10,"expected a scalar value");
@@ -974,7 +988,7 @@ static Value expected_expr(int min, Type context) {
             continue;
         }
         name(s);
-        a = take("(") ? method_call(0,a,member,s,false) : read_field(a,s);
+        a = take("(") ? method_call(0,a,member,s,false) : read_field(a,s,member);
     }
     bool compared = false;
     static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};
@@ -1207,6 +1221,7 @@ static void task_scope(int indent) {
         reference_name(key);
         Function *f = c->fn = lookup(key);
         if (!f || !take("(")) fail(7,"expected a direct local function call");
+        binding_site(span(start,strlen(key)),f->decl,true);
         if (f->effect) fail(18,"task function must be pure");
         if (!task_safe(f)) fail(10,"tasks require data arguments and unmanaged results");
         if (size != (f->result_count ? f->result_count : 1)) fail(21,"bind one target per task result");
@@ -1267,6 +1282,7 @@ static void assign(void) {
     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
+    binding_site(span(start,strlen(s)),l->v.at,false);
     if (l->queue) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.receive to read a queue");
     if (take(".")) {
         spaces();
@@ -1429,6 +1445,7 @@ static bool match(int indent, Loop *loop_exit) {
         int index = field_index(r,key);
         if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
         if (seen[index].line) diagnostic(9,arm,seen[index],"duplicate match arm");
+        binding_site(arm,r->fields[index].decl,false);
         seen[index] = arm;
         match_branches++;
         emit("case %d: {\n",index);
@@ -1673,6 +1690,9 @@ static void emit_bodies(void) {
         if (bench || row == entry_line || take("COME OVER AND FIND OUT")) {
             Function workload = {.result=INT,.decl=expression(line)};
             current = bench ? &workload : NULL;
+            caller_start = line_start;
+            if (bindings) printf("[%zu,\"body\",\"%s\"]\n",caller_start,
+                                 bench ? "LET'S KICK SOME ICE" : row == entry_line ? "IT'S SHOWTIME" : "COME OVER AND FIND OUT");
             in_test = !bench && row != entry_line;
             FILE *saved = output;
             if (module || in_test != testing || bench != benchmarking) output = NULL;
@@ -1699,6 +1719,7 @@ static void emit_bodies(void) {
         } else {
             if (index >= function_count || functions[index].decl.line != row) fail(3,"unexpected declaration");
             current = &functions[index++];
+            caller_start = current->decl.start;
             prototype(current,true);
             emit(" {\n");
             for (int i=0; i<count; i++) ownership(locals[i].v,true);

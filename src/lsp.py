@@ -1,5 +1,6 @@
 """Stdio language server for standalone Arnie documents."""
 import json
+import re
 import subprocess
 import sys
 import tempfile
@@ -86,6 +87,10 @@ class Document:
         self.version = version
         self.symbols = {}
         self.sites = {}
+        self.names = {}
+        self.kinds = {}
+        self.calls = {}
+        self.ranges = {}
 
     def analyze(self, path):
         data = self.text.encode()
@@ -106,14 +111,93 @@ class Document:
 
         for symbol in json.loads(context.stdout)["symbols"]:
             self.symbols[symbol["name"]] = signature(symbol)
-        # Only compiler-recognized identifier sites qualify for hover.
-        sites = compiler("--name-sites", "check", path)
-        if not sites.returncode:
-            for line in sites.stdout.splitlines():
-                event = json.loads(line)
-                if isinstance(event, list) and len(event) == 5 and event[0] == str(path):
-                    self.sites[event[1]] = event[4]
+        events = compiler("--bindings", "check", path)
+        if events.returncode:
+            return []
+        for line in events.stdout.splitlines():
+            start, target, value = json.loads(line)
+            if isinstance(target, str):
+                self.names[start] = value
+                self.kinds[start] = target
+                self.sites[start] = start
+            else:
+                self.sites[start] = target
+                if value >= 0:
+                    self.calls[start] = value
+
+        # Convert disjoint identifier spans in one forward pass.
+        previous = row = column = 0
+        for start, target in sorted(self.sites.items()):
+            name = self.names.get(target)
+            if not name or not data.startswith(name.encode(), start):
+                del self.sites[start]
+                continue
+            gap = data[previous:start]
+            if b"\n" in gap:
+                row += gap.count(b"\n")
+                column = 0
+                gap = gap.rsplit(b"\n", 1)[1]
+            column += len(gap.decode().encode("utf-16-le")) // 2
+            self.ranges[start] = dict(start=dict(line=row, character=column),
+                                      end=dict(line=row, character=column + len(name)))
+            column += len(name)
+            previous = start + len(name)
         return []
+
+    def item(self, uri, decl):
+        bounds = self.ranges[decl]
+        return dict(uri=uri, name=self.names[decl], kind=12, range=bounds, selectionRange=bounds)
+
+    def preview(self, uri, decl, uses, replacement, path):
+        if (self.kinds[decl] in ("method", "body")
+                or not re.fullmatch(r"[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*", replacement)
+                or len(replacement) > 63):
+            raise ValueError
+        data = self.text.encode()
+        parts = []
+        previous = 0
+        for start in uses:
+            parts.extend((data[previous:start], replacement.encode()))
+            previous = start + len(self.names[decl])
+        parts.append(data[previous:])
+        candidate = Document(b"".join(parts).decode(), self.version)
+        if candidate.analyze(path) or self.links() != candidate.links():
+            raise ValueError
+        return dict(changes={uri: [dict(range=self.ranges[i], newText=replacement) for i in uses]})
+
+    def links(self):
+        # A longer replacement shifts byte positions but must preserve every binding.
+        order = {start: i for i, start in enumerate(sorted(self.sites))}
+        return [(self.kinds.get(i), order[self.sites[i]]) for i in order]
+
+    def navigate(self, method, uri, params, path):
+        incoming = method == "callHierarchy/incomingCalls"
+        cursor = params["item"]["selectionRange"]["start"] if incoming else params["position"]
+        byte = len(self.text[:offset(self.text, cursor)].encode())
+        decl = next((d for i, d in self.sites.items() if i <= byte < i + len(self.names[d])), None)
+        if decl is None:
+            return None
+        uses = [i for i, target in sorted(self.sites.items()) if target == decl]
+        if incoming:
+            if params["item"]["name"] != self.names[decl]:
+                return None
+            callers = {}
+            for i in uses:
+                caller = self.calls.get(i)
+                if caller in self.ranges:
+                    callers.setdefault(caller, []).append(self.ranges[i])
+            return [{"from": self.item(uri, key), "fromRanges": values}
+                    for key, values in callers.items()]
+        if method == "textDocument/prepareCallHierarchy":
+            if self.kinds[decl] == "function":
+                return [self.item(uri, decl)]
+            return None
+        if method == "textDocument/definition":
+            return dict(uri=uri, range=self.ranges[decl])
+        if method == "textDocument/references":
+            return [dict(uri=uri, range=self.ranges[i]) for i in uses
+                    if i != decl or params["context"]["includeDeclaration"]]
+        return self.preview(uri, decl, uses, params["newName"], path)
 
     def query(self, cursor, hover):
         i = offset(self.text, cursor)
@@ -126,7 +210,8 @@ class Document:
             return [dict(label=name, detail=value) for name, value in self.symbols.items()
                     if name.startswith(prefix)]
         byte = len(self.text[:start].encode())
-        name = self.sites.get(byte)
+        decl = self.sites.get(byte)
+        name = self.names.get(decl) if self.kinds.get(decl) in ("global", "function") else None
         if name in self.symbols and i < start + len(name):
             return dict(contents=dict(kind="plaintext", value=self.symbols[name]),
                         range=span(self.text.encode(), byte, byte + len(name)))
@@ -151,7 +236,14 @@ def serve(path):
                 raise ValueError
             if method == "initialize":
                 result = dict(capabilities=dict(positionEncoding="utf-16", textDocumentSync=2,
-                                                hoverProvider=True, completionProvider={}))
+                                                hoverProvider=True, completionProvider={},
+                                                referencesProvider=True, definitionProvider=True,
+                                                callHierarchyProvider=True, renameProvider=True))
+            elif method in ("textDocument/references", "textDocument/definition",
+                            "textDocument/prepareCallHierarchy", "callHierarchy/incomingCalls",
+                            "textDocument/rename"):
+                uri = params["item" if method == "callHierarchy/incomingCalls" else "textDocument"]["uri"]
+                result = documents[uri].navigate(method, uri, params, path)
             elif method == "shutdown":
                 shutdown = True
             elif method in ("textDocument/didOpen", "textDocument/didChange",

@@ -461,7 +461,7 @@ static void signature(Implementation *block) {
     name(block ? f->method : f->name);
     f->decl = expression(start);
     if (block) declaration_site("method",block->decl.line,f->method,f->decl);
-    else declaration_site("global",module,f->name,f->decl);
+    else declaration_site(bindings ? "function" : "global",module,f->name,f->decl);
     if (block) {
         f->contract = block->contract;
         f->params = grow(NULL,&f->capacity,sizeof *f->params);
@@ -850,6 +850,7 @@ static Value callback_argument(Type t, bool mapping) {
         diagnostic(10,use,local->v.at,"expected a function");
     Function *actual = local ? &callbacks[local->v.type-CALLBACK] : lookup(key);
     if (!actual) diagnostic(19,use,none,"unknown callback");
+    binding_site(use,local ? local->v.at : actual->decl,false);
     if (actual->arity != expected->arity)
         diagnostic(21,use,expected->decl,"callback arity mismatch");
     for (int i=0; i<actual->arity; i++)
@@ -870,6 +871,7 @@ static Value callback_argument(Type t, bool mapping) {
             if (find(key)) diagnostic(10,use,none,"composition requires named functions");
             Function *next = lookup(key);
             if (!next) diagnostic(19,use,none,"unknown callback");
+            binding_site(use,next->decl,false);
             if (next->arity != 1) diagnostic(21,use,next->decl,"expected a unary composition stage");
             if (last->result_count || last->result < INT || last->result >= VOID || last->result != next->params[0].type)
                 diagnostic(10,use,last->decl,"composition requires a matching scalar result");
@@ -958,6 +960,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
+    if (receiver.type < CALLBACK) binding_site(use,f->decl,true);
     if ((targets != f->result_count || (statement && f->result_count)) &&
         !(f == current && start == tail_start && f->result_count))
         report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
@@ -1042,6 +1045,7 @@ static Value call(const char *s, char *start, bool statement, int targets) {
     if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (l && l->v.type >= CALLBACK) {
         l->read = true;
+        binding_site(span(start,strlen(s)),l->v.at,false);
         return invoke(&callbacks[l->v.type-CALLBACK],s,start,statement,targets,l->v);
     }
     return invoke(callable(s),s,start,statement,targets,(Value){0});

@@ -256,6 +256,7 @@ static Value bounded_workers(void) {
     Span at = span(start,strlen(key));
     Function *f = lookup(key);
     if (!f) diagnostic(7,at,none,"expected a local worker function");
+    binding_site(at,f->decl,true);
     if (f->effect) diagnostic(18,at,f->decl,"worker must be pure");
     if (!worker_signature(f) || f->params[0].type != xs.type-LIST)
         diagnostic(10,at,f->decl,"expected a worker taking one matching item and returning an unmanaged enum");
