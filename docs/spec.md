@@ -296,11 +296,16 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioSize(string) | (int, IoError?) | Return lstat st_size in bytes. Failed lookups yield Open. |
 | ioReplace(string, bytes) | IoError? | Create a private temporary file in the same directory, write, close and rename over the destination. Empty or slash-terminated paths yield Path. Creation failures yield Open. Transfer, close or rename failures yield Write. |
 | ioReader(string), ioWriter(string) | (int, IoError?) | Open binary input or create/truncate binary output. |
+| ioReadSome(int, int) | (bytes, IoError?) | Request 0–65,536 bytes. Accept positive short reads without error. Zero consumes nothing. Empty success for a positive request means EOF. |
+| ioWriteSome(int, bytes) | (int, IoError?) | Submit at most the first 65,536 bytes and return the count accepted. Empty input succeeds with zero. A positive short write without error succeeds. |
+| ioOffset(int) | (int, IoError?) | Count bytes read or accepted since opening, including progress on a failed transfer. Valid until close. |
 | ioReadChunk(int, int) | (bytes, IoError?) | Read up to the requested 0–65,536 bytes. Zero consumes nothing. For a positive request, empty success means EOF. |
 | ioWriteChunk(int, bytes) | IoError? | Submit all bytes to the buffered writer. Short writes yield Write. Empty input is allowed. |
 | ioClose(int) | IoError? | Flush output and close, invalidating the handle even on failure. Report Read for input and Write for output, including prior transfer errors. |
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
+
+The three partial transfer and progress calls require effects and guarded results on the mixed compiler and bootstrap. They are outside the independent compiler and public IR. Blocking stdio may wait to fill a request on a live pipe. Offsets include chunk calls and exclude internal read-ahead. Accepted output can still fail at flush. Transfer errors, zero progress on a nonempty request without EOF, and requests whose maximum transfer would overflow the signed offset latch Read or Write through close. Overflow stops before transfer. Invalid arguments leave progress unchanged.
 
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. A callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 

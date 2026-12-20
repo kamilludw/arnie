@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.44.0 · Streams and buffering
+
+Run `make` and `build/arnie run examples/streams/progress.arn` to [track stream progress](./guide.html#track-stream-progress). Native and bootstrap programs can read or write up to 65,536 bytes per partial call and inspect progress before explicit close. Existing chunk calls keep their short transfer rules. Transfers now stop before signed offset overflow. Calls block and buffered output requires a checked close. Independent and public IR interfaces are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.43.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.43.0 · Filesystem and paths
 
 Run `make` and `build/arnie run examples/filesystem/inspect.arn` to [inspect a directory](./guide.html#inspect-a-directory). The macOS mixed compiler and bootstrap add sorted traversal, file kinds, byte sizes, pure joins and atomic replacement. Existing writes still truncate immediately. Replacement requires a trusted existing directory and does not preserve metadata or promise crash durability. Public IR and independent compiler support are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.42.0/build/arnie`. See [measurements](./performance.html).

@@ -1130,6 +1130,35 @@ Use `ioRead(PATH)` just like `ioArgument(0)`. Bind the bytes and error together,
 
 The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
 
+## Track stream progress
+
+Run `build/arnie run examples/streams/progress.arn` from the repository root. The last read with data returns just one byte. Keep reading until an empty result confirms EOF. The program prints 13 including the newline, or −1 on failure.
+
+```text
+DO IT LEARN IT WELL COUNT() int
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    REPEAT
+        STAY HERE PART, ERR = ioReadSome(R, 4)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK -1
+        WHAT IF THIS IS A DREAM bytes.length(PART) == 0
+            ABORT MISSION
+    STAY HERE N, BAD = ioOffset(R)
+    STAY HERE DONE = ioClose(R)
+    WHAT IF THIS IS A DREAM BAD != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM DONE != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    TALK TO THE HAND COUNT()
+```
+
+For output, call `ioWriteSome(W, DATA)` and check the error before using the count N. Retry with `bytes.slice(DATA, N, bytes.length(DATA))` until the record is complete. Keep records small to bound copying. Stop on error and query `ioOffset(W)` for the accepted byte count, even when the last call failed. Check `ioClose(W)` separately because buffered writes can fail during flush. These blocking calls can wait for more data on an open pipe.
+
 ## Inspect a directory
 
 Run `build/arnie run examples/filesystem/inspect.arn` from the repository root. In a clean checkout the program prints inspect.arn and file on separate lines.

@@ -362,3 +362,7 @@ The dot scan enables src/random.h for the word random before a dot, including po
 ## Native filesystem calls
 
 The record pass scans all host prefixes, including calls after stream use. A directory reference enables list support and src/directory.h. It copies each name before the next readdir call and sorts the privately owned list before publication. Errors release the partial list. Other new calls select src/filesystem.h. The host signatures in src/functions.h use the ordinary argument and result checks. Only ioJoin is pure. Metadata uses lstat. Replacement stages with mkstemp and reuses ioSend to detect output and close failures before rename. No new runtime fragments enter public IR.
+
+## Partial stream transfers
+
+The record scan enables the existing stream runtime. Native signatures reuse guarded byte and integer pairs. The emitter checks the second result of ioWriteSome for broken-pipe handling. In src/streams.h each handle carries a signed byte count. Update it from fread or fwrite before inspecting errors. The chunk and partial calls share this path with different short transfer rules. Reads use a 65,536-byte scratch array and copy the returned prefix into ARC storage. Partial writes borrow up to that many bytes directly. Each lookup scans open handles newest first. Storage excludes caller-retained data and stdio buffers.

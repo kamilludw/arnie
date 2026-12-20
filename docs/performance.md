@@ -1609,3 +1609,20 @@ Compile C emitted for examples/filesystem/inspect.arn with `cc -std=c17 -O2`. In
 Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.43.0.sh "$PWD/build/arnie"` and its bootstrap equivalent each took 0.16 s. Corresponding `python3 tests/filesystem.py build/arnie` checks took 0.27 and 0.29 s with generated code sanitizers, ARC checks and golden output, before the additional negative guard check.
 
 After guarding against staging-name collisions, repeat the paired run with 6c8a88b. The same outputs passed without warnings. Baseline and candidate medians in milliseconds were 3.5174 and 3.5272 for 4,000 bindings, 11.9818 and 12.0342 for formatting, 40.2112 and 39.9060 for building and 10.5275 and 10.7351 for the recurrence. Sanitizer work ran concurrently. Candidate builds ranged from 35.735 to 48.685 ms with MAD 3.2672 ms. Single runs of the milestone script took 0.37 and 0.17 s for mixed and bootstrap. The expanded filesystem tests took 0.36 and 0.37 s, including a forced staging-name collision.
+
+## 0.44.0 · Streams and buffering
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.43.0/build/arnie` compared clean worktrees at v0.43.0 and 2e3f31b. Output validation passed without warnings. Medians in ms include startup over nine alternating pairs after warmup.
+
+| Workload | 0.43.0 | 2e3f31b |
+|---|---:|---:|
+| Check 4,000 | 3.2487 | 3.3005 |
+| Format 4,000 | 10.6188 | 10.5451 |
+| Native build | 35.8148 | 35.7320 |
+| Recurrence | 9.9950 | 9.9943 |
+
+Check doubling moved from 1.386× to 1.406×. Check peak RSS went from 2,539,520 to 2,523,136 bytes and runtime RSS from 1,458,176 to 1,474,560. Compiler size stayed at 1,487,816 bytes. Both emitted 8,236 C bytes and 33,432 native bytes. Candidate builds ranged from 35.1263 to 36.1676 ms. The baseline 1,000-binding check reached 3.6237 ms against a 1.9400 ms median.
+
+Compile C emitted for examples/streams/progress.arn with `cc -std=c17 -O2`. In a temporary working directory fill examples/streams/record.txt with 65,536 then 1,048,576 ASCII a bytes. Warm up once per size then time nine runs including startup. Each printed the exact length with empty stderr. Median times were 1.7654 and 7.1010 ms for four-byte requests on warm files. This excludes writing and pipe latency.
+
+Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.44.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.34 and 0.09 s. Corresponding `python3 tests/stream_progress.py build/arnie` checks took 0.62 and 0.31 s including sanitizers, ARC checks, golden output, diagnostics and simulated offset exhaustion.
