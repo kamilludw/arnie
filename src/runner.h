@@ -56,6 +56,10 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
                   kind == 3 ? "byte range out of bounds" :
                   kind == 2 ? "division by zero" : "integer overflow";
     }
+    if (documenting) {
+        if (!passed) fprintf(stderr,"%s:%d:%d: %s\n",filename(at.line),local_line(at.line),at.column,message);
+        return !passed;
+    }
     if (benchmarking && passed) {
         if (json) {
             if (i) putchar(',');
@@ -114,6 +118,7 @@ static int run_tests(const char *dest) {
         }
         failed += result;
     }
+    if (documenting) return failed ? 1 : publish_page();
     printf(json ? "],\"passed\":%d,\"failed\":%d}\n" : "%d passed, %d failed\n",
            test_count-failed,failed);
     return fflush(stdout) || ferror(stdout) ? 2 : failed != 0;

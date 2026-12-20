@@ -598,7 +598,7 @@ static void collect(void) {
     }
     if (has_tasks) task_workers();
     if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
-    if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");
+    if (testing && !documenting && !test_count) fail(3,"expected COME OVER AND FIND OUT");
     if (!entry_line && !testing && !benchmarking && ((!library && !has_cases) || output)) fail(3,"expected IT'S SHOWTIME");
     for (int i=0; i<function_count; i++) {
         Function *f = &functions[i];

@@ -212,6 +212,11 @@ static bool numeric_call(const char *p, bool decimal) {
     return false;
 }
 
+static bool documenting;
+static FILE *page;
+static char doc_text[65537];
+static void document_line(void);
+
 static void next_line(void) {
     bool doc = false;
     exported = false;
@@ -229,6 +234,7 @@ static void next_line(void) {
             while (*cur == ' ') cur++;
             if (!*cur || *cur == '#') {
                 doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
+                if (page && doc) strcpy(doc_text,cur+2+strspn(cur+2," "));
                 continue;
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
@@ -324,6 +330,7 @@ static void next_line(void) {
                 cur = start;
             }
             if (discovering && cache_dir) cache_declaration();
+            if (page) document_line();
             return;
         }
         cur = NULL;
