@@ -1825,3 +1825,20 @@ Last doubling moved from 1.297× to 1.341×. Check peak RSS rose from 2,555,904 
 In examples/archives/bundle.arn replace the DATA binding with `STAY HERE DATA, OPEN = ioRead("in")`, guard the rest with `WHAT IF THIS IS A DREAM OPEN == NO CHANCE` and change both byte limits to 1048576. Build with `build/arnie build`. Fill in with 1 KiB then 1 MiB of ASCII x. After one warmup per size, nine captured Python subprocess launches had medians of 1.400 and 1.609 ms. Every run printed note.txt, 420 and the exact byte length with empty stderr and exit zero. Costs include startup, warm file read, stored ZIP packing, validation and output. They exclude tar and many-entry workloads.
 
 Single timed runs of `sh tests/milestones/0.53.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.16 and 0.17 seconds. Corresponding `python3 tests/archives.py build/arnie` runs took 0.62 and 0.69 seconds including generated C sanitizers, ARC checks, Python fixtures and the native example.
+
+## 0.54.0 · Resource lifetimes
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.53.0/build/arnie` validated outputs without warnings. Nine alternating rounds including startup yielded these medians in milliseconds.
+
+| Workload | 0.53.0 | 0.54.0 |
+|---|---:|---:|
+| Check 4,000 | 3.3781 | 3.4109 |
+| Format 4,000 | 10.0343 | 10.3977 |
+| Native build | 35.3531 | 35.5106 |
+| Runtime | 10.1369 | 10.0881 |
+
+Last doubling moved from 1.287× to 1.301×. Both checks peaked at 2,588,672 resident bytes. Runtime peak rose from 1,458,176 to 1,474,560. The integer workload emitted 8,236 C bytes and 33,432 native bytes in both builds.
+
+Wrap the entry body of examples/resources/scoped.arn in a counted REPEAT loop using a mutable integer from zero to below 1 or 1,000. Build with `build/arnie build` and launch from the repository root, warming each once. Nine Python subprocess launches per case had medians of 1.360 and 8.903 ms respectively, including startup, warm file opens, one-byte reads, closes and captured output. Each exited zero with one line containing 1 per iteration and empty stderr. This excludes failure paths and cold storage.
+
+Single wall times for `sh tests/milestones/0.54.0.sh "$PWD/build/arnie"` and its bootstrap equivalent were 0.08 s each. The corresponding `python3 tests/resources.py build/arnie` runs took 0.18 and 0.19 s including diagnostics and native examples.

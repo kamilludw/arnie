@@ -414,3 +414,7 @@ The transfer loop refills one 32 KiB input block only after zlib consumes the pr
 ## Archive readers and writers
 
 Host detection selects src/archives.h with list storage and system zlib for ZIP CRC-32. The C checker reuses guarded multiple results and effect checking. Packing sizes all entries before allocation. Readers bound each record before reading variable fields and compare reconstructed headers byte for byte. ZIP advances local and central cursors separately. Tar checks zero padding and termination. A late failure releases all three lists through ARC. Memory scales with archive and results, including a temporary output buffer during packing.
+
+## Scoped streams
+
+The record scan selects stream support and src/scope.h. Intern the effectful callback before checking bodies and reuse the final optional error guard for the three results. The host opens before entering the callback, so its stream ID falls within the callback's initial cleanup mark. The borrowed flag blocks explicit closes including through aliases. Clear it after return and close with SIGPIPE suppressed. Nested calls use one stack frame and one stream each. Lookup scans active streams newest first. Physical close errors and latched failures share the ordinary close path.

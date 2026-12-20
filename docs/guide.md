@@ -2131,3 +2131,26 @@ IT'S SHOWTIME
 ```
 
 Supply one name, payload and Unix permission value per file in matching order. Decimal 420 means octal 0644. The last two arguments cap the entry count and total payload bytes. Both limits fit exactly here. Swap ioZip and ioUnzip for ioTar and ioUntar to use USTAR. Both formats use fixed timestamps and preserve input order, including duplicate names. Check every error before using results. Readers return data in memory and never extract paths. Treat names and modes as untrusted when saving files.
+
+## Scope a stream
+
+From the repository root, run `build/arnie run examples/resources/scoped.arn`. This prints 1 for the first byte of VERSION. Pass NEGATIVE to read or AFFIRMATIVE to create or truncate a file. The callback borrows the handle. Returning early also closes the file.
+
+```text
+DO IT LEARN IT WELL FIRST(H: int) int
+    STAY HERE DATA, ISSUE = ioReadChunk(H, 1)
+    WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+        TAKE IT BACK bytes.length(DATA)
+    TAKE IT BACK -1
+
+IT'S SHOWTIME
+    STAY HERE COUNT, CLOSED, OPENED = ioWithStream("VERSION", NEGATIVE, FIRST)
+    WHAT IF THIS IS A DREAM OPENED == NO CHANCE
+        TALK TO THE HAND COUNT
+        WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+            TALK TO THE HAND "close failed"
+    I GUESS NOT
+        TALK TO THE HAND "open failed"
+```
+
+Check OPENED first. A failed open skips FIRST. On success, check both COUNT and CLOSED. FIRST uses −1 for a failed read and 0 for an empty file. A close failure remains visible even when FIRST reports failure. A callback can also return an agreed cancellation code after checking a stop condition. This is cooperative and cannot interrupt blocked reads.
