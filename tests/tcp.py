@@ -118,6 +118,16 @@ IT'S SHOWTIME
     shadow = shadow.replace("_, E =", "_, e =").replace("DREAM E ", "DREAM e ").replace("LOOK E", "LOOK e")
     path.write_text(shadow)
     subprocess.run([compiler, "--legacy-names", "check", path], check=True)
+    for name in ("ioHttpServe", "ioHttpStop", "ioHttpCancelled"):
+        path.write_text(shadow.replace("ioHttpRead", name))
+        subprocess.run([compiler, "--legacy-names", "check", path], check=True)
+        path.write_text(legacy.replace("ioTcpListen", name))
+        subprocess.run([compiler, "check", path], check=True)
+    path.write_text(legacy.replace("ioTcpListen", "ioHttpCancelled").replace("    # ", "    STAY HERE _, _ = "))
+    p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
+    assert p.returncode == 1 and "E024" in p.stderr, p
+    path.write_text(path.read_text() + "            Timeout\n                TALK TO THE HAND 7\n")
+    subprocess.run([compiler, "check", path], check=True)
     network = legacy.replace('    # ', '    STAY HERE _, _ = ')
     path.write_text(network)
     p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
