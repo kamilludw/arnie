@@ -361,7 +361,8 @@ static void detect_host(const char *s, bool *host) {
             !strncmp(p+1,"Size",4) || !strncmp(p+1,"Replace",7)) *host = has_filesystem = true;
         if (!strncmp(p+1,"Reader",6) || !strncmp(p+1,"Writer",6) ||
             !strncmp(p+1,"ReadChunk",9) || !strncmp(p+1,"WriteChunk",10) ||
-            !strncmp(p+1,"Close",5)) {
+            !strncmp(p+1,"ReadSome",8) || !strncmp(p+1,"WriteSome",9) ||
+            !strncmp(p+1,"Offset",6) || !strncmp(p+1,"Close",5)) {
             *host = has_streams = true;
         }
         if (!strncmp(p+1,"Argument",8) || !strncmp(p+1,"Read",4) ||

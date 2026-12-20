@@ -61,6 +61,9 @@ static Function *callable(const char *s) {
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
         {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioReadSome",.arity=2,.params=chunk,.results=read_file,.result_count=2},
+        {.name="ioWriteSome",.arity=2,.params=send,.results=handle,.result_count=2},
+        {.name="ioOffset",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioReadChunk",.arity=2,.params=chunk,.results=read_file,.result_count=2},
         {.name="ioWriteChunk",.arity=2,.params=send},
         {.name="ioClose",.arity=1,.params=index},
@@ -739,7 +742,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (targets != f->result_count) diagnostic(21,use,f->decl,"expected a direct multi-result call");
     Value v = {.type=f->result};
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
-    bool writes = f->id < 0 && f->result == wrapped(io_error) && strcmp(f->name,"ioReplace");
+    bool partial = f->id < 0 && !strcmp(f->name,"ioWriteSome");
+    bool writes = partial || (f->id < 0 && f->result == wrapped(io_error) && strcmp(f->name,"ioReplace"));
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
         v.id = ++temp;
@@ -756,7 +760,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     else emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i || receiver.type >= CALLBACK ? "," : "",args[i]);
     emit(");\n");
-    if (writes) emit("#ifdef SIGPIPE\nif(!v%d.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,v.id,v.id);
+    if (writes) emit("#ifdef SIGPIPE\nif(!v%d%s.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,partial ? ".r1" : "",v.id,v.id);
     resize(args,n,0,sizeof(int));
     if (!targets) temporary(v);
     return v;

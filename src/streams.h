@@ -4,7 +4,7 @@ typedef struct Stream Stream;
 struct Stream {
     Stream *next;
     FILE *file;
-    int64_t id;
+    int64_t id, offset;
     int writing, failed;
 };
 typedef struct { int64_t r0; OptIoError r1; } IoHandle;
@@ -18,7 +18,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (!file) return (IoHandle){0,ioOpenError};
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Stream){streams,file,++ioSerial,writing,0};
+    *s = (Stream){streams,file,++ioSerial,0,writing,0};
     streams = s;
     return (IoHandle){s->id,{0}};
 }
@@ -31,13 +31,21 @@ static Stream **ioFind(int64_t id) {
     return p;
 }
 
-static IoResult ioReadChunk(int64_t id, int64_t count) {
+static IoHandle ioOffset(int64_t id) {
+    Stream *s = *ioFind(id);
+    return s ? (IoHandle){s->offset,{0}} : (IoHandle){0,ioArgumentError};
+}
+
+static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
     Stream *s = *ioFind(id);
     if (!s || s->writing || count < 0 || count > 65536)
         return (IoResult){&ioEmpty,ioArgumentError};
+    if (s->failed || count > INT64_MAX - s->offset)
+        return (IoResult){&ioEmpty,ioReadError};
     char buffer[65536];
     size_t n = fread(buffer,1,(size_t)count,s->file);
-    if (ferror(s->file) || (n < (size_t)count && !feof(s->file))) {
+    s->offset += (int64_t)n;
+    if (ferror(s->file) || ((!allow_short || !n) && n < (size_t)count && !feof(s->file))) {
         s->failed = 1;
         return (IoResult){&ioEmpty,ioReadError};
     }
@@ -45,12 +53,27 @@ static IoResult ioReadChunk(int64_t id, int64_t count) {
     return (IoResult){n ? build_string(&part,1,0,0,0,0) : &ioEmpty,{0}};
 }
 
-static OptIoError ioWriteChunk(int64_t id, String *data) {
+static IoResult ioReadChunk(int64_t id, int64_t count) { return ioReceive(id,count,0); }
+static IoResult ioReadSome(int64_t id, int64_t count) { return ioReceive(id,count,1); }
+
+static IoHandle ioSubmit(int64_t id, String *data, int allow_short) {
     Stream *s = *ioFind(id);
-    if (!s || !s->writing) return ioArgumentError;
-    if (s->failed || fwrite(data->bytes,1,data->length,s->file) != data->length || ferror(s->file))
+    if (!s || !s->writing) return (IoHandle){0,ioArgumentError};
+    size_t count = data->length;
+    if (allow_short && count > 65536) count = 65536;
+    if (s->failed || count > (size_t)(INT64_MAX - s->offset))
+        return (IoHandle){0,ioWriteError};
+    size_t n = fwrite(data->bytes,1,count,s->file);
+    s->offset += (int64_t)n;
+    if (ferror(s->file) || ((!allow_short || !n) && n < count)) {
         s->failed = 1;
-    return s->failed ? ioWriteError : (OptIoError){0};
+        return (IoHandle){0,ioWriteError};
+    }
+    return (IoHandle){(int64_t)n,{0}};
+}
+static OptIoError ioWriteChunk(int64_t id, String *data) { return ioSubmit(id,data,0).r1; }
+static IoHandle ioWriteSome(int64_t id, String *data) {
+    return ioSubmit(id,data,1);
 }
 
 static OptIoError ioClose(int64_t id) {
