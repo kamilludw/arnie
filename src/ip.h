@@ -6,12 +6,15 @@ static OptBytes ip_parse(String *s, int prefix, IP_SITE) {
     if (!s->length || s->length > 49) return (OptBytes){0};
     const char *p = s->bytes;
     size_t n = 0;
-    int v6 = 0;
+    int v6 = 0, digits = 0;
     while (n < s->length && p[n] != '/') {
         if (p[n] == ':') v6 = 1;
         else if (p[n] != '.' && !(p[n] >= '0' && p[n] <= '9') &&
                  !(p[n] >= 'a' && p[n] <= 'f') && !(p[n] >= 'A' && p[n] <= 'F'))
             return (OptBytes){0};
+        // Darwin inet_pton accepts extra leading zeros in IPv6 groups.
+        if (p[n] == ':' || p[n] == '.') digits = 0;
+        else if (++digits > 4) return (OptBytes){0};
         n++;
     }
     if (!n || n > 45 || (n < s->length) != prefix) return (OptBytes){0};
