@@ -2188,3 +2188,22 @@ A fresh archive of v0.80.2 took 246.49 s for `make verify`. On the candidate, `m
 ## Varint costs
 
 Run `python3 tests/varint_cost.py build/arnie` and repeat with `build/bootstrap`. The probe compiles emitted C at `-O2` and rotates the order of ten widths. Each batch alternates positive and negative values for 500,000 round trips, including allocation, length and value checks, and release. Results are median millions of round trips per CPU second over nine batches after one warmup. These repeated inputs exclude startup and do not model mixed-width streams.
+
+At 003ed4f on Darwin arm64 with Apple Clang 21 and other checks running, both builds validated all measured values.
+
+| Bytes | Mixed | Bootstrap |
+|---:|---:|---:|
+| 1 | 63.444 | 64.817 |
+| 2 | 65.462 | 60.118 |
+| 3 | 62.877 | 58.637 |
+| 4 | 57.511 | 54.377 |
+| 5 | 58.018 | 52.793 |
+| 6 | 53.158 | 48.876 |
+| 7 | 50.782 | 48.114 |
+| 8 | 51.361 | 49.383 |
+| 9 | 51.530 | 49.044 |
+| 10 | 46.481 | 46.121 |
+
+Run `make bench BASELINE=/path/to/v0.81.0/build/arnie` in an optimized candidate archive (2.23 s here). Baseline and candidate medians across nine pairs were 3.7967 and 3.7600 ms to check 4,000 bindings, 38.0850 and 40.1365 ms for native builds and 10.5351 and 10.5556 ms for execution. Both emitted 8,652 C bytes and passed checksum validation. The report had no timing warnings. These standard workloads omit varints.
+
+A fresh `git archive v0.81.0` took 254.97 s for `make verify`. At 69906a3, `make sanitize` took 348.12 s and the following `make verify` took 276.87 s. These are single wall times including builds and concurrent host activity. An earlier sanitizer run stopped after 296.99 s because the independent compiler checks every top-level example. The native example now lives under `examples/binary` with its own output checks on both supported compilers.
