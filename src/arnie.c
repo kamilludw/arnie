@@ -1255,6 +1255,7 @@ static void assign(void) {
     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
+    if (l->queue) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.receive to read a queue");
     if (take(".")) {
         spaces();
         char *member = cur;
