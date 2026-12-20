@@ -1989,3 +1989,9 @@ After one warmup per operand, nine Python subprocess launches of `build/arnie ch
 At f1a5f82 on Darwin arm64 with Apple Clang 21, `make bench BASELINE=/path/to/0.72.0/build/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 4.025 and 4.290 for 4,000 bindings, 45.069 and 37.335 for native build and 10.521 and 10.392 for the recurrence. Both emitted 8,314 C bytes. Peak RSS for the large check was unchanged at 2,637,824 bytes.
 
 Run `build/arnie check examples/locked` and `build/arnie check examples/locked/main.arn`. After one warmup each, nine pairs of Python subprocess launches alternating order gave medians of 2.280 and 2.339 ms respectively. All exited zero with empty streams. These samples include startup, validation of one pinned package and competing sanitizer work. They do not isolate hashing cost or predict performance on larger registries. The previous compiler ignores the lock.
+
+## 0.74.0 · Vendoring
+
+On Darwin arm64 with Apple Clang 21 at 757f4da, `make bench BASELINE=/path/to/0.73.0/build/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 3.832 and 3.664 for 4,000 bindings, 38.832 and 38.015 for native building and 10.375 and 10.351 for execution. Each emitted 8,314 C bytes. Check peak RSS was unchanged at 2,637,824 bytes.
+
+Run `build/arnie check examples/locked` and `build/arnie check examples/vendored` with the candidate. After one warmup each, nine alternating pairs of captured Python subprocess launches gave medians of 2.086 and 2.259 ms respectively. Both exited zero with empty streams. This includes startup and hashing one release while sanitizer tests ran on the same host. It does not estimate copying time or large graph costs.
