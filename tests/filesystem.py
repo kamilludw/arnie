@@ -103,3 +103,8 @@ static struct dirent *read_name(DIR *dir) {
 IT'S SHOWTIME
     TALK TO THE HAND 1
 """, "E018")
+
+example = Path("examples/filesystem/inspect.arn")
+golden = Path("tests/output/inspect.txt").read_bytes()
+subprocess.run([sys.argv[1], "fmt", example, "--check"], check=True)
+assert subprocess.check_output([sys.argv[1], "run", example], timeout=20) == golden
