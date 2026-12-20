@@ -16,6 +16,8 @@ class Production(unittest.TestCase):
                 self.assertIn(marker,brief)
     def test_library_plan(self):
         plan=Path('docs/stdlib.md').read_text()
+        self.assertIn('compatible follow-up features',Path('docs/history.md').read_text().split('## ')[0])
+        self.assertIn('178 briefs',Path('docs/production.md').read_text())
         for name in ('index','production','roadmap'):
             self.assertIn('stdlib.html',Path('docs',name+'.md').read_text())
         for minor in range(76,96):
