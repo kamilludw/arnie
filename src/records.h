@@ -428,7 +428,8 @@ static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
 
 static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
-                                  "SqlPool","SqlRequest","SqlCheckout","RunTimed"};
+                                  "SqlPool","SqlRequest","SqlCheckout","RunTimed",
+                                  "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -524,10 +525,11 @@ static void collect_records(void) {
             if (calls & capture) has_timed_capture = has_clocks = true;
             calls &= ~capture;
             if (calls) host = has_streams = true;
-            if (calls & 255u) has_tcp = true;
-            if (calls & ~255u) has_pool = true;
+            const unsigned server = 120u | (31u << 12);
+            if (calls & (7u | server | 128u)) has_tcp = true;
+            if (calls & (7u << 8)) has_pool = true;
             if (calls & 7u) has_http = true;
-            if (calls & 120u) has_server = true;
+            if (calls & server) has_server = true;
             if (calls & 128u) has_https = true;
         }
     // Source discovery is complete. Choose ARC storage before emitting types.

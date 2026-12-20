@@ -95,6 +95,7 @@ static Function *callable(const char *s) {
     static Parameter unpack[] = {{.type=BYTES},{.type=INT},{.type=INT}};
     static Type entries[4] = {LIST+STR,LIST+BYTES,LIST+INT};
     static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
+    static Parameter header[] = {{.type=INT},{.type=STR},{.type=STR}};
     static Parameter http_get[] = {{.type=INT},{.type=STR},{.type=INT}};
     static Parameter https_get[] = {{.type=INT},{.type=STR},{.type=STR},{.type=INT}};
     static Parameter pool[] = {{.type=STR},{.type=INT}};
@@ -115,6 +116,11 @@ static Function *callable(const char *s) {
         {.name="ioSqlText",.arity=2,.params=chunk,.results=argument,.result_count=2},
         {.name="ioSqlNull",.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioHttpsGet",.arity=4,.params=https_get,.results=read_file,.result_count=2},
+        {.name="ioHttpMethod",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioHttpHeader",.arity=2,.params=header,.results=argument,.result_count=2},
+        {.name="ioHttpBody",.arity=1,.params=index,.results=read_file,.result_count=2},
+        {.name="ioHttpStatus",.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioHttpAddHeader",.arity=3,.params=header,.results=handle,.result_count=2},
         {.name="ioHttpServe",.arity=5,.params=serve_params,.results=handle,.result_count=2},
         {.name="ioHttpCancelled",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioHttpUnavailable",.arity=1,.params=index,.results=handle,.result_count=2},

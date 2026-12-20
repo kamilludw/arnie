@@ -4,15 +4,18 @@ typedef struct {
     int fd;
     int64_t end, id;
     size_t used, sent;
-    int responding, stop, unavailable;
-    char data[65536+128];
+    int responding, stop, status;
+    size_t headers, length, extra;
+    char *target, *fields;
+    char response[8064];
+    char data[8192+65536];
 } Exchange;
 
 static Exchange *currentRequest;
 
 static IoHandle ioHttpUnavailable(int64_t id) {
     if (!currentRequest || currentRequest->id != id) return (IoHandle){0,ioArgumentError};
-    currentRequest->unavailable = 1;
+    currentRequest->status = 503;
     return (IoHandle){503,{0}};
 }
 
@@ -30,32 +33,111 @@ static IoHandle ioHttpCancelled(int64_t id) {
     return (IoHandle){tcpNow() >= r->end || !n || (n < 0 && !tcpRetry()),{0}};
 }
 
-// Parse only a complete, bodyless GET. Never trust a client-supplied length.
-static String *serverTarget(char *line) {
-    if (strncmp(line,"GET /",5) || line[5] == '/') return NULL;
-    char *path = line+4, *p = strchr(path,' ');
-    if (!p || p-path > 4096 || strncmp(p," HTTP/1.1\r\n",11)) return NULL;
+static const char serverToken[] = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-.^_`|~";
+
+static int serverName(String *name) {
+    return name->length && name->length <= 8192 && strspn(name->bytes,serverToken) == name->length;
+}
+
+static IoResult serverCopy(char *data, size_t length) {
+    Part part = {data,length};
+    return (IoResult){build_string(&part,1,0,0,0,0),{0}};
+}
+
+static IoResult ioHttpMethod(int64_t id) {
+    Exchange *r = currentRequest;
+    if (!r || r->id != id) return (IoResult){&ioEmpty,ioArgumentError};
+    return serverCopy(r->data,strlen(r->data));
+}
+
+static IoResult ioHttpBody(int64_t id) {
+    Exchange *r = currentRequest;
+    if (!r || r->id != id) return (IoResult){&ioEmpty,ioArgumentError};
+    return serverCopy(r->data+r->headers,r->length);
+}
+
+static IoResult ioHttpHeader(int64_t id, String *name) {
+    Exchange *r = currentRequest;
+    if (!r || r->id != id || !serverName(name)) return (IoResult){&ioEmpty,ioArgumentError};
+    for (char *field=r->fields; *field != '\r';) {
+        char *raw = field+strlen(field)+1;
+        if (!strcasecmp(name->bytes,field)) {
+            char *value = raw+strspn(raw," \t");
+            size_t n = strlen(value);
+            while (n && (value[n-1]==' ' || value[n-1]=='\t')) n--;
+            return serverCopy(value,n);
+        }
+        field = raw+strlen(raw)+2;
+    }
+    return (IoResult){&ioEmpty,{0}};
+}
+
+static IoHandle ioHttpStatus(int64_t id, int64_t status) {
+    if (!currentRequest || currentRequest->id != id || status < 200 || status > 599)
+        return (IoHandle){0,ioArgumentError};
+    currentRequest->status = (int)status;
+    return (IoHandle){status,{0}};
+}
+
+static IoHandle ioHttpAddHeader(int64_t id, String *name, String *value) {
+    Exchange *r = currentRequest;
+    if (!r || r->id != id || !serverName(name) || value->length > 8192 ||
+        name->length+value->length+4 > sizeof r->response-r->extra ||
+        !strcasecmp(name->bytes,"Content-Length") || !strcasecmp(name->bytes,"Transfer-Encoding") ||
+        !strcasecmp(name->bytes,"Connection") || !strcasecmp(name->bytes,"Trailer") ||
+        !strcasecmp(name->bytes,"Upgrade")) return (IoHandle){0,ioArgumentError};
+    for (size_t i=0; i<value->length; i++) {
+        unsigned char c = value->bytes[i];
+        if ((c < 32 && c != '\t') || c >= 127) return (IoHandle){0,ioArgumentError};
+    }
+    char *p = r->response+r->extra;
+    memcpy(p,name->bytes,name->length);
+    memcpy(p+name->length,": ",2);
+    memcpy(p+name->length+2,value->bytes,value->length);
+    memcpy(p+name->length+2+value->length,"\r\n",2);
+    r->extra += name->length+value->length+4;
+    return (IoHandle){1,{0}};
+}
+
+// Split the complete ASCII prefix in place. The body can contain any byte.
+static int serverParse(Exchange *r) {
+    char *method = r->data, *path = strchr(method,' ');
+    if (!path) return 0;
+    *path++ = 0;
+    if (strcmp(method,"GET") && strcmp(method,"HEAD") && strcmp(method,"POST") &&
+        strcmp(method,"PUT") && strcmp(method,"PATCH") && strcmp(method,"DELETE") &&
+        strcmp(method,"OPTIONS")) return 0;
+    char *p = strchr(path,' ');
+    if (*path != '/' || path[1] == '/' || !p || p-path > 4096 || strncmp(p," HTTP/1.1\r\n",11)) return 0;
     for (char *q=path; q<p; q++)
-        if (*q <= 32 || *q == '#' || *q == '\\') return NULL;
-    Part target = {path,(size_t)(p-path)};
+        if (*q <= 32 || *q == '#' || *q == '\\') return 0;
+    *p = 0;
+    r->target = path;
+    r->fields = p+11;
     int host = 0, length = 0;
-    for (line=p+11; strcmp(line,"\r\n");) {
+    for (char *line=r->fields; line != r->data+r->headers-2;) {
         char *end = strstr(line,"\r\n");
-        if (!end) return NULL;
+        if (!end) return 0;
         *end = 0;
         char *value = strchr(line,':');
-        if (!value || line == value) return NULL;
+        if (!value || line == value) return 0;
         *value++ = 0;
-        if (strspn(line,"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!#$%&'*+-.^_`|~") != strlen(line))
-            return NULL;
+        if (strspn(line,serverToken) != strlen(line)) return 0;
         value += strspn(value," \t");
-        if (strpbrk(value,"\r\n")) return NULL;
-        if (!strcasecmp(line,"Host") && (host++ || !*value || strpbrk(value," \t,"))) return NULL;
-        if (!strcasecmp(line,"Transfer-Encoding")) return NULL;
-        if (!strcasecmp(line,"Content-Length") && (length++ || strcmp(value,"0"))) return NULL;
+        if (strpbrk(value,"\r\n")) return 0;
+        if (!strcasecmp(line,"Host") && (host++ || !*value || strpbrk(value," \t,"))) return 0;
+        if (!strcasecmp(line,"Transfer-Encoding")) return 0;
+        if (!strcasecmp(line,"Content-Length")) {
+            if (length++ || !*value) return 0;
+            for (; *value; value++) {
+                if (*value < '0' || *value > '9') return 0;
+                r->length = r->length*10+(size_t)(*value-'0');
+                if (r->length > 65536) return 0;
+            }
+        }
         line = end+2;
     }
-    return host ? build_string(&target,1,0,0,0,0) : NULL;
+    return host && (!r->length || (strcmp(method,"GET") && strcmp(method,"HEAD")));
 }
 
 // 0 keeps the slot, 1 completes it, -1 cancels this exchange only.
@@ -67,20 +149,29 @@ static int serverStep(Exchange *r, HttpHandler handler) {
         r->sent += (size_t)n;
         return r->sent == r->used;
     }
-    ssize_t n = recv(r->fd,r->data+r->used,8192-r->used,0);
+    size_t maximum = r->headers ? r->headers+r->length : 8192;
+    ssize_t n = recv(r->fd,r->data+r->used,maximum-r->used,0);
     if (n <= 0) return n < 0 && tcpRetry() ? 0 : -1;
     size_t start = r->used;
     r->used += (size_t)n;
-    for (size_t i=start; i<r->used; i++) {
-        unsigned char c = r->data[i];
-        if (c >= 127 || (c < 32 && c != '\r' && c != '\n' && c != '\t')) return -1;
+    if (!r->headers) {
+        for (size_t i=start; i<r->used; i++) {
+            unsigned char c = r->data[i];
+            if (c >= 127 || (c < 32 && c != '\r' && c != '\n' && c != '\t')) return -1;
+            if (i >= 3 && !memcmp(r->data+i-3,"\r\n\r\n",4)) {
+                r->headers = i+1;
+                r->data[r->headers-1] = 0;
+                if (!serverParse(r)) return -1;
+                break;
+            }
+        }
+        if (!r->headers) return r->used == 8192 ? -1 : 0;
     }
-    r->data[r->used] = 0;
-    char *end = strstr(r->data+(start > 3 ? start-3 : 0),"\r\n\r\n");
-    if (!end) return r->used == 8192 ? -1 : 0;
-    if (end+4 != r->data+r->used) return -1;
-    String *path = serverTarget(r->data);
-    if (!path) return -1;
+    if (r->used > r->headers+r->length) return -1;
+    if (r->used < r->headers+r->length) return 0;
+    int head = !strcmp(r->data,"HEAD");
+    Part target = text_part(r->target);
+    String *path = build_string(&target,1,0,0,0,0);
     currentRequest = r;
     String *body = httpHandle(handler,path,r->id);
     currentRequest = NULL;
@@ -89,10 +180,20 @@ static int serverStep(Exchange *r, HttpHandler handler) {
         arc(body,0);
         return -1;
     }
-    const char *status = r->unavailable ? "503 Service Unavailable" : "200 OK";
-    int size = snprintf(r->data,128,"HTTP/1.1 %s\r\nContent-Length: %zu\r\nConnection: close\r\n\r\n",status,body->length);
-    memcpy(r->data+size,body->bytes,body->length);
-    r->used = (size_t)size+body->length;
+    int code = r->status ? r->status : 200;
+    const char *reason = code == 200 ? "OK" : code == 503 ? "Service Unavailable" : "";
+    int size = snprintf(r->data,128,"HTTP/1.1 %d %s\r\nConnection: close\r\n",code,reason);
+    size_t length = code == 205 ? 0 : body->length;
+    if (code == 204 || code == 304) length = 0;
+    else size += snprintf(r->data+size,128-size,"Content-Length: %zu\r\n",length);
+    memcpy(r->data+size,r->response,r->extra);
+    r->used = (size_t)size+r->extra;
+    memcpy(r->data+r->used,"\r\n",2);
+    r->used += 2;
+    if (!head && length) {
+        memcpy(r->data+r->used,body->bytes,length);
+        r->used += length;
+    }
     arc(body,0);
     r->responding = 1;
     return 0;
