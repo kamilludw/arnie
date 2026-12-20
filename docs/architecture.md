@@ -458,3 +458,9 @@ Sockets use nonblocking mode and close-on-exec. Each timed operation computes a 
 ## URL references
 
 The member scan enables src/urls.h and list support for URL and query calls. The C checker uses ordinary built-in signatures and ARC temporaries. Parsing borrows five byte spans, including separators so that empty and absent fields remain distinct. Only urlParse materializes them as owned list entries. Resolution merges paths into one scratch buffer and removes dot segments in place before copying the spans into an owned result. The write cursor only backtracks across discarded bytes. Both resolution and the component codecs take linear time and at most linear scratch space. No host I/O or IoError variant is involved.
+
+## Streaming HTTP client
+
+The record scan collects direct HTTP initializers and shadowing declarations per module before choosing the TCP error set. Only HTTP callers need src/http.h. Native calls use the host signature table and the existing guarded result wrappers. A stream acquires one HTTP state on the first submitted GET. Raw TCP operations reject that handle thereafter. Closing releases both the descriptor and state.
+
+A 4,096-byte receive buffer carries bytes across line, header and body boundaries. The parser saves Location and keeps counters for remaining content or chunk bytes. A single monotonic deadline covers all waits on the nonblocking socket. Returning a prefix copies only those bytes. Apart from handle lookup, parsing takes linear time in bytes processed and bounded scratch space independent of total body length. A failed exchange cannot be reused.

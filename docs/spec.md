@@ -340,6 +340,9 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 
 | Call | Result | Semantics |
 |---|---|---|
+| ioHttpGet(int, string, int) | (int, IoError?) | Send a GET on a loopback connection and return the HTTP status after headers. |
+| ioHttpLocation(int) | (string, IoError?) | Return the trimmed Location field of the current response or an empty string if absent. |
+| ioHttpRead(int, int) | (bytes, IoError?) | Read a body prefix with a requested maximum of 1–65,536 bytes. Empty bytes mean EOF. |
 | ioTcpListen(int) | (int, IoError?) | Bind a listener to 127.0.0.1 on port 0–65535. Zero selects an ephemeral port. |
 | ioTcpPort(int) | (int, IoError?) | Return the listener’s assigned port. |
 | ioTcpConnect(int, int) | (int, IoError?) | Connect to 127.0.0.1 on port 1–65535 within a millisecond budget. |
@@ -377,6 +380,14 @@ TCP is available in the native mixed compiler and bootstrap. Evaluate each argum
 Use a relative wait budget from 0 through 2,147,483,647 milliseconds. Zero probes readiness without waiting. Each call uses one monotonic deadline across interrupted waits. Invalid arguments, stale handles and wrong handle kinds yield Argument. Setup, bind, port lookup, connect and accept failures yield Open. Transport failures yield Read or Write. An expired wait yields Timeout. Failed setup releases the descriptor. Failed operations on existing handles leave them open. Empty transfers succeed immediately after validation. A positive read may return any available prefix or empty bytes for orderly EOF. A nonempty successful write reports positive progress and may be short. No message framing or automatic retries of unsent suffixes.
 
 Listeners and connections share ordinary stream handle lifetimes and ioClose. Explicit socket close invalidates the handle and reports Read on close failure. Earlier transport errors are reported at the operation only. File operations, offsets, CSV and compression reject socket handles. Public IR and the independent compiler omit TCP.
+
+HTTP uses the native TCP profile including guarded results, left-to-right argument evaluation and the same Timeout variant. A program using either network API has seven IoError variants. Local functions shadow HTTP builtins. Independent compilation and public IR omit HTTP.
+
+Pass a connected socket, a target and a budget of 0–2,147,483,647 milliseconds. Use 1–4,096 visible ASCII bytes beginning with a single slash. Include the query if needed. Fragments and backslashes are forbidden. The client sends an HTTP/1.1 GET with the loopback Host and peer port. The monotonic deadline starts at request submission, covers sending, response headers and all body reads, and expires at equality. Zero expires immediately. Connect separately. No implicit retry, redirect, TLS, proxy or content decoding. To follow a redirect, inspect the status and Location and issue a fresh request with an explicit budget.
+
+Accept HTTP/1.1 statuses 200–599 with CRLF lines and at most 8,192 header bytes including the status and final blank line. Use visible ASCII, spaces and horizontal tabs. Reject duplicate Location, Content-Length or Transfer-Encoding, conflicting framing, and transfer codings other than chunked. Lengths and chunk sizes fit signed 64 bits. Each chunk size line with preceding separator and any final empty line fits 128 bytes. Chunk extensions and trailers are unsupported. Status 204 or 304 has no body. Otherwise use Content-Length, chunked framing or EOF on a closing connection. Reads can be short and preserve binary bytes. Premature EOF in a framed response and malformed data yield Read.
+
+The first submitted request dedicates the handle to HTTP. To cancel between calls use ioClose, which discards pending data and invalidates the handle. No interruption during a call. Read through EOF before reuse. A completed fixed-length or chunked response allows another GET on the same connection unless Connection differs from keep-alive, surplus buffered bytes remain or an error occurred. An absent Connection permits reuse. Close-delimited bodies require a new connection. Invalid handles, state or bounds yield Argument. Setup failures yield Open, submission failures Write and deadline expiry Timeout. After a transport, framing or deadline error close the handle.
 
 Archive calls are effectful on the macOS mixed compiler and bootstrap. The last two arguments bound entry count and aggregate payload bytes, inclusively. Zero permits an empty archive or empty payloads respectively. Negative or exceeded limits, more than 65,534 entries, encoded length above 256 MiB, unequal list lengths or unsupported writer metadata yield Argument. Check the error before using any result. Readers reject malformed, partial and unsupported archives with Encoding and expose no partial entries. A limit may fail before full validation.
 

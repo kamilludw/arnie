@@ -243,3 +243,6 @@ DEDENT      = ? pop one indentation level ? ;
 
 (* string.urlParse, string.urlResolve, string.queryEncode and string.queryDecode
    use ordinary built-in calls with string arguments. *)
+
+(* ioHttpGet, ioHttpLocation and ioHttpRead use direct guarded two-result
+   calls. ioClose cancels an unfinished response without new syntax. *)

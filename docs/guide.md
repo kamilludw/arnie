@@ -1445,6 +1445,8 @@ The comparison pass reads a single file and checks scalar functions and simple e
 
 URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
 
+HTTP supports loopback HTTP/1.1 GET only. Keep the target within 4,096 bytes and response headers within 8,192 bytes. Simple chunked responses are supported without extensions or trailers. A deadline covers the whole exchange after connecting. Cancellation takes effect between calls.
+
 TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every exhaustive IoError match in the program.
 
 Task tracing is opt-in for native programs built by the mixed compiler or bootstrap. It writes synchronously to stderr and can change scheduling. Drain redirected output while the program runs. A crash can leave an incomplete trace.
@@ -2372,3 +2374,42 @@ IT'S SHOWTIME
 ```
 
 The five fields are scheme, authority, path, query and fragment. They keep their delimiters, so joining with an empty separator restores the exact spelling. An empty list indicates a parse failure. Split the query at literal separators before calling `string.queryDecode` on each key and value. Check for `NO CHANCE` on malformed escapes or invalid UTF-8. A literal plus stays a plus.
+
+## Read part of an HTTP response
+
+Run `build/arnie run examples/network/http.arn`. The local peer queues a two-byte response in advance so the example can run on one thread. The client requests a health check, reads the first byte and closes the connection to cancel the rest. Expect `AFFIRMATIVE`.
+
+```text
+DO IT LEARN IT WELL FETCH() bool
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CLIENT, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE PEER, ACCEPT = ioTcpAccept(SERVER, 2000)
+    WHAT IF THIS IS A DREAM ACCEPT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE REPLY = bytes.encode("HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nOK")
+    STAY HERE N, SEND = ioTcpWrite(PEER, REPLY, 2000)
+    WHAT IF THIS IS A DREAM SEND != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM N != bytes.length(REPLY)
+        TAKE IT BACK NEGATIVE
+    STAY HERE CODE, GET = ioHttpGet(CLIENT, "/health", 2000)
+    WHAT IF THIS IS A DREAM GET != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE FIRST, READ = ioHttpRead(CLIENT, 1)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CANCEL = ioClose(CLIENT)
+    TAKE IT BACK CANCEL == NO CHANCE && CODE == 200 && FIRST == bytes.encode("O")
+
+IT'S SHOWTIME
+    TALK TO THE HAND FETCH()
+```
+
+For a redirect, check the status and read `ioHttpLocation(CLIENT)`. Set a hop limit and validate the target before issuing another GET. To reuse a persistent connection, call `ioHttpRead` until it returns empty bytes without an error. A short read alone does not establish EOF. Close on failure. The [loopback test](https://github.com/kludw/arnie/blob/v0.63.0/tests/milestones/0.63.0.sh) follows one redirect on a single connection.

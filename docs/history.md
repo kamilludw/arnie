@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.63.0 · HTTP client
+
+Run `make` and `build/arnie run examples/network/http.arn` to [read part of an HTTP response](./guide.html#read-part-of-an-http-response). The native mixed compiler and bootstrap support HTTP/1.1 GET on loopback connections. A request and its streamed response share one deadline. Follow redirects explicitly, drain a framed body before reuse or close to cancel. Headers are limited to 8,192 bytes. No TLS or automatic retries. HTTP uses TCP’s existing Timeout variant. Existing programs keep their exhaustive matches. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.62.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.62.0 · URLs and queries
 
 Run `make` and `build/arnie run examples/network/urls.arn` to [resolve a URL](./guide.html#resolve-a-url) with repeated keys. The mixed compiler and bootstrap add pure URL parsing, resolution and UTF-8 query component encoding and decoding. ASCII references preserve escapes and delimiters. Host addresses are opaque. Existing syntax and IoError matches are unchanged. Independent compilation and public IR omit these calls. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.61.0/build/arnie`. See [measurements](./performance.html).
