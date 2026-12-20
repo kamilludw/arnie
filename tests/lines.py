@@ -26,15 +26,18 @@ IT'S SHOWTIME
     STAY HERE R, OPEN = ioReader("in")
     WHAT IF THIS IS A DREAM OPEN == NO CHANCE
         STAY HERE _, _, BAD = ioReadLine(R, -1)
-        TALK TO THE HAND BAD == IoError.Argument
+        WHAT IF THIS IS A DREAM BAD != NO CHANCE
+            TALK TO THE HAND BAD == IoError.Argument
         STAY HERE _, _, BIG = ioReadLine(R, 65537)
-        TALK TO THE HAND BIG == IoError.Argument
+        WHAT IF THIS IS A DREAM BIG != NO CHANCE
+            TALK TO THE HAND BIG == IoError.Argument
         STAY HERE DATA, FOUND, ERR = ioReadLine(MARK(R), MARK(3))
         WHAT IF THIS IS A DREAM ERR == NO CHANCE
             TALK TO THE HAND FOUND
             TALK TO THE HAND ioStdout(DATA) == NO CHANCE
         STAY HERE _, _, LONG = ioReadLine(R, 2)
-        TALK TO THE HAND LONG == IoError.Argument
+        WHAT IF THIS IS A DREAM LONG != NO CHANCE
+            TALK TO THE HAND LONG == IoError.Argument
         STAY HERE PART, ISSUE = ioReadChunk(R, 1)
         WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
             TALK TO THE HAND ioStdout(PART) == NO CHANCE
@@ -50,7 +53,8 @@ IT'S SHOWTIME
             TALK TO THE HAND N
         TALK TO THE HAND ioClose(R) == NO CHANCE
         STAY HERE _, _, CLOSED = ioReadLine(R, 1)
-        TALK TO THE HAND CLOSED == IoError.Argument
+        WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+            TALK TO THE HAND CLOSED == IoError.Argument
 """
     canonical = invoke(["fmt", "--stdout"], source)
     assert invoke(["fmt", "--stdout"], canonical) == canonical
@@ -77,7 +81,7 @@ static FILE *tiny(const char *name, const char *mode) {
         expected = (yes * 2 + b"1\n3\n" + yes + data[:3] + yes * 2 + b"Q" + yes * 2
                     + data[-65536:] + yes + b"NEGATIVE\n" + str(len(data)).encode() + b"\n" + yes * 2)
         assert p.returncode == 0 and not p.stderr and p.stdout == expected, (p.stderr, p.stdout[:160])
-    for args, error in [('1', 'E021'), ("1, ", 'E021'), ('"x", 1', 'E010'), ('1, "x"', 'E010')]:
+    for args, error in [('1', 'E021'), ('1, 2, 3', 'E021'), ("1, ", "E004: expected identifier"), ('"x", 1', 'E010'), ('1, "x"', 'E010')]:
         invoke(["check"], f"IT'S SHOWTIME\n    STAY HERE _, _, _ = ioReadLine({args})\n", error)
     for target in ["bytes.length(DATA)", "FOUND"]:
         invoke(["check"], f"""IT'S SHOWTIME
@@ -93,12 +97,16 @@ IT'S SHOWTIME
 """, "E018")
     assert invoke(["run"], """IT'S SHOWTIME
     STAY HERE _, _, BAD = ioReadLine(0, 1)
-    TALK TO THE HAND BAD == IoError.Argument
+    WHAT IF THIS IS A DREAM BAD != NO CHANCE
+        TALK TO THE HAND BAD == IoError.Argument
 """) == "AFFIRMATIVE\n"
     assert invoke(["run"], """IT'S SHOWTIME
     STAY HERE R, OPEN = ioReader(".")
     WHAT IF THIS IS A DREAM OPEN == NO CHANCE
         STAY HERE _, _, BAD = ioReadLine(R, 3)
-        TALK TO THE HAND BAD == IoError.Read
-        TALK TO THE HAND ioClose(R) == IoError.Read
+        WHAT IF THIS IS A DREAM BAD != NO CHANCE
+            TALK TO THE HAND BAD == IoError.Read
+        STAY HERE CLOSE = ioClose(R)
+        WHAT IF THIS IS A DREAM CLOSE != NO CHANCE
+            TALK TO THE HAND CLOSE == IoError.Read
 """) == "AFFIRMATIVE\nAFFIRMATIVE\n"
