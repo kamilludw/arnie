@@ -83,6 +83,10 @@ IT'S SHOWTIME
     finally:
         (tree / "z").chmod(0o700)
 
+    # TCP includes fcntl.h early. Darwin must still expose O_NOFOLLOW.
+    combined = invoke("emit-c", canonical + "    STAY HERE _, _ = ioTcpListen(0)\n")
+    subprocess.run(["cc", "-std=c17", "-fsyntax-only", "-x", "c", "-"],
+                   input=combined, text=True, check=True)
     c = root / "walk.c"
     c.write_text("#define main program\n" + invoke("emit-c", canonical) + r"""
 #undef main
