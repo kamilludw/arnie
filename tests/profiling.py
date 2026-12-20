@@ -59,11 +59,15 @@ IT'S SHOWTIME
     entry, = profile(b"0\n")
     assert entry["allocations"] == entry["peak_live_bytes"] == 0
 
+    source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 1 / 0\n")
+    assert b"E012: division by zero" in run(
+        compiler, "build", source, "-o", binary, "--profile", status=1).stderr
     build("""IT'S SHOWTIME
-    TALK TO THE HAND 1 / 0
+    LIQUID METAL ZERO = 0
+    TALK TO THE HAND 1 / ZERO
 """)
     p = run(binary, status=1)
-    assert p.stderr == b"line 2: division by zero\n", p
+    assert p.stderr == b"line 3: division by zero\n", p
     source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 1 + AFFIRMATIVE\n")
     error = run(compiler, "check", source, status=1)
     assert run(compiler, "build", source, "-o", binary, "--profile", status=1).stderr == error.stderr
