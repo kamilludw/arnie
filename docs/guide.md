@@ -2589,3 +2589,31 @@ IT'S SHOWTIME
 Use fixed SQL and bind each value separately. The first parameter is 1, while the first result column is 0. Use `ioSqlBindText` for strings and `ioSqlBindNull` for SQL NULL. Test a column with `ioSqlNull` before reading a nullable value. A successful step yields 1 for a row or 0 for completion. Copy the fields you need before stepping again.
 
 To keep the database open after cancelling a deposit, call `ioSqlExec(DB, "rollback")` and check its error. Close statements before the database. See the [SQLite limits and error rules](./spec.html#local-sqlite).
+
+## Borrow a pooled connection
+
+Run `build/arnie run examples/database/pool.arn`. A single connection keeps this in-memory database available until the pool closes. The request has one second for checkout and release.
+
+```text
+DO IT LEARN IT WELL USE_POOL() bool
+    STAY HERE POOL, OPEN = ioSqlPool(":memory:", 1)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE TICKET, REQUEST = ioSqlRequest(POOL, 1000)
+    WHAT IF THIS IS A DREAM REQUEST != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE DB, CHECKOUT = ioSqlCheckout(TICKET)
+    WHAT IF THIS IS A DREAM CHECKOUT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM DB == 0
+        TAKE IT BACK NEGATIVE
+    STAY HERE CREATE = ioSqlExec(DB, "create table notes(body text)")
+    STAY HERE RELEASE = ioClose(DB)
+    STAY HERE CLOSE = ioClose(POOL)
+    TAKE IT BACK CREATE == NO CHANCE && RELEASE == NO CHANCE && CLOSE == NO CHANCE
+
+IT'S SHOWTIME
+    TALK TO THE HAND USE_POOL()
+```
+
+A successful checkout of zero means the request is waiting. Here an early return cancels it through automatic cleanup. With several requests, release earlier leases before polling again, or cancel a request with `ioClose(TICKET)`. A late release returns the connection and reports Timeout. Check [pool limits and session state](./spec.html#sqlite-connection-pools) before sharing a database.

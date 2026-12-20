@@ -5,6 +5,10 @@ import sys
 import tempfile
 
 compiler = Path(sys.argv[1]).resolve()
+example = Path("examples/database/pool.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/pool.txt").read_bytes()
+
 with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
     path = root / "main.arn"

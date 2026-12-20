@@ -675,4 +675,18 @@ Connections and statements share stream IDs, cleanup on return and ioClose. Clos
 * Argument covers wrong or stale handles, invalid state or index, missing bindings, excess slots, an empty statement, embedded SQL NUL and non-whitespace after the first complete statement. SQL and bound text byte counts must fit signed 32-bit lengths. SQLite may impose lower limits.
 * Encoding covers NULL or a mismatched storage class on a typed read, and invalid UTF-8. REAL and BLOB have no typed accessors. Read or Write covers execution and finalization failures according to SQLite's read-only classification. Binding failures inside SQLite yield Write.
 
-Mixed and bootstrap builds use system SQLite. Link emitted C with `-lsqlite3` when enabled. The independent compiler and public IR omit these calls. There is no connection pool, automatic retry or statement reset.
+Mixed and bootstrap builds use system SQLite. Link emitted C with `-lsqlite3` when enabled. The independent compiler and public IR omit these calls. There is no automatic retry or statement reset.
+
+### SQLite connection pools
+
+The same effect, argument order, error checks and native targets apply. Each call below returns an int guarded by IoError?. Using a pool builtin adds IoError.Timeout after Write, as for TCP. Literals and comments alone do not add this variant.
+
+| Call | Contract |
+|---|---|
+| ioSqlPool(path, capacity) | Open 1–32 connections eagerly with ioSqlOpen semantics. Each `:memory:` connection has its own database. A failed open closes every connection opened so far. |
+| ioSqlRequest(pool, milliseconds) | Enqueue one request. The budget of 0–2,147,483,647 ms starts now on the monotonic clock. Zero expires immediately. |
+| ioSqlCheckout(request) | Poll without blocking. Return 0 while the pool is full or an older unexpired request is ahead. Success consumes the request and gives a fresh database handle. At or beyond the deadline, consume the request and return Timeout. |
+
+The I/O owner may hold multiple leases. Service pending work explicitly on that thread. Calls never start worker threads. Close a request with ioClose to cancel it. Expired requests lose priority automatically but still need polling or closing. Wrong kinds, stale handles and invalid bounds yield Argument. A pool with outstanding requests or leases rejects close with Argument.
+
+Close all statements before releasing a lease with ioClose. A live statement yields Argument and retains the lease. Otherwise release rolls back any open transaction and returns the connection, reporting Timeout if the original deadline has passed. A failed rollback discards that connection and reports Write. If no connections remain, checkout consumes the request and returns Open. Session settings, attachments and temporary tables can survive reuse. Only pool callers with compatible session state. Deadlines never interrupt SQL or revoke a live handle. Automatic return cleanup follows the same rules and discards close errors.

@@ -11,7 +11,7 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
-Run `build/arnie run examples/database/ledger.arn` to [commit a SQLite transaction](docs/guide.md#commit-a-sqlite-transaction) and read the balance as an integer. Native builds use the system SQLite library.
+Run `build/arnie run examples/database/ledger.arn` to [commit a SQLite transaction](docs/guide.md#commit-a-sqlite-transaction) and read the balance as an integer. Native builds use the system SQLite library. Run `build/arnie run examples/database/pool.arn` to [borrow a pooled connection](docs/guide.md#borrow-a-pooled-connection).
 
 Run `build/arnie run examples/network/html.arn` to [render an HTML link](docs/guide.md#render-an-html-link) with typed values and context-aware escaping.
 

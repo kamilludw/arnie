@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.69.0 · Connection pooling
+
+Native programs can hold up to 32 connections per SQLite pool. Requests queue in arrival order and share a monotonic deadline with release. Close a pending request to cancel it. Pool calls add the Timeout case to exhaustive IoError matches. Existing SQLite calls keep their syntax and error variants.
+
+Run `make`, `build/arnie run examples/database/pool.arn`, `sh tests/milestones/0.69.0.sh "$PWD/build/arnie"` and `python3 tests/sql_pool.py build/arnie`. See [measurements](./performance.html) for costs.
+
 ## 0.68.0 · Database interfaces
 
 Native programs can open a local SQLite database, bind integer, text and null parameters, and read typed columns. Use ioSqlExec for begin, commit and rollback. Statements accept up to 64 parameter slots. Existing syntax and IoError variants are unchanged. The independent compiler and public IR omit SQLite.

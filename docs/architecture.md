@@ -492,3 +492,9 @@ The built-in table checks the three arguments and emits the ordinary allocating 
 The native checker resolves ioSql names through the effectful host table. The host scan conservatively enables the embedded sqlite.h adapter for the ioSql prefix, including occurrences in literal text. Native linking and manifest flags include `-lsqlite3` when enabled. The adapter shares the stream stack and its monotonically increasing IDs. A statement always follows its connection, so unwinding finalizes statements first. SQLite rejects an explicit connection close with live statements. Only SQLite builds add fields to Stream.
 
 A 64-bit mask tracks slots awaiting a binding, including explicit nulls. SQLite copies bound strings. A statement records its last step result to prevent implicit restarts and stale row reads. Typed accessors check the column class before conversion and copy validated text into ARC storage before the next step can invalidate SQLite's buffer. ioSqlExec finalizes its private statement on every path after preparation.
+
+## SQLite pools
+
+The host scan tracks pool calls and shadowing declarations alongside HTTP calls to select Timeout and the sql_pool.h runtime. A pool owns an array of idle connections. Requests and leases point to their older pool stream. Checkout walks older streams to find any unexpired waiter for the same pool. This takes linear time in the number of streams and avoids a separate queue with dangling links after cancellation. The I/O owner runs these operations serially. Pure worker tasks remain unable to perform I/O.
+
+Checkout transfers an idle connection and the request deadline to a fresh stream, invalidating the request ID. Statements follow the lease in allocation order. Reverse cleanup therefore finalizes statements, releases leases and cancels requests before destroying the pool. A failed rollback reduces capacity permanently.

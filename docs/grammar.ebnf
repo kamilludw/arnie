@@ -256,6 +256,7 @@ DEDENT      = ? pop one indentation level ? ;
 (* string.html uses an ordinary built-in call taking string, [string] and
    [int]. The template language is interpreted inside the string value. *)
 
+(* ioSqlPool, ioSqlRequest and ioSqlCheckout use guarded two-result calls. *)
 (* ioSqlOpen, ioSqlPrepare, ioSqlStep, ioSqlNull, ioSqlInt and ioSqlText
    use guarded two-result calls. ioSqlExec, ioSqlBindInt, ioSqlBindText
    and ioSqlBindNull use ordinary single-result calls returning IoError?. *)
