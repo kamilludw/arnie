@@ -1,0 +1,14 @@
+DO IT LEARN IT WELL SAVE(PATH: string) int
+    STAY HERE ISSUE = ioWrite(ioJoin(PATH, "note"), bytes.encode("draft"))
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE STATUS, CLEANUP, CREATED = ioWithTempDir(".", SAVE)
+    WHAT IF THIS IS A DREAM CREATED == NO CHANCE
+        TALK TO THE HAND STATUS
+        WHAT IF THIS IS A DREAM CLEANUP != NO CHANCE
+            TALK TO THE HAND "cleanup failed"
+    I GUESS NOT
+        TALK TO THE HAND "creation failed"

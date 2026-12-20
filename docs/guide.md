@@ -2941,3 +2941,26 @@ diff -u examples/locked/arnie.lock "$project/arnie.lock" || true
 ```
 
 Running `lock` again verifies the existing selection. If a release disappears or its bytes change, restore the original files before rebuilding. To change requirements or intentionally refresh the selection, review the registry first. The `upgrade` command trusts the currently installed files, resolves the entire graph again and replaces the lock after a successful check. Review its diff before committing. A digest detects a change relative to a trusted lockfile. It cannot establish who published a package.
+
+## Use a temporary directory
+
+Run `build/arnie run examples/temporary/main.arn` from a writable checkout. The callback writes a note in a fresh directory and returns zero on success. Check creation before reading the other two results. Even when SAVE returns -1, Arnie tries to remove the tree.
+
+```text
+DO IT LEARN IT WELL SAVE(PATH: string) int
+    STAY HERE ISSUE = ioWrite(ioJoin(PATH, "note"), bytes.encode("draft"))
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE STATUS, CLEANUP, CREATED = ioWithTempDir(".", SAVE)
+    WHAT IF THIS IS A DREAM CREATED == NO CHANCE
+        TALK TO THE HAND STATUS
+        WHAT IF THIS IS A DREAM CLEANUP != NO CHANCE
+            TALK TO THE HAND "cleanup failed"
+    I GUESS NOT
+        TALK TO THE HAND "creation failed"
+```
+
+For a single empty file, use `ioWithTempFile` with the same callback signature and write directly to PATH. Choose a stable, trusted parent. Keep the temporary root in place until the callback returns. Cleanup unlinks symlinks inside the directory and leaves their targets alone.

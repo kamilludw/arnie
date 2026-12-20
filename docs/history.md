@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.79.1 · Scoped temporary files and directories
+
+The mixed compiler and bootstrap add [ioWithTempFile and ioWithTempDir](./guide.html#use-a-temporary-directory) with existing call syntax. Check creation, callback status and cleanup separately. Use a stable parent. Cleanup descends at most 128 directory levels and only runs after normal return. Independent compilation and public IR are unchanged. Run `make`, `build/arnie run examples/temporary/main.arn` and `python3 tests/temporary.py build/arnie`. See [temporary scope costs](./performance.html#temporary-scope-costs).
+
 ## 0.79.0 · Static analysis
 
 The mixed compiler and bootstrap add [vet](./guide.html#review-advisory-findings). Findings cover discarded close results, nested conditionals and direct empty string concatenation. No syntax changes or new compilation errors. These local checks cannot prove resource safety. Run `make`, `build/arnie vet examples/vet/main.arn` and `python3 tests/vet.py build/arnie --measure`. See [vet costs](./performance.html#vet-costs).

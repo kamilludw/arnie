@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/temporary/main.arn` to [use a temporary directory](docs/guide.md#use-a-temporary-directory) and check cleanup separately.
+
 Run `build/arnie vet examples/vet/main.arn` to [review advisory findings](docs/guide.md#review-advisory-findings) for ignored close errors, nested conditionals and unnecessary string copies.
 
 Try `ARNIE_LABEL= build/arnie run examples/environment/main.arn` to [distinguish an empty environment variable from a missing one](docs/guide.md#read-an-environment-variable).

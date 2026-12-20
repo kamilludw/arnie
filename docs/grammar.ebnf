@@ -140,6 +140,7 @@ simple      = binding | assignment | callStatement
    use ordinary guarded two-result bindings. ioClose accepts socket handles. *)
 (* ioReadExact and ioCopy use ordinary calls with three and two binding targets respectively. *)
 
+(* ioWithTempFile and ioWithTempDir take a parent string and callbackArgument with three binding targets. *)
 (* ioWithStream uses an ordinary call with a callbackArgument and three binding targets. *)
 (* Native ioTar and ioZip bind two targets. ioUntar and ioUnzip bind four.
    All use ordinary effectful calls with guarded results. *)

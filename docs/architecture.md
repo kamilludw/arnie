@@ -554,3 +554,9 @@ The host scan enables directory and filesystem helpers for ioWalk. The checker i
 The runtime opens root components individually using openat with O_NOFOLLOW and O_DIRECTORY. It holds one directory stream per active level, checks entries with fstatat and AT_SYMLINK_NOFOLLOW, then opens a child relative to the same parent after the callback. A symlink swapped in by the visitor cannot redirect descent. A different real directory can replace the original. There is no snapshot or sandbox and `..` remains a real parent lookup.
 
 Each active frame retains a sorted list of sibling names and its relative path. The visit limit bounds callbacks. Sorting still costs O(n log n) comparisons for n siblings and requires space for all their names. Depth is capped at 128 and host descriptor limits may fail earlier. Each frame releases its names and directory stream on return, including stop and error paths.
+
+## Temporary scopes
+
+The host scan selects src/temporary.h and interns the effectful string callback before module workers begin. Temporary and stream scopes share IoScope and the final error guard. The runtime creates an exclusive name with mkstemp or mkdtemp and holds an open descriptor across the call. Comparing device and inode with lstat detects a missing or substituted root before deletion. This check assumes no concurrent mutations during cleanup.
+
+Directory cleanup uses fdopendir, descriptor-relative lookup, O_NOFOLLOW and unlinkat. It visits raw names without decoding them, attempts remaining siblings after errors and uses one descriptor per active directory, up to 129 including the root. No list of entries is retained.

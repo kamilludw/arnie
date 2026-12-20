@@ -72,6 +72,7 @@ DO IT LEARN IT WELL READ(H: int) int
     c.write_text("#define main program\n" + invoke("emit-c", canonical) + r"""
 #undef main
 #include <assert.h>
+#include <sys/resource.h>
 static int mode, calls;
 static int count(void) {
     int n = 0;
@@ -102,6 +103,15 @@ int main(void) {
     int before = count();
     String parent = {.bytes="work",.length=4};
     TempBody callback = {.plain=inspect};
+    // Exhaust only this process's descriptors between setup and callback.
+    struct rlimit saved;
+    assert(!getrlimit(RLIMIT_NOFILE,&saved));
+    struct rlimit limited = {0,saved.rlim_max};
+    assert(!setrlimit(RLIMIT_NOFILE,&limited));
+    IoScope rollback = ioWithTempDir(&parent,callback);
+    assert(!setrlimit(RLIMIT_NOFILE,&saved));
+    assert(rollback.r2.present && equalIoError(rollback.r2.value,ioOpenError.value));
+    assert(!calls && count()==before);
     for (int i=0; i<32; ++i) {
         for (mode=0; mode<4; ++mode) {
             IoScope r = mode%2 ? ioWithTempDir(&parent,callback) : ioWithTempFile(&parent,callback);
@@ -130,4 +140,11 @@ int main(void) {
         assert worker.wait(timeout=30) == 0
     entries = list((root / "work").iterdir())
     assert len(entries) == 256 and all(p.is_symlink() for p in entries)
+    for replacement in entries:
+        replacement.unlink()
+    assert not any((root / "work").iterdir())
     assert target.read_text() == "safe"
+
+example = Path("examples/temporary/main.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/temporary.txt").read_bytes()

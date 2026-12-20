@@ -2131,3 +2131,11 @@ On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, run `python3 tests/vet.py bui
 Run `make bench BASELINE=/path/to/v0.78.2/build/arnie` on the same host. The paired medians for v0.78.2 and the candidate were 3.7095 and 3.5452 ms to check 4,000 bindings, 36.4256 and 36.5553 ms to build the native workload and 10.0388 and 10.0251 ms to run it. Both produced 8,652 bytes of C and 33,432-byte executables, passed the checksum and triggered no review warnings. Peak RSS for the large check was 2,670,592 and 2,637,824 bytes respectively. These measurements include startup noise and do not establish a speedup or bound the cost of a project with many findings.
 
 On the same Mac, the v0.78.2 archive took 3 min 53 s for `make verify`. The candidate took 5 min 9 s for `make sanitize` and 3 min 15 s for the subsequent `make verify`. These are individual wall-clock observations of the full suites, including builds and historical tests. They are useful for scheduling only.
+
+## Temporary scope costs
+
+On Darwin arm64 with Apple Clang 21 and an optimized compiler, five runs of `/usr/bin/time -p python3 tests/temporary.py build/arnie` took 0.51, 0.50, 0.48, 0.50 and 0.50 seconds while other checks ran. The median of 0.50 seconds includes compiler startups, generated C compilation with address and undefined behavior sanitizers, diagnostics and the runnable example.
+
+Four processes shared one parent. Each ran 32 rounds of four scopes. The 256 normal removals included a negative callback status and a tree containing a symlink. The 256 deliberate root replacements returned Write and left exactly 256 replacement links intact. The outside file was unchanged. After removing those test links, zero entries remained. The probe also rejected 384 missing or invalid parents and four opens under descriptor exhaustion. Each process checked descriptor slots 0–255 after every scope and after each batch of setup errors, with zero net growth. These counts cover the probe, not arbitrary callbacks.
+
+With `make bench BASELINE=/path/to/0.79.0/build/arnie`, the nine-sample median for 4,000 bindings was 3.4316 ms on the baseline and 3.5883 ms on the candidate. Recurrence medians were 10.5476 and 10.3338 ms respectively. Both generated 8,652 C bytes and passed checksum validation. No timing warnings. These workloads do not measure filesystem throughput.
