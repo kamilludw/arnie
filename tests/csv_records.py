@@ -103,3 +103,4 @@ IT'S SHOWTIME
     run(b'one,"a\nb', problem="line 3, field 2: unterminated quote")
     run(b'one,\xff\n', problem="line 2, field 2: invalid UTF-8")
     run(b'one,\r', problem="line 2, field 2: expected LF after CR")
+    run(b'one,"\xff\nb"', problem="line 2, field 2: invalid UTF-8")
