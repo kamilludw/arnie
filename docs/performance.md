@@ -1765,3 +1765,23 @@ Check doubling moved from 1.620× to 1.549×. Peak RSS rose by 16,384 bytes for 
 Run `build/arnie build examples/csv/rows.arn -o build/rows`. In a temporary working directory populate examples/csv/notes.csv with 1,000 then 10,000 concatenated copies of the example input. After one warmup per size, nine Python subprocess calls with captured output had medians of 2.385 and 9.806 ms for 2,000 and 20,000 records. Each returned zero with empty stderr and exactly the corresponding repetitions of tests/output/rows.txt. This includes startup, reading and printing small records on a warm filesystem. It excludes writing CSV and large fields.
 
 Single timed runs of `sh tests/milestones/0.50.0.sh "$PWD/build/arnie"` and its bootstrap counterpart took 0.11 and 0.09 seconds. Corresponding `python3 tests/csv_records.py build/arnie` runs took 0.35 and 0.39 seconds including generated C sanitizers, ARC checks and the native example.
+
+## 0.51.0 · Configuration files
+
+On Darwin arm64 with Apple Clang 21 and -O2, `make bench BASELINE=/path/to/0.50.0/build/arnie` validated all outputs before the clean sanitizer run. Nine alternating pairs after warmup gave these medians in milliseconds.
+
+| Workload | 0.50.0 | 0.51.0 |
+|---|---:|---:|
+| Check 500 | 2.3320 | 2.2791 |
+| Check 1,000 | 2.2966 | 2.2722 |
+| Check 2,000 | 2.4738 | 2.5090 |
+| Check 4,000 | 3.7242 | 3.9837 |
+| Format 4,000 | 11.4384 | 11.6784 |
+| Native build | 39.8539 | 37.3830 |
+| Recurrence | 10.4949 | 10.4583 |
+
+No review warnings. One candidate format sample reached 24.2549 ms. Last check doubling moved from 1.505× to 1.588×. Check and execution peak RSS each increased 16,384 bytes to 2,572,288 and 1,474,560 bytes respectively. Both emitted 8,236 C bytes and 33,432 native bytes. These workloads exclude TOML.
+
+For a small manifest workload, place the decode and its entire conditional in examples/config/project.arn inside a 10,000-iteration REPEAT loop, keeping file read and UTF-8 conversion outside. Build with `build/arnie build build/project.arn -o build/project`. After one warmup, Python subprocess launches with captured output took 4.534, 4.385, 4.081, 4.018, 4.796, 4.141, 3.792, 3.964 and 3.655 ms (median 4.081). Each returned zero with empty stderr and 10,000 exact repetitions of tests/output/project.txt. This includes startup and printing. It excludes encoding, malformed documents and wide schemas. The prior release lacks this operation.
+
+Single timed runs of `sh tests/milestones/0.51.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.18 and 0.09 seconds. Corresponding `python3 tests/toml.py build/arnie` runs took 0.38 seconds each including generated C sanitizers, formatting, ARC checks and the file example.
