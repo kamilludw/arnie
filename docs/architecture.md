@@ -372,3 +372,7 @@ The record scan enables the existing stream runtime. Native signatures reuse gua
 The native signature table marks ioRun effectful and attaches the optional IoError to the final result. Ordinary binding guards cover status, bytes and truncation together. When host detection selects capture, the generated C includes src/capture.h. The runtime borrows the visible list elements during the synchronous call and builds null-terminated pointer arrays. Duplicate name checks compare at most 256 environment entries pairwise.
 
 Darwin posix_spawn applies file actions with POSIX_SPAWN_CLOEXEC_DEFAULT to avoid leaking unrelated descriptors. The parent closes the write end immediately, drains into an 8 KiB scratch block and saves up to 64 KiB on the stack. It retries interrupted reads and waits. Even a read failure closes the pipe and waits for the specific child. Successful bytes are copied into an ARC allocation. The compiler driver's own launch path is unchanged.
+
+## Command arguments
+
+Host detection includes src/options.h and the list runtime for ioOptions. The signature table reuses multi-result checking and the final IoError guard. A fixed array holds up to 256 declarations and borrowed argv pointers. Duplicate detection uses pairwise comparisons and flag lookup scans declarations in order. Positional lookup advances one cursor. The parser builds usage once from borrowed parts. Only a complete parse copies values into ARC strings and publishes two parallel lists. No borrowed pointers escape.

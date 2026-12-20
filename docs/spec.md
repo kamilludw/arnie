@@ -280,6 +280,18 @@ The following calls are pure. Evaluate arguments once from left to right. An imp
 
 Both named-zone calls use the 597 case-sensitive names and links in the [pinned table](https://github.com/kludw/arnie/blob/v0.41.0/src/zone_data.h) from IANA 2026f. Unknown names yield NO CHANCE. Require years 1970 through 2037 for the supplied local date and the UTC instant (0 through 2145916799999 ms), otherwise return NO CHANCE. Host settings do not affect these calls.
 
+### Command arguments
+
+Effectful `ioOptions(string, [string])` returns `([string], [bool], string, string, string, IoError?)` in the native and bootstrap compilers. Evaluate the program label and declarations once in order. User functions take precedence. Read the same user arguments as ioArgument from the beginning on each call. No automatic printing or exit. Independent compilation and public IR omit this call.
+
+Require a nonempty program label without zero bytes and at most 256 declarations. A name starts with an ASCII letter, followed by ASCII letters, digits, underscores or hyphens. Use `NAME` for a required positional argument, `--name` for a boolean switch and `--name=VALUE` for an optional flag taking one value. Both sides of the equals sign use the name rule after removing the leading dashes. Compare case sensitively. Reject repeated positional names, repeated flag keys regardless of placeholder and reserved `--help`. Invalid declarations or program labels yield IoError.Argument. Then validate all arguments as UTF-8 or yield IoError.Encoding. Check this final error for absence before reading any preceding result.
+
+Scan left to right. Recognize only double-dash flags, including after positionals. A standalone `--` ends option recognition. Consume values attached with `=` (including empty strings) or the next argument unless it starts with `--`. Fill positionals in declaration order, including empty arguments. Stop on the first failure or `--help`. Only after scanning check for unfilled positionals.
+
+1. Values and presence lists match declaration order on success. Values are empty for switches and absent flags. Presence is true for every supplied argument, including a switch or an explicitly empty value. Both lists are empty for any other outcome.
+2. Usage is `Usage: ` followed by the program label, each declaration preceded by one space, then ` [--help]`, without a trailing newline. Enclose flag declarations in square brackets.
+3. Kind and subject are separate strings. Kinds `ok` and `help` have empty subjects. Kind `missing` identifies the flag key needing a value or the first absent positional name. Kinds `unknown`, `duplicate` and `unexpected` identify an undeclared flag, a repeated flag or a switch given a value, respectively, using the key without the equals sign or value. Check duplication before value syntax. Kind `extra` carries the first surplus positional argument.
+
 ### Host I/O
 
 The pure call `ioJoin(string, string)` returns a string. An absolute second path or empty first path selects the second. An empty second path selects the first. Otherwise insert a slash unless the first ends in one. Keep repeated slashes, dot components and embedded zeros unchanged.

@@ -1130,6 +1130,29 @@ Use `ioRead(PATH)` just like `ioArgument(0)`. Bind the bytes and error together,
 
 The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
 
+## Parse command arguments
+
+Save this as greet.arn. Run `build/arnie run greet.arn -- --wave` to print a wave. Try `--help` in place of `--wave` to print usage. The first `--` separates compiler options from program arguments.
+
+```text
+IT'S SHOWTIME
+    STAY HERE _, SEEN, USAGE, KIND, ITEM, ERR = ioOptions("greet", ["--wave"])
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM KIND == "ok"
+            WHAT IF THIS IS A DREAM SEEN[0]
+                TALK TO THE HAND "👋"
+            TALK TO THE HAND "Hello!"
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM KIND != "help"
+                TALK TO THE HAND "{KIND} {ITEM}"
+                ioStatus(2)
+            TALK TO THE HAND USAGE
+    I GUESS NOT
+        ioStatus(1)
+```
+
+For a required name, run `build/arnie run examples/cli/greet.arn -- --wave Ada`. The example declares `["--wave", "NAME"]`. On success, SEEN[0] tells you whether the switch appeared and VALUES[1] holds the name, even if the switch came last. Declare `"--out=FILE"` for an optional flag that requires a value when present. Check ERR first, then KIND before indexing either list. See [command arguments](./spec.html#command-arguments) for the failure kinds.
+
 ## Capture a child process
 
 Run `build/arnie run examples/processes/capture.arn` on macOS. The space in the final argument stays inside one string. The empty second list gives the program an empty environment. To pass a variable, replace it with `["LANG=C"]`.

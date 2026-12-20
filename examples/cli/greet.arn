@@ -1,0 +1,14 @@
+IT'S SHOWTIME
+    STAY HERE VALUES, SEEN, USAGE, KIND, ITEM, ERR = ioOptions("greet", ["--wave", "NAME"])
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM KIND == "ok"
+            WHAT IF THIS IS A DREAM SEEN[0]
+                TALK TO THE HAND "👋"
+            TALK TO THE HAND "Hello, {VALUES[1]}!"
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM KIND != "help"
+                TALK TO THE HAND "{KIND} {ITEM}"
+                ioStatus(2)
+            TALK TO THE HAND USAGE
+    I GUESS NOT
+        ioStatus(1)

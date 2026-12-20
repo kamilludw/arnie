@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.46.0 · CLI options
+
+Run `make` and `build/arnie run examples/cli/greet.arn -- --wave Ada` to [parse command arguments](./guide.html#parse-command-arguments). Native and bootstrap programs can declare up to 256 flags and positional arguments with ioOptions. Usage and parse failures are returned to the caller. Existing syntax, independent compilation and public IR remain unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.45.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.45.0 · Processes and environment
 
 Run `make` and `build/arnie run examples/processes/capture.arn` to [capture a child process](./guide.html#capture-a-child-process) with explicit arguments and environment. The mixed compiler and C bootstrap add effectful `ioRun` on macOS. It waits without a timeout and retains up to 65,536 merged output bytes. Existing calls, independent compiler and public IR remain unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.44.0/build/arnie`. See [measurements](./performance.html).
