@@ -1,0 +1,239 @@
+// Generated native runtime. Input is valid UTF-8, possibly with embedded NULs.
+#define JSON_SITE int line, int column, size_t start, size_t end
+typedef struct {
+    const char *data;
+    size_t size, pos;
+    List tokens;
+    int line, column; size_t start, end;
+} JsonReader;
+
+static int jsonPeek(JsonReader *r) {
+    return r->pos < r->size ? (unsigned char)r->data[r->pos] : -1;
+}
+
+static void jsonSpace(JsonReader *r) {
+    for (;;) {
+        int c = jsonPeek(r);
+        if (c != ' ' && c != 9 && c != 10 && c != 13) return;
+        ++r->pos;
+    }
+}
+
+static String *jsonToken(JsonReader *r, const char *data, size_t size) {
+    Part part = {data,size};
+    String *s = build_string(&part,1,r->line,r->column,r->start,r->end);
+    List next = list_append(r->tokens,&s,sizeof s,JSON_STRING);
+    arcList(r->tokens,0);
+    r->tokens = next;
+    arc(s,0);
+    return s; // borrowed from the token list
+}
+
+static void jsonPunctuation(JsonReader *r) {
+    jsonToken(r,r->data+r->pos++,1);
+    jsonSpace(r);
+}
+
+static int jsonHex(JsonReader *r) {
+    int value = 0;
+    for (int i=0; i<4; ++i) {
+        int c = jsonPeek(r);
+        if (c >= '0' && c <= '9') c -= '0';
+        else if (c >= 'A' && c <= 'F') c -= 'A'-10;
+        else if (c >= 'a' && c <= 'f') c -= 'a'-10;
+        else return -1;
+        value = 16*value+c;
+        ++r->pos;
+    }
+    return value;
+}
+
+// Called with the cursor on the character following a backslash.
+static const char *jsonEscape(JsonReader *r, JsonBuffer *b) {
+    int c = jsonPeek(r);
+    if (c != 'u') {
+        static const char codes[] = "\"\\/bfnrt";
+        static const char decoded[] = "\"\\/\b\f\n\r\t";
+        const char *p = c > 0 ? strchr(codes,c) : NULL;
+        if (!p) return "escape";
+        jsonAppend(b,decoded+(p-codes),1);
+        ++r->pos;
+        return NULL;
+    }
+    ++r->pos;
+    int cp = jsonHex(r);
+    if (cp < 0) return "hex digit";
+    if (cp >= 0xdc00 && cp <= 0xdfff) {
+        r->pos -= 6;
+        return "unpaired surrogate";
+    }
+    if (cp >= 0xd800 && cp <= 0xdbff) {
+        if (r->size-r->pos < 2 || memcmp(r->data+r->pos,"\\u",2)) return "low surrogate";
+        r->pos += 2;
+        int low = jsonHex(r);
+        if (low < 0) return "hex digit";
+        if (low < 0xdc00 || low > 0xdfff) {
+            r->pos -= 6;
+            return "low surrogate";
+        }
+        cp = 0x10000 + (cp-0xd800)*1024 + low-0xdc00;
+    }
+    int n = cp < 128 ? 1 : cp < 2048 ? 2 : cp < 65536 ? 3 : 4;
+    char bytes[4];
+    for (int i=n-1; i>0; --i) {
+        bytes[i] = (char)(128 | (cp & 63));
+        cp >>= 6;
+    }
+    bytes[0] = (char)(cp | (int[]){0,0,192,224,240}[n]);
+    jsonAppend(b,bytes,n);
+    return NULL;
+}
+
+static const char *jsonString(JsonReader *r, Map *keys) {
+    size_t opening = r->pos++;
+    JsonBuffer b = {0};
+    jsonText(&b,"s:");
+    const char *error = NULL;
+    for (;;) {
+        int c = jsonPeek(r);
+        if (c < 32) {
+            error = c < 0 ? "closing quote" : "control";
+            break;
+        }
+        ++r->pos;
+        if (c == 34) {
+            String *s = jsonToken(r,b.data,b.used);
+            if (!keys) break;
+            if (map_find(*keys,s)) {
+                r->pos = opening;
+                error = "duplicate key";
+                break;
+            }
+            Map next = map_put(*keys,s,&s,sizeof s,JSON_STRING);
+            arcMap(*keys,0);
+            *keys = next;
+            break;
+        }
+        if (c == 92) {
+            error = jsonEscape(r,&b);
+            if (error) break;
+        } else jsonAppend(&b,r->data+r->pos-1,1);
+    }
+    free(b.data);
+    return error;
+}
+
+static int jsonDigits(JsonReader *r) {
+    size_t start = r->pos;
+    while (jsonPeek(r) >= '0' && jsonPeek(r) <= '9') ++r->pos;
+    return r->pos != start;
+}
+
+static const char *jsonAtom(JsonReader *r) {
+    size_t from = r->pos;
+    int c = jsonPeek(r);
+    const char *word = c == 't' ? "true" : c == 'f' ? "false" : c == 'n' ? "null" : NULL;
+    if (word) {
+        while (*word) {
+            if (jsonPeek(r) != *word++) return "literal";
+            ++r->pos;
+        }
+    } else {
+        if (c == '-') ++r->pos;
+        if (jsonPeek(r) == '0') {
+            ++r->pos;
+            if (jsonPeek(r) >= '0' && jsonPeek(r) <= '9') return "leading zero";
+        } else if (!jsonDigits(r)) return c == '-' ? "digit" : "value";
+        if (jsonPeek(r) == '.') {
+            ++r->pos;
+            if (!jsonDigits(r)) return "digit";
+        }
+        if (jsonPeek(r) == 'e' || jsonPeek(r) == 'E') {
+            ++r->pos;
+            if (jsonPeek(r) == '-' || jsonPeek(r) == '+') ++r->pos;
+            if (!jsonDigits(r)) return "digit";
+        }
+    }
+    jsonToken(r,r->data+from,r->pos-from);
+    return NULL;
+}
+
+static const char *jsonValue(JsonReader *r, int depth) {
+    int c = jsonPeek(r);
+    if (c == 34) return jsonString(r,NULL);
+    if (c != '[' && c != '{') return jsonAtom(r);
+    if (depth == 64) return "depth";
+    int close = c == '[' ? ']' : '}';
+    jsonPunctuation(r);
+    Map keys = {0};
+    const char *error = NULL;
+    if (jsonPeek(r) != close) for (;;) {
+        if (c == '{') {
+            if (jsonPeek(r) != 34) { error = "key"; break; }
+            error = jsonString(r,&keys);
+            if (error) break;
+            jsonSpace(r);
+            if (jsonPeek(r) != ':') { error = "colon"; break; }
+            jsonPunctuation(r);
+        }
+        error = jsonValue(r,depth+1);
+        if (error) break;
+        jsonSpace(r);
+        if (jsonPeek(r) == close) break;
+        if (jsonPeek(r) != ',') { error = "comma"; break; }
+        jsonPunctuation(r);
+    }
+    arcMap(keys,0);
+    if (!error) jsonPunctuation(r);
+    return error;
+}
+
+static const char *jsonRead(JsonReader *r) {
+    jsonSpace(r);
+    const char *error = jsonValue(r,0);
+    if (error) return error;
+    jsonSpace(r);
+    return r->pos == r->size ? NULL : "trailing";
+}
+
+static List jsonParse(String *s, JSON_SITE) {
+    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end};
+    if (!jsonRead(&r)) return r.tokens;
+    arcList(r.tokens,0);
+    return (List){0};
+}
+
+static OptString jsonError(String *s, JSON_SITE) {
+    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end};
+    const char *error = jsonRead(&r);
+    arcList(r.tokens,0);
+    if (!error) return (OptString){0};
+    char message[80];
+    int n = snprintf(message,sizeof message,"byte %zu: %s",r.pos,error);
+    if (n < 0 || n >= (int)sizeof message) abort();
+    Part part = {message,(size_t)n};
+    return (OptString){1,build_string(&part,1,line,column,start,end)};
+}
+
+static OptString jsonEncode(List tokens, JSON_SITE) {
+    JsonBuffer b = {0};
+    for (int64_t i=0; i<tokens.length; ++i) {
+        String *s = ((String **)tokens.store->items)[i];
+        if (!s->length) { free(b.data); return (OptString){0}; }
+        if (s->length >= 2 && !memcmp(s->bytes,"s:",2)) {
+            String text = {.bytes=s->bytes+2,.length=s->length-2};
+            jsonQuote(&b,&text);
+        } else jsonAppend(&b,s->bytes,s->length);
+    }
+    // Reparse to check grammar, duplicate keys and exact token boundaries.
+    JsonReader r = {b.data,b.used,0,{0},line,column,start,end};
+    int valid = !jsonRead(&r) && r.tokens.length == tokens.length;
+    for (int64_t i=0; valid && i<tokens.length; ++i)
+        valid = same(((String **)tokens.store->items)[i],((String **)r.tokens.store->items)[i]);
+    arcList(r.tokens,0);
+    Part part = {b.data,b.used};
+    String *out = valid ? build_string(&part,1,line,column,start,end) : NULL;
+    free(b.data);
+    return (OptString){valid,out};
+}
+#undef JSON_SITE

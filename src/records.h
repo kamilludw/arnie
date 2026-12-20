@@ -508,6 +508,19 @@ static void collect_records(void) {
         };
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_json || has_logging) {
+        static const char *const chunks[] = {
+#include "../build/json_text.inc"
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
+    if (has_json) {
+        static const char *const chunks[] = {
+#include "../build/json_values.inc"
+        };
+        emit("enum { JSON_STRING = %d };\n",STR);
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_text) {
         static const char *const chunks[] = {
 #include "../build/string_ops.inc"

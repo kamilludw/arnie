@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
+static bool has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -233,7 +233,7 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_json || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -259,6 +259,8 @@ static void next_line(void) {
                     has_fields = true;
                 if (!strncmp(p,"regex",5) && p[5+strspn(p+5," ")] == '(')
                     has_lists = has_regex = true;
+                if (!strncmp(p,"jsonParse",9) || !strncmp(p,"jsonEncode",10) || !strncmp(p,"jsonError",9))
+                    has_lists = has_maps = has_json = true;
                 if (!has_text) {
                     static const char *const names[] = {"join","trim","split","search","replace"};
                     for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
@@ -642,6 +644,9 @@ static Value builtin(Type scope, const char *start) {
         {TIME_SCOPE,"offsetSeconds","offset_seconds",-1-INT,{INT,STR},2,false,false},
         {TIME_SCOPE,"parse","parse_time",-1-INT,{STR},1,false,false},
         {TIME_SCOPE,"format","format_time",-1-STR,{INT},1,false,true},
+        {STR,"jsonParse","jsonParse",LIST+STR,{STR},1,false,true},
+        {STR,"jsonEncode","jsonEncode",-1-STR,{LIST+STR},1,false,true},
+        {STR,"jsonError","jsonError",-1-STR,{STR},1,false,true},
         {STR,"concat","concat",STR,{STR,STR},2,false,true},
         {STR,"regex","text_regex",LIST+INT,{STR,STR},2,false,false},
         {STR,"search","text_search",-1-INT,{STR,STR},2,false,false},
