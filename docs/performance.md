@@ -2263,3 +2263,5 @@ Run `python3 tests/profiling.py build/arnie --measure` and repeat with `build/bo
 | Bootstrap | 57.762 | 60.509 | 4.8% |
 
 In a separate mixed run HOT received 20 CPU samples and no allocations. LABEL received one sample and 100,000 allocations with 31 bytes live at peak. Sample counts vary with host timer resolution. The measurement does not predict overhead on applications with many short calls, long-lived objects or competing threads.
+
+On this Mac, a fresh archive of v0.82.2 took 215.24 s for `make verify`. The candidate took 378.84 s for `make sanitize` and 297.10 s for the following `make verify`. These single wall times include builds and concurrent work. At 394a819 with Apple Clang 21, `make bench BASELINE=/path/to/v0.82.2/build/arnie` took 2.04 s. Across nine pairs, medians for baseline and candidate were 3.5782 and 3.4131 ms to check 4,000 bindings, 34.9983 and 34.9260 ms to build and 9.6923 and 9.6383 ms to run the recurrence. Both passed output checks and emitted 8,652 C bytes and a 33,432-byte executable. No timing warnings appeared. These standard workloads leave profiling off.
