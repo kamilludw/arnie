@@ -206,5 +206,100 @@ static OptString url_resolve(String *base, String *ref, URL_SITE) {
     free(buf);
     return (OptString){1,result};
 }
+
+// Split before decoding so an escaped slash cannot introduce a boundary.
+enum { ROUTE_DEPTH = 32, ROUTE_RULES = 128, ROUTE_BYTES = 4096 };
+
+static int route_split(Part path, Part *parts) {
+    if (!path.length || path.length>ROUTE_BYTES || path.bytes[0]!='/') return -1;
+    if (path.length==1) return 0;
+    int count = 0;
+    for (size_t i=1, begin=1; i<=path.length; ++i) {
+        if (i<path.length && path.bytes[i]!='/') continue;
+        if (begin==i || count==ROUTE_DEPTH) return -1;
+        parts[count++] = (Part){path.bytes+begin,i-begin};
+        begin = i+1;
+    }
+    return count;
+}
+
+static int route_equal(Part a, Part b) {
+    return a.length==b.length && !memcmp(a.bytes,b.bytes,a.length);
+}
+
+enum { ROUTE_TEXT = 1, ROUTE_INT, ROUTE_LITERAL };
+static int route_kind(Part p) {
+    if (route_equal(p,(Part){":string",7})) return ROUTE_TEXT;
+    if (route_equal(p,(Part){":int",4})) return ROUTE_INT;
+    for (size_t i=0; i<p.length; ++i)
+        if (!url_plain((unsigned char)p.bytes[i])) return 0;
+    return ROUTE_LITERAL;
+}
+
+static void route_push(List *list, String *value) {
+    List next = list_append(*list,&value,sizeof value,URL_STRING);
+    arcList(*list,0);
+    *list = next;
+}
+
+static List url_route(String *target, List rules, URL_SITE) {
+    List result = {0};
+    Url url;
+    if (rules.length>ROUTE_RULES || target->length>ROUTE_BYTES ||
+        !url_read(target,&url) || url.field[URL_SCHEME].length ||
+        url.field[URL_AUTH].length || url.field[URL_FRAGMENT].length) return result;
+    Part path[ROUTE_DEPTH], rule[ROUTE_DEPTH];
+    int depth = route_split(url.field[URL_PATH],path);
+    if (depth<0) return result;
+    String *values[ROUTE_DEPTH];
+    int numeric[ROUTE_DEPTH], used = 0;
+    for (; used<depth; ++used) {
+        String raw = {.bytes=path[used].bytes,.length=path[used].length};
+        OptString decoded = query_decode(&raw,URL_AT);
+        if (!decoded.present) goto cleanup;
+        values[used] = decoded.value;
+        numeric[used] = parse_int(decoded.value).present;
+    }
+
+    String **patterns = rules.length ? (String **)rules.store->items : NULL;
+    String *winner = NULL;
+    uint64_t best = 0;
+    for (int i=0; i<rules.length; ++i) {
+        Part pattern = view(patterns[i]);
+        for (int j=0; j<i; ++j)
+            if (route_equal(pattern,view(patterns[j]))) goto cleanup;
+        int count = route_split(pattern,rule);
+        if (count<0) goto cleanup;
+        int match = count==depth;
+        // Two bits per segment give lexicographic precedence at equal depth.
+        uint64_t rank = 0;
+        for (int k=0; k<count; ++k) {
+            int kind = route_kind(rule[k]);
+            if (!kind) goto cleanup;
+            rank = (rank<<2) | kind;
+            if (!match) continue;
+            if (kind==ROUTE_INT) match = numeric[k];
+            if (kind==ROUTE_LITERAL) match = route_equal(rule[k],view(values[k]));
+        }
+        if (match && (!winner || rank>best)) {
+            best = rank;
+            winner = patterns[i];
+        }
+    }
+    if (winner) {
+        route_push(&result,winner);
+        route_split(view(winner),rule);
+        for (int i=0; i<depth; ++i)
+            if (route_kind(rule[i])!=ROUTE_LITERAL) route_push(&result,values[i]);
+    } else {
+        Part empty = {"",0};
+        String *miss = build_string(&empty,1,URL_AT);
+        route_push(&result,miss);
+        arc(miss,0);
+    }
+cleanup:
+    while (used) arc(values[--used],0);
+    return result;
+}
 #undef URL_SITE
 #undef URL_AT

@@ -81,6 +81,10 @@ test: build/arnie build/independent
 	python3 tests/http_client.py build/bootstrap
 	sh tests/milestones/0.62.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.62.0.sh "$(CURDIR)/build/bootstrap"
+	sh tests/milestones/0.66.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.66.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/routes.py build/arnie
+	python3 tests/routes.py build/bootstrap
 	python3 tests/urls.py build/arnie
 	python3 tests/urls.py build/bootstrap
 	sh tests/milestones/0.61.0.sh "$(CURDIR)/build/arnie"
