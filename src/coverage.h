@@ -15,7 +15,8 @@ static int point_count, point_capacity;
 static int add_point(Span at, PointKind kind) {
     if (point_count == point_capacity)
         points = grow(points,&point_capacity,sizeof *points);
-    points[point_count] = (Point){at,current->name,kind,false};
+    const char *name = current->contract ? current->method : current->name;
+    points[point_count] = (Point){at,name,kind,false};
     return point_count++;
 }
 

@@ -46,7 +46,10 @@ static int execute_case(const char *dest, int value, FILE *capture, FILE *detail
     if (!pid) {
         if (dup2(fileno(capture),STDOUT_FILENO)<0 || dup2(fileno(details),STDERR_FILENO)<0)
             _exit(2);
-        if (coverage_file && dup2(fileno(coverage_file),3)<0) _exit(2);
+        if (coverage_file && fileno(coverage_file) != 3) {
+            if (dup2(fileno(coverage_file),3)<0) _exit(2);
+            close(fileno(coverage_file));
+        }
         execl(dest,dest,index,(char *)NULL);
         _exit(2);
     }
