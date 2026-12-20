@@ -239,3 +239,30 @@ static Value list_chain(Value a) {
     temporary(out);
     return out;
 }
+
+static Value bounded_workers(void) {
+    if (!take("(")) fail(5,"expected '(' after task.workers");
+    Value xs = read_value(expr(1));
+    if (xs.type < LIST || xs.type >= MAP) diagnostic(10,xs.at,none,"expected a list");
+    if (!take(",")) fail(21,"expected worker count after list");
+    Value limit = read_value(expr(1));
+    expect(limit,INT);
+    if (!limit.known || limit.value < 1 || limit.value > 32)
+        diagnostic(10,limit.at,none,"expected constant worker count from 1 to 32");
+    if (!take(",")) fail(21,"expected worker function");
+    spaces();
+    char *start = cur, key[64];
+    reference_name(key);
+    Span at = span(start,strlen(key));
+    Function *f = lookup(key);
+    if (!f) diagnostic(7,at,none,"expected a local worker function");
+    if (f->effect) diagnostic(18,at,f->decl,"worker must be pure");
+    if (!worker_signature(f) || f->params[0].type != xs.type-LIST)
+        diagnostic(10,at,f->decl,"expected a worker taking one unmanaged item and returning an unmanaged enum");
+    if (!take(")")) fail(21,"expected ')' after worker function");
+    Value out = {.id=++temp,.type=LIST+f->result};
+    emit("List v%d=runWorkers(v%d,v%d,stripe%d,sizeof(%s),%d);\n",
+         out.id,xs.id,limit.id,f->id,ctype_name(f->result),f->result);
+    temporary(out);
+    return out;
+}

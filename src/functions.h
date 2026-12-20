@@ -315,6 +315,33 @@ static bool task_safe(Function *f) {
     return true;
 }
 
+static bool worker_signature(Function *f) {
+    return task_safe(f) && f->arity == 1 && !f->result_count &&
+           f->result >= RECORD && f->result < LIST && records[f->result-RECORD].enumeration;
+}
+
+static void worker_pool(void) {
+    emit("typedef struct { unsigned char *src, *dst; size_t first, count, stride; } Stripe;\n"
+         "static List runWorkers(List xs, size_t limit, void *(*fn)(void *), size_t width, int type) {\n"
+         "if (!xs.length) return (List){0};\n"
+         "size_t n=xs.length, k=n<limit ? n : limit;\n"
+         "List ys=list_copy(xs,0,0,n,width,type); Task jobs[32]; Stripe parts[32];\n"
+         "for (size_t i=0;i<k;i++) {\n"
+         "parts[i]=(Stripe){xs.store->items,ys.store->items,i,n,k};\n"
+         "launchTask(&jobs[i],fn,&parts[i]); }\n"
+         "for (size_t i=0;i<k;i++) joinTask(&jobs[i]);\n"
+         "ys.length=xs.length; ys.store->used=n; return ys; }\n");
+    for (int i=0; i<function_count; i++) {
+        Function *f = &functions[i];
+        if (!worker_signature(f)) continue;
+        emit("static void *stripe%d(void *data) { Stripe *s=data; ++insideTask;\n"
+             "for (size_t i=s->first;i<s->count;i+=s->stride) {\n"
+             "%s x; memcpy(&x,s->src+i*sizeof x,sizeof x);\n",i,ctype_name(f->params[0].type));
+        emit("%s y=fn%d(x); memcpy(s->dst+i*sizeof y,&y,sizeof y); }\n"
+             "--insideTask; return NULL; }\n",ctype_name(f->result),i);
+    }
+}
+
 static void task_workers(void) {
     emit("#include <pthread.h>\n"
          "static _Thread_local int insideTask;\n"
@@ -326,6 +353,7 @@ static void task_workers(void) {
          "#endif\n"
          "t->started=0; fn(data);\n}\n"
          "static void joinTask(Task *t) { if(t->started && pthread_join(t->thread,NULL)) abort(); }\n");
+    if (has_workers) worker_pool();
     for (int i=0; i<function_count; i++) {
         Function *f = &functions[i];
         if (!task_safe(f)) continue;

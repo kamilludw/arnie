@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
+static bool has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
@@ -234,7 +234,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -251,6 +251,7 @@ static void next_line(void) {
                 }
                 p++;
                 while (*p == ' ') p++;
+                if (!strncmp(p,"workers",7)) has_workers = has_tasks = has_lists = true;
                 if (!strncmp(p,"deadline",8)) has_deadlines = true;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
@@ -862,8 +863,9 @@ static Value atom(Type context) {
         }
     }
     cur = prefix;
-    if (has_deadlines && task_prefix()) {
-        if (!take("snapshot") || !take("(")) fail(3,"expected task.snapshot(handle)");
+    if ((has_workers || has_deadlines) && task_prefix()) {
+        if (take("workers")) return bounded_workers();
+        if (!has_deadlines || !take("snapshot") || !take("(")) fail(3,"expected task.snapshot(handle)");
         int handle = deadline_handle();
         if (!take(")")) fail(5,"missing closing parenthesis");
         emit("int64_t v%d = taskSnapshot(&d%d);\n",++temp,handle);
