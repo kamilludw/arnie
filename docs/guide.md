@@ -2680,7 +2680,7 @@ The settings are integers. Choose 1 through 32 slots and a budget of 1 through 2
 
 Run `sh tests/milestones/0.70.0.sh "$PWD/build/arnie"` from the repository root for a repeatable load, lock, recovery and restart test.
 
-### Document a public API
+## Document a public API
 
 Save this program as `demo.arn`. The comment above DOUBLE explains its contract. The test shows what happens at zero.
 
@@ -2705,7 +2705,7 @@ The program prints 42. Open api.html to see the public signature, its pure effec
 
 Use trusted sources. The command compiles and executes all root tests with your permissions. It checks imported tests without running or displaying them. A library may have no tests. Each public declaration still needs a nonempty `##` line directly above it.
 
-## Vendor dependencies
+### Vendor dependencies
 
 A lock identifies the exact package bytes a build needs. Use `vendor` to copy them into the project for a machine without the registry. This example prints 9 with an empty build cache. The build report names arnie.vendor/MATHS/1.9.0/version.arn and records its digest.
 

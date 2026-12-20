@@ -34,6 +34,8 @@ The harness warms up once and alternates execution order over nine timed samples
 
 On Apple silicon with an optimized candidate build, run `build/arnie check examples/documentation.arn` and `build/arnie doc examples/documentation.arn` once each to warm up, then time nine separate invocations of each command including startup. During concurrent verification, the median was 2.005 ms for checking and 73.113 ms for documentation. Every page matched byte for byte (292 bytes). Documentation includes C compilation, linking and one native example. This small input does not estimate the cost of a large suite.
 
+With `make bench BASELINE=/path/to/0.74.0/arnie`, checking 4,000 bindings took a median 3.4030 ms on the baseline and 3.4004 ms on the candidate. Both generated 8,314 C bytes for the native workload and passed the checksum check. The harness reported no timing warnings. These results cover the existing workloads and do not establish a speedup.
+
 ## 0.3.1 local lookup measurement
 
 On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, the paired 4,000-binding check produced these elapsed times in milliseconds. Each row lists its nine samples in collection order. Execution order alternated between rounds.
