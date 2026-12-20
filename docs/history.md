@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.74.0 · Vendoring and offline builds
+
+Run `make`, `build/arnie run examples/vendored` and `sh tests/milestones/0.74.0.sh "$PWD/build/arnie"`. The example prints 9 without a registry. [Vendor dependencies](./guide.html#vendor-dependencies) to copy up to 64 locked packages. The reserved arnie.vendor directory requires both root metadata files and disables registry fallback and upgrades. Move it aside to resume registry use. See [measurements](./performance.html).
+
 ## 0.73.0 · Dependency lockfiles
 
 Run `make`, `build/arnie run examples/locked` and `sh tests/milestones/0.73.0.sh "$PWD/build/arnie"`. The example prints 9 with both releases installed. Use [lock and upgrade](./guide.html#lock-dependencies) to pin or refresh the full offline selection. Projects without arnie.lock keep resolving as before. The loader verifies SHA-256 over manifests and package sources for up to 64 packages. See [measurements](./performance.html).

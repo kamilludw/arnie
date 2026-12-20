@@ -28,12 +28,12 @@
 (* arnie.mod is separate from source. Root identities have one component.
    Import components match the source import including any legacy spelling. *)
 moduleManifest = "module ", upperName, { ".", moduleName }, ? LF byte ?, { requirement } ;
-(* Requirements belong only to the root and registry manifests. *)
+(* Requirements belong only to the root and package manifests, including vendored copies. *)
 requirement = "require ", upperName, " >=", release, " <", release, ? LF byte ? ;
 release = component, ".", component, ".", component ;
 component = digit, { digit } ; (* 1 to 6 digits, no leading zero except 0 *)
 
-(* arnie.lock follows package discovery order. *)
+(* arnie.lock follows package discovery order in both registry and vendor mode. *)
 lockfile = "root ", sha256, ? LF byte ?, { upperName, " ", release, " ", sha256, ? LF byte ? } ;
 sha256 = ? 64 lowercase hexadecimal digits ? ;
 

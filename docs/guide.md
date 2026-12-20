@@ -2680,6 +2680,23 @@ The settings are integers. Choose 1 through 32 slots and a budget of 1 through 2
 
 Run `sh tests/milestones/0.70.0.sh "$PWD/build/arnie"` from the repository root for a repeatable load, lock, recovery and restart test.
 
+### Vendor dependencies
+
+A lock identifies the exact package bytes a build needs. Use `vendor` to copy them into the project for a machine without the registry. This example prints 9 with an empty build cache. The build report names arnie.vendor/MATHS/1.9.0/version.arn and records its digest.
+
+```sh
+make
+project=$(mktemp -d)
+cp -R examples/locked/. "$project/"
+build/arnie vendor "$project"
+mv "$project/registry" "$project/unused"
+mkdir "$project/cache"
+build/arnie build "$project/main.arn" -o "$project/app" --cache "$project/cache" --manifest
+"$project/app"
+```
+
+Commit arnie.vendor alongside arnie.mod, arnie.lock and your local sources. The compiler checks the locked bytes on every build. Repeating `vendor` verifies an existing copy. If a file is stale, restore the trusted copy. To refresh deliberately, move arnie.vendor aside, restore the registry, run `upgrade`, review the new lock and run `vendor` again. Keep a trusted copy of the lock to verify provenance.
+
 ### Lock dependencies
 
 Use `build/arnie lock PROJECT` to record the versions and contents of every selected dependency in arnie.lock. Commit the file with arnie.mod and keep the selected registry releases available locally. A teammate who installs another compatible release can still build the same selection offline.
