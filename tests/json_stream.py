@@ -92,6 +92,12 @@ IT'S SHOWTIME
     run(b'1'*256+b'[]', "1"*256, 256, "[]", 258)
     run(b'1'*257, problem="byte 256: size")
     run(b'"'+b'x'*255+b'"', problem="byte 256: size")
+    # Force the size boundary through every byte of a valid scalar and escape.
+    for scalar in ["😀", "雪", "é", r"\uD834\uDD1E"]:
+        data = scalar.encode()
+        for room in range(len(data)+1):
+            run(b'"' + b'x'*(255-room) + data + b'"', problem="byte 256: size")
+    run(b'"'+b'x'*253+b'\xf0x"', problem="byte 254: invalid UTF-8")
     value = '"😀\\uD834\\uDD1E"'.encode()
     for split in range(1, len(value)):
         length = 65536 - split + len(value)
