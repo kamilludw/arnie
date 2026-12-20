@@ -2153,3 +2153,7 @@ On the same host a clean archived v0.79.1 `make verify` took 237.33 s. The candi
 ## Property testing costs
 
 On Darwin arm64, run `build/arnie test examples/properties.arn --property SQUARE --seed 42` once to warm up and nine times for timing. Repeat on a copy replacing `>= 0` with `< 100`. During concurrent verification the optimized compiler took a median 269.986 ms for 100 passing trials and 109.346 ms for a failure on trial 1 at 656 reduced to SQUARE(10). Each command included compilation, linking and a child process per probe. Every status, stdout and empty stderr matched. These measurements include launch costs and give no throughput guarantee for other predicates.
+
+With `make bench BASELINE=/path/to/0.79.2/build/arnie`, nine-sample medians for checking 4,000 bindings were 4.2000 ms on the baseline and 4.2198 ms on the candidate. Recurrence medians were 11.6175 and 12.3321 ms respectively. Both emitted 8,652 C bytes and passed checksum validation. The paired run took 2.309 s with both compilers already built and reported no warnings.
+
+A clean v0.79.2 archive took 216.78 s for `make verify`. The corrected candidate took 345.61 s for `make sanitize` and 236.90 s for the subsequent `make verify`. A separate verification of the candidate in the working tree took 208.90 s. These wall times include concurrent host activity and full-suite builds.
