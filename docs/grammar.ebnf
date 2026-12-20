@@ -274,3 +274,5 @@ DEDENT      = ? pop one indentation level ? ;
 (* ioSqlOpen, ioSqlPrepare, ioSqlStep, ioSqlNull, ioSqlInt and ioSqlText
    use guarded two-result calls. ioSqlExec, ioSqlBindInt, ioSqlBindText
    and ioSqlBindNull use ordinary single-result calls returning IoError?. *)
+
+(* The lsp command accepts the same standalone compilation unit. Editor messages are outside the source grammar. *)

@@ -2001,3 +2001,9 @@ Run `build/arnie check examples/locked` and `build/arnie check examples/locked/m
 On Darwin arm64 with Apple Clang 21 at 757f4da, `make bench BASELINE=/path/to/0.73.0/build/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 3.832 and 3.664 for 4,000 bindings, 38.832 and 38.015 for native building and 10.375 and 10.351 for execution. Each emitted 8,314 C bytes. Check peak RSS was unchanged at 2,637,824 bytes.
 
 Run `build/arnie check examples/locked` and `build/arnie check examples/vendored` with the candidate. After one warmup each, nine alternating pairs of captured Python subprocess launches gave medians of 2.086 and 2.259 ms respectively. Both exited zero with empty streams. This includes startup and hashing one release while sanitizer tests ran on the same host. It does not estimate copying time or large graph costs.
+
+## 0.76.0 · Language server core
+
+On Darwin arm64 with Apple Clang 21 at 930924e and VERSION 0.76.0, `make bench BASELINE=/path/to/0.75.0/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 3.643 and 3.613 for 4,000 bindings, 36.754 and 36.664 for native build and 10.411 and 10.484 for the recurrence. Both emitted 8,314 C bytes.
+
+After one warmup for each command, nine Python subprocess launches of `sh tests/milestones/0.76.0.sh "$PWD/build/arnie"` took a median 102.851 ms. Nine launches of `python3 tests/editor.py build/arnie` took a median 102.637 ms. Both check the replies. The first includes a separate compiler diagnostic and repair, the second two open buffers and several changes. Times include Python startup and competing tests. They do not estimate individual keystroke latency or large file costs. The previous release rejects lsp.

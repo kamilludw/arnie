@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.76.0 · Language server core
+
+Run `make`, `build/arnie run examples/editor/main.arn` and `sh tests/milestones/0.76.0.sh "$PWD/build/arnie"`. [Connect an editor](./guide.html#connect-an-editor) using `arnie lsp` and Python 3.9 or later. Both compiler builds now accept incremental UTF-16 edits to standalone buffers and publish the first diagnostic. Hover and completion use checked top-level symbols. Existing syntax and command behavior are unchanged. See [measurements](./performance.html).
+
 ## 0.75.0 · Documentation generator
 
 Run `make`, `build/arnie doc examples/documentation.arn > api.html` and `sh tests/milestones/0.75.0.sh "$PWD/build/arnie"`. The new command [documents public declarations](./guide.html#document-a-public-api) and executes root tests as examples. Imported tests remain check-only. Existing syntax and commands are unchanged. The mixed compiler and bootstrap require a native C toolchain. See [measurements](./performance.html).

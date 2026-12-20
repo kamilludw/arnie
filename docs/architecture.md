@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Language server
+
+The mixed compiler and bootstrap embed src/lsp.py and launch it with Python isolated mode on `lsp`. The server treats document URIs as opaque keys and checks snapshots serially in a private temporary directory. It never executes user code or writes the editor’s file. Each accepted revision runs `context --module .` on the snapshot. On success the server caches signatures and identifier byte offsets from `--name-sites check`. On failure it runs `check --json` for the primary diagnostic. Processes isolate the compiler’s global state. Changes are incremental at the protocol boundary. Each analysis checks the full document twice. Hover and completion reuse cached data until the next revision or close.
+
 ## API documentation
 
 The mixed driver and C bootstrap route `doc` through native test generation. During the body pass, `src/documentation.h` matches exported lines to the collected function table in source order and looks up nominal types in the current module. It reads method effects from interface requirements and error variants from the guarded result type. The renderer escapes source text into a temporary file. The runner suppresses its normal report, sends failures to stderr and copies the page to stdout only after the last successful example. A library with no examples still compiles and links a test runner.

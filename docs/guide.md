@@ -1485,7 +1485,23 @@ Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/
 
 The comparison pass reads a single file and checks scalar functions and simple enum matches. Expression analysis stops after 128 recursive steps. Use the bootstrap check for all build decisions. Some valid programs are rejected and some invalid ones can pass. See [comparison limits](./spec.html#comparison-check).
 
+## Connect an editor
+
+Set your editor’s language server command to the absolute path of `build/arnie`, pass `lsp` as its only argument and select stdio transport. Open `examples/editor/main.arn`.
+
+```text
+LEARN IT WELL DOUBLE(N: int) int
+    TAKE IT BACK N * 2
+
+IT'S SHOWTIME
+    TALK TO THE HAND "😀 {DOUBLE(21)}"
+```
+
+Hover over the call to see `DOUBLE(N: int) int`. Ask for completion with the cursor just after `DOU` inside that name. Delete the final E in the call to get E019. Restore the E to clear it. Run `build/arnie run examples/editor/main.arn` to print `😀 42`. To replay the edit without an editor, use `sh tests/milestones/0.76.0.sh "$PWD/build/arnie"`.
+
 ## Current limits
+
+The editor command requires Python 3.9 or later. Each open buffer is a standalone file. Imports from your workspace are unavailable. A failing check clears the symbol list. Queries cover top-level declarations only. See the [protocol limits](./spec.html#editor-protocol).
 
 URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
 
