@@ -6,6 +6,8 @@ struct Stream {
     FILE *file;
     int64_t id, offset;
     int writing, failed;
+    uint64_t line, field, issue_line;
+    const char *issue;
 };
 typedef struct { int64_t r0; OptIoError r1; } IoHandle;
 static Stream *streams;
@@ -18,7 +20,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (!file) return (IoHandle){0,ioOpenError};
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Stream){streams,file,++ioSerial,0,writing,0};
+    *s = (Stream){streams,file,++ioSerial,0,writing,0,1,0,0,NULL};
     streams = s;
     return (IoHandle){s->id,{0}};
 }
@@ -46,6 +48,7 @@ static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
     char buffer[65536];
     size_t n = fread(buffer,1,(size_t)count,s->file);
     s->offset += (int64_t)n;
+    for (size_t i=0; i<n; ++i) if (buffer[i] == 10) ++s->line;
     if (ferror(s->file) || ((!allow_short || !n) && n < (size_t)count && !feof(s->file))) {
         s->failed = 1;
         return (IoResult){&ioEmpty,ioReadError};
@@ -57,21 +60,23 @@ static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
 static IoResult ioReadChunk(int64_t id, int64_t count) { return ioReceive(id,count,0); }
 static IoResult ioReadSome(int64_t id, int64_t count) { return ioReceive(id,count,1); }
 
-static IoHandle ioSubmit(int64_t id, String *data, int allow_short) {
-    Stream *s = *ioFind(id);
-    if (!s || !s->writing) return (IoHandle){0,ioArgumentError};
-    size_t count = data->length;
+static IoHandle ioSubmitBytes(Stream *s, const char *bytes, size_t count, int allow_short) {
     if (allow_short && count > 65536) count = 65536;
     if (count > (size_t)(INT64_MAX - s->offset)) s->failed = 1;
     if (s->failed)
         return (IoHandle){0,ioWriteError};
-    size_t n = fwrite(data->bytes,1,count,s->file);
+    size_t n = fwrite(bytes,1,count,s->file);
     s->offset += (int64_t)n;
     if (ferror(s->file) || ((!allow_short || !n) && n < count)) {
         s->failed = 1;
         return (IoHandle){0,ioWriteError};
     }
     return (IoHandle){(int64_t)n,{0}};
+}
+static IoHandle ioSubmit(int64_t id, String *data, int allow_short) {
+    Stream *s = *ioFind(id);
+    if (!s || !s->writing) return (IoHandle){0,ioArgumentError};
+    return ioSubmitBytes(s,data->bytes,data->length,allow_short);
 }
 static OptIoError ioWriteChunk(int64_t id, String *data) { return ioSubmit(id,data,0).r1; }
 static IoHandle ioWriteSome(int64_t id, String *data) {

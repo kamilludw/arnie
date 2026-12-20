@@ -17,7 +17,7 @@ static int record_capacity;
 static Index record_names;
 static int record_count;
 static Type io_error;
-static bool has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
+static bool has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write"};
 
 static void add_io_error(void) {
@@ -413,6 +413,7 @@ static void detect_host(const char *s, bool *host) {
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
         if (!strncmp(p+1,"Log",3)) *host = has_logging = true;
+        if (!strncmp(p+1,"Csv",3)) *host = has_csv = has_streams = has_lists = true;
         if (!strncmp(p+1,"Options",7)) *host = has_options = has_lists = true;
         if (!strncmp(p+1,"Run",3)) *host = has_capture = has_lists = true;
         if (!strncmp(p+1,"Directory",9)) *host = has_directory = has_lists = true;
@@ -434,7 +435,7 @@ static void collect_records(void) {
     bool host = false;
     next_line();
     while (level >= 0) {
-        if (!has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
+        if (!has_csv || !has_streams || !has_filesystem || !has_directory || !has_capture || !has_options || !has_logging) detect_host(cur,&host);
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -611,8 +612,9 @@ static void collect_records(void) {
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
+        if (has_directory || has_csv)
+            emit("enum { IO_STRING = %d };\ntypedef struct { List r0; OptIoError r1; } IoNames;\n",STR);
         if (has_directory) {
-            emit("enum { IO_STRING = %d };\n",STR);
             emit("%s",
 #include "../build/directory.inc"
             );
@@ -623,6 +625,12 @@ static void collect_records(void) {
         if (has_streams) emit("%s",
 #include "../build/streams.inc"
         );
+        if (has_csv) {
+            static const char *const chunks[] = {
+#include "../build/csv.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
     }
     rewind_records();
 }

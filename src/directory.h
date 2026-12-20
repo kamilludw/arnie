@@ -1,6 +1,5 @@
 #include <dirent.h>
 #include <errno.h>
-typedef struct { List r0; OptIoError r1; } IoNames;
 
 static int compareNames(const void *a, const void *b) {
     return strcmp((*(String *const *)a)->bytes,(*(String *const *)b)->bytes);

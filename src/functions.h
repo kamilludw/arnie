@@ -60,10 +60,14 @@ static Function *callable(const char *s) {
     static Type handle[2] = {INT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};
     static Parameter command[] = {{.type=LIST+STR},{.type=LIST+STR},{.type=INT}};
+    static Parameter row[] = {{.type=INT},{.type=LIST+STR}};
     static Parameter schema[] = {{.type=STR},{.type=LIST+STR}};
     static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
     static Type capture[4] = {INT,BYTES,BOOL};
     static Function host[] = {
+        {.name="ioCsvRead",.arity=1,.params=index,.results=names,.result_count=2},
+        {.name="ioCsvIssue",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioCsvWrite",.arity=2,.params=row},
         {.name="ioOptions",.arity=2,.params=schema,.results=options,.result_count=6},
         {.name="ioRun",.arity=3,.params=command,.results=capture,.result_count=4},
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
