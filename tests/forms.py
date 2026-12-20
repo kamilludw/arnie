@@ -41,7 +41,7 @@ expected = ["a+", "b c", "?a%2B=b+c", "a=+%2b", "a=+%2B", "bad", "bad", "bad", "
 for i, (raw, fields, canonical) in enumerate([
     ("", "", ""), ("?", "?", "?"), ("&&", "", ""),
     ("?b=&a&b=two&&=", "?|b||a||b|two||", "?b=&a=&b=two&="),
-    ("a+=%26%3d=x+%2B", "|a |&=x +", "a+=%26%3D%3Dx+%2B"),
+    ("a+=%26%3d=x+%2B", "|a |&==x +", "a+=%26%3D%3Dx+%2B"),
     ("é=%00%2520~", "|é|\0%20~", "%C3%A9=%00%2520~"),
 ]):
     source += f'''    STAY HERE F{i} = string.formDecode("{raw}")
