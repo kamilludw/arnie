@@ -468,7 +468,7 @@ IT'S SHOWTIME
 
 A parallel suite launches independent calls, then joins all children before the following statement. Bindings become visible after the join. Children cannot share mutable locals or consume sibling results. A failed child never implicitly cancels siblings. No detached tasks.
 
-The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLIT`. Each initializer must call a named pure function in the current module directly. Parameters and results must require no reference counting. This permits integers, floats, booleans and unmanaged records, enums and optionals. It excludes strings, bytes, collections, callbacks and types containing managed values.
+The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLIT`. Each initializer must call a named pure function in the current module directly. Parameters may include immutable reference-counted data such as strings, bytes, collections and records containing them. Callback parameters remain excluded. Results must require no reference counting. Arguments stay live through every join, including early return after a cancellation check. Child updates to local copies preserve the parent value. Ordinary restrictions on mutable captures and handle escape still apply.
 
 Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps still terminate the process. Independent compilation, experimental project checking and public IR exclude this suite.
 
@@ -482,7 +482,7 @@ Use one immutable, unannotated local per handle. Handles cannot escape, be copie
 
 ### Bounded workers
 
-The mixed compiler and bootstrap accept `task.workers(XS, K, F)` as a pure list operation. Evaluate XS once, then K once. Require a list of unmanaged T, an int known at compile time from 1 through 32 and a named pure function F in the current module taking exactly T and returning one unmanaged enum E. Use distinct variants of E for success and each item failure. Existing checked multi-result calls must still be checked inside F before converting to an outcome. A local or imported task takes precedence.
+The mixed compiler and bootstrap accept `task.workers(XS, K, F)` as a pure list operation. Evaluate XS once, then K once. Require a list of T (including managed data), an int known at compile time from 1 through 32 and a named pure function F in the current module taking exactly T and returning one unmanaged enum E. Use distinct variants of E for success and each item failure. Existing checked multi-result calls must still be checked inside F before converting to an outcome. A local or imported task takes precedence.
 
 Return a fresh [E] with one call per item, preserving indices. Never run more than K calls at once in this invocation. Empty input launches nothing. Completion order is unspecified. Wait for all calls before publishing results. Error variants do not cancel other calls. Normal runtime traps still terminate the program. Existing exhaustive matching rules apply. Independent compilation, experimental project checking and public IR exclude this operation.
 

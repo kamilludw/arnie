@@ -147,7 +147,8 @@ match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, DEDENT ;
 (* Exactly one arm per variant. Targets bind immutable payloads or discard with "_". *)
 arm         = recordName, [ "(", target, { ",", target }, ")" ], block ;
 (* Native task bindings require a direct pure call in the current module
-   as initializer. One to 32 bindings. Targets enter the enclosing scope
+   as initializer. Shared data arguments use ordinary expressions.
+   Results must be unmanaged. One to 32 bindings. Targets enter the enclosing scope
    only after every call completes. *)
 parallel    = "HE HAD TO SPLIT", NL, INDENT, binding, NL, { binding, NL }, DEDENT ;
 expressions = expr, { ",", expr } ;

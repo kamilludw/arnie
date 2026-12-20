@@ -54,3 +54,7 @@ IT'S SHOWTIME
 """)
     p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
     assert p.returncode == 1 and "E010: cannot capture a mutable local" in p.stderr, p
+
+example = Path("examples/tasks/sharing.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/sharing.txt").read_bytes()

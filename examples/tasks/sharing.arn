@@ -1,0 +1,15 @@
+LEARN IT WELL SIZE(WORDS: [string], LIMIT: int) int
+    WHAT IF THIS IS A DREAM LIMIT <= 0
+        TAKE IT BACK 0
+    TAKE IT BACK string.length(WORDS[0])
+
+IT'S SHOWTIME
+    STAY HERE NAME = "Ada"
+    STAY HERE WORDS = ["Hello {NAME}"]
+    STAY HERE STOP = task.deadline(10)
+    YOU'RE FIRED STOP
+    HE HAD TO SPLIT
+        STAY HERE A = SIZE(WORDS, 10)
+        STAY HERE B = SIZE(WORDS, task.snapshot(STOP))
+    TALK TO THE HAND A
+    TALK TO THE HAND B

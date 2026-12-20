@@ -2180,7 +2180,31 @@ IT'S SHOWTIME
         TALK TO THE HAND F == PROBLEM.MISSING
 ```
 
-Put one to 32 bindings inside HE HAD TO SPLIT. Each child calls a pure function in this module. Use arguments and results that need no reference counting. The parent copies inputs before launching children. Read results after the suite and check each error separately. A failure leaves the other children running until they finish.
+Put one to 32 bindings inside HE HAD TO SPLIT. Each child calls a pure function in this module. Use results that need no reference counting. The parent takes snapshots of inputs before launching children. Read results after the suite and check each error separately. A failure leaves the other children running until they finish.
+
+## Share a list between tasks
+
+Run `build/arnie run examples/tasks/sharing.arn`. Both calls receive the same list. The first returns the length of Hello Ada, which is 9. The second sees the cancelled deadline at tick zero and returns 0 before reading the word.
+
+```text
+LEARN IT WELL SIZE(WORDS: [string], LIMIT: int) int
+    WHAT IF THIS IS A DREAM LIMIT <= 0
+        TAKE IT BACK 0
+    TAKE IT BACK string.length(WORDS[0])
+
+IT'S SHOWTIME
+    STAY HERE NAME = "Ada"
+    STAY HERE WORDS = ["Hello {NAME}"]
+    STAY HERE STOP = task.deadline(10)
+    YOU'RE FIRED STOP
+    HE HAD TO SPLIT
+        STAY HERE A = SIZE(WORDS, 10)
+        STAY HERE B = SIZE(WORDS, task.snapshot(STOP))
+    TALK TO THE HAND A
+    TALK TO THE HAND B
+```
+
+The parent keeps WORDS alive until both calls finish. You can pass the current value of a mutable binding as an argument. Changes to a child’s local copy leave the original intact. Keep callbacks local and bind an immutable snapshot before capturing a value in a closure.
 
 ## Cancel one child
 
@@ -2254,4 +2278,4 @@ IT'S SHOWTIME
         I += 1
 ```
 
-Choose a constant count from 1 to 32. DOUBLE is a pure function in this module. Give each success or failure a separate variant so that only the success arm has a doubled value. The list keeps the original order, even if the last call finishes first. Use items and outcomes without strings, bytes or other reference-counted fields. A worker can still build temporary strings for its own use.
+Choose a constant count from 1 to 32. DOUBLE is a pure function in this module. Give each success or failure a separate variant so that only the success arm has a doubled value. The list keeps the original order, even if the last call finishes first. Items may contain strings, bytes and other reference-counted data. Outcomes must still need no reference counting.
