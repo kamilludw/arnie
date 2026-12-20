@@ -93,3 +93,9 @@ IT'S SHOWTIME
     run(compiler, "fmt", example, "--check")
     p = run(compiler, "run", example)
     assert not p.stderr and p.stdout == Path("tests/output/cancellation.txt").read_text(), p
+
+    source.write_text(entry + '    TALK TO THE HAND "deadline"\n')
+    assert "taskSnapshot" not in run(compiler, "emit-c", source).stdout
+    source.write_text(entry + root.replace("task.deadline", "task .  deadline") +
+                      "    TALK TO THE HAND task . snapshot(H)\n")
+    assert run(compiler, "run", source).stdout == "9\n"
