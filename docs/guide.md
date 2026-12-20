@@ -3031,3 +3031,28 @@ IT'S SHOWTIME
 ```
 
 For a single empty file, use `ioWithTempFile` with the same callback signature and write directly to PATH. Choose a stable, trusted parent. Keep the temporary root in place until the callback returns. Cleanup unlinks symlinks inside the directory and leaves their targets alone.
+
+## Measure test coverage
+
+Run `build/arnie test examples/coverage.arn --coverage` to see which parts of SCORE the positive case visits.
+
+```text
+LEARN IT WELL DOUBLE(N: int) int
+    TAKE IT BACK N * 2
+
+LEARN IT WELL SCORE(N: int) int
+    WHAT IF THIS IS A DREAM N > 0
+        TAKE IT BACK DOUBLE(N)
+    I GUESS NOT
+        TAKE IT BACK 0
+
+COME OVER AND FIND OUT "positive"
+    NO FEAR SCORE(3) == 6
+
+IT'S SHOWTIME
+    TALK TO THE HAND SCORE(3)
+```
+
+The test passes and reaches three of four function statements. DOUBLE runs in full. SCORE takes only the true branch, so the false outcome and the return on line 8 have `hit` set to false. Add `NO FEAR SCORE(0) == 0` below the first assertion at the same indentation and run the command again to cover both outcomes.
+
+The JSON report combines all ordinary test cases, including failures. It counts each point once. Entry, test and benchmark bodies, expression branches and generated helpers are outside these totals. Use the [coverage specification](./spec.html) for byte positions and limits.

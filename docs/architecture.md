@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native coverage
+
+During serial test emission, the C checker assigns point indices at function statement boundaries, paired loop and conditional outcomes, and explicit match arms. The generated branch helper returns the already evaluated condition. Ordinary code generation omits all probes.
+
+The runner sizes a fresh temporary file to one byte per point. Each test child maps that file shared through descriptor 3 and closes the descriptor. Atomic byte stores allow concurrent workers to record the same hit. Later cases preserve earlier hits. After the last child exits, the parent reads the bytes in source-map order, computes totals and extends the JSON report. Empty maps need no file. Captured program output and failure metadata stay separate.
+
 ## Scoped timer waits
 
 The C checker reuses deadline handle resolution, the effect check for clock reads and optional bool guards. The emitter passes the minimum ancestor cutoff from taskSnapshot and a single evaluated delay to src/timers.h. Each call uses constant stack space after the ancestor walk. It sleeps for the smaller remaining interval using nanosleep, reading the monotonic clock again after wakeup or interruption. No queue, timer thread or heap storage survives a return. Tests substitute a controlled clock and sleep in emitted C.

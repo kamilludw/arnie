@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.81.0 · Coverage reporting
+
+The mixed compiler and bootstrap add [native test coverage](./guide.html#measure-test-coverage) for source functions. Run `make`, `build/arnie test examples/coverage.arn --coverage` and `python3 tests/coverage.py build/arnie`. The JSON map records whether each statement or outcome ran across all ordinary tests. Entry points, test bodies, generated helpers and expression branches are excluded. Source syntax, ordinary test output and independent compilation are unchanged. See [coverage costs](./performance.html#coverage-costs).
+
 ## 0.80.2 · Cancellable timers
 
 The mixed compiler and bootstrap add [task.wait](./guide.html#wait-for-a-cancellable-timer) to existing task scopes. Pure snapshots and independent compilation are unchanged. Each wait blocks one caller and checks cancellation before reporting expiry. Compared with [Go NewTimer](https://pkg.go.dev/time#NewTimer), the call returns a guarded result directly and provides no channel, reset or reusable timer object. Run `make`, `build/arnie run examples/tasks/wait.arn` and `python3 tests/timers.py build/arnie --measure`. See [timer costs](./performance.html#timer-costs).
