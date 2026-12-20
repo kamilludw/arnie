@@ -42,3 +42,10 @@ with tempfile.TemporaryDirectory() as directory:
     assert "fixture=SQUARE(1)" in run("SQUARE", 42, 1, predicate("1 / N > 1")).stdout
     invalid = good + '\nCOME OVER AND FIND OUT "bad"\n    NO FEAR 1\n'
     assert "bool" in run("SQUARE", 42, 1, invalid).stderr
+    # The most recent successful operation is not the predicate's failure site.
+    branch = """LEARN IT WELL BRANCH(N: int) bool
+    WHAT IF THIS IS A DREAM N > 50
+        TAKE IT BACK N * N < 100
+    TAKE IT BACK N + 0 < 10
+"""
+    assert "fixture=BRANCH(10)" in run("BRANCH", 42, 1, branch).stdout
