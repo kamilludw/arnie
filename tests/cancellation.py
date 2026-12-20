@@ -26,6 +26,24 @@ with tempfile.TemporaryDirectory() as d:
         p = subprocess.run([compiler, "check", source], capture_output=True, text=True)
         assert p.returncode == 1 and code in p.stderr, (body, p)
 
+    for result, code in [
+        ("H", "E010"),
+        ("APPLY((X: int) int => H + X)", "E010"),
+        ("APPLY((X: int) int => task.snapshot(H) + X)", "E007"),
+    ]:
+        source.write_text(f"""LEARN IT WELL APPLY(F: (int) => int) int
+    TAKE IT BACK F(1)
+
+LEARN IT WELL ESCAPE() int
+    STAY HERE H = task.deadline(9)
+    TAKE IT BACK {result}
+
+IT'S SHOWTIME
+    TALK TO THE HAND ESCAPE()
+""")
+        p = subprocess.run([compiler, "check", source], capture_output=True, text=True)
+        assert p.returncode == 1 and code in p.stderr, (result, p)
+
     source.write_text("""LEARN IT WELL POLL(LIMIT: int) int
     LIQUID METAL NOW = 4
     REPEAT NOW < 7
@@ -70,3 +88,8 @@ IT'S SHOWTIME
     run("cc", "-std=c17", "-fsanitize=address,undefined", c, "-o", exe)
     p = run(exe)
     assert not p.stderr and p.stdout == "5\n4\n6\n-9223372036854775808\n9223372036854775807\n", p
+
+    example = Path("examples/tasks/cancellation.arn")
+    run(compiler, "fmt", example, "--check")
+    p = run(compiler, "run", example)
+    assert not p.stderr and p.stdout == Path("tests/output/cancellation.txt").read_text(), p
