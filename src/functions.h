@@ -66,6 +66,7 @@ static Function *callable(const char *s) {
     static Parameter row[] = {{.type=INT},{.type=LIST+STR}};
     static Parameter schema[] = {{.type=STR},{.type=LIST+STR}};
     static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
+    static Type line[3] = {BYTES,BOOL};
     static Type capture[4] = {INT,BYTES,BOOL};
     static Parameter codec[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT}};
     static Parameter pack[] = {{.type=LIST+STR},{.type=LIST+BYTES},{.type=LIST+INT},{.type=INT},{.type=INT}};
@@ -122,6 +123,7 @@ static Function *callable(const char *s) {
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
         {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioReadLine",.arity=2,.params=chunk,.results=line,.result_count=3},
         {.name="ioReadSome",.arity=2,.params=chunk,.results=read_file,.result_count=2},
         {.name="ioWriteSome",.arity=2,.params=send,.results=handle,.result_count=2},
         {.name="ioOffset",.arity=1,.params=index,.results=handle,.result_count=2},
@@ -1000,6 +1002,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         if (targets && f->id < 0) {
             const char *result = f == &scoped_stream ? "IoScope" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
+                                 !strcmp(s,"ioReadLine") ? "IoLine" :
                                  !strcmp(s,"ioRun") ? "IoCapture" :
                                  targets == 4 && v.type == LIST+STR ? "IoEntries" :
                                  v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?

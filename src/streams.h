@@ -76,6 +76,48 @@ static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
 static IoResult ioReadChunk(int64_t id, int64_t count) { return ioReceive(id,count,0); }
 static IoResult ioReadSome(int64_t id, int64_t count) { return ioReceive(id,count,1); }
 
+// IR: -
+// Stdio owns read-ahead so CSV, line and chunk calls share one cursor.
+static int ioReadByte(Stream *s) {
+    if (s->offset == INT64_MAX) s->failed = 1;
+    if (s->failed) return EOF;
+    int c = fgetc(s->file);
+    if (c != EOF) ++s->offset;
+    else if (ferror(s->file) || !feof(s->file)) s->failed = 1;
+    return c;
+}
+
+typedef struct { String *r0; int r1; OptIoError r2; } IoLine;
+
+static IoLine ioReadLine(int64_t id, int64_t limit) {
+    Stream *s = ioFile(id);
+    if (!s || s->writing || limit < 0 || limit > 65536)
+        return (IoLine){&ioEmpty,0,ioArgumentError};
+    size_t used = 0, capacity = (size_t)limit + 1;
+    char *buffer = malloc(capacity);
+    if (!buffer) abort();
+    int c;
+    // Keep room for a possible CR. Drain even after a definite overflow.
+    while ((c = ioReadByte(s)) != EOF && c != 10) {
+        if (used < capacity) buffer[used] = (char)c;
+        if (used <= capacity) ++used;
+    }
+    if (c == 10) {
+        ++s->line;
+        if (used && used <= capacity && buffer[used-1] == 13) --used;
+    }
+    IoLine result = {&ioEmpty,0,{0}};
+    if (s->failed) result.r2 = ioReadError;
+    else if (used > (size_t)limit) result.r2 = ioArgumentError;
+    else {
+        Part part = {buffer,used};
+        if (used) result.r0 = build_string(&part,1,0,0,0,0);
+        result.r1 = used || c == 10;
+    }
+    free(buffer);
+    return result;
+}
+
 // IR: io
 static IoHandle ioSubmitBytes(Stream *s, const char *bytes, size_t count, int allow_short) {
     if (allow_short && count > 65536) count = 65536;

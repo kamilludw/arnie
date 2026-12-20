@@ -1,14 +1,3 @@
-// Consume exactly one record through stdio. Leave read-ahead in the FILE
-// so chunk reads and CSV reads share one logical cursor.
-static int csvByte(Stream *s) {
-    if (s->offset == INT64_MAX) s->failed = 1;
-    if (s->failed) return EOF;
-    int c = fgetc(s->file);
-    if (c != EOF) ++s->offset;
-    else if (ferror(s->file) || !feof(s->file)) s->failed = 1;
-    return c;
-}
-
 static IoNames ioCsvRead(int64_t id) {
     Stream *s = ioFile(id);
     if (!s || s->writing) return (IoNames){{0},ioArgumentError};
@@ -21,7 +10,7 @@ static IoNames ioCsvRead(int64_t id) {
     s->issue = NULL;
     for (;;) {
         s->issue_line = s->line;
-        int c = csvByte(s);
+        int c = ioReadByte(s);
         if (s->failed) { s->issue = "read failed"; break; }
         if (c == EOF && state == START && !out.r0.length) break;
         if (state == QUOTED) {
@@ -34,7 +23,7 @@ static IoNames ioCsvRead(int64_t id) {
             state = QUOTED;
             if (!escaped) continue;
         } else if (c == ',' || c == '\n' || c == '\r' || c == EOF) {
-            if (c == '\r' && csvByte(s) != '\n') {
+            if (c == '\r' && ioReadByte(s) != '\n') {
                 s->issue = s->failed ? "read failed" : "expected LF after CR";
                 break;
             }
