@@ -145,6 +145,8 @@ simple      = binding | assignment | callStatement
    arguments and return IoError? via ordinary effectful calls. *)
 (* Native ioCsvRead and ioCsvIssue use two-target calls.
    ioCsvWrite returns IoError? via an ordinary expression. *)
+(* Native ioLookupEnv(string) uses a direct effectful three-target
+   call. The final IoError? guards both string and bool. *)
 (* Native ioReadLine(int, int) uses a direct effectful three-target
    call. The final IoError? guards both bytes and bool. *)
 (* ioClean, ioBase and ioExt are pure unary string calls.

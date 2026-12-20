@@ -406,6 +406,7 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioTcpWrite(int, bytes, int) | (int, IoError?) | Submit up to 65,536 bytes to a connection within a millisecond budget. Return the accepted byte count. |
 | ioHttpsGet(int, string, string, int) | (bytes, IoError?) | Fetch a loopback target using a PEM CA file and a millisecond budget. |
 | ioRun([string], [string], int) | (int, bytes, bool, IoError?) | Run a child synchronously and return status, merged output prefix and truncation flag. |
+| ioLookupEnv(string) | (string, bool, IoError?) | Look up one case-sensitive process environment name. Check the error before reading either result. |
 | ioArgument(int) | (string, IoError?) | Zero-based user argument. Argument for missing or negative index, Encoding for invalid UTF-8. |
 | ioRead(string) | (bytes, IoError?) | Read through EOF. Read covers input and close failures. |
 | ioWrite(string, bytes) | IoError? | Open in binary truncate mode and close after writing. |
@@ -472,6 +473,8 @@ CSV calls are effectful on the mixed compiler and bootstrap only. Read from the 
 Malformed syntax and invalid UTF-8 yield Encoding without a partial row. Read failures yield Read. Before the next CSV read or close, `ioCsvIssue` returns `line L, field F: reason` with one-based physical line (count each LF since opening) and field within the record. Parsing stops at detection, with no guarantee of resynchronization. Transfer failures latch through close. Encoding errors alone do not. A reader needs space for one record and field scratch within host allocation limits.
 
 Writing doubles embedded quotes and preserves field bytes. An empty list yields Argument. A failed write can leave a prefix. Use separate handles for input and output and check close for buffered failures. Existing offset, direction, lifetime and error checks apply.
+
+The mixed compiler and bootstrap evaluate the name in effectful `ioLookupEnv(NAME)` once. Empty names and names containing equals or a zero byte yield Argument. Absence returns an empty string and false without error. Presence returns a copy of the complete UTF-8 value and true, including for an empty value. Invalid UTF-8 yields Encoding. No diagnostic includes the value. The host limits environment size. This call cannot enumerate or mutate the environment and leaves ioRun's explicit child environment unchanged. Independent compilation and public IR omit it.
 
 On macOS the mixed compiler and bootstrap support `ioRun` as a guarded effect. Supply a nonempty argument list with the executable path at index zero. Resolve relative paths from the working directory. Perform no PATH search or implicit shell evaluation. Pass all strings literally, including empty trailing arguments. Supply the entire environment as up to 256 NAME=value strings, with unique nonempty case-sensitive names ending at the first equals sign. An empty list passes no variables. Standard input reads from /dev/null. Standard output and standard error share a single pipe.
 

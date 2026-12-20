@@ -1,0 +1,9 @@
+IT'S SHOWTIME
+    STAY HERE VALUE, FOUND, ERR = ioLookupEnv("ARNIE_LABEL")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM FOUND
+            TALK TO THE HAND VALUE == ""
+        I GUESS NOT
+            TALK TO THE HAND "missing"
+    I GUESS NOT
+        ioStatus(1)

@@ -2110,3 +2110,9 @@ Run `python3 tests/walk.py build/arnie --measure` to add two optimized processes
 RSS includes startup. Samples exclude transient opens between callbacks. The walker retains one stream and the complete sorted sibling list per active level, so even a short visit limit can require substantial memory for a wide directory.
 
 At d8803e1 on the same host, one run of `/usr/bin/time -p make sanitize` took 301.98 s and the following `/usr/bin/time -p make verify` took 240.99 s including rebuild. Both passed.
+
+## Environment lookup costs
+
+Run `make bench BASELINE=/path/to/0.78.1/build/arnie` on Darwin arm64. With Apple Clang 21 at 997f56a, nine paired samples gave medians of 3.5284 ms on the baseline and 3.5233 ms on the candidate for 4,000 bindings. Native recurrence medians were 10.1162 and 10.4639 ms respectively. Both produced 8,652 C bytes and the expected checksum. There were no timing warnings. These workloads do not time getenv.
+
+Run `python3 tests/environment.py build/arnie` and repeat with build/bootstrap. The ASan and UBSan probe checked 10,000 repeated reads of a four-byte value and finished with zero live ARC objects and bytes. Each successful present lookup validates and copies the value. Search costs depend on the host environment.

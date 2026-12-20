@@ -74,3 +74,10 @@ IT'S SHOWTIME
                        capture_output=True, timeout=10, text=True, check=True)
     assert " live=0 live_bytes=0 " in p.stderr and p.stderr.count("\n") == 1, p
     assert p.stdout.splitlines() == ["A", "B", "AFFIRMATIVE", "é=1"] + ["AFFIRMATIVE"] * 3 + ["10000"], p
+
+    example = "examples/environment/main.arn"
+    invoke("fmt", example, "--check")
+    invoke("build", example, "-o", root / "example")
+    p = subprocess.run([root / "example"], env={"ARNIE_LABEL": ""}, text=True,
+                       capture_output=True, timeout=5, check=True)
+    assert not p.stderr and p.stdout == Path("tests/output/environment.txt").read_text(), p

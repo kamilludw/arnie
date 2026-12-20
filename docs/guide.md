@@ -1312,6 +1312,24 @@ IT'S SHOWTIME
 
 To publish new bytes, bind `STAY HERE ERR = ioReplace(PATH, DATA)` and check `ERR == NO CHANCE`. The parent must exist. Other readers opening the path see the old contents until the rename succeeds. An interrupted write can leave a temporary file. Use a trusted parent directory.
 
+## Read an environment variable
+
+Run `ARNIE_LABEL= build/arnie run examples/environment/main.arn`. An empty value prints AFFIRMATIVE. A nonempty value prints NEGATIVE. Run `env -u ARNIE_LABEL build/arnie run examples/environment/main.arn` to see `missing`. The program never prints the value.
+
+```text
+IT'S SHOWTIME
+    STAY HERE VALUE, FOUND, ERR = ioLookupEnv("ARNIE_LABEL")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        WHAT IF THIS IS A DREAM FOUND
+            TALK TO THE HAND VALUE == ""
+        I GUESS NOT
+            TALK TO THE HAND "missing"
+    I GUESS NOT
+        ioStatus(1)
+```
+
+Check ERR before using either result. Like [Go's os.LookupEnv](https://pkg.go.dev/os#LookupEnv), ioLookupEnv returns a presence flag. Arnie also requires an effectful context and returns a checked error for invalid names or invalid UTF-8 values. To forward a setting to ioRun, include it explicitly in the child environment.
+
 ## Walk a directory tree
 
 Run `build/arnie run examples/walk/main.arn` from the repository root. The visitor prints each relative path, then skips the contents of any directory it encounters. The sample directory contains one file, so the program prints `inspect.arn` and then `1`.

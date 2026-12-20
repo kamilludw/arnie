@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.78.2 · Environment lookup
+
+The mixed compiler and bootstrap add [ioLookupEnv](./guide.html#read-an-environment-variable) with existing effect and guard rules. Read one UTF-8 value at a time. No syntax changes, environment mutation or implicit forwarding to ioRun. Run `make`, `ARNIE_LABEL= build/arnie run examples/environment/main.arn` and `python3 tests/environment.py build/arnie`. See [lookup costs](./performance.html#environment-lookup-costs).
+
 ## 0.78.1 · Deterministic directory walks
 
 The mixed compiler and bootstrap add [ioWalk](./guide.html#walk-a-directory-tree) without changing syntax. Visit descendants in byte order, skip subtrees or stop early. Depth is limited to 128 and every root component must be free of symlinks. Each entered directory is sorted in memory. Run `make`, `build/arnie run examples/walk/main.arn` and `python3 tests/walk.py build/arnie --measure`. See [walk costs](./performance.html#directory-walk-costs).

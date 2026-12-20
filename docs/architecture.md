@@ -543,6 +543,8 @@ The filesystem runtime slices borrowed string bytes for the base and extension. 
 
 ## Directory walks
 
+The host scan enables core I/O for ioLookupEnv. The native checker registers an effectful three-result call and the emitter selects IoLookup. The runtime validates the name before getenv and validates UTF-8 before copying the borrowed value into an ARC string. Missing and error paths use the static empty string. No environment pointer escapes the runtime.
+
 The host scan enables directory and filesystem helpers for ioWalk. The checker interns an effectful visitor before module workers start. Generated C uses IoMetadata for the guarded count and shares name sorting, path joining and mode classification with ioDirectory, ioJoin and ioKind.
 
 The runtime opens root components individually using openat with O_NOFOLLOW and O_DIRECTORY. It holds one directory stream per active level, checks entries with fstatat and AT_SYMLINK_NOFOLLOW, then opens a child relative to the same parent after the callback. A symlink swapped in by the visitor cannot redirect descent. A different real directory can replace the original. There is no snapshot or sandbox and `..` remains a real parent lookup.
