@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
+static bool has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_html, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
@@ -256,7 +256,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -275,6 +275,7 @@ static void next_line(void) {
                 while (*p == ' ') p++;
                 if (!strncmp(p,"queue",5)) has_queues = has_lists = has_optional = true;
                 if (!strncmp(p,"workers",7)) has_workers = has_tasks = has_lists = true;
+                if (!strncmp(p,"wait",4)) has_timers = has_clocks = has_optional = true;
                 if (!strncmp(p,"deadline",8)) has_deadlines = true;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
@@ -924,7 +925,7 @@ static Value atom(Type context) {
         }
     }
     cur = prefix;
-    if ((has_queues || has_workers || has_deadlines) && task_prefix()) {
+    if ((has_timers || has_queues || has_workers || has_deadlines) && task_prefix()) {
         if (take("receive")) {
             Local *q = queue_handle();
             Value v = {.type=wrapped(q->v.type),.id=++temp};
@@ -933,6 +934,18 @@ static Value atom(Type context) {
             return v;
         }
         if (take("workers")) return bounded_workers();
+        if (take("wait")) {
+            require_effect((int)(prefix-line)+1);
+            if (current) current->uses_io = true;
+            if (!take("(")) fail(3,"expected '(' before timer arguments");
+            int handle = deadline_handle();
+            if (!take(",")) fail(3,"expected a delay after the cancellation handle");
+            Value delay = read_value(expr(1));
+            expect(delay,INT);
+            if (!take(")")) fail(5,"missing closing parenthesis");
+            emit("OptBool v%d = taskWait(taskSnapshot(&d%d),v%d);\n",++temp,handle,delay.id);
+            return (Value){.type=wrapped(BOOL),.id=temp};
+        }
         if (!has_deadlines || !take("snapshot") || !take("(")) fail(3,"expected task.snapshot(handle)");
         int handle = deadline_handle();
         if (!take(")")) fail(5,"missing closing parenthesis");
