@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/locked` to [build with pinned offline dependencies](docs/guide.md#lock-dependencies). Create pins with `arnie lock PROJECT` and refresh them with `arnie upgrade PROJECT`.
+
 Run `build/arnie run examples/versions` to [resolve package versions offline](docs/guide.md#resolve-package-versions-offline).
 
 Run `build/arnie new demo DEMO` and `build/arnie run demo` to [create an offline project](docs/guide.md#create-an-offline-project).

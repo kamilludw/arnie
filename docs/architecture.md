@@ -48,6 +48,8 @@ The C entry point handles `--build-info` before dispatch. Make sets `ARNIE_TOKEN
 
 ## Project discovery
 
+The shared input loader reads arnie.lock in src/locks.h. A pinned resolver consumes one record per selected package without listing alternate releases. It verifies each digest before following the package requirements. For new locks the writer waits until search succeeds to hash the final graph, so discarded candidates leave no records. CommonCrypto streams file bytes through SHA-256 using a 16 KiB buffer. The mixed and bootstrap drivers run the normal C checker before renaming a temporary sibling over the destination.
+
 The mixed and bootstrap drivers share exclusive file creation in src/new.h. The C input loader reads arnie.mod through src/project.h. The resolver in src/versions.h appends requirements and package names in discovery order. Each recursive choice snapshots the two counts. Restoring them drops the failed candidate's contributions. Numeric sorting removes directory enumeration order from candidate selection. Cycle detection follows requirement edges, including those to already assigned packages. The loader keeps logical module paths for inventory and cache identities while opening selected files under the registry. Ordinary local modules retain root-relative identities. The independent host shares validation but has no new command. Module indexes, source IDs and emitted C remain unchanged. The driver protects manifest paths using the same inode comparison as source files and passes them to the existing build report generator.
 
 ## Build manifests

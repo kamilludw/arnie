@@ -2679,3 +2679,22 @@ Read the port from the ready JSON event. From another terminal, substitute that 
 The settings are integers. Choose 1 through 32 slots and a budget of 1 through 2147483647 milliseconds for idle waiting and each exchange. The service accepts at most 10000 connections per launch. An idle timeout exits with status one. Unknown targets return 503. Keep this demonstration local. Any local client can stop it, and repeating a GET can record another visit even when the client lost the first reply.
 
 Run `sh tests/milestones/0.70.0.sh "$PWD/build/arnie"` from the repository root for a repeatable load, lock, recovery and restart test.
+
+### Lock dependencies
+
+Use `build/arnie lock PROJECT` to record the versions and contents of every selected dependency in arnie.lock. Commit the file with arnie.mod and keep the selected registry releases available locally. A teammate who installs another compatible release can still build the same selection offline.
+
+Try the pinned example in a temporary copy. The first run prints 9 because the lock selects MATHS 1.9.0. The second prints 10 because the upgrade selects 1.10.0.
+
+```sh
+make
+project=$(mktemp -d)
+cp -R examples/locked/. "$project/"
+build/arnie lock "$project"
+build/arnie run "$project/main.arn"
+build/arnie upgrade "$project"
+build/arnie run "$project"
+diff -u examples/locked/arnie.lock "$project/arnie.lock" || true
+```
+
+Running `lock` again verifies the existing selection. If a release disappears or its bytes change, restore the original files before rebuilding. To change requirements or intentionally refresh the selection, review the registry first. The `upgrade` command trusts the currently installed files, resolves the entire graph again and replaces the lock after a successful check. Review its diff before committing. A digest detects a change relative to a trusted lockfile. It cannot establish who published a package.

@@ -127,9 +127,17 @@ Root and registry manifests may append lines of the form `require MATHS >=1.0.0 
 
 Resolve all requirements before loading imports. Assign one version per name in order of first mention, starting with the root requirements and appending each selected manifest's requirements in file order. Try releases in descending numeric order and return the first complete acyclic assignment satisfying every range. Backtrack on dependency cycles, missing releases and incompatible ranges. On exhaustion report a conflict from the last failed branch or a cycle edge. Invalid manifests stop the search. A requirement on the root forms a cycle.
 
-An exact one-component import of any selected package reads its release directory instead of the local directory of that name. Other imports remain root-relative. Only imported source files enter the compiler. All selected manifests enter the build report and output protection. Keep registry contents stable during a build. There is no network access or persistent selection.
+An exact one-component import of any selected package reads its release directory instead of the local directory of that name. Other imports remain root-relative. Only imported source files enter the compiler. All selected manifests enter the build report and output protection. Keep registry contents stable during a build. Resolution requires no network access.
 
 Limits are 16384 bytes per manifest, 64 package names excluding the root, 256 active requirements, 128 releases per searched package and 4096 candidate attempts per resolution. The existing compiler storage budget also applies.
+
+### Dependency lockfiles
+
+In a manifest project the mixed compiler and bootstrap accept `lock PROJECT` and `upgrade PROJECT`, where PROJECT is the directory or its main.arn. With no arnie.lock, regular commands retain version search and write nothing. The lock command checks the project and creates arnie.lock if absent. If present, lock and ordinary project loading verify it without modification. Use each pinned release as the only candidate, enforce the manifest constraints and reject missing, changed, extra or reordered records. Missing artifacts and digest mismatches are errors even when newer releases are available. Include the lock in build reports and protect it as an input.
+
+Upgrade ignores the old selection and digests, resolves against the current registry, checks the resulting program and atomically replaces arnie.lock on success. Both writers require a regular lockfile if one exists. Keep inputs stable and serialize writers. The independent host verifies locks but cannot create them.
+
+Store SHA-256 of the exact root arnie.mod bytes followed by one name, release and SHA-256 per selected package in first-mention order, including transitive and unimported selections. Each package digest covers its arnie.mod and all direct source files (names longer than four bytes ending in .arn). Sort filenames by raw byte order. For each, hash the filename bytes, a zero byte and the 32 raw SHA-256 bytes of its contents into one running SHA-256. Exclude absolute paths, timestamps, local sources and unrelated files. Limit the lockfile to 16384 bytes and each hashed release to 128 source files. Use single spaces, lowercase hexadecimal digests and LF as in the grammar.
 
 Source formatting remains file based. Without a root manifest existing graph rules apply. The 128-source limit excludes manifests. The build report includes the bytes of every loaded manifest. Output paths must avoid all these inputs.
 

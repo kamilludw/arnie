@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.73.0 · Dependency lockfiles
+
+Run `make`, `build/arnie run examples/locked` and `sh tests/milestones/0.73.0.sh "$PWD/build/arnie"`. The example prints 9 with both releases installed. Use [lock and upgrade](./guide.html#lock-dependencies) to pin or refresh the full offline selection. Projects without arnie.lock keep resolving as before. The loader verifies SHA-256 over manifests and package sources for up to 64 packages. See [measurements](./performance.html).
+
 ## 0.72.0 · Version resolution
 
 Root projects can select dependencies from a local registry. The compiler tries newer compatible releases first, explains incompatible ranges and rejects cycles. Projects without requirements retain their existing lookup rules. A selected name takes precedence over a same-named local module. No versions are pinned. Search allows 64 packages and 4096 candidate attempts.

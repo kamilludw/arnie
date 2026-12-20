@@ -74,6 +74,8 @@ test: build/arnie build/independent
 	sh tests/milestones/0.73.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/locks.py build/arnie
 	python3 tests/locks.py build/bootstrap
+	build/arnie fmt examples/locked/main.arn --check
+	build/arnie run examples/locked | cmp - tests/output/locked.txt
 	sh tests/milestones/0.72.0.sh "$(CURDIR)/build/arnie" --manifest
 	sh tests/milestones/0.72.0.sh "$(CURDIR)/build/bootstrap"
 	sh tests/version_example.sh build/arnie
