@@ -16,15 +16,16 @@ static void jsonText(JsonBuffer *b, const char *text) {
     jsonAppend(b,text,strlen(text));
 }
 
-static void jsonQuote(JsonBuffer *b, String *s) {
+static void quoteBasic(JsonBuffer *b, String *s, int escapeDel) {
     static const char hex[] = "0123456789abcdef";
     jsonText(b,"\"");
     size_t from = 0;
     for (size_t i=0; i<s->length; i++) {
         unsigned char c = s->bytes[i];
-        if (c >= 32 && c != 34 && c != 92) continue;
+        int control = c < 32 || (escapeDel && c == 127);
+        if (!control && c != 34 && c != 92) continue;
         jsonAppend(b,s->bytes+from,i-from);
-        if (c < 32) {
+        if (control) {
             char escape[] = {92,'u','0','0',hex[c/16],hex[c%16]};
             jsonAppend(b,escape,sizeof escape);
         } else jsonAppend(b,(char[]){92,(char)c},2);
@@ -32,4 +33,8 @@ static void jsonQuote(JsonBuffer *b, String *s) {
     }
     jsonAppend(b,s->bytes+from,s->length-from);
     jsonText(b,"\"");
+}
+
+static void jsonQuote(JsonBuffer *b, String *s) {
+    quoteBasic(b,s,0);
 }

@@ -146,21 +146,8 @@ static OptString tomlWrite(int type, const void *in, int line, int column, size_
         jsonText(&b," = ");
         JsonSlot slot = field->slots[0];
         const char *src = (const char *)in+slot.offset;
-        if (slot.type == JSON_STRING) {
-            size_t mark = b.used;
-            jsonQuote(&b,*(String *const *)src);
-            // TOML disallows raw DEL. Expand only the affected string.
-            if (memchr(b.data+mark,127,b.used-mark)) {
-                JsonBuffer escaped = {0};
-                for (size_t j=mark; j<b.used; ++j) {
-                    if (b.data[j] == 127) jsonText(&escaped,"\\u007f");
-                    else jsonAppend(&escaped,b.data+j,1);
-                }
-                b.used = mark;
-                jsonAppend(&b,escaped.data,escaped.used);
-                free(escaped.data);
-            }
-        } else jsonPut(&b,slot.type,src,0);
+        if (slot.type == JSON_STRING) quoteBasic(&b,*(String *const *)src,1);
+        else jsonPut(&b,slot.type,src,0);
         jsonText(&b,"\n");
     }
     Part part = {b.data,b.used};
