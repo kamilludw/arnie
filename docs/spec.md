@@ -292,6 +292,14 @@ Scan left to right. Recognize only double-dash flags, including after positional
 2. Usage is `Usage: ` followed by the program label, each declaration preceded by one space, then ` [--help]`, without a trailing newline. Enclose flag declarations in square brackets.
 3. Kind and subject are separate strings. Kinds `ok` and `help` have empty subjects. Kind `missing` identifies the flag key needing a value or the first absent positional name. Kinds `unknown`, `duplicate` and `unexpected` identify an undeclared flag, a repeated flag or a switch given a value, respectively, using the key without the equals sign or value. Check duplication before value syntax. Kind `extra` carries the first surplus positional argument.
 
+### Structured logging
+
+The mixed compiler and bootstrap provide the effectful host call `ioLog(MINIMUM, LEVEL, CLOCK, SINK, MESSAGE, ...)` returning `IoError?`. MINIMUM, LEVEL and MESSAGE are strings. CLOCK has type `DO IT() => int` and supplies signed Unix milliseconds. SINK has type `DO IT(string) => bool`. Supply zero through 32 trailing pairs, each a string key followed by an int, finite float, bool or string. These pairs are specific to ioLog. User functions still have fixed signatures.
+
+Evaluate all arguments once from left to right. Order the exact level strings `debug`, `info`, `warn`, `error` from lowest to highest. Invalid levels return IoError.Argument. Below the minimum, return NO CHANCE without validating field contents, reading the clock, serializing or invoking the sink. Otherwise reject duplicate keys (byte equality) and nonfinite floats with IoError.Argument before invoking either callback.
+
+Read the clock once and call the sink once with compact UTF-8 JSON followed by LF. Emit members in order `time`, `level`, `message`, `fields`. The fields object preserves pair order and JSON types. Format floats with 17 significant digits using C %g. Escape quotes and backslashes with a backslash and ASCII control bytes below 32 as lowercase four-digit Unicode escapes. Return NO CHANCE for AFFIRMATIVE or IoError.Write for NEGATIVE. There is no retry, partial-write recovery or separate clock error channel.
+
 ### Host I/O
 
 The pure call `ioJoin(string, string)` returns a string. An absolute second path or empty first path selects the second. An empty second path selects the first. Otherwise insert a slash unless the first ends in one. Keep repeated slashes, dot components and embedded zeros unchanged.

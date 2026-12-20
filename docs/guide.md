@@ -1936,3 +1936,28 @@ cmp build/roots.c build/next.c
 ```
 
 For the full rehearsal, run `make independent-check` with the 0.23.14 commit in local Git history. It uses temporary directories and leaves the default mixed compiler in place. Keep roots.c, independent.c and src/native.h together to repeat just the C link offline. Regenerating C also needs the compiler's Arnie source tree. See [what the comparison covers](./architecture.html#independent-fixed-point).
+
+## Write a structured log
+
+Run `build/arnie run examples/logging/event.arn -- 42`. The clock takes a timestamp from the command line, falling back to a fixed value for missing or malformed input. For live events, supply a clock function that checks `time.wall()` and chooses how to handle an unavailable reading.
+
+```text
+DO IT LEARN IT WELL CLOCK() int
+    STAY HERE TEXT, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE MS = int.parse(TEXT)
+        WHAT IF THIS IS A DREAM MS != NO CHANCE
+            TAKE IT BACK MS
+    TAKE IT BACK 1700000000000
+
+DO IT LEARN IT WELL WRITE(LINE: string) bool
+    STAY HERE ERR = ioStdout(bytes.encode(LINE))
+    TAKE IT BACK ERR == NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE ERR = ioLog("info", "info", CLOCK, WRITE, "imported", "file", "sales.csv", "rows", 12, "complete", AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        ioStatus(1)
+```
+
+The first two arguments set the minimum and event levels. Change the minimum to `"warn"` to silence the info event. Field expressions still run, so guard expensive work separately. The sink receives one complete JSON line, including the newline. It reports a failed write with NEGATIVE. The caller checks the returned error and sets the process status.

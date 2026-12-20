@@ -376,3 +376,7 @@ Darwin posix_spawn applies file actions with POSIX_SPAWN_CLOEXEC_DEFAULT to avoi
 ## Command arguments
 
 Host detection includes src/options.h and the list runtime for ioOptions. The signature table reuses multi-result checking and the final IoError guard. A fixed array holds up to 256 declarations and borrowed argv pointers. Duplicate detection uses pairwise comparisons and flag lookup scans declarations in order. Positional lookup advances one cursor. The parser builds usage once from borrowed parts. Only a complete parse copies values into ARC strings and publishes two parallel lists. No borrowed pointers escape.
+
+## Structured logging
+
+Host discovery enables ioLog and interns its two effectful callback signatures before body workers start. The C checker uses ordinary callback and effect checks and lowers field pairs to a borrowed C array with scalar tags. The embedded src/logging.h checks levels before reading fields. Enabled calls check up to 496 key pairs, serialize into a growing scratch buffer and copy once into an ARC string for the sink. The sink borrows the line for one synchronous call. Both buffers count toward peak memory. The normal allocation and string length limits apply. No logger state persists between calls. The independent compiler and public IR exclude this API.

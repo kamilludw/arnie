@@ -1,0 +1,1 @@
+{"time":1700000000000,"level":"info","message":"imported","fields":{"file":"sales.csv","rows":12,"complete":true}}

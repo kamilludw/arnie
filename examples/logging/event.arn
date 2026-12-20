@@ -1,0 +1,16 @@
+DO IT LEARN IT WELL CLOCK() int
+    STAY HERE TEXT, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE MS = int.parse(TEXT)
+        WHAT IF THIS IS A DREAM MS != NO CHANCE
+            TAKE IT BACK MS
+    TAKE IT BACK 1700000000000
+
+DO IT LEARN IT WELL WRITE(LINE: string) bool
+    STAY HERE ERR = ioStdout(bytes.encode(LINE))
+    TAKE IT BACK ERR == NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE ERR = ioLog("info", "info", CLOCK, WRITE, "imported", "file", "sales.csv", "rows", 12, "complete", AFFIRMATIVE)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        ioStatus(1)

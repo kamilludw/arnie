@@ -67,3 +67,9 @@ with tempfile.TemporaryDirectory() as directory:
         TALK TO THE HAND ERR == IoError.Argument
 """)
         assert run('run', path) == 'AFFIRMATIVE\n'
+
+example = 'examples/logging/event.arn'
+run('fmt', example, '--check')
+golden = Path('tests/output/event.txt').read_text()
+assert run('run', example) == golden
+assert run('run', example, '--', '42') == golden.replace('1700000000000', '42')

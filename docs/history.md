@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.47.0 · Structured logging
+
+Run `make` and `build/arnie run examples/logging/event.arn -- 42` to [write a structured log](./guide.html#write-a-structured-log). The mixed compiler and bootstrap accept ioLog with up to 32 typed fields, four severity levels and caller-supplied clock and sink callbacks. Sink failure returns IoError.Write. Existing syntax, independent compilation and public IR remain unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.46.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.46.0 · CLI options
 
 Run `make` and `build/arnie run examples/cli/greet.arn -- --wave Ada` to [parse command arguments](./guide.html#parse-command-arguments). Native and bootstrap programs can declare up to 256 flags and positional arguments with ioOptions. Usage and parse failures are returned to the caller. Existing syntax, independent compilation and public IR remain unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.45.0/build/arnie`. See [measurements](./performance.html).

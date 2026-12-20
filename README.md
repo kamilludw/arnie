@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/logging/event.arn -- 42` to [write a structured log](docs/guide.md#write-a-structured-log) with a reproducible timestamp and checked output.
+
 Run `build/arnie run examples/cli/greet.arn -- --wave Ada` to [parse command arguments](docs/guide.md#parse-command-arguments). Use `--help` after the separator for usage.
 
 Run `build/arnie run examples/processes/capture.arn` to [capture a child process](docs/guide.md#capture-a-child-process) with explicit arguments, environment and output limit on macOS.
