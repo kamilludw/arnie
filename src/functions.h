@@ -78,6 +78,7 @@ static Function *callable(const char *s) {
     static Parameter row[] = {{.type=INT},{.type=LIST+STR}};
     static Parameter schema[] = {{.type=STR},{.type=LIST+STR}};
     static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
+    static Type lookup[3] = {STR,BOOL};
     static Type line[3] = {BYTES,BOOL};
     static Type capture[4] = {INT,BYTES,BOOL};
     static Parameter codec[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT}};
@@ -132,6 +133,7 @@ static Function *callable(const char *s) {
         {.name="ioOptions",.arity=2,.params=schema,.results=options,.result_count=6},
         {.name="ioRun",.arity=3,.params=command,.results=capture,.result_count=4},
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioLookupEnv",.arity=1,.params=file,.results=lookup,.result_count=3},
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
         {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
@@ -1037,6 +1039,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         v.id = ++temp;
         if (targets && f->id < 0) {
             const char *result = f == &scoped_stream ? "IoScope" :
+                                 !strcmp(s,"ioLookupEnv") ? "IoLookup" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
                                  (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :
                                  !strcmp(s,"ioRun") ? "IoCapture" :

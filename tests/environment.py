@@ -40,13 +40,13 @@ IT'S SHOWTIME
     TAKE IT BACK KEY
 
 IT'S SHOWTIME
-    STAY HERE VALUE, FOUND, ERR = ioLookupEnv(MARK("A") + MARK("B"))
+    STAY HERE VALUE, FOUND, ERR = ioLookupEnv(string.concat(MARK("A"), MARK("B")))
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
         TALK TO THE HAND FOUND
         TALK TO THE HAND VALUE
     STAY HERE ZERO = string.decode(bytes.fromInt(0))
     WHAT IF THIS IS A DREAM ZERO != NO CHANCE
-        REPEAT NAME in ["", "A=B", "AB" + ZERO + "C"]
+        REPEAT NAME in ["", "A=B", "AB{ZERO}C"]
             STAY HERE _, _, BAD = ioLookupEnv(NAME)
             WHAT IF THIS IS A DREAM BAD != NO CHANCE
                 TALK TO THE HAND BAD == IoError.Argument
@@ -70,7 +70,7 @@ IT'S SHOWTIME
     subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "-x", "c", "-", "-o", root / "probe"],
                    input=c, text=True, check=True)
-    p = subprocess.run(["./probe"], cwd=root, env={"ab": "other", "AB": "é=1"},
+    p = subprocess.run(["./probe"], cwd=root, env={"PATH": "/usr/bin:/bin", "ab": "other", "AB": "é=1"},
                        capture_output=True, timeout=10, text=True, check=True)
     assert " live=0 live_bytes=0 " in p.stderr and p.stderr.count("\n") == 1, p
     assert p.stdout.splitlines() == ["A", "B", "AFFIRMATIVE", "é=1"] + ["AFFIRMATIVE"] * 3 + ["10000"], p

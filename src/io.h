@@ -15,6 +15,20 @@ static IoResult ioArgument(int64_t n) {
     return (IoResult){build_string(&p,1,0,0,0,0),{0}};
 }
 
+typedef struct { String *r0; int r1; OptIoError r2; } IoLookup;
+
+static IoLookup ioLookupEnv(String *name) {
+    if (!name->length || memchr(name->bytes,'=',name->length) ||
+        memchr(name->bytes,0,name->length))
+        return (IoLookup){&ioEmpty,0,ioArgumentError};
+    const char *value = getenv(name->bytes);
+    if (!value) return (IoLookup){&ioEmpty,0,{0}};
+    Part p = text_part(value);
+    if (utf8_length((const unsigned char *)p.bytes,p.length) < 0)
+        return (IoLookup){&ioEmpty,0,ioEncodingError};
+    return (IoLookup){build_string(&p,1,0,0,0,0),1,{0}};
+}
+
 static IoResult ioRead(String *path) {
     if (memchr(path->bytes,0,path->length))
         return (IoResult){&ioEmpty,ioPathError};

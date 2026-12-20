@@ -480,7 +480,8 @@ static void detect_host(const char *s, bool *host) {
             !strncmp(p+1,"Offset",6) || !strncmp(p+1,"Close",5)) {
             *host = has_streams = true;
         }
-        if (!strncmp(p+1,"Argument",8) || !strncmp(p+1,"Read",4) ||
+        if (!strncmp(p+1,"LookupEnv",9) ||
+            !strncmp(p+1,"Argument",8) || !strncmp(p+1,"Read",4) ||
             !strncmp(p+1,"Write",5) || !strncmp(p+1,"Stdout",6) ||
             !strncmp(p+1,"Stderr",6) || !strncmp(p+1,"Status",6)) *host = true;
     }
