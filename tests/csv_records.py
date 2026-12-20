@@ -47,7 +47,8 @@ IT'S SHOWTIME
             WHAT IF THIS IS A DREAM WRONG != NO CHANCE
                 TALK TO THE HAND WRONG == IoError.Argument
             STAY HERE _, SKIP = ioReadSome(R, 2)
-            TALK TO THE HAND SKIP == NO CHANCE
+            WHAT IF THIS IS A DREAM SKIP == NO CHANCE
+                TALK TO THE HAND AFFIRMATIVE
             REPEAT
                 STAY HERE ROW, ERR = ioCsvRead(R)
                 WHAT IF THIS IS A DREAM ERR != NO CHANCE
