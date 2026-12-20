@@ -62,3 +62,8 @@ IT'S SHOWTIME
         manifest = path.with_suffix(".json")
         manifest.write_bytes(report)
         subprocess.run([*args, "--verify-manifest", manifest], check=True)
+
+example = Path("examples/network/https.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+p = subprocess.run([compiler, "run", example], capture_output=True, check=True)
+assert p.stdout == Path("tests/output/https.txt").read_bytes() and not p.stderr, p
