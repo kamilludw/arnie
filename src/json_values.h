@@ -139,6 +139,7 @@ static const char *jsonString(JsonReader *r, Map *keys) {
             size_t from = r->pos-1;
             size_t width = c < 224 ? 2 : c < 240 ? 3 : 4;
             while (r->pos-from < width && (jsonPeek(r) & 192) == 128) ++r->pos;
+            if (r->pos > r->input->limit) { error = "size"; break; }
             if (utf8_length((const unsigned char *)r->data+from,r->pos-from) < 0) {
                 r->pos = from;
                 error = "invalid UTF-8";
