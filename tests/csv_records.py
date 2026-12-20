@@ -104,3 +104,7 @@ IT'S SHOWTIME
     run(b'one,\xff\n', problem="line 2, field 2: invalid UTF-8")
     run(b'one,\r', problem="line 2, field 2: expected LF after CR")
     run(b'one,"\xff\nb"', problem="line 2, field 2: invalid UTF-8")
+
+example = "examples/csv/rows.arn"
+invoke("fmt", example, "--check")
+assert invoke("run", example) == Path("tests/output/rows.txt").read_text()

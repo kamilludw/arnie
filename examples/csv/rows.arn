@@ -1,0 +1,21 @@
+DO IT LEARN IT WELL PRINT_ROWS() int
+    STAY HERE R, OPEN = ioReader("examples/csv/notes.csv")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK 1
+    REPEAT
+        STAY HERE ROW, ERR = ioCsvRead(R)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            STAY HERE WHY, ISSUE = ioCsvIssue(R)
+            WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+                TALK TO THE HAND WHY
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM list.length(ROW) == 0
+            ABORT MISSION
+        TALK TO THE HAND "{ROW[0]} ({list.length(ROW)} fields)"
+    STAY HERE DONE = ioClose(R)
+    WHAT IF THIS IS A DREAM DONE != NO CHANCE
+        TAKE IT BACK 1
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    ioStatus(PRINT_ROWS())

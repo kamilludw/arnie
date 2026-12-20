@@ -116,6 +116,8 @@ simple      = binding | assignment | callStatement
             | "TALK TO THE HAND", expr | "HASTA LA VISTA, BABY", expr
             | "NO FEAR", expr ;
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
+(* Native ioCsvRead and ioCsvIssue use two-target calls.
+   ioCsvWrite returns IoError? via an ordinary expression. *)
 (* ioArgument, ioRead, ioReader, ioWriter, ioSize, ioKind,
    ioReadSome, ioWriteSome, ioOffset, ioDirectory and ioReadChunk use direct
    two-target calls. ioJoin is a pure string call.

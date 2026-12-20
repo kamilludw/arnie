@@ -2011,3 +2011,35 @@ IT'S SHOWTIME
 ```
 
 The result is `{"STATE":["CLOSED",42],"NOTE":null}` in declaration order. Remove the NOTE member to see `$.NOTE: missing`. Replace 42 with false to see `$.STATE[1]: expected int`. Call `string.jsonIssue` only on failure to avoid parsing a valid ticket twice.
+
+## Read CSV records
+
+Run `build/arnie run examples/csv/rows.arn` from the repository root. The first name contains a comma, its note spans two lines and its last field is empty. Each call returns a whole row even when a quote pair crosses a buffer boundary.
+
+```text
+DO IT LEARN IT WELL PRINT_ROWS() int
+    STAY HERE R, OPEN = ioReader("examples/csv/notes.csv")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK 1
+    REPEAT
+        STAY HERE ROW, ERR = ioCsvRead(R)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            STAY HERE WHY, ISSUE = ioCsvIssue(R)
+            WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+                TALK TO THE HAND WHY
+            TAKE IT BACK 1
+        WHAT IF THIS IS A DREAM list.length(ROW) == 0
+            ABORT MISSION
+        TALK TO THE HAND "{ROW[0]} ({list.length(ROW)} fields)"
+    STAY HERE DONE = ioClose(R)
+    WHAT IF THIS IS A DREAM DONE != NO CHANCE
+        TAKE IT BACK 1
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    ioStatus(PRINT_ROWS())
+```
+
+The program prints `Ada, A. (3 fields)` and `Lin (2 fields)`. An empty list means EOF. A blank line has one empty string. Stop on an error and call `ioCsvIssue` before closing the reader to get the physical line and field number.
+
+To copy rows, open a separate handle with `ioWriter` and call `ioCsvWrite(W, ROW)` for each nonempty list. Check each returned error and both closes. The writer quotes every field and terminates each row with CRLF. Memory use for reads depends on the largest record and on rows you keep.

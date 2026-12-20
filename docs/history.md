@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.50.0 · CSV streaming
+
+Run `make` and `build/arnie run examples/csv/rows.arn` to [read CSV records](./guide.html#read-csv-records). Native and bootstrap builds add checked record reads, writes and physical line and field diagnostics on existing stream handles. Each row must fit in memory. The dialect uses UTF-8, commas and double quotes. Syntax, independent compilation and public IR remain unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.49.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.49.0 · Typed JSON
 
 Run `make` and `build/arnie run examples/json/typed.arn` to [decode a typed ticket](./guide.html#decode-a-typed-ticket). The native compiler and bootstrap derive strict record and tagged enum codecs. Required keys distinguish missing members from explicit nulls. Bytes, collections and interfaces are excluded. The JSON depth limit stays at 64 containers. Existing token calls, independent compilation and public IR are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.48.0/build/arnie`. See [measurements](./performance.html).

@@ -336,6 +336,9 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioKind(string) | (string, IoError?) | Use lstat to return file, directory, link or other. Failed lookups yield Open. |
 | ioSize(string) | (int, IoError?) | Return lstat st_size in bytes. Failed lookups yield Open. |
 | ioReplace(string, bytes) | IoError? | Create a private temporary file in the same directory, write, close and rename over the destination. Empty or slash-terminated paths yield Path. Creation failures yield Open. Transfer, close or rename failures yield Write. |
+| ioCsvRead(int) | ([string], IoError?) | Read one UTF-8 record. Empty success indicates EOF. |
+| ioCsvIssue(int) | (string, IoError?) | Describe the latest CSV read failure on this reader, or return an empty string after success or before the first read. |
+| ioCsvWrite(int, [string]) | IoError? | Write a nonempty row with every field quoted and CRLF termination. |
 | ioReader(string), ioWriter(string) | (int, IoError?) | Open binary input or create/truncate binary output. |
 | ioReadSome(int, int) | (bytes, IoError?) | Request 0–65,536 bytes. Accept positive short reads without error. Zero consumes nothing. Empty success for a positive request means EOF. |
 | ioWriteSome(int, bytes) | (int, IoError?) | Submit at most the first 65,536 bytes and return the count accepted. Empty input succeeds with zero. A positive short write without error succeeds. |
@@ -345,6 +348,12 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioClose(int) | IoError? | Flush output and close, invalidating the handle even on failure. Report Read for input and Write for output, including prior transfer errors. |
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
+
+CSV calls are effectful on the mixed compiler and bootstrap only. Read from the current byte offset. Commas separate fields. LF and CRLF end records outside quotes. Accept a final record without a terminator. Empty fields, spaces, embedded zeros and quoted CR and LF are preserved. A blank line has one empty field. A quote may only start a field, double a quote inside one or close it immediately before a separator, terminator or EOF. No header handling or fixed column count applies.
+
+Malformed syntax and invalid UTF-8 yield Encoding without a partial row. Read failures yield Read. Before the next CSV read or close, `ioCsvIssue` returns `line L, field F: reason` with one-based physical line (count each LF since opening) and field within the record. Parsing stops at detection, with no guarantee of resynchronization. Transfer failures latch through close. Encoding errors alone do not. A reader needs space for one record and field scratch within host allocation limits.
+
+Writing doubles embedded quotes and preserves field bytes. An empty list yields Argument. A failed write can leave a prefix. Use separate handles for input and output and check close for buffered failures. Existing offset, direction, lifetime and error checks apply.
 
 On macOS the mixed compiler and bootstrap support `ioRun` as a guarded effect. Supply a nonempty argument list with the executable path at index zero. Resolve relative paths from the working directory. Perform no PATH search or implicit shell evaluation. Pass all strings literally, including empty trailing arguments. Supply the entire environment as up to 256 NAME=value strings, with unique nonempty case-sensitive names ending at the first equals sign. An empty list passes no variables. Standard input reads from /dev/null. Standard output and standard error share a single pipe.
 

@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/csv/rows.arn` to [read CSV records](docs/guide.md#read-csv-records) with quoted newlines and empty fields. Write checked rows with `ioCsvWrite`.
+
 Run `build/arnie run examples/json/typed.arn` to [decode a typed ticket](docs/guide.md#decode-a-typed-ticket) with a tagged enum and a nullable field.
 
 Run `build/arnie run examples/json/roundtrip.arn` to [round-trip JSON](docs/guide.md#round-trip-json) with exact number spellings and Unicode strings.
