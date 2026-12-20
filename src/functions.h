@@ -1157,6 +1157,7 @@ static void return_statement(void) {
         if (more()) report(22,keyword,current->decl,"void function requires bare TAKE IT BACK",
                            NULL,NULL,"Remove the return value.");
         unwind();
+        if (native_profile) emit("activeProfile=callerProfile;\n");
         emit("return;\n");
         return;
     }
@@ -1179,7 +1180,10 @@ static void return_statement(void) {
         if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
         ownership(v,true);
-        if (i == n-1) unwind();
+        if (i == n-1) {
+            unwind();
+            if (native_profile) emit("activeProfile=callerProfile;\n");
+        }
         if (current->result_count) emit("result%d.r%d = v%d;\n",result,i,v.id);
         else emit("return v%d;\n",v.id);
     }

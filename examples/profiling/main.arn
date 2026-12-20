@@ -1,0 +1,18 @@
+LEARN IT WELL HOT(N: int) int
+    LIQUID METAL I = 0
+    LIQUID METAL SUM = 1
+    REPEAT I < N
+        SUM = (SUM * 3 + I) % 1000003
+        I += 1
+    TAKE IT BACK SUM
+
+LEARN IT WELL LABEL(TEXT: string) string
+    TAKE IT BACK string.concat(TEXT, "!")
+
+IT'S SHOWTIME
+    TALK TO THE HAND HOT(20000000)
+    LIQUID METAL I = 0
+    REPEAT I < 100000
+        STAY HERE _ = LABEL("hello")
+        I += 1
+    TALK TO THE HAND I

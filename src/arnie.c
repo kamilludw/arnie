@@ -17,6 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
+static bool native_profile;
 static bool has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
@@ -1775,12 +1776,14 @@ static void emit_bodies(void) {
             }
             else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n");
             else emit("int main(void){\n");
+            if (native_profile) emit("profileStart(&profileRows[%d]);\n",function_count);
             if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             next_line();
             if (!suite(1,NULL) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             if (has_streams) emit("ioCleanup(ioMark);\n");
             current = NULL;
+            if (native_profile) emit("profileEnd(profileRows,%d);\n",function_count+1);
             if (!bench && !in_test && has_lists)
                 emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","
                      "list_copied_bytes,list_capacity_changes,10);\n#endif\n");
@@ -1796,6 +1799,8 @@ static void emit_bodies(void) {
             caller_start = current->decl.start;
             prototype(current,true);
             emit(" {\n");
+            if (native_profile)
+                emit("Profile *callerProfile=activeProfile; activeProfile=&profileRows[%d];\n",current->id);
             for (int i=0; i<count; i++) ownership(locals[i].v,true);
             if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             emit("restart: ;\n");

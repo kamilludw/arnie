@@ -8,12 +8,19 @@
 static bool deterministic;
 
 static void compile(void) {
+    if (native_profile) emit("#define _DARWIN_C_SOURCE\n");
     emit("#define _POSIX_C_SOURCE 200809L\n");
     emit("%s",
 #include "../build/runtime.inc"
     );
     emit("%s","#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
     );
+    if (native_profile) {
+        static const char runtime_profile[] = {
+#include "../build/native_profile.inc"
+        };
+        emit("%s",runtime_profile);
+    }
     if (deterministic) emit("#define ARNIE_DETERMINISTIC 1\n");
     if (coverage) emit("%s",
           "#include <sys/mman.h>\n#include <unistd.h>\n"
@@ -50,6 +57,19 @@ static void compile(void) {
         start = profile_clock();
     }
     collect();
+    if (native_profile) {
+        emit("static Profile profileRows[] = {\n");
+        for (int i=0; i<=function_count; i++) {
+            Function *f = i < function_count ? &functions[i] : NULL;
+            int at = f ? f->decl.line : entry_line;
+            const char *name = !f ? "IT'S SHOWTIME" : f->contract ? f->method : f->name;
+            emit("{.file=\"");
+            for (const unsigned char *s=(const unsigned char *)filename(at); *s; s++)
+                emit("\\%03o",(unsigned)*s);
+            emit("\",.name=\"%s\",.line=%d},\n",name,local_line(at));
+        }
+        emit("};\n");
+    }
     if (has_lists && has_chains) list_callbacks();
     if (has_walk) walk_callback();
     if (has_scope || has_temporary)
@@ -85,7 +105,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | build FILE [-o PATH] --profile | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -415,6 +435,9 @@ int main(int argc, char **argv) {
     bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
+    native_profile = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
+                     !strcmp(argv[argc-1],"--profile");
+    if (native_profile) argc--;
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     profiling = argc==4 && (show || !strcmp(argv[1],"driver-c")) && !strcmp(argv[3],"--profile");
     if (profiling) argc--;
