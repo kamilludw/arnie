@@ -1778,8 +1778,8 @@ static void bodies(void) {
     validate_effects();
     if (property) {
         emit("int main(int argc,char **argv){if(argc!=2)return 2;\n"
-             "if(!fn%d(strtoll(argv[1],NULL,10)))failure(%d,0);return 0;}\n",
-             property->id,property->decl.line);
+             "if(!fn%d(strtoll(argv[1],NULL,10))){location(%d,%zu,%zu);failure(%d,0);}return 0;}\n",
+             property->id,property->decl.column,property->decl.start,property->decl.end,property->decl.line);
     } else if (testing || benchmarking) {
         emit("int main(int argc,char **argv){if(argc!=2)return 2;switch(atoi(argv[1])){\n");
         for (int i=0; i<test_count; i++) emit(benchmarking ? "case %d:return measure(test%d);\n" : "case %d:return test%d();\n",i,i);
