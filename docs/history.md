@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.78.1 · Deterministic directory walks
 
-The mixed compiler and bootstrap add [ioWalk](./guide.html#walk-a-directory-tree) without changing syntax. Visit descendants in byte order, skip subtrees or stop early. Depth is limited to 128 and every root component must be free of symlinks. Each entered directory is sorted in memory. Run `make`, `build/arnie run examples/walk.arn` and `python3 tests/walk.py build/arnie --measure`. See [walk costs](./performance.html#directory-walk-costs).
+The mixed compiler and bootstrap add [ioWalk](./guide.html#walk-a-directory-tree) without changing syntax. Visit descendants in byte order, skip subtrees or stop early. Depth is limited to 128 and every root component must be free of symlinks. Each entered directory is sorted in memory. Run `make`, `build/arnie run examples/walk/main.arn` and `python3 tests/walk.py build/arnie --measure`. See [walk costs](./performance.html#directory-walk-costs).
 
 ## 0.78.0 · Safe fixes
 

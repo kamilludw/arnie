@@ -11,7 +11,7 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
-Run `build/arnie run examples/walk.arn` to [walk a directory tree](docs/guide.md#walk-a-directory-tree) in byte order with explicit limits and subtree skipping.
+Run `build/arnie run examples/walk/main.arn` to [walk a directory tree](docs/guide.md#walk-a-directory-tree) in byte order with explicit limits and subtree skipping.
 
 Run `build/arnie run examples/paths/main.arn` to [clean and compare paths](docs/guide.md#compare-file-paths) without touching the filesystem.
 

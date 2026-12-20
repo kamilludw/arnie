@@ -1314,7 +1314,7 @@ To publish new bytes, bind `STAY HERE ERR = ioReplace(PATH, DATA)` and check `ER
 
 ## Walk a directory tree
 
-Run `build/arnie run examples/walk.arn` from the repository root. The visitor prints each relative path, then skips the contents of any directory it encounters. The sample directory contains one file, so the program prints `inspect.arn` and then `1`.
+Run `build/arnie run examples/walk/main.arn` from the repository root. The visitor prints each relative path, then skips the contents of any directory it encounters. The sample directory contains one file, so the program prints `inspect.arn` and then `1`.
 
 ```text
 DO IT LEARN IT WELL SHOW(PATH: string, KIND: string) int
