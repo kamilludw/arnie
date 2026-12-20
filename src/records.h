@@ -18,7 +18,7 @@ static Index record_names;
 static int record_count;
 static Type io_error;
 static bool has_archives;
-static bool has_scope, has_tcp, has_http;
+static bool has_scope, has_tcp, has_http, has_server;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
@@ -424,7 +424,7 @@ static bool has_interfaces;
 static unsigned http_calls[MAX_FILES], http_declarations[MAX_FILES];
 
 static unsigned http_name(const char *p) {
-    static const char *names[] = {"HttpGet","HttpRead","HttpLocation"};
+    static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -505,8 +505,12 @@ static void collect_records(void) {
         next_line();
     }
     for (int i=0; i<MAX_FILES; i++)
-        if (http_calls[i] & ~http_declarations[i])
-            host = has_tcp = has_http = has_streams = true;
+        if (http_calls[i] & ~http_declarations[i]) {
+            unsigned calls = http_calls[i] & ~http_declarations[i];
+            host = has_tcp = has_streams = true;
+            if (calls & 7u) has_http = true;
+            if (calls & ~7u) has_server = true;
+        }
     // Source discovery is complete. Choose ARC storage before emitting types.
     if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");
     emit("%s",

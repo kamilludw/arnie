@@ -34,6 +34,7 @@ static Function *lookup(const char *s) { return lookup_in(module,s); }
 static bool driver_source;
 
 static Function scoped_stream = {.name="ioWithStream",.id=-1,.effect=true,.arity=3,.result=INT,.result_count=3};
+static Parameter serve_params[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT},{0}};
 static Function logger = {.name="ioLog",.id=-1,.effect=true};
 
 // User functions take precedence. Host calls reuse argument and result checks.
@@ -73,6 +74,9 @@ static Function *callable(const char *s) {
     static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
     static Parameter http_get[] = {{.type=INT},{.type=STR},{.type=INT}};
     static Function host[] = {
+        {.name="ioHttpServe",.arity=5,.params=serve_params,.results=handle,.result_count=2},
+        {.name="ioHttpCancelled",.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioHttpStop",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioHttpGet",.arity=3,.params=http_get,.results=handle,.result_count=2},
         {.name="ioHttpLocation",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioHttpRead",.arity=2,.params=chunk,.results=read_file,.result_count=2},
@@ -288,6 +292,25 @@ static void stream_callback(void) {
     emit("%s",
 #include "../build/scope.inc"
     );
+}
+
+static void server_callback(void) {
+    if (callback_count == callback_capacity)
+        callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+    Function *f = &callbacks[callback_count];
+    snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+    f->effect = true;
+    f->result = BYTES;
+    f->arity = f->capacity = 2;
+    f->params = resize(NULL,0,2,sizeof *f->params);
+    f->params[0].type = STR;
+    f->params[1].type = INT;
+    Type t = serve_params[4].type = intern_callback(f);
+    emit("typedef %s HttpHandler;\n#define httpHandle invoke%s\n",ctype_name(t),ctype_name(t));
+    static const char *const chunks[] = {
+#include "../build/server.inc"
+    };
+    for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
 }
 
 static void logging_callbacks(void) {
