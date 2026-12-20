@@ -1977,3 +1977,9 @@ On Darwin arm64 at 0d7a002, the first process measured 386000 ns median and 5744
 On Darwin arm64 with Apple Clang 21 and -O2, nine checks of examples/starter after one warmup had median times of 1.472 ms on 0.70.0 and 1.450 ms on 0.71.0. The previous compiler ignores arnie.mod. Startup dominates this small example.
 
 Run `make bench BASELINE=/absolute/path/to/previous/arnie`. The paired 4,000-binding medians were 3.372 and 3.394 ms respectively. Native builds took 35.624 and 36.014 ms. Both produced 8,314 bytes of C. Output checks passed without timing warnings. These samples do not establish a speed change.
+
+## 0.72.0 · Version resolution
+
+On Darwin arm64 with Apple Clang 21 and -O2 at d55a554, `make bench BASELINE=/path/to/0.71.0/build/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 3.469 and 3.590 for checking 4,000 bindings, 36.338 and 35.973 for native build and 10.172 and 10.113 for execution. Both emitted 8,314 bytes of C.
+
+After one warmup per operand, nine Python subprocess launches of `build/arnie check examples/versions` and then nine of `build/arnie check examples/versions/main.arn` took medians of 1.964 and 1.822 ms. Each exited zero with empty streams. This includes startup and a two-release directory scan on a shared machine during sanitizer testing. It does not measure extensive backtracking. The previous compiler rejects the requirements.

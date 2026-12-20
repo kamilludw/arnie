@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.72.0 · Version resolution
+
+Root projects can select dependencies from a local registry. The compiler tries newer compatible releases first, explains incompatible ranges and rejects cycles. Projects without requirements retain their existing lookup rules. A selected name takes precedence over a same-named local module. No versions are pinned. Search allows 64 packages and 4096 candidate attempts.
+
+Run `make`, `build/arnie run examples/versions` and `sh tests/milestones/0.72.0.sh "$PWD/build/arnie" --manifest`. See the [offline guide](./guide.html#resolve-package-versions-offline) and [measurements](./performance.html).
+
 ## 0.71.0 · Module manifests
 
 Use `arnie new DIR NAME` to create an offline project. A root arnie.mod now selects a single main.arn and explicit identities for reachable modules. Existing trees without this file keep their previous layout. Names fit 63 bytes and complete identities fit 255. The independent compiler only validates projects.

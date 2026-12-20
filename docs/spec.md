@@ -119,7 +119,17 @@ In the bootstrap a file operand selects only that root file. A directory operand
 
 The mixed compiler and bootstrap accept `arnie new [DIR [NAME]]`. Defaults are the current directory and APP. The parent must exist. The target must be empty or absent. Create arnie.mod and main.arn with exclusive writes. A write failure can leave a partial project. The command returns 2 on invalid arguments or filesystem errors.
 
-An arnie.mod at the operand root selects project rules during graph loading. Require exactly one regular root source named main.arn for both directory and file operands. Require a regular manifest with exactly `module NAME` followed by LF. NAME begins with A through Z, uses uppercase ASCII letters, digits and single interior underscores and has at most 63 bytes. Each reachable imported directory must declare the root identity followed by a dot and its exact dotted import path. The full identity fits 255 bytes. Intermediate directories need manifests only if imported. Unreachable directories are ignored. No registry lookup occurs.
+An arnie.mod at the operand root selects project rules during graph loading. Require exactly one regular root source named main.arn for both directory and file operands. Require a regular manifest starting with `module NAME` followed by LF. NAME begins with A through Z, uses uppercase ASCII letters, digits and single interior underscores and has at most 63 bytes. Each reachable imported directory must declare the root identity followed by a dot and its exact dotted import path. The full identity fits 255 bytes. Intermediate directories need manifests only if imported. Unreachable local directories are ignored. Local module manifests contain just the identity line.
+
+### Local version resolution
+
+Root and registry manifests may append lines of the form `require MATHS >=1.0.0 <2.0.0`. Use single spaces and LF. Names obey root identity rules. Each version has three decimal components between 0 and 999999 with no redundant leading zeros. Require a nonempty interval including its lower endpoint and excluding its upper endpoint. A release lives under registry/NAME/X.Y.Z relative to the project root and declares `module NAME`. Ignore non-version entries. Every attempted release needs a valid manifest, even when another release would work.
+
+Resolve all requirements before loading imports. Assign one version per name in order of first mention, starting with the root requirements and appending each selected manifest's requirements in file order. Try releases in descending numeric order and return the first complete acyclic assignment satisfying every range. Backtrack on dependency cycles, missing releases and incompatible ranges. On exhaustion report a conflict from the last failed branch or a cycle edge. Invalid manifests stop the search. A requirement on the root forms a cycle.
+
+An exact one-component import of any selected package reads its release directory instead of the local directory of that name. Other imports remain root-relative. Only imported source files enter the compiler. All selected manifests enter the build report and output protection. Keep registry contents stable during a build. There is no network access or persistent selection.
+
+Limits are 16384 bytes per manifest, 64 package names excluding the root, 256 active requirements, 128 releases per searched package and 4096 candidate attempts per resolution. The existing compiler storage budget also applies.
 
 Source formatting remains file based. Without a root manifest existing graph rules apply. The 128-source limit excludes manifests. The build report includes the bytes of every loaded manifest. Output paths must avoid all these inputs.
 

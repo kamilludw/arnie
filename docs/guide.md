@@ -1356,6 +1356,22 @@ build/arnie run demo
 
 Expect 42. The import still spells MATHS. If you rename DEMO, update both manifests. The compiler reads local files only. Run `arnie new` inside an empty directory for the default name APP. Even a hidden file prevents initialization.
 
+## Resolve package versions offline
+
+Run the [version example](https://github.com/kludw/arnie/tree/main/examples/versions) from the repository root.
+
+```sh
+build/arnie check examples/versions/main.arn
+build/arnie run examples/versions
+build/arnie build examples/versions -o build/versions --manifest
+```
+
+The program prints 10. Open examples/versions/arnie.mod to see why. The line `require MATHS >=1.0.0 <2.0.0` admits both releases under registry/MATHS. Each has an arnie.mod declaring `module MATHS`. The compiler compares the three numbers separately, so 1.10.0 wins over 1.9.0. Change the upper bound to `<1.10.0` and run again to print 9. The build report lists the selected paths.
+
+A release can require other packages. If two packages need the same library, one installed version must satisfy both. The compiler tries older releases when necessary. When a conflict names two requirements, compare their bounds and check which releases are installed. Adding a release can change a later build. Keep the same registry to reproduce a selection.
+
+Use at most 64 packages and 256 active requirements. Each searched package can have 128 releases. Search stops after 4096 attempts. See the [resolution rules](./spec.html#local-version-resolution) for manifest limits and selection order.
+
 ## Modules and imports
 
 Run this example from the repository root.
