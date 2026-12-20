@@ -1,0 +1,12 @@
+DO IT LEARN IT WELL SHOW(PATH: string, KIND: string) int
+    TALK TO THE HAND PATH
+    WHAT IF THIS IS A DREAM KIND == "directory"
+        TAKE IT BACK 1
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE COUNT, ERR = ioWalk("examples/filesystem", 4, 100, SHOW)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND COUNT
+    I GUESS NOT
+        ioStatus(1)

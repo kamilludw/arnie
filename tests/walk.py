@@ -165,3 +165,7 @@ int main(int argc, char **argv) {
             (root / "wide" / str(i)).touch()
         for name in ("deep", "wide"):
             subprocess.run(["/usr/bin/time", "-l", exe, name], cwd=root, check=True)
+
+example = Path("examples/walk.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/walk.txt").read_bytes()
