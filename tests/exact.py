@@ -43,8 +43,8 @@ IT'S SHOWTIME
 
 IT'S SHOWTIME
     STAY HERE R, A = ioReader("in")
-    STAY HERE W, B = ioWriter("out")
     WHAT IF THIS IS A DREAM A == NO CHANCE
+        STAY HERE W, B = ioWriter("out")
         WHAT IF THIS IS A DREAM B == NO CHANCE
             STAY HERE _, _, BIG = ioReadExact(R, 65537)
             WHAT IF THIS IS A DREAM BIG != NO CHANCE
