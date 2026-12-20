@@ -288,6 +288,7 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 
 | Call | Result | Semantics |
 |---|---|---|
+| ioRun([string], [string], int) | (int, bytes, bool, IoError?) | Run a child synchronously and return status, merged output prefix and truncation flag. |
 | ioArgument(int) | (string, IoError?) | Zero-based user argument. Argument for missing or negative index, Encoding for invalid UTF-8. |
 | ioRead(string) | (bytes, IoError?) | Read through EOF. Read covers input and close failures. |
 | ioWrite(string, bytes) | IoError? | Open in binary truncate mode and close after writing. |
@@ -304,6 +305,10 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioClose(int) | IoError? | Flush output and close, invalidating the handle even on failure. Report Read for input and Write for output, including prior transfer errors. |
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
+
+On macOS the mixed compiler and bootstrap support `ioRun` as a guarded effect. Supply a nonempty argument list with the executable path at index zero. Resolve relative paths from the working directory. Perform no PATH search or implicit shell evaluation. Pass all strings literally, including empty trailing arguments. Supply the entire environment as up to 256 NAME=value strings, with unique nonempty case-sensitive names ending at the first equals sign. An empty list passes no variables. Standard input reads from /dev/null. Standard output and standard error share a single pipe.
+
+Keep the first 0–65,536 bytes as requested, including any binary data. Set the flag only if another byte arrived. Drain through EOF and reap the direct child. Report its exit code or 128 plus the terminating signal number. Nonzero status is a successful call. There is no timeout, and descendants holding the pipe can delay completion. Empty or zero-containing paths yield Path. Empty argument lists, embedded zeros in other strings, malformed environments and invalid limits yield Argument. Setup or spawn failures including host argument size limits yield Open. Read or wait failures yield Read. Independent and public IR interfaces omit this call.
 
 The three partial transfer and progress calls require effects and guarded results on the mixed compiler and bootstrap. They are outside the independent compiler and public IR. Blocking stdio may wait to fill a request on a live pipe. Offsets include chunk calls and exclude internal read-ahead. Accepted output can still fail at flush. Transfer errors, zero progress on a nonempty request without EOF, and requests whose maximum transfer would overflow the signed offset latch Read or Write through close. Overflow stops before transfer. Invalid arguments leave progress unchanged.
 

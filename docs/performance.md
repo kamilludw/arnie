@@ -1626,3 +1626,23 @@ Check doubling moved from 1.386× to 1.406×. Check peak RSS went from 2,539,520
 Compile C emitted for examples/streams/progress.arn with `cc -std=c17 -O2`. In a temporary working directory fill examples/streams/record.txt with 65,536 then 1,048,576 ASCII a bytes. Warm up once per size then time nine runs including startup. Each printed the exact length with empty stderr. Median times were 1.7654 and 7.1010 ms for four-byte requests on warm files. This excludes writing and pipe latency.
 
 Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.44.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.34 and 0.09 s. Corresponding `python3 tests/stream_progress.py build/arnie` checks took 0.62 and 0.31 s including sanitizers, ARC checks, golden output, diagnostics and simulated offset exhaustion.
+
+## 0.45.0 · Child capture
+
+On Darwin arm64 with Apple Clang 21 and -O2, paired `make bench BASELINE=/path/to/0.44.0/build/arnie` validated all outputs without review warnings. Nine-sample medians include startup.
+
+| Workload | 0.44.0 ms | 0.45.0 ms |
+|---|---:|---:|
+| Check 500 | 1.6966 | 1.7260 |
+| Check 1,000 | 1.9056 | 1.9310 |
+| Check 2,000 | 2.5615 | 2.5135 |
+| Check 4,000 | 3.4200 | 3.4735 |
+| Format 4,000 | 10.4177 | 10.2007 |
+| Native build | 35.8709 | 35.7325 |
+| Recurrence | 10.1684 | 10.1158 |
+
+Doubling moved from 1.335× to 1.382×. Peak RSS for the large check changed from 2,539,520 to 2,523,136 bytes and for execution from 1,458,176 to 1,474,560. Compiler size grew by 96 bytes to 1,487,912. Both emitted 8,236 C bytes and 33,432 native bytes. Candidate builds ranged from 34.6287 to 37.0353 ms.
+
+In examples/processes/capture.arn use `["/usr/bin/head", "-c", "1024", "/dev/zero"]` with a 65,536-byte limit, then change 1024 to 1048576. Compile emitted C with `cc -std=c17 -O2`. After one warm-up per size, nine Python subprocess runs had medians of 2.2200 and 2.2741 ms including both startups. Every run returned status zero with empty program stderr, retained 1,024 or 65,536 bytes respectively and flagged only the larger input. These are local pipe costs with one producer.
+
+Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.45.0.sh "$PWD/build/arnie"` and its bootstrap equivalent each took 0.15 s. Corresponding `python3 tests/processes.py build/arnie` checks took 0.37 and 0.24 s including sanitizers, ownership, diagnostics, formatting and golden output.

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.45.0 · Processes and environment
+
+Run `make` and `build/arnie run examples/processes/capture.arn` to [capture a child process](./guide.html#capture-a-child-process) with explicit arguments and environment. The mixed compiler and C bootstrap add effectful `ioRun` on macOS. It waits without a timeout and retains up to 65,536 merged output bytes. Existing calls, independent compiler and public IR remain unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.44.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.44.0 · Streams and buffering
 
 Run `make` and `build/arnie run examples/streams/progress.arn` to [track stream progress](./guide.html#track-stream-progress). Native and bootstrap programs can read or write up to 65,536 bytes per partial call and inspect progress before explicit close. Existing chunk calls keep their short transfer rules. Transfers now stop before signed offset overflow. Calls block and buffered output requires a checked close. Independent and public IR interfaces are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.43.0/build/arnie`. See [measurements](./performance.html).

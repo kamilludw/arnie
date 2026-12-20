@@ -1130,6 +1130,23 @@ Use `ioRead(PATH)` just like `ioArgument(0)`. Bind the bytes and error together,
 
 The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
 
+## Capture a child process
+
+Run `build/arnie run examples/processes/capture.arn` on macOS. The space in the final argument stays inside one string. The empty second list gives the program an empty environment. To pass a variable, replace it with `["LANG=C"]`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE STATUS, DATA, CUT, ERR = ioRun(["/usr/bin/printf", "%s", "hello world"], [], 5)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND STATUS
+        TALK TO THE HAND CUT
+        TALK TO THE HAND bytes.length(DATA)
+    I GUESS NOT
+        ioStatus(1)
+```
+
+Expect 0, AFFIRMATIVE and 5 on separate lines. The child exited successfully and only the first five bytes of hello world fit. The capture combines standard output and error. A nonzero status also counts as a completed call. Check ERR before reading any of the three values. Use a trusted executable path. The call waits for the pipe to close and the child to finish, even after reaching the limit.
+
 ## Track stream progress
 
 Run `build/arnie run examples/streams/progress.arn` from the repository root. The last read with data returns just one byte. Keep reading until an empty result confirms EOF. The program prints 13 including the newline, or −1 on failure.

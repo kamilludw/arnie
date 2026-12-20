@@ -366,3 +366,9 @@ The record pass scans all host prefixes, including calls after stream use. A dir
 ## Partial stream transfers
 
 The record scan enables the existing stream runtime. Native signatures reuse guarded byte and integer pairs. The emitter checks the second result of ioWriteSome for broken-pipe handling. In src/streams.h each handle carries a signed byte count. Update it from fread or fwrite before inspecting errors. The chunk and partial calls share this path with different short transfer rules. Reads use a 65,536-byte scratch array and copy the returned prefix into ARC storage. Partial writes borrow up to that many bytes directly. Each lookup scans open handles newest first. Storage excludes caller-retained data and stdio buffers.
+
+## Child capture
+
+The native signature table marks ioRun effectful and attaches the optional IoError to the final result. Ordinary binding guards cover status, bytes and truncation together. When host detection selects capture, the generated C includes src/capture.h. The runtime borrows the visible list elements during the synchronous call and builds null-terminated pointer arrays. Duplicate name checks compare at most 256 environment entries pairwise.
+
+Darwin posix_spawn applies file actions with POSIX_SPAWN_CLOEXEC_DEFAULT to avoid leaking unrelated descriptors. The parent closes the write end immediately, drains into an 8 KiB scratch block and saves up to 64 KiB on the stack. It retries interrupted reads and waits. Even a read failure closes the pipe and waits for the specific child. Successful bytes are copied into an ARC allocation. The compiler driver's own launch path is unchanged.
