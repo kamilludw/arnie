@@ -63,7 +63,7 @@ keyUsage = critical,keyCertSign,cRLSign
 subjectAltName = IP:127.0.0.1
 extendedKeyUsage = serverAuth
 """)
-    openssl("req", "-new", "-x509", "-key", "ca.key", "-days", "2", "-subj", "/CN=test",
+    openssl("req", "-new", "-x509", "-key", "ca.key", "-days", "2", "-subj", "/CN=issuer",
             "-config", "config", "-extensions", "root", "-out", "ca.pem")
     openssl("req", "-new", "-key", "peer.key", "-subj", "/CN=test", "-config", "config", "-out", "peer.csr")
     openssl("x509", "-req", "-in", "peer.csr", "-CA", "ca.pem", "-CAkey", "ca.key", "-set_serial", "1",
@@ -74,7 +74,7 @@ def check_errors():
     call = 'ioHttpsRequest("POST", "https://localhost/", [], bytes.encode(""), "", 1, 1)'
     for stmt, code in [
         ("STAY HERE _, _, _ = " + call.replace("[]", "[1]"), "E010"),
-        ("STAY HERE _, _, _ = ioHttpsRequest(1)", "E021"),
+        ("STAY HERE _, _, _ = ioHttpsRequest(\"POST\")", "E021"),
         ("STAY HERE S, _, _ = " + call, "E020"),
         ("STAY HERE _, DATA, E = " + call + "\n    TALK TO THE HAND DATA", "E010"),
         ("STAY HERE _, _, _ = " + call, "E018"),
