@@ -380,3 +380,9 @@ Host detection includes src/options.h and the list runtime for ioOptions. The si
 ## Structured logging
 
 Host discovery enables ioLog and interns its two effectful callback signatures before body workers start. The C checker uses ordinary callback and effect checks and lowers field pairs to a borrowed C array with scalar tags. The embedded src/logging.h checks levels before reading fields. Enabled calls check up to 496 key pairs, serialize into a growing scratch buffer and copy once into an ARC string for the sink. The sink borrows the line for one synchronous call. Both buffers count toward peak memory. The normal allocation and string length limits apply. No logger state persists between calls. The independent compiler and public IR exclude this API.
+
+## Native JSON values
+
+The C checker resolves three pure string operations. Runtime selection includes list and map support, the bounded recursive reader and the same quoting buffer used by structured logging. Each active object owns a map of decoded keys. A token list owns its strings and retains no input slices. Failure releases all partial tokens and active maps. The diagnostic call reruns the reader so valid callers can avoid building a message.
+
+Encoding quotes tagged strings, concatenates tokens, then parses the result and compares every token. This rejects merged numbers, injected punctuation and invalid caller-built structures using one grammar. Peak temporary storage scales with input and output bytes and token count. Map collisions can make object checks quadratic. The maximum is 64 nested containers. Number spellings and object order are stable for a given token list. This does not canonicalize mathematically equivalent numbers or reorder keys.

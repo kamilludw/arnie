@@ -292,6 +292,16 @@ Scan left to right. Recognize only double-dash flags, including after positional
 2. Usage is `Usage: ` followed by the program label, each declaration preceded by one space, then ` [--help]`, without a trailing newline. Enclose flag declarations in square brackets.
 3. Kind and subject are separate strings. Kinds `ok` and `help` have empty subjects. Kind `missing` identifies the flag key needing a value or the first absent positional name. Kinds `unknown`, `duplicate` and `unexpected` identify an undeclared flag, a repeated flag or a switch given a value, respectively, using the key without the equals sign or value. Check duplication before value syntax. Kind `extra` carries the first surplus positional argument.
 
+### JSON values
+
+The mixed compiler and bootstrap implement three pure calls. Evaluate each argument once. The public IR and independent compiler exclude them.
+
+* `string.jsonParse(S)` accepts a string. Return a nonempty [string] token list for one complete JSON value or an empty list on failure. Each brace, bracket, comma and colon is one token. Use the exact source spelling for numbers, true, false and null. For keys and string values prefix the decoded content with `s:`. Thus the string "null" becomes `s:null`. No whitespace tokens.
+* `string.jsonError(S)` checks the same input and returns NO CHANCE on success or a string of the form `byte N: reason`. Count UTF-8 bytes from zero, including whitespace. Use input length for missing input at EOF. Point at the second opening quote of a duplicate key and the opening delimiter of an excessive container.
+* `string.jsonEncode(TOKENS)` accepts [string] and returns string?. Require exactly one valid value with the token boundaries above. Return NO CHANCE for any invalid token list. Emit compact UTF-8 preserving array and member order and number spelling. Escape quotes and backslashes with a backslash and control characters below 32 with lowercase four-digit Unicode escapes. Leave all other scalars unchanged.
+
+Allow only space, tab, LF and CR between tokens. Numbers allow an optional minus, zero or a nonzero ASCII digit followed by digits, optional fraction and optional exponent. Require digits after a decimal point or exponent marker (e or E with optional sign). No numeric conversion or magnitude limit. Reject raw controls in strings. Accept escapes for quote, backslash, slash, b, f, n, r, t and u followed by four hexadecimal digits. Require paired surrogate escapes. Allow up to 64 simultaneously open containers. Reject repeated keys within an object by decoded byte equality without normalization. No comments, BOM, trailing commas or extra values.
+
 ### Structured logging
 
 The mixed compiler and bootstrap provide the effectful host call `ioLog(MINIMUM, LEVEL, CLOCK, SINK, MESSAGE, ...)` returning `IoError?`. MINIMUM, LEVEL and MESSAGE are strings. CLOCK has type `DO IT() => int` and supplies signed Unix milliseconds. SINK has type `DO IT(string) => bool`. Supply zero through 32 trailing pairs, each a string key followed by an int, finite float, bool or string. These pairs are specific to ioLog. User functions still have fixed signatures.

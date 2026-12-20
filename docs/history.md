@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.48.0 · JSON values
+
+Run `make` and `build/arnie run examples/json/roundtrip.arn` to [round-trip JSON](./guide.html#round-trip-json). The mixed compiler and bootstrap add pure parsing, encoding and byte diagnostics. String lists preserve member order and number spellings. Reject duplicate decoded keys and nesting beyond 64 containers. Existing syntax is unchanged. Public IR and the independent compiler omit these calls.
+
 ## 0.47.0 · Structured logging
 
 Run `make` and `build/arnie run examples/logging/event.arn -- 42` to [write a structured log](./guide.html#write-a-structured-log). The mixed compiler and bootstrap accept ioLog with up to 32 typed fields, four severity levels and caller-supplied clock and sink callbacks. Sink failure returns IoError.Write. Existing syntax, independent compilation and public IR remain unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.46.0/build/arnie`. See [measurements](./performance.html).

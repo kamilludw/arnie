@@ -1961,3 +1961,25 @@ IT'S SHOWTIME
 ```
 
 The first two arguments set the minimum and event levels. Change the minimum to `"warn"` to silence the info event. Field expressions still run, so guard expensive work separately. The sink receives one complete JSON line, including the newline. It reports a failed write with NEGATIVE. The caller checks the returned error and sets the process status.
+
+## Round-trip JSON
+
+Run `build/arnie run examples/json/roundtrip.arn`. The program decodes a surrogate pair and keeps every digit of the large integer.
+
+```text
+IT'S SHOWTIME
+    STAY HERE SOURCE = "\{ \"items\": [\"\\uD83D\\uDE00\", 9007199254740993, null] \}"
+    STAY HERE PARTS = string.jsonParse(SOURCE)
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 0
+        STAY HERE ERR = string.jsonError(SOURCE)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TALK TO THE HAND ERR
+    I GUESS NOT
+        STAY HERE ENCODED = string.jsonEncode(PARTS)
+        WHAT IF THIS IS A DREAM ENCODED != NO CHANCE
+            TALK TO THE HAND ENCODED
+```
+
+A successful parse returns a nonempty list of tokens. In this example the second token is `s:items`. Prefix decoded strings with `s:` to distinguish them from numbers, punctuation and literals. To construct a value directly, `string.jsonEncode(["[", "s:null", ",", "null", "]"])` yields `["null",null]` after the presence check. Invalid lists return NO CHANCE.
+
+If the list is empty, call `string.jsonError` on the original string for a zero-based UTF-8 byte offset and reason. For example, `[01]` fails with `byte 2: leading zero`. Keep nesting within 64 arrays and objects and use unique keys within each object.

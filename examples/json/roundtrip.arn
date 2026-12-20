@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE SOURCE = "\{ \"items\": [\"\\uD83D\\uDE00\", 9007199254740993, null] \}"
+    STAY HERE PARTS = string.jsonParse(SOURCE)
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 0
+        STAY HERE ERR = string.jsonError(SOURCE)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TALK TO THE HAND ERR
+    I GUESS NOT
+        STAY HERE ENCODED = string.jsonEncode(PARTS)
+        WHAT IF THIS IS A DREAM ENCODED != NO CHANCE
+            TALK TO THE HAND ENCODED
