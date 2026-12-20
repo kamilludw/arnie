@@ -64,7 +64,12 @@ static Function *callable(const char *s) {
     static Parameter schema[] = {{.type=STR},{.type=LIST+STR}};
     static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
     static Type capture[4] = {INT,BYTES,BOOL};
+    static Parameter codec[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT}};
     static Function host[] = {
+        {.name="ioGzip",.arity=4,.params=codec},
+        {.name="ioGunzip",.arity=4,.params=codec},
+        {.name="ioDeflate",.arity=4,.params=codec},
+        {.name="ioInflate",.arity=4,.params=codec},
         {.name="ioCsvRead",.arity=1,.params=index,.results=names,.result_count=2},
         {.name="ioCsvIssue",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioCsvWrite",.arity=2,.params=row},

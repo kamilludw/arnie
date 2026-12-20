@@ -118,10 +118,10 @@ static int record_build(void) {
     static const char script[] = {
 #include "../build/manifest.inc"
     };
-    char *args[9 + MAX_FILES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
+    char *args[10 + MAX_FILES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
         *modules[0].directory ? modules[0].directory : "/", (char *)destination,
-        expected_manifest ? expected_manifest : ""};
-    for (int i=0; i<input_count; i++) args[8+i]=inputs[i].file;
+        expected_manifest ? expected_manifest : "", has_compression ? "-lz" : ""};
+    for (int i=0; i<input_count; i++) args[9+i]=inputs[i].file;
     return launch(args,true);
 }
 #endif
@@ -130,7 +130,8 @@ int64_t driverLink(void) {
 #ifdef ARNIE_TOKENS
     if (expected_manifest) return record_build();
 #endif
-    char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
+    char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,
+                    has_compression ? "-lz" : NULL,NULL};
     if (launch(args,true)) return 2;
 #ifdef ARNIE_TOKENS
     if (manifest) return record_build();
