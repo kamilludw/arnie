@@ -537,6 +537,13 @@ static void collect(void) {
              "int64_t at=d->at;\n"
              "while ((d=d->parent)) if (d->at<at) at=d->at;\n"
              "return at; }\n");
+    if (has_queues) {
+        static const char *const chunks[] = {
+#include "../build/queues.inc"
+        };
+        emit("#include <pthread.h>\n");
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_tasks) task_workers();
     if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
     if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");

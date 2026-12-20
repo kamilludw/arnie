@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
+static bool has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
@@ -234,7 +234,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -251,6 +251,7 @@ static void next_line(void) {
                 }
                 p++;
                 while (*p == ' ') p++;
+                if (!strncmp(p,"queue",5)) has_queues = has_lists = has_optional = true;
                 if (!strncmp(p,"workers",7)) has_workers = has_tasks = has_lists = true;
                 if (!strncmp(p,"deadline",8)) has_deadlines = true;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
@@ -428,7 +429,7 @@ enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
 static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
 static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
 typedef struct { Span at; bool loop; } Witness;
-typedef struct { char name[64]; Value v; Flow flow; bool mut, read, deadline; int previous_optional, guard, error_origin; } Local;
+typedef struct { char name[64]; Value v; Flow flow; bool mut, read, deadline, queue; int previous_optional, guard, error_origin; } Local;
 
 static Witness *witnesses;
 static int witness_count, witness_capacity;
@@ -776,6 +777,20 @@ static bool task_prefix(void) {
     return take("task") && !imported(module,"task") && !find("task") && take(".");
 }
 
+static Local *queue_handle(void) {
+    if (!take("(")) fail(5,"expected '(' before queue handle");
+    spaces();
+    char key[64], *start = cur;
+    reference_name(key);
+    Local *l = find(key);
+    Span at = span(start,strlen(key));
+    if (!l) diagnostic(7,at,none,"unknown queue handle");
+    if (!l->queue) diagnostic(10,at,l->v.at,"expected a queue handle");
+    if (!take(")")) fail(5,"expected ')' after queue handle");
+    l->read = true;
+    return l;
+}
+
 static int deadline_handle(void) {
     char key[64];
     spaces();
@@ -863,7 +878,14 @@ static Value atom(Type context) {
         }
     }
     cur = prefix;
-    if ((has_workers || has_deadlines) && task_prefix()) {
+    if ((has_queues || has_workers || has_deadlines) && task_prefix()) {
+        if (take("receive")) {
+            Local *q = queue_handle();
+            Value v = {.type=wrapped(q->v.type),.id=++temp};
+            emit("%s v%d={0}; v%d.present=queueReceive(&q%d,&v%d.value);\n",
+                 ctype_name(v.type),v.id,v.id,q->v.id,v.id);
+            return v;
+        }
         if (take("workers")) return bounded_workers();
         if (!has_deadlines || !take("snapshot") || !take("(")) fail(3,"expected task.snapshot(handle)");
         int handle = deadline_handle();
@@ -902,6 +924,7 @@ static Value atom(Type context) {
     Local *l = find(s);
     if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
+    if (l->queue) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.receive to read a queue");
     if (l->deadline) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.snapshot to read a cancellation handle");
     if (l->v.type >= CALLBACK && context != VOID && context < CALLBACK) fail(10,"expected a scalar value");
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
@@ -1090,7 +1113,24 @@ static void binding(bool mut) {
     Span decl = t.decl;
     check_name(s,decl);
     char *init = cur;
-    if (has_deadlines && task_prefix()) {
+    if ((has_queues || has_deadlines) && task_prefix()) {
+        if (take("queue")) {
+            if (mut || t.type != VOID) fail(10,"use an untyped STAY HERE for a queue");
+            if (!take("(")) fail(5,"expected '(' after task.queue");
+            Value xs = read_value(expr(1));
+            if (xs.type < LIST || xs.type >= MAP || managed(xs.type-LIST))
+                diagnostic(10,xs.at,none,"expected a list of unmanaged items");
+            if (!take(",")) fail(21,"expected queue capacity after list");
+            Value capacity = read_value(expr(1));
+            expect(capacity,INT);
+            if (!capacity.known || capacity.value < 1 || capacity.value > 1024)
+                diagnostic(10,capacity.at,none,"expected constant queue capacity from 1 to 1024");
+            if (!take(")")) fail(5,"missing closing parenthesis");
+            int id = ++temp;
+            emit("TaskQueue q%d={0}; queueOpen(&q%d,v%d,v%d);\n",id,id,xs.id,capacity.id);
+            push_local(s,(Local){.v={.type=xs.type-LIST,.id=id,.at=decl},.queue=true});
+            return;
+        }
         bool child = take("child");
         if (child || take("deadline")) {
             if (mut || t.type != VOID) fail(10,"use an untyped STAY HERE for a cancellation handle");
@@ -1203,6 +1243,11 @@ static void require_checked(Local *l) {
 
 static void assign(void) {
     char *start = cur;
+    if (has_queues && task_prefix() && take("close")) {
+        emit("queueClose(&q%d);\n",queue_handle()->v.id);
+        return;
+    }
+    cur = start;
     char s[64];
     if (current && current->contract && take("self")) strcpy(s,"self");
     else reference_name(s);

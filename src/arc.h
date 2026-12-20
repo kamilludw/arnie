@@ -19,7 +19,11 @@ static void ownership(Value v, bool retain) {
 }
 
 static void drop_locals(int base) {
-    if (output) for (int i=count; i>base; --i) ownership(locals[i-1].v,false);
+    if (output) for (int i=count; i>base; --i) {
+        Local *l = &locals[i-1];
+        if (l->queue) emit("queueClose(&q%d);\n",l->v.id);
+        else ownership(l->v,false);
+    }
 }
 
 static Value *owners;
