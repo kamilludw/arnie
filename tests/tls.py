@@ -53,7 +53,7 @@ IT'S SHOWTIME
     if compiler.name == "arnie":
         import json
         path.write_text("""IT'S SHOWTIME
-    STAY HERE _, _ = ioGzip(1, 2, 0, 0)
+    STAY HERE _ = ioGzip(1, 2, 0, 0)
     STAY HERE _, _ = ioHttpsGet(1, "/", "ca.pem", 0)
 """)
         args = [compiler, "build", path, "-o", exe]
