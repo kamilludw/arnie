@@ -358,3 +358,7 @@ The source is [IANA tzdata2026f](https://data.iana.org/time-zones/releases/tzdat
 ## Random sources
 
 The dot scan enables src/random.h for the word random before a dot, including possible matches in literals. The native builtin table stages both indexed arguments before calling random_at. Unsigned arithmetic skips directly to a SplitMix64 state in constant time and space. The entropy call uses the same effect checks as clock reads and exposes an optional scalar. Generated C calls macOS getentropy once and reads the stack word only on success. The replay script replaces the platform call in emitted C to exercise failure without adding a runtime switch.
+
+## Native filesystem calls
+
+The record pass scans all host prefixes, including calls after stream use. A directory reference enables list support and src/directory.h. It copies each name before the next readdir call and sorts the privately owned list before publication. Errors release the partial list. Other new calls select src/filesystem.h. The host signatures in src/functions.h use the ordinary argument and result checks. Only ioJoin is pure. Metadata uses lstat. Replacement stages with mkstemp and reuses ioSend to detect output and close failures before rename. No new runtime fragments enter public IR.

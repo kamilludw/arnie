@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.43.0 · Filesystem and paths
+
+Run `make` and `build/arnie run examples/filesystem/inspect.arn` to [inspect a directory](./guide.html#inspect-a-directory). The macOS mixed compiler and bootstrap add sorted traversal, file kinds, byte sizes, pure joins and atomic replacement. Existing writes still truncate immediately. Replacement requires a trusted existing directory and does not preserve metadata or promise crash durability. Public IR and independent compiler support are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.42.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.42.0 · Random sources
 
 Run `make` and `build/arnie run examples/random/replay.arn` to [replay a draw](./guide.html#replay-a-draw). The mixed compiler and bootstrap add pure indexed SplitMix64 draws and separate optional macOS entropy. Failed and unsupported reads return NO CHANCE. Existing calls remain valid. The independent compiler and public IR keep their previous limits. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.41.0/build/arnie`. See [measurements](./performance.html).

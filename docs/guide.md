@@ -1130,6 +1130,30 @@ Use `ioRead(PATH)` just like `ioArgument(0)`. Bind the bytes and error together,
 
 The [copy regression](https://github.com/kludw/arnie/blob/main/tests/milestones/0.13.0.sh) runs a complete utility with temporary files. Native arguments exclude the executable name. Run supplies no arguments unless you append `--` followed by the arguments. Whole-file reads keep a temporary buffer and a full copy in memory. Writes truncate immediately and may leave partial output. There is no filesystem sandbox.
 
+## Inspect a directory
+
+Run `build/arnie run examples/filesystem/inspect.arn` from the repository root. In a clean checkout the program prints inspect.arn and file on separate lines.
+
+```text
+IT'S SHOWTIME
+    STAY HERE DIR = "examples/filesystem"
+    STAY HERE NAMES, ERR = ioDirectory(DIR)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        REPEAT NAME in NAMES
+            TALK TO THE HAND NAME
+            STAY HERE KIND, BAD = ioKind(ioJoin(DIR, NAME))
+            WHAT IF THIS IS A DREAM BAD == NO CHANCE
+                TALK TO THE HAND KIND
+            I GUESS NOT
+                ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)
+```
+
+`ioDirectory` returns sorted names one level deep. To walk a tree, descend into entries whose kind is directory. Skip symbolic links to avoid following cycles. Use `ioSize` like `ioKind` to read the byte count of a regular file. Each lookup observes the directory at a different time.
+
+To publish new bytes, bind `STAY HERE ERR = ioReplace(PATH, DATA)` and check `ERR == NO CHANCE`. The parent must exist. Other readers opening the path see the old contents until the rename succeeds. An interrupted write can leave a temporary file. Use a trusted parent directory.
+
 ## Streaming a file
 
 Build `./build/arnie build examples/stream.arn -o build/stream`. Run `./build/stream README.md build/readme-copy` and compare with `cmp README.md build/readme-copy`. Choose a separate destination you can overwrite. Opening the writer truncates it immediately, even if it names the input through a link.
@@ -1349,6 +1373,8 @@ Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/
 The comparison pass reads a single file and checks scalar functions and simple enum matches. Expression analysis stops after 128 recursive steps. Use the bootstrap check for all build decisions. Some valid programs are rejected and some invalid ones can pass. See [comparison limits](./spec.html#comparison-check).
 
 ## Current limits
+
+The mixed compiler and bootstrap support macOS filesystem calls. Public IR and the independent compiler omit these additions. Directory lists require memory for every name and reject invalid UTF-8. Path joining does no normalization or containment checks. Replacement creates a fresh private file and preserves neither previous permissions nor other metadata. It gives no guarantee of persistence across power loss.
 
 Seeded draws are predictable. Never use them for secrets. Each draw and each successful entropy reading contains 63 bits. Only macOS supplies entropy here. Other hosts and failed reads give NO CHANCE. The independent compiler and public IR omit both calls.
 

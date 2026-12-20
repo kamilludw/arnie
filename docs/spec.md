@@ -282,6 +282,8 @@ Both named-zone calls use the 597 case-sensitive names and links in the [pinned 
 
 ### Host I/O
 
+The pure call `ioJoin(string, string)` returns a string. An absolute second path or empty first path selects the second. An empty second path selects the first. Otherwise insert a slash unless the first ends in one. Keep repeated slashes, dot components and embedded zeros unchanged.
+
 The built-in enum IoError has six unit variants in order, Argument, Encoding, Path, Open, Read and Write. Its name is reserved as a type. It is excluded from layout reports. User functions take precedence over the following effectful calls. Ordinary argument evaluation, purity and result rules apply.
 
 | Call | Result | Semantics |
@@ -289,6 +291,10 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioArgument(int) | (string, IoError?) | Zero-based user argument. Argument for missing or negative index, Encoding for invalid UTF-8. |
 | ioRead(string) | (bytes, IoError?) | Read through EOF. Read covers input and close failures. |
 | ioWrite(string, bytes) | IoError? | Open in binary truncate mode and close after writing. |
+| ioDirectory(string) | (list[string], IoError?) | Immediate UTF-8 entry names in unsigned byte order, including hidden names but omitting . and .. . Invalid names yield Encoding. Enumeration or close failures yield Read. No partial result. |
+| ioKind(string) | (string, IoError?) | Use lstat to return file, directory, link or other. Failed lookups yield Open. |
+| ioSize(string) | (int, IoError?) | Return lstat st_size in bytes. Failed lookups yield Open. |
+| ioReplace(string, bytes) | IoError? | Create a private temporary file in the same directory, write, close and rename over the destination. Empty or slash-terminated paths yield Path. Creation failures yield Open. Transfer, close or rename failures yield Write. |
 | ioReader(string), ioWriter(string) | (int, IoError?) | Open binary input or create/truncate binary output. |
 | ioReadChunk(int, int) | (bytes, IoError?) | Read up to the requested 0–65,536 bytes. Zero consumes nothing. For a positive request, empty success means EOF. |
 | ioWriteChunk(int, bytes) | IoError? | Submit all bytes to the buffered writer. Short writes yield Write. Empty input is allowed. |
@@ -298,7 +304,7 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. A callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 
-Success uses NO CHANCE. Paths pass unchanged to the host. Embedded zeros yield Path and failed opens yield Open. Write covers output, flush and output close failures. No atomicity or durability guarantee. The test runner supplies no program arguments and controls its own status.
+Success uses NO CHANCE. Paths pass unchanged to the host. Embedded zeros yield Path and failed opens yield Open. Write covers output, flush and output close failures. Only ioReplace guarantees atomic publication on a local filesystem with a stable trusted parent. Rename replaces a final symlink itself and leaves existing open handles on the old file. Failures attempt to remove the temporary file. Abrupt termination may leave it behind. No metadata preservation or crash durability is promised. The test runner supplies no program arguments and controls its own status.
 
 ## 4. Functions and data
 

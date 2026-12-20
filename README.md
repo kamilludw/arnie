@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/filesystem/inspect.arn` to [list directory entries](docs/guide.md#inspect-a-directory) and identify their kinds. Use `ioReplace` for atomic file updates on macOS.
+
 Run `build/arnie run examples/functions/apply.arn` to pass a [pure named function](docs/guide.md#named-function-values) to another function. It prints `42`. Run `build/arnie run examples/functions/compose.arn` to double 20, print 40 and return 41 through a composed callback. Try an [inline lambda](docs/guide.md#typed-lambdas) with `build/arnie run examples/functions/lambda.arn` to print `42`. To return a function that remembers a string, run `build/arnie run examples/functions/closure.arn`. It prints `OK` twice. These examples work with the mixed compiler and C bootstrap.
 
 Run `build/arnie run examples/numeric/invoice.arn` to [calculate tax in cents](docs/guide.md#decimal-arithmetic).

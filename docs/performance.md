@@ -1590,3 +1590,20 @@ Check doubling moved from 1.359× to 1.305×. Check RSS stayed at 2,539,520 byte
 Sum `random.at(42, I) % 1000` for I from 0 to 999,999. Compile 8,901 emitted C bytes with `cc -std=c17 -O2`. After warmup, nine runs including startup and capture took 1.9522–2.2912 ms with median 2.0207 ms. All printed 499226857 with empty stderr, matching the sum from Python draw in tests/draws.py. This excludes entropy reads.
 
 Single runs of `/usr/bin/time -p sh tests/milestones/0.42.0.sh "$PWD/build/arnie"` and the bootstrap equivalent took 0.28 and 0.07 s. Corresponding `python3 tests/draws.py build/arnie` runs took 0.29 and 0.19 s including generated C sanitizers, unsupported host simulation, diagnostics and formatting.
+
+## 0.43.0 · Filesystem and paths
+
+On Darwin arm64 with Apple Clang 21.0.0, `make bench BASELINE=/path/to/0.42.0/build/arnie` compared clean worktrees at v0.42.0 and 1c86aa5. Output validation passed with no review warnings. Medians include startup over nine alternating pairs after warmup.
+
+| Workload | 0.42.0 (ms) | 1c86aa5 (ms) |
+|---|---:|---:|
+| Check 4,000 | 3.3735 | 3.5396 |
+| Format 4,000 | 9.8142 | 10.2956 |
+| Native build | 35.1773 | 35.0135 |
+| Recurrence | 10.1605 | 10.1586 |
+
+Check doubling moved from 1.353× to 1.417×. Peak check RSS stayed at 2,539,520 bytes and runtime RSS rose from 1,458,176 to 1,474,560. The compiler grew from 1,471,144 to 1,487,816 bytes. Both generated 8,236 C bytes and 33,432 native bytes. Candidate formatting ranged from 9.5479 to 11.2608 ms with MAD 0.1233 ms.
+
+Compile C emitted for examples/filesystem/inspect.arn with `cc -std=c17 -O2`. In a temporary working directory populate examples/filesystem with N empty files named 東京 followed by four decimal digits from 0000 to N − 1. Warm up once. Capture nine runs and check each name in order followed by file and empty stderr. For 100 and 1,000 files, median elapsed times were 1.608 and 2.261 ms respectively. These include startup, sorted enumeration, joins, metadata and output on a warm local filesystem.
+
+Single optimized runs of `/usr/bin/time -p sh tests/milestones/0.43.0.sh "$PWD/build/arnie"` and its bootstrap equivalent each took 0.16 s. Corresponding `python3 tests/filesystem.py build/arnie` checks took 0.27 and 0.29 s with generated code sanitizers, ARC checks and golden output, before the additional negative guard check.
