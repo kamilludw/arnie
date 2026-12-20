@@ -49,7 +49,8 @@ IT'S SHOWTIME
         ('STAY HERE _, _ = ioWalk("tree", 2, 3, 0)', 'E010'),
         ('STAY HERE _, _ = ioWalk("tree", "2", 3, VISIT)', 'E010'),
         ('STAY HERE _, _ = ioWalk("tree", 2, 3)', 'E021'),
-        ('STAY HERE _, _ = ioWalk("tree", 2, 3, )', 'E004'),
+        ('STAY HERE _, _ = ioWalk("tree", 2, 3, )', 'E010'),
+        ('STAY HERE _, _ = ioWalk("tree", , 3, VISIT)', 'E004'),
         (f'STAY HERE N, _ = {call}', 'E020'),
         (f'STAY HERE N, E = {call}\n    TALK TO THE HAND N', 'E010'),
     ]:
