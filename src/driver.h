@@ -66,7 +66,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -258,10 +258,43 @@ int64_t driverIr(void) {
 
 #include "new.h"
 
+static void copy_dependency(const char *from, const char *to) {
+    FILE *in = fopen(from,"rb");
+    if (!in) { perror(from); exit(2); }
+    FILE *out = fopen(to,"wbx");
+    if (!out) { perror(to); exit(2); }
+    unsigned char block[16384];
+    size_t n;
+    while ((n=fread(block,1,sizeof block,in)))
+        if (fwrite(block,1,n,out)!=n) { perror(to); exit(2); }
+    bool error = ferror(in);
+    if (fclose(in) || error) { perror(from); exit(2); }
+    if (fclose(out)) { perror(to); exit(2); }
+}
+
+// Publish only after copying the exact inventory verified by hash_package.
+static int vendor_project(void) {
+    char *tmp = join(modules[0].directory,".arnie.vendor.XXXXXX");
+    if (!mkdtemp(tmp)) { perror(tmp); return 2; }
+    for (int i=1; i<=package_count; i++) {
+        Package *pkg = &packages[i];
+        char *name = join(tmp,pkg->name);
+        char *dir = join(name,strrchr(pkg->dir,'/')+1);
+        if (mkdir(name,0777) || mkdir(dir,0777)) { perror(dir); return 2; }
+        for (int j=0; j<pkg->file_count; j++) {
+            char *file = pkg->files[j];
+            copy_dependency(file,join(dir,strrchr(file,'/')+1));
+        }
+    }
+    if (rename(tmp,vendor_path)) { perror(vendor_path); return 2; }
+    return 0;
+}
+
 static int lock_project(void) {
     if (driverOpen()) return 2;
     if (!lock_path) fail(7,"lock requires a module manifest");
     driverCheck();
+    if (vendoring && !vendored) return vendor_project();
     if (pinned) return 0;
     char *tmp = join(modules[0].directory,".arnie.lock.XXXXXX");
     int fd = mkstemp(tmp);
@@ -293,8 +326,9 @@ int main(int argc, char **argv) {
             argc--;
         }
     }
-    if (argc==3 && (!strcmp(argv[1],"lock") || !strcmp(argv[1],"upgrade"))) {
+    if (argc==3 && (!strcmp(argv[1],"lock") || !strcmp(argv[1],"vendor") || !strcmp(argv[1],"upgrade"))) {
         path = argv[2];
+        vendoring = !strcmp(argv[1],"vendor");
         locking = true;
         upgrading = !strcmp(argv[1],"upgrade");
         return lock_project();

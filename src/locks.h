@@ -3,7 +3,25 @@
 #include <unistd.h>
 
 enum { LOCK_BYTES = 16384 };
-static bool locking, upgrading, pinned;
+static bool locking, upgrading, pinned, vendoring, vendored;
+static char *vendor_path;
+
+static void vendor_directory(const char *dir) {
+    struct stat st;
+    if (lstat(dir,&st) || !S_ISDIR(st.st_mode)) fail(7,"expected vendor directory");
+}
+
+static void find_vendor(const char *dir) {
+    vendor_path = join(dir,"arnie.vendor");
+    struct stat st;
+    if (lstat(vendor_path,&st)) {
+        if (errno!=ENOENT) { perror(vendor_path); exit(2); }
+        return;
+    }
+    vendor_directory(vendor_path);
+    vendored = true;
+    if (upgrading) fail(7,"move arnie.vendor aside before upgrade");
+}
 static char *lock_path, lock_data[LOCK_BYTES+1], *next_pin;
 static size_t lock_size;
 
@@ -28,7 +46,8 @@ static int by_name(const void *left, const void *right) {
 static void hash_package(Package *pkg, unsigned char *digest) {
     DIR *d = opendir(pkg->dir);
     if (!d) fail(7,"missing locked release");
-    char *files[MAX_FILES+1] = {pkg->file};
+    char **files = pkg->files;
+    files[0] = pkg->file;
     int count = 1;
     for (;;) {
         errno = 0;
@@ -45,6 +64,7 @@ static void hash_package(Package *pkg, unsigned char *digest) {
         files[count++] = file;
     }
     closedir(d);
+    pkg->file_count = count;
     qsort(files,(size_t)count,sizeof *files,by_name);
     CC_SHA256_CTX context;
     CC_SHA256_Init(&context);

@@ -70,6 +70,12 @@ build/bootstrap: src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.74.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.74.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/vendor.py build/arnie --manifest
+	python3 tests/vendor.py build/bootstrap
+	build/arnie fmt examples/vendored/main.arn --check
+	build/arnie run examples/vendored | cmp - tests/output/vendored.txt
 	sh tests/milestones/0.73.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.73.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/locks.py build/arnie

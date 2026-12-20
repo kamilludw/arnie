@@ -99,6 +99,11 @@ static void validate_root(bool folder) {
 static bool same_input(const char *dest) {
     struct stat a,b;
     if (stat(dest,&b)) return errno != ENOENT;
+    // The lock also covers sources in packages with no reachable import.
+    for (int i=1; i<=package_count; i++)
+        for (int j=0; j<packages[i].file_count; j++)
+            if (stat(packages[i].files[j],&a) ||
+                (a.st_dev == b.st_dev && a.st_ino == b.st_ino)) return true;
     for (int i=0; i<manifest_count; i++)
         if (manifests[i] && (stat(manifests[i],&a) ||
             (a.st_dev == b.st_dev && a.st_ino == b.st_ino))) return true;

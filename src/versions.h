@@ -4,6 +4,8 @@ enum { PACKAGES = 64, REQUIREMENTS = 256, RELEASES = 128 };
 typedef struct {
     char name[64], *dir, *file;
     uint64_t version;
+    char *files[MAX_FILES+1];
+    int file_count;
 } Package;
 typedef struct {
     int owner, target;
@@ -154,7 +156,9 @@ static bool solve_versions(int id) {
     Requirement *lo = lower[t], *hi = upper[t];
     bool tried = false;
     if (t==id && lo->low<hi->high) {
-        char *dir = join(join(modules[0].directory,"registry"),pkg->name);
+        char *store = vendored ? vendor_path : join(modules[0].directory,"registry");
+        char *dir = join(store,pkg->name);
+        if (vendored) vendor_directory(dir);
         uint64_t values[RELEASES];
         int count = 1;
         if (pinned) values[0] = pin_version(pkg->name);
@@ -169,6 +173,7 @@ static bool solve_versions(int id) {
                      (unsigned)(v/1000000%1000000),(unsigned)(v%1000000));
             pkg->version = v;
             pkg->dir = join(dir,version);
+            if (vendored) vendor_directory(pkg->dir);
             pkg->file = join(pkg->dir,"arnie.mod");
             if (pinned) {
                 struct stat st;

@@ -11,9 +11,11 @@ static char *read_identity(int id) {
     if (selected) return packages[selected].dir;
     char *file = join(dir,"arnie.mod");
     struct stat st;
+    if (!id) find_vendor(dir);
     if (lstat(file,&st)) {
         if (errno != ENOENT) { perror(file); exit(2); }
         if (!id) {
+            if (vendored || vendoring) fail(7,"vendor requires arnie.mod");
             char *lock = join(dir,"arnie.lock");
             if (!lstat(lock,&st)) fail(7,"lockfile requires arnie.mod");
             if (errno!=ENOENT) { perror(lock); exit(2); }
@@ -26,6 +28,7 @@ static char *read_identity(int id) {
         packages[0].file = file;
         read_manifest(file,0,NULL);
         open_lock();
+        if ((vendored || vendoring) && !pinned) fail(7,"vendor requires arnie.lock");
         lock_record(0,NULL);
         if (!solve_versions(1)) fail(7,conflict);
         if (pinned) {
