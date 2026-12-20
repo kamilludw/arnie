@@ -302,6 +302,16 @@ The mixed compiler and bootstrap implement three pure calls. Evaluate each argum
 
 Allow only space, tab, LF and CR between tokens. Numbers allow an optional minus, zero or a nonzero ASCII digit followed by digits, optional fraction and optional exponent. Require digits after a decimal point or exponent marker (e or E with optional sign). No numeric conversion or magnitude limit. Reject raw controls in strings. Accept escapes for quote, backslash, slash, b, f, n, r, t and u followed by four hexadecimal digits. Require paired surrogate escapes. Allow up to 64 simultaneously open containers. Reject repeated keys within an object by decoded byte equality without normalization. No comments, BOM, trailing commas or extra values.
 
+### Typed JSON
+
+The native checker and bootstrap derive pure codecs for a concrete record or enum T. The second argument of `string.jsonDecode(S, T)` and `string.jsonIssue(S, T)` names a type, optionally module-qualified. Evaluate string S once. Decode returns T? with NO CHANCE on failure. Issue returns string? with NO CHANCE on success. Reject bytes, interfaces and collections anywhere in the schema at compile time (E017).
+
+Use the JSON values grammar and limits above. Records are objects with exactly the declared keys, case sensitive and in any order. Every field is required. Only optional fields accept null, yielding NO CHANCE. Arrays represent enums, starting with the exact variant name as a string followed by the declared positional payloads. A unit variant uses a one-element array. Require JSON strings for string, booleans for bool, integral number spellings without exponent in signed 64-bit range for int and numbers converting to finite binary64 for float. Float conversion may round or underflow.
+
+Syntax errors use jsonError diagnostics. Otherwise report the first mismatch in input order with a path rooted at `$`, dot field names and zero-based array indices. Report unknown keys at the containing object. At object close report the first missing field in declaration order. For example, `$.STATE[1]: expected int` names the first payload.
+
+`string.jsonWrite(V)` evaluates a T once and returns string?. Emit compact JSON with declaration-order fields, explicit nulls, decimal integers and 17 significant digits for floats using C %g. Return NO CHANCE on nonfinite floats or depth over 64. Existing token operations remain available for exact number spelling.
+
 ### Structured logging
 
 The mixed compiler and bootstrap provide the effectful host call `ioLog(MINIMUM, LEVEL, CLOCK, SINK, MESSAGE, ...)` returning `IoError?`. MINIMUM, LEVEL and MESSAGE are strings. CLOCK has type `DO IT() => int` and supplies signed Unix milliseconds. SINK has type `DO IT(string) => bool`. Supply zero through 32 trailing pairs, each a string key followed by an int, finite float, bool or string. These pairs are specific to ioLog. User functions still have fixed signatures.

@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/json/typed.arn` to [decode a typed ticket](docs/guide.md#decode-a-typed-ticket) with a tagged enum and a nullable field.
+
 Run `build/arnie run examples/json/roundtrip.arn` to [round-trip JSON](docs/guide.md#round-trip-json) with exact number spellings and Unicode strings.
 
 Run `build/arnie run examples/logging/event.arn -- 42` to [write a structured log](docs/guide.md#write-a-structured-log) with a reproducible timestamp and checked output.

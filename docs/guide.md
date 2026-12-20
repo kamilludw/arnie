@@ -1983,3 +1983,31 @@ IT'S SHOWTIME
 A successful parse returns a nonempty list of tokens. In this example the second token is `s:items`. Prefix decoded strings with `s:` to distinguish them from numbers, punctuation and literals. To construct a value directly, `string.jsonEncode(["[", "s:null", ",", "null", "]"])` yields `["null",null]` after the presence check. Invalid lists return NO CHANCE.
 
 If the list is empty, call `string.jsonError` on the original string for a zero-based UTF-8 byte offset and reason. For example, `[01]` fails with `byte 2: leading zero`. Keep nesting within 64 arrays and objects and use unique keys within each object.
+
+## Decode a typed ticket
+
+Run `build/arnie run examples/json/typed.arn`. Put the variant name first in its JSON array, followed by its payloads. Every field must appear. Use `null` to clear the optional note.
+
+```text
+WHAT THE HELL ARE YOU STATUS
+    OPEN
+    CLOSED(int)
+
+WHAT'S IN THIS TICKET
+    STATE: STATUS
+    NOTE: string?
+
+IT'S SHOWTIME
+    STAY HERE SOURCE = "\{\"NOTE\":null,\"STATE\":[\"CLOSED\",42]\}"
+    STAY HERE ITEM = string.jsonDecode(SOURCE, TICKET)
+    WHAT IF THIS IS A DREAM ITEM != NO CHANCE
+        STAY HERE OUT = string.jsonWrite(ITEM)
+        WHAT IF THIS IS A DREAM OUT != NO CHANCE
+            TALK TO THE HAND OUT
+    I GUESS NOT
+        STAY HERE ERR = string.jsonIssue(SOURCE, TICKET)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TALK TO THE HAND ERR
+```
+
+The result is `{"STATE":["CLOSED",42],"NOTE":null}` in declaration order. Remove the NOTE member to see `$.NOTE: missing`. Replace 42 with false to see `$.STATE[1]: expected int`. Call `string.jsonIssue` only on failure to avoid parsing a valid ticket twice.

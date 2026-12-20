@@ -170,6 +170,8 @@ setCall     = "set", ".", "length", "(", expr, ")"
             | "set", ".", ( "add" | "delete" | "contains" | "union" | "intersection" | "difference" ),
               "(", expr, ",", expr, ")" ;
 builtin     = listCall | mapCall | setCall
+            | "string", ".", ("jsonDecode" | "jsonIssue"), "(", expr, ",", path, ")"
+            | "string", ".", "jsonWrite", "(", expr, ")"
             | "random", ".", "at", "(", expr, ",", expr, ")"
             | "random", ".", "entropy", "(", ")"
             | "time", ".", ("wall" | "monotonic"), "(", ")"

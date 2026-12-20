@@ -1,0 +1,19 @@
+WHAT THE HELL ARE YOU STATUS
+    OPEN
+    CLOSED(int)
+
+WHAT'S IN THIS TICKET
+    STATE: STATUS
+    NOTE: string?
+
+IT'S SHOWTIME
+    STAY HERE SOURCE = "\{\"NOTE\":null,\"STATE\":[\"CLOSED\",42]\}"
+    STAY HERE ITEM = string.jsonDecode(SOURCE, TICKET)
+    WHAT IF THIS IS A DREAM ITEM != NO CHANCE
+        STAY HERE OUT = string.jsonWrite(ITEM)
+        WHAT IF THIS IS A DREAM OUT != NO CHANCE
+            TALK TO THE HAND OUT
+    I GUESS NOT
+        STAY HERE ERR = string.jsonIssue(SOURCE, TICKET)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TALK TO THE HAND ERR
