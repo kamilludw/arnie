@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.82.0 · Deterministic test environments
+
+The mixed compiler and bootstrap can [test a timeout without sleeping](./guide.html#test-a-timeout-without-sleeping). Run `make` and `build/arnie test examples/tasks/deterministic.arn --deterministic`. Each case gets a fake clock, temporary working directory and serial tasks. Host I/O deadlines stay real. The flag takes no other options. Ordinary tests and source syntax are unchanged. See [deterministic test costs](./performance.html#deterministic-test-costs).
+
 ## 0.81.2 · Streaming JSON values
 
 The mixed compiler and bootstrap [read successive JSON values](./guide.html#read-streaming-json) from a file with explicit end of input, a 65,536-byte ceiling per value and up to 64 open containers. Existing string calls and independent compilation are unchanged. Run `make`, `build/arnie run examples/json/stream.arn` and `python3 tests/json_stream.py build/arnie`. See [streaming JSON costs](./performance.html#streaming-json-costs).

@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie test examples/tasks/deterministic.arn --deterministic` to [test a timeout without sleeping](docs/guide.md#test-a-timeout-without-sleeping).
+
 Run `build/arnie run examples/json/stream.arn` to [read successive JSON values](docs/guide.md#read-streaming-json) with bounded memory.
 
 Run `build/arnie run examples/binary/varints.arn` to [read signed integers from a packet](docs/guide.md#read-signed-varints).

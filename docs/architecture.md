@@ -16,6 +16,12 @@ The stream keeps only a diagnostic reason and absolute byte position. Each call 
 
 The dotted-call scan selects `src/fields.h` with the existing endian operations. The built-in table emits the writer with an allocation site. Direct two-target binding routes the reader through the ordinary pure call checker and optional proof rules. Its C result contains an OptInt and a byte count. The reader validates the offset before subtracting it from the buffer length, then inspects at most ten bytes without allocation. Unsigned shifts and the expression `-1-half` avoid negating the minimum signed integer.
 
+## Deterministic native tests
+
+The driver defines ARNIE_DETERMINISTIC only in the native test translation unit selected by the flag. Each exec initializes a new millisecond counter. The timer loop advances it by the already checked remaining interval and reuses the ordinary deadline comparisons. Timed process capture reads the host monotonic clock directly. Task and queue launches select the synchronous and pull paths already used when threads are unavailable.
+
+The runner creates a private directory under its run directory per child, keeps an open descriptor and changes the working directory only in the child. After waiting, the parent uses the same descriptor-relative traversal as temporary resource scopes. Cleanup takes work proportional to the number of directory entries and one descriptor per active level. A failed cleanup stops the run.
+
 ## Native coverage
 
 During serial test emission, the C checker assigns point indices at function statement boundaries, paired loop and conditional outcomes, and explicit match arms. The generated branch helper returns the already evaluated condition. Ordinary code generation omits all probes.

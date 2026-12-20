@@ -696,6 +696,46 @@ Run `./build/arnie test examples/testing.arn`. Both cases pass and the second pr
 
 Change 6 to 7 in the first assertion and add `--json` to the test command. The first case reports the value false and the expression's location. The second still runs. The command returns 1. A test file can omit the entry. Use `NO FEAR` only inside a test and supply a bool.
 
+## Test a timeout without sleeping
+
+Run `build/arnie test examples/tasks/deterministic.arn --deterministic`. Both cases pass. The first waits one simulated minute. Cancellation wins at exactly 60,000 ms and the test writes a file. The second starts at zero with an empty working directory.
+
+```text
+LEARN IT WELL STEP(N: int) int
+    TAKE IT BACK N + 1
+
+COME OVER AND FIND OUT "timeout"
+    HE HAD TO SPLIT
+        STAY HERE A = STEP(1)
+        STAY HERE B = STEP(2)
+    STAY HERE Q = task.queue([A, B], 1)
+    STAY HERE FIRST = task.receive(Q)
+    NO FEAR FIRST != NO CHANCE && FIRST == 2
+    STAY HERE H = task.deadline(60000)
+    STAY HERE DONE = task.wait(H, 60000)
+    NO FEAR DONE != NO CHANCE && !DONE
+    STAY HERE NOW = time.monotonic()
+    NO FEAR NOW != NO CHANCE && NOW == 60000
+    STAY HERE ERR = ioWrite("scratch", bytes.encode("timeout"))
+    NO FEAR ERR == NO CHANCE
+
+COME OVER AND FIND OUT "fresh case"
+    STAY HERE START = time.wall()
+    NO FEAR START != NO CHANCE && START == 0
+    STAY HERE NAMES, ISSUE = ioDirectory(".")
+    WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+        NO FEAR list.length(NAMES) == 0
+    I GUESS NOT
+        NO FEAR NEGATIVE
+
+IT'S SHOWTIME
+    TALK TO THE HAND STEP(1)
+```
+
+Change the delay in `task.wait` to 59,999 ms (write `59999` in the program). The wait now finishes before the deadline, so the first assertion about DONE fails. The runner still cleans up and runs the second case.
+
+Tasks run inline in launch order. Queue items arrive when requested. Use relative paths for scratch files and pass an explicit path for any fixture outside the case directory. External services and subprocesses still use real time. Run ordinary tests separately to exercise thread scheduling.
+
 ## Replay a property
 
 A property describes a rule for every generated input. Save this as `examples/properties.arn` or use the included file.
