@@ -78,7 +78,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -453,6 +453,20 @@ int main(int argc, char **argv) {
     bool layout = argc==3 && !strcmp(argv[1],"layout");
     documenting = argc==3 && !strcmp(argv[1],"doc");
     testing = documenting || (argc>=3 && !strcmp(argv[1],"test"));
+    if (testing && argc==7 && !strcmp(argv[3],"--property") && !strcmp(argv[5],"--seed")) {
+        const char *digits = argv[6] + (argv[6][0] == '-');
+        errno = 0;
+        intmax_t seed = strtoimax(argv[6],NULL,10);
+        if (!*digits || digits[strspn(digits,"0123456789")] || errno == ERANGE ||
+            seed < INT64_MIN || seed > INT64_MAX) {
+            fputs("expected signed decimal int seed\n",stderr);
+            return 2;
+        }
+        if (!*argv[4]) return driverUsage();
+        property_name = argv[4];
+        property_seed = seed;
+        argc = 3;
+    }
     benchmarking = argc>=3 && !strcmp(argv[1],"bench");
 #ifdef ARNIE_TOKENS
     testing |= argc>=3 && !strcmp(argv[1],"test-ir");

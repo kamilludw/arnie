@@ -29,11 +29,19 @@ static int report_measurement(FILE *capture) {
     return ferror(capture) || ferror(stdout) ? 2 : 0;
 }
 
+#include "random_at.h"
+
+typedef struct {
+    Span at;
+    int kind;
+    const char *message;
+} Failure;
+
 // Each child writes program output and private failure metadata separately.
 // Seekable files avoid a pipe's capacity limit while waiting for the child.
-static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
+static int execute_case(const char *dest, int value, FILE *capture, FILE *details, Failure *error) {
     char index[32];
-    snprintf(index,sizeof index,"%d",i);
+    snprintf(index,sizeof index,"%d",value);
     pid_t pid = fork();
     if (!pid) {
         if (dup2(fileno(capture),STDOUT_FILENO)<0 || dup2(fileno(details),STDERR_FILENO)<0)
@@ -56,6 +64,61 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
                   kind == 3 ? "byte range out of bounds" :
                   kind == 2 ? "division by zero" : "integer overflow";
     }
+    if (!passed) *error = (Failure){at,kind,message};
+    return !passed;
+}
+
+static int probe(const char *dest, int value, Failure *error) {
+    FILE *capture = tmpfile(), *details = tmpfile();
+    int result = capture && details ? execute_case(dest,value,capture,details,error) : 2;
+    if (capture) fclose(capture);
+    if (details) fclose(details);
+    if (result == 2) fputs("cannot execute or capture property\n",stderr);
+    return result;
+}
+
+// Keep a known failing endpoint. A different trap cannot replace the failure.
+static int run_property(const char *dest) {
+    static const int edges[] = {0,1,-1,1000,-1000};
+    for (int i=0; i<100; i++) {
+        int input = i<95 ? (int)(random_at(property_seed,i)%2001)-1000 : edges[i-95];
+        Failure failure = {0};
+        int status = probe(dest,input,&failure);
+        if (status == 2) return 2;
+        if (!status) continue;
+        int bad = input, good = 0;
+        for (int n=0; bad != good; n++) {
+            int mid = n ? (good+bad)/2 : 0;
+            if (mid == good && n) break;
+            Failure other = {0};
+            status = probe(dest,mid,&other);
+            if (status == 2) return 2;
+            if (status && other.kind == failure.kind && other.at.line == failure.at.line &&
+                other.at.start == failure.at.start && other.at.end == failure.at.end)
+                bad = mid;
+            else good = mid;
+        }
+        printf("FAIL %s seed=%" PRId64 " trial=%d input=%d fixture=%s(%d)\n",
+               property_name,property_seed,i+1,input,property_name,bad);
+        if (failure.kind) {
+            if (failure.at.line) printf("%s:%d:%d: ",filename(failure.at.line),
+                                        local_line(failure.at.line),failure.at.column);
+            puts(failure.message);
+        }
+        return fflush(stdout) || ferror(stdout) ? 2 : 1;
+    }
+    printf("PASS %s seed=%" PRId64 " trials=100\n",property_name,property_seed);
+    return fflush(stdout) || ferror(stdout) ? 2 : 0;
+}
+
+static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
+    Failure error = {0};
+    int result = execute_case(dest,i,capture,details,&error);
+    if (result == 2) return 2;
+    bool passed = !result;
+    Span at = error.at;
+    int kind = error.kind;
+    const char *message = error.message;
     if (documenting) {
         if (!passed) fprintf(stderr,"%s:%d:%d: %s\n",filename(at.line),local_line(at.line),at.column,message);
         return !passed;
@@ -105,6 +168,7 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
 }
 
 static int run_tests(const char *dest) {
+    if (property) return run_property(dest);
     int failed = 0;
     if (json) fputs(benchmarking ? "{\"benchmarks\":[" : "{\"tests\":[",stdout);
     for (int i=0; i<test_count; i++) {

@@ -590,6 +590,9 @@ static void signature(Implementation *block) {
 #include "interfaces.h"
 
 static bool has_cases;
+static const char *property_name;
+static int64_t property_seed;
+static Function *property;
 static char **test_names;
 static int test_count, test_capacity;
 
@@ -658,7 +661,14 @@ static void collect(void) {
     }
     if (has_tasks) task_workers();
     if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
-    if (testing && !documenting && !test_count) fail(3,"expected COME OVER AND FIND OUT");
+    if (property_name) {
+        property = lookup_in(0,property_name);
+        if (!property || property->contract) fail(7,"unknown property");
+        if (property->effect || property->arity != 1 || property->params[0].type != INT ||
+            property->result_count || property->result != BOOL)
+            diagnostic(10,property->decl,none,"property requires pure (int) => bool");
+    }
+    if (testing && !property && !documenting && !test_count) fail(3,"expected COME OVER AND FIND OUT");
     if (!entry_line && !testing && !benchmarking && ((!library && !has_cases) || output)) fail(3,"expected IT'S SHOWTIME");
     for (int i=0; i<function_count; i++) {
         Function *f = &functions[i];

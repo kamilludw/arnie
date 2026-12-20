@@ -1,11 +1,3 @@
-// SplitMix64 at a signed index. All state arithmetic wraps modulo 2^64.
-static int64_t random_at(int64_t seed, int64_t index) {
-    uint64_t x = (uint64_t)seed + ((uint64_t)index + 1) * UINT64_C(0x9e3779b97f4a7c15);
-    x = (x ^ (x >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
-    x = (x ^ (x >> 27)) * UINT64_C(0x94d049bb133111eb);
-    return (int64_t)((x ^ (x >> 31)) >> 1);
-}
-
 #ifdef __APPLE__
 #include <sys/random.h>
 #endif
