@@ -132,3 +132,7 @@ with tempfile.TemporaryDirectory() as directory:
         TALK TO THE HAND E == NO CHANCE
 """)
         assert invoke("run") == ("AFFIRMATIVE\n" * 64 + "1\nAFFIRMATIVE\n" if count == 64 else "NEGATIVE\n")
+
+example = Path("examples/database/ledger.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/ledger.txt").read_bytes()

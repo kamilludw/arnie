@@ -1,0 +1,44 @@
+DO IT LEARN IT WELL BALANCE() int
+    STAY HERE DB, OPEN = ioSqlOpen(":memory:")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE BEGIN = ioSqlExec(DB, "begin")
+    WHAT IF THIS IS A DREAM BEGIN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE CREATE = ioSqlExec(DB, "create table ledger(amount integer)")
+    WHAT IF THIS IS A DREAM CREATE != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE WRITE, PREP = ioSqlPrepare(DB, "insert into ledger values(?)")
+    WHAT IF THIS IS A DREAM PREP != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE BIND = ioSqlBindInt(WRITE, 1, 42)
+    WHAT IF THIS IS A DREAM BIND != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE _, INSERT = ioSqlStep(WRITE)
+    WHAT IF THIS IS A DREAM INSERT != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE END = ioClose(WRITE)
+    WHAT IF THIS IS A DREAM END != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE COMMIT = ioSqlExec(DB, "commit")
+    WHAT IF THIS IS A DREAM COMMIT != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE QUERY, SELECT = ioSqlPrepare(DB, "select sum(amount) from ledger")
+    WHAT IF THIS IS A DREAM SELECT != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE ROW, READ = ioSqlStep(QUERY)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ROW == 0
+        TAKE IT BACK -1
+    STAY HERE TOTAL, GET = ioSqlInt(QUERY, 0)
+    WHAT IF THIS IS A DREAM GET != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE CLOSE = ioClose(QUERY)
+    STAY HERE FINISH = ioClose(DB)
+    WHAT IF THIS IS A DREAM CLOSE != NO CHANCE || FINISH != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK TOTAL
+
+IT'S SHOWTIME
+    TALK TO THE HAND BALANCE()

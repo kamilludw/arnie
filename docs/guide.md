@@ -2534,3 +2534,58 @@ IT'S SHOWTIME
 Each `%s` takes the next string and each `%d` takes the next integer. The same apostrophe becomes `&#39;` in the title and `%27` in the query. It stays an apostrophe in the link text. Write `%%` for a literal percent sign in text or a title.
 
 Check for `NO CHANCE` before reading the result. The lists must supply exactly the required values. Only a fixed local path with one query value is available for links. Entire user-supplied URLs, scripts, event handlers and raw insertion are unsupported. See the [fragment rules](./spec.html#html-templates) for all limits.
+
+## Commit a SQLite transaction
+
+Run `build/arnie run examples/database/ledger.arn`. This example starts with a private in-memory database, deposits 42 and prints the balance. A failed operation returns −1. Returning closes remaining statements and the database. Closing the database rolls back an unfinished transaction.
+
+```text
+DO IT LEARN IT WELL BALANCE() int
+    STAY HERE DB, OPEN = ioSqlOpen(":memory:")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE BEGIN = ioSqlExec(DB, "begin")
+    WHAT IF THIS IS A DREAM BEGIN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE CREATE = ioSqlExec(DB, "create table ledger(amount integer)")
+    WHAT IF THIS IS A DREAM CREATE != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE WRITE, PREP = ioSqlPrepare(DB, "insert into ledger values(?)")
+    WHAT IF THIS IS A DREAM PREP != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE BIND = ioSqlBindInt(WRITE, 1, 42)
+    WHAT IF THIS IS A DREAM BIND != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE _, INSERT = ioSqlStep(WRITE)
+    WHAT IF THIS IS A DREAM INSERT != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE END = ioClose(WRITE)
+    WHAT IF THIS IS A DREAM END != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE COMMIT = ioSqlExec(DB, "commit")
+    WHAT IF THIS IS A DREAM COMMIT != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE QUERY, SELECT = ioSqlPrepare(DB, "select sum(amount) from ledger")
+    WHAT IF THIS IS A DREAM SELECT != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE ROW, READ = ioSqlStep(QUERY)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM ROW == 0
+        TAKE IT BACK -1
+    STAY HERE TOTAL, GET = ioSqlInt(QUERY, 0)
+    WHAT IF THIS IS A DREAM GET != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE CLOSE = ioClose(QUERY)
+    STAY HERE FINISH = ioClose(DB)
+    WHAT IF THIS IS A DREAM CLOSE != NO CHANCE || FINISH != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK TOTAL
+
+IT'S SHOWTIME
+    TALK TO THE HAND BALANCE()
+```
+
+Use fixed SQL and bind each value separately. The first parameter is 1, while the first result column is 0. Use `ioSqlBindText` for strings and `ioSqlBindNull` for SQL NULL. Test a column with `ioSqlNull` before reading a nullable value. A successful step yields 1 for a row or 0 for completion. Copy the fields you need before stepping again.
+
+To keep the database open after cancelling a deposit, call `ioSqlExec(DB, "rollback")` and check its error. Close statements before the database. See the [SQLite limits and error rules](./spec.html#local-sqlite).

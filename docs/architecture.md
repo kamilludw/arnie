@@ -486,3 +486,9 @@ Duplicate checking costs up to 8,128 comparisons for 128 rules. Matching scans e
 ## HTML templates
 
 The built-in table checks the three arguments and emits the ordinary allocating call with its source span. The native emitter includes html.h and the URL helpers when it detects an html call. A per-call stack plan records up to 256 source offsets and contexts. A 32-entry stack verifies closing tags before rendering begins. The renderer borrows literal ranges and list elements, creates escaped or decimal strings, then joins the parts once. It releases every temporary on success and on arity errors. The template is a trusted fragment. This parser does not validate HTML content models or sanitize arbitrary markup.
+
+## SQLite statements
+
+The native checker resolves ioSql names through the effectful host table. The host scan conservatively enables the embedded sqlite.h adapter for the ioSql prefix, including occurrences in literal text. Native linking and manifest flags include `-lsqlite3` when enabled. The adapter shares the stream stack and its monotonically increasing IDs. A statement always follows its connection, so unwinding finalizes statements first. SQLite rejects an explicit connection close with live statements. Only SQLite builds add fields to Stream.
+
+A 64-bit mask tracks slots awaiting a binding, including explicit nulls. SQLite copies bound strings. A statement records its last step result to prevent implicit restarts and stale row reads. Typed accessors check the column class before conversion and copy validated text into ARC storage before the next step can invalidate SQLite's buffer. ioSqlExec finalizes its private statement on every path after preparation.

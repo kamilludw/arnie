@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.68.0 · Database interfaces
+
+Native programs can open a local SQLite database, bind integer, text and null parameters, and read typed columns. Use ioSqlExec for begin, commit and rollback. Statements accept up to 64 parameter slots. Existing syntax and IoError variants are unchanged. The independent compiler and public IR omit SQLite.
+
+Run `make`, `build/arnie run examples/database/ledger.arn`, `sh tests/milestones/0.68.0.sh "$PWD/build/arnie"` and `python3 tests/sqlite_adapter.py build/arnie --manifest`. See [measurements](./performance.html) for costs.
+
 ## 0.67.0 · HTML templates
 
 The pure `string.html` call compiles a trusted HTML fragment and renders typed string and integer slots. It escapes text, quoted titles and query values. Missing or extra values and unsupported contexts yield `NO CHANCE`. Fragments allow 32 nested tags and 256 substitutions including literal percent signs. Existing syntax is unchanged. The independent compiler and public IR omit templates.

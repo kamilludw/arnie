@@ -651,3 +651,28 @@ The mixed compiler and bootstrap provide the pure call `string.html(string, [str
 * In text and titles replace input ampersand, less-than and greater-than with `&amp;`, `&lt;` and `&gt;`. Titles additionally replace single and double quotes with `&#39;` and `&quot;`. Preserve all other bytes. Template literals are trusted and copied as written. The result is an HTML fragment for a normal HTML text context.
 
 Independent compilation and public IR omit this operation.
+
+## Local SQLite
+
+These native host calls require an effectful context. Evaluate arguments once from left to right. Each pair below includes a guarding IoError? as its second result. Check it for absence before reading the first result. Single results are IoError? with the usual error obligations. Existing variants and grammar are unchanged.
+
+| Call | Result | Contract |
+|---|---|---|
+| ioSqlOpen(string) | int pair | Open or create a local read/write database, or use `:memory:` for a private in-memory database. |
+| ioSqlExec(int, string) | single | Execute one statement on the database without parameters or result columns. This includes `begin`, `commit` and `rollback` on the same connection. |
+| ioSqlPrepare(int, string) | int pair | Prepare one statement on the database. The first result is a statement handle. |
+| ioSqlBindInt(int, int, int), ioSqlBindText(int, int, string) | single | Bind a signed 64-bit integer or copied UTF-8 text by statement and one-based parameter index. |
+| ioSqlBindNull(int, int) | single | Bind SQL NULL at the given parameter index. |
+| ioSqlStep(int) | int pair | Advance a statement. Return 1 for a row and 0 for completion. |
+| ioSqlNull(int, int) | int pair | Test the current row at a zero-based column index. Return 1 for NULL, 0 otherwise. |
+| ioSqlInt(int, int), ioSqlText(int, int) | int or string pair | Copy a column of the exact SQLite storage class INTEGER or TEXT. |
+
+Use trusted SQL with `?` slots for data. SQLite assigns the slot numbers. Bind all indices from 1 through the highest, at most 64, before stepping. Replacement is allowed before execution. After the first SQLite step, only a row allows further stepping and column access. Completion and execution errors are terminal. Prepare a new statement to execute again. A transaction follows SQLite semantics. Check the commit result and explicitly roll back when abandoning a transaction on a connection that stays open.
+
+Connections and statements share stream IDs, cleanup on return and ioClose. Closing a connection with live statements yields Argument and keeps the connection open. Closing a statement always invalidates it and can report the last execution failure again. Closing the connection rolls back pending work. Automatic cleanup discards close errors.
+
+* Path covers empty paths, embedded NUL and the `file:` prefix. Open covers failures to open a database, allocate a handle or compile SQL, including syntax errors.
+* Argument covers wrong or stale handles, invalid state or index, missing bindings, excess slots, an empty statement, embedded SQL NUL and non-whitespace after the first complete statement. SQL and bound text byte counts must fit signed 32-bit lengths. SQLite may impose lower limits.
+* Encoding covers NULL or a mismatched storage class on a typed read, and invalid UTF-8. REAL and BLOB have no typed accessors. Read or Write covers execution and finalization failures according to SQLite's read-only classification. Binding failures inside SQLite yield Write.
+
+Mixed and bootstrap builds use system SQLite. Link emitted C with `-lsqlite3` when enabled. The independent compiler and public IR omit these calls. There is no connection pool, automatic retry or statement reset.
