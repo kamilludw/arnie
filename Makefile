@@ -17,7 +17,7 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap --legacy-names build src/scanner.arn -o $@
 
-build/bootstrap: src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.h src/typed_json.h src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/filesystem.h src/io.h src/archives.h src/compression.h src/csv.h src/tcp.h src/streams.h src/scope.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/bases.h src/clocks.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
+build/bootstrap: src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.h src/typed_json.h src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/filesystem.h src/io.h src/archives.h src/compression.h src/csv.h src/tcp.h src/streams.h src/scope.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/bases.h src/clocks.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/urls.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/format.h src/embed.awk src/inputs.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
 	sed 's/\\/\\\\/g' src/json_text.h | awk -v chunks=25 -f src/embed.awk > build/json_text.inc
@@ -48,6 +48,7 @@ build/bootstrap: src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.
 	awk -f src/embed.awk src/runtime.h > build/runtime.inc
 	awk -f src/embed.awk src/code_points.h > build/code_points.inc
 	awk -v chunks=32 -f src/embed.awk src/string_ops.h > build/string_ops.inc
+	awk -v chunks=25 -f src/embed.awk src/urls.h > build/urls.inc
 	awk -v chunks=32 -f src/embed.awk src/regex.h > build/regex.inc
 	awk -v chunks=32 -f src/embed.awk src/grapheme_data.h src/graphemes.h > build/graphemes.inc
 	awk -f src/embed.awk src/decimal.h > build/decimal.inc
@@ -63,6 +64,10 @@ build/bootstrap: src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.62.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.62.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/urls.py build/arnie
+	python3 tests/urls.py build/bootstrap
 	sh tests/milestones/0.61.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/tcp.py build/arnie
 	sh tests/milestones/0.61.0.sh "$(CURDIR)/build/bootstrap"

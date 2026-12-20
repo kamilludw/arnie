@@ -592,6 +592,13 @@ static void collect_records(void) {
         emit("enum { GB_STRING = %d };\n",STR);
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_urls) {
+        static const char *const chunks[] = {
+#include "../build/urls.inc"
+        };
+        emit("enum { URL_STRING = %d };\n",STR);
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_regex) {
         static const char *const chunks[] = {
 #include "../build/regex.inc"
