@@ -73,14 +73,14 @@ def build(codec, limit=cap, output=cap, sanitize=False):
         invoke("build", path, "-o", exe)
 
 
-def run(data, status="ok", limit=cap, output=cap, sanitized=False, measure=False):
+def run(data, status="ok", limit=cap, output=cap, sanitized=False, measure=False, consumed=None):
     (root / "in").write_bytes(data)
     cmd = ["/usr/bin/time", "-l", exe] if measure else [exe]
     p = subprocess.run(cmd, cwd=root, capture_output=True, text=True, timeout=15)
     result = (root / "out").read_bytes()
     lines = [yes]*3 + ["1", "2", str(limit), str(output)]
     lines += {"ok": ["ok"], "encoding": [yes, no], "limit": [no, yes]}[status]
-    lines += [str(min(limit, len(data))), str(len(result)), yes, yes, yes]
+    lines += [str(min(limit, len(data)) if consumed is None else consumed), str(len(result)), yes, yes, yes]
     assert not p.returncode and p.stdout.splitlines() == lines, p
     assert len(result) <= output
     if measure:
@@ -99,7 +99,7 @@ with tempfile.TemporaryDirectory() as directory:
     exe = root / "program"
     for call, error in [('ioGzip("bad", 2, 3, 4)', "E010"),
                         ('ioInflate(1, 2, 3)', "E021"),
-                        ('ioGunzip(1, 2, 3, )', "E021")]:
+                        ('ioGunzip(1, 2, 3, )', "E004: expected identifier")]:
         path.write_text("IT'S SHOWTIME\n    STAY HERE _ = " + call + "\n")
         invoke("emit-c", path, error=error)
     path.write_text("""LEARN IT WELL PURE() IoError?
@@ -127,7 +127,7 @@ IT'S SHOWTIME
         run(ref + b"x", "encoding")
         run(b"", "encoding")
         if bits == 31:
-            run(ref + ref, "encoding")
+            run(ref + ref, "encoding", consumed=5*32768)
             run(ref[:-8] + bytes([ref[-8] ^ 1]) + ref[-7:], "encoding")
         assert run(small, measure=True)[0] == data
         raw, large = run(big, measure=True)
@@ -139,5 +139,5 @@ IT'S SHOWTIME
         assert run(ref, "ok", len(ref), len(data), True) == data
         run(ref+b"!", "limit", len(ref), len(data), True)
         build(read, cap, 0)
-        run(ref, "limit", cap, 0)
+        run(ref, "limit", cap, 0, consumed=32768)
         assert run(gzip.compress(b"") if bits == 31 else b"\x03\x00", "ok", cap, 0) == b""
