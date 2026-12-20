@@ -1445,6 +1445,8 @@ The comparison pass reads a single file and checks scalar functions and simple e
 
 URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
 
+Servers accept bodyless loopback GET requests. Allow up to 32 concurrent exchanges, 8,192 header bytes and 65,536 response body bytes each. Handlers run one at a time and must return promptly. Check [server limits](./spec.html#serving-loopback-http) before choosing a budget.
+
 HTTP supports loopback HTTP/1.1 GET only. Keep the target within 4,096 bytes and response headers within 8,192 bytes. Simple chunked responses are supported without extensions or trailers. A deadline covers the whole exchange after connecting. Cancellation takes effect between calls.
 
 TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every exhaustive IoError match in the program.
@@ -2413,3 +2415,41 @@ IT'S SHOWTIME
 ```
 
 For a redirect, check the status and read `ioHttpLocation(CLIENT)`. Set a hop limit and validate the target before issuing another GET. To reuse a persistent connection, call `ioHttpRead` until it returns empty bytes without an error. A short read alone does not establish EOF. Close on failure. The [loopback test](https://github.com/kludw/arnie/blob/v0.63.0/tests/milestones/0.63.0.sh) follows one redirect on a single connection.
+
+## Serve a loopback request
+
+Run `build/arnie run examples/network/server.arn`. The client queues a request before the server starts. The handler returns the target as bytes and asks the server to stop accepting connections. The program prints `AFFIRMATIVE` after one complete response.
+
+```text
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE _, ISSUE = ioHttpStop(ID)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TAKE IT BACK bytes.encode("stop failed")
+    TAKE IT BACK bytes.encode(PATH)
+
+DO IT LEARN IT WELL SERVE() bool
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CLIENT, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE GET = bytes.encode("GET /health HTTP/1.1\r\nHost: localhost\r\n\r\n")
+    STAY HERE SENT, WRITE = ioTcpWrite(CLIENT, GET, 2000)
+    WHAT IF THIS IS A DREAM WRITE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM SENT != bytes.length(GET)
+        TAKE IT BACK NEGATIVE
+    STAY HERE N, ERR = ioHttpServe(SERVER, 2, 10, 2000, REPLY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK N == 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND SERVE()
+```
+
+The server allows two active connections, ten accepts and 2,000 milliseconds per exchange. A stop request lets accepted work finish within its original deadline. A queued connection still waiting for accept is outside that guarantee. For longer computations call `ioHttpCancelled(ID)` between units of work. Check its error before using the result and return promptly on a value of one.

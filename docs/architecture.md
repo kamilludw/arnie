@@ -464,3 +464,9 @@ The member scan enables src/urls.h and list support for URL and query calls. The
 The record scan collects direct HTTP initializers and shadowing declarations per module before choosing the TCP error set. Only HTTP callers need src/http.h. Native calls use the host signature table and the existing guarded result wrappers. A stream acquires one HTTP state on the first submitted GET. Raw TCP operations reject that handle thereafter. Closing releases both the descriptor and state.
 
 A 4,096-byte receive buffer carries bytes across line, header and body boundaries. The parser saves Location and keeps counters for remaining content or chunk bytes. A single monotonic deadline covers all waits on the nonblocking socket. Returning a prefix copies only those bytes. Apart from handle lookup, parsing takes linear time in bytes processed and bounded scratch space independent of total body length. A failed exchange cannot be reused.
+
+## HTTP server
+
+The native checker interns the effectful handler shape before module workers start. The host scan selects src/server.h only for unshadowed server calls. The emitted poll loop owns one nonblocking socket per occupied slot and disables admission at capacity. It visits each ready slot once per pass and recomputes the earliest deadline. Input and output share one fixed buffer per slot. A partial write advances a cursor. Memory scales with configured capacity, roughly 64 KiB per slot plus callback allocations. Polling costs linear time in capacity per pass.
+
+The calling thread lends the handler a fresh serial for one invocation. The cancellation check peeks without consuming bytes. No other callback runs while the request is current. The runtime releases the target and returned body after copying the response. A stop flag suppresses new accepts before the next poll and leaves in-flight reads and writes intact.

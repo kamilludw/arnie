@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/network/server.arn` to [serve a loopback request](docs/guide.md#serve-a-loopback-request) and stop from a typed handler.
+
 Run `build/arnie run examples/network/http.arn` to [read part of an HTTP response](docs/guide.md#read-part-of-an-http-response) and cancel the rest over loopback.
 
 Run `build/arnie run examples/network/urls.arn` to [resolve a URL](docs/guide.md#resolve-a-url) and encode a query with repeated keys.

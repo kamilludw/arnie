@@ -340,6 +340,9 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 
 | Call | Result | Semantics |
 |---|---|---|
+| ioHttpServe(int, int, int, int, DO IT(string, int) => bytes) | (int, IoError?) | Borrow a loopback listener, limit concurrent exchanges and total accepts, set a millisecond budget and invoke a handler. Return completed response count. |
+| ioHttpCancelled(int) | (int, IoError?) | Poll the current request for expiry or peer closure. |
+| ioHttpStop(int) | (int, IoError?) | Request graceful shutdown from the active handler and return one. |
 | ioHttpGet(int, string, int) | (int, IoError?) | Send a GET on a loopback connection and return the HTTP status after headers. |
 | ioHttpLocation(int) | (string, IoError?) | Return the trimmed Location field of the current response or an empty string if absent. |
 | ioHttpRead(int, int) | (bytes, IoError?) | Read a body prefix with a requested maximum of 1–65,536 bytes. Empty bytes mean EOF. |
@@ -612,3 +615,11 @@ The mixed compiler and bootstrap provide four pure calls with ordinary left-to-r
 * `string.queryDecode(string)` returns `string?`. Decode percent triplets once, accepting either hex case and retaining literal plus. Malformed escapes or invalid resulting UTF-8 give `NO CHANCE`.
 
 References accept ASCII unreserved characters, RFC 3986 sub-delimiters, slash, colon, at sign, well-formed percent escapes and component delimiters. Allow one fragment delimiter. A colon in the first relative path segment introduces a required scheme starting with a letter followed by letters, digits, plus, hyphen or period. Authority accepts at most one userinfo separator and an optional port of zero or more digits. Brackets may only enclose a nonempty host. Host contents are opaque within these constraints. No address, DNS, scheme-specific or port range checks are performed. Empty authorities are allowed. Normal string allocation limits apply.
+
+## Serving loopback HTTP
+
+Use a native TCP listener, 1–32 slots, a positive total accept limit and 1–2,147,483,647 milliseconds. Invalid arguments and recursive serving yield Argument. The server borrows the listener until return. Closing or accepting through it during the call yields Argument. A stop or the final accept ends admission for this call. Drain all accepted sockets under their original deadlines, return the count of responses fully submitted and leave listener closure to the caller. Queued connections have no guarantee. Waiting with no active work for one budget yields Timeout. Setup and accept failures yield Open, polling failures Read.
+
+Each accepted socket consumes one accept and one slot. Its monotonic deadline runs from acceptance through the final write. Serve one bodyless HTTP/1.1 GET with the client target rules, CRLF, a single nonempty Host without whitespace or commas, no Transfer-Encoding and at most one Content-Length equal to 0. Allow 8,192 bytes including request line and final blank line. Reject surplus buffered bytes. Pass the unchanged target including query and a fresh integer ID to the handler. Send 200 OK with Content-Length, Connection close and up to 65,536 bytes. Close malformed, oversized, expired or failed exchanges without counting them or cancelling siblings.
+
+Handlers execute serially on the caller thread. No preemption. A slow callback can delay other requests. Only the current ID is valid for stop or cancellation queries. Other IDs yield Argument. Repeated stop succeeds and never cancels accepted work. Cancellation returns one on deadline expiry, peer EOF (including write shutdown) or receive failure, otherwise zero. An early return may still send a response while time remains. All three calls follow existing TCP effect, evaluation, guarded result and Timeout rules. Local declarations shadow them. Comments and literals alone leave exhaustive matches unchanged. Public IR and independent compilation omit the server.

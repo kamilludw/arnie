@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.64.0 · HTTP server
+
+Run `make` and `build/arnie run examples/network/server.arn` to [serve a loopback request](./guide.html#serve-a-loopback-request). Native typed GET handlers can check cancellation and stop acceptance while up to 32 active exchanges drain. Handlers run serially. The existing TCP Timeout variant applies. No grammar or legacy match changes. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.63.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.63.0 · HTTP client
 
 Run `make` and `build/arnie run examples/network/http.arn` to [read part of an HTTP response](./guide.html#read-part-of-an-http-response). The native mixed compiler and bootstrap support HTTP/1.1 GET on loopback connections. A request and its streamed response share one deadline. Follow redirects explicitly, drain a framed body before reuse or close to cancel. Headers are limited to 8,192 bytes. No TLS or automatic retries. HTTP uses TCP’s existing Timeout variant. Existing programs keep their exhaustive matches. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.62.0/build/arnie`. See [measurements](./performance.html).

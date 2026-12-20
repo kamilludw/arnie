@@ -1929,3 +1929,7 @@ Wrap the body of examples/network/urls.arn in a REPEAT loop counting from zero t
 ## 0.63.0 HTTP client
 
 On macOS ARM64, `build/arnie emit-c examples/network/http.arn > build/http.c` produced 30,162 bytes. Compiling with `cc -O2 -std=c17 build/http.c -o build/http` produced a 51,992-byte executable. After one warmup, nine process runs took 2.380, 2.182, 1.991, 2.057, 2.002, 1.970, 1.878, 2.930 and 1.839 ms (median 2.002 ms). Each exited successfully with AFFIRMATIVE and empty stderr. This measures startup, loopback setup, one GET, a one-byte read and cancellation. The peer preloads its reply. These samples do not estimate remote service latency or sustained throughput. The previous compiler rejects HTTP calls, so use the paired harness above for shared compiler workloads.
+
+## 0.64.0 HTTP server
+
+On macOS ARM64, `build/arnie emit-c examples/network/server.arn > build/server.c` emitted 29,251 bytes. Compiling with `cc -O2 -std=c17 build/server.c -o build/server` produced 51,768 bytes. After one warmup, nine Python subprocess launches took 2.001, 1.650, 1.432, 1.518, 1.452, 1.455, 1.425, 1.452 and 1.423 ms (median 1.452 ms). All exited successfully with AFFIRMATIVE and empty stderr. These samples include startup, a loopback connection, one GET, handler stop and response submission. They do not estimate sustained throughput. The previous compiler rejects the server calls. Use the paired benchmark above for shared workloads.
