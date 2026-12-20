@@ -291,7 +291,7 @@ The built-in enum IoError has six unit variants in order, Argument, Encoding, Pa
 | ioArgument(int) | (string, IoError?) | Zero-based user argument. Argument for missing or negative index, Encoding for invalid UTF-8. |
 | ioRead(string) | (bytes, IoError?) | Read through EOF. Read covers input and close failures. |
 | ioWrite(string, bytes) | IoError? | Open in binary truncate mode and close after writing. |
-| ioDirectory(string) | (list[string], IoError?) | Immediate UTF-8 entry names in unsigned byte order, including hidden names but omitting . and .. . Invalid names yield Encoding. Enumeration or close failures yield Read. No partial result. |
+| ioDirectory(string) | ([string], IoError?) | Immediate UTF-8 entry names in unsigned byte order, including hidden names but omitting `.` and `..`. Invalid names yield Encoding. Enumeration or close failures yield Read. No partial result. |
 | ioKind(string) | (string, IoError?) | Use lstat to return file, directory, link or other. Failed lookups yield Open. |
 | ioSize(string) | (int, IoError?) | Return lstat st_size in bytes. Failed lookups yield Open. |
 | ioReplace(string, bytes) | IoError? | Create a private temporary file in the same directory, write, close and rename over the destination. Empty or slash-terminated paths yield Path. Creation failures yield Open. Transfer, close or rename failures yield Write. |

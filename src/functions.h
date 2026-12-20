@@ -739,7 +739,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (targets != f->result_count) diagnostic(21,use,f->decl,"expected a direct multi-result call");
     Value v = {.type=f->result};
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
-    bool writes = f->id < 0 && f->result == wrapped(io_error);
+    bool writes = f->id < 0 && f->result == wrapped(io_error) && strcmp(f->name,"ioReplace");
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
         v.id = ++temp;
