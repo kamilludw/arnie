@@ -281,7 +281,8 @@ static void next_line(void) {
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
                 if (!strncmp(p,"baseEncode",10) || !strncmp(p,"baseDecode",10))
                     has_lists = has_bases = true;
-                if (!strncmp(p,"readBE",6) || !strncmp(p,"readLE",6) ||
+                if (!strncmp(p,"readVarint",10) || !strncmp(p,"writeVarint",11) ||
+                    !strncmp(p,"readBE",6) || !strncmp(p,"readLE",6) ||
                     !strncmp(p,"writeBE",7) || !strncmp(p,"writeLE",7))
                     has_fields = true;
                 if (!strncmp(p,"html",4) && p[4+strspn(p+4," ")]=='(')
@@ -769,6 +770,7 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"baseDecode","base_decode",-1-BYTES,{STR,STR},2,false,true},
         {BYTES,"baseEncodeChunks","base_encode_chunks",-1-STR,{LIST+BYTES,STR},2,false,true},
         {BYTES,"baseDecodeChunks","base_decode_chunks",-1-BYTES,{LIST+STR,STR},2,false,true},
+        {BYTES,"writeVarint","write_varint",BYTES,{INT},1,false,true},
         {BYTES,"readBE","read_be",-1-INT,{BYTES,INT,INT},3,false,false},
         {BYTES,"readLE","read_le",-1-INT,{BYTES,INT,INT},3,false,false},
         {BYTES,"writeBE","write_be",-1-BYTES,{BYTES,INT,INT,INT},4,false,true},
@@ -1144,15 +1146,21 @@ static void destructure(bool mut, Parameter first) {
     if (!take("=")) fail(3,"binding needs an initializer");
     spaces();
     char *start = cur;
-    char s[64];
-    reference_name(s);
     Function *f;
     Value bundle;
-    if (imported(module,s)) bundle = module_call(s,start,false,n,&f);
-    else {
-        if (!take("(")) fail(21,"expected a multi-result call");
-        f = callable(s);
-        bundle = call(s,start,false,n);
+    if (take("bytes")) {
+        if (!take(".") || !take("readVarint") || !take("(")) fail(21,"expected bytes.readVarint call");
+        f = &varint_reader;
+        bundle = invoke(f,"bytes",start,false,n,(Value){0});
+    } else {
+        char s[64];
+        reference_name(s);
+        if (imported(module,s)) bundle = module_call(s,start,false,n,&f);
+        else {
+            if (!take("(")) fail(21,"expected a multi-result call");
+            f = callable(s);
+            bundle = call(s,start,false,n);
+        }
     }
     bind_results(mut,targets,n,f,bundle,expression(start));
     resize(targets,capacity,0,sizeof *targets);

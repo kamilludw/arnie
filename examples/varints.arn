@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE PACKET = bytes.concat(bytes.writeVarint(-65), bytes.writeVarint(7))
+    STAY HERE FIRST, USED = bytes.readVarint(PACKET, 0)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TALK TO THE HAND FIRST
+        STAY HERE SECOND, _ = bytes.readVarint(PACKET, USED)
+        WHAT IF THIS IS A DREAM SECOND != NO CHANCE
+            TALK TO THE HAND SECOND

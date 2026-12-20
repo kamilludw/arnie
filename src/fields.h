@@ -33,3 +33,36 @@ static OptBytes write_field(String *s, int64_t offset, int64_t width, int64_t va
 #define read_le(s,o,w) read_field(s,o,w,1)
 #define write_be(s,o,w,v,...) write_field(s,o,w,v,0,__VA_ARGS__)
 #define write_le(s,o,w,v,...) write_field(s,o,w,v,1,__VA_ARGS__)
+
+static String *write_varint(int64_t n, int line, int column, size_t start, size_t end) {
+    uint64_t bits = (uint64_t)n << 1;
+    if (n < 0) bits = ~bits;
+    unsigned char data[10];
+    size_t size = 0;
+    do {
+        unsigned char payload = bits & 127;
+        bits >>= 7;
+        data[size++] = payload | (bits ? 128 : 0);
+    } while (bits);
+    Part part = {(const char *)data,size};
+    return build_string(&part,1,line,column,start,end);
+}
+
+typedef struct { OptInt r0; int64_t r1; } Varint;
+
+static Varint read_varint(String *s, int64_t offset) {
+    if (offset < 0 || offset >= byte_length(s)) return (Varint){0};
+    uint64_t bits = 0;
+    size_t left = s->length-(size_t)offset;
+    for (size_t i=0; i<10 && i<left; ++i) {
+        unsigned char byte = s->bytes[(size_t)offset+i];
+        // Only bit 63 remains. A final zero group would be redundant.
+        if ((i == 9 && byte != 1) || (i && !byte)) break;
+        bits |= (uint64_t)(byte & 127) << (7*i);
+        if (byte < 128) {
+            int64_t half = (int64_t)(bits >> 1);
+            return (Varint){{1,bits & 1 ? -1-half : half},(int64_t)i+1};
+        }
+    }
+    return (Varint){0};
+}

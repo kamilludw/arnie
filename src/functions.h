@@ -38,6 +38,10 @@ static Function temp_file = {.name="ioWithTempFile",.id=-1,.effect=true,.arity=2
 static Function temp_dir = {.name="ioWithTempDir",.id=-1,.effect=true,.arity=2,.result=INT,.result_count=3};
 static Parameter walk_params[] = {{.type=STR},{.type=INT},{.type=INT},{0}};
 static Parameter serve_params[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT},{0}};
+static Parameter varint_params[] = {{.type=BYTES},{.type=INT}};
+static Type varint_results[] = {-1-INT,INT};
+static Function varint_reader = {.name="read_varint",.id=-1,.arity=2,.params=varint_params,
+                                 .result=-1-INT,.results=varint_results,.result_count=2};
 static Function logger = {.name="ioLog",.id=-1,.effect=true};
 
 // User functions take precedence. Host calls reuse argument and result checks.
@@ -1066,13 +1070,14 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     Value v = {.type=f->result};
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
     bool partial = f->id < 0 && (!strcmp(f->name,"ioWriteSome") || !strcmp(f->name,"ioCopy"));
-    bool writes = partial || (f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioReplace"));
+    bool writes = partial || (f->effect && f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioReplace"));
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
         v.id = ++temp;
         if (vetting && f->id == -1 && !strcmp(f->name,"ioClose")) vet_close = v.id;
         if (targets && f->id < 0) {
-            const char *result = (f == &scoped_stream || f == &temp_file || f == &temp_dir) ? "IoScope" :
+            const char *result = f == &varint_reader ? "Varint" :
+                                 (f == &scoped_stream || f == &temp_file || f == &temp_dir) ? "IoScope" :
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
                                  (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :
