@@ -10,7 +10,9 @@ static void html_text(const char *s) {
 }
 
 static void document_effects(Function *f) {
-    fprintf(page,"<p>%s",f->effect ? "Effectful" : "Pure");
+    fputs("<p>",page);
+    if (f->contract) fprintf(page,"%s · ",f->method);
+    fprintf(page,"%s",f->effect ? "Effectful" : "Pure");
     if (f->result_count) {
         Type error = wrapped(f->results[f->result_count-1]);
         if (error >= RECORD && records[error-RECORD].enumeration) {
@@ -33,12 +35,32 @@ static void document_line(void) {
                 next_function++;
             Function *f = next_function < function_count ? &functions[next_function] : NULL;
             bool function = f && f->decl.line == row;
-            fputs("<h2>Module ",page);
-            html_text(symbol_module((Span){.line=row}));
+            Record *r = NULL;
+            if (!function) {
+                char *saved = cur;
+                if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU") || take("TRUST ME")) {
+                    spaces();
+                    int id = record_index();
+                    if (id >= 0) r = &records[id];
+                }
+                cur = saved;
+                if (!r) fail(17,"missing public declaration");
+            }
+            fputs("<h2>",page);
+            if (module) {
+                html_text(symbol_module((Span){.line=row}));
+                fputc('.',page);
+            }
+            html_text(function ? f->name : r->name);
             fputs("</h2>\n<p>",page);
             html_text(doc_text);
             fputs("</p>\n",page);
             if (function) document_effects(f);
+            else if (r->interface) {
+                Type t = RECORD + (int)(r-records);
+                Implementation *b = implementation(t,t);
+                for (int i=0; i<b->size; i++) document_effects(&b->requirements[i]);
+            }
             doc_body = !function;
         } else {
             char *saved = cur;
