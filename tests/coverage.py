@@ -77,3 +77,11 @@ COME OVER AND FIND OUT "on"
         (7, "true", True), (7, "false", True), (9, "true", False), (9, "false", True),
         (12, "arm", True), (14, "arm", False)]
     assert c["branches"] == {"covered": 4, "total": 6}
+
+    # The method name and the ordinary function name occupy separate fields.
+    file.write_text(Path("examples/interfaces.arn").read_text() + """
+COME OVER AND FIND OUT "meter"
+    NO FEAR MEASURE(METER(VALUE = 40)) == 42
+""")
+    points = json.loads(run().stdout)["coverage"]["points"]
+    assert [(p["function"], p["hit"]) for p in points] == [("READ", True), ("MEASURE", True)], points
