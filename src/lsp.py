@@ -91,6 +91,7 @@ class Document:
         self.kinds = {}
         self.calls = {}
         self.ranges = {}
+        self.semicolon = None
 
     def analyze(self, path):
         data = self.text.encode()
@@ -106,8 +107,14 @@ class Document:
                 error = json.loads(check.stderr)
             except ValueError:
                 error = dict(start=0, end=0, code="arnie", message="Cannot check document")
-            return [dict(range=span(data, error["start"], error["end"]), severity=1,
-                         source="arnie", code=error["code"], message=error["message"])]
+            start, end = error["start"], error["end"]
+            diagnostic = dict(range=span(data, start, end), severity=1, source="arnie",
+                              code=error["code"], message=error["message"])
+            if (error["code"] == "E003" and error["message"] == "unexpected text after statement"
+                    and start == end and re.compile(rb"; *(?:\r?\n|\Z)").match(data, start)):
+                diagnostic["data"] = dict(version=self.version)
+                self.semicolon = start, diagnostic
+            return [diagnostic]
 
         for symbol in json.loads(context.stdout)["symbols"]:
             self.symbols[symbol["name"]] = signature(symbol)
@@ -143,6 +150,30 @@ class Document:
             column += len(name)
             previous = start + len(name)
         return []
+
+    def actions(self, uri, params, path):
+        bounds = params["range"]
+        first = offset(self.text, bounds["start"])
+        last = offset(self.text, bounds["end"])
+        if first > last:
+            raise ValueError
+        context = params["context"]
+        if not self.semicolon or "quickfix" not in context.get("only", ["quickfix"]):
+            return []
+        start, diagnostic = self.semicolon
+        point = offset(self.text, diagnostic["range"]["start"])
+        if diagnostic not in context["diagnostics"] or not first <= point <= last:
+            return []
+
+        # Only the compiler's point selects text. Never splice a client range.
+        data = self.text.encode()
+        path.write_bytes(data[:start] + data[start+1:])
+        if subprocess.run([sys.argv[1], "check", path], capture_output=True).returncode:
+            return []
+        edit = dict(range=span(data, start, start+1), newText="")
+        change = dict(textDocument=dict(uri=uri, version=self.version), edits=[edit])
+        return [dict(title="Remove trailing semicolon", kind="quickfix",
+                     diagnostics=[diagnostic], edit=dict(documentChanges=[change]))]
 
     def item(self, uri, decl):
         bounds = self.ranges[decl]
@@ -237,8 +268,12 @@ def serve(path):
             if method == "initialize":
                 result = dict(capabilities=dict(positionEncoding="utf-16", textDocumentSync=2,
                                                 hoverProvider=True, completionProvider={},
+                                                codeActionProvider=dict(codeActionKinds=["quickfix"]),
                                                 referencesProvider=True, definitionProvider=True,
                                                 callHierarchyProvider=True, renameProvider=True))
+            elif method == "textDocument/codeAction":
+                uri = params["textDocument"]["uri"]
+                result = documents[uri].actions(uri, params, path)
             elif method in ("textDocument/references", "textDocument/definition",
                             "textDocument/prepareCallHierarchy", "callHierarchy/incomingCalls",
                             "textDocument/rename"):
