@@ -110,6 +110,13 @@ IT'S SHOWTIME
     path.write_text(quoted.replace("    # ", "    STAY HERE _, _ = ") +
                     "            Timeout\n                TALK TO THE HAND 7\n")
     subprocess.run([compiler, "check", path], check=True)
+    # A legacy function with a new host spelling still owns its name.
+    shadow = """LEARN IT WELL ioHttpRead(n: int) int
+    TAKE IT BACK n
+
+""" + legacy.replace("    # ioTcpListen(0)", "    STAY HERE result = ioHttpRead(1)").replace("_, E =", "_, e =").replace("DREAM E ", "DREAM e ").replace("LOOK E", "LOOK e")
+    path.write_text(shadow)
+    subprocess.run([compiler, "--legacy-names", "check", path], check=True)
     network = legacy.replace('    # ', '    STAY HERE _, _ = ')
     path.write_text(network)
     p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
