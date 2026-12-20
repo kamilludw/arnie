@@ -86,7 +86,11 @@ static OptIoError sqlPoolClose(Stream **link) {
         free(pool);
     } else if (s->database) {
         sqlite3 *db = s->database;
-        if (sqlite3_next_stmt(db,NULL)) return ioArgumentError;
+        // SQLite extensions can cache private statements. Only a live
+        // Arnie statement may still hold a reference to this lease.
+        for (Stream *p=streams; p!=s; p=p->next)
+            if (p->statement && sqlite3_db_handle(p->statement) == db)
+                return ioArgumentError;
         if (!sqlite3_get_autocommit(db) && sqlite3_exec(db,"ROLLBACK",NULL,NULL,NULL) != SQLITE_OK) {
             sqlite3_close(db);
             --pool->total;
