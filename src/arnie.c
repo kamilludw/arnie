@@ -18,7 +18,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -233,7 +233,7 @@ static void next_line(void) {
                 continue;
             }
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -259,6 +259,8 @@ static void next_line(void) {
                     has_fields = true;
                 if (!strncmp(p,"regex",5) && p[5+strspn(p+5," ")] == '(')
                     has_lists = has_regex = true;
+                if (!strncmp(p,"tomlDecode",10) || !strncmp(p,"tomlIssue",9) || !strncmp(p,"tomlWrite",9))
+                    has_toml = has_codec = has_optional = has_lists = has_maps = has_json = true;
                 if (!strncmp(p,"jsonDecode",10) || !strncmp(p,"jsonIssue",9) || !strncmp(p,"jsonWrite",9))
                     has_codec = has_optional = has_lists = has_maps = has_json = true;
                 if (!strncmp(p,"jsonParse",9) || !strncmp(p,"jsonEncode",10) || !strncmp(p,"jsonError",9))
@@ -628,29 +630,31 @@ static Value string_expression(const char *start) {
 
 // All operands become temporaries before the generated runtime call.
 enum { TIME_SCOPE = -100, RANDOM_SCOPE = -101 };
-static Value typed_json(const char *start, bool write, bool issue) {
+static Value typed_codec(const char *start, bool toml, bool write, bool issue) {
     if (!take("(")) fail(4,"expected a built-in call");
     Value arg = read_value(expr(1));
     Type type = arg.type;
     if (!write) {
         expect(arg,STR);
-        if (!take(",")) fail(21,"expected a JSON target type");
+        if (!take(",")) fail(21,toml ? "expected a TOML target type" : "expected a JSON target type");
         type = parse_type(false);
     }
+    if (toml && !toml_supported(type))
+        fail(17,"expected a TOML record with string, int or bool fields");
     if (type < RECORD || !json_supported(type))
         fail(17,"expected a JSON record or enum without bytes or collections");
     if (!take(")")) fail(21,"expected ')' after built-in arguments");
     Span site = expression(start);
     Value v = {.type=wrapped(write || issue ? STR : type),.id=++temp};
     if (write) {
-        emit("OptString v%d=jsonWrite(%d,&v%d,%d,%d,%zu,%zu);\n",
-             v.id,type,arg.id,site.line,site.column,site.start,site.end);
+        emit("OptString v%d=%sWrite(%d,&v%d,%d,%d,%zu,%zu);\n",
+             v.id,toml ? "toml" : "json",type,arg.id,site.line,site.column,site.start,site.end);
     } else {
         int value = issue ? ++temp : v.id;
         int error = issue ? v.id : ++temp;
         emit("%s v%d={0};\n",ctype_name(wrapped(type)),value);
-        emit("OptString v%d=jsonLoad(v%d,%d,&v%d.value,%d,%d,%zu,%zu);\n",
-             error,arg.id,type,value,site.line,site.column,site.start,site.end);
+        emit("OptString v%d=%sLoad(v%d,%d,&v%d.value,%d,%d,%zu,%zu);\n",
+             error,toml ? "toml" : "json",arg.id,type,value,site.line,site.column,site.start,site.end);
         if (issue) emit("if(!v%d.present) element_arc(%d,&v%d.value,0);\n",error,type,value);
         else emit("if(v%d.present) arc(v%d.value,0); else v%d.present=1;\n",error,error,value);
     }
@@ -727,9 +731,12 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"slice","slice",BYTES,{BYTES,INT,INT},3,true,true}
     };
     if (!take(".")) fail(4,"expected a built-in operation");
-    if (scope == STR && take("jsonDecode")) return typed_json(start,false,false);
-    if (scope == STR && take("jsonIssue")) return typed_json(start,false,true);
-    if (scope == STR && take("jsonWrite")) return typed_json(start,true,false);
+    if (scope == STR && take("jsonDecode")) return typed_codec(start,false,false,false);
+    if (scope == STR && take("tomlDecode")) return typed_codec(start,true,false,false);
+    if (scope == STR && take("jsonIssue")) return typed_codec(start,false,false,true);
+    if (scope == STR && take("tomlIssue")) return typed_codec(start,true,false,true);
+    if (scope == STR && take("jsonWrite")) return typed_codec(start,false,true,false);
+    if (scope == STR && take("tomlWrite")) return typed_codec(start,true,true,false);
     const Builtin *op = NULL;
     for (size_t i=0; i<sizeof calls/sizeof *calls; ++i)
         if (calls[i].scope == scope && take(calls[i].name)) { op = &calls[i]; break; }

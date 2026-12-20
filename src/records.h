@@ -291,6 +291,17 @@ static void json_schema(Record *r) {
     r->codec = true;
 }
 
+static bool toml_supported(Type t) {
+    if (t < RECORD || t >= LIST) return false;
+    Record *r = &records[t-RECORD];
+    if (r->enumeration || !r->codec) return false;
+    for (int i=0; i<r->size; ++i) {
+        Type f = r->fields[i].type;
+        if (f != STR && f != INT && f != BOOL) return false;
+    }
+    return true;
+}
+
 static void emit_schemas(void) {
     static const char *const chunks[] = {
 #include "../build/typed_json.inc"
@@ -579,6 +590,12 @@ static void collect_records(void) {
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
     if (has_codec) emit_schemas();
+    if (has_toml) {
+        static const char *const chunks[] = {
+#include "../build/toml.inc"
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_text) {
         static const char *const chunks[] = {
 #include "../build/string_ops.inc"
