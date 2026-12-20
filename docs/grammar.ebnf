@@ -218,7 +218,7 @@ builtin     = listCall | mapCall | setCall
             | "string", ".", ("search" | "split" | "join" | "regex"), "(", expr, ",", expr, ")"
             | "string", ".", "replace", "(", expr, ",", expr, ",", expr, ")"
             | "string", ".", "trim", "(", expr, ")"
-            | ("string" | "bytes"), ".", "concat", "(", expr, ",", expr, ")"
+            | ("string" | "bytes"), ".", ("concat" | "hasPrefix" | "hasSuffix"), "(", expr, ",", expr, ")"
             | "string", ".", ("length" | "codePoints" | "graphemes" | "decode" | "fromInt" | "fromFloat"), "(", expr, ")"
             | "bytes", ".", ("length" | "encode" | "fromInt"), "(", expr, ")"
             | "bytes", ".", ("baseEncode" | "baseDecode" | "baseEncodeChunks" | "baseDecodeChunks"), "(", expr, ",", expr, ")"

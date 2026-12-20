@@ -193,6 +193,10 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.decode(B)` | string? containing the decoded bytes, or NO CHANCE for malformed, truncated, overlong, surrogate or out-of-range input |
 | `string.length(S)` | int count of Unicode code points, including U+0000 |
 | `string.codePoints(S)` | [int] of Unicode scalar values of string S, in order from the first code point to the last |
+| `string.hasPrefix(S, Q)` | bool indicating whether string S begins with string Q |
+| `string.hasSuffix(S, Q)` | bool indicating whether string S ends with string Q |
+| `bytes.hasPrefix(B, Q)` | bool indicating whether bytes B begin with bytes Q |
+| `bytes.hasSuffix(B, Q)` | bool indicating whether bytes B end with bytes Q |
 | `string.search(S, Q)` | int? index of the first occurrence of Q in S, counting code points from zero. Empty Q gives 0. Absence gives NO CHANCE |
 | `string.split(S, Q)` | [string] fields separated by Q, retaining empty fields. Empty Q gives one string per code point, hence no fields for empty S |
 | `string.replace(S, Q, R)` | string with all occurrences of Q replaced by R. Empty Q inserts R at every code-point boundary including both ends, once for empty S |
@@ -209,6 +213,8 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `int.parse(S)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
 
 Search, split, replace, trim and join are pure mixed-compiler and bootstrap calls. The independent compiler and public IR exclude them. S, Q and R are strings. Evaluate arguments once from left to right. Match exact UTF-8 bytes including U+0000, with case sensitivity and no normalization. For nonempty Q, split and replace resume after each match in S, skipping overlaps and never rescanning replacement text.
+
+The four pure prefix and suffix calls evaluate both arguments once, left to right. Compare exact bytes at the requested end, including zeroes, without normalization or case folding. An empty needle always matches. A needle longer than the input never matches. These semantics follow Go's [strings](https://pkg.go.dev/strings#HasPrefix) and [bytes](https://pkg.go.dev/bytes#HasSuffix) operations within each Arnie type's domain. Arnie strings must be valid UTF-8. Use bytes for arbitrary octets.
 
 The mixed compiler and bootstrap use the [Unicode 17.0.0 default extended grapheme cluster rules](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries) without tailoring. Both traversal calls return empty lists for empty input. Scalar values range from 0 through 0x10FFFF excluding 0xD800 through 0xDFFF. Each grapheme element contains the exact bytes between successive boundaries, including embedded U+0000 where present. The independent compiler and public IR do not implement `string.codePoints` or `string.graphemes`.
 

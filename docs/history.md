@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.76.1 · String and byte prefixes and suffixes
+
+Run `make`, `build/arnie run examples/text/affixes.arn` and `python3 tests/affixes.py build/arnie`. The mixed compiler and bootstrap add [prefix and suffix checks](./guide.html#check-a-prefix-or-suffix) without changing existing syntax or identifiers. They compare exact bytes and accept empty needles. The independent compiler and public IR remain unchanged. See [measurements](./performance.html).
+
 ## 0.76.0 · Language server core
 
 Run `make`, `build/arnie run examples/editor/main.arn` and `sh tests/milestones/0.76.0.sh "$PWD/build/arnie"`. [Connect an editor](./guide.html#connect-an-editor) using `arnie lsp` and Python 3.9 or later. Both compiler builds now accept incremental UTF-16 edits to standalone buffers and publish the first diagnostic. Hover and completion use checked top-level symbols. Existing syntax and command behavior are unchanged. See [measurements](./performance.html).

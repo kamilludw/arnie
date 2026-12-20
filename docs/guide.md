@@ -888,6 +888,22 @@ IT'S SHOWTIME
 
 An empty list means no match. A single negative integer reports invalid syntax (−1), more than 128 pattern code points (−2) or more than eight groups (−3). Use `.` for any scalar and `*`, `+` or `?` after one literal or dot. Group repetition, alternatives and character classes are unsupported. See [pattern rules](./spec.html#regular-expressions).
 
+## Check a prefix or suffix
+
+Run `build/arnie run examples/text/affixes.arn`. The path starts with the requested directory. Its extension is lowercase, so the second check prints NEGATIVE. The last two checks work on raw bytes, including 255 and zero.
+
+```text
+IT'S SHOWTIME
+    STAY HERE PATH = "images/café.png"
+    TALK TO THE HAND string.hasPrefix(PATH, "images/")
+    TALK TO THE HAND string.hasSuffix(PATH, ".PNG")
+    STAY HERE DATA = bytes.concat(bytes.fromInt(255), bytes.fromInt(0))
+    TALK TO THE HAND bytes.hasPrefix(DATA, bytes.fromInt(255))
+    TALK TO THE HAND bytes.hasSuffix(DATA, bytes.fromInt(0))
+```
+
+An empty prefix or suffix always matches. Both arguments must have the same type. These checks compare bytes exactly, so a combining mark can match on its own at the end of a string.
+
 ## Edit a route
 
 Run `build/arnie run examples/text/routes.arn`. The first line prints 9, the zero-based code-point index of Ł. If the stop is absent, the search returns `NO CHANCE` and the program skips that line. The second line prints Gdańsk, Toruń, Kraków.
@@ -1548,6 +1564,8 @@ Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 throu
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 
 Only the mixed compiler and bootstrap support `string.regex`. Each call scans the full input and parses its pattern again.
+
+The mixed compiler and bootstrap support `hasPrefix` and `hasSuffix` for strings and bytes. The independent compiler and public IR omit them. There is no case folding or Unicode normalization.
 
 The mixed compiler and bootstrap provide `string.search`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Split copies nonempty fields and join needs temporary storage proportional to the field count.
 

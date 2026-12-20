@@ -2007,3 +2007,11 @@ Run `build/arnie check examples/locked` and `build/arnie check examples/vendored
 On Darwin arm64 with Apple Clang 21 at 930924e and VERSION 0.76.0, `make bench BASELINE=/path/to/0.75.0/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 3.643 and 3.613 for 4,000 bindings, 36.754 and 36.664 for native build and 10.411 and 10.484 for the recurrence. Both emitted 8,314 C bytes.
 
 After one warmup for each command, nine Python subprocess launches of `sh tests/milestones/0.76.0.sh "$PWD/build/arnie"` took a median 102.851 ms. Nine launches of `python3 tests/editor.py build/arnie` took a median 102.637 ms. Both check the replies. The first includes a separate compiler diagnostic and repair, the second two open buffers and several changes. Times include Python startup and competing tests. They do not estimate individual keystroke latency or large file costs. The previous release rejects lsp.
+
+## 0.76.1 · String and byte prefixes and suffixes
+
+On Darwin arm64, `make bench BASELINE=/path/to/0.76.0/arnie` at 894d0de validated outputs and reported no warnings. Median times in milliseconds went from 4.087 to 4.069 for checking 4,000 bindings, 42.884 to 42.826 for native build and 10.791 to 10.859 for the recurrence. Including the two helpers increased generated C from 8,314 to 8,652 bytes. Both executables occupied 33,432 bytes. Other tests ran concurrently. These differences do not establish a speedup.
+
+For a full match, read two files of repeated ASCII a with ioRead before a 100,000-iteration loop. Use a haystack twice the needle length. Count one hit each for bytes.hasPrefix and bytes.hasSuffix per iteration and require 200,000 hits. Compile emitted C with `cc -O2 -std=c17`. After one warmup, nine process launches including startup and reads took a median 1.946 ms for an 8-byte needle and 252.536 ms for 65,536 bytes. These measurements include loop overhead and reuse hot buffers. They do not estimate early mismatches.
+
+Run `python3 tests/affixes.py build/arnie` to check sanitized generated C with ARNIE_ARC_STATS. The two constructed octets and three concatenations account for all five allocations, with zero live bytes on exit. The comparisons allocate nothing.

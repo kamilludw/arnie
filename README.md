@@ -188,6 +188,8 @@ Reuse checked module bodies with `./build/arnie build examples/cached.arn -o bui
 
 Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/MATHS/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).
 
+Check [prefixes and suffixes](examples/text/affixes.arn) with `string.hasPrefix`, `string.hasSuffix`, `bytes.hasPrefix` and `bytes.hasSuffix`. Each compares exact bytes and returns a bool.
+
 Stage zero supports enums with positional scalar payloads, equality and exhaustive matching, immutable [nested records and indexed trees](examples/tree.arn), [explicit interface dispatch](examples/interfaces.arn), typed functions, explicit returns, purity checking, direct tail recursion, a single-file formatter, one entry block, int, float, bool, immutable strings with automatic reference counting, [interpolation](examples/interpolation.arn) and [string.concat](examples/strings.arn), local bindings, checked arithmetic, comparisons, conditional and indefinite loops, branches and output. Use `./build/arnie emit-c examples/hello.arn` to inspect the translation.
 
 Run `./build/arnie run examples/maps.arn` to resolve a symbol and traverse an updated string-keyed map in insertion order. Run `./build/arnie run examples/deletion.arn` to delete and reinsert a key.

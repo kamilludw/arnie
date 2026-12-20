@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE PATH = "images/café.png"
+    TALK TO THE HAND string.hasPrefix(PATH, "images/")
+    TALK TO THE HAND string.hasSuffix(PATH, ".PNG")
+    STAY HERE DATA = bytes.concat(bytes.fromInt(255), bytes.fromInt(0))
+    TALK TO THE HAND bytes.hasPrefix(DATA, bytes.fromInt(255))
+    TALK TO THE HAND bytes.hasSuffix(DATA, bytes.fromInt(0))

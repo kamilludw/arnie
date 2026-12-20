@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Prefix and suffix checks
+
+The C built-in table in `src/arnie.c` checks two arguments of the selected type and emits their temporaries in source order. Both types share the immutable String layout. The two helpers in `src/bytes.h` borrow the buffers and handle empty and oversized needles before computing any suffix offset. A single memcmp compares at most the needle length in bytes. This takes constant extra space without allocation, copying, temporary slices or additional ARC operations. The public IR excludes both helpers.
+
 ## Language server
 
 The mixed compiler and bootstrap embed src/lsp.py and launch it with Python isolated mode on `lsp`. The server treats document URIs as opaque keys and checks snapshots serially in a private temporary directory. It never executes user code or writes the editor’s file. Each accepted revision runs `context --module .` on the snapshot. On success the server caches signatures and identifier byte offsets from `--name-sites check`. On failure it runs `check --json` for the primary diagnostic. Processes isolate the compiler’s global state. Changes are incremental at the protocol boundary. Each analysis checks the full document twice. Hover and completion reuse cached data until the next revision or close.
