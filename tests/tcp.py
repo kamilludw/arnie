@@ -76,3 +76,8 @@ IT'S SHOWTIME
     p = subprocess.run([compiler, "run", path], capture_output=True, text=True, timeout=15)
     expected = '1\n5\nAFFIRMATIVE\n0\n0\n' + 'AFFIRMATIVE\n' * (len(calls) + 1)
     assert p.returncode == 0 and p.stdout == expected and not p.stderr, p
+
+    # No unused timeout constant in generated drivers built with -Werror.
+    path.write_text("IT'S SHOWTIME\n    ioStatus(0)\n")
+    source = subprocess.check_output([compiler, "emit-c", path], text=True)
+    assert "static const OptIoError ioTimeoutError" not in source
