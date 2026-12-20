@@ -187,6 +187,23 @@ static bool strict_names, legacy_names, name_sites, bindings;
 static void declaration_site(const char *, int, const char *, Span);
 #include <limits.h>
 #include "storage.h"
+
+// Keep advisories private until the entire project has passed checking.
+typedef struct { int line, column; const char *message; } Finding;
+static Finding *findings;
+static int finding_count, finding_capacity, vet_close, vet_conditions;
+static bool vetting;
+
+static void advise(Span at, const char *message) {
+    if (finding_count == finding_capacity)
+        findings = grow(findings,&finding_capacity,sizeof *findings);
+    findings[finding_count++] = (Finding){at.line,at.column,message};
+}
+
+static bool empty_literal(Span at) {
+    return at.end-at.start == 2 && line[at.column-1] == '"' && line[at.column] == '"';
+}
+
 static bool take(const char *);
 #include "modules.h"
 
@@ -780,6 +797,9 @@ static Value builtin(Type scope, const char *start) {
     if (!take(")")) fail(21,"expected ')' after built-in arguments");
     Value v = {.type=op->result,.id=++temp};
     Span site = expression(start);
+    if (vetting && scope == STR && !strcmp(op->name,"concat") &&
+        (empty_literal(args[0].at) || empty_literal(args[1].at)))
+        advise(site,"V003: concatenating an empty string, use the other operand");
     if (op->checked && (testing || benchmarking))
         emit("location(%d,%zu,%zu);\n",site.column,site.start,site.end);
     emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,op->runtime);
@@ -1129,7 +1149,10 @@ static void binding(bool mut) {
     if (!take("=")) fail(3,"binding needs an initializer");
     if (t.name[0] == '_') {
         if (mut) fail(4,"expected a lowerCamelCase name");
+        vet_close = 0;
         Value v = expr(1);
+        if (vet_close && v.id == vet_close)
+            advise(v.at,"V001: discarded ioClose result, check for close errors");
         if (v.type == ABSENT) read_value(v);
         emit("(void)v%d;\n",v.id);
         return;
@@ -1536,6 +1559,9 @@ static bool suite(int indent, Loop *loop_exit) {
             continue;
         }
         if (take("WHAT IF THIS IS A DREAM")) {
+            if (vetting && ++vet_conditions >= 4)
+                advise(expression(cur-strlen("WHAT IF THIS IS A DREAM")),
+                       "V002: deeply nested conditional, consider a guard or helper");
             Value cond = read_value(expr(1));
             expect(cond,BOOL);
             drop_temporaries(0);
@@ -1556,6 +1582,7 @@ static bool suite(int indent, Loop *loop_exit) {
             }
             finish_path(facts,right);
             join_facts(facts);
+            if (vetting) vet_conditions--;
             stopped = left && right;
             continue;
         }

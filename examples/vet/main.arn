@@ -1,0 +1,3 @@
+IT'S SHOWTIME
+    STAY HERE LABEL = "ready"
+    TALK TO THE HAND string.concat(LABEL, "")

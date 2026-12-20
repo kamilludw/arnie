@@ -44,12 +44,13 @@ assert run("vet", example).stdout.count(b"V003:") == 1
 if "--measure" in sys.argv:
     for path in (example, "src/scanner.arn"):
         commands = ["check", "vet"]
-        expected = {cmd: run(cmd, path).stdout for cmd in commands}
+        args = ["--legacy-names"] if path == "src/scanner.arn" else []
+        expected = {cmd: run(*args, cmd, path).stdout for cmd in commands}
         samples = {cmd: [] for cmd in commands}
         for i in range(9):
             for cmd in commands:
                 start = time.perf_counter_ns()
-                assert run(cmd, path).stdout == expected[cmd]
+                assert run(*args, cmd, path).stdout == expected[cmd]
                 samples[cmd].append((time.perf_counter_ns() - start) / 1e6)
             commands.reverse()
         for cmd, values in samples.items():

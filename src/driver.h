@@ -75,7 +75,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -342,6 +342,17 @@ int main(int argc, char **argv) {
             argv++;
             argc--;
         }
+    }
+    if (argc==3 && !strcmp(argv[1],"vet")) {
+        path = argv[2];
+        vetting = true;
+        if (driverOpen()) return 2;
+        driverCheck();
+        for (int i=0; i<finding_count; i++) {
+            Finding f = findings[i];
+            printf("%s:%d:%d: %s\n",filename(f.line),local_line(f.line),f.column,f.message);
+        }
+        return fflush(stdout) || ferror(stdout) ? 2 : 0;
     }
     if (argc==3 && (!strcmp(argv[1],"lock") || !strcmp(argv[1],"vendor") || !strcmp(argv[1],"upgrade"))) {
         path = argv[2];

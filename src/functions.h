@@ -1037,6 +1037,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
         v.id = ++temp;
+        if (vetting && f->id == -1 && !strcmp(f->name,"ioClose")) vet_close = v.id;
         if (targets && f->id < 0) {
             const char *result = f == &scoped_stream ? "IoScope" :
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :
