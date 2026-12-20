@@ -6,11 +6,25 @@ from pathlib import Path
 class Production(unittest.TestCase):
     def test_complete(self):
         rows=re.findall(r'^\| \[([0-9.]+)\]',Path('milestones/README.md').read_text(),re.M)
-        self.assertEqual(rows[rows.index('0.26.0')+1:],[f'0.{i}.0' for i in range(27,100)]+['1.0.0'])
+        planned=rows[rows.index('0.26.0')+1:]
+        self.assertEqual([v for v in planned if v.endswith('.0')],[f'0.{i}.0' for i in range(27,100)]+['1.0.0'])
+        self.assertEqual(planned,[f'0.{i}.{patch}' for i in range(27,100)
+                                  for patch in range(3 if 76<=i<=85 else 1)]+['1.0.0'])
         for ver in rows[rows.index('0.26.0')+1:]:
             brief=Path('milestones',ver+'.md').read_text()
             for marker in ('Scope','First failing test','Evidence'):
                 self.assertIn(marker,brief)
+    def test_library_plan(self):
+        plan=Path('docs/stdlib.md').read_text()
+        for name in ('index','production','roadmap'):
+            self.assertIn('stdlib.html',Path('docs',name+'.md').read_text())
+        for minor in range(76,86):
+            for patch in (1,2):
+                ver=f'0.{minor}.{patch}'
+                brief=Path('milestones',ver+'.md').read_text()
+                self.assertIn('https://pkg.go.dev/',brief)
+                self.assertIn('acceptance',brief)
+                self.assertIn('milestones/'+ver+'.md)',plan)
     def test_public_roadmap(self):
         text=Path('docs/production.md').read_text()
         for word in ('Go','0.26.0','1.0.0','compatibility','concurrency','profiling'):
