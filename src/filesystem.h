@@ -12,6 +12,8 @@ static OptIoError ioReplace(String *path, String *data) {
     if (!tmp) abort();
     memcpy(tmp,path->bytes,prefix);
     memcpy(tmp+prefix,pattern,sizeof pattern);
+    // A missing destination must never double as the staging file.
+    if (path->bytes[prefix] == '.') tmp[prefix] = '_';
     int fd = mkstemp(tmp);
     OptIoError error = ioOpenError;
     if (fd >= 0) {
