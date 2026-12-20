@@ -2617,3 +2617,21 @@ IT'S SHOWTIME
 ```
 
 A successful checkout of zero means the request is waiting. Here an early return cancels it through automatic cleanup. With several requests, release earlier leases before polling again, or cancel a request with `ioClose(TICKET)`. A late release returns the connection and reports Timeout. Check [pool limits and session state](./spec.html#sqlite-connection-pools) before sharing a database.
+
+## Run a local visit service
+
+[The service](https://github.com/kludw/arnie/blob/v0.70.0/examples/network/service.arn) counts visits in a SQLite table. Build from the repository root, then run in a fresh directory so the sample owns its database.
+
+```sh
+work=$(mktemp -d)
+build/arnie build examples/network/service.arn -o "$work/service"
+cd "$work"
+printf 'slots = 2\nbudget = 60000\n' > settings.toml
+./service settings.toml
+```
+
+Read the port from the ready JSON event. From another terminal, substitute that port for PORT in `curl -i http://127.0.0.1:PORT/visit`. Each successful GET adds one row to visits.db. A locked database gives 503 and an error event. Try again after releasing the lock. Use `curl -i http://127.0.0.1:PORT/stop` to drain accepted requests, then run `./service settings.toml` again from the same directory. The database persists across launches.
+
+The settings are integers. Choose 1 through 32 slots and a budget of 1 through 2147483647 milliseconds for idle waiting and each exchange. The service accepts at most 10000 connections per launch. An idle timeout exits with status one. Unknown targets return 503. Keep this demonstration local. Any local client can stop it, and repeating a GET can record another visit even when the client lost the first reply.
+
+Run `sh tests/milestones/0.70.0.sh "$PWD/build/arnie"` from the repository root for a repeatable load, lock, recovery and restart test.

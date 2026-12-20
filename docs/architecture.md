@@ -498,3 +498,9 @@ A 64-bit mask tracks slots awaiting a binding, including explicit nulls. SQLite 
 The host scan tracks pool calls and shadowing declarations alongside HTTP calls to select Timeout and the sql_pool.h runtime. A pool owns an array of idle connections. Requests and leases point to their older pool stream. Checkout walks older streams to find any unexpired waiter for the same pool. This takes linear time in the number of streams and avoids a separate queue with dangling links after cancellation. The I/O owner runs these operations serially. Pure worker tasks remain unable to perform I/O.
 
 Checkout transfers an idle connection and the request deadline to a fresh stream, invalidating the request ID. Statements follow the lease in allocation order. Reverse cleanup therefore finalizes statements, releases leases and cancels requests before destroying the pool. A failed rollback reduces capacity permanently.
+
+## Service lifecycle
+
+The host scan groups ioHttpUnavailable with server calls. The native runtime stores an unavailable flag in the active exchange. Reinitializing the slot clears the flag. The write path chooses a status line after the callback and uses the existing bounded body and deadline. No changes to scheduling, public IR or independent compilation.
+
+The visit example opens and closes SQLite per visit on the serial handler thread. A writer lock can fail one insert without stopping admission. File operations can delay other handlers, and a commit can survive a missed response deadline. The listener remains owned by the caller through draining.

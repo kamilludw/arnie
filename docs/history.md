@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.70.0 · Service lifecycle
+
+The native visit service combines typed TOML, structured logging and SQLite on loopback. A handler can call ioHttpUnavailable to return 503 when storage is busy. Existing handlers still send 200 by default. The new call uses existing guarded results and the HTTP Timeout variant. The service accepts up to 10000 connections per launch and serves one GET per connection.
+
+Run `make` and `sh tests/milestones/0.70.0.sh "$PWD/build/arnie"` to exercise load, lock contention, recovery, graceful stop and restart. See the [guide](./guide.html#run-a-local-visit-service) and [measurements](./performance.html).
+
 ## 0.69.0 · Connection pooling
 
 Native programs can hold up to 32 connections per SQLite pool. Requests queue in arrival order and share a monotonic deadline with release. Close a pending request to cancel it. Pool calls add the Timeout case to exhaustive IoError matches. Existing SQLite calls keep their syntax and error variants.
