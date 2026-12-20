@@ -29,7 +29,7 @@ static void launchTask(Task *t, void *(*fn)(void *), void *data, const char *kin
         t->kind = kind;
     }
     // Instrumented builds maintain process-wide counters and leak lists.
-#if !defined(ARNIE_ARC_STATS) && !defined(ARNIE_LIST_STATS) && !defined(ARNIE_MAP_STATS) && !defined(main)
+#if !defined(ARNIE_ARC_STATS) && !defined(ARNIE_LIST_STATS) && !defined(ARNIE_MAP_STATS) && !defined(main) && !defined(ARNIE_DETERMINISTIC)
     if (!insideTask && !pthread_create(&t->thread,NULL,t->trace.id ? threadCall : fn,t->trace.id ? t : data)) {
         t->started = 1;
         return;

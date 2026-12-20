@@ -9,8 +9,15 @@ static OptInt clock_ms(clockid_t id) {
     return (OptInt){1,ms};
 }
 
+#ifdef ARNIE_DETERMINISTIC
+static int64_t testMillis;
+static OptInt wall_ms(void) { return (OptInt){1,testMillis}; }
+static OptInt monotonic_ms(void) { return wall_ms(); }
+#else
 static OptInt wall_ms(void) { return clock_ms(CLOCK_REALTIME); }
 static OptInt monotonic_ms(void) { return clock_ms(CLOCK_MONOTONIC); }
+
+#endif
 
 static OptInt elapsed_ms(int64_t start, int64_t end) {
     int64_t ms;

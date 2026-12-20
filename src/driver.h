@@ -5,6 +5,8 @@
 #include "context.h"
 #include "documentation.h"
 
+static bool deterministic;
+
 static void compile(void) {
     emit("#define _POSIX_C_SOURCE 200809L\n");
     emit("%s",
@@ -12,6 +14,7 @@ static void compile(void) {
     );
     emit("%s","#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
     );
+    if (deterministic) emit("#define ARNIE_DETERMINISTIC 1\n");
     if (coverage) emit("%s",
           "#include <sys/mman.h>\n#include <unistd.h>\n"
           "static _Atomic unsigned char *covHits;\n"
@@ -82,7 +85,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -476,12 +479,13 @@ int main(int argc, char **argv) {
     testing |= argc>=3 && !strcmp(argv[1],"test-ir");
     benchmarking |= argc>=3 && !strcmp(argv[1],"bench-ir");
 #endif
+    deterministic = argc==4 && !strcmp(argv[1],"test") && !strcmp(argv[3],"--deterministic");
     coverage = argc==4 && !strcmp(argv[1],"test") && !strcmp(argv[3],"--coverage");
     json = coverage || ((check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json"));
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
     if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) ||
-        (argc!=3 && !run && !named && !stats && !json && !dry && !preview)) return driverUsage();
+        (argc!=3 && !run && !named && !stats && !deterministic && !json && !dry && !preview)) return driverUsage();
     path=argv[before ? 3 : 2];
     destination=named ? argv[4] : "a.out";
     if (run) arguments=argv+(argc==3 ? 2 : 3);

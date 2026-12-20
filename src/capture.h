@@ -33,7 +33,7 @@ static IoCapture ioCapture(char **args, char **env, size_t limit, int64_t ms) {
     int64_t end = 0;
     if (ms >= 0) {
         if (!ms) return (IoCapture){0,&ioEmpty,0,ioTimeoutError};
-        OptInt now = monotonic_ms();
+        OptInt now = clock_ms(CLOCK_MONOTONIC);
         if (!now.present || __builtin_add_overflow(now.value,ms,&end))
             return (IoCapture){0,&ioEmpty,0,ioReadError};
     }
@@ -61,7 +61,7 @@ static IoCapture ioCapture(char **args, char **env, size_t limit, int64_t ms) {
     for (;;) {
 #ifdef ARNIE_TIMED_CAPTURE
         if (ms >= 0) {
-            OptInt now = monotonic_ms();
+            OptInt now = clock_ms(CLOCK_MONOTONIC);
             if (!now.present) break;
             if (now.value >= end) {
                 error.r3 = ioTimeoutError;

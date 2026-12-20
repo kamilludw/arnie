@@ -70,14 +70,18 @@ static void queueOpen(TaskQueue *q, List source, size_t capacity) {
     q->width = source.store->width;
     q->ring = calloc(capacity,q->width);
     if (!q->ring || pthread_mutex_init(&q->lock,NULL) || pthread_cond_init(&q->changed,NULL)) abort();
+#ifdef ARNIE_DETERMINISTIC
+    q->started = 0;
+#else
     q->started = !pthread_create(&q->producer,NULL,queueProduce,q);
+#endif
     if (!q->started) traceStart(q->trace,"producer","pull");
 }
 
 static int queueReceive(TaskQueue *q, void *item) {
     if (!q->ring) return 0;
     if (!q->started) {
-        // Thread creation failed. Pull one item on demand, never wait on ourselves.
+        // Pull one item on demand, never wait on ourselves.
         if (q->next == (size_t)q->source.length) return 0;
         memcpy(item,q->source.store->items + q->next++*q->width,q->width);
         return 1;

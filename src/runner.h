@@ -30,6 +30,7 @@ static int report_measurement(FILE *capture) {
 }
 
 #include "random_at.h"
+#include "temp_clear.h"
 
 typedef struct {
     Span at;
@@ -42,8 +43,21 @@ typedef struct {
 static int execute_case(const char *dest, int value, FILE *capture, FILE *details, Failure *error) {
     char index[32];
     snprintf(index,sizeof index,"%d",value);
+    char scratch[64];
+    int dir = -1;
+    if (deterministic) {
+        snprintf(scratch,sizeof scratch,"%s/case-XXXXXX",run_directory);
+        if (!mkdtemp(scratch)) return 2;
+        dir = open(scratch,O_RDONLY|O_DIRECTORY|O_NOFOLLOW|O_CLOEXEC);
+        if (dir < 0) {
+            rmdir(scratch);
+            return 2;
+        }
+    }
     pid_t pid = fork();
     if (!pid) {
+        if (deterministic && (fchdir(dir) || setenv("TMPDIR",scratch,1) ||
+                              unsetenv("ARNIE_TASK_TRACE"))) _exit(2);
         if (dup2(fileno(capture),STDOUT_FILENO)<0 || dup2(fileno(details),STDERR_FILENO)<0)
             _exit(2);
         if (coverage_file && fileno(coverage_file) != 3) {
@@ -54,7 +68,12 @@ static int execute_case(const char *dest, int value, FILE *capture, FILE *detail
         _exit(2);
     }
     int status;
-    if (pid<0 || waitpid(pid,&status,0)<0 || fseek(capture,0,SEEK_SET)) return 2;
+    pid_t waited = -1;
+    if (pid > 0) {
+        do waited = waitpid(pid,&status,0); while (waited < 0 && errno == EINTR);
+    }
+    if (deterministic && (tempClear(dir,128) || rmdir(scratch))) return 2;
+    if (waited < 0 || fseek(capture,0,SEEK_SET)) return 2;
     bool passed = WIFEXITED(status) && !WEXITSTATUS(status);
     Span at = {0};
     int kind = -1;
