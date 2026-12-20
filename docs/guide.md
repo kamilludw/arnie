@@ -1186,6 +1186,31 @@ IT'S SHOWTIME
 
 Expect 0, AFFIRMATIVE and 5 on separate lines. The child exited successfully and only the first five bytes of hello world fit. The capture combines standard output and error. A nonzero status also counts as a completed call. Check ERR before reading any of the three values. Use a trusted executable path. The call waits for the pipe to close and the child to finish, even after reaching the limit.
 
+## Read a bounded line
+
+Run `build/arnie run examples/streams/lines.arn` from the repository root. It prints 12 for the first line, excluding the newline. A blank line gives 0, EOF gives −2 and an error gives −1.
+
+```text
+DO IT LEARN IT WELL FIRST_LENGTH() int
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE LINE, FOUND, ERR = ioReadLine(R, 80)
+    STAY HERE CLOSED = ioClose(R)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM FOUND
+        TAKE IT BACK bytes.length(LINE)
+    TAKE IT BACK -2
+
+IT'S SHOWTIME
+    TALK TO THE HAND FIRST_LENGTH()
+```
+
+Use FOUND to decide whether to read again. LF and CRLF end a line. A lone CR is data. [Go’s bufio.Reader.ReadLine](https://pkg.go.dev/bufio#Reader.ReadLine) can return borrowed fragments with isPrefix. Arnie returns owned bytes for a complete line. On overflow it discards the whole line and reports IoError.Argument. With a valid reader and limit, you can continue with the next line.
+
 ## Track stream progress
 
 Run `build/arnie run examples/streams/progress.arn` from the repository root. The last read with data returns just one byte. Keep reading until an empty result confirms EOF. The program prints 13 including the newline, or −1 on failure.
@@ -1516,6 +1541,8 @@ IT'S SHOWTIME
 Hover over the call to see `DOUBLE(N: int) int`. Ask for completion with the cursor just after `DOU` inside that name. Delete the final E in the call to get E019. Restore the E to clear it. Run `build/arnie run examples/editor/main.arn` to print `😀 42`. To replay the edit without an editor, use `sh tests/milestones/0.76.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Line reads accept 0–65,536 payload bytes on the native compiler and bootstrap. Draining an oversized line bounds storage but can block indefinitely on an open pipe.
 
 The editor command requires Python 3.9 or later. Each open buffer is a standalone file. Imports from your workspace are unavailable. A failing check clears the symbol list. Queries cover top-level declarations only. See the [protocol limits](./spec.html#editor-protocol).
 

@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Buffered line reads
+
+The native function table selects IoLine for the three results. In src/streams.h, CSV and line reads share ioReadByte for stdio buffering, offset accounting and failure tracking. Chunk reads use the same FILE. A line uses limit + 1 scratch bytes for a possible trailing CR. The counter saturates one byte beyond that capacity while the reader drains to LF or EOF. Only successful nonempty payloads are copied into owned bytes. The independent compiler and public IR remain unchanged.
+
 ## Prefix and suffix checks
 
 The C built-in table in `src/arnie.c` checks two arguments of the selected type and emits their temporaries in source order. Both types share the immutable String layout. The two helpers in `src/bytes.h` borrow the buffers and handle empty and oversized needles before computing any suffix offset. A single memcmp compares at most the needle length in bytes. This takes constant extra space without allocation, copying, temporary slices or additional ARC operations. The public IR excludes both helpers.

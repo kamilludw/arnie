@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.76.2 · Buffered line reads
+
+Run `make`, `build/arnie run examples/streams/lines.arn` and `python3 tests/lines.py build/arnie`. The mixed compiler and bootstrap add [ioReadLine](./guide.html#read-a-bounded-line) with ordinary guarded results and no syntax changes. Payloads are limited to 65,536 bytes. Oversized lines drain through LF or EOF and return Argument. Existing chunk operations and the public IR are unchanged.
+
 ## 0.76.1 · String and byte prefixes and suffixes
 
 Run `make`, `build/arnie run examples/text/affixes.arn` and `python3 tests/affixes.py build/arnie`. The mixed compiler and bootstrap add [prefix and suffix checks](./guide.html#check-a-prefix-or-suffix) without changing existing syntax or identifiers. They compare exact bytes and accept empty needles. The independent compiler and public IR remain unchanged. See [measurements](./performance.html).

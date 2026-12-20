@@ -73,6 +73,8 @@ Run `build/arnie run examples/cli/greet.arn -- --wave Ada` to [parse command arg
 
 Run `build/arnie run examples/processes/capture.arn` to [capture a child process](docs/guide.md#capture-a-child-process) with explicit arguments, environment and output limit on macOS.
 
+Run `build/arnie run examples/streams/lines.arn` to [read a bounded line](docs/guide.md#read-a-bounded-line) and distinguish a blank record from EOF.
+
 Run `build/arnie run examples/streams/progress.arn` to [count bytes in small reads](docs/guide.md#track-stream-progress). Check `ioOffset` before closing a stream and `ioClose` for final errors.
 
 Run `build/arnie run examples/filesystem/inspect.arn` to [list directory entries](docs/guide.md#inspect-a-directory) and identify their kinds. Use `ioReplace` for atomic file updates on macOS.
