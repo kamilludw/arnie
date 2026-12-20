@@ -1308,9 +1308,32 @@ IT'S SHOWTIME
         ioStatus(1)
 ```
 
-`ioDirectory` returns sorted names one level deep. To walk a tree, descend into entries whose kind is directory. Skip symbolic links to avoid following cycles. Use `ioSize` like `ioKind` to read the byte count of a regular file. Each lookup observes the directory at a different time.
+`ioDirectory` returns sorted names one level deep. Use `ioSize` like `ioKind` to read the byte count of a regular file. Each lookup observes the directory at a different time.
 
 To publish new bytes, bind `STAY HERE ERR = ioReplace(PATH, DATA)` and check `ERR == NO CHANCE`. The parent must exist. Other readers opening the path see the old contents until the rename succeeds. An interrupted write can leave a temporary file. Use a trusted parent directory.
+
+## Walk a directory tree
+
+Run `build/arnie run examples/walk.arn` from the repository root. The visitor prints each relative path, then skips the contents of any directory it encounters. The sample directory contains one file, so the program prints `inspect.arn` and then `1`.
+
+```text
+DO IT LEARN IT WELL SHOW(PATH: string, KIND: string) int
+    TALK TO THE HAND PATH
+    WHAT IF THIS IS A DREAM KIND == "directory"
+        TAKE IT BACK 1
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE COUNT, ERR = ioWalk("examples/filesystem", 4, 100, SHOW)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND COUNT
+    I GUESS NOT
+        ioStatus(1)
+```
+
+Return 0 to continue, 1 to skip descent or 2 to stop the whole walk successfully. Change the first return to 0 to explore up to four levels. The second limit stops the walk after 100 visits. A count equal to the limit can mean more entries remain. Check the error before using the count. An unreadable directory can fail the walk after earlier visits have printed output.
+
+Hidden names participate in byte order. Links appear as `link` entries and the walker never descends through them. Supply a directory path free of symlinks, including its parent components.
 
 ## Streaming a file
 

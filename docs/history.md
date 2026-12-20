@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.78.1 · Deterministic directory walks
+
+The mixed compiler and bootstrap add [ioWalk](./guide.html#walk-a-directory-tree) without changing syntax. Visit descendants in byte order, skip subtrees or stop early. Depth is limited to 128 and every root component must be free of symlinks. Each entered directory is sorted in memory. Run `make`, `build/arnie run examples/walk.arn` and `python3 tests/walk.py build/arnie --measure`. See [walk costs](./performance.html#directory-walk-costs).
+
 ## 0.78.0 · Safe fixes
 
 The mixed compiler and bootstrap support a [versioned editor quick fix](./guide.html#preview-a-quick-fix) for a trailing semicolon. Clients must preserve diagnostic data and enforce edit versions. Only a fully checked repair is offered. Existing syntax and command-line diagnostics stay unchanged. Run `make`, `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"` and `build/arnie run examples/fixes.arn`. See [quick fix costs](./performance.html#quick-fix-costs).

@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/walk.arn` to [walk a directory tree](docs/guide.md#walk-a-directory-tree) in byte order with explicit limits and subtree skipping.
+
 Run `build/arnie run examples/paths/main.arn` to [clean and compare paths](docs/guide.md#compare-file-paths) without touching the filesystem.
 
 Use `build/arnie lsp` with a stdio client for [diagnostics, hover, completion, definitions, references, callers, rename previews and quick fixes](docs/guide.md#connect-an-editor). This command requires Python 3.9 or later.

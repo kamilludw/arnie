@@ -2086,3 +2086,25 @@ On Darwin arm64 with Apple Clang 21.0.0 and `-O2`, run `make bench BASELINE=/pat
 The paired workloads exclude editor requests. One run of `/usr/bin/time -p sh tests/milestones/0.78.0.sh "$PWD/build/arnie"` took 1.18 s and the same test with `build/bootstrap` took 0.91 s. These wall times include repeated server startup, diagnostics, stale version and failure cases, and a native run. A matching preview checks the entire repaired document once. The test does not isolate interactive latency or establish a speedup.
 
 At 3ebd520 on the same host, one run of `/usr/bin/time -p make sanitize` took 295.53 s and the subsequent `/usr/bin/time -p make verify` took 190.12 s including rebuild. Both passed.
+
+## Directory walk costs
+
+At 2ce26f9 on Darwin arm64 with Apple Clang 21.0.0 and `-O2`, `make bench BASELINE=/path/to/0.78.0/build/arnie` validated outputs with no timing warnings. Both compilers emitted 8,652 bytes of C and 33,432-byte native executables for the recurrence. Median elapsed milliseconds over nine alternating samples include startup. Other verification ran concurrently. These workloads exclude directory traversal and imply no speedup.
+
+| Workload | 0.78.0 | 0.78.1 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0002 | 3.9720 |
+| Format check 4,000 bindings | 11.7225 | 11.1312 |
+| Native build | 39.9973 | 37.9432 |
+| Integer recurrence | 10.2059 | 10.1464 |
+
+One run of `/usr/bin/time -p python3 tests/walk.py build/arnie` took 0.46 s and the same test with `build/bootstrap` took 0.46 s. Each includes diagnostics, formatting, native compilation and a sanitizer probe of emitted C.
+
+Run `python3 tests/walk.py build/arnie --measure` to add two optimized processes timed separately with `/usr/bin/time -l`. The visitor samples open descriptors 0 through 255 during the first 128 visits, subtracting the pre-call count. Both walks verified the expected total, restored the starting count and released all tracked strings.
+
+| Fixture | Visits | Maximum extra descriptors observed | Peak RSS (bytes) |
+|---|---:|---:|---:|
+| 64 nested directories | 64 | 64 | 1,687,552 |
+| 4,096 sibling files | 4,096 | 1 | 1,769,472 |
+
+RSS includes startup. Samples exclude transient opens between callbacks. The walker retains one stream and the complete sorted sibling list per active level, so even a short visit limit can require substantial memory for a wide directory.

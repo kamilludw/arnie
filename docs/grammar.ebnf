@@ -151,8 +151,8 @@ simple      = binding | assignment | callStatement
    ioRel is a pure direct two-target call guarded by IoError?. *)
 
 (* ioArgument, ioRead, ioReader, ioWriter, ioSize, ioKind,
-   ioReadSome, ioWriteSome, ioOffset, ioDirectory and ioReadChunk use direct
-   two-target calls. ioJoin is a pure string call.
+   ioReadSome, ioWriteSome, ioOffset, ioDirectory, ioWalk and ioReadChunk use direct
+   two-target calls. ioWalk takes a callbackArgument last. ioJoin is a pure string call.
    ioReplace, ioWrite, ioWriteChunk, ioClose, ioStdout
    and ioStderr return IoError? via ordinary expressions. ioStatus is
    a void call statement. IoError is a predefined enumeration. *)
