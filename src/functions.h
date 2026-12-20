@@ -328,7 +328,7 @@ static void worker_pool(void) {
          "List ys=list_copy(xs,0,0,n,width,type); Task jobs[32]; Stripe parts[32];\n"
          "for (size_t i=0;i<k;i++) {\n"
          "parts[i]=(Stripe){xs.store->items,ys.store->items,i,n,k};\n"
-         "launchTask(&jobs[i],fn,&parts[i]); }\n"
+         "launchTask(&jobs[i],fn,&parts[i],\"stripe\"); }\n"
          "for (size_t i=0;i<k;i++) joinTask(&jobs[i]);\n"
          "ys.length=xs.length; ys.store->used=n; return ys; }\n");
     for (int i=0; i<function_count; i++) {
@@ -343,16 +343,10 @@ static void worker_pool(void) {
 }
 
 static void task_workers(void) {
-    emit("#include <pthread.h>\n"
-         "static _Thread_local int insideTask;\n"
-         "typedef struct { pthread_t thread; int started; } Task;\n"
-         "static void launchTask(Task *t, void *(*fn)(void *), void *data) {\n"
-         // Instrumented builds maintain process-wide counters and leak lists.
-         "#if !defined(ARNIE_ARC_STATS) && !defined(ARNIE_LIST_STATS) && !defined(ARNIE_MAP_STATS) && !defined(main)\n"
-         "if (!insideTask && !pthread_create(&t->thread,NULL,fn,data)) { t->started=1; return; }\n"
-         "#endif\n"
-         "t->started=0; fn(data);\n}\n"
-         "static void joinTask(Task *t) { if(t->started && pthread_join(t->thread,NULL)) abort(); }\n");
+    static const char *const chunks[] = {
+#include "../build/tasks.inc"
+    };
+    for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     if (has_workers) worker_pool();
     for (int i=0; i<function_count; i++) {
         Function *f = &functions[i];
@@ -537,11 +531,16 @@ static void collect(void) {
              "int64_t at=d->at;\n"
              "while ((d=d->parent)) if (d->at<at) at=d->at;\n"
              "return at; }\n");
+    if (has_tasks || has_queues) {
+        static const char *const chunks[] = {
+#include "../build/task_trace.inc"
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_queues) {
         static const char *const chunks[] = {
 #include "../build/queues.inc"
         };
-        emit("#include <pthread.h>\n");
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
     if (has_tasks) task_workers();

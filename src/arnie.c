@@ -1212,7 +1212,7 @@ static void task_scope(int indent) {
     }
     for (int i=0; i<n; i++) {
         Child *c = &children[i];
-        emit("launchTask(&t%d,worker%d,&frame%d);\n",c->id,c->fn->id,c->id);
+        emit("launchTask(&t%d,worker%d,&frame%d,\"call\");\n",c->id,c->fn->id,c->id);
     }
     for (int i=0; i<n; i++) emit("joinTask(&t%d);\n",children[i].id);
     drop_temporaries(0);
