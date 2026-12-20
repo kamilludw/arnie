@@ -1109,6 +1109,8 @@ static void task_scope(int indent) {
         if (f->effect) fail(18,"task function must be pure");
         if (!task_safe(f)) fail(10,"task parameters and results require unmanaged values");
         if (size != (f->result_count ? f->result_count : 1)) fail(21,"bind one target per task result");
+        if (!f->result_count && c->mut && c->targets[0].name[0] == '_')
+            diagnostic(4,c->targets[0].decl,none,"a mutable single-result binding requires a name");
         int *args = call_arguments(f,span(start,strlen(key)),(Value){0});
         c->site = expression(start);
         c->id = ++temp;
