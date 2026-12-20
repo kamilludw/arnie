@@ -46,6 +46,7 @@ static int execute_case(const char *dest, int value, FILE *capture, FILE *detail
     if (!pid) {
         if (dup2(fileno(capture),STDOUT_FILENO)<0 || dup2(fileno(details),STDERR_FILENO)<0)
             _exit(2);
+        if (coverage_file && dup2(fileno(coverage_file),3)<0) _exit(2);
         execl(dest,dest,index,(char *)NULL);
         _exit(2);
     }
@@ -167,7 +168,7 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
     return ferror(capture) || ferror(stdout) ? 2 : !passed;
 }
 
-static int run_tests(const char *dest) {
+static int run_cases(const char *dest) {
     if (property) return run_property(dest);
     int failed = 0;
     if (json) fputs(benchmarking ? "{\"benchmarks\":[" : "{\"tests\":[",stdout);
@@ -183,7 +184,31 @@ static int run_tests(const char *dest) {
         failed += result;
     }
     if (documenting) return failed ? 1 : publish_page();
-    printf(json ? "],\"passed\":%d,\"failed\":%d}\n" : "%d passed, %d failed\n",
+    if (coverage) {
+        for (int i=0; i<point_count; i++) {
+            int byte = fgetc(coverage_file);
+            if (byte == EOF) { perror("coverage"); return 2; }
+            points[i].hit = byte != 0;
+        }
+    }
+    printf(json ? "],\"passed\":%d,\"failed\":%d" : "%d passed, %d failed\n",
            test_count-failed,failed);
+    if (coverage) report_coverage();
+    if (json) puts("}");
     return fflush(stdout) || ferror(stdout) ? 2 : failed != 0;
+}
+
+// A single zero-filled file survives exec on descriptor 3. Children set
+// idempotent flags, including on paths that terminate via failure().
+static int run_tests(const char *dest) {
+    if (!point_count) return run_cases(dest);
+    coverage_file = tmpfile();
+    if (!coverage_file || ftruncate(fileno(coverage_file),point_count)) {
+        perror("coverage");
+        if (coverage_file) fclose(coverage_file);
+        return 2;
+    }
+    int status = run_cases(dest);
+    fclose(coverage_file);
+    return status;
 }

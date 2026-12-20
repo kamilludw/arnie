@@ -1453,6 +1453,8 @@ static void forget_mutable(Span loop) {
     }
 }
 
+#include "coverage.h"
+
 static bool match(int indent, Loop *loop_exit) {
     Value subject = read_value(expr(1));
     if (subject.type < RECORD || subject.type >= LIST || !records[subject.type-RECORD].enumeration)
@@ -1487,6 +1489,7 @@ static bool match(int indent, Loop *loop_exit) {
         seen[index] = arm;
         match_branches++;
         emit("case %d: {\n",index);
+        cover_point(arm,ARM);
         int base = count;
         pattern(subject,&r->fields[index],index);
         end();
@@ -1526,7 +1529,7 @@ static void iteration_binding(Parameter p, Value v) {
     push_local(p.name,(Local){.v=v});
 }
 
-static void iteration(int indent) {
+static void iteration(int indent, Span at) {
     Parameter first = target(), item = first;
     bool pair = take(",");
     if (pair) item = target();
@@ -1542,7 +1545,10 @@ static void iteration(int indent) {
     drop_temporaries(0);
     Loop exits = {.base=count};
     Value index = {.type=INT,.id=++temp};
-    emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
+    if (coverage && output && current)
+        emit("for (int64_t v%d=0; covBranch(%d,v%d<v%d.length); ++v%d) {\n",
+             index.id,cover_pair(at),index.id,snapshot.id,index.id);
+    else emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
     if (pair) {
         Value key = index;
         if (input.type >= MAP && input.type < SET) {
@@ -1569,6 +1575,11 @@ static bool suite(int indent, Loop *loop_exit) {
     while (level >= indent) {
         if (level != indent) fail(2,"unexpected indentation");
         if (stopped) diagnostic(15,span(cur,strlen(cur)),none,"unreachable statement");
+        Span at = none;
+        if (coverage && output && current) {
+            at = span(cur,strlen(cur));
+            cover_point(at,STATEMENT);
+        }
         if (take("HE HAD TO SPLIT")) {
             task_scope(indent+1);
             continue;
@@ -1580,7 +1591,8 @@ static bool suite(int indent, Loop *loop_exit) {
             Value cond = read_value(expr(1));
             expect(cond,BOOL);
             drop_temporaries(0);
-            emit("if (v%d) {\n",cond.id);
+            if (at.line) emit("if (covBranch(%d,v%d)) {\n",cover_pair(at),cond.id);
+            else emit("if (v%d) {\n",cond.id);
             end();
             Fact *facts = fork_facts();
             prove(cond.fact);
@@ -1610,7 +1622,7 @@ static bool suite(int indent, Loop *loop_exit) {
             Fact *facts = fork_facts();
             bool conditional = more();
             if (conditional && iteration_header()) {
-                iteration(indent);
+                iteration(indent,at);
                 finish_path(facts,true);
                 resize(facts,optional_count,0,sizeof *facts);
                 continue;
@@ -1622,7 +1634,8 @@ static bool suite(int indent, Loop *loop_exit) {
                 expect(cond,BOOL);
                 prove(cond.fact);
                 drop_temporaries(0);
-                emit("if (!v%d) break;\n",cond.id);
+                if (at.line) emit("if (!covBranch(%d,v%d)) break;\n",cover_pair(at),cond.id);
+                else emit("if (!v%d) break;\n",cond.id);
             }
             end();
             suite(indent+1,&exits);
@@ -1796,7 +1809,11 @@ static void bodies(void) {
              "if(!fn%d(strtoll(argv[1],NULL,10))){location(%d,%zu,%zu);failure(%d,0);}return 0;}\n",
              property->id,property->decl.column,property->decl.start,property->decl.end,property->decl.line);
     } else if (testing || benchmarking) {
-        emit("int main(int argc,char **argv){if(argc!=2)return 2;switch(atoi(argv[1])){\n");
+        emit("int main(int argc,char **argv){if(argc!=2)return 2;");
+        if (point_count)
+            emit("covHits=mmap(NULL,%d,PROT_READ|PROT_WRITE,MAP_SHARED,3,0);"
+                 "if(covHits==MAP_FAILED)return 2;close(3);\n",point_count);
+        emit("switch(atoi(argv[1])){\n");
         for (int i=0; i<test_count; i++) emit(benchmarking ? "case %d:return measure(test%d);\n" : "case %d:return test%d();\n",i,i);
         emit("default:return 2;}}\n");
     }
