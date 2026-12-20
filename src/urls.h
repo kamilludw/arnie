@@ -21,37 +21,44 @@ static int url_plain(int c) {
     return url_letter(c) || url_digit(c) || (c && strchr("-._~",c));
 }
 
-static String *query_encode(String *s, URL_SITE) {
+static size_t url_escape(String *s, char *buf, int form) {
     static const char hex[] = "0123456789ABCDEF";
-    if (s->length > SIZE_MAX/3) abort();
-    char *buf = malloc(s->length ? 3*s->length : 1);
-    if (!buf) abort();
     size_t n = 0;
     for (size_t i=0; i<s->length; ++i) {
         unsigned char c = s->bytes[i];
         if (url_plain(c)) buf[n++] = c;
+        else if (form && c==' ') buf[n++] = '+';
         else {
             buf[n++] = '%';
             buf[n++] = hex[c>>4];
             buf[n++] = hex[c&15];
         }
     }
+    return n;
+}
+
+static String *query_encode(String *s, URL_SITE) {
+    if (s->length > SIZE_MAX/3) abort();
+    char *buf = malloc(s->length ? 3*s->length : 1);
+    if (!buf) abort();
+    size_t n = url_escape(s,buf,0);
     Part out = {buf,n};
     String *result = build_string(&out,1,URL_AT);
     free(buf);
     return result;
 }
 
-static OptString query_decode(String *s, URL_SITE) {
-    char *buf = malloc(s->length ? s->length : 1);
+static OptString url_decode(Part s, int form, URL_SITE) {
+    char *buf = malloc(s.length ? s.length : 1);
     if (!buf) abort();
     size_t n = 0;
     String *result = NULL;
-    for (size_t i=0; i<s->length; ++i) {
-        char c = s->bytes[i];
-        if (c == '%') {
-            if (s->length-i < 3) goto done;
-            int hi = url_hex(s->bytes[++i]), lo = url_hex(s->bytes[++i]);
+    for (size_t i=0; i<s.length; ++i) {
+        char c = s.bytes[i];
+        if (form && c=='+') c = ' ';
+        else if (c == '%') {
+            if (s.length-i < 3) goto done;
+            int hi = url_hex(s.bytes[++i]), lo = url_hex(s.bytes[++i]);
             if (hi < 0 || lo < 0) goto done;
             c = (char)(hi*16+lo);
         }
@@ -64,6 +71,10 @@ static OptString query_decode(String *s, URL_SITE) {
 done:
     free(buf);
     return (OptString){result != NULL,result};
+}
+
+static OptString query_decode(String *s, URL_SITE) {
+    return url_decode(view(s),0,URL_AT);
 }
 
 // Check the authority envelope only. Do not resolve names or interpret addresses.
@@ -236,10 +247,65 @@ static int route_kind(Part p) {
     return ROUTE_LITERAL;
 }
 
-static void route_push(List *list, String *value) {
+static void url_push(List *list, String *value) {
     List next = list_append(*list,&value,sizeof value,URL_STRING);
     arcList(*list,0);
     *list = next;
+}
+
+// The delimiter occupies slot zero, so even a valid empty query has a slot.
+static List form_decode(String *s, URL_SITE) {
+    List fields = {0};
+    const char *p = s->bytes;
+    size_t n = s->length, i = n && p[0]=='?';
+    if (memchr(p,';',n)) return fields;
+    Part prefix = {p,i};
+    String *marker = build_string(&prefix,1,URL_AT);
+    url_push(&fields,marker);
+    arc(marker,0);
+    while (i<n) {
+        if (p[i]=='&') { ++i; continue; }
+        size_t begin = i;
+        while (i<n && p[i]!='&' && p[i]!='=') ++i;
+        size_t key_end = i;
+        if (i<n && p[i]=='=') ++i;
+        size_t value = i;
+        while (i<n && p[i]!='&') ++i;
+        Part pair[] = {{p+begin,key_end-begin},{p+value,i-value}};
+        for (int k=0; k<2; ++k) {
+            OptString item = url_decode(pair[k],1,URL_AT);
+            if (!item.present) {
+                arcList(fields,0);
+                return (List){0};
+            }
+            url_push(&fields,item.value);
+            arc(item.value,0);
+        }
+    }
+    return fields;
+}
+
+static OptString form_encode(List fields, URL_SITE) {
+    if (!(fields.length&1)) return (OptString){0};
+    String **items = (String **)fields.store->items;
+    size_t n = items[0]->length;
+    if (n && (n!=1 || items[0]->bytes[0]!='?')) return (OptString){0};
+    size_t capacity = (size_t)fields.length;
+    for (int64_t i=1; i<fields.length; ++i) {
+        if (items[i]->length > (SIZE_MAX-capacity)/3) abort();
+        capacity += 3*items[i]->length;
+    }
+    char *buf = malloc(capacity);
+    if (!buf) abort();
+    if (n) buf[0] = '?';
+    for (int64_t i=1; i<fields.length; ++i) {
+        if (i>1) buf[n++] = (i&1) ? '&' : '=';
+        n += url_escape(items[i],buf+n,1);
+    }
+    Part out = {buf,n};
+    String *result = build_string(&out,1,URL_AT);
+    free(buf);
+    return (OptString){1,result};
 }
 
 static List url_route(String *target, List rules, URL_SITE) {
@@ -287,14 +353,14 @@ static List url_route(String *target, List rules, URL_SITE) {
         }
     }
     if (winner) {
-        route_push(&result,winner);
+        url_push(&result,winner);
         route_split(view(winner),rule);
         for (int i=0; i<depth; ++i)
-            if (route_kind(rule[i])!=ROUTE_LITERAL) route_push(&result,values[i]);
+            if (route_kind(rule[i])!=ROUTE_LITERAL) url_push(&result,values[i]);
     } else {
         Part empty = {"",0};
         String *miss = build_string(&empty,1,URL_AT);
-        route_push(&result,miss);
+        url_push(&result,miss);
         arc(miss,0);
     }
 cleanup:

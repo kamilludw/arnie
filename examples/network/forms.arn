@@ -1,0 +1,10 @@
+IT'S SHOWTIME
+    STAY HERE PARTS = string.urlParse("/find?tag=C%2b%2b&sort&tag=red+fox")
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 5
+        STAY HERE FIELDS = string.formDecode(PARTS[3])
+        WHAT IF THIS IS A DREAM list.length(FIELDS) > 0
+            TALK TO THE HAND string.join(FIELDS, "|")
+            STAY HERE QUERY = string.formEncode(FIELDS)
+            WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+                TALK TO THE HAND QUERY
+            TALK TO THE HAND string.join(PARTS, "")

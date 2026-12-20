@@ -291,6 +291,7 @@ static void next_line(void) {
                 if (!strncmp(p,"html",4) && p[4+strspn(p+4," ")]=='(')
                     has_html = has_urls = has_lists = has_optional = true;
                 if (!strncmp(p,"route",5) || !strncmp(p,"urlParse",8) || !strncmp(p,"urlResolve",10) ||
+                    !strncmp(p,"formEncode",10) || !strncmp(p,"formDecode",10) ||
                     !strncmp(p,"queryEncode",11) || !strncmp(p,"queryDecode",11))
                     has_lists = has_urls = true;
                 if (!strncmp(p,"regex",5) && p[5+strspn(p+5," ")] == '(')
@@ -730,6 +731,8 @@ static Value builtin(Type scope, const char *start) {
         {STR,"route","url_route",LIST+STR,{STR,LIST+STR},2,false,true},
         {STR,"urlParse","url_parse",LIST+STR,{STR},1,false,true},
         {STR,"urlResolve","url_resolve",-1-STR,{STR,STR},2,false,true},
+        {STR,"formDecode","form_decode",LIST+STR,{STR},1,false,true},
+        {STR,"formEncode","form_encode",-1-STR,{LIST+STR},1,false,true},
         {STR,"queryEncode","query_encode",STR,{STR},1,false,true},
         {STR,"queryDecode","query_decode",-1-STR,{STR},1,false,true},
         {STR,"regex","text_regex",LIST+INT,{STR,STR},2,false,false},
