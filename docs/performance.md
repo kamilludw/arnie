@@ -2207,3 +2207,18 @@ At 003ed4f on Darwin arm64 with Apple Clang 21 and other checks running, both bu
 Run `make bench BASELINE=/path/to/v0.81.0/build/arnie` in an optimized candidate archive (2.23 s here). Baseline and candidate medians across nine pairs were 3.7967 and 3.7600 ms to check 4,000 bindings, 38.0850 and 40.1365 ms for native builds and 10.5351 and 10.5556 ms for execution. Both emitted 8,652 C bytes and passed checksum validation. The report had no timing warnings. These standard workloads omit varints.
 
 A fresh `git archive v0.81.0` took 254.97 s for `make verify`. At 69906a3, `make sanitize` took 348.12 s and the following `make verify` took 276.87 s. These are single wall times including builds and concurrent host activity. An earlier sanitizer run stopped after 296.99 s because the independent compiler checks every top-level example. The native example now lives under `examples/binary` with its own output checks on both supported compilers.
+
+## Streaming JSON costs
+
+Run `python3 tests/json_stream.py build/arnie --measure` on Apple silicon. The probe compiles the token-counting example with C17, -O2 and ARC statistics. Each row runs in a fresh child. It verifies the token count and zero live ARC allocations at exit. The input consists of adjacent arrays of single-digit numbers.
+
+| Bytes per array | Arrays | Peak resident bytes |
+|---:|---:|---:|
+| 64 | 1 | 1,507,328 |
+| 64 | 10,000 | 1,703,936 |
+| 64 | 1,000,000 | 1,687,552 |
+| 65,536 | 1 | 7,798,784 |
+| 65,536 | 100 | 8,110,080 |
+| 65,536 | 1,000 | 8,224,768 |
+
+At roughly 64 MB of input, large token lists reached 8.2 MB of resident memory and small ones reached 1.7 MB. Peak memory varied little as the number of equal-sized records increased. These single-process measurements include startup and allocator overhead. Retaining results across iterations would add memory.

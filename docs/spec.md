@@ -370,6 +370,16 @@ The mixed compiler and bootstrap implement three pure calls. Evaluate each argum
 
 Allow only space, tab, LF and CR between tokens. Numbers allow an optional minus, zero or a nonzero ASCII digit followed by digits, optional fraction and optional exponent. Require digits after a decimal point or exponent marker (e or E with optional sign). No numeric conversion or magnitude limit. Reject raw controls in strings. Accept escapes for quote, backslash, slash, b, f, n, r, t and u followed by four hexadecimal digits. Require paired surrogate escapes. Allow up to 64 simultaneously open containers. Reject repeated keys within an object by decoded byte equality without normalization. No comments, BOM, trailing commas or extra values.
 
+### Streaming JSON
+
+In the native mixed compiler and bootstrap, evaluate `ioJsonRead(R, LIMIT)` once left to right. Both results require proof that the error is absent. Use a file reader and an inclusive limit of 1–65,536 bytes. Wrong or stale handles, writers and invalid limits yield Argument without consuming input. Transfer failures yield Read. Skip JSON whitespace before the value. At clean EOF return an empty list and NEGATIVE. Otherwise return the jsonParse tokens for one value and AFFIRMATIVE, including for null.
+
+Count bytes from the first nonspace through the end of the value, including internal whitespace. Apply the JSON rules above, including the maximum of 64 open containers. Require valid UTF-8. Adjacent values are allowed. Separate numbers with whitespace to avoid merging digits or triggering a leading zero error. A number may require one byte of lookahead. Successful reads leave subsequent bytes, including whitespace, available to all stream operations.
+
+Malformed input and excessive size or depth yield Encoding. Stop decoding after failure, with no guarantee of resynchronization. `ioJsonIssue(R)` returns a string using the jsonError format with an absolute zero-based byte offset from file start. For size overflow report the first excess byte with reason `size`. Before reading and after a successful read or EOF the issue is empty. Invalid readers yield Argument.
+
+Like [Go encoding/json.Decoder](https://pkg.go.dev/encoding/json#Decoder), these calls consume successive values. Go’s decoder can buffer data beyond a value and Decode signals EOF with io.EOF. Arnie keeps the file cursor shared, returns a presence flag and exposes exact number tokens with explicit byte and nesting limits. Arnie rejects duplicate keys, invalid UTF-8 and unpaired surrogate escapes that Go’s default decoding can accept.
+
 ### Typed JSON
 
 The native checker and bootstrap derive pure codecs for a concrete record or enum T. The second argument of `string.jsonDecode(S, T)` and `string.jsonIssue(S, T)` names a type, optionally module-qualified. Evaluate string S once. Decode returns T? with NO CHANCE on failure. Issue returns string? with NO CHANCE on success. Reject bytes, interfaces and collections anywhere in the schema at compile time (E017).
@@ -446,6 +456,8 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioUntar(bytes, int, int), ioUnzip(bytes, int, int) | [string], [bytes], [int], IoError? | Validate a complete archive and return parallel entry lists. |
 | ioGzip(int, int, int, int), ioDeflate(int, int, int, int) | IoError? | Encode one gzip member or one raw DEFLATE stream. |
 | ioGunzip(int, int, int, int), ioInflate(int, int, int, int) | IoError? | Decode one gzip member or one raw DEFLATE stream. |
+| ioJsonRead(int, int) | ([string], bool, IoError?) | Read one bounded JSON value and indicate presence. |
+| ioJsonIssue(int) | (string, IoError?) | Retrieve the most recent JSON syntax or limit diagnostic. |
 | ioCsvRead(int) | ([string], IoError?) | Read one UTF-8 record. Empty success indicates EOF. |
 | ioCsvIssue(int) | (string, IoError?) | Describe the latest CSV read failure on this reader, or return an empty string after success or before the first read. |
 | ioCsvWrite(int, [string]) | IoError? | Write a nonempty row with every field quoted and CRLF termination. |

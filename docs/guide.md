@@ -2285,6 +2285,34 @@ IT'S SHOWTIME
 
 The first two arguments set the minimum and event levels. Change the minimum to `"warn"` to silence the info event. Field expressions still run, so guard expensive work separately. The sink receives one complete JSON line, including the newline. It reports a failed write with NEGATIVE. The caller checks the returned error and sets the process status.
 
+## Read streaming JSON
+
+Run `build/arnie run examples/json/stream.arn` from the project root. The object contributes five tokens, the array contributes five and `null` contributes one. The program prints 11. A value may span lines and two values may share a line.
+
+```text
+DO IT LEARN IT WELL COUNT_TOKENS(R: int) int
+    LIQUID METAL TOTAL = 0
+    REPEAT
+        STAY HERE TOKENS, FOUND, ERR = ioJsonRead(R, 65536)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            STAY HERE WHY, ISSUE = ioJsonIssue(R)
+            WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+                TALK TO THE HAND WHY
+            TAKE IT BACK -1
+        WHAT IF THIS IS A DREAM FOUND == NEGATIVE
+            ABORT MISSION
+        TOTAL += list.length(TOKENS)
+    TAKE IT BACK TOTAL
+
+IT'S SHOWTIME
+    STAY HERE COUNT, CLOSED, OPENED = ioWithStream("examples/json/values.txt", NEGATIVE, COUNT_TOKENS)
+    WHAT IF THIS IS A DREAM OPENED == NO CHANCE
+        WHAT IF THIS IS A DREAM CLOSED == NO CHANCE
+            TALK TO THE HAND COUNT
+```
+
+Check ERR before using either result. FOUND is NEGATIVE only at clean EOF, including after trailing whitespace. The limit counts bytes from the first token through the last. Lower it to 4 to see a size error at byte 4 in the first object. Stop after an error because the stream may be inside a value. The scoped reader closes even on early return.
+
 ## Round-trip JSON
 
 Run `build/arnie run examples/json/roundtrip.arn`. The program decodes a surrogate pair and keeps every digit of the large integer.

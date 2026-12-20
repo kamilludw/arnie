@@ -151,6 +151,8 @@ simple      = binding | assignment | callStatement
    All use ordinary effectful calls with guarded results. *)
 (* Native ioGzip, ioGunzip, ioDeflate and ioInflate take four int
    arguments and return IoError? via ordinary effectful calls. *)
+(* Native ioJsonRead(int, int) binds [string], bool and guarding IoError?.
+   ioJsonIssue(int) binds string and IoError?. Both are direct effectful calls. *)
 (* Native ioCsvRead and ioCsvIssue use two-target calls.
    ioCsvWrite returns IoError? via an ordinary expression. *)
 (* Native ioLookupEnv(string) uses a direct effectful three-target

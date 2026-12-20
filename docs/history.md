@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.81.2 · Streaming JSON values
+
+The mixed compiler and bootstrap [read successive JSON values](./guide.html#read-streaming-json) from a file with explicit end of input, a 65,536-byte ceiling per value and up to 64 open containers. Existing string calls and independent compilation are unchanged. Run `make`, `build/arnie run examples/json/stream.arn` and `python3 tests/json_stream.py build/arnie`. See [streaming JSON costs](./performance.html#streaming-json-costs).
+
 ## 0.81.1 · Signed variable-length integers
 
 The mixed compiler and bootstrap add [signed ZigZag varints](./guide.html#read-signed-varints) using existing calls and bindings. Each canonical value occupies one to ten bytes. Failed reads consume zero bytes. Existing fixed-width calls and independent compilation are unchanged. Run `make`, `build/arnie run examples/binary/varints.arn` and `python3 tests/varints.py build/arnie`. See [varint costs](./performance.html#varint-costs).

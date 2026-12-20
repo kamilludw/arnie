@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Streaming JSON
+
+The native call table binds a guarded list and presence flag. The emitter includes `src/json_stream.h` for JSON stream calls and shares `src/json_values.h` with string and typed codecs. A null input pointer selects the original in-memory reader. For files, jsonPeek extends a geometric buffer one byte at a time through ioReadByte. The parser checks raw UTF-8 before making string tokens. Closing a container consumes only its delimiter. A numeric lookahead goes back to stdio with matching offset and line adjustments, so a later chunk read sees it too.
+
+The stream keeps only a diagnostic reason and absolute byte position. Each call frees its input buffer and releases partial token lists on error. As callers release their lists, memory depends on the largest value and its token count. Leading whitespace is skipped without allocation.
+
 ## Signed varints
 
 The dotted-call scan selects `src/fields.h` with the existing endian operations. The built-in table emits the writer with an allocation site. Direct two-target binding routes the reader through the ordinary pure call checker and optional proof rules. Its C result contains an OptInt and a byte count. The reader validates the offset before subtracting it from the buffer length, then inspects at most ten bytes without allocation. Unsigned shifts and the expression `-1-half` avoid negating the minimum signed integer.
