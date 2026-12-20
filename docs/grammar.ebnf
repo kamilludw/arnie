@@ -146,6 +146,9 @@ simple      = binding | assignment | callStatement
    ioCsvWrite returns IoError? via an ordinary expression. *)
 (* Native ioReadLine(int, int) uses a direct effectful three-target
    call. The final IoError? guards both bytes and bool. *)
+(* ioClean, ioBase and ioExt are pure unary string calls.
+   ioRel is a pure direct two-target call guarded by IoError?. *)
+
 (* ioArgument, ioRead, ioReader, ioWriter, ioSize, ioKind,
    ioReadSome, ioWriteSome, ioOffset, ioDirectory and ioReadChunk use direct
    two-target calls. ioJoin is a pure string call.

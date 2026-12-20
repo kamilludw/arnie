@@ -75,3 +75,7 @@ IT'S SHOWTIME
         ('STAY HERE P, E = ioRel("", "")\n    TALK TO THE HAND P', 'E010'),
     ]:
         invoke("check", "IT'S SHOWTIME\n    " + line + "\n", code)
+
+example = Path("examples/paths/main.arn")
+subprocess.run([sys.argv[1], "fmt", example, "--check"], check=True)
+assert subprocess.check_output([sys.argv[1], "run", example]) == Path("tests/output/paths.txt").read_bytes()

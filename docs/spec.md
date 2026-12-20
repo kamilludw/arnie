@@ -378,6 +378,15 @@ Read the clock once and call the sink once with compact UTF-8 JSON followed by L
 
 The pure call `ioJoin(string, string)` returns a string. An absolute second path or empty first path selects the second. An empty second path selects the first. Otherwise insert a slash unless the first ends in one. Keep repeated slashes, dot components and embedded zeros unchanged.
 
+All four lexical calls are pure. Evaluate arguments once, left to right. Compare exact bytes, including embedded zeros. Slash is the only separator. No filesystem or working directory lookup occurs.
+
+- `ioClean(string)` returns a string. Collapse separators, remove dots and cancel each parent against a preceding ordinary component. Drop excess parents at a root and preserve them on relative paths. Drop trailing separators except at the root. Return `.` for an empty relative result and `/` for the root.
+- `ioBase(string)` returns the final component after trimming trailing separators, without cleaning. Return `.` for empty input and `/` for all slashes.
+- `ioExt(string)` returns the suffix starting at the last dot in the final component without trimming or cleaning. Return the empty string when absent or after a trailing slash. The extension of `.env` is `.env`.
+- `ioRel(base, target)` takes two strings and returns a string guarded by `IoError?`. Clean both paths and remove their common component prefix. Treat a cleaned dot as zero components. Different root kinds or an unmatched leading parent in the remaining base produce `IoError.Path`. Otherwise return a parent for each remaining base component followed by the remaining target components, separated by slashes. Equal paths give `.`.
+
+These rules follow [Go path/filepath](https://pkg.go.dev/path/filepath) on Unix for Clean, Base, Ext and Rel. Arnie always uses slash, has no Windows volume rules and reports relative failures through a guarded enum. Unlike Go’s variadic Join, ioJoin accepts two strings, selects an absolute second path and never cleans.
+
 The built-in enum IoError normally has six unit variants in order, Argument, Encoding, Path, Open, Read and Write. Its name is reserved as a type. It is excluded from layout reports. User functions take precedence over the following effectful calls. Ordinary argument evaluation, purity and result rules apply.
 
 | Call | Result | Semantics |

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.77.2 · Lexical file paths
+
+The mixed compiler and bootstrap add [pure path operations](./guide.html#compare-file-paths) with no syntax changes. Existing ioJoin behavior stays intact. Only slash separates components. Cleaning cannot prove containment. Public IR and the independent compiler omit these calls. Run `make`, `build/arnie run examples/paths/main.arn` and `python3 tests/paths.py build/arnie`. See [path measurements](./performance.html#lexical-path-costs).
+
 ## 0.77.1 · Exact reads and bounded stream copies
 
 The mixed compiler and bootstrap add [ioReadExact and ioCopy](./guide.html#read-an-exact-record) without changing syntax or existing calls. Exact reads accept up to 65,536 bytes. Copies stop at EOF or the caller’s limit. Both leave handles open. The independent compiler and public IR omit these operations. Run `make`, `build/arnie run examples/streams/exact.arn` and `python3 tests/exact.py build/arnie`. See [copy measurements](./performance.html#bounded-stream-copies).

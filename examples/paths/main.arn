@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE FILE = ioClean("/work/tmp/../docs//guide.md")
+    TALK TO THE HAND ioBase(FILE)
+    TALK TO THE HAND ioExt(FILE)
+    STAY HERE PATH, ERR = ioRel("/work/src", FILE)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND PATH

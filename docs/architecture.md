@@ -391,7 +391,7 @@ The dot scan enables src/random.h for the word random before a dot, including po
 
 ## Native filesystem calls
 
-The record pass scans all host prefixes, including calls after stream use. A directory reference enables list support and src/directory.h. It copies each name before the next readdir call and sorts the privately owned list before publication. Errors release the partial list. Other new calls select src/filesystem.h. The host signatures in src/functions.h use the ordinary argument and result checks. Only ioJoin is pure. Metadata uses lstat. Replacement stages with mkstemp and reuses ioSend to detect output and close failures before rename. No new runtime fragments enter public IR.
+The record pass scans all host prefixes, including calls after stream use. A directory reference enables list support and src/directory.h. It copies each name before the next readdir call and sorts the privately owned list before publication. Errors release the partial list. Other new calls select src/filesystem.h. The host signatures in src/functions.h use the ordinary argument and result checks. ioJoin, ioClean, ioBase, ioExt and ioRel are pure. Metadata uses lstat. Replacement stages with mkstemp and reuses ioSend to detect output and close failures before rename. No new runtime fragments enter public IR.
 
 ## Partial stream transfers
 
@@ -534,3 +534,7 @@ Checkout transfers an idle connection and the request deadline to a fresh stream
 The host scan groups ioHttpUnavailable with server calls. The native runtime stores an unavailable flag in the active exchange. Reinitializing the slot clears the flag. The write path chooses a status line after the callback and uses the existing bounded body and deadline. No changes to scheduling, public IR or independent compilation.
 
 The visit example opens and closes SQLite per visit on the serial handler thread. A writer lock can fail one insert without stopping admission. File operations can delay other handlers, and a commit can survive a missed response deadline. The listener remains owned by the caller through draining.
+
+## Lexical paths
+
+The filesystem runtime slices borrowed string bytes for the base and extension. Cleaning and relative paths use a stack of component views per input. A parent pops an ordinary component in constant time. Relative paths compare whole components before rendering the unmatched suffix. The runtime copies into one owned string and releases temporary arrays on success or error. Time and auxiliary storage are linear in input bytes. The checker uses existing multi-result guards and the emitter reuses IoResult for ioRel.

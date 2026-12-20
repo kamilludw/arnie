@@ -1270,6 +1270,24 @@ IT'S SHOWTIME
 
 For output, call `ioWriteSome(W, DATA)` and check the error before using the count N. Retry with `bytes.slice(DATA, N, bytes.length(DATA))` until the record is complete. Keep records small to bound copying. Stop on error and query `ioOffset(W)` for the accepted byte count, even when the last call failed. Check `ioClose(W)` separately because buffered writes can fail during flush. These blocking calls can wait for more data on an open pipe.
 
+## Compare file paths
+
+Run `build/arnie run examples/paths/main.arn`. It prints `guide.md`, `.md` and `../docs/guide.md` on separate lines. None of the directories need to exist.
+
+```text
+IT'S SHOWTIME
+    STAY HERE FILE = ioClean("/work/tmp/../docs//guide.md")
+    TALK TO THE HAND ioBase(FILE)
+    TALK TO THE HAND ioExt(FILE)
+    STAY HERE PATH, ERR = ioRel("/work/src", FILE)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND PATH
+```
+
+Use `ioClean` explicitly to collapse repeated separators and resolve parents. The existing `ioJoin` keeps them. Check the error from `ioRel` before reading the path. For example, an absolute base and relative target yield `IoError.Path`.
+
+A symbolic link under your base can point elsewhere. Cleaning never follows it, so even a cleaned path that starts with the base cannot prove containment. Avoid using this comparison to authorize file access.
+
 ## Inspect a directory
 
 Run `build/arnie run examples/filesystem/inspect.arn` from the repository root. In a clean checkout the program prints inspect.arn and file on separate lines.
@@ -1593,6 +1611,8 @@ IT'S SHOWTIME
 Go to definition from `A.VALUE` to reach the field of `LEFT`. Find references with declarations included to see that field, its constructor label and its read. Preview a rename to `COUNT`. The declaration in `RIGHT`, its constructor label and the read through B stay unchanged. Apply the edits in your client and run the file again to check the result. Open incoming calls on `READ` to see the call from `IT'S SHOWTIME`.
 
 ## Current limits
+
+Lexical paths use slash and compare exact bytes on the mixed compiler and bootstrap. Temporary memory can grow linearly with input length. No filesystem length checks, Unicode normalization, case folding or link resolution apply.
 
 Line reads accept 0–65,536 payload bytes on the native compiler and bootstrap. Draining an oversized line bounds storage but can block indefinitely on an open pipe.
 

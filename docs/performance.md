@@ -2048,3 +2048,26 @@ For 0.77.1 on Darwin arm64 with Apple Clang 21, run `make bench BASELINE=/path/t
 Run `python3 tools/bench_copy.py /path/to/0.77.0/arnie build/arnie`. The previous chunk loop and candidate ioCopy took median 2.340 and 2.159 ms at 1 MiB, then 22.877 and 21.477 ms at 64 MiB. The script checks the fixed 65,536-byte scratch array in generated C, builds both programs with -O2 and compares every output byte outside the timed process. Nine alternating samples follow one warm-up. These cached local copies include startup and close. One 64 MiB loop sample took 165 ms, so these observations do not establish a speedup or durable storage throughput.
 
 After one warm-up, time nine successful subprocesses with captured output. Median `sh tests/milestones/0.77.1.sh "$PWD/build/arnie"` cost 94.45 ms and `python3 tests/exact.py build/arnie` cost 559.37 ms including sanitized generated code. Substituting build/bootstrap gave 96.42 and 554.83 ms respectively.
+
+## Lexical path costs
+
+On Darwin arm64 with Apple Clang 21 and an optimized 0.77.2 build, run `python3 tests/path_cost.py build/arnie`. The probe compiles emitted C with `-O2`, warms both sizes, then alternates their order over nine samples. Each batch cleans a repeated `x/y/` path 100 times and computes the relative route back to dot 100 times. It checks every output byte and releases both strings. Median CPU time including validation rose from 7.496 ms at 8,192 components to 14.892 ms at 16,384 (1.99×). This is consistent with linear work for short components. It excludes compilation, startup and filesystem access.
+
+Run `make bench BASELINE=/path/to/0.77.1/build/arnie` on the same machine. The paired nine-sample medians in milliseconds were as follows.
+
+| Workload | 0.77.1 | 0.77.2 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.3564 | 3.3766 |
+| Format 4,000 bindings | 10.6387 | 10.3350 |
+| Native build | 36.0418 | 36.0971 |
+| Run recurrence | 10.1356 | 10.0787 |
+
+Both compilers emitted 8,652 C bytes for the recurrence and passed the output checks. The report contained no warnings. These workloads do not exercise path operations. One timed run of the following focused checks took 0.708 seconds wall time in total, including generated C sanitizers and example compilation. This measures test cost separately from the runtime probe.
+
+```sh
+for compiler in build/arnie build/bootstrap
+do
+    sh tests/milestones/0.77.2.sh "$PWD/$compiler" || exit 1
+    python3 tests/paths.py "$compiler" || exit 1
+done
+```
