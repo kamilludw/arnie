@@ -1443,6 +1443,8 @@ The comparison pass reads a single file and checks scalar functions and simple e
 
 ## Current limits
 
+Task tracing is opt-in for native programs built by the mixed compiler or bootstrap. It writes synchronously to stderr and can change scheduling. Drain redirected output while the program runs. A crash can leave an incomplete trace.
+
 Archives are in memory and limited to 256 MiB encoded and 65,534 entries. Only canonical USTAR and stored ZIP regular files with simple ASCII names are supported. See [archive details](./spec.html#host-io).
 
 The mixed compiler and bootstrap support macOS filesystem calls. Public IR and the independent compiler omit these additions. Directory lists require memory for every name and reject invalid UTF-8. Path joining does no normalization or containment checks. Replacement creates a fresh private file and preserves neither previous permissions nor other metadata. It gives no guarantee of persistence across power loss.
@@ -2181,6 +2183,35 @@ IT'S SHOWTIME
 ```
 
 Put one to 32 bindings inside HE HAD TO SPLIT. Each child calls a pure function in this module. Use results that need no reference counting. The parent takes snapshots of inputs before launching children. Read results after the suite and check each error separately. A failure leaves the other children running until they finish.
+
+## Trace a task graph
+
+Run `ARNIE_TASK_TRACE=1 build/arnie run examples/tasks/trace.arn 2>build/tasks.log`. The two branches sum 2 + 1 and 4 + 3. The program prints 10. Open build/tasks.log to see how the branches ran.
+
+```text
+LEARN IT WELL STEP(N: int) int
+    TAKE IT BACK N + 1
+
+LEARN IT WELL BRANCH(N: int) int
+    HE HAD TO SPLIT
+        STAY HERE A = STEP(N)
+    STAY HERE Q = task.queue([A, N], 1)
+    LIQUID METAL SUM = 0
+    REPEAT AFFIRMATIVE
+        STAY HERE ITEM = task.receive(Q)
+        WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+            ABORT MISSION
+        SUM += ITEM
+    TAKE IT BACK SUM
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE LEFT = BRANCH(1)
+        STAY HERE RIGHT = BRANCH(3)
+    TALK TO THE HAND LEFT + RIGHT
+```
+
+Find the two `task start` lines whose parent is 0. Each ID appears as the parent of an inline call and a producer. Follow one producer ID through finish, join and queue. The first four numbers after the ID in its queue record are 1, 2, 2 and 1. Each queue held one item at a time, sent two, delivered both and reached its capacity. The next two numbers count waits for space and give their combined duration in nanoseconds. The last pair covers waits for data. See the [trace format](./spec.html#scheduler-traces).
 
 ## Share a list between tasks
 

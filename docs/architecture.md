@@ -442,3 +442,9 @@ This uses linear result storage, up to 32 stack descriptors and no per-item thre
 The dotted queue scan enables list and optional support. The owner pins the source list once, so appends use copy-on-write. A producer reads only immutable item bytes. It never updates reference counts. Each nonempty queue reserves K item slots in addition to the retained input and attempts one pthread launch. Thread launch failure switches to pulling directly from the snapshot on demand. Allocation and synchronization failures abort.
 
 The producer and receiver share one mutex and condition variable. Each checks its wait predicate in a loop. The producer advances the source cursor under the lock. The receiver terminates when the cursor reaches the end and the ring is empty. Close sets the stop flag and signals under the lock, unlocks before joining, then destroys synchronization state and releases the ring and list. Reverse local cleanup includes queue handles on every normal exit. Each open nonempty queue can retain a native thread until close, even after the final receive.
+
+## Scheduler tracing
+
+The emitter includes task_trace.h only for potential task or queue programs. A pthread once initializer reads the environment. Disabled runs skip ID allocation, clocks and logging. Enabled launches allocate an atomic ID on the parent and capture its thread-local current ID. The call wrapper installs the child ID and restores the parent on return so inline nesting works even after launch failure. The parent owns the descriptor until join.
+
+Queue waits and peak occupancy use the existing queue lock. Summary output follows join outside that lock. Sent and received totals come from the cursor and remaining count. Each trace line uses one stderr write through fprintf. Storage is constant per live descriptor, with no retained event history. Output volume scales with launches and queue opens.

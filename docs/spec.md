@@ -472,6 +472,17 @@ The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLI
 
 Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps still terminate the process. Independent compilation, experimental project checking and public IR exclude this suite.
 
+### Scheduler traces
+
+Native programs built by the mixed compiler and bootstrap enable tracing only when the environment variable `ARNIE_TASK_TRACE` equals `1` at the first task launch or queue open. Each record occupies one space-separated line on stderr. Decimal IDs are unique within the process, with 0 reserved for the initial caller. Match records by ID. Siblings can interleave.
+
+- `task start ID PARENT KIND MODE` begins a call, worker stripe or queue producer. KIND is `call`, `stripe` or `producer`. MODE is `thread` for a pthread, `inline` for a synchronous call or stripe, `pull` for on-demand queue delivery after a failed launch or `empty` for an empty input queue.
+- `task finish ID` marks completion. A pull producer finishes at close. An empty producer finishes immediately.
+- `task join ID PARENT NS` reports elapsed time in the parent's join, zero without a native thread.
+- `task queue ID CAPACITY SENT RECEIVED PEAK FULL_COUNT FULL_NS EMPTY_COUNT EMPTY_NS` follows the producer join once. SENT counts enqueued or directly delivered items. SENT minus RECEIVED counts discarded items. PEAK is maximum buffered occupancy. FULL and EMPTY count condition waits for space and data respectively, including retries, and sum their durations through lock reacquisition.
+
+Durations use monotonic nanoseconds. An unavailable reading contributes zero. Records carry no argument or result values. Tracing adds no source operations, changes no checking rules and gives no ordering guarantee between independent tasks.
+
 ### Bounded queues
 
 The mixed compiler and bootstrap accept `STAY HERE Q = task.queue(XS, K)`. Evaluate the list XS and capacity K once in that order. Require unmanaged element type T and an int known at compile time from 1 through 1024. A single producer feeds the original list in order and waits when K unread items are buffered. The list remains live and later assignments cannot change the input. An empty list terminates immediately.

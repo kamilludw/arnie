@@ -1,0 +1,20 @@
+LEARN IT WELL STEP(N: int) int
+    TAKE IT BACK N + 1
+
+LEARN IT WELL BRANCH(N: int) int
+    HE HAD TO SPLIT
+        STAY HERE A = STEP(N)
+    STAY HERE Q = task.queue([A, N], 1)
+    LIQUID METAL SUM = 0
+    REPEAT AFFIRMATIVE
+        STAY HERE ITEM = task.receive(Q)
+        WHAT IF THIS IS A DREAM ITEM == NO CHANCE
+            ABORT MISSION
+        SUM += ITEM
+    TAKE IT BACK SUM
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE LEFT = BRANCH(1)
+        STAY HERE RIGHT = BRANCH(3)
+    TALK TO THE HAND LEFT + RIGHT

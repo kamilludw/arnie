@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.60.0 · Scheduler observability
+
+Run `make` and `ARNIE_TASK_TRACE=1 build/arnie run examples/tasks/trace.arn` to [trace a task graph](./guide.html#trace-a-task-graph). Native calls, stripes and queue producers report parentage, completion, join waits and queue pressure on stderr. Existing syntax and defaults are unchanged. Tracing can affect timing. Independent compilation and public IR still omit tasks. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.59.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.59.0 · Parallel memory safety
 
 Run `make` and `build/arnie run examples/tasks/sharing.arn` to [share a list between tasks](./guide.html#share-a-list-between-tasks). The mixed compiler and bootstrap accept immutable reference-counted data as task and bounded worker inputs. Existing programs keep snapshot semantics. Mutable captures, callback arguments, managed results and managed queue items remain excluded. Independent compilation and public IR still omit tasks. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.58.0/build/arnie`. See [measurements](./performance.html).

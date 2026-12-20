@@ -235,3 +235,6 @@ stringPart  = ? one UTF-8 character except quote, backslash, braces or newline, 
 NL          = ? logical newline ? ;
 INDENT      = ? push one indentation level ? ;
 DEDENT      = ? pop one indentation level ? ;
+
+(* ARNIE_TASK_TRACE is a native runtime environment setting.
+   Task suites, worker calls and queue bindings retain their existing syntax. *)
