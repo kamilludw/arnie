@@ -43,7 +43,7 @@ with tempfile.TemporaryDirectory() as directory:
     ]:
         path.write_text(support + entry + f"    STAY HERE _ = ioLog({inputs})\n")
         run('emit-c', path, error=code)
-    path.write_text(support + f"LEARN IT WELL PURE() IoError?\n    TAKE IT BACK ioLog({args})\n")
+    path.write_text(support + f"LEARN IT WELL PURE() IoError?\n    TAKE IT BACK ioLog({args})\n" + entry + "    STAY HERE _ = PURE()\n")
     run('check', path, error='E018')
     path.write_text(support + entry + f"    ioLog({args})\n")
     run('check', path, error='E020')

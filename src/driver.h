@@ -45,6 +45,7 @@ static void compile(void) {
     }
     collect();
     if (has_lists && has_chains) list_callbacks();
+    if (has_logging) logging_callbacks();
     if (profiling) {
         declarations = finish_phase(start);
         start = profile_clock();

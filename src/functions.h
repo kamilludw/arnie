@@ -33,6 +33,8 @@ static Function *lookup(const char *s) { return lookup_in(module,s); }
 #include "native.h"
 static bool driver_source;
 
+static Function logger = {.name="ioLog",.id=-1,.effect=true};
+
 // User functions take precedence. Host calls reuse argument and result checks.
 static Function *callable(const char *s) {
     Function *user = lookup(s);
@@ -48,6 +50,7 @@ static Function *callable(const char *s) {
             if (!strcmp(s,adapter[i].name)) return &adapter[i];
     }
     if (!io_error) return NULL;
+    if (has_logging && !strcmp(s,logger.name)) return &logger;
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
     static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
     static Parameter paths[] = {{.type=STR},{.type=STR}};
@@ -233,6 +236,34 @@ static void list_callbacks(void) {
                 if (binary) fold_shape[item][result] = shape;
                 else unary_shape[item][result] = shape;
             }
+}
+
+// Intern the two effectful signatures before module workers start.
+static void logging_callbacks(void) {
+    static Parameter params[] = {{.type=STR},{.type=STR},{0},{0},{.type=STR}};
+    logger.params = params;
+    logger.arity = 5;
+    logger.result = wrapped(io_error);
+    for (int sink=0; sink<=1; sink++) {
+        if (callback_count == callback_capacity)
+            callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+        Function *f = &callbacks[callback_count];
+        snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+        f->effect = true;
+        f->result = sink ? BOOL : INT;
+        if (sink) {
+            f->arity = f->capacity = 1;
+            f->params = resize(NULL,0,1,sizeof *f->params);
+            f->params[0].type = STR;
+        }
+        Type t = params[2+sink].type = intern_callback(f);
+        emit("typedef %s Log%s;\n#define log%s invoke%s\n",ctype_name(t),
+             sink ? "Sink" : "Clock",sink ? "Sink" : "Clock",ctype_name(t));
+    }
+    static const char *const chunks[] = {
+#include "../build/logging.inc"
+    };
+    for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
 }
 
 static void prototype(Function *f, bool definition) {
@@ -696,6 +727,44 @@ static Value callback_argument(Type t, bool mapping) {
     return (Value){.type=t,.id=temp,.at=use};
 }
 
+static Value logging_call(Span use) {
+    int args[5], keys[32], n = 0;
+    Value fields[32];
+    for (int i=0; i<logger.arity; i++) {
+        if ((i && !take(",")) || take(")")) diagnostic(21,use,none,"ioLog needs five arguments before fields");
+        Type t = logger.params[i].type;
+        Value arg = t >= CALLBACK ? callback_argument(t,false) : read_value(expr(1));
+        expect(arg,t);
+        args[i] = arg.id;
+    }
+    while (take(",")) {
+        if (n == 32) diagnostic(21,use,none,"ioLog supports at most 32 fields");
+        Value key = read_value(expr(1));
+        expect(key,STR);
+        if (!take(",")) diagnostic(21,use,none,"missing log field value");
+        Value v = read_value(expr(1));
+        if (v.type != INT && v.type != BOOL && v.type != STR && v.type != FLOAT)
+            diagnostic(10,v.at,none,"expected int, bool, string or float log field");
+        keys[n] = key.id;
+        fields[n++] = v;
+    }
+    if (!take(")")) fail(5,"expected ')' after arguments");
+    emit("OptIoError v%d = ioLog(v%d,v%d,v%d,v%d,v%d,%d,",++temp,
+         args[0],args[1],args[2],args[3],args[4],n);
+    if (!n) emit("NULL");
+    else {
+        emit("(LogField[]){");
+        for (int i=0; i<n; i++) {
+            Type t = fields[i].type;
+            emit("{v%d,'%c',.%s=v%d},",keys[i],t == STR ? 's' : t == BOOL ? 'b' : t == INT ? 'i' : 'f',
+                 t == STR ? "text" : t == FLOAT ? "real" : "integer",fields[i].id);
+        }
+        emit("}");
+    }
+    emit(");\n");
+    return (Value){.type=logger.result,.id=temp,.at=use};
+}
+
 static Value invoke(Function *f, const char *s, char *start, bool statement, int targets, Value receiver) {
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
@@ -717,6 +786,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         diagnostic(20,use,f->decl,"unused result. Bind it or discard it with STAY HERE _ =");
     if (!statement && f->result == VOID)
         diagnostic(20,use,f->decl,"void call cannot be used as a value");
+    if (f == &logger) return logging_call(use);
     int *args = resize(NULL,0,f->arity,sizeof(int)), n = 0;
     if (f->contract) args[n++] = receiver.id;
     if (!take(")")) {
