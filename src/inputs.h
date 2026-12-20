@@ -33,8 +33,7 @@ static int compare_files(const void *a, const void *b) {
 }
 
 static void directory(int id, const char *skip) {
-    char *dir = modules[id].directory;
-    if (id) read_identity(id);
+    char *dir = id ? read_identity(id) : modules[0].directory;
     DIR *d = opendir(dir);
     if (!d) fail(7,"cannot open imported module");
     int first = input_count;
@@ -96,7 +95,7 @@ static void validate_root(bool folder) {
 static bool same_input(const char *dest) {
     struct stat a,b;
     if (stat(dest,&b)) return errno != ENOENT;
-    for (int i=0; i<module_count; i++)
+    for (int i=0; i<manifest_count; i++)
         if (manifests[i] && (stat(manifests[i],&a) ||
             (a.st_dev == b.st_dev && a.st_ino == b.st_ino))) return true;
     for (int i=0; i<input_count; i++)

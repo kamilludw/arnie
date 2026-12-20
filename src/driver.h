@@ -121,12 +121,12 @@ static int record_build(void) {
     char libraries[40];
     snprintf(libraries,sizeof libraries,"%s%s%s",has_archives || has_compression ? "-lz " : "",
              has_https ? "-lcurl " : "", has_sql ? "-lsqlite3" : "");
-    char *args[10 + 2*MAX_FILES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
+    char *args[10 + 2*MAX_FILES + PACKAGES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
         *modules[0].directory ? modules[0].directory : "/", (char *)destination,
         expected_manifest ? expected_manifest : "", libraries};
     for (int i=0; i<input_count; i++) args[9+i]=inputs[i].file;
     if (manifests[0])
-        for (int i=0; i<module_count; i++) args[9+input_count+i]=manifests[i];
+        for (int i=0; i<manifest_count; i++) args[9+input_count+i]=manifests[i];
     return launch(args,true);
 }
 #endif
