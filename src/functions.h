@@ -73,7 +73,9 @@ static Function *callable(const char *s) {
     static Type entries[4] = {LIST+STR,LIST+BYTES,LIST+INT};
     static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
     static Parameter http_get[] = {{.type=INT},{.type=STR},{.type=INT}};
+    static Parameter https_get[] = {{.type=INT},{.type=STR},{.type=STR},{.type=INT}};
     static Function host[] = {
+        {.name="ioHttpsGet",.arity=4,.params=https_get,.results=read_file,.result_count=2},
         {.name="ioHttpServe",.arity=5,.params=serve_params,.results=handle,.result_count=2},
         {.name="ioHttpCancelled",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioHttpStop",.arity=1,.params=index,.results=handle,.result_count=2},

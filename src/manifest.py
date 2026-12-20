@@ -28,7 +28,7 @@ def main(version, root, executable, expected, library, *files):
         "schema": 1,
         "target": cc("-dumpmachine"),
         "toolchain": {"arnie": version, "cc": cc("--version"),
-                      "flags": ["-std=c17", "-O2", "-x", "c"] + ([library] if library else [])},
+                      "flags": ["-std=c17", "-O2", "-x", "c"] + library.split()},
         "inputs": {os.path.relpath(path, root): file_hash(path) for path in files},
         "artifacts": {"c": digest(sys.stdin.buffer), "executable": file_hash(executable)},
     }
