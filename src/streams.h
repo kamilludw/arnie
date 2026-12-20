@@ -18,7 +18,8 @@ struct Stream {
     int64_t id, offset;
     int writing, failed, borrowed, fd, listener;
     uint64_t line, field, issue_line;
-    const char *issue;
+    const char *issue, *json_issue;
+    int64_t json_offset;
 };
 typedef struct { int64_t r0; OptIoError r1; } IoHandle;
 static Stream *streams;

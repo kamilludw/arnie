@@ -72,7 +72,7 @@ static const char *tomlValue(JsonReader *r, int type, char *out) {
 static OptString tomlLoad(String *source, int type, void *output, int line, int column,
                           size_t start, size_t end) {
     char *out = output;
-    JsonReader r = {source->bytes,source->length,0,{0},line,column,start,end};
+    JsonReader r = {source->bytes,source->length,0,{0},line,column,start,end,NULL};
     const JsonSchema *schema = jsonSchema(type);
     unsigned char *seen = calloc(schema->count,1);
     if (!seen) abort();

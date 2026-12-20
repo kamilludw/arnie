@@ -87,6 +87,7 @@ static Function *callable(const char *s) {
     static Parameter schema[] = {{.type=STR},{.type=LIST+STR}};
     static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
     static Type lookup[3] = {STR,BOOL};
+    static Type json_row[3] = {LIST+STR,BOOL};
     static Type line[3] = {BYTES,BOOL};
     static Type capture[4] = {INT,BYTES,BOOL};
     static Parameter codec[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT}};
@@ -135,6 +136,8 @@ static Function *callable(const char *s) {
         {.name="ioGunzip",.arity=4,.params=codec},
         {.name="ioDeflate",.arity=4,.params=codec},
         {.name="ioInflate",.arity=4,.params=codec},
+        {.name="ioJsonRead",.arity=2,.params=chunk,.results=json_row,.result_count=3},
+        {.name="ioJsonIssue",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioCsvRead",.arity=1,.params=index,.results=names,.result_count=2},
         {.name="ioCsvIssue",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioCsvWrite",.arity=2,.params=row},
@@ -1078,6 +1081,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         if (targets && f->id < 0) {
             const char *result = f == &varint_reader ? "Varint" :
                                  (f == &scoped_stream || f == &temp_file || f == &temp_dir) ? "IoScope" :
+                                 !strcmp(s,"ioJsonRead") ? "IoJson" :
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
                                  (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :

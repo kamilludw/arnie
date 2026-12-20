@@ -132,7 +132,7 @@ static int jsonGet(JsonCursor *c, int type, void *out) {
 
 #define CODEC_SITE int line, int column, size_t start, size_t end
 static OptString jsonLoad(String *source, int type, void *out, CODEC_SITE) {
-    JsonCursor c = {.reader={source->bytes,source->length,0,{0},line,column,start,end}};
+    JsonCursor c = {.reader={source->bytes,source->length,0,{0},line,column,start,end,NULL}};
     const char *error = jsonRead(&c.reader);
     if (error) {
         char message[80];

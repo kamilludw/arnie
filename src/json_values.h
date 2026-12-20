@@ -1,13 +1,29 @@
-// Generated native runtime. Input is valid UTF-8, possibly with embedded NULs.
+// Native strings are valid UTF-8. Reader input is checked before token creation.
+typedef struct {
+    JsonBuffer bytes;
+    size_t limit;
+    void *source;
+    int (*next)(void *);
+} JsonInput;
 #define JSON_SITE int line, int column, size_t start, size_t end
 typedef struct {
     const char *data;
     size_t size, pos;
     List tokens;
     int line, column; size_t start, end;
+    JsonInput *input;
 } JsonReader;
 
 static int jsonPeek(JsonReader *r) {
+    JsonInput *in = r->input;
+    // A number may need one byte of lookahead even at the size limit.
+    if (r->pos == r->size && in && r->size <= in->limit) {
+        int c = in->next(in->source);
+        if (c < 0) return -1;
+        jsonAppend(&in->bytes,(char[]){(char)c},1);
+        r->data = in->bytes.data;
+        r->size = in->bytes.used;
+    }
     return r->pos < r->size ? (unsigned char)r->data[r->pos] : -1;
 }
 
@@ -68,8 +84,10 @@ static const char *jsonEscape(JsonReader *r, JsonBuffer *b) {
         return "unpaired surrogate";
     }
     if (cp >= 0xd800 && cp <= 0xdbff) {
-        if (r->size-r->pos < 2 || memcmp(r->data+r->pos,"\\u",2)) return "low surrogate";
-        r->pos += 2;
+        if (jsonPeek(r) != 92) return "low surrogate";
+        ++r->pos;
+        if (jsonPeek(r) != 'u') { --r->pos; return "low surrogate"; }
+        ++r->pos;
         int low = jsonHex(r);
         if (low < 0) return "hex digit";
         if (low < 0xdc00 || low > 0xdfff) {
@@ -117,6 +135,16 @@ static const char *jsonString(JsonReader *r, Map *keys) {
         if (c == 92) {
             error = jsonEscape(r,&b);
             if (error) break;
+        } else if (r->input && c >= 128) {
+            size_t from = r->pos-1;
+            size_t width = c < 224 ? 2 : c < 240 ? 3 : 4;
+            while (r->pos-from < width && (jsonPeek(r) & 192) == 128) ++r->pos;
+            if (utf8_length((const unsigned char *)r->data+from,r->pos-from) < 0) {
+                r->pos = from;
+                error = "invalid UTF-8";
+                break;
+            }
+            jsonAppend(&b,r->data+from,width);
         } else jsonAppend(&b,r->data+r->pos-1,1);
     }
     free(b.data);
@@ -184,7 +212,7 @@ static const char *jsonValue(JsonReader *r, int depth) {
         jsonPunctuation(r);
     }
     arcMap(keys,0);
-    if (!error) jsonPunctuation(r);
+    if (!error) jsonToken(r,r->data+r->pos++,1);
     return error;
 }
 
@@ -197,14 +225,14 @@ static const char *jsonRead(JsonReader *r) {
 }
 
 static List jsonParse(String *s, JSON_SITE) {
-    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end};
+    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end,NULL};
     if (!jsonRead(&r)) return r.tokens;
     arcList(r.tokens,0);
     return (List){0};
 }
 
 static OptString jsonError(String *s, JSON_SITE) {
-    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end};
+    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end,NULL};
     const char *error = jsonRead(&r);
     arcList(r.tokens,0);
     if (!error) return (OptString){0};
@@ -226,7 +254,7 @@ static OptString jsonEncode(List tokens, JSON_SITE) {
         } else jsonAppend(&b,s->bytes,s->length);
     }
     // Reparse to check grammar, duplicate keys and exact token boundaries.
-    JsonReader r = {b.data,b.used,0,{0},line,column,start,end};
+    JsonReader r = {b.data,b.used,0,{0},line,column,start,end,NULL};
     int valid = !jsonRead(&r) && r.tokens.length == tokens.length;
     for (int64_t i=0; valid && i<tokens.length; ++i)
         valid = same(((String **)tokens.store->items)[i],((String **)r.tokens.store->items)[i]);
