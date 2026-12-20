@@ -5,10 +5,7 @@ static int compareNames(const void *a, const void *b) {
     return strcmp((*(String *const *)a)->bytes,(*(String *const *)b)->bytes);
 }
 
-static IoNames ioDirectory(String *path) {
-    if (memchr(path->bytes,0,path->length)) return (IoNames){{0},ioPathError};
-    DIR *dir = opendir(path->bytes);
-    if (!dir) return (IoNames){{0},ioOpenError};
+static IoNames directoryNames(DIR *dir) {
     IoNames names = {0};
     for (;;) {
         errno = 0;
@@ -29,11 +26,20 @@ static IoNames ioDirectory(String *path) {
         arcList(names.r0,0);
         names.r0 = next;
     }
+    if (!names.r1.present && names.r0.length > 1)
+        qsort(names.r0.store->items,(size_t)names.r0.length,sizeof(String *),compareNames);
+    return names;
+}
+
+static IoNames ioDirectory(String *path) {
+    if (memchr(path->bytes,0,path->length)) return (IoNames){{0},ioPathError};
+    DIR *dir = opendir(path->bytes);
+    if (!dir) return (IoNames){{0},ioOpenError};
+    IoNames names = directoryNames(dir);
     if (closedir(dir) && !names.r1.present) names.r1 = ioReadError;
     if (names.r1.present) {
         arcList(names.r0,0);
         names.r0 = (List){0};
-    } else if (names.r0.length > 1)
-        qsort(names.r0.store->items,(size_t)names.r0.length,sizeof(String *),compareNames);
+    }
     return names;
 }

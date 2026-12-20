@@ -34,6 +34,7 @@ static Function *lookup(const char *s) { return lookup_in(module,s); }
 static bool driver_source;
 
 static Function scoped_stream = {.name="ioWithStream",.id=-1,.effect=true,.arity=3,.result=INT,.result_count=3};
+static Parameter walk_params[] = {{.type=STR},{.type=INT},{.type=INT},{0}};
 static Parameter serve_params[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT},{0}};
 static Function logger = {.name="ioLog",.id=-1,.effect=true};
 
@@ -145,6 +146,7 @@ static Function *callable(const char *s) {
         {.name="ioClose",.arity=1,.params=index},
         {.name="ioSize",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioKind",.arity=1,.params=file,.results=argument,.result_count=2},
+        {.name="ioWalk",.arity=4,.params=walk_params,.results=handle,.result_count=2},
         {.name="ioDirectory",.arity=1,.params=file,.results=names,.result_count=2},
         {.name="ioReplace",.arity=2,.params=file},
         {.name="ioWrite",.arity=2,.params=file},
@@ -326,6 +328,24 @@ static void stream_callback(void) {
     emit("%s",
 #include "../build/scope.inc"
     );
+}
+
+static void walk_callback(void) {
+    if (callback_count == callback_capacity)
+        callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+    Function *f = &callbacks[callback_count];
+    snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+    f->effect = true;
+    f->result = INT;
+    f->arity = f->capacity = 2;
+    f->params = resize(NULL,0,2,sizeof *f->params);
+    f->params[0].type = f->params[1].type = STR;
+    Type t = walk_params[3].type = intern_callback(f);
+    emit("typedef %s WalkVisitor;\n#define walkVisit invoke%s\n",ctype_name(t),ctype_name(t));
+    static const char *const chunks[] = {
+#include "../build/walk.inc"
+    };
+    for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
 }
 
 static void server_callback(void) {
@@ -1021,7 +1041,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
                                  (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :
                                  !strcmp(s,"ioRun") ? "IoCapture" :
                                  targets == 4 && v.type == LIST+STR ? "IoEntries" :
-                                 v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?
+                                 v.type == LIST+STR ? "IoNames" : (!strcmp(s,"ioSize") || !strcmp(s,"ioWalk")) ?
                                  "IoMetadata" : v.type == INT ? "IoHandle" : "IoResult";
             emit("%s v%d = ",result,v.id);
         }

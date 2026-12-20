@@ -1,0 +1,72 @@
+#define _DARWIN_C_SOURCE 1
+#include <fcntl.h>
+
+typedef struct {
+    WalkVisitor visitor;
+    int64_t count, limit;
+} Walk;
+
+static int walkOpen(int parent, const char *name) {
+    return openat(parent,name,O_RDONLY | O_DIRECTORY | O_NOFOLLOW | O_CLOEXEC);
+}
+
+// Consume fd even when fdopendir fails. Keep the parent open across
+// visits so a changed pathname cannot redirect a later child lookup.
+static OptIoError walkDirectory(Walk *walk, int fd, String *prefix, int64_t depth) {
+    DIR *dir = fdopendir(fd);
+    if (!dir) {
+        close(fd);
+        return ioOpenError;
+    }
+    IoNames names = directoryNames(dir);
+    OptIoError error = names.r1;
+    for (int64_t i=0; !error.present && i<names.r0.length && walk->count<walk->limit; ++i) {
+        String *name = ((String **)names.r0.store->items)[i];
+        struct stat st;
+        if (fstatat(dirfd(dir),name->bytes,&st,AT_SYMLINK_NOFOLLOW)) {
+            error = ioOpenError;
+            break;
+        }
+        String *path = ioJoin(prefix,name);
+        String *kind = fileKind(st.st_mode);
+        int64_t action = walkVisit(walk->visitor,path,kind);
+        arc(kind,0);
+        ++walk->count;
+        if (action == 2) walk->limit = walk->count;
+        else if (action < 0 || action > 2) error = ioArgumentError;
+        else if (!action && S_ISDIR(st.st_mode) && depth>1 && walk->count<walk->limit) {
+            int child = walkOpen(dirfd(dir),name->bytes);
+            error = child < 0 ? ioOpenError : walkDirectory(walk,child,path,depth-1);
+        }
+        arc(path,0);
+    }
+    arcList(names.r0,0);
+    if (closedir(dir) && !error.present) error = ioReadError;
+    return error;
+}
+
+static IoMetadata ioWalk(String *root, int64_t depth, int64_t limit, WalkVisitor visitor) {
+    if (depth < 0 || depth > 128 || limit < 0) return (IoMetadata){0,ioArgumentError};
+    if (!root->length || memchr(root->bytes,0,root->length)) return (IoMetadata){0,ioPathError};
+    // O_NOFOLLOW applies to the last component only. Open each in turn.
+    int fd = walkOpen(AT_FDCWD,root->bytes[0] == '/' ? "/" : ".");
+    char *copy = strdup(root->bytes), *state;
+    if (!copy) abort();
+    OptIoError error = {0};
+    for (char *part=strtok_r(copy,"/",&state); fd>=0 && part; part=strtok_r(NULL,"/",&state)) {
+        int next = walkOpen(fd,part);
+        if (close(fd)) {
+            if (next>=0) close(next);
+            error = ioReadError;
+            break;
+        }
+        fd = next;
+    }
+    free(copy);
+    if (error.present) return (IoMetadata){0,error};
+    if (fd<0) return (IoMetadata){0,ioOpenError};
+    Walk walk = {visitor,0,limit};
+    if (depth && limit) error = walkDirectory(&walk,fd,&ioEmpty,depth);
+    else if (close(fd)) error = ioReadError;
+    return (IoMetadata){error.present ? 0 : walk.count,error};
+}

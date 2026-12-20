@@ -44,6 +44,7 @@ static void compile(void) {
     }
     collect();
     if (has_lists && has_chains) list_callbacks();
+    if (has_walk) walk_callback();
     if (has_scope) stream_callback();
     if (has_server) server_callback();
     if (has_logging) logging_callbacks();

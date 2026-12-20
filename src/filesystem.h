@@ -39,13 +39,17 @@ static IoMetadata ioSize(String *path) {
     return (IoMetadata){st.st_size,{0}};
 }
 
+static String *fileKind(mode_t mode) {
+    Part kind = text_part(S_ISREG(mode) ? "file" : S_ISDIR(mode) ? "directory" :
+                          S_ISLNK(mode) ? "link" : "other");
+    return build_string(&kind,1,0,0,0,0);
+}
+
 static IoResult ioKind(String *path) {
     if (memchr(path->bytes,0,path->length)) return (IoResult){&ioEmpty,ioPathError};
     struct stat st;
     if (lstat(path->bytes,&st)) return (IoResult){&ioEmpty,ioOpenError};
-    Part kind = text_part(S_ISREG(st.st_mode) ? "file" : S_ISDIR(st.st_mode) ? "directory" :
-                          S_ISLNK(st.st_mode) ? "link" : "other");
-    return (IoResult){build_string(&kind,1,0,0,0,0),{0}};
+    return (IoResult){fileKind(st.st_mode),{0}};
 }
 
 static String *ioJoin(String *a, String *b) {
