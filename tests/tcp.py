@@ -1,0 +1,78 @@
+"""Check host signatures, error guards and loopback boundaries."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+compiler = Path(sys.argv[1]).resolve()
+with tempfile.TemporaryDirectory() as tmp:
+    path = Path(tmp) / "main.arn"
+    for statement, code in [
+        ('STAY HERE _, _ = ioTcpListen("0")', 'E010'),
+        ('STAY HERE _, _ = ioTcpRead(1, 1)', 'E021'),
+        ('STAY HERE H, _ = ioTcpListen(0)', 'E020'),
+        ('STAY HERE H, E = ioTcpListen(0)\n    TALK TO THE HAND H', 'E010'),
+        ('STAY HERE _, _ = ioTcpWrite(0, "a", 0)', 'E010'),
+        ('STAY HERE _, _ = ioTcpListen(0)', 'E018'),
+    ]:
+        if code == 'E018':
+            path.write_text(f"""LEARN IT WELL PURE() int
+    {statement}
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    TALK TO THE HAND PURE()
+""")
+        else:
+            path.write_text("IT'S SHOWTIME\n    " + statement + "\n")
+        p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
+        assert p.returncode == 1 and code in p.stderr, p
+
+    path.write_text("""DO IT LEARN IT WELL ARG(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+DO IT LEARN IT WELL CHECK() int
+    STAY HERE H, E = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM E != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE PORT, P = ioTcpPort(H)
+    WHAT IF THIS IS A DREAM P != NO CHANCE
+        TAKE IT BACK -2
+    STAY HERE C, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK -3
+    STAY HERE S, ACCEPT = ioTcpAccept(H, 2000)
+    WHAT IF THIS IS A DREAM ACCEPT != NO CHANCE
+        TAKE IT BACK -4
+    STAY HERE _, T = ioTcpRead(S, ARG(1), ARG(5))
+    WHAT IF THIS IS A DREAM T != NO CHANCE
+        TALK TO THE HAND T == IoError.Timeout
+    STAY HERE EMPTY, ZERO = ioTcpRead(S, 0, 0)
+    WHAT IF THIS IS A DREAM ZERO == NO CHANCE
+        TALK TO THE HAND bytes.length(EMPTY)
+    STAY HERE N, W = ioTcpWrite(C, bytes.encode(""), 0)
+    WHAT IF THIS IS A DREAM W == NO CHANCE
+        TALK TO THE HAND N
+""")
+    calls = ["ioTcpListen(-1)", "ioTcpListen(65536)", "ioTcpConnect(0, 1)",
+             "ioTcpConnect(PORT, -1)", "ioTcpAccept(S, 1)", "ioTcpRead(H, 1, 1)",
+             "ioTcpWrite(H, bytes.encode(\"a\"), 1)", "ioReadSome(C, 1)",
+             "ioWriteSome(C, bytes.encode(\"a\"))", "ioOffset(S)", "ioTcpRead(C, -1, 1)"]
+    with path.open("a") as out:
+        for i, call in enumerate(calls):
+            out.write(f"""    STAY HERE _, BAD{i} = {call}
+    WHAT IF THIS IS A DREAM BAD{i} != NO CHANCE
+        TALK TO THE HAND BAD{i} == IoError.Argument
+""")
+        out.write("""    TAKE IT BACK H
+
+IT'S SHOWTIME
+    STAY HERE STALE = CHECK()
+    STAY HERE ISSUE = ioClose(STALE)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TALK TO THE HAND ISSUE == IoError.Argument
+""")
+    p = subprocess.run([compiler, "run", path], capture_output=True, text=True, timeout=15)
+    expected = '1\n5\nAFFIRMATIVE\n0\n0\n' + 'AFFIRMATIVE\n' * (len(calls) + 1)
+    assert p.returncode == 0 and p.stdout == expected and not p.stderr, p
