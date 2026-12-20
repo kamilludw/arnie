@@ -293,8 +293,9 @@ DEDENT      = ? pop one indentation level ? ;
 (* ioHttpGet, ioHttpLocation and ioHttpRead use direct guarded two-result
    calls. ioClose cancels an unfinished response without new syntax. *)
 
-(* ioHttpServe, ioHttpStop, ioHttpUnavailable and ioHttpCancelled use direct guarded two-result
-   calls. The server callback has type DO IT(string, int) => bytes. *)
+(* ioHttpServe, ioHttpStop, ioHttpUnavailable, ioHttpCancelled, ioHttpMethod,
+   ioHttpBody, ioHttpHeader, ioHttpStatus and ioHttpAddHeader use direct
+   guarded two-result calls. The server callback has type DO IT(string, int) => bytes. *)
 
 (* ioHttpsGet uses the existing guarded two-result call syntax. *)
 

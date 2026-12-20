@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.83.1 · HTTP requests and responses
+
+The mixed compiler and bootstrap support [binary POST and response headers](./guide.html#echo-a-post-body). Run `make`, then `build/arnie run examples/network/requests.arn` and `python3 tests/http_requests.py build/arnie --measure`. Existing GET handlers keep their signature and now receive other methods. Check ioHttpMethod before GET-only work. Request and response bodies each have a 65,536-byte limit. HEAD suppresses payload bytes. Duplicate lengths and transfer codings fail before dispatch. No grammar change. See [server limits](./spec.html#serving-loopback-http).
+
 ## 0.83.0 · Native function profiles
 
 The mixed compiler and bootstrap can [profile a native executable](./guide.html#profile-a-native-program). Run `make`, `build/arnie build examples/profiling/main.arn -o build/measured --profile` and `build/measured`. On normal completion stderr includes sampled CPU counts, explicit runtime allocations and peak live requested bytes by source function. Short calls can receive zero samples. External library allocations are excluded. Ordinary builds, source syntax and independent compilation are unchanged. See [measured overhead](./performance.html#native-profiling-costs).

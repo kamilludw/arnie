@@ -541,7 +541,7 @@ A 4,096-byte receive buffer carries bytes across line, header and body boundarie
 
 ## HTTP server
 
-The native checker interns the effectful handler shape before module workers start. The host scan selects src/server.h only for unshadowed server calls. The emitted poll loop owns one nonblocking socket per occupied slot and disables admission at capacity. It visits each ready slot once per pass and recomputes the earliest deadline. Input and output share one fixed buffer per slot. A partial write advances a cursor. Memory scales with configured capacity, roughly 64 KiB per slot plus callback allocations. Polling costs linear time in capacity per pass.
+The native checker interns the effectful handler shape before module workers start. The host scan selects src/server.h only for unshadowed server calls. The emitted poll loop owns one nonblocking socket per occupied slot and disables admission at capacity. It visits each ready slot once per pass and recomputes the earliest deadline. A slot shares 72 KiB between input and output. The reader validates ASCII through the first CRLF blank line, splits fields in place, then completes the declared binary body under the same deadline. The handler gets owned copies on demand. A separate 8,064-byte region stages response fields until the handler returns. The writer adds framing and advances a cursor on partial writes. Memory scales with configured capacity, roughly 80 KiB per slot plus callback allocations. Polling costs linear time in capacity per pass.
 
 The calling thread lends the handler a fresh serial for one invocation. The cancellation check peeks without consuming bytes. No other callback runs while the request is current. The runtime releases the target and returned body after copying the response. A stop flag suppresses new accepts before the next poll and leaves in-flight reads and writes intact.
 
@@ -575,7 +575,7 @@ Checkout transfers an idle connection and the request deadline to a fresh stream
 
 ## Service lifecycle
 
-The host scan groups ioHttpUnavailable with server calls. The native runtime stores an unavailable flag in the active exchange. Reinitializing the slot clears the flag. The write path chooses a status line after the callback and uses the existing bounded body and deadline. No changes to scheduling, public IR or independent compilation.
+The host scan groups ioHttpUnavailable with server calls. The native runtime stores status 503 in the active exchange. Reinitializing the slot clears the status. The write path chooses a status line after the callback and uses the existing bounded body and deadline. No changes to scheduling, public IR or independent compilation.
 
 The visit example opens and closes SQLite per visit on the serial handler thread. A writer lock can fail one insert without stopping admission. File operations can delay other handlers, and a commit can survive a missed response deadline. The listener remains owned by the caller through draining.
 

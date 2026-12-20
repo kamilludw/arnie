@@ -1816,9 +1816,9 @@ Ordered form fields require the mixed compiler or bootstrap. The codec accepts U
 
 URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
 
-Servers accept bodyless loopback GET requests. Allow up to 32 concurrent exchanges, 8,192 header bytes and 65,536 response body bytes each. Handlers run one at a time and must return promptly. Check [server limits](./spec.html#serving-loopback-http) before choosing a budget.
+Loopback servers accept GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Allow up to 32 concurrent exchanges, 8,192 request header bytes and 65,536 bytes each for request and response bodies. Handlers run one at a time and must return promptly. Check [server limits](./spec.html#serving-loopback-http) before choosing a budget.
 
-HTTP supports loopback HTTP/1.1 GET only. Keep the target within 4,096 bytes and response headers within 8,192 bytes. Simple chunked responses are supported without extensions or trailers. A deadline covers the whole exchange after connecting. Cancellation takes effect between calls.
+The HTTP client supports loopback HTTP/1.1 GET only. Keep the target within 4,096 bytes and response headers within 8,192 bytes. Simple chunked responses are supported without extensions or trailers. A deadline covers the whole exchange after connecting. Cancellation takes effect between calls.
 
 TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every exhaustive IoError match in the program.
 
@@ -2893,6 +2893,59 @@ IT'S SHOWTIME
 ```
 
 The server allows two active connections, ten accepts and 2,000 milliseconds per exchange. A stop request lets accepted work finish within its original deadline. A queued connection still waiting for accept is outside that guarantee. For longer computations call `ioHttpCancelled(ID)` between units of work. Check its error before using the result and return promptly on a value of one.
+
+## Echo a POST body
+
+Run `build/arnie run examples/network/requests.arn`. A local client sends the two bytes `ok`. The handler reads a tag, sets status 201, echoes the tag in a response field and returns the original bytes. Expect `POST /echo demo 201` followed by `AFFIRMATIVE`.
+
+Existing handlers now receive other methods too. For a GET-only endpoint, call `ioHttpMethod(ID)` first. Check its error, then compare the returned string with `"GET"` before doing any work. For other methods set status 405 with `ioHttpStatus`, add `Allow` with value `GET` using `ioHttpAddHeader`, check both errors and return an empty body.
+
+```text
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE METHOD, M = ioHttpMethod(ID)
+    WHAT IF THIS IS A DREAM M != NO CHANCE
+        TAKE IT BACK bytes.encode("method failed")
+    STAY HERE TAG, H = ioHttpHeader(ID, "X-Tag")
+    WHAT IF THIS IS A DREAM H != NO CHANCE
+        TAKE IT BACK bytes.encode("header failed")
+    STAY HERE BODY, B = ioHttpBody(ID)
+    WHAT IF THIS IS A DREAM B != NO CHANCE
+        TAKE IT BACK bytes.encode("body failed")
+    STAY HERE CODE, S = ioHttpStatus(ID, 201)
+    WHAT IF THIS IS A DREAM S != NO CHANCE
+        TAKE IT BACK bytes.encode("status failed")
+    STAY HERE _, R = ioHttpAddHeader(ID, "X-Tag", TAG)
+    WHAT IF THIS IS A DREAM R != NO CHANCE
+        TAKE IT BACK bytes.encode("response failed")
+    TALK TO THE HAND "{METHOD} {PATH} {TAG} {CODE}"
+    TAKE IT BACK BODY
+
+DO IT LEARN IT WELL SERVE() bool
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CLIENT, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE REQUEST = bytes.encode("POST /echo HTTP/1.1\r\nHost: localhost\r\nX-Tag: demo\r\nContent-Length: 2\r\n\r\nok")
+    STAY HERE SENT, WRITE = ioTcpWrite(CLIENT, REQUEST, 2000)
+    WHAT IF THIS IS A DREAM WRITE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM SENT != bytes.length(REQUEST)
+        TAKE IT BACK NEGATIVE
+    STAY HERE N, ERR = ioHttpServe(SERVER, 1, 1, 2000, REPLY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK N == 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND SERVE()
+```
+
+The server dispatches only complete requests. It handles one request per connection and buffers up to 65,536 binary bytes. HEAD sends only the headers, including the length the handler would have sent. Use the ID only during the callback. See [server limits](./spec.html#serving-loopback-http).
 
 ## Verify a loopback HTTPS peer
 

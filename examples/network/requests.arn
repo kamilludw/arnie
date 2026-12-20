@@ -1,0 +1,42 @@
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE METHOD, M = ioHttpMethod(ID)
+    WHAT IF THIS IS A DREAM M != NO CHANCE
+        TAKE IT BACK bytes.encode("method failed")
+    STAY HERE TAG, H = ioHttpHeader(ID, "X-Tag")
+    WHAT IF THIS IS A DREAM H != NO CHANCE
+        TAKE IT BACK bytes.encode("header failed")
+    STAY HERE BODY, B = ioHttpBody(ID)
+    WHAT IF THIS IS A DREAM B != NO CHANCE
+        TAKE IT BACK bytes.encode("body failed")
+    STAY HERE CODE, S = ioHttpStatus(ID, 201)
+    WHAT IF THIS IS A DREAM S != NO CHANCE
+        TAKE IT BACK bytes.encode("status failed")
+    STAY HERE _, R = ioHttpAddHeader(ID, "X-Tag", TAG)
+    WHAT IF THIS IS A DREAM R != NO CHANCE
+        TAKE IT BACK bytes.encode("response failed")
+    TALK TO THE HAND "{METHOD} {PATH} {TAG} {CODE}"
+    TAKE IT BACK BODY
+
+DO IT LEARN IT WELL SERVE() bool
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CLIENT, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE REQUEST = bytes.encode("POST /echo HTTP/1.1\r\nHost: localhost\r\nX-Tag: demo\r\nContent-Length: 2\r\n\r\nok")
+    STAY HERE SENT, WRITE = ioTcpWrite(CLIENT, REQUEST, 2000)
+    WHAT IF THIS IS A DREAM WRITE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM SENT != bytes.length(REQUEST)
+        TAKE IT BACK NEGATIVE
+    STAY HERE N, ERR = ioHttpServe(SERVER, 1, 1, 2000, REPLY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK N == 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND SERVE()

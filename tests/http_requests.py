@@ -130,3 +130,8 @@ with tempfile.TemporaryDirectory() as tmp:
     if "--measure" in sys.argv:
         exercise([cases[-2]] * 128, True)
         exercise([cases[-3]] * 512 + [cases[-2]] * 128, True)
+
+example = Path("examples/network/requests.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+run = subprocess.run([compiler, "run", example], capture_output=True, check=True, timeout=10)
+assert run.stdout == Path("tests/output/requests.txt").read_bytes() and not run.stderr, run
