@@ -1,6 +1,6 @@
 // A manifest at the operand root opts the reachable graph into project mode.
+static char *manifests[2*MAX_FILES+1];
 #include "versions.h"
-static char *manifests[MAX_FILES+PACKAGES];
 static int manifest_count;
 
 static char *read_identity(int id) {
@@ -19,8 +19,17 @@ static char *read_identity(int id) {
     manifests[manifest_count++] = file;
     if (!id) {
         read_manifest(file,0,NULL);
+        open_lock();
+        lock_record(0,NULL);
         if (!solve_versions(1)) fail(7,conflict);
-        for (int i=1; i<=package_count; i++) manifests[manifest_count++] = packages[i].file;
+        if (pinned) {
+            if (*next_pin) fail(7,"invalid lockfile");
+            manifests[manifest_count++] = lock_path;
+        }
+        for (int i=1; i<=package_count; i++) {
+            manifests[manifest_count++] = packages[i].file;
+            if (!pinned && locking) lock_record(i,strrchr(packages[i].dir,'/')+1);
+        }
     } else {
         char expected[256];
         if (snprintf(expected,sizeof expected,"%s.%s",packages[0].name,relative)>255)

@@ -30,6 +30,8 @@ static bool parse_release(const char **cursor, uint64_t *version) {
     return true;
 }
 
+#include "locks.h"
+
 static int package_id(const char *name) {
     for (int i=1; i<=package_count; i++)
         if (!strcmp(packages[i].name,name)) return i;
@@ -154,7 +156,9 @@ static bool solve_versions(int id) {
     if (t==id && lo->low<hi->high) {
         char *dir = join(join(modules[0].directory,"registry"),pkg->name);
         uint64_t values[RELEASES];
-        int count = releases(dir,values);
+        int count = 1;
+        if (pinned) values[0] = pin_version(pkg->name);
+        else count = releases(dir,values);
         for (int i=0; i<count; i++) {
             uint64_t v = values[i];
             if (v<lo->low || v>=hi->high) continue;
@@ -166,6 +170,11 @@ static bool solve_versions(int id) {
             pkg->version = v;
             pkg->dir = join(dir,version);
             pkg->file = join(pkg->dir,"arnie.mod");
+            if (pinned) {
+                struct stat st;
+                if (lstat(pkg->file,&st) || !S_ISREG(st.st_mode)) fail(7,"missing locked release");
+                lock_record(id,version);
+            }
             int names = package_count, edges = requirement_count;
             read_manifest(pkg->file,id,pkg->name);
             if (solve_versions(id+1)) return true;

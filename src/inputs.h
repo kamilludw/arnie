@@ -26,6 +26,11 @@ static bool screaming(const char *s) {
     return true;
 }
 
+static bool source_name(const char *name) {
+    size_t n = strlen(name);
+    return n>4 && !strcmp(name+n-4,".arn");
+}
+
 #include "project.h"
 
 static int compare_files(const void *a, const void *b) {
@@ -45,8 +50,7 @@ static void directory(int id, const char *skip) {
             break;
         }
         if (skip && !strcmp(skip,e->d_name)) continue;
-        size_t n = strlen(e->d_name);
-        if (n <= 4 || strcmp(e->d_name+n-4,".arn")) continue;
+        if (!source_name(e->d_name)) continue;
         if (input_count == MAX_FILES) fail(8,"module graph exceeds 128 files");
         char *file = join(dir,e->d_name);
         struct stat st;

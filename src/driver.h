@@ -66,7 +66,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -121,7 +121,7 @@ static int record_build(void) {
     char libraries[40];
     snprintf(libraries,sizeof libraries,"%s%s%s",has_archives || has_compression ? "-lz " : "",
              has_https ? "-lcurl " : "", has_sql ? "-lsqlite3" : "");
-    char *args[10 + 2*MAX_FILES + PACKAGES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
+    char *args[10 + MAX_FILES + sizeof manifests / sizeof *manifests] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
         *modules[0].directory ? modules[0].directory : "/", (char *)destination,
         expected_manifest ? expected_manifest : "", libraries};
     for (int i=0; i<input_count; i++) args[9+i]=inputs[i].file;
@@ -258,6 +258,23 @@ int64_t driverIr(void) {
 
 #include "new.h"
 
+static int lock_project(void) {
+    if (driverOpen()) return 2;
+    if (!lock_path) fail(7,"lock requires a module manifest");
+    driverCheck();
+    if (pinned) return 0;
+    char *tmp = join(modules[0].directory,".arnie.lock.XXXXXX");
+    int fd = mkstemp(tmp);
+    if (fd<0) { perror(tmp); return 2; }
+    bool error = write(fd,lock_data,lock_size)!=(ssize_t)lock_size;
+    if (close(fd) || error || rename(tmp,lock_path)) {
+        perror(lock_path);
+        unlink(tmp);
+        return 2;
+    }
+    return 0;
+}
+
 int main(int argc, char **argv) {
     if (argc>=2 && !strcmp(argv[1],"new")) {
         if (argc>4) return driverUsage();
@@ -275,6 +292,12 @@ int main(int argc, char **argv) {
             argv++;
             argc--;
         }
+    }
+    if (argc==3 && (!strcmp(argv[1],"lock") || !strcmp(argv[1],"upgrade"))) {
+        path = argv[2];
+        locking = true;
+        upgrading = !strcmp(argv[1],"upgrade");
+        return lock_project();
     }
     if (argc>=2 && !strcmp(argv[1],"--build-info")) {
         if (argc!=2) return driverUsage();
