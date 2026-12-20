@@ -118,7 +118,7 @@ IT'S SHOWTIME
     shadow = shadow.replace("_, E =", "_, e =").replace("DREAM E ", "DREAM e ").replace("LOOK E", "LOOK e")
     path.write_text(shadow)
     subprocess.run([compiler, "--legacy-names", "check", path], check=True)
-    for name in ("ioHttpServe", "ioHttpStop", "ioHttpCancelled"):
+    for name in ("ioHttpServe", "ioHttpStop", "ioHttpCancelled", "ioRunTimed"):
         path.write_text(shadow.replace("ioHttpRead", name))
         subprocess.run([compiler, "--legacy-names", "check", path], check=True)
         path.write_text(legacy.replace("ioTcpListen", name))

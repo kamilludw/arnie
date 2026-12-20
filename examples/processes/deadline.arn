@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE STATUS, _, _, ERR = ioRunTimed(["/bin/sleep", "5"], [], 0, 20)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND STATUS
+    I GUESS NOT
+        TALK TO THE HAND ERR == IoError.Timeout

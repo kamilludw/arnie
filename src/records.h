@@ -17,7 +17,7 @@ static int record_capacity;
 static Index record_names;
 static int record_count;
 static Type io_error;
-static bool has_archives;
+static bool has_archives, has_timed_capture;
 static bool has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_sql, has_pool;
 static bool has_compression, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
@@ -31,7 +31,7 @@ static void add_io_error(void) {
                   .optional="IoError?",.enumeration=true};
     for (size_t i=0; i<sizeof io_variants/sizeof *io_variants; i++) {
         if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
-        if (!has_tcp && !has_pool && !strcmp(io_variants[i],"Timeout")) continue;
+        if (!has_tcp && !has_pool && !has_timed_capture && !strcmp(io_variants[i],"Timeout")) continue;
         strcpy(r->fields[r->size].name,io_variants[i]);
         insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
     }
@@ -423,12 +423,12 @@ static void order_records(void) {
 
 static bool has_interfaces;
 // IoError is declared before functions are collected. Remember possible
-// HTTP and pool calls and shadowing declarations per module, including forward ones.
+// timed calls and shadowing declarations per module, including forward ones.
 static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
 
 static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
-                                  "SqlPool","SqlRequest","SqlCheckout"};
+                                  "SqlPool","SqlRequest","SqlCheckout","RunTimed"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -443,9 +443,9 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
-        // TCP, HTTP and pool calls return multiple results and must start the initializer.
+        // TCP and timed calls return multiple results and must start the initializer.
         // A quoted example must not change IoError exhaustiveness.
-        unsigned timed = p[1] == 'H' || p[1] == 'S' ? timed_name(p+1) : 0;
+        unsigned timed = p[1] == 'H' || p[1] == 'S' || p[1] == 'R' ? timed_name(p+1) : 0;
         if (timed && !level && p-s >= 2 && p[-2] == ' ' && s+strcspn(s,"(\"#") > p)
             timed_declarations[module] |= timed;
         if ((timed || !strncmp(p+1,"Tcp",3)) && s+strcspn(s,"\"#") > p) {
@@ -518,7 +518,10 @@ static void collect_records(void) {
     for (int i=0; i<MAX_FILES; i++)
         if (timed_calls[i] & ~timed_declarations[i]) {
             unsigned calls = timed_calls[i] & ~timed_declarations[i];
-            host = has_streams = true;
+            const unsigned capture = 1u<<11;
+            if (calls & capture) has_timed_capture = has_clocks = true;
+            calls &= ~capture;
+            if (calls) host = has_streams = true;
             if (calls & 255u) has_tcp = true;
             if (calls & ~255u) has_pool = true;
             if (calls & 7u) has_http = true;
@@ -698,6 +701,7 @@ static void collect_records(void) {
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
+        if (has_timed_capture) emit("#define ARNIE_TIMED_CAPTURE 1\n");
         if (has_capture) {
             static const char *const chunks[] = {
 #include "../build/capture.inc"

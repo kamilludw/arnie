@@ -78,7 +78,7 @@ static Function *callable(const char *s) {
     static Type names[2] = {LIST+STR};
     static Type handle[2] = {INT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};
-    static Parameter command[] = {{.type=LIST+STR},{.type=LIST+STR},{.type=INT}};
+    static Parameter command[] = {{.type=LIST+STR},{.type=LIST+STR},{.type=INT},{.type=INT}};
     static Parameter row[] = {{.type=INT},{.type=LIST+STR}};
     static Parameter schema[] = {{.type=STR},{.type=LIST+STR}};
     static Type options[6] = {LIST+STR,LIST+BOOL,STR,STR,STR};
@@ -135,6 +135,7 @@ static Function *callable(const char *s) {
         {.name="ioCsvIssue",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioCsvWrite",.arity=2,.params=row},
         {.name="ioOptions",.arity=2,.params=schema,.results=options,.result_count=6},
+        {.name="ioRunTimed",.arity=4,.params=command,.results=capture,.result_count=4},
         {.name="ioRun",.arity=3,.params=command,.results=capture,.result_count=4},
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioLookupEnv",.arity=1,.params=file,.results=lookup,.result_count=3},
@@ -1065,7 +1066,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
                                  (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :
-                                 !strcmp(s,"ioRun") ? "IoCapture" :
+                                 (!strcmp(s,"ioRun") || !strcmp(s,"ioRunTimed")) ? "IoCapture" :
                                  targets == 4 && v.type == LIST+STR ? "IoEntries" :
                                  v.type == LIST+STR ? "IoNames" : (!strcmp(s,"ioSize") || !strcmp(s,"ioWalk")) ?
                                  "IoMetadata" : v.type == INT ? "IoHandle" : "IoResult";

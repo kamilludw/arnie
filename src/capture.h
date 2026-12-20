@@ -1,6 +1,8 @@
 // The Darwin spawn extension closes descriptors outside the file actions.
 #define _DARWIN_C_SOURCE 1
 #include <spawn.h>
+#include <poll.h>
+#include <signal.h>
 #include <errno.h>
 #include <fcntl.h>
 #include <sys/wait.h>
@@ -25,10 +27,24 @@ static int ioSpawn(pid_t *pid, int out, char **args, char **env) {
     return failed;
 }
 
-static IoCapture ioCapture(char **args, char **env, size_t limit) {
+static IoCapture ioCapture(char **args, char **env, size_t limit, int64_t ms) {
     IoCapture error = {0,&ioEmpty,0,ioOpenError};
+#ifdef ARNIE_TIMED_CAPTURE
+    int64_t end = 0;
+    if (ms >= 0) {
+        if (!ms) return (IoCapture){0,&ioEmpty,0,ioTimeoutError};
+        OptInt now = monotonic_ms();
+        if (!now.present || __builtin_add_overflow(now.value,ms,&end))
+            return (IoCapture){0,&ioEmpty,0,ioReadError};
+    }
+#endif
     int fd[2];
     if (pipe(fd)) return error;
+    if (ms >= 0 && fcntl(fd[0],F_SETFL,O_NONBLOCK)<0) {
+        close(fd[0]);
+        close(fd[1]);
+        return error;
+    }
     pid_t pid;
     int failed = ioSpawn(&pid,fd[1],args,env);
     close(fd[1]);
@@ -40,13 +56,42 @@ static IoCapture ioCapture(char **args, char **env, size_t limit) {
     // Drain even after truncation so a child can finish with its own status.
     char buffer[65536], block[8192];
     size_t used = 0;
-    int cut = 0;
+    int cut = 0, status = 0, eof = 0, reaped = 0;
+    error.r3 = ioReadError;
     for (;;) {
+#ifdef ARNIE_TIMED_CAPTURE
+        if (ms >= 0) {
+            OptInt now = monotonic_ms();
+            if (!now.present) break;
+            if (now.value >= end) {
+                error.r3 = ioTimeoutError;
+                break;
+            }
+            int left = (int)(end-now.value);
+            // After EOF no pipe event can wake us for child exit.
+            if (eof) {
+                pid_t done = waitpid(pid,&status,WNOHANG);
+                if (done == pid) { reaped = 1; break; }
+                if (done < 0) {
+                    if (errno == EINTR) continue;
+                    close(fd[0]);
+                    return error;
+                }
+                if (left > 2) left = 2;
+            }
+            struct pollfd reader = {fd[0],POLLIN,0};
+            int ready = poll(&reader,eof ? 0 : 1,left);
+            if (ready < 0 && errno != EINTR) break;
+            if (ready <= 0) continue;
+        }
+#endif
         ssize_t n = read(fd[0],block,sizeof block);
-        if (n < 0 && errno == EINTR) continue;
-        if (n <= 0) {
-            failed = n < 0;
-            break;
+        if (n < 0 && (errno == EINTR || (ms >= 0 && errno == EAGAIN))) continue;
+        if (n < 0) break;
+        if (!n) {
+            eof = 1;
+            if (ms < 0) break;
+            continue;
         }
         size_t keep = (size_t)n;
         if (keep > limit-used) {
@@ -57,20 +102,21 @@ static IoCapture ioCapture(char **args, char **env, size_t limit) {
         used += keep;
     }
     close(fd[0]);
-    int status;
-    while (waitpid(pid,&status,0)<0) {
-        if (errno == EINTR) continue;
-        failed = 1;
-        break;
+    if (!reaped) {
+        if (ms >= 0) kill(pid,SIGKILL);
+        while (waitpid(pid,&status,0)<0) {
+            if (errno != EINTR) return (IoCapture){0,&ioEmpty,0,ioReadError};
+        }
+        if (ms >= 0 || !eof) return error;
     }
-    if (failed || (!WIFEXITED(status) && !WIFSIGNALED(status)))
+    if (!WIFEXITED(status) && !WIFSIGNALED(status))
         return (IoCapture){0,&ioEmpty,0,ioReadError};
     int code = WIFEXITED(status) ? WEXITSTATUS(status) : 128+WTERMSIG(status);
     Part p = {buffer,used};
     return (IoCapture){code,build_string(&p,1,0,0,0,0),cut,{0}};
 }
 
-static IoCapture ioRun(List command, List environment, int64_t limit) {
+static IoCapture ioRunChecked(List command, List environment, int64_t limit, int64_t ms) {
     IoCapture invalid = {0,&ioEmpty,0,ioArgumentError};
     if (!command.length || environment.length > 256 || limit < 0 || limit > 65536)
         return invalid;
@@ -95,7 +141,18 @@ static IoCapture ioRun(List command, List environment, int64_t limit) {
         }
         args[i] = (char *)s->bytes;
     }
-    IoCapture result = ioCapture(args,env,(size_t)limit);
+    IoCapture result = ioCapture(args,env,(size_t)limit,ms);
     free(args);
     return result;
 }
+
+static IoCapture ioRun(List command, List environment, int64_t limit) {
+    return ioRunChecked(command,environment,limit,-1);
+}
+
+#ifdef ARNIE_TIMED_CAPTURE
+static IoCapture ioRunTimed(List command, List environment, int64_t limit, int64_t ms) {
+    if (ms < 0 || ms > INT32_MAX) return (IoCapture){0,&ioEmpty,0,ioArgumentError};
+    return ioRunChecked(command,environment,limit,ms);
+}
+#endif
