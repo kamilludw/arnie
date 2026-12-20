@@ -2181,3 +2181,32 @@ IT'S SHOWTIME
 ```
 
 Put one to 32 bindings inside HE HAD TO SPLIT. Each child calls a pure function in this module. Use arguments and results that need no reference counting. The parent copies inputs before launching children. Read results after the suite and check each error separately. A failure leaves the other children running until they finish.
+
+## Cancel one child
+
+Run `build/arnie run examples/tasks/cancellation.arn`. The three lines count completed ticks. SHORT stops at 3, STOP is cancelled before tick zero and ROOT completes all 10.
+
+```text
+LEARN IT WELL COUNT(LIMIT: int) int
+    LIQUID METAL NOW = 0
+    REPEAT NOW < 10
+        WHAT IF THIS IS A DREAM NOW >= LIMIT
+            TAKE IT BACK NOW
+        NOW += 1
+    TAKE IT BACK NOW
+
+IT'S SHOWTIME
+    STAY HERE ROOT = task.deadline(10)
+    STAY HERE SHORT = task.child(ROOT, 3)
+    STAY HERE STOP = task.child(ROOT, 8)
+    YOU'RE FIRED STOP
+    HE HAD TO SPLIT
+        STAY HERE A = COUNT(task.snapshot(SHORT))
+        STAY HERE B = COUNT(task.snapshot(STOP))
+        STAY HERE C = COUNT(task.snapshot(ROOT))
+    TALK TO THE HAND A
+    TALK TO THE HAND B
+    TALK TO THE HAND C
+```
+
+Use one clock for all cutoffs and readings. COUNT advances a fake clock and checks before each tick. A child inherits the earliest cutoff on its path. Cancelling STOP leaves SHORT and ROOT alone. Take snapshots after any cancellation request. Each worker receives a fixed integer, so later requests cannot stop a running worker. A worker can return a checked error when callers need to distinguish cancellation from success.

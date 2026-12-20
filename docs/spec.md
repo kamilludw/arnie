@@ -472,6 +472,14 @@ The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLI
 
 Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps still terminate the process. Independent compilation, experimental project checking and public IR exclude this suite.
 
+### Scoped cancellation and deadlines
+
+In the mixed compiler and bootstrap, `STAY HERE H = task.deadline(AT)` creates a block-local handle with a signed int cutoff. `STAY HERE C = task.child(H, AT)` derives a handle from an existing one. Evaluate each cutoff once at declaration. Use a single unannotated name. The handle cannot be copied, reassigned, captured, passed, returned or used as a value. An imported module or legacy local named task takes precedence.
+
+`YOU'RE FIRED H` permanently cancels H and its descendants, including future descendants. Repeating the statement is harmless. It never cancels an ancestor or a sibling. `task.snapshot(H)` returns an int equal to the earliest cutoff along the path to the root, or the minimum signed int on cancellation. A snapshot remains valid after scope exit and never changes. The operations are local and pure.
+
+Poll with `NOW >= LIMIT` before each unit of work, using the same clock and units for both values. Equality expires the deadline. The caller supplies readings, handles any clock failure and chooses how to report cancellation. A pure child can advance a logical clock but cannot read the host clock. Taking a snapshot as a task argument happens before launch. No later request changes that snapshot, interrupts execution, bypasses cleanup or changes checked error obligations. The independent compiler, experimental project checker and public IR exclude these operations.
+
 ## 6. Runtime and tooling
 
 Heap storage uses automatic reference counting. The language must prevent ownership cycles. An implementation may reuse storage when no observer can see a mutation. Resource cleanup that can fail must surface the failure separately from memory reclamation.
@@ -480,7 +488,7 @@ Use arnie.toml, arnie.lock, src/, tests/ and build/ for packages. One canonical 
 
 ## 7. Unresolved contracts
 
-Before stabilisation, define the error-enum marker, cancellation handles and their lifetimes, general checked resource cleanup, C binding restrictions and the cycle-prevention analysis. The full grammar reserves their vocabulary. No runtime guarantees for these features are claimed by the bootstrap.
+Before stabilisation, define the error-enum marker, general checked resource cleanup, C binding restrictions and the cycle-prevention analysis. The full grammar reserves their vocabulary. No runtime guarantees for these features are claimed by the bootstrap.
 
 For `check --json`, version 2 retains `version`, `code`, `file`, `line`, `column` and `message` on failure. Line and byte column start at one. The half-open interval [`start`, `end`) counts bytes from zero in the original file, including both bytes of CRLF. Equal offsets mark a point. The `related` array contains up to two locations in the same file using the same four coordinates. E010 on an unsafe result read, including a compound assignment, identifies the guarding error binding first and the full call expression second. E020 on an unchecked bound error or an illegal error discard marks the error target and relates the call. Other diagnostics retain zero or one location (declaration or optional proof loss). The strings `expected` and `received` name the types in a concrete mismatch and are null otherwise. A stable `suggestion` string gives guidance when available and is null otherwise. Success writes `{"version":2,"errors":[]}`.
 

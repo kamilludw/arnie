@@ -1859,3 +1859,20 @@ Last doubling changed from 1.126× to 1.191×. Small checks were noisy. Both 2,0
 Wrap the entry body of examples/tasks/ordered.arn in a REPEAT loop counting from zero to below 1 or 100. Build with `build/arnie build`. After a warmup, nine captured Python subprocess launches per size took median 1.6155 and 3.7378 ms. Every launch exited zero with empty stderr and exactly one copy of tests/output/ordered.txt per iteration. This includes startup, thread creation, joins and printing tiny results. The previous compiler lacks task scopes. This test measures overhead and cannot establish speedup.
 
 Single runs of `sh tests/milestones/0.55.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.25 and 0.09 seconds. Corresponding `python3 tests/tasks.py build/arnie` runs took 1.12 and 0.89 seconds including generated C sanitizers, failure injection, native tests and the example.
+
+## 0.56.0 · Cancellation and deadlines
+
+On Darwin arm64 with Apple Clang 21.0.0 at da0d306, `make bench BASELINE=/path/to/0.55.0/build/arnie` validated outputs with no warnings before sanitizer runs. Nine alternating pairs after warmup yielded these medians in milliseconds including startup.
+
+| Workload | 0.55.0 | 0.56.0 |
+|---|---:|---:|
+| Check 4,000 | 3.4788 | 3.8415 |
+| Format 4,000 | 10.2316 | 10.6519 |
+| Native build | 35.5409 | 35.7001 |
+| Runtime | 10.0871 | 9.9953 |
+
+Last check doubling moved from 1.376× to 1.391×. Check peak RSS changed from 2,572,288 to 2,555,904 bytes and execution peak from 1,458,176 to 1,474,560 bytes. Both emitted 8,236 C bytes and 33,432 native bytes on this workload without cancellation.
+
+Wrap the entry body of examples/tasks/cancellation.arn in a REPEAT loop counting from zero to below 1 or 100. Build with `build/arnie build`. After one warmup per size, nine captured Python subprocess launches had medians of 1.3862 and 4.5082 ms. Each exited zero with empty stderr and exactly one copy of tests/output/cancellation.txt per iteration. These timings include startup, three worker launches per iteration, joins and printing. They exclude deep handle chains and host clock reads.
+
+Single runs of `sh tests/milestones/0.56.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.19 and 0.17 seconds. Corresponding `python3 tests/cancellation.py build/arnie` runs took 0.41 and 0.32 seconds including nested workers, generated C sanitizers, diagnostics and the native example.

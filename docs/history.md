@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.56.0 · Cancellation and deadlines
+
+Run `make` and `build/arnie run examples/tasks/cancellation.arn` to [cancel one child](./guide.html#cancel-one-child). The mixed compiler and bootstrap add lexical task handles and YOU'RE FIRED. Workers poll immutable cutoff snapshots. Later cancellation cannot interrupt a running call. Existing task calls and error checks are unchanged. Independent compilation and public IR omit these operations. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.55.0/build/arnie`. See [measurements](./performance.html).
+
 ## 0.55.0 · Task scopes
 
 Run `make` and `build/arnie run examples/tasks/ordered.arn` to [join parallel tasks](./guide.html#join-parallel-tasks). The mixed compiler and bootstrap now accept HE HAD TO SPLIT with up to 32 direct, pure calls in the same module. Only values without reference counting cross the boundary. Each child retains its own error checks. Existing serial calls, independent compilation and public IR are unchanged. Reproduce with `make sanitize`, `make verify`, `python3 tools/release.py --gate` and `make bench BASELINE=/path/to/0.54.0/build/arnie`. See [measurements](./performance.html).

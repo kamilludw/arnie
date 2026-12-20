@@ -115,6 +115,9 @@ simple      = binding | assignment | callStatement
             | "ABORT MISSION" | "GO ON" | "YOU'RE FIRED", name
             | "TALK TO THE HAND", expr | "HASTA LA VISTA, BABY", expr
             | "NO FEAR", expr ;
+(* Native cancellation handles use only STAY HERE name = task.deadline(expr)
+   or STAY HERE name = task.child(name, expr). YOU'RE FIRED names a handle.
+   task.snapshot(name) is an int expression. *)
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
 (* ioWithStream uses an ordinary call with a callbackArgument and three binding targets. *)
 (* Native ioTar and ioZip bind two targets. ioUntar and ioUnzip bind four.
