@@ -49,3 +49,16 @@ IT'S SHOWTIME
                     "-fno-sanitize-recover=all", c, "-lcurl", "-o", exe], check=True)
     p = subprocess.run([exe], capture_output=True, check=True)
     assert p.stdout == b"0\n3\n" + 4*b"AFFIRMATIVE\n" and not p.stderr, p
+
+    if compiler.name == "arnie":
+        import json
+        path.write_text("""IT'S SHOWTIME
+    STAY HERE _, _ = ioGzip(1, 2, 0, 0)
+    STAY HERE _, _ = ioHttpsGet(1, "/", "ca.pem", 0)
+""")
+        args = [compiler, "build", path, "-o", exe]
+        report = subprocess.check_output([*args, "--manifest"])
+        assert json.loads(report)["toolchain"]["flags"][-2:] == ["-lz", "-lcurl"]
+        manifest = path.with_suffix(".json")
+        manifest.write_bytes(report)
+        subprocess.run([*args, "--verify-manifest", manifest], check=True)
