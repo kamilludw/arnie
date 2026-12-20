@@ -1,0 +1,2 @@
+?tag=C%2B%2B%20%26%20caf%C3%A9&tag=books
+https://example.org/find?tag=C%2B%2B%20%26%20caf%C3%A9&tag=books

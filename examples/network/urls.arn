@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE TAG = string.queryEncode("C++ & café")
+    STAY HERE LINK = string.urlResolve("https://example.org/a/b", "../find?tag={TAG}&tag=books")
+    WHAT IF THIS IS A DREAM LINK != NO CHANCE
+        STAY HERE PARTS = string.urlParse(LINK)
+        WHAT IF THIS IS A DREAM list.length(PARTS) == 5
+            TALK TO THE HAND PARTS[3]
+            TALK TO THE HAND string.join(PARTS, "")

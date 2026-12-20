@@ -1443,6 +1443,8 @@ The comparison pass reads a single file and checks scalar functions and simple e
 
 ## Current limits
 
+URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
+
 TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every exhaustive IoError match in the program.
 
 Task tracing is opt-in for native programs built by the mixed compiler or bootstrap. It writes synchronously to stderr and can change scheduling. Drain redirected output while the program runs. A crash can leave an incomplete trace.
@@ -2353,3 +2355,20 @@ IT'S SHOWTIME
 ```
 
 The last argument of each connect, accept, read and write is a wait budget in milliseconds. A timeout leaves an existing handle open. An empty read for a positive request means the peer finished sending. This example sends just one byte. For larger messages, check each write count and retry only the unsent suffix. A read can return any available prefix. Check ioClose to detect close failures. Early returns release remaining sockets automatically.
+
+## Resolve a URL
+
+Run `build/arnie run examples/network/urls.arn`. Encode each key or value before adding the separators. The two tags stay in order and the ampersand in the first tag becomes `%26`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE TAG = string.queryEncode("C++ & café")
+    STAY HERE LINK = string.urlResolve("https://example.org/a/b", "../find?tag={TAG}&tag=books")
+    WHAT IF THIS IS A DREAM LINK != NO CHANCE
+        STAY HERE PARTS = string.urlParse(LINK)
+        WHAT IF THIS IS A DREAM list.length(PARTS) == 5
+            TALK TO THE HAND PARTS[3]
+            TALK TO THE HAND string.join(PARTS, "")
+```
+
+The five fields are scheme, authority, path, query and fragment. They keep their delimiters, so joining with an empty separator restores the exact spelling. An empty list indicates a parse failure. Split the query at literal separators before calling `string.queryDecode` on each key and value. Check for `NO CHANCE` on malformed escapes or invalid UTF-8. A literal plus stays a plus.

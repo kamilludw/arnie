@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/network/urls.arn` to [resolve a URL](docs/guide.md#resolve-a-url) and encode a query with repeated keys.
+
 Run `build/arnie run examples/network/echo.arn` to [echo a byte over loopback](docs/guide.md#echo-a-byte-over-loopback) with an ephemeral listener and bounded waits.
 
 Run `ARNIE_TASK_TRACE=1 build/arnie run examples/tasks/trace.arn` to [trace a task graph](docs/guide.md#trace-a-task-graph) and inspect queue waits on stderr.

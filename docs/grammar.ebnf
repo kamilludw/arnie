@@ -240,3 +240,6 @@ DEDENT      = ? pop one indentation level ? ;
 
 (* ARNIE_TASK_TRACE is a native runtime environment setting.
    Task suites, worker calls and queue bindings retain their existing syntax. *)
+
+(* string.urlParse, string.urlResolve, string.queryEncode and string.queryDecode
+   use ordinary built-in calls with string arguments. *)
