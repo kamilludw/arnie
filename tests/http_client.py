@@ -109,3 +109,8 @@ IT'S SHOWTIME
                     conn.shutdown(socket.SHUT_WR)
                 output, _ = p.communicate(timeout=4)
                 assert p.returncode == 0 and list(map(int, output.split())) == [1, 500] + expected, (response[:60], output)
+
+    example = Path("examples/network/http.arn")
+    subprocess.run([compiler, "fmt", example, "--check"], check=True)
+    p = subprocess.run([compiler, "run", example], capture_output=True, timeout=10, check=True)
+    assert p.stdout == Path("tests/output/http.txt").read_bytes() and not p.stderr
