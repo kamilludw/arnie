@@ -1725,3 +1725,23 @@ Two runs gave batch medians of 83 and 54 microseconds for 64 round trips after t
 Running the 0.48.0 replay script and `tests/json_values.py` sequentially on both candidate binaries took 1.05 seconds in one run, including compilation of generated C with address and undefined behavior sanitizers.
 
 In one clean worktree at 918ee8a, `/usr/bin/time -p make sanitize` took 215.64 seconds and the following `/usr/bin/time -p make verify` took 150.17 seconds including rebuild. Both passed, followed by `python3 tools/release.py --gate`. As on v0.47.0, the 0.8.2 test probe redefined the SDK memcpy macro three times across compilations.
+
+## 0.49.0 typed JSON
+
+On Darwin arm64 with Apple Clang 21 and -O2, `make bench BASELINE=/path/to/0.48.0/build/arnie` validated outputs with no review warnings. The nine-sample paired medians in ms were as follows.
+
+| Workload | 0.48.0 | 0.49.0 |
+|---|---:|---:|
+| Check 500 | 1.9909 | 1.9250 |
+| Check 1000 | 1.9764 | 2.0002 |
+| Check 2000 | 2.5657 | 2.6825 |
+| Check 4000 | 3.4294 | 3.4008 |
+| Format 4000 | 10.5599 | 10.4194 |
+| Native build | 35.2282 | 35.8701 |
+| Runtime | 10.2097 | 10.1445 |
+
+Both emitted 8,236 bytes of C for the recurrence. The last doubling took 1.268× on the candidate. Peak RSS in bytes for check 4000 went from 2,523,136 to 2,539,520 and for runtime from 1,458,176 to 1,474,560. These workloads exercise programs without codecs.
+
+To measure a codec, keep SOURCE outside a 10,000-iteration REPEAT loop and indent the rest of examples/json/typed.arn inside it. Compile the emit-c output with `cc -std=c17 -O2`. After one warmup, time nine launches with captured output, checking every line against tests/output/typed.txt and requiring empty stderr and exit zero. Times in ms were 9.31, 8.84, 9.28, 9.65, 8.57, 8.61, 8.62, 8.73 and 8.53 (median 8.73). This includes process startup, decoding a tagged payload, encoding and printing. Wide schemas, large strings and failures can cost more. The previous compiler lacked the operation.
+
+One local run of `python3 tests/typed_json.py build/arnie` took 0.221 s including two native compilations. The shell replay took 0.085 s. Both run on the mixed compiler and bootstrap.
