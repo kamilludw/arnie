@@ -81,7 +81,7 @@ int64_t driverOpen(void) {
         if (!source) { perror(path); return 2; }
         start_inputs(false);
     }
-    validate_root();
+    validate_root(folder);
     return 0;
 }
 

@@ -80,6 +80,19 @@ static void start_inputs(bool folder) {
     inputs[0].base = 0;
 }
 
+static void validate_root(bool folder) {
+    read_identity(0);
+    if (!manifests[0]) return;
+    if (!folder) {
+        struct stat st;
+        if (lstat(path,&st) || !S_ISREG(st.st_mode)) fail(7,"expected regular module source");
+        directory(0,"main.arn");
+    }
+    const char *slash = strrchr(inputs[0].file,'/');
+    if (input_count!=1 || strcmp(slash ? slash+1 : inputs[0].file,"main.arn"))
+        fail(7,"project root requires only main.arn");
+}
+
 static bool same_input(const char *dest) {
     struct stat a,b;
     if (stat(dest,&b)) return errno != ENOENT;

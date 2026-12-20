@@ -37,11 +37,3 @@ static void read_identity(int id) {
     }
     manifests[id] = file;
 }
-
-static void validate_root(void) {
-    read_identity(0);
-    if (!manifests[0]) return;
-    const char *slash = strrchr(inputs[0].file,'/');
-    if (input_count!=1 || strcmp(slash ? slash+1 : inputs[0].file,"main.arn"))
-        fail(7,"project root requires only main.arn");
-}
