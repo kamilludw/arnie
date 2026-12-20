@@ -11,7 +11,7 @@ static void compile(void) {
     emit("%s","#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
     );
     if (testing || benchmarking) emit("%s",
-          "static int column; static size_t start,end;\n"
+          "static _Thread_local int column; static _Thread_local size_t start,end;\n"
           "static void location(int c,size_t a,size_t b){column=c;start=a;end=b;}\n"
           "static void failure(int line,int kind){fprintf(stderr,\"%d %d %zu %zu %d\\n\","
           "line,column,start,end,kind);exit(1);}\n");
