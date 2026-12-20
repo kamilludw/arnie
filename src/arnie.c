@@ -184,7 +184,6 @@ static void spaces(void);
 static bool more(void);
 static void name(char *);
 static bool strict_names, legacy_names, name_sites;
-static bool screaming(const char *);
 static void declaration_site(const char *, int, const char *, Span);
 #include <limits.h>
 #include "storage.h"
@@ -350,16 +349,6 @@ static bool take(const char *s) {
     cur += n;
     return true;
 }
-static bool screaming(const char *s) {
-    if (*s < 'A' || *s > 'Z') return false;
-    for (const char *p=s; *p; p++) {
-        if (*p == '_') {
-            if (!p[1] || p[1] == '_') return false;
-        } else if ((*p < 'A' || *p > 'Z') && (*p < '0' || *p > '9')) return false;
-    }
-    return true;
-}
-
 // The migration tool consumes these events only after a full successful check.
 static void declaration_site(const char *kind, int owner, const char *key, Span at) {
     if (!name_sites || !strcmp(key,"_") || !strcmp(key,"self")) return;

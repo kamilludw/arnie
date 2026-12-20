@@ -50,6 +50,7 @@ int64_t driverOpen(void) {
     bool folder = S_ISDIR(st.st_mode);
     if (!folder && !(source=fopen(path,"rb"))) { perror(path); return 2; }
     start_inputs(folder);
+    validate_root();
     project_files();
     return 0;
 }

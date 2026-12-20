@@ -16,12 +16,25 @@ static char *join(const char *dir, const char *leaf) {
     return s;
 }
 
+static bool screaming(const char *s) {
+    if (*s < 'A' || *s > 'Z') return false;
+    for (const char *p=s; *p; p++) {
+        if (*p == '_') {
+            if (!p[1] || p[1] == '_') return false;
+        } else if ((*p < 'A' || *p > 'Z') && (*p < '0' || *p > '9')) return false;
+    }
+    return true;
+}
+
+#include "project.h"
+
 static int compare_files(const void *a, const void *b) {
     return strcmp(((const Input *)a)->file,((const Input *)b)->file);
 }
 
 static void directory(int id, const char *skip) {
     char *dir = modules[id].directory;
+    if (id) read_identity(id);
     DIR *d = opendir(dir);
     if (!d) fail(7,"cannot open imported module");
     int first = input_count;
@@ -70,6 +83,9 @@ static void start_inputs(bool folder) {
 static bool same_input(const char *dest) {
     struct stat a,b;
     if (stat(dest,&b)) return errno != ENOENT;
+    for (int i=0; i<module_count; i++)
+        if (manifests[i] && (stat(manifests[i],&a) ||
+            (a.st_dev == b.st_dev && a.st_ino == b.st_ino))) return true;
     for (int i=0; i<input_count; i++)
         if (stat(inputs[i].file,&a) || (a.st_dev == b.st_dev && a.st_ino == b.st_ino)) return true;
     return false;

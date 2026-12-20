@@ -66,7 +66,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json] | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | explain FILE --cache DIR | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -81,6 +81,7 @@ int64_t driverOpen(void) {
         if (!source) { perror(path); return 2; }
         start_inputs(false);
     }
+    validate_root();
     return 0;
 }
 
@@ -120,10 +121,12 @@ static int record_build(void) {
     char libraries[40];
     snprintf(libraries,sizeof libraries,"%s%s%s",has_archives || has_compression ? "-lz " : "",
              has_https ? "-lcurl " : "", has_sql ? "-lsqlite3" : "");
-    char *args[10 + MAX_FILES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
+    char *args[10 + 2*MAX_FILES] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
         *modules[0].directory ? modules[0].directory : "/", (char *)destination,
         expected_manifest ? expected_manifest : "", libraries};
     for (int i=0; i<input_count; i++) args[9+i]=inputs[i].file;
+    if (manifests[0])
+        for (int i=0; i<module_count; i++) args[9+input_count+i]=manifests[i];
     return launch(args,true);
 }
 #endif
@@ -253,7 +256,13 @@ int64_t driverIr(void) {
 }
 #endif
 
+#include "new.h"
+
 int main(int argc, char **argv) {
+    if (argc>=2 && !strcmp(argv[1],"new")) {
+        if (argc>4) return driverUsage();
+        return new_project(argc>=3 ? argv[2] : ".",argc==4 ? argv[3] : "APP");
+    }
     const char *policy = getenv("ARNIE_NAMES");
     strict_names = !policy || strcmp(policy,"compat");
     if (argc >= 4) {
