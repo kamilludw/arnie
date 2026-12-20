@@ -2215,10 +2215,12 @@ Run `python3 tests/json_stream.py build/arnie --measure` on Apple silicon. The p
 | Bytes per array | Arrays | Peak resident bytes |
 |---:|---:|---:|
 | 64 | 1 | 1,507,328 |
-| 64 | 10,000 | 1,703,936 |
+| 64 | 10,000 | 1,622,016 |
 | 64 | 1,000,000 | 1,687,552 |
-| 65,536 | 1 | 7,798,784 |
-| 65,536 | 100 | 8,110,080 |
-| 65,536 | 1,000 | 8,224,768 |
+| 65,536 | 1 | 7,782,400 |
+| 65,536 | 100 | 7,929,856 |
+| 65,536 | 1,000 | 7,913,472 |
 
-At roughly 64 MB of input, large token lists reached 8.2 MB of resident memory and small ones reached 1.7 MB. Peak memory varied little as the number of equal-sized records increased. These single-process measurements include startup and allocator overhead. Retaining results across iterations would add memory.
+At roughly 64 MB of input, large token lists reached 7.9 MB of resident memory and small ones reached 1.7 MB. Peak memory varied little as the number of equal-sized records increased. These single-process measurements include startup and allocator overhead. Retaining results across iterations would add memory.
+
+On Darwin arm64 with Apple Clang 21, `make verify` took 248.80 s in an isolated archive of v0.81.1. On 33086df, `make sanitize` took 349.51 s and the following `make verify` took 244.53 s. These single wall times include builds and concurrent work. Run `make bench BASELINE=/path/to/v0.81.1/build/arnie` (2.075 s here). Across nine pairs, baseline and candidate medians were 3.4519 and 3.5475 ms for 4,000 bindings, 35.4095 and 35.3227 ms for native builds and 9.5792 and 9.6384 ms for execution. Both emitted 8,652 C bytes and passed checksum validation. No timing warnings appeared. These standard workloads omit JSON.
