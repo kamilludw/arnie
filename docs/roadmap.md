@@ -73,7 +73,7 @@ Keep the independent compiler opt-in. Add checked uppercase identifiers to the C
 
 ## Performance and reliability between features
 
-The [full queue](https://github.com/kludw/arnie/tree/main/milestones) covers compiler work and application features through 1.0.0. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family.
+The [full queue](https://github.com/kludw/arnie/tree/main/milestones) covers compiler work and application features through 1.0.0. Each row has a predecessor, a failing test and an acceptance target. The middle version number still denotes a feature family. Before 1.0 the last number also orders follow-up features within that family or interleaved library work.
 
 | Sequence | Engineering work |
 |---|---|

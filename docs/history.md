@@ -4,7 +4,7 @@ section: RELEASES
 ---
 # Version history
 
-[Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
+[Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
 ## 0.76.1 · String and byte prefixes and suffixes
 
