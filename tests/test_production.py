@@ -9,7 +9,7 @@ class Production(unittest.TestCase):
         planned=rows[rows.index('0.26.0')+1:]
         self.assertEqual([v for v in planned if v.endswith('.0')],[f'0.{i}.0' for i in range(27,100)]+['1.0.0'])
         self.assertEqual(planned,[f'0.{i}.{patch}' for i in range(27,100)
-                                  for patch in range(3 if 76<=i<=85 else 1)]+['1.0.0'])
+                                  for patch in range(3 if 76<=i<=95 else 1)]+['1.0.0'])
         for ver in rows[rows.index('0.26.0')+1:]:
             brief=Path('milestones',ver+'.md').read_text()
             for marker in ('Scope','First failing test','Evidence'):
@@ -18,7 +18,7 @@ class Production(unittest.TestCase):
         plan=Path('docs/stdlib.md').read_text()
         for name in ('index','production','roadmap'):
             self.assertIn('stdlib.html',Path('docs',name+'.md').read_text())
-        for minor in range(76,86):
+        for minor in range(76,96):
             for patch in (1,2):
                 ver=f'0.{minor}.{patch}'
                 brief=Path('milestones',ver+'.md').read_text()
