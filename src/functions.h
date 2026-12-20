@@ -306,11 +306,11 @@ static void logging_callbacks(void) {
     for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
 }
 
-// Each worker receives a private copy. Pure code can allocate locally, but
-// no ARC-managed storage crosses the thread boundary in either direction.
+// Borrow immutable data from the parent until join. Callback environments
+// stay local and no managed result escapes a worker.
 static bool task_safe(Function *f) {
     if (f->effect || f->contract || f->result == VOID || managed(f->result)) return false;
-    for (int i=0; i<f->arity; i++) if (managed(f->params[i].type)) return false;
+    for (int i=0; i<f->arity; i++) if (f->params[i].type >= CALLBACK) return false;
     for (int i=0; i<f->result_count; i++) if (managed(f->results[i])) return false;
     return true;
 }

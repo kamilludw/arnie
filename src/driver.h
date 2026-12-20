@@ -29,9 +29,6 @@ static void compile(void) {
 #include "../build/benchmark.inc"
         );
     }
-    emit("%s",
-#include "../build/strings.inc"
-    );
     emit("static void bounds(int line){");
     if (testing || benchmarking) emit("failure(line,3);");
     else emit("fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");

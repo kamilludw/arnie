@@ -2,7 +2,8 @@
 // Dense insertion order is independent of the linear-probing index.
 // Zero denotes a free bucket. Other entries are one-based dense positions.
 typedef struct {
-    size_t refs, used, capacity, width;
+    RefCount refs;
+    size_t used, capacity, width;
     int type;
     String **keys;
     unsigned char *items;
@@ -14,8 +15,7 @@ static void arcMap(Map m, int retain) {
     Table *s = m.store;
     if (!s) return;
     if (retain) {
-        if (s->refs == SIZE_MAX) abort();
-        ++s->refs;
+        if (s->refs++ == SIZE_MAX) abort();
     } else if (!--s->refs) {
         while (s->used) {
             size_t i = --s->used;

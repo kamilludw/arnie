@@ -2,7 +2,8 @@
 // Generated runtime. Values carry their own visible prefix length.
 // Each initialized element belongs to exactly one backing allocation.
 typedef struct {
-    size_t refs, used, capacity, width;
+    RefCount refs;
+    size_t used, capacity, width;
     int type;
     unsigned char *items;
 } Storage;
@@ -16,8 +17,7 @@ static void arcList(List a, int retain) {
     Storage *s = a.store;
     if (!s) return;
     if (retain) {
-        if (s->refs == SIZE_MAX) abort();
-        ++s->refs;
+        if (s->refs++ == SIZE_MAX) abort();
     } else if (!--s->refs) {
         while (s->used) element_arc(s->type,s->items + --s->used*s->width,0);
         free(s->items);

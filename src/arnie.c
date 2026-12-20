@@ -1197,7 +1197,7 @@ static void task_scope(int indent) {
         Function *f = c->fn = lookup(key);
         if (!f || !take("(")) fail(7,"expected a direct local function call");
         if (f->effect) fail(18,"task function must be pure");
-        if (!task_safe(f)) fail(10,"task parameters and results require unmanaged values");
+        if (!task_safe(f)) fail(10,"tasks require data arguments and unmanaged results");
         if (size != (f->result_count ? f->result_count : 1)) fail(21,"bind one target per task result");
         if (!f->result_count && c->mut && c->targets[0].name[0] == '_')
             diagnostic(4,c->targets[0].decl,none,"a mutable single-result binding requires a name");
@@ -1207,7 +1207,7 @@ static void task_scope(int indent) {
         emit("Task t%d; Frame%d frame%d;\n",temp,f->id,temp);
         for (int i=0; i<f->arity; i++) emit("frame%d.a%d=v%d;\n",temp,i,args[i]);
         resize(args,f->arity,0,sizeof(int));
-        drop_temporaries(0);
+        // Frames borrow arguments, including projections from temporary owners.
         end();
     }
     for (int i=0; i<n; i++) {
@@ -1215,6 +1215,7 @@ static void task_scope(int indent) {
         emit("launchTask(&t%d,worker%d,&frame%d);\n",c->id,c->fn->id,c->id);
     }
     for (int i=0; i<n; i++) emit("joinTask(&t%d);\n",children[i].id);
+    drop_temporaries(0);
     for (int i=0; i<n; i++) {
         Child *c = &children[i];
         Function *f = c->fn;

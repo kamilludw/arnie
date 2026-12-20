@@ -258,7 +258,7 @@ static Value bounded_workers(void) {
     if (!f) diagnostic(7,at,none,"expected a local worker function");
     if (f->effect) diagnostic(18,at,f->decl,"worker must be pure");
     if (!worker_signature(f) || f->params[0].type != xs.type-LIST)
-        diagnostic(10,at,f->decl,"expected a worker taking one unmanaged item and returning an unmanaged enum");
+        diagnostic(10,at,f->decl,"expected a worker taking one matching item and returning an unmanaged enum");
     if (!take(")")) fail(21,"expected ')' after worker function");
     Value out = {.id=++temp,.type=LIST+f->result};
     emit("List v%d=runWorkers(v%d,v%d,stripe%d,sizeof(%s),%d);\n",

@@ -1,8 +1,13 @@
 // IR: base
 // Embedded in generated C. A zero count denotes immortal static storage.
+#ifdef ARNIE_PARALLEL
+typedef _Atomic size_t RefCount;
+#else
+typedef size_t RefCount;
+#endif
 typedef struct String String;
 struct String {
-    size_t refs;
+    RefCount refs;
     const char *bytes;
     size_t length;
 #ifdef ARNIE_ARC_STATS
@@ -39,8 +44,7 @@ static void arc(String *s, int retain) {
     else ++arc_releases;
 #endif
     if (retain) {
-        if (s->refs == SIZE_MAX) abort();
-        ++s->refs;
+        if (s->refs++ == SIZE_MAX) abort();
     } else if (!--s->refs) {
 #ifdef ARC_FREE
         ARC_FREE(s->bytes);

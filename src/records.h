@@ -478,6 +478,11 @@ static void collect_records(void) {
         snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
         next_line();
     }
+    // Source discovery is complete. Choose ARC storage before emitting types.
+    if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");
+    emit("%s",
+#include "../build/strings.inc"
+    );
     int declared = record_count;
     if (host) add_io_error();
     rewind_records();

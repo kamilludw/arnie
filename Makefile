@@ -60,6 +60,10 @@ build/bootstrap: src/arnie.c src/queues.h src/toml.h src/typed_json.h src/json_t
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.59.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.59.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/sharing.py build/arnie
+	python3 tests/sharing.py build/bootstrap
 	sh tests/milestones/0.58.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.58.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/queues.py build/arnie
