@@ -1845,17 +1845,17 @@ Single wall times for `sh tests/milestones/0.54.0.sh "$PWD/build/arnie"` and its
 
 ## 0.55.0 · Task scopes
 
-On Darwin arm64 with Apple Clang 21.0.0 at aa10b81, `make bench BASELINE=/path/to/0.54.0/build/arnie` validated all outputs without warnings before sanitizer runs. Nine alternating pairs after warmup gave these medians in milliseconds including startup.
+On Darwin arm64 with Apple Clang 21.0.0 at 6589456, `make bench BASELINE=/path/to/0.54.0/build/arnie` validated all outputs without warnings before sanitizer runs. Nine alternating pairs after warmup gave these medians in milliseconds including startup.
 
 | Workload | 0.54.0 | 0.55.0 |
 |---|---:|---:|
-| Check 4,000 | 3.4219 | 3.3625 |
-| Format 4,000 | 10.4205 | 10.4987 |
-| Native build | 35.3624 | 35.5363 |
-| Runtime | 10.2068 | 10.1955 |
+| Check 4,000 | 3.3419 | 3.5558 |
+| Format 4,000 | 10.4242 | 10.9845 |
+| Native build | 36.6429 | 36.3267 |
+| Runtime | 9.8097 | 9.7900 |
 
-Last doubling changed from 1.319× to 1.307×. Peak RSS in bytes changed from 2,588,672 to 2,572,288 for checking and 1,458,176 to 1,474,560 for execution. Both emitted 8,236 C bytes and 33,432 native bytes for this workload without tasks.
+Last doubling changed from 1.126× to 1.191×. Small checks were noisy. Both 2,000-binding runs had a sample over 6.9 ms. Peak RSS in bytes changed from 2,588,672 to 2,572,288 for checking and 1,458,176 to 1,474,560 for execution. Both emitted 8,236 C bytes and 33,432 native bytes for this workload without tasks.
 
-Wrap the entry body of examples/tasks/ordered.arn in a REPEAT loop counting from zero to below 1 or 100. Build with `build/arnie build`. After a warmup, nine captured Python subprocess launches per size took median 1.8957 and 4.0295 ms. Every launch exited zero with empty stderr and exactly one copy of tests/output/ordered.txt per iteration. This includes startup, thread creation, joins and printing tiny results. The previous compiler lacks task scopes. This test measures overhead and cannot establish speedup.
+Wrap the entry body of examples/tasks/ordered.arn in a REPEAT loop counting from zero to below 1 or 100. Build with `build/arnie build`. After a warmup, nine captured Python subprocess launches per size took median 1.6155 and 3.7378 ms. Every launch exited zero with empty stderr and exactly one copy of tests/output/ordered.txt per iteration. This includes startup, thread creation, joins and printing tiny results. The previous compiler lacks task scopes. This test measures overhead and cannot establish speedup.
 
-Single runs of `sh tests/milestones/0.55.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.25 and 0.09 seconds. Corresponding `python3 tests/tasks.py build/arnie` runs took 1.01 and 0.84 seconds including generated C sanitizers, failure injection, native tests and the example.
+Single runs of `sh tests/milestones/0.55.0.sh "$PWD/build/arnie"` and its bootstrap equivalent took 0.25 and 0.09 seconds. Corresponding `python3 tests/tasks.py build/arnie` runs took 1.12 and 0.89 seconds including generated C sanitizers, failure injection, native tests and the example.
