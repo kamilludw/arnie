@@ -54,21 +54,24 @@ static IoHandle ioOffset(int64_t id) {
     return s ? (IoHandle){s->offset,{0}} : (IoHandle){0,ioArgumentError};
 }
 
+static size_t ioReceiveBytes(Stream *s, char *buffer, size_t count, int allow_short) {
+    if (count > (size_t)(INT64_MAX - s->offset)) s->failed = 1;
+    if (s->failed) return 0;
+    size_t n = fread(buffer,1,count,s->file);
+    s->offset += (int64_t)n;
+    for (size_t i=0; i<n; ++i) if (buffer[i] == 10) ++s->line;
+    if (ferror(s->file) || ((!allow_short || !n) && n < count && !feof(s->file)))
+        s->failed = 1;
+    return n;
+}
+
 static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
     Stream *s = ioFile(id);
     if (!s || s->writing || count < 0 || count > 65536)
         return (IoResult){&ioEmpty,ioArgumentError};
-    if (count > INT64_MAX - s->offset) s->failed = 1;
-    if (s->failed)
-        return (IoResult){&ioEmpty,ioReadError};
     char buffer[65536];
-    size_t n = fread(buffer,1,(size_t)count,s->file);
-    s->offset += (int64_t)n;
-    for (size_t i=0; i<n; ++i) if (buffer[i] == 10) ++s->line;
-    if (ferror(s->file) || ((!allow_short || !n) && n < (size_t)count && !feof(s->file))) {
-        s->failed = 1;
-        return (IoResult){&ioEmpty,ioReadError};
-    }
+    size_t n = ioReceiveBytes(s,buffer,(size_t)count,allow_short);
+    if (s->failed) return (IoResult){&ioEmpty,ioReadError};
     Part part = {buffer,n};
     return (IoResult){n ? build_string(&part,1,0,0,0,0) : &ioEmpty,{0}};
 }
@@ -88,6 +91,23 @@ static int ioReadByte(Stream *s) {
 }
 
 typedef struct { String *r0; int r1; OptIoError r2; } IoLine;
+
+static IoLine ioReadExact(int64_t id, int64_t count) {
+    Stream *s = ioFile(id);
+    if (!s || s->writing || count < 0 || count > 65536)
+        return (IoLine){&ioEmpty,0,ioArgumentError};
+    if (s->failed) return (IoLine){&ioEmpty,0,ioReadError};
+    char buffer[65536];
+    size_t used = 0;
+    while (used < (size_t)count) {
+        size_t n = ioReceiveBytes(s,buffer+used,(size_t)count-used,1);
+        if (s->failed || (!n && used)) return (IoLine){&ioEmpty,0,ioReadError};
+        if (!n) return (IoLine){&ioEmpty,0,{0}};
+        used += n;
+    }
+    Part part = {buffer,used};
+    return (IoLine){used ? build_string(&part,1,0,0,0,0) : &ioEmpty,1,{0}};
+}
 
 static IoLine ioReadLine(int64_t id, int64_t limit) {
     Stream *s = ioFile(id);
@@ -142,6 +162,32 @@ static IoHandle ioWriteSome(int64_t id, String *data) {
     return ioSubmit(id,data,1);
 }
 
+// IR: -
+static IoHandle ioCopy(int64_t reader, int64_t writer, int64_t limit) {
+    Stream *r = ioFile(reader), *w = ioFile(writer);
+    if (!r || r->writing || !w || !w->writing || limit < 0)
+        return (IoHandle){0,ioArgumentError};
+    if (r->failed) return (IoHandle){0,ioReadError};
+    if (w->failed) return (IoHandle){0,ioWriteError};
+    char buffer[65536];
+    int64_t total = 0;
+    while (total < limit) {
+        int64_t left = limit - total;
+        size_t count = left < (int64_t)sizeof buffer ? (size_t)left : sizeof buffer;
+        size_t n = ioReceiveBytes(r,buffer,count,1);
+        if (r->failed) return (IoHandle){0,ioReadError};
+        if (!n) break;
+        for (size_t sent = 0; sent < n;) {
+            IoHandle step = ioSubmitBytes(w,buffer+sent,n-sent,1);
+            if (step.r1.present) return step;
+            sent += (size_t)step.r0;
+        }
+        total += (int64_t)n;
+    }
+    return (IoHandle){total,{0}};
+}
+
+// IR: io
 #ifdef ARNIE_SQL_POOL
 static OptIoError sqlPoolClose(Stream **link);
 #endif

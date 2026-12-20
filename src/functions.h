@@ -123,6 +123,8 @@ static Function *callable(const char *s) {
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
         {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioReadExact",.arity=2,.params=chunk,.results=line,.result_count=3},
+        {.name="ioCopy",.arity=3,.params=codec,.results=handle,.result_count=2},
         {.name="ioReadLine",.arity=2,.params=chunk,.results=line,.result_count=3},
         {.name="ioReadSome",.arity=2,.params=chunk,.results=read_file,.result_count=2},
         {.name="ioWriteSome",.arity=2,.params=send,.results=handle,.result_count=2},
@@ -997,7 +999,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (targets != f->result_count) diagnostic(21,use,f->decl,"expected a direct multi-result call");
     Value v = {.type=f->result};
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
-    bool partial = f->id < 0 && !strcmp(f->name,"ioWriteSome");
+    bool partial = f->id < 0 && (!strcmp(f->name,"ioWriteSome") || !strcmp(f->name,"ioCopy"));
     bool writes = partial || (f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioReplace"));
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
@@ -1005,7 +1007,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         if (targets && f->id < 0) {
             const char *result = f == &scoped_stream ? "IoScope" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
-                                 !strcmp(s,"ioReadLine") ? "IoLine" :
+                                 (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :
                                  !strcmp(s,"ioRun") ? "IoCapture" :
                                  targets == 4 && v.type == LIST+STR ? "IoEntries" :
                                  v.type == LIST+STR ? "IoNames" : !strcmp(s,"ioSize") ?

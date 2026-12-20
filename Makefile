@@ -73,6 +73,10 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 test: build/arnie build/independent
 	sh tests/milestones/0.77.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.77.0.sh "$(CURDIR)/build/bootstrap"
+	sh tests/milestones/0.77.1.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.77.1.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/exact.py build/arnie
+	python3 tests/exact.py build/bootstrap
 	python3 tests/navigation.py build/arnie
 	python3 tests/navigation.py build/bootstrap
 	sh tests/milestones/0.76.2.sh "$(CURDIR)/build/arnie"
