@@ -560,3 +560,9 @@ Each active frame retains a sorted list of sibling names and its relative path. 
 The host scan selects src/temporary.h and interns the effectful string callback before module workers begin. Temporary and stream scopes share IoScope and the final error guard. The runtime creates an exclusive name with mkstemp or mkdtemp and holds an open descriptor across the call. Comparing device and inode with lstat detects a missing or substituted root before deletion. This check assumes no concurrent mutations during cleanup.
 
 Directory cleanup uses fdopendir, descriptor-relative lookup, O_NOFOLLOW and unlinkat. It visits raw names without decoding them, attempts remaining siblings after errors and uses one descriptor per active directory, up to 129 including the root. No list of entries is retained.
+
+## Timed child capture
+
+The record scan recognizes unshadowed ioRunTimed initializers with the other timed calls. It enables IoError.Timeout and the existing monotonic clock helper. The native signature shares ioRun’s first three parameters and all four results. Both pass the same command and environment validation.
+
+For a timed call, src/capture.h sets the read end nonblocking and polls with the remaining budget before each block, including after truncation. Interruptions return to the clock check. After EOF, waitpid with WNOHANG checks for exit at intervals of up to two milliseconds. The runtime keeps the direct child unreaped until EOF or cancellation, so an inherited writer cannot force an unbounded drain. On expiry it closes the pipe, sends SIGKILL to that child and reaps it. No process group is created. Ordinary ioRun retains blocking reads and waits.

@@ -1200,6 +1200,23 @@ IT'S SHOWTIME
 
 Expect 0, AFFIRMATIVE and 5 on separate lines. The child exited successfully and only the first five bytes of hello world fit. The capture combines standard output and error. A nonzero status also counts as a completed call. Check ERR before reading any of the three values. Use a trusted executable path. The call waits for the pipe to close and the child to finish, even after reaching the limit.
 
+## Cancel a slow child
+
+Run `build/arnie run examples/processes/deadline.arn`. The final argument allows 20 milliseconds for a five-second sleep. Expect AFFIRMATIVE when the deadline cancels the direct child.
+
+```text
+IT'S SHOWTIME
+    STAY HERE STATUS, _, _, ERR = ioRunTimed(["/bin/sleep", "5"], [], 0, 20)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND STATUS
+    I GUESS NOT
+        TALK TO THE HAND ERR == IoError.Timeout
+```
+
+Set the third argument to keep up to 65,536 bytes of combined output on success. A timeout discards the prefix. A zero budget cancels before launch. Descendants can keep running, so choose programs that manage their own workers.
+
+Like [Go’s CommandContext](https://pkg.go.dev/os/exec#CommandContext), this call passes literal arguments and can kill the direct child. Go supports caller cancellation through a context, configurable cancellation and a separate WaitDelay. Arnie uses one fixed time budget, requires an explicit path and environment, and reports a nonzero exit as a status with no error.
+
 ## Read an exact record
 
 Run `build/arnie run examples/streams/exact.arn` from the project root. The program checks the five bytes at the start of the sample and prints AFFIRMATIVE and 5.

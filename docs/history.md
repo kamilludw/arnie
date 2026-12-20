@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.79.2 · Child process deadlines
+
+The mixed compiler and bootstrap add [ioRunTimed](./guide.html#cancel-a-slow-child). Existing ioRun calls keep their behavior. Using the timed call adds Timeout to exhaustive IoError matches. Cancellation kills and reaps the direct child only. Run `make`, `build/arnie run examples/processes/deadline.arn` and `python3 tests/process_deadlines.py build/arnie`. See [child cancellation costs](./performance.html#child-cancellation-costs).
+
 ## 0.79.1 · Scoped temporary files and directories
 
 The mixed compiler and bootstrap add [ioWithTempFile and ioWithTempDir](./guide.html#use-a-temporary-directory) with existing call syntax. Check creation, callback status and cleanup separately. Use a stable parent. Cleanup descends at most 128 directory levels and only runs after normal return. Independent compilation and public IR are unchanged. Run `make`, `build/arnie run examples/temporary/main.arn` and `python3 tests/temporary.py build/arnie`. See [temporary scope costs](./performance.html#temporary-scope-costs).
