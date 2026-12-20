@@ -69,3 +69,8 @@ IT'S SHOWTIME
         assert not p.returncode and not p.stderr, p
         assert p.stdout == ("tool\n--one\n" + outcome + "NEGATIVE\n" +
                             "AFFIRMATIVE\n" * 5 + "NEGATIVE\nAFFIRMATIVE\n"), p
+
+example = "examples/cli/greet.arn"
+invoke("fmt", example, "--check")
+assert invoke("run", example, "--", "--wave", "Ada") == Path("tests/output/greet.txt").read_text()
+assert invoke("run", example, "--", "--help") == "Usage: greet [--wave] NAME [--help]\n"
