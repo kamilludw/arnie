@@ -502,6 +502,13 @@ static void collect(void) {
         while (level > 0) next_line();
     }
     validate_interfaces();
+    // Handles stay on the declaring stack. Only the earliest cutoff crosses a join.
+    if (has_deadlines)
+        emit("typedef struct Deadline { int64_t at; const struct Deadline *parent; } Deadline;\n"
+             "static int64_t taskSnapshot(const Deadline *d) {\n"
+             "int64_t at=d->at;\n"
+             "while ((d=d->parent)) if (d->at<at) at=d->at;\n"
+             "return at; }\n");
     if (has_tasks) task_workers();
     if (benchmarking && !test_count) fail(3,"expected LET'S KICK SOME ICE");
     if (testing && !test_count) fail(3,"expected COME OVER AND FIND OUT");

@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
+static bool has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_regex, has_fields, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
@@ -232,6 +232,7 @@ static void next_line(void) {
                 doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
                 continue;
             }
+            if (strstr(cur,"deadline")) has_deadlines = true;
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
             for (char *p=cur; (!has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_regex || !has_fields || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
@@ -426,7 +427,7 @@ enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
 static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
 static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
 typedef struct { Span at; bool loop; } Witness;
-typedef struct { char name[64]; Value v; Flow flow; bool mut, read; int previous_optional, guard, error_origin; } Local;
+typedef struct { char name[64]; Value v; Flow flow; bool mut, read, deadline; int previous_optional, guard, error_origin; } Local;
 
 static Witness *witnesses;
 static int witness_count, witness_capacity;
@@ -770,6 +771,23 @@ static Value builtin(Type scope, const char *start) {
 #include "map_expr.h"
 #include "list_expr.h"
 
+static bool task_prefix(void) {
+    return take("task") && !imported(module,"task") && !find("task") && take(".");
+}
+
+static int deadline_handle(void) {
+    char key[64];
+    spaces();
+    char *start = cur;
+    reference_name(key);
+    Local *l = find(key);
+    Span at = span(start,strlen(key));
+    if (!l) diagnostic(7,at,none,"unknown cancellation handle");
+    if (!l->deadline) diagnostic(10,at,l->v.at,"expected a cancellation handle");
+    l->read = true;
+    return l->v.id;
+}
+
 static Value atom(Type context) {
     if (take("{")) return map_literal(context);
     if (take("[")) return list_literal(context);
@@ -844,6 +862,14 @@ static Value atom(Type context) {
         }
     }
     cur = prefix;
+    if (task_prefix()) {
+        if (!take("snapshot") || !take("(")) fail(3,"expected task.snapshot(handle)");
+        int handle = deadline_handle();
+        if (!take(")")) fail(5,"missing closing parenthesis");
+        emit("int64_t v%d = taskSnapshot(&d%d);\n",++temp,handle);
+        return (Value){.type=INT,.id=temp};
+    }
+    cur = prefix;
     if (take("random") && !imported(module,"random") && !find("random")) {
         spaces();
         if (*cur == '.') return builtin(RANDOM_SCOPE,prefix);
@@ -874,6 +900,7 @@ static Value atom(Type context) {
     Local *l = find(s);
     if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
+    if (l->deadline) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.snapshot to read a cancellation handle");
     if (l->v.type >= CALLBACK && context != VOID && context < CALLBACK) fail(10,"expected a scalar value");
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
@@ -1060,6 +1087,27 @@ static void binding(bool mut) {
     const char *s = t.name;
     Span decl = t.decl;
     check_name(s,decl);
+    char *init = cur;
+    if (task_prefix()) {
+        bool child = take("child");
+        if (child || take("deadline")) {
+            if (mut || t.type != VOID) fail(10,"use an untyped STAY HERE for a cancellation handle");
+            if (!take("(")) fail(3,"expected '(' before deadline arguments");
+            int parent = child ? deadline_handle() : 0;
+            if (child && !take(",")) fail(3,"expected a deadline after the parent handle");
+            Value at = read_value(expr(1));
+            expect(at,INT);
+            if (!take(")")) fail(5,"missing closing parenthesis");
+            int id = ++temp;
+            emit("Deadline d%d = {v%d,",id,at.id);
+            if (child) emit("&d%d",parent);
+            else emit("NULL");
+            emit("};\n");
+            push_local(s,(Local){.v={.type=INT,.id=id,.at=decl},.deadline=true});
+            return;
+        }
+    }
+    cur = init;
     Type annotation = t.type;
     Value v = expected_expr(1,annotation);
     if (mut && v.type >= CALLBACK) fail(10,"callbacks require immutable bindings");
@@ -1472,6 +1520,9 @@ static bool suite(int indent, Loop *loop_exit) {
             stopped = true;
         } else if (take("STAY HERE")) binding(false);
         else if (take("LIQUID METAL")) binding(true);
+        else if (take("YOU'RE FIRED")) {
+            emit("d%d.at = INT64_MIN;\n",deadline_handle());
+        }
         else if (take("NO FEAR")) {
             if (!in_test) fail(3,"NO FEAR requires a test block");
             Value v = read_value(expr(1));
