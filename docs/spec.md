@@ -855,3 +855,15 @@ Within a checked snapshot the declaration offset identifies a symbol. Positions 
 For a top-level function, `textDocument/prepareCallHierarchy` returns one item with the name range as its selection. `callHierarchy/incomingCalls` groups direct call ranges by enclosing function or executable body. Calls inside lambdas belong to the enclosing body. Callback values do not imply direct calls. Outgoing calls and dynamic dispatch analysis are unsupported.
 
 `textDocument/rename` returns a WorkspaceEdit with changes keyed by the open URI. Replace the declaration and all its resolved uses. Reject invalid upperName spellings, names longer than 63 bytes, failed checks and changes to binding identity with -32602. Methods and executable body headings cannot be renamed. Preview leaves the document version, contents and disk untouched. Apply edits in the client and report the new revision via didChange. No workspace imports, local completions or cross-document resolution.
+
+## Native execution profile
+
+The mixed compiler and bootstrap accept `build FILE [-o PATH] --profile` as a separate build mode. The trailing option cannot be combined with cache, manifest or job options. Normal builds, source checking, language syntax, the independent compiler and the serial translation profile are unchanged.
+
+On normal completion the executable appends one JSON object and a newline to stderr. Program output and exit status are preserved. A runtime trap retains its diagnostic and produces no report. The object contains integer `interval_us` (1000) and `functions`, an array in declaration order followed by the entry suite. Each row has `file`, `function` (method name for implementations or `IT'S SHOWTIME` for entry), one-based file-local declaration `line` and these nonnegative counters.
+
+- `cpu_samples` counts process CPU timer ticks delivered while that function was active. Only the innermost named function gets a sample. Builtins and anonymous callbacks run under the active caller. Actual timer resolution depends on the host. Short functions may get no samples. Parallel delivery can select another thread or miss a sample.
+- `allocations` counts successful explicit malloc, calloc and realloc calls in generated code. A successful resize retires the old request and charges the new request to the resizing function.
+- `peak_live_bytes` is the maximum sum of simultaneously outstanding requested bytes attributed to this function across calls. A release debits the original allocating function even when a caller frees the result. Sizes include runtime object headers and spare capacity. They exclude static data, stack, allocator overhead, profiler bookkeeping and allocations internal to external libraries.
+
+Instrumentation reserves SIGPROF and ITIMER_PROF. Timer setup failure exits with status 2. Profiling adds work and may perturb scheduling. A profile is a sample of one run. Per-function peaks can occur at different times and do not sum to a process memory peak.

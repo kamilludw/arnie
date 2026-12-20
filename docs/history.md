@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.83.0 · Native function profiles
+
+The mixed compiler and bootstrap can [profile a native executable](./guide.html#profile-a-native-program). Run `make`, `build/arnie build examples/profiling/main.arn -o build/measured --profile` and `build/measured`. On normal completion stderr includes sampled CPU counts, explicit runtime allocations and peak live requested bytes by source function. Short calls can receive zero samples. External library allocations are excluded. Ordinary builds, source syntax and independent compilation are unchanged. See [measured overhead](./performance.html#native-profiling-costs).
+
 ## 0.82.2 · Ordered form query fields
 
 The mixed compiler and bootstrap [read and write ordered form fields](./guide.html#read-ordered-form-fields), including repeated keys. Malformed input yields no partial fields. The complete form must fit in memory. Raw URLs, component escapes, syntax and independent compilation are unchanged. Run `make`, `build/arnie run examples/network/forms.arn` and `python3 tests/forms.py build/arnie --measure`. See [form query costs](./performance.html#form-query-costs).

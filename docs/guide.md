@@ -3184,3 +3184,37 @@ IT'S SHOWTIME
 The test passes and reaches three of four function statements. DOUBLE runs in full. SCORE takes only the true branch, so the false outcome and the return on line 8 have `hit` set to false. Add `NO FEAR SCORE(0) == 0` below the first assertion at the same indentation and run the command again to cover both outcomes.
 
 The JSON report combines all ordinary test cases, including failures. It counts each point once. Entry, test and benchmark bodies, expression branches and generated helpers are outside these totals. Use the [coverage specification](./spec.html) for byte positions and limits.
+
+## Profile a native program
+
+This example separates a long calculation from a short function called repeatedly. Save it as `sample.arn` or use `examples/profiling/main.arn`.
+
+```text
+LEARN IT WELL HOT(N: int) int
+    LIQUID METAL I = 0
+    LIQUID METAL SUM = 1
+    REPEAT I < N
+        SUM = (SUM * 3 + I) % 1000003
+        I += 1
+    TAKE IT BACK SUM
+
+LEARN IT WELL LABEL(TEXT: string) string
+    TAKE IT BACK string.concat(TEXT, "!")
+
+IT'S SHOWTIME
+    TALK TO THE HAND HOT(20000000)
+    LIQUID METAL I = 0
+    REPEAT I < 100000
+        STAY HERE _ = LABEL("hello")
+        I += 1
+    TALK TO THE HAND I
+```
+
+```sh
+make
+build/arnie build examples/profiling/main.arn -o build/measured --profile
+build/measured 2>build/profile.json
+python3 -m json.tool build/profile.json
+```
+
+The program prints 597948 and 100000. Look for CPU samples in HOT and 100,000 allocations in LABEL. Each label is discarded before the next iteration, so its peak on a 64-bit build is just 31 bytes (24 bytes of header, six bytes of text and a terminator). Short calls can receive zero samples. Repeat runs and compare an ordinary build to [estimate overhead](./performance.html#native-profiling-costs). Use a program with quiet stderr to capture a standalone JSON file.

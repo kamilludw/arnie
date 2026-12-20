@@ -21,6 +21,8 @@ Run `build/arnie run examples/json/stream.arn` to [read successive JSON values](
 
 Run `build/arnie run examples/binary/varints.arn` to [read signed integers from a packet](docs/guide.md#read-signed-varints).
 
+Run `build/arnie build examples/profiling/main.arn -o build/measured --profile` and then `build/measured` to [measure CPU samples and live heap bytes by function](docs/guide.md#profile-a-native-program).
+
 Run `build/arnie test examples/coverage.arn --coverage` to [find untested statements and branches](docs/guide.md#measure-test-coverage) in a JSON report.
 
 Run `build/arnie run examples/tasks/wait.arn` to [wait for a cancellable timer](docs/guide.md#wait-for-a-cancellable-timer) within a task scope.

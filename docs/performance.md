@@ -2252,3 +2252,14 @@ Run `python3 tests/forms.py build/arnie --measure` and repeat with `build/bootst
 Doubling the count took about twice the CPU time on this input. These samples exclude startup and use a fixed field width.
 
 On Darwin arm64 with Apple Clang 21, a fresh archive of v0.82.1 took 266.60 s for `make verify`. The candidate took 356.94 s for `make sanitize` and 261.25 s for the subsequent `make verify`. These single wall times include concurrent work. At 79dfe8f, `make bench BASELINE=/path/to/v0.82.1/build/arnie` took 2.19 s. Across nine pairs, baseline and candidate medians were 3.5565 and 3.5910 ms checking 4,000 bindings, 35.3169 and 35.3086 ms for native builds and 9.6973 and 9.7235 ms running the recurrence. Both generated 8,652 C bytes and passed output checks. No timing warnings appeared. These standard workloads omit form calls.
+
+## Native profiling costs
+
+Run `python3 tests/profiling.py build/arnie --measure` and repeat with `build/bootstrap`. At 1023f97 on Darwin arm64, the test built examples/profiling/main.arn twice at -O2 and checked the output of every run. After one warmup it reversed order on successive pairs of processes. Medians across nine pairs include startup, a 20-million-step recurrence, 100,000 short string allocations, output capture and any profile reporting. Other work ran concurrently.
+
+| Compiler | Plain (ms) | Profiled (ms) | Increase |
+|---|---:|---:|---:|
+| Mixed | 57.711 | 60.000 | 4.0% |
+| Bootstrap | 57.762 | 60.509 | 4.8% |
+
+In a separate mixed run HOT received 20 CPU samples and no allocations. LABEL received one sample and 100,000 allocations with 31 bytes live at peak. Sample counts vary with host timer resolution. The measurement does not predict overhead on applications with many short calls, long-lived objects or competing threads.
