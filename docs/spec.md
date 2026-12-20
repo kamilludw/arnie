@@ -640,3 +640,14 @@ Each pattern begins with a slash. Segments are literals of ASCII letters, digits
 Reject the entire call with an empty list for invalid input, exceeded limits or any duplicate pattern, even when an earlier rule matches. A valid miss, including an empty table, returns `[""]`. Require an exact segment count. Among complete matches choose by the first differing segment kind, preferring literal, then integer, then string. Table order has no effect. Equal ranks among matches imply duplicate definitions.
 
 Return the winning pattern followed by decoded parameter strings in order, preserving leading zeros. Use guarded `int.parse` to supply a typed int argument. Middleware uses ordinary explicit calls and typed callback parameters. Existing effect, capture and result checks apply. The server protocol and response status are unchanged.
+
+## HTML templates
+
+The mixed compiler and bootstrap provide the pure call `string.html(string, [string], [int])` returning `string?`. Evaluate the arguments once from left to right. Compile the trusted template at runtime and substitute values without reparsing them. Each `%s` consumes one string and each `%d` consumes one signed decimal integer from its respective list in order. Write `%%` for a percent sign. Return `NO CHANCE` for invalid templates, missing or surplus inputs. The empty template with empty lists succeeds. No raw slot exists.
+
+* Accept text and balanced, case-sensitive pairs of `a`, `p`, `span`, `div`, `strong` and `em`. Require exact closing tags. Reject NUL in the template. Each literal less-than sign begins a tag. Limit nesting to 32 and percent directives to 256 including `%%`.
+* A start tag may have one title and an anchor may also have one href, in either order. Precede each attribute with one ASCII space. Use lowercase names, an adjacent equals sign and matching single or double quotes. Titles exclude literal less-than and the delimiting quote.
+* An href must begin with a single slash. Follow it with zero or more URL unreserved ASCII characters or slashes, then a question mark, a key starting with an ASCII letter and continuing with unreserved characters, an equals sign and one `%s` or `%d`. Encode the value as with `string.queryEncode`. No dynamic scheme, authority, path or key is allowed.
+* In text and titles replace input ampersand, less-than and greater-than with `&amp;`, `&lt;` and `&gt;`. Titles additionally replace single and double quotes with `&#39;` and `&quot;`. Preserve all other bytes. Template literals are trusted and copied as written. The result is an HTML fragment for a normal HTML text context.
+
+Independent compilation and public IR omit this operation.

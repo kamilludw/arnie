@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/network/html.arn` to [render an HTML link](docs/guide.md#render-an-html-link) with typed values and context-aware escaping.
+
 Run `build/arnie run examples/network/routing.arn` to [route a request](docs/guide.md#route-a-request) through two wrappers to a typed handler.
 
 Run `build/arnie run examples/network/https.arn` to [verify a loopback HTTPS peer](docs/guide.md#verify-a-loopback-https-peer) with system libcurl. Supply a PEM trust bundle after `--` to contact a local server. Without arguments the example exercises timeout handling offline.

@@ -2516,3 +2516,21 @@ IT'S SHOWTIME
 Check the list length before reading the matched pattern. Invalid input gives an empty list. This includes a repeated definition such as `["/users/new", "/users/new"]`. A valid miss gives one empty string. On success the pattern comes first, followed by decoded captures in path order. The matcher checks the range of `:int` and preserves the spelling. Use `int.parse` and prove presence before passing an actual int to the handler.
 
 The outer wrapper calls INNER, which delegates to HANDLE through the inner wrapper. Each wrapper decides when to invoke NEXT and what to return. For a loopback service pass the original target to DISPATCH inside the existing effectful REPLY function and encode its answer with `bytes.encode`. Routing itself performs no I/O.
+
+## Render an HTML link
+
+Run `build/arnie run examples/network/html.arn`. Pass a trusted template as the first argument. Put user data in the two lists. Interpolating it into the template itself would let it change the markup.
+
+```text
+LEARN IT WELL LINK(NAME: string, ID: int) string?
+    TAKE IT BACK string.html("<a title='%s' href='/find?q=%s'>%s %d</a>", [NAME, NAME, NAME], [ID])
+
+IT'S SHOWTIME
+    STAY HERE PAGE = LINK("A&B's tea", 42)
+    WHAT IF THIS IS A DREAM PAGE != NO CHANCE
+        TALK TO THE HAND PAGE
+```
+
+Each `%s` takes the next string and each `%d` takes the next integer. The same apostrophe becomes `&#39;` in the title and `%27` in the query. It stays an apostrophe in the link text. Write `%%` for a literal percent sign in text or a title.
+
+Check for `NO CHANCE` before reading the result. The lists must supply exactly the required values. Only a fixed local path with one query value is available for links. Entire user-supplied URLs, scripts, event handlers and raw insertion are unsupported. See the [fragment rules](./spec.html#html-templates) for all limits.

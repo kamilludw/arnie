@@ -482,3 +482,7 @@ The write callback bounds each copy by remaining space in a 64 KiB stack buffer.
 The C checker registers string.route as a pure two-argument builtin. The existing URL runtime in src/urls.h borrows pattern bytes and decodes target segments once. A bounded pairwise scan detects duplicates. A 64-bit unsigned integer holds two bits per segment so an earlier literal outranks a later advantage. Only complete matches of the same length compete. The runtime validates every pattern before constructing a result. The list retains the winner and captured strings, then a shared cleanup releases temporary decoded values. No rule or request state persists between calls.
 
 Duplicate checking costs up to 8,128 comparisons for 128 rules. Matching scans each rule with at most 32 segments. Handler composition uses the existing typed callback ABI and adds no server state.
+
+## HTML templates
+
+The built-in table checks the three arguments and emits the ordinary allocating call with its source span. The native emitter includes html.h and the URL helpers when it detects an html call. A per-call stack plan records up to 256 source offsets and contexts. A 32-entry stack verifies closing tags before rendering begins. The renderer borrows literal ranges and list elements, creates escaped or decimal strings, then joins the parts once. It releases every temporary on success and on arity errors. The template is a trusted fragment. This parser does not validate HTML content models or sanitize arbitrary markup.

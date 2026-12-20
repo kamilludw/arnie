@@ -1945,3 +1945,9 @@ For a separate loopback check, a Python ssl server used the replay fixture's mat
 On Darwin arm64 with Apple Clang 21 at 8f125a1, `make bench BASELINE=/path/to/0.65.0/build/arnie` validated outputs without warnings. Nine paired rounds yielded medians in milliseconds of 3.465 and 3.542 for checking 4,000 bindings, 35.729 and 36.084 for native build and 9.886 and 10.069 for execution. Both emitted 8,314 bytes of C for the recurrence. Check and execution peak RSS each grew by 16,384 bytes.
 
 Wrap the four print statements in examples/network/routing.arn in a REPEAT loop from zero to below 1 or 1,000 and build with `build/arnie build`. After one warmup, nine captured Python subprocess launches gave medians of 1.501 and 2.491 ms. Every run exited zero with empty stderr and the corresponding repetitions of tests/output/routing.txt. This measures startup, matching against two rules, typed dispatch, misses, invalid UTF-8 and printing. It excludes networking and large routing tables.
+
+## 0.67.0 HTML templates
+
+On Darwin arm64 with Apple Clang 21 at d5355f4, `make bench BASELINE=/path/to/0.66.0/build/arnie` validated outputs without warnings. Baseline and candidate medians in milliseconds were 3.532 and 3.572 for 4,000 bindings, 35.781 and 35.706 for native build and 10.241 and 10.163 for execution. Both emitted 8,314 bytes of C. Peak check RSS stayed at 2,572,288 bytes and execution peak rose by 16,384 bytes.
+
+Wrap the entry body of examples/network/html.arn in a counted REPEAT loop from zero to below 1 or 1,000. Build each with `build/arnie build`. After one warmup per size, nine Python subprocess launches with captured output took medians of 1.288 and 1.656 ms respectively. Each exited zero with empty stderr and exactly the corresponding repetitions of tests/output/html.txt. This includes startup, template compilation, escaping and printing on a shared host. The previous compiler rejects the call.

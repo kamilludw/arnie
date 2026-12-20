@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Patch releases are for compatible fixes.
 
+## 0.67.0 · HTML templates
+
+The pure `string.html` call compiles a trusted HTML fragment and renders typed string and integer slots. It escapes text, quoted titles and query values. Missing or extra values and unsupported contexts yield `NO CHANCE`. Fragments allow 32 nested tags and 256 substitutions including literal percent signs. Existing syntax is unchanged. The independent compiler and public IR omit templates.
+
+Run `make`, `build/arnie run examples/network/html.arn`, `sh tests/milestones/0.67.0.sh "$PWD/build/arnie"` and `python3 tests/html_templates.py build/arnie`. See [measurements](./performance.html) for cost.
+
 ## 0.66.0 · Routing and middleware
 
 Use `string.route` to select a path pattern and pass decoded values to typed handlers through explicit callback wrappers. Duplicate patterns invalidate the entire table. The limits are 128 patterns, 32 segments and 4,096 bytes per target or pattern. Existing HTTP signatures and syntax are unchanged. Independent compilation and public IR omit routing.

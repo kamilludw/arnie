@@ -252,3 +252,6 @@ DEDENT      = ? pop one indentation level ? ;
    calls. The server callback has type DO IT(string, int) => bytes. *)
 
 (* ioHttpsGet uses the existing guarded two-result call syntax. *)
+
+(* string.html uses an ordinary built-in call taking string, [string] and
+   [int]. The template language is interpreted inside the string value. *)
