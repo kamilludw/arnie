@@ -4,13 +4,15 @@ section: ROADMAP
 ---
 # What earns Arnie 1.0?
 
-The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 138 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
+The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 178 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
 
 Follow the [C-led roadmap](./roadmap.html) with the mixed compiler, handwritten C checker and emitter, and C bootstrap throughout. Independent builds remain optional. Each feature builds on its predecessor. The final compatibility decision is separate.
 
 ## Go as a reference
 
 Go's [library catalogue](https://pkg.go.dev/std) provides a checklist for common applications. Its [toolchain](https://pkg.go.dev/cmd/go), [dependency management](https://go.dev/doc/modules/managing-dependencies) and [diagnostics](https://go.dev/doc/diagnostics) inform the developer workflow. Arnie retains explicit effects and errors, immutable values, automatic reference counting, compiler-supported collections and structured concurrency.
+
+Explore the [40 standard library milestones](./stdlib.html) interleaved with tooling and production work from 0.76.1 through 0.95.2.
 
 ## Delivery sequence
 

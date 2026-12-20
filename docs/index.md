@@ -6,6 +6,8 @@ home: true
 
 Build the C17 bootstrap and [run your first program](./guide.html). Try [functions and effects](./guide.html#functions-and-effects) or [format a file](./guide.html#format-a-file). Read the [manifesto](./manifesto.html) for the principles behind the language or explore the [30 keywords](./keywords.html) and their film sources.
 
+Explore the [40 standard library milestones](./stdlib.html) interleaved with tooling and production work from 0.76.1 through 0.95.2.
+
 ## Why phrases?
 
 Read the first line as a cue to enter the program. The indented line writes a greeting, and the end of the indentation ends the block. Arithmetic stays familiar. You can still write `price * quantity`.

@@ -118,26 +118,66 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.74.0](0.74.0.md) | Vendoring and offline builds | 0.73.0 |
 | [0.75.0](0.75.0.md) | Documentation generator | 0.74.0 |
 | [0.76.0](0.76.0.md) | Language server core | 0.75.0 |
-| [0.77.0](0.77.0.md) | Semantic navigation | 0.76.0 |
-| [0.78.0](0.78.0.md) | Safe fixes | 0.77.0 |
-| [0.79.0](0.79.0.md) | Static analysis | 0.78.0 |
-| [0.80.0](0.80.0.md) | Property testing | 0.79.0 |
-| [0.81.0](0.81.0.md) | Coverage reporting | 0.80.0 |
-| [0.82.0](0.82.0.md) | Deterministic test environments | 0.81.0 |
-| [0.83.0](0.83.0.md) | Profiling | 0.82.0 |
-| [0.84.0](0.84.0.md) | Execution tracing | 0.83.0 |
-| [0.85.0](0.85.0.md) | Build cache resilience | 0.84.0 |
-| [0.86.0](0.86.0.md) | Apple silicon deployment | 0.85.0 |
-| [0.87.0](0.87.0.md) | Restricted native bindings | 0.86.0 |
-| [0.88.0](0.88.0.md) | Portable runtime contract | 0.87.0 |
-| [0.89.0](0.89.0.md) | Optimised release builds | 0.88.0 |
-| [0.90.0](0.90.0.md) | Large project scaling | 0.89.0 |
-| [0.91.0](0.91.0.md) | Long-running reliability | 0.90.0 |
-| [0.92.0](0.92.0.md) | Independent reference workloads | 0.91.0 |
-| [0.93.0](0.93.0.md) | Compatibility tooling | 0.92.0 |
-| [0.94.0](0.94.0.md) | Migration assistant | 0.93.0 |
-| [0.95.0](0.95.0.md) | Distribution artifacts | 0.94.0 |
-| [0.96.0](0.96.0.md) | Release provenance | 0.95.0 |
+| [0.76.1](0.76.1.md) | String and byte prefix and suffix checks | 0.76.0 |
+| [0.76.2](0.76.2.md) | Buffered line reads | 0.76.1 |
+| [0.77.0](0.77.0.md) | Semantic navigation | 0.76.2 |
+| [0.77.1](0.77.1.md) | Exact reads and bounded stream copies | 0.77.0 |
+| [0.77.2](0.77.2.md) | Lexical file paths | 0.77.1 |
+| [0.78.0](0.78.0.md) | Safe fixes | 0.77.2 |
+| [0.78.1](0.78.1.md) | Deterministic directory walks | 0.78.0 |
+| [0.78.2](0.78.2.md) | Environment lookup | 0.78.1 |
+| [0.79.0](0.79.0.md) | Static analysis | 0.78.2 |
+| [0.79.1](0.79.1.md) | Scoped temporary files and directories | 0.79.0 |
+| [0.79.2](0.79.2.md) | Child process deadlines | 0.79.1 |
+| [0.80.0](0.80.0.md) | Property testing | 0.79.2 |
+| [0.80.1](0.80.1.md) | Duration text | 0.80.0 |
+| [0.80.2](0.80.2.md) | Cancellable timers | 0.80.1 |
+| [0.81.0](0.81.0.md) | Coverage reporting | 0.80.2 |
+| [0.81.1](0.81.1.md) | Signed variable-length integers | 0.81.0 |
+| [0.81.2](0.81.2.md) | Streaming JSON values | 0.81.1 |
+| [0.82.0](0.82.0.md) | Deterministic test environments | 0.81.2 |
+| [0.82.1](0.82.1.md) | IP addresses and networks | 0.82.0 |
+| [0.82.2](0.82.2.md) | Ordered form query fields | 0.82.1 |
+| [0.83.0](0.83.0.md) | Profiling | 0.82.2 |
+| [0.83.1](0.83.1.md) | HTTP requests and responses | 0.83.0 |
+| [0.83.2](0.83.2.md) | Outbound HTTPS requests | 0.83.1 |
+| [0.84.0](0.84.0.md) | Execution tracing | 0.83.2 |
+| [0.84.1](0.84.1.md) | Streaming multipart forms | 0.84.0 |
+| [0.84.2](0.84.2.md) | HTTP handler tests | 0.84.1 |
+| [0.85.0](0.85.0.md) | Build cache resilience | 0.84.2 |
+| [0.85.1](0.85.1.md) | Streaming XML tokens | 0.85.0 |
+| [0.85.2](0.85.2.md) | Reproducible embedded assets | 0.85.1 |
+| [0.86.0](0.86.0.md) | Apple silicon deployment | 0.85.2 |
+| [0.86.1](0.86.1.md) | Checked integer text conversions | 0.86.0 |
+| [0.86.2](0.86.2.md) | Unicode whitespace and fields | 0.86.1 |
+| [0.87.0](0.87.0.md) | Restricted native bindings | 0.86.2 |
+| [0.87.1](0.87.1.md) | Single-pass string cuts | 0.87.0 |
+| [0.87.2](0.87.2.md) | Byte search and splitting | 0.87.1 |
+| [0.88.0](0.88.0.md) | Portable runtime contract | 0.87.2 |
+| [0.88.1](0.88.1.md) | Incremental UTF-8 decoding | 0.88.0 |
+| [0.88.2](0.88.2.md) | Repeated regular expression matches | 0.88.1 |
+| [0.89.0](0.89.0.md) | Optimised release builds | 0.88.2 |
+| [0.89.1](0.89.1.md) | Quoted string conversions | 0.89.0 |
+| [0.89.2](0.89.2.md) | Aligned text tables | 0.89.1 |
+| [0.90.0](0.90.0.md) | Large project scaling | 0.89.2 |
+| [0.90.1](0.90.1.md) | Integer bit operations | 0.90.0 |
+| [0.90.2](0.90.2.md) | Stable priority queues | 0.90.1 |
+| [0.91.0](0.91.0.md) | Long-running reliability | 0.90.2 |
+| [0.91.1](0.91.1.md) | Filesystem glob patterns | 0.91.0 |
+| [0.91.2](0.91.2.md) | In-memory filesystem fixtures | 0.91.1 |
+| [0.92.0](0.92.0.md) | Independent reference workloads | 0.91.2 |
+| [0.92.1](0.92.1.md) | Zlib streams | 0.92.0 |
+| [0.92.2](0.92.2.md) | MIME media types | 0.92.1 |
+| [0.93.0](0.93.0.md) | Compatibility tooling | 0.92.2 |
+| [0.93.1](0.93.1.md) | Quoted-printable streams | 0.93.0 |
+| [0.93.2](0.93.2.md) | Mailbox address lists | 0.93.1 |
+| [0.94.0](0.94.0.md) | Migration assistant | 0.93.2 |
+| [0.94.1](0.94.1.md) | HTTP cookie parsing | 0.94.0 |
+| [0.94.2](0.94.2.md) | Raster image values | 0.94.1 |
+| [0.95.0](0.95.0.md) | Distribution artifacts | 0.94.2 |
+| [0.95.1](0.95.1.md) | PNG image I/O | 0.95.0 |
+| [0.95.2](0.95.2.md) | Image composition | 0.95.1 |
+| [0.96.0](0.96.0.md) | Release provenance | 0.95.2 |
 | [0.97.0](0.97.0.md) | Conformance suite | 0.96.0 |
 | [0.98.0](0.98.0.md) | Release candidate one | 0.97.0 |
 | [0.99.0](0.99.0.md) | Release candidate two | 0.98.0 |
