@@ -130,3 +130,26 @@ IT'S SHOWTIME
     TALK TO THE HAND time   .  wall() != NO CHANCE
 """)
     assert "static OptInt clock_ms(" in spaced
+
+    if "--measure" in sys.argv:
+        import json
+        bench = """LEARN IT WELL READMS(S: string) int
+    LIQUID METAL I = 0
+    LIQUID METAL SUM = 0
+    REPEAT I < 100
+        STAY HERE R = time.parseDuration(S)
+        WHAT IF THIS IS A DREAM R != NO CHANCE
+            SUM += R
+        I += 1
+    TAKE IT BACK SUM
+
+"""
+        for text in ["1ms", long]:
+            bench += f"""LET'S KICK SOME ICE "parse {len(text)} bytes"
+    TAKE IT BACK READMS("{text}")
+
+"""
+        path.write_text(bench + "IT'S SHOWTIME\n    TALK TO THE HAND 1\n")
+        report = json.loads(subprocess.check_output([sys.argv[1], "bench", path, "--json"]))
+        assert [b["checksum"] for b in report["benchmarks"]] == [100, 100], report
+        print(report)

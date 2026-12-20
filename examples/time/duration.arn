@@ -1,0 +1,5 @@
+IT'S SHOWTIME
+    STAY HERE MS = time.parseDuration("1h2m3.004s")
+    WHAT IF THIS IS A DREAM MS != NO CHANCE
+        TALK TO THE HAND MS
+        TALK TO THE HAND time.formatDuration(MS)

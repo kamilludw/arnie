@@ -228,7 +228,7 @@ builtin     = listCall | mapCall | setCall
             | "random", ".", "at", "(", expr, ",", expr, ")"
             | "random", ".", "entropy", "(", ")"
             | "time", ".", ("wall" | "monotonic"), "(", ")"
-            | "time", ".", ("parse" | "format"), "(", expr, ")"
+            | "time", ".", ("parseDuration" | "formatDuration" | "parse" | "format"), "(", expr, ")"
             | "time", ".", ("elapsed" | "parseLocal" | "offsetSeconds"), "(", expr, ",", expr, ")"
             | "string", ".", ("search" | "split" | "join" | "regex"), "(", expr, ",", expr, ")"
             | "string", ".", "replace", "(", expr, ",", expr, ",", expr, ")"

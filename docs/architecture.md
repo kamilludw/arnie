@@ -387,6 +387,8 @@ A source scan enables list support, optional bytes and the embedded src/bases.h 
 
 The declaration scan reuses its dot search. Before each dot it skips spaces backwards to the first nonspace or the start of the code on that line. A complete preceding word `time` enables src/clocks.h after the optional and string helpers. A suffix such as `runtime` does not qualify. Matches inside literals may include unused code. Native C requests POSIX 2008 before any headers. The built-in checker marks both zero-argument readings as effects. All other calls use the ordinary argument temporaries and optional flow checks.
 
+Duration parsing uses unsigned magnitudes with a sign-dependent ceiling so the negative endpoint fits. Check the remaining budget before multiplying each whole part. Multiply fractional digits by the unit scale from right to left, rejecting any nonzero discarded digit. This takes linear time and constant scratch space even with many trailing zeros. Formatting decomposes the unsigned magnitude into a 40-byte stack buffer and copies the result into one ARC string.
+
 Calendar arithmetic counts whole days from 0001-01-01 and subtracts the Unix epoch for parsing. Formatting first bounds the timestamp and shifts to that nonnegative origin, then binary searches year starts and walks at most twelve months. This avoids platform calendar limits and process timezone state. The formatter copies one 24-byte result through the normal ARC allocator. Tests inject records with independently chosen wall and monotonic readings, without mutable runtime overrides.
 
 ## Time zones

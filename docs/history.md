@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.80.1 · Duration text
+
+The mixed compiler and bootstrap add pure [duration conversions](./guide.html#read-and-write-durations) using existing call and guard syntax. Existing timestamps and independent compilation are unchanged. Compared with [Go time](https://pkg.go.dev/time#ParseDuration), Arnie stores signed 64-bit milliseconds instead of nanoseconds, omits microsecond and nanosecond units, requires digits on both sides of a decimal point and rejects fractional millisecond loss. Whole hours print as `1h` rather than `1h0m0s`. Run `make`, `build/arnie run examples/time/duration.arn` and `python3 tests/clocks.py build/arnie --measure`. See [duration costs](./performance.html#duration-costs).
+
 ## 0.80.0 · Property testing
 
 The native test runner checks a pure integer predicate against 100 bounded inputs and shrinks the first failure. Existing suites and source syntax are unchanged. Run `make`, `build/arnie test examples/properties.arn --property SQUARE --seed 42` and `python3 tests/properties.py build/arnie`. See [replay a property](./guide.html#replay-a-property) and [property testing costs](./performance.html#property-testing-costs).

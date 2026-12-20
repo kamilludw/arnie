@@ -819,6 +819,20 @@ IT'S SHOWTIME
         TALK TO THE HAND "No entropy available"
 ```
 
+## Read and write durations
+
+Run `build/arnie run examples/time/duration.arn`. The program prints 3723004 and then 1h2m3.004s. Guard the parsed value before using it. A leading minus applies to the whole duration, so `-1m30s` means −90000 milliseconds.
+
+```text
+IT'S SHOWTIME
+    STAY HERE MS = time.parseDuration("1h2m3.004s")
+    WHAT IF THIS IS A DREAM MS != NO CHANCE
+        TALK TO THE HAND MS
+        TALK TO THE HAND time.formatDuration(MS)
+```
+
+Use h, m, s or ms. Each part must represent whole milliseconds. For example, `1.5m` gives 90000, while `0.0001s` gives NO CHANCE. The formatter drops zero parts and trailing fractional zeros, so `60.000s` becomes `1m`.
+
 ## Resolve a local time
 
 Run `build/arnie run examples/time/zones.arn`. In New York, the clock jumps past 02:00 in March and passes 01:30 twice in November. Both checks print AFFIRMATIVE. If you know which occurrence you need, supply its explicit offset to `time.parse`, for example `2024-11-03T01:30:00-04:00` for the earlier one.
