@@ -1,0 +1,20 @@
+DO IT LEARN IT WELL COUNT() int
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    REPEAT
+        STAY HERE PART, ERR = ioReadSome(R, 4)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK -1
+        WHAT IF THIS IS A DREAM bytes.length(PART) == 0
+            ABORT MISSION
+    STAY HERE N, BAD = ioOffset(R)
+    STAY HERE DONE = ioClose(R)
+    WHAT IF THIS IS A DREAM BAD != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM DONE != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    TALK TO THE HAND COUNT()
