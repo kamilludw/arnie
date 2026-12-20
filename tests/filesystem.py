@@ -94,9 +94,12 @@ static struct dirent *read_name(DIR *dir) {
                        ('STAY HERE DATA, ERR = ioSize(".")\n    TALK TO THE HAND DATA', 'E010'),
                        ('STAY HERE _ = ioReplace("x", "")', 'E010'),
                        ('STAY HERE _ = ioJoin("")', 'E021'),
-                       ('STAY HERE _ = ioJoin("", )', 'E005')]:
+                       ('STAY HERE _ = ioJoin("", )', 'E004: expected identifier')]:
         invoke("check", "IT'S SHOWTIME\n    " + line + "\n", code)
     invoke("check", """LEARN IT WELL SIZE() int
     STAY HERE _, _ = ioSize(".")
     TAKE IT BACK 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND 1
 """, "E018")
