@@ -106,3 +106,28 @@ with tempfile.TemporaryDirectory() as d:
         path.write_text(source.replace(old, new, 1))
         p = subprocess.run([compiler, "check", path], text=True, capture_output=True)
         assert p.returncode == 1 and f"main.arn:{line}:" in p.stderr and code in p.stderr, (new, p)
+
+    # Only a checked item can serve as a method receiver.
+    record = """
+TRUST ME READER
+    DO IT LEARN IT WELL READ() void
+
+WHAT'S IN THIS METER
+    VALUE: int
+
+YOU ARE JOHN CONNOR READER for METER
+    DO IT LEARN IT WELL READ() void
+        TALK TO THE HAND self.VALUE
+        TAKE IT BACK
+
+IT'S SHOWTIME
+    STAY HERE Q = task.queue([METER(VALUE = 40)], 1)
+    Q.READ()
+"""
+    path.write_text(record)
+    p = subprocess.run([compiler, "check", path], text=True, capture_output=True)
+    assert p.returncode == 1 and "main.arn:15:5: E010" in p.stderr, p
+    path.write_text(record.replace("Q.READ()", """STAY HERE X = task.receive(Q)
+    WHAT IF THIS IS A DREAM X != NO CHANCE
+        X.READ()"""))
+    assert subprocess.check_output([compiler, "run", path]) == b"40\n"
