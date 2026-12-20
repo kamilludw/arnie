@@ -18,7 +18,7 @@ static Index record_names;
 static int record_count;
 static Type io_error;
 static bool has_archives, has_timed_capture;
-static bool has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_sql, has_pool;
+static bool has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_request, has_sql, has_pool;
 static bool has_compression, has_json_stream, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
@@ -429,7 +429,7 @@ static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
 static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
                                   "SqlPool","SqlRequest","SqlCheckout","RunTimed",
-                                  "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader"};
+                                  "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader","HttpsRequest"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -530,6 +530,7 @@ static void collect_records(void) {
             if (calls & (7u << 8)) has_pool = true;
             if (calls & 7u) has_http = true;
             if (calls & server) has_server = true;
+            if (calls & (1u << 17)) has_request = has_lists = has_tcp = has_https = true;
             if (calls & 128u) has_https = true;
         }
     // Source discovery is complete. Choose ARC storage before emitting types.
@@ -763,6 +764,7 @@ static void collect_records(void) {
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
         if (has_https) {
+            if (has_request) emit("#define ARNIE_HTTPS_REQUEST 1\n");
             static const char *const chunks[] = {
 #include "../build/https.inc"
             };

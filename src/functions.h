@@ -97,6 +97,9 @@ static Function *callable(const char *s) {
     static Parameter tcp_write[] = {{.type=INT},{.type=BYTES},{.type=INT}};
     static Parameter header[] = {{.type=INT},{.type=STR},{.type=STR}};
     static Parameter http_get[] = {{.type=INT},{.type=STR},{.type=INT}};
+    static Type response[3] = {INT,BYTES};
+    static Parameter request[] = {{.type=STR},{.type=STR},{.type=LIST+STR},{.type=BYTES},
+                                  {.type=STR},{.type=INT},{.type=INT}};
     static Parameter https_get[] = {{.type=INT},{.type=STR},{.type=STR},{.type=INT}};
     static Parameter pool[] = {{.type=STR},{.type=INT}};
     static Parameter sql[] = {{.type=INT},{.type=STR}};
@@ -115,6 +118,7 @@ static Function *callable(const char *s) {
         {.name="ioSqlInt",.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioSqlText",.arity=2,.params=chunk,.results=argument,.result_count=2},
         {.name="ioSqlNull",.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioHttpsRequest",.arity=7,.params=request,.results=response,.result_count=3},
         {.name="ioHttpsGet",.arity=4,.params=https_get,.results=read_file,.result_count=2},
         {.name="ioHttpMethod",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioHttpHeader",.arity=2,.params=header,.results=argument,.result_count=2},
@@ -1087,6 +1091,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         if (targets && f->id < 0) {
             const char *result = f == &varint_reader ? "Varint" :
                                  (f == &scoped_stream || f == &temp_file || f == &temp_dir) ? "IoScope" :
+                                 !strcmp(s,"ioHttpsRequest") ? "IoResponse" :
                                  !strcmp(s,"ioJsonRead") ? "IoJson" :
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
