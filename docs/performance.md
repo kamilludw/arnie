@@ -2157,3 +2157,9 @@ On Darwin arm64, run `build/arnie test examples/properties.arn --property SQUARE
 With `make bench BASELINE=/path/to/0.79.2/build/arnie`, nine-sample medians for checking 4,000 bindings were 4.2000 ms on the baseline and 4.2198 ms on the candidate. Recurrence medians were 11.6175 and 12.3321 ms respectively. Both emitted 8,652 C bytes and passed checksum validation. The paired run took 2.309 s with both compilers already built and reported no warnings.
 
 A clean v0.79.2 archive took 216.78 s for `make verify`. The corrected candidate took 345.61 s for `make sanitize` and 236.90 s for the subsequent `make verify`. A separate verification of the candidate in the working tree took 208.90 s. These wall times include concurrent host activity and full-suite builds.
+
+## Duration costs
+
+Run `python3 tests/clocks.py build/arnie --measure` after `make verify`. On Darwin arm64, each operation parsed the same string 100 times and returned a checksum of 100. Across nine batches of 64 operations after two warmups, the median batch took 0.016 ms for `1ms` and 9.887 ms for 1,000 copies of `0ms` followed by `1ms`. These measurements include the loop and optional checks. The separate fixtures check exact values, both signed limits, canonical output and malformed input under sanitizers.
+
+Extract `git archive v0.80.0` into a fresh directory and run `make verify` there (249.91 s wall time here). In the candidate tree, `make sanitize` took 297.63 s and `make verify` took 241.40 s. These single runs overlapped other work. Run `make bench BASELINE=/path/to/0.80.0/build/arnie` (2.095 s here). From baseline to candidate, median checks of 4,000 bindings took 3.4947 and 3.5242 ms, native builds took 36.1768 and 36.0165 ms and native runs took 10.2551 and 10.3326 ms. Both passed the output checks and emitted 8,652 C bytes for this workload. No timing warnings appeared. The paired workload does not call the new conversions.
