@@ -27,6 +27,7 @@ IT'S SHOWTIME
         STAY HERE OUT = string.jsonWrite(E)
         WHAT IF THIS IS A DREAM OUT != NO CHANCE
             TALK TO THE HAND OUT
+            TALK TO THE HAND list.length(string.jsonParse(OUT))
     STAY HERE R = string.jsonDecode("[\"READY\"]", STATE)
     WHAT IF THIS IS A DREAM R != NO CHANCE
         TALK TO THE HAND R == STATE.READY
@@ -35,7 +36,7 @@ IT'S SHOWTIME
         TALK TO THE HAND U
 '''
 expected = ['once', r'{"TEXT":"ok","NEXT":["DONE",-9223372036854775808,"a\u0000😀",true],"SCORE":10}',
-            'AFFIRMATIVE', '["READY"]']
+            '21', 'AFFIRMATIVE', '["READY"]']
 for i, (source, issue) in enumerate([
     ('{"TEXT":"x","NEXT":["DONE",9223372036854775808]}', '$.NEXT[1]: expected int'),
     ('{"TEXT":"x","NEXT":["DONE",1,"x",0]}', '$.NEXT[3]: expected bool'),
@@ -79,10 +80,11 @@ with tempfile.TemporaryDirectory() as tmp:
         ('string.jsonDecode(1, EVENT)', 'E010'),
         ('string.jsonDecode("", int)', 'E017'),
         ('string.jsonDecode("", BAD)', 'E017'),
+        ('string.jsonDecode("", READER)', 'E017'),
         ('string.jsonWrite(1)', 'E017'),
         ('string.jsonDecode("", EVENT', 'E021'),
         ('string.jsonDecode("", EVENT).TEXT', 'E010'),
     ]:
-        path.write_text(program.split("DO IT")[0] + "WHAT'S IN THIS BAD\n    RAW: bytes\n\nIT'S SHOWTIME\n    STAY HERE X = " + expr + '\n    TALK TO THE HAND X == NO CHANCE\n')
+        path.write_text(program.split("DO IT")[0] + "TRUST ME READER\n    LEARN IT WELL GET() int\n\nWHAT'S IN THIS BAD\n    RAW: bytes\n\nIT'S SHOWTIME\n    STAY HERE X = " + expr + '\n    TALK TO THE HAND X == NO CHANCE\n')
         p = run(compiler, 'emit-c', path)
         assert p.returncode == 1 and not p.stdout and code in p.stderr, (expr, p)
