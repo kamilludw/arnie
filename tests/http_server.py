@@ -94,6 +94,48 @@ IT'S SHOWTIME
         p.kill()
         p.wait()
 
+    # Queue both clients before serving so FIN is visible during the first
+    # callback. Only the first request sees cancellation, and its ID expires.
+    c.write_text("#define main generatedMain\n" + c.read_text() + r"""
+#undef main
+#include <assert.h>
+static int calls;
+static int64_t previous;
+static String *observe(String *path, int64_t id) {
+    assert(ioHttpCancelled(previous).r1.present);
+    IoHandle cancelled = ioHttpCancelled(id);
+    assert(!cancelled.r1.present && cancelled.r0 == (calls == 0));
+    previous = id;
+    ++calls;
+    return &ioEmpty;
+}
+int main(void) {
+    IoHandle listener = ioTcpListen(0);
+    assert(!listener.r1.present);
+    IoHandle port = ioTcpPort(listener.r0);
+    assert(!port.r1.present);
+    String request = {.bytes="GET / HTTP/1.1\r\nHost: localhost\r\n\r\n"};
+    request.length = strlen(request.bytes);
+    for (int i=0; i<2; i++) {
+        IoHandle c = ioTcpConnect(port.r0,2000);
+        assert(!c.r1.present);
+        IoHandle write = ioTcpWrite(c.r0,&request,2000);
+        assert(!write.r1.present && write.r0 == (int64_t)request.length);
+        if (!i) assert(!shutdown(tcpFd(c.r0,0),SHUT_WR));
+    }
+    HttpHandler handler = {.plain=observe};
+    IoHandle result = ioHttpServe(listener.r0,1,2,2000,handler);
+    assert(!result.r1.present && result.r0 == 2 && calls == 2);
+    assert(ioHttpStop(previous).r1.present && ioHttpCancelled(previous).r1.present);
+    assert(!ioTcpPort(listener.r0).r1.present);
+    ioCleanup(0);
+    return 0;
+}
+""")
+    subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined",
+                    "-fno-sanitize-recover=all", c, "-o", exe], check=True)
+    subprocess.run([exe], check=True, timeout=6)
+
 example = Path('examples/network/server.arn')
 subprocess.run([compiler, "fmt", example, "--check"], check=True)
 p = subprocess.run([compiler, "run", example], capture_output=True, check=True, timeout=15)
