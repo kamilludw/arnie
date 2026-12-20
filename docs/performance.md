@@ -1663,3 +1663,43 @@ On Darwin arm64 with Apple Clang 21.0.0, revision 752083d took 223.82 s for `/us
 The compiler grew from 1,487,912 to 1,488,008 bytes. Peak RSS for the large check grew from 2,523,136 to 2,539,520 bytes. Both versions emitted 8,236 bytes of C and a 33,432-byte executable for the integer workload, which does not call ioOptions.
 
 Build `examples/cli/greet.arn` with `build/arnie build examples/cli/greet.arn -o build/greet`. Time Python subprocess calls capturing both streams, reversing the following order each round. After one warmup the nine-round medians were 1.6846 ms for `--wave Ada`, 1.7332 ms for `--help` and 1.8675 ms for `--wave --wave`. Check the greeting golden file, usage and duplicate diagnostic plus usage respectively, with empty stderr and exit codes 0, 0 and 2. These measurements include startup, output and concurrent test activity. They do not isolate parsing or estimate performance at the 256-declaration limit.
+
+## 0.47.0 structured logging
+
+On Darwin arm64 with Apple Clang 21.0.0 at c24ddb8, `make bench BASELINE=/path/to/0.46.0/build/arnie` checked both outputs and reported no timing warnings. Nine alternating samples per compiler include process startup and concurrent sanitizer work. The candidate took 1.414 times as long to check 4,000 bindings as 2,000. Both compilers used 2,539,520 peak resident bytes for 4,000 names and produced 8,236 C bytes and a 33,432-byte executable for the integer workload. Compiler size rose from 1,488,008 to 1,521,128 bytes.
+
+| Median milliseconds | 0.46.0 | 0.47.0 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0681 | 4.3387 |
+| Format check 4,000 bindings | 12.7825 | 12.3484 |
+| Native build | 46.3225 | 48.1500 |
+| Integer recurrence | 10.8120 | 10.7293 |
+
+To measure disabled calls, keep the functions in `examples/logging/event.arn` and replace its entry with the following loop. Build with `build/arnie build`. For the control, replace the ioLog binding and error branch with `STAY HERE _ = LOW`. Run both executables with the argument `info`. Require exit zero, empty stderr and two output lines, 657126 and info. A changing threshold helps avoid moving the check out of the loop.
+
+```text
+IT'S SHOWTIME
+    STAY HERE LEVEL, ARG_ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ARG_ERR == NO CHANCE
+        STAY HERE LEVELS = [LEVEL, "warn"]
+        LIQUID METAL I = 0
+        LIQUID METAL SUM = 1
+        REPEAT I < 2000000
+            SUM = (SUM * 17 + I) % 1000003
+            STAY HERE LOW = LEVELS[SUM % 2]
+            STAY HERE ERR = ioLog(LOW, "debug", CLOCK, WRITE, "step", "index", I)
+            WHAT IF THIS IS A DREAM ERR != NO CHANCE
+                ioStatus(1)
+            I += 1
+        TALK TO THE HAND SUM
+        TALK TO THE HAND LEVEL
+```
+
+After one warmup, reverse execution order each round. Python subprocess timings in milliseconds include startup and output capture.
+
+- Control, median 7.7317 — 7.5741, 8.0612, 8.0579, 7.7317, 7.3955, 7.9386, 8.0191, 7.6505, 7.4655
+- Disabled, median 14.7833 — 14.4722, 14.7833, 15.9130, 15.8323, 14.1617, 15.9070, 14.7179, 15.3134, 14.1432
+
+The difference of medians is about 3.53 ns per iteration for this single integer field on one host. It includes any difference in compiler optimization of the loops. Enabled serialization, output and expensive field expressions are outside this measurement.
+
+One clean worktree run at c24ddb8 took 222.62 seconds for `/usr/bin/time -p make sanitize` and 137.63 seconds for the following `/usr/bin/time -p make verify`, including rebuild. Both passed, followed by successful release replay against v0.46.0.
