@@ -64,6 +64,12 @@ IT'S SHOWTIME
         WHAT IF THIS IS A DREAM WRONG != NO CHANCE
             TALK TO THE HAND WRONG == IoError.Path
 """
+    invoke("check", """IT'S SHOWTIME
+    STAY HERE ERR = ioReplace("東京", bytes.encode("new"))
+    TALK TO THE HAND ERR == NO CHANCE
+    STAY HERE BAD = ioReplace("missing/東京", bytes.encode("new"))
+    TALK TO THE HAND BAD == IoError.Open
+""", "5:22: E010: check against NO CHANCE")
     canonical = invoke("fmt --stdout", source)
     assert invoke("fmt --stdout", canonical) == canonical
     c = invoke("emit-c", canonical)
