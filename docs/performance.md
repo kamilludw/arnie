@@ -36,6 +36,10 @@ Run `python3 tests/regex.py build/arnie --measure` and repeat with build/bootstr
 
 On Darwin arm64 after one warmup and nine alternating pairs, median CPU milliseconds were 0.039 for one scan and 9.689 for repeated searches on the mixed compiler, 0.037 and 9.675 on bootstrap. Each single-match call scans the whole suffix. This dense workload has little lookahead and does not predict costs on sparse or ambiguous input. The milestone script and focused tests with measurements took 0.884 s and 0.787 s respectively.
 
+On the clean v0.88.1 tree `make verify` took about 246 s. Candidate `make sanitize` took 384.69 s and optimized `make verify` took 304.75 s. These wall times include concurrent activity. All three runs emitted the same three memcpy probe warnings.
+
+Save the optimized v0.88.1 compiler and run `make bench BASELINE=/path/to/copy` (2.088 s). At e31f7ff with Apple Clang 21, baseline and candidate medians in milliseconds over nine alternating pairs were 3.5257 and 3.4523 for 4,000 bindings, 34.8551 and 34.6956 for native builds and 9.7297 and 9.7309 for execution. Both validated the checksum, emitted 9,983 C bytes and built 33,432-byte executables. Both had runtime samples above 14 ms. No timing warnings fired. The standard workloads omit regex calls.
+
 ## 0.88.1 Incremental UTF-8 decoding
 
 Run `python3 tests/read_scalar.py build/arnie --measure` and repeat with build/bootstrap. The generated C passes ASan and UBSan checks for split encodings, EOF and malformed prefixes. The longest incomplete case retains three bytes of U+10FFFF. A separate C17 -O2 probe alternates scans of 3 MiB of ASCII a and 3 MiB of 猫, checking every scalar and width. It excludes buffer construction and chunk joining. Reusing the same buffer can benefit caching.
