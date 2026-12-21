@@ -90,6 +90,8 @@ test: build/arnie build/independent
 	sh tests/milestones/0.90.1.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/bits.py build/arnie
 	python3 tests/bits.py build/bootstrap
+	python3 tests/directory_limits.py build/arnie
+	python3 tests/directory_limits.py build/bootstrap
 	sh tests/milestones/0.90.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.90.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/module_scale.py build/arnie

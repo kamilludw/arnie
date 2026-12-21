@@ -31,10 +31,13 @@ static int origin(int n) {
 }
 
 static const char *filename(int n) {
-    return input_count ? inputs[origin(n)].file : path;
+    return input_count && inputs[0].base != INT_MAX ? inputs[origin(n)].file : path;
 }
 
-static int local_line(int n) { return n-inputs[origin(n)].base; }
+static int local_line(int n) {
+    // Root directory enumeration can fail before any source has a line base.
+    return inputs[0].base == INT_MAX ? n : n-inputs[origin(n)].base;
+}
 
 static void select_input(int i) {
     if (file_limit > 128 && input) {
