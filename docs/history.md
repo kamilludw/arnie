@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.88.1 · Incremental UTF-8 decoding
+
+The mixed compiler and bootstrap add [bytes.readScalar](./guide.html#decode-utf-8-across-chunks) using existing two-target bindings. The optional scalar and consumed byte count distinguish incomplete and malformed input. Save at most three bytes between chunks. Whole-buffer decoding is unchanged. Independent compilation and public IR omit the new call.
+
+Run `build/arnie run examples/binary/scalar.arn` and `python3 tests/read_scalar.py build/arnie --measure`. Repeat with build/bootstrap. See [decoding costs](./performance.html#0881-incremental-utf-8-decoding).
+
 ## 0.88.0 · Portable runtime contract
 
 The mixed compiler and bootstrap support [linking a C17 runtime](./guide.html#link-a-runtime) for generated programs. ABI 1.0 covers version negotiation, checked integer arithmetic and resource IDs. Incompatible versions stop before user code. Normal builds stay self-contained and existing source syntax is unchanged. Regenerate older C for negotiation. The only target remains macOS ARM64.

@@ -309,6 +309,19 @@ The mixed compiler and bootstrap provide four pure field operations. `bytes.read
 
 Require width W from 1 through 8 and zero-based offset O from 0 through `bytes.length(B) - W`. Values are unsigned and must fit both W octets and a nonnegative int. Invalid fields, truncated ranges and unrepresentable values return `NO CHANCE`. Other bytes are ignored on read. The caller tracks O for a field error, uses the buffer length for the first missing byte and compares the final cursor with that length to detect trailing data. The independent compiler and public IR exclude these four operations.
 
+The mixed compiler and bootstrap support the pure call `bytes.readScalar(B, O, FINAL)`. Evaluate bytes B, int O and bool FINAL once each from left to right. Bind directly to two targets of types `int?` and `int`. Start at zero-based byte offset O without looking behind it. The second result counts consumed bytes.
+
+| Input at O | Scalar | Consumed |
+|---|---|---|
+| One complete UTF-8 scalar followed by any bytes | Present scalar value | 1–4 |
+| Proper prefix of a valid scalar and FINAL is NEGATIVE | NO CHANCE | 0 |
+| Malformed prefix, or nonempty truncated sequence and FINAL is AFFIRMATIVE | NO CHANCE | 1 |
+| O negative, at end or beyond end | NO CHANCE | 0 |
+
+Reject invalid leading and continuation bytes, overlong forms, surrogates and values above U+10FFFF as soon as the prefix rules them out. Encoded U+FFFD succeeds with 65533 and width 3. Guard the optional result before use. The caller supplies the end-of-input flag and preserves at most three undecoded bytes across chunks. Independent compilation and public IR omit this call.
+
+[Go unicode/utf8](https://pkg.go.dev/unicode/utf8) offers FullRune to test readiness, counting malformed input as ready. DecodeRune returns RuneError with width one for invalid or truncated input and width zero for empty input. Arnie combines readiness and decoding using FINAL and represents failure by absence.
+
 The mixed compiler and bootstrap provide two pure signed varint operations. Evaluate each argument once from left to right. `bytes.writeVarint(N)` returns fresh `bytes` for any signed int N. ZigZag maps nonnegative N to 2N and negative N to −2N−1 in mathematical integers. Emit the shortest sequence of low seven-bit groups first, setting bit 7 on each group except the last. Zero is one zero byte.
 
 Bind `bytes.readVarint(B, O)` directly to two targets of types `int?` and `int`. At zero-based int offset O in bytes B, decode one canonical value and return its consumed length (1–10), ignoring any following data. Return `NO CHANCE` and 0 for negative or past-end offsets, end of input, truncation, redundant high zero groups or a tenth byte other than 0x01. The independent compiler and public IR exclude these calls.

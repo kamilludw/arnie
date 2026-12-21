@@ -37,6 +37,8 @@ Run `build/arnie test examples/tasks/deterministic.arn --deterministic` to [test
 
 Run `build/arnie run examples/json/stream.arn` to [read successive JSON values](docs/guide.md#read-streaming-json) with bounded memory.
 
+Run `build/arnie run examples/binary/scalar.arn` to [decode UTF-8 across chunks](docs/guide.md#decode-utf-8-across-chunks).
+
 Run `build/arnie run examples/binary/varints.arn` to [read signed integers from a packet](docs/guide.md#read-signed-varints).
 
 Run `build/arnie build examples/profiling/main.arn -o build/measured --profile` and then `build/measured` to [measure CPU samples and live heap bytes by function](docs/guide.md#profile-a-native-program).

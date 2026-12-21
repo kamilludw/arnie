@@ -1114,6 +1114,26 @@ IT'S SHOWTIME
 
 Each call takes bytes, a zero-based offset and a width in octets. Writes also take the unsigned value and return a new packet. Check each optional before use. For incoming data, check the marker with `bytes.readBE` and require exactly four bytes. A three-byte packet lacks byte 3. A count above your protocol limit starts at byte 2. Any extra data starts at byte 4.
 
+## Decode UTF-8 across chunks
+
+Run `build/arnie run examples/binary/scalar.arn`. The euro sign arrives as E2 followed by 82 AC. The first read needs more input. The second prints 8364 (U+20AC) and 3.
+
+```text
+IT'S SHOWTIME
+    STAY HERE FIRST = bytes.fromInt(226)
+    STAY HERE POINT, USED = bytes.readScalar(FIRST, 0, NEGATIVE)
+    WHAT IF THIS IS A DREAM POINT == NO CHANCE
+        WHAT IF THIS IS A DREAM USED == 0
+            STAY HERE NEXT = bytes.concat(bytes.fromInt(130), bytes.fromInt(172))
+            STAY HERE FULL = bytes.concat(FIRST, NEXT)
+            STAY HERE VALUE, WIDTH = bytes.readScalar(FULL, 0, AFFIRMATIVE)
+            WHAT IF THIS IS A DREAM VALUE != NO CHANCE
+                TALK TO THE HAND VALUE
+                TALK TO THE HAND WIDTH
+```
+
+For a larger chunk, advance the offset by the consumed count after each successful read. On NO CHANCE with one byte consumed, report malformed input or skip that byte. With zero consumed at a valid position before the end, keep the suffix from that offset and prepend it to the next chunk. At EOF pass AFFIRMATIVE, even if only the saved suffix remains. Empty input consumes zero, so stop when the offset reaches the end.
+
 ## Read signed varints
 
 Run `build/arnie run examples/binary/varints.arn`. The packet contains three bytes in hex, `81 01 0e`. The first read prints -65 and consumes two bytes. Use that count as the next offset to read and print 7.
@@ -2020,6 +2040,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+The mixed compiler and bootstrap decode one scalar per `bytes.readScalar` call. Callers track byte offsets and retain up to three prefix bytes. Joining a suffix and a chunk with bytes.concat copies both inputs.
 
 Separate runtime linking covers ordinary program C from the mixed compiler and bootstrap on macOS ARM64. Only version lookup, checked integer arithmetic and resource ID allocation cross this boundary. Use a trusted provider. Stream state and cleanup stay in the program. The independent compiler and IR tools have no linked runtime mode.
 

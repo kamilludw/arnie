@@ -38,6 +38,10 @@ The native call table binds a guarded list and presence flag. The emitter includ
 
 The stream keeps only a diagnostic reason and absolute byte position. Each call frees its input buffer and releases partial token lists on error. As callers release their lists, memory depends on the largest value and its token count. Leading whitespace is skipped without allocation.
 
+## Incremental UTF-8 decoding
+
+The dotted-call scan selects `src/fields.h`. The two-target binding shares the varint reader's result layout and pure call checker. The generated helper borrows the buffer, checks the offset before indexing and examines at most four bytes. Restrictions on the second byte of E0, ED, F0 and F4 distinguish impossible prefixes before the sequence is complete. The helper allocates nothing and retains no state between calls.
+
 ## Signed varints
 
 The dotted-call scan selects `src/fields.h` with the existing endian operations. The built-in table emits the writer with an allocation site. Direct two-target binding routes the reader through the ordinary pure call checker and optional proof rules. Its C result contains an OptInt and a byte count. The reader validates the offset before subtracting it from the buffer length, then inspects at most ten bytes without allocation. Unsigned shifts and the expression `-1-half` avoid negating the minimum signed integer.

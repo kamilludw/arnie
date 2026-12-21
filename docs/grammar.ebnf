@@ -256,6 +256,7 @@ builtin     = listCall | mapCall | setCall
             | "bytes", ".", "ipContains", "(", expr, ",", expr, ")"
             | "bytes", ".", ("length" | "asset" | "encode" | "fromInt" | "writeVarint"), "(", expr, ")"
             | "bytes", ".", ("baseEncode" | "baseDecode" | "baseEncodeChunks" | "baseDecodeChunks"), "(", expr, ",", expr, ")"
+            | "bytes", ".", "readScalar", "(", expr, ",", expr, ",", expr, ")" (* direct two-target binding only *)
             | "bytes", ".", "readVarint", "(", expr, ",", expr, ")" (* direct two-target binding only *)
             | "bytes", ".", "at", "(", expr, ",", expr, ")"
             | "bytes", ".", ("slice" | "readBE" | "readLE"), "(", expr, ",", expr, ",", expr, ")"
