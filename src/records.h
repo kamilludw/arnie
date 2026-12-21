@@ -674,6 +674,9 @@ static void collect_records(void) {
         emit("enum { GB_STRING = %d };\n",STR);
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_table) emit("%s",
+#include "../build/table.inc"
+    );
     if (has_quote) emit("%s",
 #include "../build/quote.inc"
     );
