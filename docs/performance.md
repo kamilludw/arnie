@@ -36,6 +36,10 @@ Run `python3 tests/table.py build/arnie --measure` and repeat with build/bootstr
 
 Both builds on Darwin arm64 requested 33,554,466 bytes to render a single 16 MiB cell and 262,176 bytes for 65,536 one-cell rows containing x (131,071 output bytes). Running the milestone script and focused test with measurements took 0.503 s mixed and 0.409 s bootstrap.
 
+On the same Mac v0.89.1 passed `make verify` in 404.43 s. At 5aed8ed `make sanitize` took 419.60 s and optimized `make verify` took 311.49 s. All three runs showed three existing memcpy probe warnings. These are single wall times under concurrent load.
+
+Save the optimized v0.89.1 compiler and run `make bench BASELINE=/path/to/copy` (2.07 s here). Across nine alternating pairs with Apple Clang 21 the baseline and candidate medians in milliseconds were 3.5712 and 3.5323 checking 4,000 bindings, 36.2855 and 35.8213 for native builds and 10.3150 and 10.1826 for execution. Both validated the checksum and produced 9,983 generated C bytes and 33,432-byte executables. The report flagged no warnings. These standard workloads omit table rendering.
+
 ## 0.89.1 Quoted strings
 
 Run `python3 tests/quote.py build/arnie --ir --measure` and repeat with build/bootstrap without --ir. Both builds round-tripped 148 generated strings through the source parser and library with ASan and UBSan. A separate C17 -O2 probe counts malloc requests for temporary storage and the returned string including its header and terminator. It excludes input construction, allocator metadata and ARC instrumentation. Each round trip verifies equality and zero live strings after release.
