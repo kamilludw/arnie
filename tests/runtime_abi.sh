@@ -29,7 +29,7 @@ int main(void) {
     assert(!arnie_runtime_checked('%',-9,2,&out) && out == -1);
 }
 C
-cc17 -c src/runtime.c -o "$d/runtime.o"
+cc17 -Wall -Wextra -Werror -c src/runtime.c -o "$d/runtime.o"
 cc17 "$d/probe.c" "$d/runtime.o" -o "$d/probe"
 "$d/probe"
 "$1" emit-c examples/runtime/contract.arn >"$d/main.c"
@@ -68,3 +68,7 @@ status=0
 "$d/plain" >"$d/out" 2>"$d/err" || status=$?
 [ "$status" = 1 ] && [ ! -s "$d/out" ] || exit 1
 grep -F 'need 1.0, found 0.0' "$d/err" >/dev/null
+# A single compiler invocation can see the client flag in both units.
+cc17 -DARNIE_EXTERNAL_RUNTIME "$d/main.c" src/runtime.c -o "$d/combined"
+"$d/combined" >"$d/out"
+cmp tests/output/runtime.txt "$d/out"
