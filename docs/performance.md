@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.85.2 Embedded assets
+
+Run `python3 tests/assets.py build/arnie --measure` and `python3 tests/assets.py build/bootstrap --bootstrap --measure`. Both tests compare two roots, delete the asset before execution, verify all 256 byte values in a separate round trip and check a cache miss followed by a hit after changing one byte. The mixed compiler also verifies the asset digest and rejects a stale build report. Bootstrap compares generated C directly.
+
+On Darwin arm64 with Apple Clang 21.0.0, these single native builds included linking. Each payload alternated 0 and 255. Both builds produced the sizes below and the programs returned the expected lengths and second bytes. Host load and executable alignment affect these observations.
+
+| Payload bytes | Mixed seconds | Bootstrap seconds | Executable bytes |
+|---:|---:|---:|---:|
+| 2 | 0.039 | 0.038 | 50,352 |
+| 16,384 | 0.039 | 0.039 | 66,864 |
+| 1,048,576 | 0.080 | 0.080 | 1,107,120 |
+
+An isolated archive of v0.85.1 passed `make verify` in 263.46 s. With the compiler from 7a8acb8, `make sanitize` took 362.71 s and optimized `make verify` took 313.08 s. The paired `make bench BASELINE=/path/to/archive/build/arnie` took 2.11 s. All outputs validated and no timing warnings fired. Baseline and candidate native build medians were 34.546 and 34.004 ms. Runtime medians were 9.706 and 9.726 ms. Both emitted 8,652 C bytes and built 33,432-byte executables for the recurrence. These wall times include concurrent host activity.
+
+The HTTP fixture changed after the full suites had run that test. On the archived compiler, `python3 tests/handler.py /path/to/archive/build/arnie --stress` hit a response mismatch on optimized iteration 29. Waiting for EOF within the existing deadline only on the half-closed loopback request preserved the expected response bytes. With this test change, `python3 tests/handler.py build/arnie --stress` and the bootstrap equivalent each passed 500 iterations. Both standard sanitizer handler runs also passed.
+
 ## 0.85.1 Streaming XML tokens
 
 Run `python3 tests/xml_tokens.py build/arnie --measure` and repeat with `build/bootstrap`. Each builds an optimized C17 token counter. For 1, 10,000 and 1,000,000 empty siblings inside a root, both counters returned 4, 20,002 and 2,000,002 tokens respectively and ARC reported zero live bytes. On Darwin arm64, process peak RSS in bytes was 1,540,096, 1,622,016 and 1,622,016 for the mixed compiler's output and 1,540,096, 1,605,632 and 1,622,016 for bootstrap output. These single-process samples include startup. The reader keeps one bounded token buffer and a fixed name stack. Retaining lists in the application can still grow memory.
