@@ -196,7 +196,7 @@ static IoResult ioHttpTest(String *request, int cancelled, HttpHandler handler) 
     if (!r) return (IoResult){&ioEmpty,ioOpenError};
     r->fd = -1;
     r->cancelled = cancelled;
-    r->id = ++ioSerial;
+    r->id = ioNewId();
     r->used = request->length;
     memcpy(r->data,request->bytes,r->used);
     serverDispatch(r,0,handler);
@@ -274,7 +274,7 @@ static IoHandle ioHttpServe(int64_t id, int64_t capacity, int64_t limit, int64_t
             }
             int i = 0;
             while (slots[i].fd >= 0) ++i;
-            slots[i] = (Exchange){.fd=fd,.id=++ioSerial,.end=tcpNow()+budget};
+            slots[i] = (Exchange){.fd=fd,.id=ioNewId(),.end=tcpNow()+budget};
             ++active;
             if (!--limit) stop = 1;
         }

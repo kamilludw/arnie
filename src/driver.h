@@ -39,7 +39,7 @@ static void compile(void) {
           "line,column,start,end,kind);exit(1);}\n");
     emit("%s",
           "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
-          "  int64_t out; int err=checked(op,a,b,&out);\n"
+          "  int64_t out; int err=arnie_runtime_checked(op,a,b,&out);\n"
     );
     if (testing || benchmarking) emit("  if(err) failure(line,err);\n");
     else emit("%s","  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"

@@ -7,7 +7,7 @@ static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
         if (db) sqlite3_close(db);
         return (IoHandle){0,ioOpenError};
     }
-    s->id = ++ioSerial;
+    s->id = ioNewId();
     s->fd = -1;
     s->database = db;
     s->statement = stmt;

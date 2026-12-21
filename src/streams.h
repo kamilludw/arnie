@@ -28,6 +28,12 @@ typedef struct { int64_t r0; OptIoError r1; } IoHandle;
 static Stream *streams;
 static int64_t ioSerial;
 
+// Callers check exhaustion before acquiring the underlying resource.
+static int64_t ioNewId(void) {
+    ioSerial = arnie_runtime_next(ioSerial);
+    return ioSerial;
+}
+
 static IoHandle ioOpen(String *path, int writing) {
     if (memchr(path->bytes,0,path->length)) return (IoHandle){0,ioPathError};
     if (ioSerial == INT64_MAX) return (IoHandle){0,ioOpenError};
@@ -35,7 +41,7 @@ static IoHandle ioOpen(String *path, int writing) {
     if (!file) return (IoHandle){0,ioOpenError};
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Stream){.next=streams,.file=file,.id=++ioSerial,.writing=writing,.fd=-1,.line=1};
+    *s = (Stream){.next=streams,.file=file,.id=ioNewId(),.writing=writing,.fd=-1,.line=1};
     streams = s;
     return (IoHandle){s->id,{0}};
 }

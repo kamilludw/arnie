@@ -20,7 +20,7 @@ static IoHandle tcpOwn(int fd, int listener) {
     if (ioSerial == INT64_MAX) return tcpFail(fd,ioOpenError);
     Stream *s = malloc(sizeof *s);
     if (!s) return tcpFail(fd,ioOpenError);
-    *s = (Stream){.next=streams,.id=++ioSerial,.fd=fd,.listener=listener};
+    *s = (Stream){.next=streams,.id=ioNewId(),.fd=fd,.listener=listener};
     streams = s;
     return (IoHandle){s->id,{0}};
 }

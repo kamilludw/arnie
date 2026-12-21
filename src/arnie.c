@@ -1787,8 +1787,11 @@ static void emit_bodies(void) {
             if (bench || in_test) {
                 if (output) emit("static %s test%d(void){\n",bench ? "int64_t" : "int",test_index++);
             }
-            else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n");
-            else emit("int main(void){\n");
+            else {
+                emit(io_error ? "int main(int argc,char **argv){\n" : "int main(void){\n");
+                emit("if(!runtimeCompatible())return 1;\n");
+                if (io_error) emit("ioCount=argc-1;ioArgs=argv+1;\n");
+            }
             if (execution_trace) emit("traceBegin();\n");
             if (native_profile) emit("profileStart(&profileRows[%d]);\n",function_count);
             if (has_streams) emit("int64_t ioMark = ioSerial;\n");

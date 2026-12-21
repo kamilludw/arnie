@@ -1,0 +1,14 @@
+DO IT LEARN IT WELL SIZE() int
+    STAY HERE FILE, ERR = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE DATA, READ = ioReadChunk(FILE, 64)
+    STAY HERE CLOSED = ioClose(FILE)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK bytes.length(DATA)
+
+IT'S SHOWTIME
+    TALK TO THE HAND SIZE()
