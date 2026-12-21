@@ -45,6 +45,10 @@ The C17 -O2 probe pushes descending keys then drains the heap. It checks every r
 
 Doubling the input a little more than doubles comparisons. Copying roughly doubles with unique ownership and quadruples with a retained alias on every update.
 
+On Darwin arm64 with Apple Clang 21, `make verify` took 327.13 s on v0.90.1. At d73df45, `make sanitize` took 444.33 s and the subsequent optimized `make verify` took 369.39 s. Each run produced three existing `memcpy` warnings. These single wall times include builds and can vary with host load.
+
+Run `make bench BASELINE=/path/to/v0.90.1/build/arnie` (2.18 s here). Across nine pairs, baseline and candidate medians were 3.4857 and 3.5003 ms checking 4,000 bindings, 10.5426 and 10.4748 ms formatting them, 35.1895 and 35.2783 ms building the native program and 9.6598 and 9.7027 ms running the recurrence. Both passed output checks and produced 9,983 bytes of C and 33,432-byte executables. The compiler grew from 1,792,408 to 1,809,016 bytes. The harness reported no warnings. These workloads omit priority queue operations and cannot establish a queue speedup.
+
 ## 0.90.1 Integer bit operations
 
 Run `python3 tests/bits.py build/arnie` and repeat with build/bootstrap. Both generated C programs matched a Python binary string reference on 270 value and count pairs with C17 -O2, ASan and UBSan. Cases include all one-hot patterns, zero, negative values and both extreme counts. The milestone script plus the focused test took 0.23 s per optimized compiler. Run `python3 tests/directory_limits.py build/arnie` to check the separate E008 fix at 129 and 10,001 files (0.68 s per compiler).
