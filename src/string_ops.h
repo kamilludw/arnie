@@ -18,54 +18,107 @@ static size_t text_next(String *s, size_t i) {
     return i;
 }
 
-static List text_append_slice(List result, String *s, size_t lo, size_t hi, int line, int column, size_t start, size_t end) {
+static List append_slice(int type, List result, String *s, size_t lo, size_t hi, int line, int column, size_t start, size_t end) {
     static String empty = {.bytes=""};
     String *part = lo == hi ? &empty : slice(s,lo,hi,line,line,column,start,end);
-    List next = list_append(result,&part,sizeof part,TEXT_STRING);
+    List next = list_append(result,&part,sizeof part,type);
     arc(part,0);
     arcList(result,0);
     return next;
 }
 
-// KMP keeps the input cursor moving forward even across overlapping matches.
-static size_t text_cut_position(String *s, String *sep, int last) {
-    size_t n = sep->length;
-    if (!n) return last ? s->length : 0;
-    if (n > s->length) return SIZE_MAX;
-    if (n == 1) {
-        if (!last) return text_find(s,sep,0);
-        for (size_t i=s->length; i; --i)
-            if (s->bytes[i-1] == sep->bytes[0]) return i-1;
-        return SIZE_MAX;
+// Count forward steps and failure links only in instrumented probes.
+#ifdef ARNIE_MATCH_STATS
+static size_t match_steps, match_bytes;
+#define MATCH_STEP() (++match_steps)
+#else
+#define MATCH_STEP() ((void)0)
+#endif
+
+static size_t match_advance(String *sep, const size_t *prefix, size_t j, char c) {
+    MATCH_STEP();
+    while (j && c != sep->bytes[j]) {
+        MATCH_STEP();
+        j = prefix[j-1];
     }
+    return j + (c == sep->bytes[j]);
+}
+
+static size_t *match_table(String *s, String *sep) {
+    size_t n = sep->length;
+    if (n < 2 || n > s->length) return NULL;
     if (n > SIZE_MAX/sizeof(size_t)) abort();
     size_t *prefix = malloc(n*sizeof *prefix);
     if (!prefix) abort();
+#ifdef ARNIE_MATCH_STATS
+    match_bytes += n*sizeof *prefix;
+#endif
     prefix[0] = 0;
-    for (size_t i=1, j=0; i<n; ++i) {
-        while (j && sep->bytes[i] != sep->bytes[j]) j = prefix[j-1];
-        if (sep->bytes[i] == sep->bytes[j]) ++j;
-        prefix[i] = j;
+    for (size_t i=1; i<n; ++i)
+        prefix[i] = match_advance(sep,prefix,prefix[i-1],sep->bytes[i]);
+    return prefix;
+}
+
+// KMP keeps the cursor moving forward even across overlapping matches.
+static size_t match_position(String *s, String *sep, const size_t *prefix, size_t from, int last) {
+    size_t n = sep->length;
+    if (!n) return last ? s->length : from;
+    if (n > s->length-from) return SIZE_MAX;
+    if (n == 1) {
+        if (!last) return text_find(s,sep,from);
+        for (size_t i=s->length; i>from; --i)
+            if (s->bytes[i-1] == sep->bytes[0]) return i-1;
+        return SIZE_MAX;
     }
     size_t pos = SIZE_MAX;
-    for (size_t i=0, j=0; i<s->length; ++i) {
-        while (j && s->bytes[i] != sep->bytes[j]) j = prefix[j-1];
-        if (s->bytes[i] == sep->bytes[j]) ++j;
+    for (size_t i=from, j=0; i<s->length; ++i) {
+        j = match_advance(sep,prefix,j,s->bytes[i]);
         if (j == n) {
             pos = i+1-n;
             if (!last) break;
             j = prefix[n-1];
         }
     }
+    return pos;
+}
+
+static size_t text_cut_position(String *s, String *sep, int last) {
+    size_t *prefix = match_table(s,sep);
+    size_t pos = match_position(s,sep,prefix,0,last);
     free(prefix);
     return pos;
+}
+
+static OptInt byte_search(String *s, String *sep) {
+    size_t pos = text_cut_position(s,sep,0);
+    return pos == SIZE_MAX ? (OptInt){0} : (OptInt){1,(int64_t)pos};
+}
+
+static OptInt byte_search_last(String *s, String *sep) {
+    size_t pos = text_cut_position(s,sep,1);
+    return pos == SIZE_MAX ? (OptInt){0} : (OptInt){1,(int64_t)pos};
+}
+
+static List byte_split(String *s, String *sep, int line, int column, size_t start, size_t end) {
+    List result = {0};
+    size_t *prefix = match_table(s,sep);
+    size_t lo = 0;
+    while (sep->length || lo < s->length) {
+        size_t pos = sep->length ? match_position(s,sep,prefix,lo,0) : lo+1;
+        size_t hi = pos == SIZE_MAX ? s->length : pos;
+        result = append_slice(TEXT_BYTES,result,s,lo,hi,line,column,start,end);
+        if (pos == SIZE_MAX) break;
+        lo = hi + sep->length;
+    }
+    free(prefix);
+    return result;
 }
 
 static List text_cut_pair(String *s, String *sep, int last, int line, int column, size_t start, size_t end) {
     size_t pos = text_cut_position(s,sep,last);
     if (pos == SIZE_MAX) return (List){0};
-    List result = text_append_slice((List){0},s,0,pos,line,column,start,end);
-    return text_append_slice(result,s,pos+sep->length,s->length,line,column,start,end);
+    List result = append_slice(TEXT_STRING,(List){0},s,0,pos,line,column,start,end);
+    return append_slice(TEXT_STRING,result,s,pos+sep->length,s->length,line,column,start,end);
 }
 
 static List text_cut(String *s, String *sep, int line, int column, size_t start, size_t end) {
@@ -82,7 +135,7 @@ static List text_split(String *s, String *sep, int line, int column, size_t star
     while (sep->length || lo < s->length) {
         size_t pos = sep->length ? text_find(s,sep,lo) : text_next(s,lo);
         size_t hi = pos == SIZE_MAX ? s->length : pos;
-        result = text_append_slice(result,s,lo,hi,line,column,start,end);
+        result = append_slice(TEXT_STRING,result,s,lo,hi,line,column,start,end);
         if (pos == SIZE_MAX) break;
         lo = hi + sep->length;
     }

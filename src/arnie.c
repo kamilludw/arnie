@@ -305,7 +305,7 @@ static void next_line(void) {
                 if (!strncmp(p,"jsonParse",9) || !strncmp(p,"jsonEncode",10) || !strncmp(p,"jsonError",9))
                     has_lists = has_maps = has_json = true;
                 if (!has_text) {
-                    static const char *const names[] = {"join","trim","fields","cut","cutLast","split","search","replace"};
+                    static const char *const names[] = {"join","trim","fields","cut","cutLast","split","search","searchLast","replace"};
                     for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
                         size_t n = strlen(names[i]);
                         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(')
@@ -778,6 +778,9 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"length","byte_length",INT,{BYTES},1,false,false},
         {BYTES,"hasPrefix","has_prefix",BOOL,{BYTES,BYTES},2,false,false},
         {BYTES,"hasSuffix","has_suffix",BOOL,{BYTES,BYTES},2,false,false},
+        {BYTES,"search","byte_search",-1-INT,{BYTES,BYTES},2,false,false},
+        {BYTES,"searchLast","byte_search_last",-1-INT,{BYTES,BYTES},2,false,false},
+        {BYTES,"split","byte_split",LIST+BYTES,{BYTES,BYTES},2,false,true},
         {BYTES,"concat","concat",BYTES,{BYTES,BYTES},2,false,true},
         {BYTES,"fromInt","octet",BYTES,{INT},1,true,true},
         {BYTES,"baseEncode","base_encode",-1-STR,{BYTES,STR},2,false,true},
