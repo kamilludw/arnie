@@ -33,6 +33,11 @@ file = header[:-4] + b'; filename="../target"\r\nContent-Type: application/octet
 start = b'--xyz\r\n'
 end = b'\r\n--xyz--\r\n'
 
+example = Path("examples/network/multipart.arn")
+subprocess.run([compiler, "fmt", example, "--check"], check=True)
+run = subprocess.run([compiler, "run", example], capture_output=True, check=True, timeout=10)
+assert run.stdout == Path("tests/output/multipart.txt").read_bytes() and not run.stderr, run
+
 with tempfile.TemporaryDirectory() as tmp:
     os.chdir(tmp)
     os.mkdir('work')
