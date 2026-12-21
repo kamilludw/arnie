@@ -106,7 +106,9 @@ static Function *callable(const char *s) {
     static Parameter pool[] = {{.type=STR},{.type=INT}};
     static Parameter sql[] = {{.type=INT},{.type=STR}};
     static Parameter bind_text[] = {{.type=INT},{.type=INT},{.type=STR}};
+    static Parameter native_slice[] = {{.type=BYTES},{.type=INT}};
     static Function host[] = {
+#include "../build/native_calls.inc"
         {.name="ioSqlPool",.arity=2,.params=pool,.results=handle,.result_count=2},
         {.name="ioSqlRequest",.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioSqlCheckout",.arity=1,.params=index,.results=handle,.result_count=2},
@@ -1119,6 +1121,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         if (targets && f->id < 0) {
             const char *result = f == &varint_reader ? "Varint" :
                                  (f == &scoped_stream || f == &temp_file || f == &temp_dir) ? "IoScope" :
+                                 !strncmp(s,"ioNative",8) ? "IoNative" :
                                  !strcmp(s,"ioHttpsRequest") ? "IoResponse" :
                                  !strcmp(s,"ioJsonRead") ? "IoJson" :
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :

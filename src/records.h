@@ -40,6 +40,7 @@ static int record_count;
 static Type io_error;
 static bool has_archives, has_timed_capture;
 static bool has_multipart, has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_request, has_sql, has_pool;
+static bool has_native;
 static bool has_compression, has_json_stream, has_xml, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
@@ -477,6 +478,7 @@ static void detect_host(const char *s, bool *host) {
                 else *host = has_tcp = has_streams = true;
             }
         }
+        if (!strncmp(p+1,"Native",6)) *host = has_native = true;
         if (!strncmp(p+1,"Sql",3)) *host = has_sql = has_streams = true;
         if (!strncmp(p+1,"WithTemp",8)) *host = has_temporary = true;
         if (!strncmp(p+1,"WithStream",10)) *host = has_scope = has_streams = true;
@@ -731,6 +733,9 @@ static void collect_records(void) {
         }
         emit("%s",
 #include "../build/io.inc"
+        );
+        if (has_native) emit("%s",
+#include "../build/bindings.inc"
         );
         if (has_options) {
             emit("enum { OPTION_STRING = %d, OPTION_BOOL = %d };\n",STR,BOOL);
