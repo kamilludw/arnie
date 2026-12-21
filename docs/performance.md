@@ -30,6 +30,21 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.91.1 Filesystem glob patterns
+
+Run `python3 tests/path_patterns.py build/arnie --measure` and repeat with build/bootstrap. The test compiles emitted C under ASan and UBSan, injects a directory read error and checks matching, traversal and ownership. A separate C17 -O2 probe times fresh processes after one warmup. Medians over nine samples include startup. The directory probe matches all 8,192 names against `*.arn`, verifies the count and strict byte order and releases the list. The wildcard probe checks 32 unsuccessful matches of 512 copies of `*a` followed by b against 1,024 copies of a.
+
+| Compiler | Directory (ms) | Repeated wildcard (ms) |
+| --- | ---: | ---: |
+| Mixed | 11.854 | 23.287 |
+| Bootstrap | 22.954 | 22.933 |
+
+A prior mixed run took 23.443 ms on the directory probe. Filesystem caching and concurrent work can affect these measurements. The matcher uses a single row with space linear in pattern bytes and time bounded by the product of pattern and path lengths for nonempty inputs. Directory sorting and result storage add separate costs.
+
+On Darwin arm64 with Apple Clang 21, v0.91.0 passed `make verify` in 360.43 s. At af5e09e, `make sanitize` took 443.51 s and the subsequent optimized `make verify` took 343.55 s. Each emitted three existing memcpy macro redefinition warnings from probe.c.
+
+Run `make bench BASELINE=/path/to/v0.91.0/build/arnie` (2.107 s here). Across nine alternating pairs, baseline and candidate medians in milliseconds were 3.5856 and 3.6192 checking 4,000 bindings, 10.3170 and 10.2677 formatting, 35.1652 and 35.1279 building and 9.6445 and 9.6785 running the recurrence. Both validated outputs, emitting 9,983 C bytes and 33,432 executable bytes. Compiler size grew from 1,809,016 to 1,809,128 bytes. The report had no warnings. These standard workloads omit filesystem patterns.
+
 ## 0.91.0 Long-running reliability
 
 On Darwin arm64 run `python3 tests/reliability.py build/arnie --measure` and repeat with build/bootstrap. Omit --measure for the three-batch smoke test. The sustained run warms up with one batch per process and measures 100 more. Each service batch sends 500 loopback requests with a pair of tasks joined per request. Half return 503. All return 42. A final successful request completes the accept limit and checks the total. Each editor batch alternates 25 E010 type errors with 25 valid revisions. Both paths check every result and process exit. There were no unexpected errors.
