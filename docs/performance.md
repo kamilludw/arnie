@@ -48,6 +48,10 @@ On 100 modules, total logical cold cache bytes fell from 737,568 on v0.89.2 to 3
 
 The initial mixed measurement took 82.68 s and checked the file limit. The bootstrap run took 84.35 s including both file and module boundaries. Its 10,000-module medians in milliseconds were 4,651 cold, 2,642 warm, 2,644 edited and 7,257 parallel. Both sets were within budget.
 
+A second mixed run including both boundaries passed in 83.98 s with 10,000-module medians of 4,729, 2,529, 2,577 and 7,224 ms respectively. The milestone script plus the default 129-module test took 0.973 s mixed and 0.934 s bootstrap. Baseline v0.89.2 `make verify` took 400.96 s. Candidate `make sanitize` took 420.46 s and optimized `make verify` took 345.63 s. All three showed three existing memcpy probe warnings. These wall times include concurrent host activity.
+
+Save the optimized v0.89.2 compiler and run `make bench BASELINE=/path/to/copy` (2.06 s). With Apple Clang 21 at 1d1ed87 the nine-pair baseline and candidate medians in milliseconds were 3.5145 and 3.4633 checking 4,000 bindings, 35.9853 and 35.9688 for native builds and 9.9534 and 10.1842 executing the recurrence. Both passed output validation with 9,983 generated C bytes and 33,432 executable bytes. No warnings fired. The paired workloads omit large module graphs.
+
 ## 0.89.2 Aligned text tables
 
 Run `python3 tests/table.py build/arnie --measure` and repeat with build/bootstrap. Both compilers passed generated C checks with ASan and UBSan. The separate C17 -O2 probe counts malloc and calloc requests during rendering, including column widths, the temporary output and the returned string. It excludes input storage, allocator metadata and process overhead. It checks every output byte and zero live ARC strings after release.
