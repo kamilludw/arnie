@@ -19,7 +19,7 @@ static int record_count;
 static Type io_error;
 static bool has_archives, has_timed_capture;
 static bool has_multipart, has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_request, has_sql, has_pool;
-static bool has_compression, has_json_stream, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
+static bool has_compression, has_json_stream, has_xml, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
 static void add_io_error(void) {
@@ -468,6 +468,7 @@ static void detect_host(const char *s, bool *host) {
             *host = has_compression = has_streams = true;
         if (!strncmp(p+1,"Json",4))
             *host = has_json_stream = has_streams = has_lists = has_maps = has_json = true;
+        if (!strncmp(p+1,"Xml",3)) *host = has_xml = has_streams = has_lists = true;
         if (!strncmp(p+1,"Csv",3)) *host = has_csv = has_streams = has_lists = true;
         if (!strncmp(p+1,"Options",7)) *host = has_options = has_lists = true;
         if (!strncmp(p+1,"Run",3)) *host = has_capture = has_lists = true;
@@ -725,7 +726,7 @@ static void collect_records(void) {
         }
         // Expose O_NOFOLLOW before any runtime includes fcntl.h.
         if (has_walk || has_temporary) emit("#define _DARWIN_C_SOURCE 1\n");
-        if (has_directory || has_csv)
+        if (has_directory || has_xml || has_csv)
             emit("enum { IO_STRING = %d };\ntypedef struct { List r0; OptIoError r1; } IoNames;\n",STR);
         if (has_directory) {
             emit("%s",
@@ -740,6 +741,7 @@ static void collect_records(void) {
         }
         if (has_pool) emit("#define ARNIE_SQL_POOL 1\n");
         if (has_sql) emit("#define ARNIE_SQL 1\n#include <sqlite3.h>\n");
+        if (has_xml) emit("#define ARNIE_XML 1\n");
         if (has_streams) {
             static const char *const chunks[] = {
 #include "../build/streams.inc"
@@ -793,6 +795,12 @@ static void collect_records(void) {
         if (has_json_stream) {
             static const char *const chunks[] = {
 #include "../build/json_stream.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
+        if (has_xml) {
+            static const char *const chunks[] = {
+#include "../build/xml.inc"
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }

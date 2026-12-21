@@ -3,6 +3,9 @@
 typedef struct Stream Stream;
 struct Stream {
     Stream *next;
+#ifdef ARNIE_XML
+    struct XmlReader *xml;
+#endif
 #ifdef ARNIE_SQL
 #ifdef ARNIE_SQL_POOL
     struct SqlPool *pool;
@@ -213,6 +216,9 @@ static OptIoError ioClose(int64_t id) {
     *p = s->next;
     OptIoError error = s->writing ? ioWriteError : ioReadError;
     free(s->http);
+#ifdef ARNIE_XML
+    free(s->xml);
+#endif
     free(s);
     return failed ? error : (OptIoError){0};
 }

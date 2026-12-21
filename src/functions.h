@@ -151,6 +151,8 @@ static Function *callable(const char *s) {
         {.name="ioInflate",.arity=4,.params=codec},
         {.name="ioJsonRead",.arity=2,.params=chunk,.results=json_row,.result_count=3},
         {.name="ioJsonIssue",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioXmlRead",.arity=1,.params=index,.results=names,.result_count=2},
+        {.name="ioXmlIssue",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioCsvRead",.arity=1,.params=index,.results=names,.result_count=2},
         {.name="ioCsvIssue",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioCsvWrite",.arity=2,.params=row},
