@@ -42,6 +42,10 @@ Both compilers gave these counts per operation on Darwin arm64. Operations 0, 1 
 | 131,072 | 264,190 | 16,384 |
 | 262,144 | 528,382 | 32,768 |
 
+On Darwin arm64 with Apple Clang 21, v0.87.1 `make verify` took about 300 s. Candidate `make sanitize` took 376.12 s and optimized `make verify` took 301.31 s. All passed with three existing memcpy probe warnings each. The focused tests including measurements took 0.84 s on the mixed compiler and 0.81 s on bootstrap. These are single wall times.
+
+Save the optimized v0.87.1 compiler and run `make bench BASELINE=/path/to/copy` (2.14 s). Across nine pairs at c06097b, baseline and candidate medians in milliseconds were 3.5367 and 3.6764 checking 4,000 bindings, 35.5556 and 35.6655 building the recurrence and 9.7954 and 9.7783 running it. Both outputs validated with 8,652 generated C bytes and 33,432 executable bytes. No timing warnings fired. These workloads omit the new operations.
+
 ## 0.87.1 Single-pass string cuts
 
 Run `python3 tests/string_cuts.py build/arnie --measure` and repeat with build/bootstrap. Both generated C17 probes run under ASan and UBSan with ARC statistics for the memory comparison. The input repeats `a,` 131,072 times. Retained bytes count allocated strings with instrumentation headers and terminators, the list storage header and its full pointer capacity. This excludes the input, allocator overhead and temporary space. It measures result size, not peak RSS.
