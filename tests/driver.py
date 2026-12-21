@@ -43,7 +43,8 @@ with tempfile.TemporaryDirectory(prefix="driver test ") as directory:
     tool = root / "cc"
     for body, expected in [("exit 17", 2), ("kill -TERM $$", 2),
                            ("printf '#!/bin/sh\\nkill -TERM $$\\n' > \"$7\"\n/bin/chmod +x \"$7\"", 143)]:
-        tool.write_text('#!/bin/sh\nprintf "%s" "$7" > destination\n' + body + '\n')
+        tool.write_text('#!/bin/sh\n[ "$1" = -target ] && [ "$2" = arm64-apple-macos15.0 ] || exit 2\n'
+                        'shift 2\nprintf "%s" "$7" > destination\n' + body + '\n')
         tool.chmod(0o755)
         invoke("run", source, path=directory, code=expected)
         dest = Path((root / "destination").read_text())
