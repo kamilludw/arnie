@@ -30,6 +30,16 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.85.1 Streaming XML tokens
+
+Run `python3 tests/xml_tokens.py build/arnie --measure` and repeat with `build/bootstrap`. Each builds an optimized C17 token counter. For 1, 10,000 and 1,000,000 empty siblings inside a root, both counters returned 4, 20,002 and 2,000,002 tokens respectively and ARC reported zero live bytes. On Darwin arm64, process peak RSS in bytes was 1,540,096, 1,622,016 and 1,622,016 for the mixed compiler's output and 1,540,096, 1,605,632 and 1,622,016 for bootstrap output. These single-process samples include startup. The reader keeps one bounded token buffer and a fixed name stack. Retaining lists in the application can still grow memory.
+
+The same test runs generated C under ASan and UBSan, checks exact failure offsets and rejects a DTD at byte 1. Its external entity points to a local FIFO. All nine sentinel bytes remained available after parsing. The parser rejects the declaration opener before consulting any resource identifier.
+
+With Apple Clang 21.0.0, `make verify` took 235.35 s in an isolated archive of v0.85.0. On 08c1a7e, `make sanitize` took 363.84 s and the subsequent optimized `make verify` took 314.92 s. The paired `make bench` using the archived compiler took 2.11 s with both binaries built. These wall times include other host activity.
+
+Across nine samples, previous and candidate medians in milliseconds were 3.5380 and 3.5503 for checking 4,000 bindings, 34.7170 and 34.5700 for native build, and 9.6453 and 9.6065 for execution. Both generated 8,652 bytes of C and a 33,432-byte executable. The compiler grew from 1,758,648 to 1,775,208 bytes. Check peak RSS stayed at 2,670,592 bytes and execution peak RSS rose from 1,458,176 to 1,474,560 bytes. Output checks passed and the report had no warnings.
+
 ## 0.85.0 Build cache resilience
 
 On Darwin arm64 with Apple Clang 21.0.0, the interruption test limited a replacement write to one byte less than the complete cache entry. Both v0.84.2 and candidate 741c0ca recovered the same executable output and cache bytes after truncation and concurrent repair. Only the candidate reclaimed the interrupted write. The same test removed the sole complete entry, rejected an ill-typed program without publishing a body, then recovered the original output.
