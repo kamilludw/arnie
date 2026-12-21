@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+[Link a runtime](docs/guide.md#link-a-runtime) with C17 on macOS ARM64. Ordinary builds still include the runtime.
+
 Run `build/arnie run examples/binary/search.arn` to [search and split binary data](docs/guide.md#search-and-split-binary-data).
 
 Run `build/arnie run examples/text/cuts.arn` to [cut at the first or last separator](docs/guide.md#cut-at-the-first-or-last-separator).

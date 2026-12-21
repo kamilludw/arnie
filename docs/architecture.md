@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Runtime linkage
+
+The C emitter embeds `src/runtime.h` in ordinary programs. Its ABI helpers have internal linkage by default. Defining `ARNIE_EXTERNAL_RUNTIME` selects external declarations. A separately compiled `src/runtime.c` exports the same implementations. The entry point checks the provider before setting up arguments, profiling, tracing or executing the body. The compiler and embedded arithmetic wrapper share the checked operation used for constant folding.
+
+The generated stream registry owns its serial counter. File, TCP, SQLite and HTTP paths check exhaustion before calling ioNewId, which passes only the previous serial across the boundary. Cleanup marks keep their ordering. The provider sees neither the registry nor feature-dependent Stream layouts. The IR emitter retains the local successor helper for its I/O fragment. Only ordinary native program translation supports linked providers.
+
 ## Restricted native bindings
 
 At compiler build time `src/bindings.py` produces the host table entries and typed C wrappers from three internal contracts. The C checker handles purity, argument types, error obligations and temporary lifetimes as for other host calls. Programs using the ioNative family receive the embedded `src/native_fixture.h` and wrappers in their translation unit. C17 static assertions check the exact fixture prototypes.

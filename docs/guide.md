@@ -39,6 +39,38 @@ IT'S SHOWTIME
 
 Expect `arm64`, `minos 15.0` and `42`. The compiler pins the target even when MACOSX_DEPLOYMENT_TARGET is set. Intel and older macOS releases are unsupported. When compiling emitted C yourself, pass `-target arm64-apple-macos15.0` to Apple Clang.
 
+## Link a runtime
+
+Run this example from the repository root. It reads up to 64 bytes of a short record, checks read and close errors separately and prints 13 on success or -1 on failure.
+
+```text
+DO IT LEARN IT WELL SIZE() int
+    STAY HERE FILE, ERR = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE DATA, READ = ioReadChunk(FILE, 64)
+    STAY HERE CLOSED = ioClose(FILE)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK bytes.length(DATA)
+
+IT'S SHOWTIME
+    TALK TO THE HAND SIZE()
+```
+
+For an ordinary build, use `build/arnie run examples/runtime/contract.arn`. To link the same program to a separate provider, run these commands on Apple silicon.
+
+```sh
+build/arnie emit-c examples/runtime/contract.arn > build/contract.c
+cc -std=c17 -target arm64-apple-macos15.0 -O2 -c src/runtime.c -o build/runtime.o
+cc -std=c17 -target arm64-apple-macos15.0 -O2 -DARNIE_EXTERNAL_RUNTIME build/contract.c build/runtime.o -o build/contract
+build/contract
+```
+
+The program checks the provider before opening the file. If it reports an ABI mismatch, rebuild the object from the corresponding compiler sources and relink. Compiler release 0.88.0 requires runtime ABI 1.0 and accepts later 1.x providers. Regenerate older C to use this check.
+
 ## Embed a file
 
 Build the example with `build/arnie build examples/assets -o build/note --manifest`. The report lists a digest for `note.txt`. Run `build/note` from the repository root. It prints 6 and 72, the length of `Hello!` and the first byte. You can move the executable without copying the text file.
@@ -1988,6 +2020,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Separate runtime linking covers ordinary program C from the mixed compiler and bootstrap on macOS ARM64. Only version lookup, checked integer arithmetic and resource ID allocation cross this boundary. Use a trusted provider. Stream state and cleanup stay in the program. The independent compiler and IR tools have no linked runtime mode.
 
 Only the three built-in fixture calls are available as restricted native bindings on the mixed compiler and bootstrap. Programs cannot select C symbols, supply native libraries or retain pointers.
 

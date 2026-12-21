@@ -767,6 +767,16 @@ Heap storage uses automatic reference counting. The language must prevent owners
 
 Use arnie.toml, arnie.lock, src/, tests/ and build/ for packages. One canonical formatter must preserve comments and meaning and be idempotent. In `fmt FILE --stdout` and `fmt --stdout FILE`, the operand `-` reads standard input and uses the diagnostic label `<stdin>`. Preview never replaces the source. It writes the formatted program to standard output only after semantic validation without C emission. Semantic locations refer to the formatted candidate. Diagnostics carry a stable code and source location. Human and JSON renderings describe the same error. Complexity findings start as advice.
 
+### Runtime ABI 1.0
+
+For an ordinary program from `emit-c` on the mixed compiler or bootstrap, define `ARNIE_EXTERNAL_RUNTIME` when compiling the C client to request external linkage. Otherwise use the embedded implementation. The sole target is macOS ARM64 with minimum version 15.0. C17 signatures use the platform calling convention and exact-width integers.
+
+* `uint32_t arnie_runtime_version(void)` returns the major in the high 16 bits and minor in the low 16. Before executing user code, require equal majors and a provider minor at least as large as the required minor. A mismatch writes the required and actual versions and a relink instruction to standard error and exits 1. Missing required symbols fail at link time.
+* `int32_t arnie_runtime_checked(int32_t op, int64_t a, int64_t b, int64_t *out)` takes the ASCII code of +, -, *, / or %. Return 0 after storing the signed result, 1 on overflow or 2 for a zero divisor. Both division and remainder reject the minimum integer paired with -1. Division truncates toward zero. Borrow one writable output slot for this call only. Ignore its contents on error.
+* `int64_t arnie_runtime_next(int64_t previous)` returns the successor for 0 through 2^63 − 2 and zero for negative input or exhaustion. The caller starts at zero, reserves only positive IDs and rejects exhaustion before acquiring a resource. IDs are process-local and never reused. Only the caller manages handle validity, borrowing, explicit close errors and scope cleanup.
+
+These operations require a trusted provider and preserve no caller data between calls. No compiler version comparison, user-selectable foreign functions, handle pointers or storage layouts are part of this ABI.
+
 ## 7. Unresolved contracts
 
 Before stabilisation, define the error-enum marker, general checked resource cleanup, restrictions for general C bindings and the cycle-prevention analysis. The full grammar reserves their vocabulary. No runtime guarantees for these features are claimed by the bootstrap.

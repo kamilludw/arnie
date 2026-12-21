@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.88.0 Portable runtime contract
+
+Run `python3 -B tests/runtime_cost.py build/arnie` and repeat with build/bootstrap. Each run compiles the same 3,000,000-step recurrence twice with Apple Clang at -O2, once embedded and once with the separate runtime. One warmup precedes nine alternating pairs. Every process must match the Python checksum with empty stderr. Times include process startup.
+
+On Darwin arm64 the mixed compiler's program took 10.3801 ms embedded and 16.6023 ms linked at the median. Bootstrap produced medians of 10.3361 and 16.4840 ms. Both embedded executables were 33,432 bytes and both linked executables were 33,944 bytes. These programs make repeated checked arithmetic calls across translation units without link-time optimization. They measure more than the single startup check. The probes took 0.83 and 0.61 s respectively during sanitizer testing.
+
 ## 0.87.2 Byte search and splitting
 
 Run `python3 tests/byte_search.py build/arnie --measure` and repeat with build/bootstrap. The generated C17 probes run with ASan and UBSan. The oracle uses Python bytes.find, rfind and split with an explicit octet loop for empty separators. For the adversarial miss, search N copies of a for N/64 copies of a with the last byte changed to b. The probe also checks a match ending at the final byte.

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.88.0 · Portable runtime contract
+
+The mixed compiler and bootstrap support [linking a C17 runtime](./guide.html#link-a-runtime) for generated programs. ABI 1.0 covers version negotiation, checked integer arithmetic and resource IDs. Incompatible versions stop before user code. Normal builds stay self-contained and existing source syntax is unchanged. Regenerate older C for negotiation. The only target remains macOS ARM64.
+
+Run `sh tests/milestones/0.88.0.sh "$PWD/build/arnie"` and `sh tests/runtime_abi.sh build/arnie`. Repeat with build/bootstrap. See [runtime costs](./performance.html#0880-portable-runtime-contract).
+
 ## 0.87.2 · Byte search and splitting
 
 The mixed compiler and bootstrap add [bytes.search, bytes.searchLast and bytes.split](./guide.html#search-and-split-binary-data) without changing syntax or text operations. Search returns optional byte offsets. Splitting on an empty separator produces one field per octet. The independent compiler and public IR omit these calls. The matcher needs at most one table proportional to separator length. Split also holds all output fields.

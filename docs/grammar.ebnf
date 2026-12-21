@@ -1,6 +1,7 @@
 (* Arnie 0.1 draft. ISO-style EBNF. See spec for lexical tokens and constraints.
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
+(* Runtime linking and ABI negotiation happen outside Arnie syntax. *)
 (* ioNativeSign, ioNativeCount and ioNativeAt use ordinary effectful multiple-result calls. *)
 (* string.fields uses the existing qualified built-in call syntax. *)
 (* The Apple silicon deployment target is fixed outside the source grammar. *)
