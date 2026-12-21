@@ -36,6 +36,7 @@ static bool driver_source;
 static Function scoped_stream = {.name="ioWithStream",.id=-1,.effect=true,.arity=3,.result=INT,.result_count=3};
 static Function temp_file = {.name="ioWithTempFile",.id=-1,.effect=true,.arity=2,.result=INT,.result_count=3};
 static Function temp_dir = {.name="ioWithTempDir",.id=-1,.effect=true,.arity=2,.result=INT,.result_count=3};
+static Parameter multipart_params[] = {{.type=INT},{.type=STR},{.type=INT},{.type=INT},{.type=INT},{0}};
 static Parameter walk_params[] = {{.type=STR},{.type=INT},{.type=INT},{0}};
 static Parameter serve_params[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT},{0}};
 static Parameter varint_params[] = {{.type=BYTES},{.type=INT}};
@@ -170,6 +171,7 @@ static Function *callable(const char *s) {
         {.name="ioClose",.arity=1,.params=index},
         {.name="ioSize",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioKind",.arity=1,.params=file,.results=argument,.result_count=2},
+        {.name="ioMultipart",.arity=6,.params=multipart_params,.results=handle,.result_count=2},
         {.name="ioWalk",.arity=4,.params=walk_params,.results=handle,.result_count=2},
         {.name="ioDirectory",.arity=1,.params=file,.results=names,.result_count=2},
         {.name="ioReplace",.arity=2,.params=file},
@@ -370,6 +372,26 @@ static void stream_callback(void) {
     emit("%s",
 #include "../build/scope.inc"
     );
+}
+
+static void multipart_callback(void) {
+    if (callback_count == callback_capacity)
+        callbacks = grow(callbacks,&callback_capacity,sizeof *callbacks);
+    Function *f = &callbacks[callback_count];
+    snprintf(f->name,sizeof f->name,"Callback%d",callback_count);
+    f->effect = true;
+    f->result = INT;
+    f->arity = f->capacity = 4;
+    f->params = resize(NULL,0,4,sizeof *f->params);
+    f->params[0].type = f->params[1].type = STR;
+    f->params[2].type = BYTES;
+    f->params[3].type = BOOL;
+    Type t = multipart_params[5].type = intern_callback(f);
+    emit("typedef %s MultipartVisitor;\n#define multipartVisit invoke%s\n",ctype_name(t),ctype_name(t));
+    static const char *const chunks[] = {
+#include "../build/multipart.inc"
+    };
+    for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
 }
 
 static void walk_callback(void) {

@@ -45,9 +45,10 @@ static Stream **ioFind(int64_t id) {
     return p;
 }
 
+enum { streamExclusive = 2 };
 static Stream *ioFile(int64_t id) {
     Stream *s = *ioFind(id);
-    return s && s->file ? s : NULL;
+    return s && s->file && s->borrowed != streamExclusive ? s : NULL;
 }
 
 static IoHandle ioOffset(int64_t id) {
