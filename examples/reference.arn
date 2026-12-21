@@ -1,0 +1,46 @@
+LEARN IT WELL SALES(LEFT: string, RIGHT: string) int
+    STAY HERE DATA = bytes.encode(string.concat(LEFT, RIGHT))
+    STAY HERE N = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM N > 8192 || N % 2 != 0
+        TAKE IT BACK -1
+    LIQUID METAL TOTAL = 0
+    LIQUID METAL I = 0
+    REPEAT I < N
+        STAY HERE A = bytes.at(DATA, I) - 48
+        STAY HERE B = bytes.at(DATA, I + 1) - 48
+        WHAT IF THIS IS A DREAM A < 0 || A > 9 || B < 0 || B > 9
+            TAKE IT BACK -1
+        TOTAL += A * 10 + B
+        I += 2
+    TAKE IT BACK TOTAL
+
+LEARN IT WELL OUTAGE(LEFT: string, RIGHT: string) int
+    STAY HERE DATA = bytes.encode(string.concat(LEFT, RIGHT))
+    STAY HERE N = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM N > 8192
+        TAKE IT BACK -1
+    LIQUID METAL LONGEST = 0
+    LIQUID METAL CURRENT = 0
+    LIQUID METAL I = 0
+    REPEAT I < N
+        STAY HERE SIGNAL = bytes.at(DATA, I)
+        WHAT IF THIS IS A DREAM SIGNAL == 48
+            CURRENT += 1
+            WHAT IF THIS IS A DREAM CURRENT > LONGEST
+                LONGEST = CURRENT
+        I GUESS NOT
+            WHAT IF THIS IS A DREAM SIGNAL != 49
+                TAKE IT BACK -1
+            CURRENT = 0
+        I += 1
+    TAKE IT BACK LONGEST
+
+LET'S KICK SOME ICE "sales"
+    TAKE IT BACK SALES("129", "903")
+
+LET'S KICK SOME ICE "outage"
+    TAKE IT BACK OUTAGE("100", "001")
+
+IT'S SHOWTIME
+    TALK TO THE HAND SALES("129", "903")
+    TALK TO THE HAND OUTAGE("100", "001")

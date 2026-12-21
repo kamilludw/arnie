@@ -7,9 +7,19 @@
 
 static bool deterministic;
 
+// Both emitters must see the counters before any allocating runtime helper.
+static const char bench_allocations[] =
+    "#include <stdlib.h>\n"
+    "static size_t benchAllocations;\n"
+    "static void *benchMalloc(size_t n){++benchAllocations;return malloc(n);}\n"
+    "static void *benchCalloc(size_t n,size_t w){++benchAllocations;return calloc(n,w);}\n"
+    "static void *benchRealloc(void *p,size_t n){++benchAllocations;return realloc(p,n);}\n"
+    "#define malloc benchMalloc\n#define calloc benchCalloc\n#define realloc benchRealloc\n";
+
 static void compile(void) {
     if (native_profile) emit("#define _DARWIN_C_SOURCE\n");
     emit("#define _POSIX_C_SOURCE 200809L\n");
+    if (benchmarking) emit("%s",bench_allocations);
     emit("%s",
 #include "../build/runtime.inc"
     );
@@ -302,6 +312,7 @@ int64_t driverIr(void) {
         if (benchmarking)
             printf("#define _POSIX_C_SOURCE 200809L\nenum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",
                    WARMUPS,SAMPLES,BATCH);
+        if (benchmarking) fputs(bench_allocations,stdout);
         int status = arnie_tokens(n,args);
         _exit(fflush(stdout) || ferror(stdout) ? 2 : status);
     }

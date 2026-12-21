@@ -12,12 +12,13 @@ static int measure(int64_t (*volatile operation)(void)) {
     int64_t samples[SAMPLES];
     volatile int64_t checksum = 0;
     for (int i=-WARMUPS; i<SAMPLES; i++) {
+        if (!i) benchAllocations = 0;
         int64_t start = now_ns();
         for (int j=0; j<BATCH; j++) checksum = operation();
         int64_t elapsed = now_ns()-start;
         if (i>=0) samples[i] = elapsed;
     }
-    printf("%lld",(long long)checksum);
+    printf("%lld %zu",(long long)checksum,benchAllocations);
     for (int i=0; i<SAMPLES; i++) printf(" %lld",(long long)samples[i]);
     return fflush(stdout) || ferror(stdout) ? 2 : 0;
 }

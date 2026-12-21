@@ -13,9 +13,11 @@ static int64_t median(int64_t values[SAMPLES]) {
 
 static int report_measurement(FILE *capture) {
     int64_t checksum, samples[SAMPLES];
-    if (fscanf(capture,"%" SCNd64,&checksum)!=1) return 2;
+    size_t allocations;
+    if (fscanf(capture,"%" SCNd64 " %zu",&checksum,&allocations)!=2) return 2;
     if (json) printf(",\"checksum\":%" PRId64 ",\"warmups\":%d,\"operations_per_sample\":%d,"
-                     "\"operations\":%d,\"samples_ns\":[",checksum,WARMUPS,BATCH,BATCH*SAMPLES);
+                     "\"operations\":%d,\"allocations\":%zu,\"samples_ns\":[",
+                     checksum,WARMUPS,BATCH,BATCH*SAMPLES,allocations);
     for (int j=0; j<SAMPLES; j++) {
         if (fscanf(capture,"%" SCNd64,&samples[j])!=1 || samples[j]<0) return 2;
         if (json) printf("%s%" PRId64,j ? "," : "",samples[j]);
