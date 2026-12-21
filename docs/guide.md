@@ -3320,7 +3320,7 @@ The program prints 42. Check that `dropped` is zero before reconstructing the gr
 
 ## Read a multipart form
 
-Run `build/arnie run examples/multipart.arn` from the repository root. The fixture contains a title and a three-byte binary upload. The callback prints chunk sizes and marks the final chunk of each part. Treat the supplied filename as untrusted text. Never use it as an output path.
+Run `build/arnie run examples/network/multipart.arn` from the repository root. The fixture contains a title and a three-byte binary upload. The callback prints chunk sizes and marks the final chunk of each part. Treat the supplied filename as untrusted text. Never use it as an output path.
 
 ```text
 DO IT LEARN IT WELL SHOW(NAME: string, FILE: string, DATA: bytes, LAST: bool) int

@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.84.1 · Streaming multipart forms
 
-The native mixed compiler and bootstrap support [streaming multipart fields](./guide.html#read-a-multipart-form) with a guarded part count. File readers and ordinary calls remain compatible. The strict CRLF profile requires explicit byte limits and passes filenames through as data. See [multipart limits](./spec.html#multipart-forms). Run `make`, `build/arnie run examples/multipart.arn` and `python3 tests/multipart.py build/arnie --measure`.
+The native mixed compiler and bootstrap support [streaming multipart fields](./guide.html#read-a-multipart-form) with a guarded part count. File readers and ordinary calls remain compatible. The strict CRLF profile requires explicit byte limits and passes filenames through as data. See [multipart limits](./spec.html#multipart-forms). Run `make`, `build/arnie run examples/network/multipart.arn` and `python3 tests/multipart.py build/arnie --measure`.
 
 ## 0.84.0 · Execution tracing
 
