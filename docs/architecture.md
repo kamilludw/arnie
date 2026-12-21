@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Stable priority queues
+
+The native built-in table checks calls and the feature scan selects src/priority.h. A list stores capacity and the next ticket followed by triples of ID, priority and ticket in binary min-heap order. Compare priorities directly, breaking ties by increasing ticket. Push moves parents down and pop moves smaller children up. Each needs O(log n) comparisons. Length and peek take constant time. Runtime checks bound the layout and count without scanning for heap order.
+
+For direct replacement such as `Q = priority.pop(Q)`, the emitter checks that the first argument names the assignment target and the call spans the whole right side. Only then may the runtime reuse a unique buffer with sufficient space. Growth copies geometrically. A borrowed input or shared snapshot requires O(n) copying on each successful update.
+
+Go's [container/heap](https://pkg.go.dev/container/heap) mutates a caller-defined collection and uses its ordering. It also offers Fix and indexed Remove. Arnie fixes the capacity and stable order, accepts integer IDs and priorities, and returns updated values. It separates guarded inspection from removal and has no indexed updates.
+
 ## Integer bit operations
 
 The native checker uses the shared built-in table to type arguments and emit ordered temporaries. The feature scan selects `src/bits.h` for the generated translation unit. The helpers count bits with compiler intrinsics and guard zero before leading or trailing counts. Rotation masks both unsigned shift counts to 0–63, avoiding signed overflow even for the minimum count. It maps a high sign bit back to a negative int through the complemented low value. No allocation or external runtime symbol is needed.

@@ -1,0 +1,10 @@
+IT'S SHOWTIME
+    LIQUID METAL Q = priority.new(3)
+    Q = priority.push(Q, 12, 5)
+    Q = priority.push(Q, 8, 1)
+    Q = priority.push(Q, 4, 1)
+    REPEAT priority.length(Q) > 0
+        STAY HERE ID = priority.peek(Q)
+        WHAT IF THIS IS A DREAM ID != NO CHANCE
+            TALK TO THE HAND ID
+        Q = priority.pop(Q)

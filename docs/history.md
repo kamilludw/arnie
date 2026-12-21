@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.90.2 · Stable priority queues
+
+[Schedule jobs by priority](./guide.html#schedule-jobs-by-priority) with pure calls on [int]. Lower priorities come first and ties keep arrival order. Capacity is 1–65,536. A full queue declines pushes. Empty inspection returns NO CHANCE. Existing syntax and types are unchanged. The independent compiler and public IR omit these calls.
+
+Run `build/arnie run examples/collections/priority.arn` and `python3 tests/priority.py build/arnie --measure`. Repeat with build/bootstrap. See [comparison and copying costs](./performance.html#0902-stable-priority-queues).
+
 ## 0.90.1 · Integer bit operations
 
 [Count and rotate bits](./guide.html#count-and-rotate-bits) on signed 64-bit integers with int.onesCount, int.leadingZeros, int.trailingZeros and int.rotateLeft. These pure calls add no syntax or types. The independent compiler and public IR omit them.

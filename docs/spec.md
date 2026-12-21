@@ -422,6 +422,16 @@ The bootstrap accepts `{string: T}` for a non-optional scalar or record T. Map l
 
 Pure `map.put(M, KEY, VALUE)` evaluates arguments once from left to right and returns an updated map. A new key goes last. Pure `map.delete(M, KEY)` evaluates the map then the string key once and returns the same map type without that entry. An absent key leaves the contents unchanged. Survivors retain their order and reinsertion goes last. Pure `map.length(M)` counts distinct keys as an int. Evaluate the map then the string key for `M[KEY]`. Return T? with the stored value or `NO CHANCE`. A loop traverses one snapshot, binding either the value alone or the key and value as immutable locals. Whole maps cannot be printed or compared.
 
+**Stable priority queues.** The mixed compiler and bootstrap provide five pure calls. Evaluate arguments once from left to right. The queue Q has type [int]. Treat the representation as private. Use only queues returned by these calls. Arbitrary lists need not obey heap order.
+
+* `priority.new(C)` creates an empty queue with int capacity C in 1–65,536. Otherwise return the invalid value [].
+* `priority.length(Q)` returns the number of entries as an int, or -1 for [].
+* `priority.push(Q, ID, P)` adds one int ID with signed int priority P. Duplicate IDs are separate entries. Return Q unchanged if full or after 2^63 − 1 successful pushes since the queue was last empty. A successful push increases length by one.
+* `priority.peek(Q)` returns int?, the ID with least priority, choosing the earliest insertion on ties. Return NO CHANCE for empty or invalid queues.
+* `priority.pop(Q)` removes that entry, returning an empty queue unchanged. Draining the queue resets the insertion count.
+
+Both updates return a new queue value and preserve any earlier values. Both propagate []. The independent compiler and public IR omit these calls.
+
 The bootstrap accepts `[T]` for a non-optional scalar, record or enum T. List elements evaluate once from left to right and must have the same type. For `[]`, supply a list context through a declaration, assignment, parameter or return type. Pure `list.length(XS)` returns an int. Pure `list.append(XS, X)` returns the original sequence followed by one element of exactly the element type. Old values remain unchanged.
 
 For scalar T, U and A, the mixed compiler and bootstrap accept three pure operations on a receiver of type [T]. `XS.filter(P)` requires (T) => bool and returns [T] containing the items for which P returns AFFIRMATIVE. `XS.map(F)` requires (T) => U and returns [U]. `XS.fold(SEED, F)` requires a scalar seed A and (A, T) => A. Start with the seed and replace the accumulator with F(accumulator, item) for each item. The result is the final accumulator. The ordinary callback rules apply, including E018 for effect mismatches.

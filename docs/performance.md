@@ -30,6 +30,21 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.90.2 Stable priority queues
+
+Run `python3 tests/priority.py build/arnie --measure` and repeat with build/bootstrap. Both compared 320 operations against a stable sorted list under ASan and UBSan. The milestone script and focused test including measurements took 1.108 s mixed and 1.115 s bootstrap on Darwin arm64.
+
+The C17 -O2 probe pushes descending keys then drains the heap. It checks every removed ID. The shared run also retains each previous value and checks its length after every update. Both compilers and ownership modes gave identical comparison counts. Bytes count list payloads copied into new allocations, excluding slot moves within the heap and allocator overhead.
+
+| Entries | Comparisons | Unique bytes copied | Shared bytes copied |
+| ---: | ---: | ---: | ---: |
+| 256 | 4,255 | 12,192 | 1,581,056 |
+| 512 | 10,018 | 24,472 | 6,307,840 |
+| 1,024 | 23,077 | 49,040 | 25,198,592 |
+| 2,048 | 52,264 | 98,184 | 100,728,832 |
+
+Doubling the input a little more than doubles comparisons. Copying roughly doubles with unique ownership and quadruples with a retained alias on every update.
+
 ## 0.90.1 Integer bit operations
 
 Run `python3 tests/bits.py build/arnie` and repeat with build/bootstrap. Both generated C programs matched a Python binary string reference on 270 value and count pairs with C17 -O2, ASan and UBSan. Cases include all one-hot patterns, zero, negative values and both extreme counts. The milestone script plus the focused test took 0.23 s per optimized compiler. Run `python3 tests/directory_limits.py build/arnie` to check the separate E008 fix at 129 and 10,001 files (0.68 s per compiler).

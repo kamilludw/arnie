@@ -997,6 +997,27 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Schedule jobs by priority
+
+Give each job an integer ID and a priority. Smaller priorities run first. Jobs 8 and 4 tie, so the queue serves them in arrival order.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL Q = priority.new(3)
+    Q = priority.push(Q, 12, 5)
+    Q = priority.push(Q, 8, 1)
+    Q = priority.push(Q, 4, 1)
+    REPEAT priority.length(Q) > 0
+        STAY HERE ID = priority.peek(Q)
+        WHAT IF THIS IS A DREAM ID != NO CHANCE
+            TALK TO THE HAND ID
+        Q = priority.pop(Q)
+```
+
+Run `build/arnie run examples/collections/priority.arn`. Expect 8, 4 and 12 on separate lines. Check the optional ID before reading it. Removing a job from an empty queue leaves it empty.
+
+Keep the returned [int] intact and use priority.length to count jobs. An invalid capacity gives length -1. When a push leaves the count unchanged, the queue declined the job. Save the previous value to keep a snapshot. Updating a shared queue copies its contents.
+
 ## Count and rotate bits
 
 Run `build/arnie run examples/binary/bits.arn`. The low four bits of 12 are 1100. The two set bits have 60 zeros before them and two after them.
@@ -2146,6 +2167,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Priority queues accept capacities from 1 to 65,536. Each queue accepts at most 2^63 − 1 insertions between empty states. Only the native mixed compiler and bootstrap support these calls.
 
 Bit operations always use all 64 bits of an int. Both zero counts return 64 on zero. The independent compiler and public IR omit these operations.
 

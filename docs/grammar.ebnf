@@ -239,7 +239,9 @@ listCall    = "list", ".", "length", "(", expr, ")"
 setCall     = "set", ".", "length", "(", expr, ")"
             | "set", ".", ( "add" | "delete" | "contains" | "union" | "intersection" | "difference" ),
               "(", expr, ",", expr, ")" ;
-builtin     = listCall | mapCall | setCall
+priorityCall = "priority", ".", ("new" | "length" | "peek" | "pop"), "(", expr, ")"
+             | "priority", ".", "push", "(", expr, ",", expr, ",", expr, ")" ;
+builtin     = listCall | mapCall | setCall | priorityCall
             | "string", ".", "route", "(", expr, ",", expr, ")"
             | "string", ".", ("jsonDecode" | "jsonIssue" | "tomlDecode" | "tomlIssue"), "(", expr, ",", path, ")"
             | "string", ".", ("jsonWrite" | "tomlWrite"), "(", expr, ")"
