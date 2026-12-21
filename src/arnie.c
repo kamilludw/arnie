@@ -257,7 +257,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -274,6 +274,7 @@ static void next_line(void) {
                 }
                 p++;
                 while (*p == ' ') p++;
+                if (!strncmp(p,"asset",5)) has_asset_call = true;
                 if (!strncmp(p,"queue",5)) has_queues = has_lists = has_optional = true;
                 if (!strncmp(p,"workers",7)) has_workers = has_tasks = has_lists = true;
                 if (!strncmp(p,"wait",4)) has_timers = has_clocks = has_optional = true;
@@ -767,6 +768,7 @@ static Value builtin(Type scope, const char *start) {
         {INT,"rescaleExact","rescale_exact",-1-INT,{INT,INT,INT},3,false,false},
         {INT,"roundDecimal","round_decimal",-1-INT,{INT,INT,INT},3,false,false},
         {INT,"parse","parse_int",-1-INT,{STR},1,false,false},
+        {BYTES,"asset","embedded_asset",-1-BYTES,{STR},1,false,false},
         {BYTES,"encode","encode",BYTES,{STR},1,false,false},
         {BYTES,"length","byte_length",INT,{BYTES},1,false,false},
         {BYTES,"hasPrefix","has_prefix",BOOL,{BYTES,BYTES},2,false,false},

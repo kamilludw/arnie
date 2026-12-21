@@ -1,0 +1,5 @@
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.asset("note.txt")
+    WHAT IF THIS IS A DREAM DATA != NO CHANCE
+        TALK TO THE HAND bytes.length(DATA)
+        TALK TO THE HAND bytes.at(DATA, 0)

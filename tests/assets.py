@@ -45,8 +45,12 @@ with tempfile.TemporaryDirectory() as tmp:
         data.write_bytes(b"\x00\xff")
         (root / "empty").touch()
         run("fmt", "main.arn", "--check")
-        report = run("build", ".", "-o", "app", "--manifest")
-        assert json.loads(report)["inputs"]["sub/icon"] == hashlib.sha256(data.read_bytes()).hexdigest()
+        if "--bootstrap" in sys.argv:
+            report = run("emit-c", ".")
+            run("build", ".", "-o", "app")
+        else:
+            report = run("build", ".", "-o", "app", "--manifest")
+            assert json.loads(report)["inputs"]["sub/icon"] == hashlib.sha256(data.read_bytes()).hexdigest()
         reports.append(report)
         data.unlink()
         assert subprocess.check_output([app]) == b"2\n255\nAFFIRMATIVE\n0\n"
@@ -58,8 +62,9 @@ with tempfile.TemporaryDirectory() as tmp:
         run("build", ".", "-o", "app", *flags)
         assert run("explain", ".", *flags) == b"hit root\n"
         assert subprocess.check_output([app]) == f"2\n{value}\nAFFIRMATIVE\n0\n".encode()
-    (root / "saved").write_bytes(report)
-    run("build", ".", "-o", "app", "--verify-manifest", "saved", error=b"manifest mismatch: inputs")
+    if "--bootstrap" not in sys.argv:
+        (root / "saved").write_bytes(report)
+        run("build", ".", "-o", "app", "--verify-manifest", "saved", error=b"manifest mismatch: inputs")
     main.write_text(source.replace('bytes.asset("empty")', 'bytes.asset(1)'))
     run("check", ".", error=b"E010")
     main.write_text(source)
@@ -80,3 +85,6 @@ with tempfile.TemporaryDirectory() as tmp:
             print(size, round(elapsed, 3), app.stat().st_size)
     (root / "empty").write_bytes(b"x")
     run("check", ".", error=b"E008")
+
+example = Path("examples/assets").resolve()
+assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/assets/main.txt").read_bytes()

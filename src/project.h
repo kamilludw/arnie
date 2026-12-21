@@ -1,7 +1,8 @@
 // A manifest at the operand root opts the reachable graph into project mode.
 #include "versions.h"
-static char *manifests[MAX_FILES+PACKAGES+1];
+static char *manifests[MAX_FILES+PACKAGES+1+MAX_ASSETS];
 static int manifest_count;
+#include "assets.h"
 
 static char *read_identity(int id) {
     char *dir = modules[id].directory;

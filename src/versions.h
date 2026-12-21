@@ -1,5 +1,7 @@
 // Registry names are logical module paths. Keep physical paths separate so
 // the experimental inventory and native checker agree on import identities.
+enum { MAX_ASSETS = 64 };
+static void read_asset(char *name);
 enum { PACKAGES = 64, REQUIREMENTS = 256, RELEASES = 128 };
 typedef struct {
     char name[64], *dir, *file;
@@ -86,7 +88,8 @@ static void read_manifest(char *file, int owner, const char *expected) {
         if (owner<0) fail(7,"invalid module manifest");
         char *end = strchr(next,'\n');
         *end = 0;
-        require_package(owner,next);
+        if (!owner && !strncmp(next,"asset ",6)) read_asset(next+6);
+        else require_package(owner,next);
         next = end+1;
     }
 }
