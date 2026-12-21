@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.87.2 · Byte search and splitting
+
+The mixed compiler and bootstrap add [bytes.search, bytes.searchLast and bytes.split](./guide.html#search-and-split-binary-data) without changing syntax or text operations. Search returns optional byte offsets. Splitting on an empty separator produces one field per octet. The independent compiler and public IR omit these calls. The matcher needs at most one table proportional to separator length. Split also holds all output fields.
+
+Run `build/arnie run examples/binary/search.arn` and `python3 tests/byte_search.py build/arnie --measure`. Repeat with build/bootstrap. See [search costs](./performance.html#0872-byte-search-and-splitting).
+
 ## 0.87.1 · Single-pass string cuts
 
 The mixed compiler and bootstrap add [string.cut and string.cutLast](./guide.html#cut-at-the-first-or-last-separator). Each returns two fields for a match and an empty list for a miss. Existing split behavior and syntax are unchanged. The independent compiler and public IR omit both calls. Search needs at most one table proportional to the separator length.

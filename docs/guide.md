@@ -902,6 +902,27 @@ IT'S SHOWTIME
 
 Use `\{` and `\}` for literal braces. Each expression runs once from left to right. Use string, int, float or bool expressions, including calls. Empty strings add no bytes. A single interpolation allocates one result even with many parts. Nested calls and interpolations can allocate their own results.
 
+## Search and split binary data
+
+Run `build/arnie run examples/binary/search.arn`. The frame holds a single byte with value 255 between two zero bytes. Search finds the zeros at offsets 0 and 2. Splitting keeps both empty outer fields and the binary payload in the middle.
+
+```text
+IT'S SHOWTIME
+    STAY HERE ZERO = bytes.fromInt(0)
+    STAY HERE FRAME = bytes.concat(ZERO, bytes.concat(bytes.fromInt(255), ZERO))
+    STAY HERE FIRST = bytes.search(FRAME, ZERO)
+    STAY HERE LAST = bytes.searchLast(FRAME, ZERO)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TALK TO THE HAND FIRST
+    WHAT IF THIS IS A DREAM LAST != NO CHANCE
+        TALK TO THE HAND LAST
+    STAY HERE PARTS = bytes.split(FRAME, ZERO)
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 3
+        TALK TO THE HAND bytes.at(PARTS[1], 0)
+```
+
+Check each optional offset for `NO CHANCE` before using it. Search includes overlapping matches. Split skips past each separator and returns a single field on a miss. An empty separator gives one field per octet, even inside a UTF-8 character. Limit large inputs before splitting because the entire list and its fields stay in memory.
+
 ## Read UTF-8 by byte offset
 
 Run `./build/arnie run examples/bytes.arn`. The source comment occupies 19 bytes and contains 11 code points. The five bytes starting at offset 2 spell café. Changing the exclusive end from 7 to 6 cuts through é, so decoding returns `NO CHANCE` and the program skips that print.

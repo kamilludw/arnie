@@ -30,6 +30,18 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.87.2 Byte search and splitting
+
+Run `python3 tests/byte_search.py build/arnie --measure` and repeat with build/bootstrap. The generated C17 probes run with ASan and UBSan. The oracle uses Python bytes.find, rfind and split with an explicit octet loop for empty separators. For the adversarial miss, search N copies of a for N/64 copies of a with the last byte changed to b. The probe also checks a match ending at the final byte.
+
+Both compilers gave these counts per operation on Darwin arm64. Operations 0, 1 and 2 are first search, last search and split. Steps count byte advances and failure links across table construction and scanning. Each failure shortens a prefix previously extended by an advance, bounding steps by twice the combined lengths. Table bytes exclude the operands, allocator overhead and split result. A miss in split also copies N bytes into one field. The probe checks ARC counters after release.
+
+| Input bytes | Steps | Table bytes |
+|---:|---:|---:|
+| 65,536 | 132,094 | 8,192 |
+| 131,072 | 264,190 | 16,384 |
+| 262,144 | 528,382 | 32,768 |
+
 ## 0.87.1 Single-pass string cuts
 
 Run `python3 tests/string_cuts.py build/arnie --measure` and repeat with build/bootstrap. Both generated C17 probes run under ASan and UBSan with ARC statistics for the memory comparison. The input repeats `a,` 131,072 times. Retained bytes count allocated strings with instrumentation headers and terminators, the list storage header and its full pointer capacity. This excludes the input, allocator overhead and temporary space. It measures result size, not peak RSS.

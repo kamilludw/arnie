@@ -1,0 +1,12 @@
+IT'S SHOWTIME
+    STAY HERE ZERO = bytes.fromInt(0)
+    STAY HERE FRAME = bytes.concat(ZERO, bytes.concat(bytes.fromInt(255), ZERO))
+    STAY HERE FIRST = bytes.search(FRAME, ZERO)
+    STAY HERE LAST = bytes.searchLast(FRAME, ZERO)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TALK TO THE HAND FIRST
+    WHAT IF THIS IS A DREAM LAST != NO CHANCE
+        TALK TO THE HAND LAST
+    STAY HERE PARTS = bytes.split(FRAME, ZERO)
+    WHAT IF THIS IS A DREAM list.length(PARTS) == 3
+        TALK TO THE HAND bytes.at(PARTS[1], 0)

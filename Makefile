@@ -83,6 +83,12 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/lsp.py sr
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.87.2.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.87.2.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/byte_search.py build/arnie
+	python3 tests/byte_search.py build/bootstrap
+	build/arnie fmt examples/binary/search.arn --check
+	build/arnie run examples/binary/search.arn | cmp - tests/output/byte_search.txt
 	sh tests/milestones/0.87.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.87.1.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/string_cuts.py build/arnie

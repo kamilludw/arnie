@@ -243,6 +243,9 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.codePoints(S)` | [int] of Unicode scalar values of string S, in order from the first code point to the last |
 | `string.hasPrefix(S, Q)` | bool indicating whether string S begins with string Q |
 | `string.hasSuffix(S, Q)` | bool indicating whether string S ends with string Q |
+| `bytes.search(B, Q)` | int? first byte offset of bytes Q in bytes B |
+| `bytes.searchLast(B, Q)` | int? last byte offset of bytes Q in bytes B |
+| `bytes.split(B, Q)` | [bytes] fields of bytes B separated by bytes Q |
 | `bytes.hasPrefix(B, Q)` | bool indicating whether bytes B begin with bytes Q |
 | `bytes.hasSuffix(B, Q)` | bool indicating whether bytes B end with bytes Q |
 | `string.search(S, Q)` | int? index of the first occurrence of Q in S, counting code points from zero. Empty Q gives 0. Absence gives NO CHANCE |
@@ -267,6 +270,10 @@ The mixed compiler and bootstrap support two pure conversions with an explicit i
 
 - `int.parseBase(S, B)` returns int?. Read an optional ASCII minus and one or more ASCII digits. Values 0 through 9 use 0–9 and values 10 through 35 use a–z or A–Z. Each value must be below B. Ignore leading zeros and accept negative zero as zero. Reject other bytes including plus, spaces and underscores. No prefix receives special treatment. Return `NO CHANCE` for malformed input or signed 64-bit overflow.
 - `string.fromIntBase(N, B)` returns string? for an int N. Write the shortest lowercase representation of the magnitude with a minus only for negative values. Zero is `0`. Base 10 matches `int.parse` and `string.fromInt` for parsing and formatting respectively.
+
+The mixed compiler and bootstrap match bytes exactly, including zeros and malformed UTF-8. The independent compiler and public IR omit the three byte search and split calls. Both searches consider overlapping matches, count from zero and return NO CHANCE on a miss. An empty pattern matches first at zero and last at the input byte length. As with [Go Index and LastIndex](https://pkg.go.dev/bytes#Index), a match may start inside a UTF-8 sequence. Go signals absence with -1.
+
+For a nonempty separator, bytes.split consumes nonoverlapping matches from left to right, preserving every empty field. No match yields one field containing the entire input, even for empty input. With an empty separator, [Go Split](https://pkg.go.dev/bytes#Split) splits after each UTF-8 sequence. Arnie returns one field per octet and an empty list for empty input. Nonempty fields own copies. Time is linear in the combined operand lengths. Temporary storage is bounded by one size_t per separator byte, excluding the result list and payloads.
 
 Search, cuts, fields, split, replace, trim and join are pure mixed-compiler and bootstrap calls. The independent compiler and public IR exclude them. S, Q and R are strings. Evaluate arguments once from left to right. Match exact UTF-8 bytes including U+0000, with case sensitivity and no normalization. For nonempty Q, split and replace resume after each match in S, skipping overlaps and never rescanning replacement text.
 
