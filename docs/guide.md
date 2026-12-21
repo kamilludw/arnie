@@ -2167,7 +2167,7 @@ Slices copy their bytes. Code-point counts and decoding scan the input. Only `st
 
 ARC reporting covers heap strings and bytes on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
 
-Keep interpolation on one line. Test and benchmark titles accept only literal text and escapes. The formatter preserves literal bytes and normalises spacing inside interpolation expressions. Many parts increase native stack use.
+Keep interpolation on one line. Test and benchmark titles accept literal text and escapes except `\0`. The formatter preserves literal bytes and normalises spacing inside interpolation expressions. Many parts increase native stack use.
 
 Every concatenation copies both inputs. Repeatedly appending to a growing string can take quadratic time. Heap allocation failure or a size overflow terminates the program. Strings expose no pointers or manual memory management.
 
