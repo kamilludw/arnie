@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.86.0 Apple silicon deployment
+
+On macOS 27.3 ARM64 with Apple Clang 21.0.0 and SDK 27.3, an isolated archive of v0.85.2 passed `make verify` in 241.99 s. At 2a7d8fd, `make sanitize` passed in 366.92 s and the following optimized `make verify` in 316.09 s. An earlier sanitizer run stopped after 199.77 s because the fake cc assumed a fixed destination argument. It now checks and consumes the two target arguments before testing cleanup. These single wall times include concurrent host activity.
+
+Run `make bench BASELINE=/path/to/archive/build/arnie` (2.11 s here). Both compilers passed the checksum, emitted 8,652 C bytes and built 33,432-byte executables. Across nine alternating pairs, baseline and candidate medians in milliseconds were 3.4801 and 3.4841 for checking 4,000 bindings, 34.2875 and 34.2508 for native builds and 9.6509 and 9.7167 for the recurrence. The raw report had no timing warnings. The first runtime sample for each compiler exceeded 14 ms. These measurements do not predict runtime on macOS 15.
+
+Run `sh tests/milestones/0.86.0.sh "$PWD/build/arnie"` and repeat with build/bootstrap and build/independent. With MACOSX_DEPLOYMENT_TARGET set to 14.0 for the program build, the previous binaries produced a minimum of 14.0. The candidates installed in clean temporary prefixes and produced ARM64 programs with minimum 15.0. Each printed 42. This checks the load commands and execution on the build host only.
+
 ## 0.85.2 Embedded assets
 
 Run `python3 tests/assets.py build/arnie --measure` and `python3 tests/assets.py build/bootstrap --bootstrap --measure`. Both tests compare two roots, delete the asset before execution, verify all 256 byte values in a separate round trip and check a cache miss followed by a hit after changing one byte. The mixed compiler also verifies the asset digest and rejects a stale build report. Bootstrap compares generated C directly.
