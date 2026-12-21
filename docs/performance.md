@@ -46,6 +46,10 @@ cc -std=c17 -target arm64-apple-macos15.0 -O2 -flto -DARNIE_EXTERNAL_RUNTIME bui
 build/contract
 ```
 
+On the same host, v0.87.2 `make verify` took about 243 s. Candidate `make sanitize` took 383.58 s and optimized `make verify` took 296.87 s. Each suite passed with three existing memcpy probe warnings. The milestone script followed by tests/runtime_abi.sh took 1.24 s per optimized compiler. These single wall times include concurrent activity.
+
+Save the optimized v0.87.2 compiler and run `make bench BASELINE=/path/to/copy` (2.15 s). At 249fab4 with Apple Clang 21, the nine-pair baseline and candidate medians in milliseconds were 3.5483 and 3.4255 checking 4,000 names, 34.7122 and 34.9743 building the recurrence, and 9.5926 and 9.6544 executing it. Both first execution samples exceeded 14 ms. Generated C grew from 8,652 to 9,983 bytes. The ordinary executable stayed at 33,432 bytes. Both checksums validated and the report flagged no regressions.
+
 ## 0.87.2 Byte search and splitting
 
 Run `python3 tests/byte_search.py build/arnie --measure` and repeat with build/bootstrap. The generated C17 probes run with ASan and UBSan. The oracle uses Python bytes.find, rfind and split with an explicit octet loop for empty separators. For the adversarial miss, search N copies of a for N/64 copies of a with the last byte changed to b. The probe also checks a match ending at the final byte.
