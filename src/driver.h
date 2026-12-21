@@ -172,12 +172,12 @@ static int record_build(void) {
     char libraries[40];
     snprintf(libraries,sizeof libraries,"%s%s%s",has_archives || has_compression ? "-lz " : "",
              has_https ? "-lcurl " : "", has_sql ? "-lsqlite3" : "");
-    char *args[10 + MAX_FILES + sizeof manifests / sizeof *manifests] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
+    char *args[11 + MAX_FILES + sizeof manifests / sizeof *manifests] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
         *modules[0].directory ? modules[0].directory : "/", (char *)destination,
-        expected_manifest ? expected_manifest : "", libraries};
-    for (int i=0; i<input_count; i++) args[9+i]=inputs[i].file;
+        expected_manifest ? expected_manifest : "", libraries, ARNIE_TARGET};
+    for (int i=0; i<input_count; i++) args[10+i]=inputs[i].file;
     if (manifests[0])
-        for (int i=0; i<manifest_count; i++) args[9+input_count+i]=manifests[i];
+        for (int i=0; i<manifest_count; i++) args[10+input_count+i]=manifests[i];
     return launch(args,true);
 }
 #endif
@@ -186,8 +186,8 @@ int64_t driverLink(void) {
 #ifdef ARNIE_TOKENS
     if (expected_manifest) return record_build();
 #endif
-    char *args[12] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination};
-    int n = 8;
+    char *args[14] = {"cc","-target",ARNIE_TARGET,"-std=c17","-O2","-x","c","-","-o",(char *)destination};
+    int n = 10;
     if (has_archives || has_compression) args[n++] = "-lz";
     if (has_https) args[n++] = "-lcurl";
     if (has_sql) args[n++] = "-lsqlite3";

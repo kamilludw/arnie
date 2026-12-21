@@ -1729,6 +1729,7 @@ static bool suite(int indent, Loop *loop_exit) {
     leave_scope(start);
     return stopped;
 }
+#include "target.h"
 #include "cache.h"
 
 static void emit_bodies(void) {

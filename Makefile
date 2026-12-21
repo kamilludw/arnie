@@ -1,4 +1,5 @@
 CFLAGS ?= -O2 -Wall -Wextra -Wpedantic
+NATIVE_TARGET := -target $(shell awk -F'"' '/ARNIE_TARGET / {print $$2}' src/target.h)
 GENERATOR ?= build/bootstrap --legacy-names
 .PHONY: all test clean
 all: build/arnie
@@ -9,15 +10,15 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 	python3 -c 'import pathlib; print(*pathlib.Path("src/parity.py").read_bytes(), 0, sep=",")' > build/parity.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/manifest.py").read_bytes(), 0, sep=",")' > build/manifest.inc
 	$(GENERATOR) emit-c src/scanner.arn > build/scanner.c
-	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
+	$(CC) $(CFLAGS) $(NATIVE_TARGET) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -Dmain=arnie_tokens -c build/scanner.c -o build/scanner.o
 	$(GENERATOR) driver-c src/driver.arn > build/driver.c
-	$(CC) $(CFLAGS) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -include src/native.h -Dmain=arnie_driver -c build/driver.c -o build/driver.o
-	$(CC) $(CFLAGS) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o build/driver.o -o $@
+	$(CC) $(CFLAGS) $(NATIVE_TARGET) -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -std=c17 -include src/native.h -Dmain=arnie_driver -c build/driver.c -o build/driver.o
+	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 -DARNIE_TOKENS src/arnie.c build/scanner.o build/driver.o -o $@
 
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap --legacy-names build src/scanner.arn -o $@
 
-build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.h src/typed_json.h src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/walk.h src/multipart.h src/filesystem.h src/io.h src/archives.h src/compression.h src/xml.h src/csv.h src/json_stream.h src/sqlite.h src/sql_pool.h src/tcp.h src/http.h src/https.h src/server.h src/streams.h src/temp_clear.h src/temporary.h src/scope.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/ip.h src/bases.h src/timers.h src/clocks.h src/random_at.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/urls.h src/html.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/documentation.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/coverage.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/native_profile.h src/execution_trace.h src/format.h src/embed.awk src/inputs.h src/project.h src/assets.h src/versions.h src/locks.h src/new.h src/inventory.h src/process.h src/format_host.h
+build/bootstrap: src/target.h src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.h src/typed_json.h src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/walk.h src/multipart.h src/filesystem.h src/io.h src/archives.h src/compression.h src/xml.h src/csv.h src/json_stream.h src/sqlite.h src/sql_pool.h src/tcp.h src/http.h src/https.h src/server.h src/streams.h src/temp_clear.h src/temporary.h src/scope.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/ip.h src/bases.h src/timers.h src/clocks.h src/random_at.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/urls.h src/html.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/documentation.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/coverage.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/native_profile.h src/execution_trace.h src/format.h src/embed.awk src/inputs.h src/project.h src/assets.h src/versions.h src/locks.h src/new.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
 	python3 -c 'import pathlib; print(*pathlib.Path("src/lsp.py").read_bytes(), 0, sep=",")' > build/lsp.inc
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
@@ -77,9 +78,15 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 	awk -f src/embed.awk src/bytes.h > build/bytes.inc
 	awk -f src/embed.awk src/strings.h > build/strings.inc
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
-	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
+	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.86.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.86.0.sh "$(CURDIR)/build/bootstrap"
+	sh tests/milestones/0.86.0.sh "$(CURDIR)/build/independent"
+	python3 tests/deployment.py build/arnie
+	build/arnie fmt examples/deployment/main.arn --check
+	build/arnie run examples/deployment/main.arn | cmp - tests/output/deployment.txt
 	sh tests/milestones/0.85.2.sh "$(CURDIR)/build/arnie"
 	python3 tests/assets.py build/arnie
 	sh tests/milestones/0.85.2.sh "$(CURDIR)/build/bootstrap"
@@ -522,9 +529,9 @@ build/independent: build/arnie
 	build/arnie independent-host > build/independent.c
 	build/arnie scanner-ir src/scanner.arn > build/independent-scanner.c
 	build/arnie driver-project-ir src/driver.arn > build/independent-driver.c
-	$(CC) $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Dmain=arnie_tokens -c build/independent-scanner.c -o build/independent-scanner.o
-	$(CC) $(CFLAGS) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -include src/native.h -Dmain=arnie_driver -c build/independent-driver.c -o build/independent-driver.o
-	$(CC) $(CFLAGS) -std=c17 build/independent.c build/independent-scanner.o build/independent-driver.o -o $@
+	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -Dmain=arnie_tokens -c build/independent-scanner.c -o build/independent-scanner.o
+	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 -Wno-unused-function -Wno-unused-label -Wno-unused-parameter -include src/native.h -Dmain=arnie_driver -c build/independent-driver.c -o build/independent-driver.o
+	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 build/independent.c build/independent-scanner.o build/independent-driver.o -o $@
 
 .PHONY: independent-check
 independent-check: build/arnie

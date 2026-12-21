@@ -88,7 +88,7 @@ static void prepare_cache(void) {
     if (!explain && mkdir(cache_dir,0700) && errno != EEXIST) cache_error();
     if (!explain) discard_abandoned_writes();
     shared_key = tmpfile();
-    if (!shared_key || fprintf(shared_key,"arnie " ARNIE_VERSION " %s %s names=%d%d cc -std=c17 -O2\n",
+    if (!shared_key || fprintf(shared_key,"arnie " ARNIE_VERSION " %s %s names=%d%d cc -target " ARNIE_TARGET " -std=c17 -O2\n",
                                target.sysname,target.machine,strict_names,legacy_names)<0) cache_error();
     for (int i=0; i<asset_count; i++) {
         Asset a = assets[i];

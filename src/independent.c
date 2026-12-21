@@ -11,6 +11,7 @@
 #include <sys/wait.h>
 #include <unistd.h>
 #include "native.h"
+#include "target.h"
 
 int arnie_driver(int, char **);
 int arnie_tokens(int, char **);
@@ -86,7 +87,7 @@ static int translate(const char *action, bool capture) {
 }
 
 int64_t driverLink(void) {
-    char *args[] = {"cc","-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
+    char *args[] = {"cc","-target",ARNIE_TARGET,"-std=c17","-O2","-x","c","-","-o",(char *)destination,NULL};
     return launch(args,true) ? 2 : 0;
 }
 
