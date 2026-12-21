@@ -2282,3 +2282,11 @@ Timings include Python client work and new TCP connections. The disconnect phase
 On the same host, `make verify` in an isolated archive of v0.83.0 took 266.13 s. Candidate `make sanitize` took 313.98 s and the subsequent `make verify` took 236.60 s. These single wall times include concurrent work. An earlier sanitizer attempt stopped at 17.39 s because the example test ran before the source file was in place.
 
 At 9333554, `make bench BASELINE=/path/to/v0.83.0/build/arnie` took 2.08 s. Across nine pairs, baseline and candidate medians were 3.5259 and 3.5730 ms checking 4,000 bindings, 35.7578 and 36.1292 ms building the native program and 10.1575 and 10.2037 ms running the recurrence. Both validated outputs and emitted 8,652 C bytes and a 33,432-byte executable. The raw report had no warnings. These standard workloads omit HTTP.
+
+## 0.83.2 outbound HTTPS costs
+
+On Darwin arm64 with Apple Clang 21, the tagged 0.83.1 checkout took 267.16 seconds for `make verify`. Preserve its optimized compiler separately before building the candidate. On 84269c7, `make sanitize` took 346.38 seconds, the subsequent `make verify` took 259.47 seconds and `make bench BASELINE=/path/to/0.83.1/arnie` took 2.085 seconds. These are individual wall times, sensitive to other work on the host.
+
+Across nine alternating samples the 4,000-binding check medians were 3.5556 ms on the tag and 3.5141 ms on the candidate. Native build medians were 35.0933 and 35.3227 ms, with execution medians of 9.6217 and 9.6751 ms. Both passed the checksum and emitted 8,652 bytes of C and 33,432-byte executables. The compiler grew from 1,741,592 to 1,758,200 bytes. The harness reported no warnings. These workloads do not exercise TLS.
+
+Run `python3 tests/outbound.py build/arnie --measure` with Python SSL support, OpenSSL, system libcurl, lsof and ps. The fixture alternated 50 verified loopback POST exchanges returning 409 with 50 untrusted TLS failures in one process. While requests 1, 25 and 50 of the verified series were active, the client had six numeric descriptors each time and resident memory of 7,376, 7,728 and 7,728 KiB respectively. Samples include library state and cannot rule out small leaks.
