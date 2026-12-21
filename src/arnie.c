@@ -10,6 +10,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include "runtime.h"
+#include "literal.h"
 
 static FILE *source, *output;
 static const char *path;
@@ -19,7 +20,7 @@ static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool native_profile, execution_trace;
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_quote, has_urls, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -257,7 +258,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_urls || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_decimal || !has_graphemes || !has_points || !has_text || !has_quote || !has_urls || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -306,6 +307,7 @@ static void next_line(void) {
                     has_codec = has_optional = has_lists = has_maps = has_json = true;
                 if (!strncmp(p,"jsonParse",9) || !strncmp(p,"jsonEncode",10) || !strncmp(p,"jsonError",9))
                     has_lists = has_maps = has_json = true;
+                if (!strncmp(p,"quote",5) || !strncmp(p,"unquote",7)) has_quote = true;
                 if (!has_text) {
                     static const char *const names[] = {"join","trim","fields","cut","cutLast","split","search","searchLast","replace"};
                     for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
@@ -608,12 +610,9 @@ static size_t literal(char *dst) {
         if (*cur == '{' || *cur == '}') fail(6, "unexpected string brace");
         unsigned char c = *cur++;
         if (c == '\\') {
-            c = *cur++;
-            if (c == '0' && !dst) c = 0;
-            else if (c == 'n') c = '\n';
-            else if (c == 't') c = '\t';
-            else if (c == 'r') c = '\r';
-            else if (!c || !strchr("\"\\{}",c)) fail(6, "invalid string escape");
+            int decoded = literal_decode(*cur++);
+            if (decoded < 0 || (!decoded && dst)) fail(6, "invalid string escape");
+            c = (unsigned char)decoded;
         }
         length++;
         if (dst) *dst++ = (char)c;
@@ -738,6 +737,8 @@ static Value builtin(Type scope, const char *start) {
         {STR,"urlResolve","url_resolve",-1-STR,{STR,STR},2,false,true},
         {STR,"formDecode","form_decode",LIST+STR,{STR},1,false,true},
         {STR,"formEncode","form_encode",-1-STR,{LIST+STR},1,false,true},
+        {STR,"quote","quote_string",STR,{STR},1,false,true},
+        {STR,"unquote","unquote_string",-1-STR,{STR},1,false,true},
         {STR,"queryEncode","query_encode",STR,{STR},1,false,true},
         {STR,"queryDecode","query_decode",-1-STR,{STR},1,false,true},
         {STR,"regexAll","text_regex_all",LIST+INT,{STR,STR,INT},3,false,false},
