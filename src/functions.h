@@ -71,19 +71,21 @@ static Function *callable(const char *s) {
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
     static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
     static Parameter paths[] = {{.type=STR},{.type=STR}};
-    static Type relative[2] = {STR};
+    static Type relative[2] = {STR}, match[2] = {BOOL};
     static Function lexical[] = {
         {.name="ioJoin",.id=-1,.arity=2,.params=paths,.result=STR},
         {.name="ioClean",.id=-1,.arity=1,.params=paths,.result=STR},
         {.name="ioBase",.id=-1,.arity=1,.params=paths,.result=STR},
         {.name="ioExt",.id=-1,.arity=1,.params=paths,.result=STR},
+        {.name="ioMatch",.id=-1,.arity=2,.params=paths,.result=BOOL,.results=match,.result_count=2},
         {.name="ioRel",.id=-1,.arity=2,.params=paths,.result=STR,.results=relative,.result_count=2}
     };
     for (size_t i=0; i<sizeof lexical/sizeof *lexical; i++) {
         if (strcmp(s,lexical[i].name)) continue;
-        if (lexical[i].results) relative[1] = wrapped(io_error);
+        if (lexical[i].results) lexical[i].results[1] = wrapped(io_error);
         return &lexical[i];
     }
+    static Parameter glob[] = {{.type=STR},{.type=STR},{.type=INT},{.type=INT}};
     static Type names[2] = {LIST+STR};
     static Type handle[2] = {INT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};
@@ -181,6 +183,7 @@ static Function *callable(const char *s) {
         {.name="ioSize",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioKind",.arity=1,.params=file,.results=argument,.result_count=2},
         {.name="ioMultipart",.arity=6,.params=multipart_params,.results=handle,.result_count=2},
+        {.name="ioGlob",.arity=4,.params=glob,.results=names,.result_count=2},
         {.name="ioWalk",.arity=4,.params=walk_params,.results=handle,.result_count=2},
         {.name="ioDirectory",.arity=1,.params=file,.results=names,.result_count=2},
         {.name="ioReplace",.arity=2,.params=file},
@@ -1128,6 +1131,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
                                  !strncmp(s,"ioNative",8) ? "IoNative" :
                                  !strcmp(s,"ioHttpsRequest") ? "IoResponse" :
                                  !strcmp(s,"ioJsonRead") ? "IoJson" :
+                                 !strcmp(s,"ioMatch") ? "IoMatch" :
                                  !strcmp(s,"ioLookupEnv") ? "IoLookup" :
                                  !strcmp(s,"ioOptions") ? "IoOptions" :
                                  (!strcmp(s,"ioReadLine") || !strcmp(s,"ioReadExact")) ? "IoLine" :

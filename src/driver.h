@@ -80,6 +80,9 @@ static void compile(void) {
     if (has_lists && has_chains) list_callbacks();
     if (has_multipart) multipart_callback();
     if (has_walk) walk_callback();
+    if (has_glob) emit("%s",
+#include "../build/glob.inc"
+    );
     if (has_scope || has_temporary)
         emit("typedef struct { int64_t r0; OptIoError r1, r2; } IoScope;\n");
     if (has_scope) stream_callback();
