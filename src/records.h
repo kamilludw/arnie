@@ -1,3 +1,24 @@
+// Static String headers with zero references use the runtime's immortal
+// representation. Fixed-width octal escapes preserve every byte including NUL.
+static void emit_assets(void) {
+    if (!output || (!asset_count && !has_asset_call)) return;
+    emit("static OptBytes embedded_asset(String *key){\n");
+    for (int i=0; i<asset_count; i++) {
+        Asset a = assets[i];
+        emit("if(key->length==%zu && !memcmp(key->bytes,\"%s\",%zu)){\n",
+             strlen(a.path),a.path,strlen(a.path));
+        emit("static String value={.length=%d,.bytes=\"\"",a.size);
+        for (int j=0; j<a.size; j+=64) {
+            char buf[257];
+            int n = a.size-j < 64 ? a.size-j : 64;
+            for (int k=0; k<n; k++) sprintf(buf+4*k,"\\%03o",(unsigned)a.data[j+k]);
+            emit("\n\"%s\"",buf);
+        }
+        emit("};return (OptBytes){1,&value};}\n");
+    }
+    emit("return (OptBytes){0};}\n");
+}
+
 // Records and enums share a nominal type index. Each member is either
 // a typed field or a variant with zero or more positional scalar types.
 typedef struct { char name[64]; Type type; Span decl; Type *payload; int arity; } Field;
