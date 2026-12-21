@@ -609,7 +609,8 @@ static size_t literal(char *dst) {
         unsigned char c = *cur++;
         if (c == '\\') {
             c = *cur++;
-            if (c == 'n') c = '\n';
+            if (c == '0' && !dst) c = 0;
+            else if (c == 'n') c = '\n';
             else if (c == 't') c = '\t';
             else if (c == 'r') c = '\r';
             else if (!c || !strchr("\"\\{}",c)) fail(6, "invalid string escape");

@@ -48,7 +48,7 @@ LEARN IT WELL quoted(data: bytes, start: int, depth: int) (int, string)
             TAKE IT BACK start, "string"
         WHAT IF THIS IS A DREAM c == 92
             i += 1
-            WHAT IF THIS IS A DREAM !inside(peek(data, i), bytes.encode("\\\"nrt\{\}"))
+            WHAT IF THIS IS A DREAM !inside(peek(data, i), bytes.encode("\\\"nrt0\{\}"))
                 TAKE IT BACK start, "escape"
             i += 1
             GO ON

@@ -113,6 +113,8 @@ LEARN IT WELL cQuoted(text: string) (string, int)
         WHAT IF THIS IS A DREAM c == 92
             c = bytes.at(data, i)
             i += 1
+            WHAT IF THIS IS A DREAM c == 48
+                c = 0
             WHAT IF THIS IS A DREAM c == 110
                 c = 10
             WHAT IF THIS IS A DREAM c == 114
