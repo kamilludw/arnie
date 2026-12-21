@@ -15,6 +15,12 @@ static void compile(void) {
     );
     emit("%s","#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n"
     );
+    if (execution_trace) {
+        static const char runtime_trace[] = {
+#include "../build/execution_trace.inc"
+        };
+        emit("%s",runtime_trace);
+    }
     if (native_profile) {
         static const char runtime_profile[] = {
 #include "../build/native_profile.inc"
@@ -56,6 +62,7 @@ static void compile(void) {
         allocation_calls = requested_bytes = 0;
         start = profile_clock();
     }
+    if (execution_trace) start = profile_clock();
     collect();
     if (native_profile) {
         emit("static Profile profileRows[] = {\n");
@@ -82,6 +89,7 @@ static void compile(void) {
         declarations = finish_phase(start);
         start = profile_clock();
     }
+    uint64_t body_start = execution_trace ? profile_clock() : 0;
     if (cache_dir) lookup_cache();
     if (!explain) {
         if (documenting) {
@@ -92,6 +100,9 @@ static void compile(void) {
         bodies();
         if (page && doc_body) fputs("</pre>\n",page);
         check_imports();
+        if (execution_trace)
+            emit("static void traceBegin(void){traceInit(%" PRIu64 "ULL,%" PRIu64 "ULL);}\n",
+                 body_start-start,profile_clock()-start);
         if (profiling) print_profile(declarations,finish_phase(start));
         if (cache_dir) save_cache();
     } else fclose(shared_key);
@@ -105,7 +116,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | build FILE [-o PATH] --profile | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | build FILE [-o PATH] --profile | build FILE [-o PATH] --trace | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -437,7 +448,9 @@ int main(int argc, char **argv) {
     bool build = argc>=3 && !strcmp(argv[1],"build");
     native_profile = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
                      !strcmp(argv[argc-1],"--profile");
-    if (native_profile) argc--;
+    execution_trace = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
+                      !strcmp(argv[argc-1],"--trace");
+    if (native_profile || execution_trace) argc--;
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     profiling = argc==4 && (show || !strcmp(argv[1],"driver-c")) && !strcmp(argv[3],"--profile");
     if (profiling) argc--;

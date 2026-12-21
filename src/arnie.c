@@ -17,7 +17,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool native_profile;
+static bool native_profile, execution_trace;
 static bool has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_decimal, has_graphemes, has_points, has_text, has_urls, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
@@ -1693,10 +1693,12 @@ static bool suite(int indent, Loop *loop_exit) {
             if (v.type >= RECORD && records[v.type-RECORD].enumeration) fail(10,"cannot print an enum");
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
             if (v.type == BYTES) fail(10,"decode bytes before printing");
+            if (execution_trace) emit("traceRecord(\"print\",currentTask,0);\n");
             if (v.type == STR) emit("fwrite(v%d->bytes,1,v%d->length,stdout); putchar(10);\n",v.id,v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else if (v.type == FLOAT) emit("puts(float_part((char[32]){0},v%d).bytes);\n",v.id);
             else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
+            if (execution_trace) emit("traceRecord(\"return\",currentTask,0);\n");
         } else if (take("ABORT MISSION")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
             // A switch can intervene between the statement and REPEAT.
@@ -1776,6 +1778,7 @@ static void emit_bodies(void) {
             }
             else if (io_error) emit("int main(int argc,char **argv){ioCount=argc-1;ioArgs=argv+1;\n");
             else emit("int main(void){\n");
+            if (execution_trace) emit("traceBegin();\n");
             if (native_profile) emit("profileStart(&profileRows[%d]);\n",function_count);
             if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             next_line();
@@ -1783,6 +1786,7 @@ static void emit_bodies(void) {
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             if (has_streams) emit("ioCleanup(ioMark);\n");
             current = NULL;
+            if (execution_trace) emit("traceReport();\n");
             if (native_profile) emit("profileEnd(profileRows,%d);\n",function_count+1);
             if (!bench && !in_test && has_lists)
                 emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","

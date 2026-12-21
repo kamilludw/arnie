@@ -17,7 +17,7 @@ build/arnie: build/bootstrap src/driver.arn src/parity.py src/manifest.py src/co
 build/scanner: build/bootstrap src/scanner.arn src/syntax/parser.arn src/syntax/project.arn src/syntax/resolver.arn src/syntax/checker.arn src/syntax/ir.arn src/syntax/verify.arn src/syntax/emitter.arn
 	build/bootstrap --legacy-names build src/scanner.arn -o $@
 
-build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.h src/typed_json.h src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/walk.h src/filesystem.h src/io.h src/archives.h src/compression.h src/csv.h src/json_stream.h src/sqlite.h src/sql_pool.h src/tcp.h src/http.h src/https.h src/server.h src/streams.h src/temp_clear.h src/temporary.h src/scope.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/ip.h src/bases.h src/timers.h src/clocks.h src/random_at.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/urls.h src/html.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/documentation.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/coverage.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/native_profile.h src/format.h src/embed.awk src/inputs.h src/project.h src/versions.h src/locks.h src/new.h src/inventory.h src/process.h src/format_host.h
+build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.h src/toml.h src/typed_json.h src/json_text.h src/json_values.h src/logging.h src/options.h src/capture.h src/directory.h src/walk.h src/filesystem.h src/io.h src/archives.h src/compression.h src/csv.h src/json_stream.h src/sqlite.h src/sql_pool.h src/tcp.h src/http.h src/https.h src/server.h src/streams.h src/temp_clear.h src/temporary.h src/scope.h src/maps.h src/map_stats.h src/map_expr.h src/sets.h src/set_expr.h src/lists.h src/order.h src/list_expr.h src/strings.h src/bytes.h src/fields.h src/ip.h src/bases.h src/timers.h src/clocks.h src/random_at.h src/random.h src/zone_data.h src/zones.h src/numeric.h src/decimal.h src/code_points.h src/string_ops.h src/urls.h src/html.h src/regex.h src/graphemes.h src/grapheme_data.h src/arc.h src/runtime.h src/driver.h src/native.h src/context.h src/documentation.h src/modules.h src/cache.h src/jobs.h VERSION src/runner.h src/coverage.h src/benchmark.h src/functions.h src/interfaces.h src/records.h src/storage.h src/profile.h src/native_profile.h src/execution_trace.h src/format.h src/embed.awk src/inputs.h src/project.h src/versions.h src/locks.h src/new.h src/inventory.h src/process.h src/format_host.h
 	mkdir -p build
 	python3 -c 'import pathlib; print(*pathlib.Path("src/lsp.py").read_bytes(), 0, sep=",")' > build/lsp.inc
 	printf '#define ARNIE_VERSION "%s"\n' "$$(cat VERSION)" > build/version.inc
@@ -55,6 +55,7 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 	awk -f src/embed.awk src/lists.h > build/lists.inc
 	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h > build/ir.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/native_profile.h").read_bytes(), 0, sep=",")' > build/native_profile.inc
+	python3 -c 'import pathlib; print(*pathlib.Path("src/execution_trace.h").read_bytes(), 0, sep=",")' > build/execution_trace.inc
 	awk -f src/embed.awk src/runtime.h > build/runtime.inc
 	awk -f src/embed.awk src/code_points.h > build/code_points.inc
 	awk -v chunks=32 -f src/embed.awk src/string_ops.h > build/string_ops.inc
@@ -77,6 +78,10 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.84.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.84.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/execution_trace.py build/arnie
+	python3 tests/execution_trace.py build/bootstrap
 	sh tests/milestones/0.83.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.83.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/outbound.py build/arnie

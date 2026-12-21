@@ -1084,6 +1084,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
     bool partial = f->id < 0 && (!strcmp(f->name,"ioWriteSome") || !strcmp(f->name,"ioCopy"));
     bool writes = partial || (f->effect && f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioReplace"));
+    bool trace_io = execution_trace && f->effect && f->id < 0 && !strncmp(f->name,"io",2);
+    if (trace_io) emit("traceRecord(\"%s\",currentTask,0);\n",f->name);
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
     if (!statement) {
         v.id = ++temp;
@@ -1111,6 +1113,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     for (int i=0; i<n; ++i) emit("%sv%d",i || receiver.type >= CALLBACK ? "," : "",args[i]);
     emit(");\n");
     if (writes) emit("#ifdef SIGPIPE\nif(!v%d%s.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,partial ? ".r1" : "",v.id,v.id);
+    if (trace_io) emit("traceRecord(\"return\",currentTask,0);\n");
     resize(args,n,0,sizeof(int));
     if (!targets) temporary(v);
     return v;

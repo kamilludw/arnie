@@ -28,7 +28,7 @@ static void queueWait(TaskQueue *q, QueueWait *wait) {
 
 // After join, unread slots account for every item discarded at close.
 static void queueSummary(TaskQueue *q) {
-    if (q->trace.id)
+    if (tracingTasks && q->trace.id)
         fprintf(stderr,"task queue %zu %zu %zu %zu %zu %zu %llu %zu %llu\\n",
                 q->trace.id,q->capacity,q->next,q->next-q->count,q->peak,
                 q->full.count,(unsigned long long)q->full.ns,
