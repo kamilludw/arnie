@@ -23,6 +23,19 @@ with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / 'test.arn'
     c = path.with_suffix('.c')
     exe = path.with_suffix('')
+    pure = """LEARN IT WELL SERVE(_: string, _: int) bytes
+    TAKE IT BACK bytes.encode("ok")
+
+IT'S SHOWTIME
+    STAY HERE REQ = bytes.encode("")
+    STAY HERE _, _ = ioHttpTest(REQ, NEGATIVE, SERVE)
+"""
+    for prefix, message in [("DO IT ", "E023: unnecessary DO IT"), ("", "E018: callback effect mismatch")]:
+        path.write_text(prefix + pure)
+        p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
+        assert p.returncode == 1 and message in p.stderr, p
+        if not prefix:
+            assert "reachable effect" in p.stderr and "Add DO IT before" not in p.stderr, p
     for statement, diagnostic in [
         ('_, _ = ioHttpTest(1, CANCEL(), REPLY)', 'E010'),
         ('_, _ = ioHttpTest(REQUEST(), 0, REPLY)', 'E010'),
