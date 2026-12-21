@@ -1,6 +1,8 @@
 // Cache checked module bodies. The generated C preamble and declarations
 // remain shared, so changes to global numbering must invalidate all users.
 #include <sys/utsname.h>
+#include <signal.h>
+#include <fcntl.h>
 #include "../build/version.inc"
 #include <unistd.h>
 
@@ -54,10 +56,34 @@ static long length(FILE *f) {
     return n;
 }
 
+// Only reclaim our own temporary name format on a single host. A reused
+// PID or a failed permission check leaves cleanup for another build.
+static void discard_abandoned_writes(void) {
+    DIR *dir = opendir(cache_dir);
+    if (!dir) return;
+    struct dirent *entry;
+    while ((entry = readdir(dir))) {
+        const char *name = entry->d_name;
+        if (strncmp(name,"pending-",8) || name[8]<'1' || name[8]>'9') continue;
+        char *end;
+        errno = 0;
+        long pid = strtol(name+8,&end,10);
+        if (errno || pid>INT_MAX || *end!='-' || strlen(end+1)!=6 ||
+            strspn(end+1,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")!=6)
+            continue;
+        if (kill((pid_t)pid,0)==0 || errno!=ESRCH) continue;
+        struct stat st;
+        if (!fstatat(dirfd(dir),name,&st,AT_SYMLINK_NOFOLLOW) && S_ISREG(st.st_mode))
+            unlinkat(dirfd(dir),name,0);
+    }
+    closedir(dir);
+}
+
 static void prepare_cache(void) {
     struct utsname target;
     if (uname(&target)) cache_error();
     if (!explain && mkdir(cache_dir,0700) && errno != EEXIST) cache_error();
+    if (!explain) discard_abandoned_writes();
     shared_key = tmpfile();
     if (!shared_key || fprintf(shared_key,"arnie " ARNIE_VERSION " %s %s names=%d%d cc -std=c17 -O2\n",
                                target.sysname,target.machine,strict_names,legacy_names)<0) cache_error();
@@ -134,7 +160,8 @@ static void save_cache(void) {
             exit(2);
         }
         long size = entries[id].end-entries[id].start;
-        char *name = join(cache_dir,"pending-XXXXXX");
+        snprintf(leaf,sizeof leaf,"pending-%ld-XXXXXX",(long)getpid());
+        char *name = join(cache_dir,leaf);
         int fd = mkstemp(name);
         FILE *f = fd<0 ? NULL : fdopen(fd,"wb");
         if (!f || fseek(f,sizeof size+sizeof hash,SEEK_SET)) cache_error();
