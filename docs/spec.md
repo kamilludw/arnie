@@ -250,6 +250,11 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.fromInt(N)` | signed decimal string in interpolation format |
 | `int.parse(S)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
 
+The mixed compiler and bootstrap support two pure conversions with an explicit int base B from 2 through 36. Both evaluate their arguments once from left to right and return `NO CHANCE` for an invalid base. Public IR and the independent compiler exclude these calls.
+
+- `int.parseBase(S, B)` returns int?. Read an optional ASCII minus and one or more ASCII digits. Values 0 through 9 use 0–9 and values 10 through 35 use a–z or A–Z. Each value must be below B. Ignore leading zeros and accept negative zero as zero. Reject other bytes including plus, spaces and underscores. No prefix receives special treatment. Return `NO CHANCE` for malformed input or signed 64-bit overflow.
+- `string.fromIntBase(N, B)` returns string? for an int N. Write the shortest lowercase representation of the magnitude with a minus only for negative values. Zero is `0`. Base 10 matches `int.parse` and `string.fromInt` for parsing and formatting respectively.
+
 Search, split, replace, trim and join are pure mixed-compiler and bootstrap calls. The independent compiler and public IR exclude them. S, Q and R are strings. Evaluate arguments once from left to right. Match exact UTF-8 bytes including U+0000, with case sensitivity and no normalization. For nonempty Q, split and replace resume after each match in S, skipping overlaps and never rescanning replacement text.
 
 The four pure prefix and suffix calls evaluate both arguments once, left to right. Compare exact bytes at the requested end, including zeroes, without normalization or case folding. An empty needle always matches. A needle longer than the input never matches. These semantics follow Go's [strings](https://pkg.go.dev/strings#HasPrefix) and [bytes](https://pkg.go.dev/bytes#HasSuffix) operations within each Arnie type's domain. Arnie strings must be valid UTF-8. Use bytes for arbitrary octets.

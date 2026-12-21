@@ -127,6 +127,8 @@ Run `build/arnie run examples/filesystem/inspect.arn` to [list directory entries
 
 Run `build/arnie run examples/functions/apply.arn` to pass a [pure named function](docs/guide.md#named-function-values) to another function. It prints `42`. Run `build/arnie run examples/functions/compose.arn` to double 20, print 40 and return 41 through a composed callback. Try an [inline lambda](docs/guide.md#typed-lambdas) with `build/arnie run examples/functions/lambda.arn` to print `42`. To return a function that remembers a string, run `build/arnie run examples/functions/closure.arn`. It prints `OK` twice. These examples work with the mixed compiler and C bootstrap.
 
+Run `build/arnie run examples/numeric/bases.arn` to [convert signed hexadecimal to binary](docs/guide.md#convert-integer-bases) with checked bases 2 through 36.
+
 Run `build/arnie run examples/numeric/invoice.arn` to [calculate tax in cents](docs/guide.md#decimal-arithmetic).
 
 Run `build/arnie run examples/numeric/distance.arn` to [round a distance and check a conversion](docs/guide.md#checked-numeric-operations).

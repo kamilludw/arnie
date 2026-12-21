@@ -924,6 +924,23 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Convert integer bases
+
+Run `build/arnie run examples/numeric/bases.arn`. The hexadecimal input represents −42. The program prints `-101010` in binary. Guard both results because either base could be invalid.
+
+```text
+IT'S SHOWTIME
+    STAY HERE N = int.parseBase("-002A", 16)
+    WHAT IF THIS IS A DREAM N != NO CHANCE
+        STAY HERE S = string.fromIntBase(N, 2)
+        WHAT IF THIS IS A DREAM S != NO CHANCE
+            TALK TO THE HAND S
+```
+
+Use bases 2 through 36. Input accepts both cases of ASCII letters, an optional minus and leading zeros. Output uses lowercase and removes padding. For example, `-000` becomes `0`. As with decimal parsing, spaces and a plus sign fail.
+
+Compared with Go’s [strconv.ParseInt](https://pkg.go.dev/strconv#ParseInt) and [FormatInt](https://pkg.go.dev/strconv#FormatInt), Arnie fixes the width at 64 signed bits, rejects plus and has no base-zero inference or digit separators. Parsing failures give one absent value without a separate error or a saturated result. Formatting also returns an optional.
+
 ## Replay a draw
 
 Run `build/arnie run examples/random/replay.arn`. Save the seed and index of a failing test case to reproduce it later. The loop prints three draws from seed zero. The last call repeats the second draw, 3980143261097177850.
@@ -1949,6 +1966,8 @@ Sorting and lower-bound search require a scalar list and a pure key function ret
 List chains in the mixed compiler and bootstrap support scalar elements only. The compiler can combine up to eight adjacent stages per pass. Before the final stage it needs inline lambdas using just names, integer or boolean literals, comparisons and boolean operators without grouping. A following stage must use a direct name or lambda and any fold seed there must be a nonnegative decimal integer literal. Arithmetic, indexing and calls in an earlier callback force a pass boundary. Intermediate lists at boundaries can stay alive through the statement. Use a `REPEAT` loop for records, enums or effectful work. The independent compiler and experimental IR do not implement list chains.
 
 Lists hold one scalar, record or enum type. Nested lists, optional elements, whole-list comparison, direct list printing and user generics are unsupported. Slices copy. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
+
+Explicit integer bases require the mixed compiler or bootstrap. Signed 64-bit binary output takes at most 65 bytes including the sign. Parsing checks the entire string for success and allows any number of leading zeros within the string limit.
 
 Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 through 18. The independent compiler and public IR do not support the decimal calls.
 

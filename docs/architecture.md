@@ -78,6 +78,10 @@ The checker emits declaration byte offsets, names and kinds. Uses point to their
 
 The mixed driver and C bootstrap route `doc` through native test generation. During the body pass, `src/documentation.h` matches exported lines to the collected function table in source order and looks up nominal types in the current module. It reads method effects from interface requirements and error variants from the guarded result type. The renderer escapes source text into a temporary file. The runner suppresses its normal report, sends failures to stderr and copies the page to stdout only after the last successful example. A library with no examples still compiles and links a test runner.
 
+## Signed integer bases
+
+The dotted call scan selects `src/decimal.h` for either conversion. The native built-in table checks each argument before emitting the call. Base ten delegates to the existing decimal helpers. For other bases the parser accumulates signed digits with checked multiplication and addition. The formatter divides the signed value and negates only small remainders, so the minimum int needs no positive signed counterpart. It fills a 65-byte buffer backwards and copies the used suffix into one ARC string.
+
 ## Fixed-point decimals
 
 The native built-in table type-checks scalar arguments, evaluates them left to right and returns `OptInt` by value. The dotted-call scan selects `src/decimal.h` independently of checked float helpers. Matching text in strings or comments can also enable it. Parsing borrows the string, accumulates signed digits with checked arithmetic to admit the most negative int, and rejects nonzero excess digits. Rescaling uses a power of ten through 10¹⁸. A signed remainder determines rounding without negating the input. Parsing takes linear time in input bytes, scaling takes at most 18 factor steps and both use constant extra space.

@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.86.1 · Checked integer text conversions
+
+The mixed compiler and bootstrap add [signed integer conversions](./guide.html#convert-integer-bases) for explicit bases 2 through 36. Existing decimal calls are unchanged. Both new calls return optional values. Parsing requires ASCII digits and a signed 64-bit result. Run `make` and `python3 tests/integer_bases.py build/arnie --measure` to check all bases and measure binary, decimal and hexadecimal round trips.
+
 ## 0.86.0 · Apple silicon deployment
 
 The compiler and native programs now target macOS 15.0 on ARM64. Source syntax is unchanged. Regenerate build manifests because the target and flags now include the deployment version. Intel and earlier systems are unsupported. Run `make` and `sh tests/milestones/0.86.0.sh "$PWD/build/arnie"` for a [temporary install and Mach-O check](./guide.html#inspect-a-native-build).

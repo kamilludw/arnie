@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE N = int.parseBase("-002A", 16)
+    WHAT IF THIS IS A DREAM N != NO CHANCE
+        STAY HERE S = string.fromIntBase(N, 2)
+        WHAT IF THIS IS A DREAM S != NO CHANCE
+            TALK TO THE HAND S
