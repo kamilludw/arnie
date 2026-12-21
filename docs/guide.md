@@ -1570,7 +1570,7 @@ IT'S SHOWTIME
 Use a dedicated directory on one machine. This example evicts the only entry and starts two builders with distinct outputs. Both executables print 42.
 
 ```sh
-cache=$(mktemp -d)
+cache=$(mktemp -d) || exit 1
 build/arnie build examples/rebuild.arn -o build/seed --cache "$cache"
 rm "$cache"/*.body
 build/arnie build examples/rebuild.arn -o build/left --cache "$cache" &
@@ -1722,7 +1722,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/precedence.arn` for 7. Then run `build/arnie parse examples/precedence.arn`. Read each row as node number, kind, start byte, end byte and first node in the subtree. Node 3 is the multiplication covering bytes 39 through 43. Its subtree begins at node 1. Node 4 adds that product to node 0.
 
-Run `build/arnie run examples/rebuild.arn` to print 41.
+Run `build/arnie run examples/recovery.arn` to print 41.
 
 ```text
 LEARN IT WELL TWICE(X: int) int
