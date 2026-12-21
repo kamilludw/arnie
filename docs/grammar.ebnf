@@ -248,7 +248,7 @@ builtin     = listCall | mapCall | setCall
             | "bytes", ".", ("parseIP" | "parseCIDR"), "(", expr, ")"
             | "string", ".", ("formatIP" | "formatCIDR"), "(", expr, ")"
             | "bytes", ".", "ipContains", "(", expr, ",", expr, ")"
-            | "bytes", ".", ("length" | "encode" | "fromInt" | "writeVarint"), "(", expr, ")"
+            | "bytes", ".", ("length" | "asset" | "encode" | "fromInt" | "writeVarint"), "(", expr, ")"
             | "bytes", ".", ("baseEncode" | "baseDecode" | "baseEncodeChunks" | "baseDecodeChunks"), "(", expr, ",", expr, ")"
             | "bytes", ".", "readVarint", "(", expr, ",", expr, ")" (* direct two-target binding only *)
             | "bytes", ".", "at", "(", expr, ",", expr, ")"

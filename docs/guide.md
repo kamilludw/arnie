@@ -12,6 +12,24 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Embed a file
+
+Build the example with `build/arnie build examples/assets -o build/note --manifest`. The report lists a digest for `note.txt`. Run `build/note` from the repository root. It prints 6 and 72, the length of `Hello!` and the first byte. You can move the executable without copying the text file.
+
+To make your own project, put `module ICON` and `asset note.txt` on separate lines in `arnie.mod`. End each line with LF. Create `note.txt` with `printf 'Hello!' >note.txt` and save this program beside it as `main.arn`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.asset("note.txt")
+    WHAT IF THIS IS A DREAM DATA != NO CHANCE
+        TALK TO THE HAND bytes.length(DATA)
+        TALK TO THE HAND bytes.at(DATA, 0)
+```
+
+The compiler checks every listed file. An unlisted lookup returns `NO CHANCE`, even when the file exists on disk. Rebuild after editing a file. Use up to 64 explicit paths and 1 MiB total. Keep secrets out of executables.
+
+[Go embed](https://pkg.go.dev/embed) uses source directives and patterns to populate a string, byte slice or filesystem. Arnie uses exact project paths in the root manifest and returns optional immutable bytes. It has no pattern expansion, directory traversal or runtime filesystem interface for assets.
+
 ## Read XML tokens
 
 Run `build/arnie run examples/xml/read.arn` from the repository root. The file contains `<p:note id="7">Tea &amp; cake</p:note>`. The first list holds `start`, `p:note`, `id` and `7`. The next holds `text` and `Tea & cake`. After the end token, an empty list signals EOF.

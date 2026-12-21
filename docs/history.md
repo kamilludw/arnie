@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.85.2 · Reproducible embedded assets
+
+The mixed compiler and bootstrap support [embedded files](./guide.html#embed-a-file) through root `asset PATH` lines and pure `bytes.asset` lookups. Existing projects stay compatible. Older compilers reject the new manifest entries. List up to 64 files totaling 1 MiB. Run `make` and `python3 tests/assets.py build/arnie --measure` for cross-root builds, cache invalidation, size and timing checks.
+
 ## 0.85.1 · Streaming XML tokens
 
 The mixed compiler and bootstrap add guarded `ioXmlRead` and `ioXmlIssue` calls with no grammar changes. [Read XML tokens](./guide.html#read-xml-tokens) from one UTF-8 document with ASCII qualified names, 64 levels and 65,536 bytes per token. Declarations, DTDs and external entities are unsupported. Run `make` and `python3 tests/xml_tokens.py build/arnie --measure` for boundary tests and sibling memory measurements.

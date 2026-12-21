@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/assets` to [embed a file](docs/guide.md#embed-a-file) and read its immutable bytes.
+
 Run `build/arnie run examples/xml/read.arn` to [read XML tokens](docs/guide.md#read-xml-tokens) from a UTF-8 file.
 
 Run `build/arnie run examples/network/multipart.arn` to [read multipart fields and binary uploads](docs/guide.md#read-a-multipart-form) in bounded chunks.

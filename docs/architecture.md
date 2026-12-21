@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Embedded assets
+
+The shared project loader calls `src/assets.h` while reading the root manifest. It checks components with lstat, bounds the aggregate before allocating and keeps each snapshot in compiler storage. The manifest input list supplies output protection and paths for the installed driver's digest pass. The shared cache key includes the relative names, lengths and raw snapshots in declaration order.
+
+The native emitter in `src/records.h` writes one lookup function before the module bodies. Each match compares length then bytes and returns an immortal String header backed by fixed-width octal literals. This preserves embedded zeros and needs no ARC allocation. Lookup scans at most 64 names. The ordinary built-in argument checker handles evaluation order and the optional result.
+
 ## IP addresses
 
 The dotted call scan selects the optional types and `src/ip.h`. The native built-in table uses ordinary value temporaries for argument order and passes allocation sites to parsing and formatting. The parser checks bounded ASCII input and dotted decimal spelling before calling inet_pton on a terminated copy. The renderer chooses the first longest zero run itself to keep output stable across hosts. Membership validates both buffer lengths and the width before comparing whole bytes and masking a possible last partial byte. It allocates nothing and never calls the parser.

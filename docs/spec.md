@@ -139,6 +139,14 @@ An executable has exactly one top-level IT'S SHOWTIME suite. It is effectful and
 
 In the bootstrap a file operand selects only that root file. A directory operand selects all regular .arn files directly inside it. Each import names a nonempty directory relative to that root, even inside dependencies. Legacy dot-separated components use lowercase letters and optional trailing digits or further lowercase letters, obey the 63-byte name bound and exclude reserved names, list and map. The last component binds the qualifier throughout the importing module. Declare it once, before declarations in its file. Cycles, ambiguous or unused imports and imported entries are errors.
 
+### Native embedded assets
+
+After the module line, only the root arnie.mod may interleave `asset PATH` lines with requirements. Use one space and LF. PATH is a unique project-relative name of 1 to 255 ASCII bytes. Separate nonempty components with slash. Allow letters, digits, underscore, hyphen and dot except for the components `.` and `..`. Each intermediate component must be a real directory and the leaf a regular file. Reject symlinks at any component. Check all files during project loading, including unused ones. Allow 64 files and 1,048,576 bytes total, including empty files. The manifest size and compiler storage limits still apply. Invalid paths, duplicates and missing files give E007. Exceeding the count, path or byte limit gives E008.
+
+In the mixed compiler and bootstrap, `bytes.asset(string)` evaluates its argument once and returns optional immutable bytes. Match the exact listed name by byte equality from any module. A miss returns `NO CHANCE`, including outside projects. Empty files are present. Lookup is pure and performs no runtime I/O. Guard the result before use. The independent compiler and public IR omit this operation.
+
+Keep the tree stable throughout compilation. Protect the listed files from output aliases, include them in build reports and invalidate all cached bodies on path, order or content changes. Identical inputs across roots give identical normal generated C. Native executable reproducibility also depends on the host toolchain.
+
 ### Module manifests
 
 The mixed compiler and bootstrap accept `arnie new [DIR [NAME]]`. Defaults are the current directory and APP. The parent must exist. The target must be empty or absent. Create arnie.mod and main.arn with exclusive writes. A write failure can leave a partial project. The command returns 2 on invalid arguments or filesystem errors.
