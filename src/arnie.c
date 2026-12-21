@@ -217,7 +217,7 @@ static bool numeric_call(const char *p, bool decimal) {
     static const char *names[] = {
         "sqrt","log","exp","sin","cos","hypot","fromIntExact","fromFloatExact"
     };
-    static const char *decimals[] = {"parseDecimal","rescaleExact","roundDecimal"};
+    static const char *decimals[] = {"parseBase","fromIntBase","parseDecimal","rescaleExact","roundDecimal"};
     const char **calls = decimal ? decimals : names;
     size_t count = decimal ? sizeof decimals/sizeof *decimals : sizeof names/sizeof *names;
     for (size_t i=0; i<count; ++i) {
@@ -764,6 +764,8 @@ static Value builtin(Type scope, const char *start) {
         {FLOAT,"cos","checked_cos",-1-FLOAT,{FLOAT},1,false,false},
         {FLOAT,"hypot","checked_hypot",-1-FLOAT,{FLOAT,FLOAT},2,false,false},
         {STR,"fromFloat","from_float",STR,{FLOAT},1,false,true},
+        {INT,"parseBase","parse_base",-1-INT,{STR,INT},2,false,false},
+        {STR,"fromIntBase","from_int_base",-1-STR,{INT,INT},2,false,true},
         {INT,"parseDecimal","parse_decimal",-1-INT,{STR,INT},2,false,false},
         {INT,"rescaleExact","rescale_exact",-1-INT,{INT,INT,INT},3,false,false},
         {INT,"roundDecimal","round_decimal",-1-INT,{INT,INT,INT},3,false,false},
