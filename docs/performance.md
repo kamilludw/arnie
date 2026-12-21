@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.86.2 Unicode fields
+
+Run `python3 tests/string_fields.py build/arnie --measure` and repeat with `build/bootstrap`. The test uses ASan and UBSan for correctness and a separate C17 `-O2` probe for allocation counts and timing. Input 0 repeats cat followed by an ASCII space. Input 1 repeats 猫 followed by U+3000. The probe checks every field and releases the result. Each run allocated one string per field and ended with zero live strings. Capacity changes include the initial list allocation.
+
+At edcff35 on Darwin arm64 with Apple Clang 21, the table gives median CPU milliseconds over nine batches after one warmup. Timings include validation and release. These short runs use fixed three-byte fields and exclude input construction. Concurrent work can affect the samples.
+
+| Fields | Capacity changes | ASCII mixed | ASCII bootstrap | Japanese mixed | Japanese bootstrap |
+|---:|---:|---:|---:|---:|---:|
+| 4,096 | 13 | 0.094 | 0.076 | 0.104 | 0.076 |
+| 8,192 | 14 | 0.184 | 0.149 | 0.166 | 0.148 |
+| 16,384 | 15 | 0.380 | 0.290 | 0.286 | 0.298 |
+
+Save the optimized compiler from v0.86.1 and run `make bench BASELINE=/path/to/copy` (2.08 s). Across nine pairs, baseline and candidate medians in milliseconds were 3.5554 and 3.6848 for checking 4,000 bindings, 35.9475 and 35.5996 for native builds and 10.1937 and 10.1964 for execution. Both passed checksum validation, emitted 8,652 bytes of C and produced 33,432-byte executables. The raw report contained no warnings. These workloads omit the new call.
+
+Baseline `make verify` took about 235 s. At edcff35, `make sanitize` took 369.95 s and the subsequent optimized `make verify` took 310.79 s. The focused tests including measurements took 0.48 s for the mixed compiler and 0.41 s for bootstrap. These are single wall times under concurrent load.
+
 ## 0.86.1 Signed integer conversions
 
 Run `python3 tests/integer_bases.py build/arnie --measure` and repeat with `build/bootstrap`. The fixture compares signed extrema, zero and other values with Python in every base from 2 through 36 and rejects overflow in both directions. Generated C runs under ASan and UBSan before a separate C17 `-O2` probe times 200,000 round trips per batch. Each iteration alternates near the signed extrema, allocates a string, parses it, checks the result and releases the string.
