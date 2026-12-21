@@ -919,6 +919,32 @@ Run `./build/arnie run examples/benchmark.arn` to check the answer, 499500. Then
 
 Use a pure block and return an int with `TAKE IT BACK`. Keep printing in the entry. The runner compiles once and skips the entry and tests. Two warmup batches precede nine measured batches. Local initialization inside the block counts towards the time.
 
+## Compare sales and outages
+
+Run `build/arnie run examples/reference.arn`. The first result is 114 from three two-digit sales of 12, 99 and 03 cents. The second is 4 for the longest run of missed heartbeats. Both inputs cross a chunk boundary.
+
+Try the smaller example below. Each call joins the chunks once. Save it as `build/join.arn` and run `build/arnie bench build/join.arn --json`. Expect checksum 6 and 576 allocations over 576 measured operations.
+
+```text
+LEARN IT WELL SIZE(LEFT: string, RIGHT: string) int
+    TAKE IT BACK bytes.length(bytes.encode(string.concat(LEFT, RIGHT)))
+
+LET'S KICK SOME ICE "join"
+    TAKE IT BACK SIZE("129", "903")
+
+IT'S SHOWTIME
+    TALK TO THE HAND SIZE("129", "903")
+```
+
+With Go on PATH, compare all three languages on longer inputs.
+
+```sh
+python3 tests/reference.py build/arnie
+python3 tools/reference.py build/arnie build/reference.json
+```
+
+Read [the measurements](./performance.html#independent-reference-workloads) for the timing units, error cases and differences in allocation accounting.
+
 ## Join strings
 
 Run `./build/arnie run examples/strings.arn`. The first line prints Hello, Ada! and the second prints Hello, Ada. The label keeps its original text after the function returns and after the second concatenation.
@@ -2338,6 +2364,8 @@ ARC reporting covers heap strings and bytes on normal entry completion. Traps by
 Keep interpolation on one line. Test and benchmark titles accept literal text and escapes except `\0`. The formatter preserves literal bytes and normalises spacing inside interpolation expressions. Many parts increase native stack use.
 
 Every concatenation copies both inputs. Repeatedly appending to a growing string can take quadratic time. Heap allocation failure or a size overflow terminates the program. Strings expose no pointers or manual memory management.
+
+Benchmark allocation counts cover direct allocation requests in generated C. They exclude warmups and calls inside libraries. Instrumentation adds work, especially when several tasks allocate at once. The sales and outage examples accept at most 8,192 bytes. They return −1 on invalid input, including an incomplete sales pair.
 
 Tests run serially with no timeout. Processes share the host filesystem and available temporary storage limits captured output. Tests and benchmarks share the declaration budget. Benchmarks also run serially without a timeout. Batch sizes are fixed. The native optimizer can simplify constant work and tiny samples can round to zero.
 

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.92.0 · Independent reference workloads
+
+[Compare sales and outages](./guide.html#compare-sales-and-outages) with independent Go and C programs. Successful benchmark JSON entries add an allocations count across all 576 measured calls. Allow for instrumentation overhead when comparing older timings. Source syntax and ordinary executables are unchanged.
+
+Run `build/arnie bench examples/reference.arn --json`. With Go on PATH run `python3 tests/reference.py build/arnie` for both workloads and their error cases. Inputs use at most 8,192 bytes for valid measurements.
+
 ## 0.91.2 · In-memory filesystem fixtures
 
 [Test files in memory](./guide.html#test-files-in-memory) with ioFixture. Replay library calls against a read-only tree and inject partial transfers, read and close errors. Registration is test-only, with implicit directories and up to 128 path components. Existing syntax and ordinary disk behavior are unchanged. Public IR and independent compilation omit fixtures.

@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Benchmark allocations
+
+The native and IR drivers insert wrappers before the generated runtime in benchmark translations. A relaxed atomic increment records each allocation request because pure functions can fork tasks. All tasks join before the next operation. Each case resets its counter after the warmups and writes the checksum, count and ordered times to its private capture. The parent reads those fields before computing medians. Ordinary builds omit the wrappers.
+
+The optional Python reference harness generates a single benchmark block using the functions in examples/reference.arn. It builds standalone C17 and Go programs in a temporary directory. Their input consists of the same two ASCII chunks. Only the comparison requires Go.
+
 ## Stable priority queues
 
 The native built-in table checks calls and the feature scan selects src/priority.h. A list stores capacity and the next ticket followed by triples of ID, priority and ticket in binary min-heap order. Compare priorities directly, breaking ties by increasing ticket. Push moves parents down and pop moves smaller children up. Each needs O(log n) comparisons. Length and peek take constant time. Runtime checks bound the layout and count without scanning for heap order.

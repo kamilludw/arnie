@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## Independent reference workloads
+
+With Go on PATH, run `python3 tools/reference.py build/arnie build/reference.json`. Run `python3 tests/reference.py build/arnie` to check the report against separate Python calculations. Substitute build/bootstrap for the bootstrap compiler. Go is optional for the normal build and test suite.
+
+All three implementations join two ASCII chunks inside each operation. Sales sums two-digit amounts in cents. Outage returns the longest run of zeroes in a binary heartbeat trace. Both return zero for empty input and −1 for malformed data or more than 8,192 bytes. Sales also rejects odd lengths. The cap bounds every signed 64-bit intermediate. The largest possible sum is 4,096 × 99 = 405,504 and the longest outage is 8,192. Both references test the length before scanning. The driver checks results on split pairs, invalid digits, a split outage, an entirely missing signal and inputs above the cap before recording the two 8,192-byte cases.
+
+Each program runs two warmup batches followed by nine measured batches of 64 calls. Timers exclude compilation, startup and reporting. Arnie counts direct allocation requests with an atomic increment. C counts its one explicit malloc per join. Go measures the process-wide change in runtime.MemStats.Mallocs, which can include runtime activity. Timings include checking and allocation overhead. Arnie checks arithmetic at runtime where needed. The references rely on the input bounds for overflow safety. Go may collect garbage during a batch. The fixed execution order and different accounting costs preclude a language speed ranking.
+
 ## 0.91.2 In-memory filesystem fixtures
 
 Run `python3 tests/fixtures.py build/arnie --measure` and repeat with build/bootstrap. Both builds replayed the same read, exact EOF and walk checks on disk and in memory. Three repetitions per compiler checked that memory registrations stay local to the test and the host sentinel remains unchanged. A separate check confirms that existing handles and child processes retain disk access.

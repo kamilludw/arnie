@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie bench examples/reference.arn --json` to [compare sales and outage calculations with C and Go](docs/guide.md#compare-sales-and-outages).
+
 Run `python3 tests/reliability.py build/arnie --measure` to [check a running service and editor](docs/guide.md#check-a-running-service-and-editor).
 
 Run `build/arnie run examples/collections/priority.arn` to [schedule jobs by priority](docs/guide.md#schedule-jobs-by-priority).
