@@ -112,3 +112,96 @@ static List text_regex(String *s, String *pattern) {
     }
     return result;
 }
+
+// Ordered active instructions. Earlier starts win, then greedy paths.
+// Paths reaching the same instruction have identical possible continuations.
+typedef struct {
+    int n, index[RX_LIMIT+1];
+    unsigned char seen[RX_LIMIT+1];
+    RxMatch path[RX_LIMIT+1];
+} RxRow;
+
+static void rx_add(RxRow *row, RxOp *ops, int count, int i, RxMatch m,
+                   int64_t pos, int eof) {
+    for (; !row->seen[i]; ++i) {
+        row->seen[i] = 1;
+        if (i == count || ops[i].kind == RX_CHAR || ops[i].kind == RX_ANY) {
+            row->index[row->n] = i;
+            row->path[row->n++] = m;
+            if (i == count || (ops[i].repeat != '*' && ops[i].repeat != '?')) break;
+        } else if (ops[i].kind == RX_SAVE) m.offset[ops[i].value] = pos;
+        else if (ops[i].kind == RX_BEGIN ? pos != 0 : !eof) break;
+    }
+}
+
+static List text_regex_all(String *s, String *pattern, int64_t limit) {
+    RxOp ops[RX_LIMIT];
+    int groups = 0, count = rx_parse(pattern,ops,&groups);
+    List result = {0};
+    if (count < 0 || limit < 0) {
+        int64_t error = count < 0 ? count : -4;
+        return list_append(result,&error,sizeof error,SCALAR_INT);
+    }
+    const unsigned char *bytes = (const unsigned char *)s->bytes;
+    RxRow rows[2], *row = rows, *next = rows+1;
+    size_t at = 0;
+    int64_t pos = 0, previous = -1;
+    while (limit) {
+        RxMatch best = {{0,-1}};
+        size_t end = at;
+        row->n = 0;
+        memset(row->seen,0,sizeof row->seen);
+        for (;;) {
+            if (best.offset[1] < 0)
+                rx_add(row,ops,count,0,(RxMatch){{pos}},pos,at == s->length);
+            size_t after = at;
+            uint32_t cp = at < s->length ? next_scalar(bytes,&after) : 0;
+            next->n = 0;
+            memset(next->seen,0,sizeof next->seen);
+            for (int k=0; k<row->n; ++k) {
+                int i = row->index[k];
+                RxMatch m = row->path[k];
+                if (i == count) {
+                    if (best.offset[1] < 0 || m.offset[0] <= best.offset[0]) {
+                        best = m;
+                        best.offset[1] = pos;
+                        end = at;
+                    }
+                    continue;
+                }
+                if (at == s->length || (best.offset[1] >= 0 && m.offset[0] > best.offset[0]))
+                    continue;
+                RxOp op = ops[i];
+                if (op.kind == RX_CHAR && op.value != cp) continue;
+                if (op.repeat == '*' || op.repeat == '+')
+                    rx_add(next,ops,count,i,m,pos+1,after == s->length);
+                rx_add(next,ops,count,i+1,m,pos+1,after == s->length);
+            }
+            if (at == s->length || (best.offset[1] >= 0 && !next->n)) break;
+            RxRow *swap = row;
+            row = next;
+            next = swap;
+            at = after;
+            ++pos;
+        }
+        if (best.offset[1] < 0) break;
+        // Restore the winning boundary after any speculative lookahead.
+        pos = best.offset[1];
+        at = end;
+        if (pos != previous) {
+            for (int i=0; i<2*(groups+1); ++i) {
+                List appended = list_append(result,&best.offset[i],sizeof(int64_t),SCALAR_INT);
+                arcList(result,0);
+                result = appended;
+            }
+            previous = pos;
+            --limit;
+        }
+        if (best.offset[0] == pos) {
+            if (at == s->length) break;
+            next_scalar(bytes,&at);
+            ++pos;
+        }
+    }
+    return result;
+}

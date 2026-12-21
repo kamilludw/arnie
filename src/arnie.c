@@ -297,7 +297,8 @@ static void next_line(void) {
                     !strncmp(p,"formEncode",10) || !strncmp(p,"formDecode",10) ||
                     !strncmp(p,"queryEncode",11) || !strncmp(p,"queryDecode",11))
                     has_lists = has_urls = true;
-                if (!strncmp(p,"regex",5) && p[5+strspn(p+5," ")] == '(')
+                if ((!strncmp(p,"regex",5) && p[5+strspn(p+5," ")] == '(') ||
+                    (!strncmp(p,"regexAll",8) && p[8+strspn(p+8," ")] == '('))
                     has_lists = has_regex = true;
                 if (!strncmp(p,"tomlDecode",10) || !strncmp(p,"tomlIssue",9) || !strncmp(p,"tomlWrite",9))
                     has_toml = has_codec = has_optional = has_lists = has_maps = has_json = true;
@@ -738,6 +739,7 @@ static Value builtin(Type scope, const char *start) {
         {STR,"formEncode","form_encode",-1-STR,{LIST+STR},1,false,true},
         {STR,"queryEncode","query_encode",STR,{STR},1,false,true},
         {STR,"queryDecode","query_decode",-1-STR,{STR},1,false,true},
+        {STR,"regexAll","text_regex_all",LIST+INT,{STR,STR,INT},3,false,false},
         {STR,"regex","text_regex",LIST+INT,{STR,STR},2,false,false},
         {STR,"search","text_search",-1-INT,{STR,STR},2,false,false},
         {STR,"fields","text_fields",LIST+STR,{STR},1,false,true},
