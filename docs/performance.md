@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.91.0 Long-running reliability
+
+On Darwin arm64 run `python3 tests/reliability.py build/arnie --measure` and repeat with build/bootstrap. Omit --measure for the three-batch smoke test. The sustained run warms up with one batch per process and measures 100 more. Each service batch sends 500 loopback requests with a pair of tasks joined per request. Half return 503. All return 42. A final successful request completes the accept limit and checks the total. Each editor batch alternates 25 E010 type errors with 25 valid revisions. Both paths check every result and process exit. There were no unexpected errors.
+
+| Compiler and elapsed time | Process | RSS range (KiB) | First to last batch median (ms) | Drift |
+| --- | --- | ---: | ---: | ---: |
+| v0.90.2 mixed, 31.097 s | Service | 1,552 | 0.0904 to 0.1030 | +14.0% |
+| | Editor | 19,648–19,712 | 3.9824 to 3.9098 | −1.8% |
+| 9a6ecd2 mixed, 30.867 s | Service | 1,552 | 0.1001 to 0.0999 | −0.2% |
+| | Editor | 19,696–19,744 | 3.6351 to 3.8003 | +4.5% |
+| 9a6ecd2 bootstrap, 31.112 s | Service | 1,552 | 0.1047 to 0.0909 | −13.2% |
+| | Editor | 19,728–19,824 | 3.4565 to 3.5042 | +1.4% |
+
+All idle samples had four numeric file descriptors. The probe fails on a changed count or if both final RSS samples exceed the first by more than 15% and 4 MiB. These are coarse checks using lsof and ps. They exclude transient compiler children and cannot rule out smaller leaks. Timings include client overhead and concurrent suite work. Drift compares only two batches and carries no speed guarantee. The separate milestone script replays the same malformed batch that terminated both v0.90.2 servers and verifies recovery at the original version number plus one.
+
+On Darwin arm64 with Apple Clang 21, `make verify` took 330.65 s on v0.90.2. At 9a6ecd2, `make sanitize` took 439.37 s and the subsequent optimized `make verify` took 331.45 s. All three runs emitted the same three memcpy macro redefinition warnings in probe.c.
+
+Run `make bench BASELINE=/path/to/v0.90.2/build/arnie` (2.063 s here). Across nine pairs, baseline and candidate medians in milliseconds were 3.6553 and 3.6036 checking 4,000 bindings, 10.8089 and 10.6352 formatting them, 35.6047 and 35.8810 building and 10.1626 and 10.2447 running the recurrence. Both passed output checks with 9,983 generated C bytes, 33,432 native executable bytes and 1,809,016 compiler bytes. The report contained no warnings. This benchmark does not exercise the editor.
+
 ## 0.90.2 Stable priority queues
 
 Run `python3 tests/priority.py build/arnie --measure` and repeat with build/bootstrap. Both compared 320 operations against a stable sorted list under ASan and UBSan. The milestone script and focused test including measurements took 1.108 s mixed and 1.115 s bootstrap on Darwin arm64.
