@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE PAIR = string.cut("path=images/a=b.jpg", "=")
+    WHAT IF THIS IS A DREAM list.length(PAIR) == 2
+        TALK TO THE HAND PAIR[1]
+        STAY HERE FILE = string.cutLast(PAIR[1], "/")
+        WHAT IF THIS IS A DREAM list.length(FILE) == 2
+            TALK TO THE HAND FILE[1]

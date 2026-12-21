@@ -18,18 +18,71 @@ static size_t text_next(String *s, size_t i) {
     return i;
 }
 
+static List text_append_slice(List result, String *s, size_t lo, size_t hi, int line, int column, size_t start, size_t end) {
+    static String empty = {.bytes=""};
+    String *part = lo == hi ? &empty : slice(s,lo,hi,line,line,column,start,end);
+    List next = list_append(result,&part,sizeof part,TEXT_STRING);
+    arc(part,0);
+    arcList(result,0);
+    return next;
+}
+
+// KMP keeps the input cursor moving forward even across overlapping matches.
+static size_t text_cut_position(String *s, String *sep, int last) {
+    size_t n = sep->length;
+    if (!n) return last ? s->length : 0;
+    if (n > s->length) return SIZE_MAX;
+    if (n == 1) {
+        if (!last) return text_find(s,sep,0);
+        for (size_t i=s->length; i; --i)
+            if (s->bytes[i-1] == sep->bytes[0]) return i-1;
+        return SIZE_MAX;
+    }
+    if (n > SIZE_MAX/sizeof(size_t)) abort();
+    size_t *prefix = malloc(n*sizeof *prefix);
+    if (!prefix) abort();
+    prefix[0] = 0;
+    for (size_t i=1, j=0; i<n; ++i) {
+        while (j && sep->bytes[i] != sep->bytes[j]) j = prefix[j-1];
+        if (sep->bytes[i] == sep->bytes[j]) ++j;
+        prefix[i] = j;
+    }
+    size_t pos = SIZE_MAX;
+    for (size_t i=0, j=0; i<s->length; ++i) {
+        while (j && s->bytes[i] != sep->bytes[j]) j = prefix[j-1];
+        if (s->bytes[i] == sep->bytes[j]) ++j;
+        if (j == n) {
+            pos = i+1-n;
+            if (!last) break;
+            j = prefix[n-1];
+        }
+    }
+    free(prefix);
+    return pos;
+}
+
+static List text_cut_pair(String *s, String *sep, int last, int line, int column, size_t start, size_t end) {
+    size_t pos = text_cut_position(s,sep,last);
+    if (pos == SIZE_MAX) return (List){0};
+    List result = text_append_slice((List){0},s,0,pos,line,column,start,end);
+    return text_append_slice(result,s,pos+sep->length,s->length,line,column,start,end);
+}
+
+static List text_cut(String *s, String *sep, int line, int column, size_t start, size_t end) {
+    return text_cut_pair(s,sep,0,line,column,start,end);
+}
+
+static List text_cut_last(String *s, String *sep, int line, int column, size_t start, size_t end) {
+    return text_cut_pair(s,sep,1,line,column,start,end);
+}
+
 static List text_split(String *s, String *sep, int line, int column, size_t start, size_t end) {
     List result = {0};
     size_t lo = 0;
     while (sep->length || lo < s->length) {
         size_t pos = sep->length ? text_find(s,sep,lo) : text_next(s,lo);
         size_t hi = pos == SIZE_MAX ? s->length : pos;
-        static String empty = {.bytes=""};
-        String *part = lo == hi ? &empty : slice(s,lo,hi,line,line,column,start,end);
-        List next = list_append(result,&part,sizeof part,TEXT_STRING);
-        arc(part,0);
-        arcList(result,0);
-        result = next;
+        result = text_append_slice(result,s,lo,hi,line,column,start,end);
         if (pos == SIZE_MAX) break;
         lo = hi + sep->length;
     }
