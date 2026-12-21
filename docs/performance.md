@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.89.1 Quoted strings
+
+Run `python3 tests/quote.py build/arnie --ir --measure` and repeat with build/bootstrap without --ir. Both builds round-tripped 148 generated strings through the source parser and library with ASan and UBSan. A separate C17 -O2 probe counts malloc requests for temporary storage and the returned string including its header and terminator. It excludes input construction, allocator metadata and ARC instrumentation. Each round trip verifies equality and zero live strings after release.
+
+For 4,096 copies of a, both builds allocated 12,317 bytes to quote and 8,218 bytes to decode the 4,098-byte spelling (3.01 and 2.01 bytes per input byte respectively). For 4,096 zero bytes they allocated 16,413 and 12,314 bytes respectively, with 8,194 quoted bytes (4.01 and 1.50 bytes per input byte). On Darwin arm64 the milestone script and focused tests with measurements excluding --ir took 0.753 s mixed and 0.530 s bootstrap.
+
 ## 0.89.0 Native build profiles
 
 Run `python3 -B tests/build_profiles.py build/arnie --manifest --corpus --measure`. Repeat with build/bootstrap and omit --manifest. Each compiler matched exit status, stdout and stderr across profiles for 221 programs and matched 17 rejections. These 238 files cover examples, legacy fixtures and compiler sources. The scanner reads hello.arn. The CLI greeting runs without its required argument and returns 2. Standalone module fragments and private driver calls can fail as program roots. This comparison exercises one invocation per accepted source. Separate checks require status 1 and exact line 3 diagnostics for integer overflow, division by zero and list bounds. Two release builds of examples/runtime/contract.arn as main.arn with identical executable names in separate roots matched byte for byte. Repeat debug builds can differ in Mach-O metadata.

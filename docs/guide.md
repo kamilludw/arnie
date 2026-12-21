@@ -1190,6 +1190,24 @@ IT'S SHOWTIME
 
 An empty list means no match. A single negative integer reports invalid syntax (−1), more than 128 pattern code points (−2) or more than eight groups (−3). Use `.` for any scalar and `*`, `+` or `?` after one literal or dot. Group repetition, alternatives and character classes are unsupported. See [pattern rules](./spec.html#regular-expressions).
 
+## Quote and unquote a string
+
+Run `build/arnie run examples/text/quote.arn`. The first line shows the exact spelling you can paste into Arnie source. The second confirms that decoding kept every byte, including the zero before the braces.
+
+```text
+IT'S SHOWTIME
+    STAY HERE TEXT = "猫\0\{NAME\} \"yes\""
+    STAY HERE LITERAL = string.quote(TEXT)
+    TALK TO THE HAND LITERAL
+    STAY HERE VALUE = string.unquote(LITERAL)
+    WHAT IF THIS IS A DREAM VALUE != NO CHANCE
+        TALK TO THE HAND VALUE == TEXT
+```
+
+Write `\0` for one zero byte. In `"\07"` the second character is the digit 7. Use `"\\0"` for a backslash followed by 0. Raw zero bytes remain invalid in source.
+
+Check the optional result before use. Surrounding spaces, a second expression or an unfinished escape give `NO CHANCE`. Braces inside the input are data. Decoding never evaluates code between them.
+
 ## Find successive matches
 
 Run `build/arnie run examples/text/matches.arn`. The limit counts matches. With one group, read four numbers at a time. The first four give the range [0, 3) for 猫aa and [1, 3) for aa. The next four give [4, 6) and [5, 6). The third match exceeds the limit.

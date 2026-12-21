@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.89.1 · Quoted string conversions
+
+The mixed compiler and bootstrap add [string.quote and string.unquote](./guide.html#quote-and-unquote-a-string). String expressions now accept `\0` for one zero byte, including before digits. Earlier compilers reject this escape. Raw source NUL and escaped zero in test or benchmark names remain invalid. Decoding accepts one double-quoted value and never evaluates interpolation. Independent compilation and public IR omit the new calls.
+
+Run `build/arnie run examples/text/quote.arn` and `python3 tests/quote.py build/arnie --ir --measure`. Repeat the test with build/bootstrap and omit --ir. See [allocation costs](./performance.html#0891-quoted-strings).
+
 ## 0.89.0 · Optimised release builds
 
 [Native builds](./guide.html#choose-a-native-build-profile) accept `--debug` and `--release` in the mixed compiler and bootstrap. Existing builds keep release optimization. Both modes retain checked arithmetic and indexing. The manifest records the optimization flag. Independent compilation, source syntax and instrumentation commands are unchanged.

@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Quoted strings
+
+The bootstrap and mixed compiler share the escape table in `src/literal.h` with generated code for `string.quote` and `string.unquote`. The scanner recognises `\0` and the C and IR emitters write fixed-width octal bytes with explicit lengths. Test names use C strings and reject escaped zero. The runtime decoder reads bytes between delimiters without entering the expression parser. Each conversion scans once into temporary storage, copies into an ARC string and frees the buffer. Invalid input keeps no partial result.
+
 ## Native optimization
 
 The shared C driver consumes the build selector before dispatch to the mixed driver or bootstrap. It skips paired options and their operands to distinguish selectors from output and directory names. The selected flag feeds both the cc argument list and the embedded manifest writer. The body cache stores generated C before native optimization, so both profiles can reuse one entry. The fixed `-O2` in the historical cache key identifies the default toolchain configuration. It never selects a native flag or caches machine code. Runtime checks remain in the same C translation unit.

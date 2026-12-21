@@ -1,0 +1,2 @@
+"猫\0\{NAME\} \"yes\""
+AFFIRMATIVE
