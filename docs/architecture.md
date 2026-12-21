@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native optimization
+
+The shared C driver consumes the build selector before dispatch to the mixed driver or bootstrap. It skips paired options and their operands to distinguish selectors from output and directory names. The selected flag feeds both the cc argument list and the embedded manifest writer. The body cache stores generated C before native optimization, so both profiles can reuse one entry. The fixed `-O2` in the historical cache key identifies the default toolchain configuration. It never selects a native flag or caches machine code. Runtime checks remain in the same C translation unit.
+
 ## Runtime linkage
 
 The C emitter embeds `src/runtime.h` in ordinary programs. Its ABI helpers have internal linkage by default. Defining `ARNIE_EXTERNAL_RUNTIME` selects external declarations. A separately compiled `src/runtime.c` exports the same implementations. The entry point checks the provider before setting up arguments, profiling, tracing or executing the body. The compiler and embedded arithmetic wrapper share the checked operation used for constant folding.

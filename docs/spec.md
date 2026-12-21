@@ -209,6 +209,8 @@ Use a trusted directory dedicated to Arnie on one host with a shared process ID 
 
 Append `--jobs N` to build (after output and cache options) or emit-c. N is a decimal integer from 1 through 32. The default is one. Only body checks and emission run concurrently. The compiler reports the first error in serial order. Build accepts a further `--stats` to print peak outstanding body jobs as JSON on stderr after successful checking. Serial mode counts one body pass even for a warm cache.
 
+The mixed compiler and bootstrap accept one optional `--debug` or `--release` after output, cache and job options (including stats) and before any manifest option. Debug selects `-O0`. Release and omitted selection use `-O2`. Each selects only the native optimization level. Preserve arithmetic and bounds checks, trap lines and generated C. The mixed driver's manifest records the selected compiler flag. Repeating or combining selectors, including with instrumentation (`--trace` or `--profile`), is a usage error. Option operands may still be named like selectors. Independent compilation omits these selectors. Reproducibility covers flag selection and generated C. Executable bytes depend on the host linker, and even repeat debug builds can differ in Mach-O UUID and signature bytes.
+
 The installed driver accepts one final build option, `--manifest` or `--verify-manifest JSON`. After successful linking, --manifest writes one compact ASCII JSON object with sorted keys and a final LF to stdout. Schema 1 records target (the explicit deployment triple), toolchain (Arnie version, first cc --version line and compilation flags), inputs (paths relative to the entry directory or directory root) and artifacts (c and executable). Each input and artifact value is a lowercase SHA-256 digest of the original bytes. Output paths and timestamps are omitted.
 
 Verification regenerates C and reads the existing executable without linking or running it. Require byte equality with the canonical report. Success is silent. Differences return 1 and malformed JSON or host failures return 2. Neither mode authenticates the report. Inputs must remain unchanged throughout compilation and hashing.
@@ -841,7 +843,7 @@ The emitter may select runtime helpers by operation and print directly from an a
 
 `run FILE [-- ARG...]` accepts zero or more arguments after a literal double dash. Without it, FILE must be last. The driver passes the argument bytes unchanged as separate entries following the executable name. The ordinary ioArgument encoding rules apply. Neither compiler options nor shell syntax are interpreted after the delimiter.
 
-Check and emit-c require no external compiler. Build and run send generated C to cc on standard input with -std=c17 and -O2. A source rejection returns 1. Invalid usage, compiler failures and driver errors return 2. Run propagates the program exit status or 128 plus its terminating signal. Cleanup failures after a successful run return 2. An earlier child failure takes precedence.
+Check and emit-c require no external compiler. Build and run send generated C to cc on standard input with -std=c17 and -O2 by default. A source rejection returns 1. Invalid usage, compiler failures and driver errors return 2. Run propagates the program exit status or 128 plus its terminating signal. Cleanup failures after a successful run return 2. An earlier child failure takes precedence.
 
 ## Compiler comparison and frozen bootstrap subset
 

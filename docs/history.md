@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.89.0 · Optimised release builds
+
+[Native builds](./guide.html#choose-a-native-build-profile) accept `--debug` and `--release` in the mixed compiler and bootstrap. Existing builds keep release optimization. Both modes retain checked arithmetic and indexing. The manifest records the optimization flag. Independent compilation, source syntax and instrumentation commands are unchanged.
+
+Run `sh tests/milestones/0.89.0.sh "$PWD/build/arnie"` and `python3 -B tests/build_profiles.py build/arnie --manifest --corpus --measure`. See [profile measurements](./performance.html#0890-native-build-profiles).
+
 ## 0.88.2 · Repeated regular expression matches
 
 The mixed compiler and bootstrap add [string.regexAll](./guide.html#find-successive-matches) for nonoverlapping matches with a nonnegative result limit. Each result includes whole-match and capture ranges in code points. The existing dialect, eight-group limit and single-match call are unchanged. Independent compilation and public IR omit this call.

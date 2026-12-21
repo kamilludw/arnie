@@ -12,6 +12,26 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Choose a native build profile
+
+Build the same program with and without native optimization. The last valid index selects a value one below the largest signed integer.
+
+```text
+IT'S SHOWTIME
+    STAY HERE VALUES = [0, 9223372036854775806]
+    TALK TO THE HAND VALUES[1] + 1
+```
+
+```sh
+build/arnie build examples/runtime/profiles.arn -o build/debug --debug
+build/arnie build examples/runtime/profiles.arn -o build/release --release --manifest > build/release.json
+build/debug
+build/release
+build/arnie build examples/runtime/profiles.arn -o build/release --release --verify-manifest build/release.json
+```
+
+Both programs print 9223372036854775807. Debug selects `-O0` without adding debug symbols. Release uses the existing `-O2` default. To see a checked failure, change the index to 2 in a copy and rebuild. Both programs stop at line 3 with a list bounds error. The final command above silently checks the recorded flags, inputs and artifacts.
+
 ## Inspect a native build
 
 Use macOS 15.0 or later on Apple silicon. The supported build configuration uses Apple Clang 21.0.0 and macOS SDK 27.3. Check your versions with `cc --version` and `xcrun --sdk macosx --show-sdk-version`. Other combinations are unverified. The SDK version describes the build tools. The deployment target sets the earliest macOS version the executable can load on.

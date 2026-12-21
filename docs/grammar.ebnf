@@ -6,6 +6,8 @@
 (* string.fields uses the existing qualified built-in call syntax. *)
 (* The Apple silicon deployment target is fixed outside the source grammar. *)
 
+(* Build selectors --debug and --release affect native optimization only. *)
+
 (* Native build --profile instruments declarations and entry without changing syntax. *)
 
 (* Native test --deterministic uses existing test blocks, calls and task suites. *)
