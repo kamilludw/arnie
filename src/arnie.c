@@ -20,7 +20,7 @@ static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool native_profile, execution_trace;
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_toml, has_codec, has_json, has_numeric, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -258,10 +258,12 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_zones || !has_random) && (p=strchr(p,'.'));) {
-                if (!has_zones || !has_random) {
+            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+                if (!has_priority || !has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
+                    if (end-cur >= 8 && !memcmp(end-8,"priority",8) &&
+                        (end-cur == 8 || !word(end[-9]))) has_priority = has_lists = true;
                     if (end-cur >= 6 && !memcmp(end-6,"random",6) &&
                         (end-cur == 6 || !word(end[-7]))) has_random = true;
                     if (end-cur >= 4 && !memcmp(end-4,"time",4) &&
@@ -676,7 +678,9 @@ static Value string_expression(const char *start) {
 }
 
 // All operands become temporaries before the generated runtime call.
-enum { TIME_SCOPE = -100, RANDOM_SCOPE = -101 };
+enum { TIME_SCOPE = -100, RANDOM_SCOPE = -101, PRIORITY_SCOPE = -102 };
+static const char *assignment_rhs;
+static int assignment_id;
 static Value typed_codec(const char *start, bool toml, bool write, bool issue) {
     if (!take("(")) fail(4,"expected a built-in call");
     Value arg = read_value(expr(1));
@@ -718,6 +722,11 @@ static Value builtin(Type scope, const char *start) {
         bool checked, allocates;
     } Builtin;
     static const Builtin calls[] = {
+        {PRIORITY_SCOPE,"new","priority_new",LIST+INT,{INT},1,false,false},
+        {PRIORITY_SCOPE,"length","priority_length",INT,{LIST+INT},1,false,false},
+        {PRIORITY_SCOPE,"push","priority_push",LIST+INT,{LIST+INT,INT,INT},3,false,false},
+        {PRIORITY_SCOPE,"pop","priority_pop",LIST+INT,{LIST+INT},1,false,false},
+        {PRIORITY_SCOPE,"peek","priority_peek",-1-INT,{LIST+INT},1,false,false},
         {RANDOM_SCOPE,"at","random_at",INT,{INT,INT},2,false,false},
         {RANDOM_SCOPE,"entropy","random_entropy",-1-INT,{0},0,false,false},
         {TIME_SCOPE,"wall","wall_ms",-1-INT,{0},0,false,false},
@@ -845,6 +854,8 @@ static Value builtin(Type scope, const char *start) {
         emit("location(%d,%zu,%zu);\n",site.column,site.start,site.end);
     emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,op->runtime);
     for (int i=0; i<op->arity; ++i) emit("%sv%d",i ? "," : "",args[i].id);
+    if (scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT)
+        emit(",%d",start == assignment_rhs && args[0].id == assignment_id && !more());
     if (op->checked) emit(",%d",site.line);
     if (op->allocates) emit(",%d,%d,%zu,%zu",site.line,site.column,site.start,site.end);
     emit(");\n");
@@ -989,6 +1000,11 @@ static Value atom(Type context) {
         if (!take(")")) fail(5,"missing closing parenthesis");
         emit("int64_t v%d = taskSnapshot(&d%d);\n",++temp,handle);
         return (Value){.type=INT,.id=temp};
+    }
+    cur = prefix;
+    if (take("priority") && !imported(module,"priority") && !find("priority")) {
+        spaces();
+        if (*cur == '.') return builtin(PRIORITY_SCOPE,prefix);
     }
     cur = prefix;
     if (take("random") && !imported(module,"random") && !find("random")) {
@@ -1389,7 +1405,11 @@ static void assign(void) {
     if (*cur && strchr("+-*/",*cur)) op = *cur++;
     if (*cur != '=' || cur[1] == '=') fail(3,"expected assignment");
     cur++;
+    spaces();
+    assignment_rhs = cur;
+    assignment_id = l->v.id;
     Value v = expected_expr(1,l->v.type);
+    assignment_rhs = NULL;
     if (op) {
         check_result(l,span(start,strlen(s)),"unchecked result");
         l->read = true;
@@ -1819,6 +1839,9 @@ static void emit_bodies(void) {
             current = NULL;
             if (execution_trace) emit("traceReport();\n");
             if (native_profile) emit("profileEnd(profileRows,%d);\n",function_count+1);
+            if (!bench && !in_test && has_priority)
+                emit("#ifdef ARNIE_PRIORITY_STATS\nfprintf(stderr,\"PRIORITY comparisons=%%zu%%c\","
+                     "priority_comparisons,10);\n#endif\n");
             if (!bench && !in_test && has_lists)
                 emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","
                      "list_copied_bytes,list_capacity_changes,10);\n#endif\n");
