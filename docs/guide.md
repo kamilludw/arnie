@@ -2253,11 +2253,9 @@ IT'S SHOWTIME
 
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
-### Fixture limits
+## Current limits
 
 Use relative paths of up to 128 components and short read limits of 0–65,536 bytes. Fixtures cover regular files and implicit directories. Host handles opened earlier and subprocesses remain outside the tree. See the [fixture contract](./spec.html#in-memory-file-tests).
-
-## Current limits
 
 Priority queues accept capacities from 1 to 65,536. Each queue accepts at most 2^63 − 1 insertions between empty states. Only the native mixed compiler and bootstrap support these calls.
 

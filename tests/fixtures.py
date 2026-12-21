@@ -128,6 +128,38 @@ COME OVER AND FIND OUT "faults"
         NO FEAR NEGATIVE
 """
 
+boundary = """COME OVER AND FIND OUT "boundary"
+    STAY HERE H, OPEN = ioReader("host")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        NO FEAR ioFixture("aa", bytes.encode("1"), 0, -1, NEGATIVE) == NO CHANCE
+        NO FEAR ioFixture("a/f", bytes.encode("2"), 0, -1, NEGATIVE) == NO CHANCE
+        STAY HERE DATA, ERR = ioReadSome(H, 8)
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            NO FEAR DATA == bytes.encode("safe")
+        I GUESS NOT
+            NO FEAR NEGATIVE
+        NO FEAR ioClose(H) == NO CHANCE
+    I GUESS NOT
+        NO FEAR NEGATIVE
+    STAY HERE STATUS, OUTPUT, CUT, ISSUE = ioRun(["/bin/cat", "host"], [], 8)
+    WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+        NO FEAR STATUS == 0 && !CUT && OUTPUT == bytes.encode("safe")
+    I GUESS NOT
+        NO FEAR NEGATIVE
+    STAY HERE NAMES, DIR = ioDirectory(".")
+    WHAT IF THIS IS A DREAM DIR == NO CHANCE
+        REPEAT NAME in NAMES
+            TALK TO THE HAND NAME
+    I GUESS NOT
+        NO FEAR NEGATIVE
+    STAY HERE PATHS, GLOB = ioGlob(".", "a/*", 2, 8)
+    WHAT IF THIS IS A DREAM GLOB == NO CHANCE
+        REPEAT PATH in PATHS
+            TALK TO THE HAND PATH
+    I GUESS NOT
+        NO FEAR NEGATIVE
+"""
+
 with tempfile.TemporaryDirectory() as tmp:
     root = Path(tmp)
     source = root / "case.arn"
@@ -144,6 +176,7 @@ with tempfile.TemporaryDirectory() as tmp:
         out = run("test", memory + faults).stdout
         assert "1\n2\n" in out and "2 passed, 0 failed" in out, out
         assert (root / "host").read_text() == "safe"
+    assert run("test", boundary).stdout == "PASS boundary\na\naa\na/f\n1 passed, 0 failed\n"
     assert "E010" in run("check", memory.replace("0, -1", "NEGATIVE, -1"), 1).stderr
     assert "test block" in run("check", "IT'S SHOWTIME\n    STAY HERE E = " +
                                'ioFixture("a", bytes.encode(""), 0, -1, NEGATIVE)\n', 1).stderr
