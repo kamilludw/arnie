@@ -842,10 +842,17 @@ static void load_captures(CaptureScope *scope, bool drop) {
     }
 }
 
+static void check_callback_effect(Span at, bool effect, Function *expected) {
+    if (effect != expected->effect)
+        report(18,at,expected->decl,"callback effect mismatch",NULL,NULL,
+               expected->effect ? "Pass a DO IT callback with a reachable effect. The annotation alone is insufficient."
+                                : "Pass a pure callback.");
+}
+
 static Value lambda_argument(Type t, char *start, bool effect, bool mapping) {
     Function *expected = &callbacks[t-CALLBACK];
     Function fn = {.decl=expression(start),.effect=effect,.id=-1,.result=expected->result};
-    if (effect != expected->effect) diagnostic(18,fn.decl,expected->decl,"callback effect mismatch");
+    check_callback_effect(fn.decl,effect,expected);
     int id = ++temp;
     CaptureScope scope = {.parent=captures,.outer=locals,.names=local_names};
     captures = &scope;
@@ -999,7 +1006,7 @@ static Value callback_argument(Type t, bool mapping) {
             last = next;
         } while (take("=>"));
     }
-    if (effect != expected->effect) diagnostic(18,use,expected->decl,"callback effect mismatch");
+    check_callback_effect(use,effect,expected);
     if (mapping && last->result >= INT && last->result < VOID) {
         t = unary_shape[expected->params[0].type][last->result];
         expected = &callbacks[t-CALLBACK];
