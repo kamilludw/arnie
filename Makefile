@@ -92,6 +92,8 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/lsp.py sr
 test: build/arnie build/independent
 	sh tests/milestones/0.92.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.92.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/bench_allocations.py build/arnie bench bench-ir
+	python3 tests/bench_allocations.py build/bootstrap bench
 	build/arnie fmt examples/reference.arn --check
 	build/arnie run examples/reference.arn | cmp - tests/output/reference.txt
 	build/bootstrap run examples/reference.arn | cmp - tests/output/reference.txt

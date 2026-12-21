@@ -10,10 +10,12 @@ static bool deterministic;
 // Both emitters must see the counters before any allocating runtime helper.
 static const char bench_allocations[] =
     "#include <stdlib.h>\n"
-    "static size_t benchAllocations;\n"
-    "static void *benchMalloc(size_t n){++benchAllocations;return malloc(n);}\n"
-    "static void *benchCalloc(size_t n,size_t w){++benchAllocations;return calloc(n,w);}\n"
-    "static void *benchRealloc(void *p,size_t n){++benchAllocations;return realloc(p,n);}\n"
+    "#include <stdatomic.h>\n"
+    "static _Atomic size_t benchAllocations;\n"
+    "static void benchCount(void){atomic_fetch_add_explicit(&benchAllocations,1,memory_order_relaxed);}\n"
+    "static void *benchMalloc(size_t n){benchCount();return malloc(n);}\n"
+    "static void *benchCalloc(size_t n,size_t w){benchCount();return calloc(n,w);}\n"
+    "static void *benchRealloc(void *p,size_t n){benchCount();return realloc(p,n);}\n"
     "#define malloc benchMalloc\n#define calloc benchCalloc\n#define realloc benchRealloc\n";
 
 static void compile(void) {
