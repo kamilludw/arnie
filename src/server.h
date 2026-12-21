@@ -4,7 +4,7 @@ typedef struct {
     int fd;
     int64_t end, id;
     size_t used, sent;
-    int responding, stop, status;
+    int responding, stop, status, cancelled;
     size_t headers, length, extra;
     char *target, *fields;
     char response[8064];
@@ -28,6 +28,7 @@ static IoHandle ioHttpStop(int64_t id) {
 static IoHandle ioHttpCancelled(int64_t id) {
     Exchange *r = currentRequest;
     if (!r || r->id != id) return (IoHandle){0,ioArgumentError};
+    if (r->fd < 0) return (IoHandle){r->cancelled,{0}};
     char byte;
     ssize_t n = recv(r->fd,&byte,1,MSG_PEEK);
     return (IoHandle){tcpNow() >= r->end || !n || (n < 0 && !tcpRetry()),{0}};
@@ -140,22 +141,10 @@ static int serverParse(Exchange *r) {
     return host && (!r->length || (strcmp(method,"GET") && strcmp(method,"HEAD")));
 }
 
-// 0 keeps the slot, 1 completes it, -1 cancels this exchange only.
-static int serverStep(Exchange *r, HttpHandler handler) {
-    if (tcpNow() >= r->end) return -1;
-    if (r->responding) {
-        ssize_t n = send(r->fd,r->data+r->sent,r->used-r->sent,MSG_NOSIGNAL);
-        if (n <= 0) return n < 0 && tcpRetry() ? 0 : -1;
-        r->sent += (size_t)n;
-        return r->sent == r->used;
-    }
-    size_t maximum = r->headers ? r->headers+r->length : 8192;
-    ssize_t n = recv(r->fd,r->data+r->used,maximum-r->used,0);
-    if (n <= 0) return n < 0 && tcpRetry() ? 0 : -1;
-    size_t start = r->used;
-    r->used += (size_t)n;
+// Both transports feed newly buffered bytes through the same framing and dispatch.
+static int serverDispatch(Exchange *r, size_t start, HttpHandler handler) {
     if (!r->headers) {
-        for (size_t i=start; i<r->used; i++) {
+        for (size_t i=start; i<r->used && i<8192; i++) {
             unsigned char c = r->data[i];
             if (c >= 127 || (c < 32 && c != '\r' && c != '\n' && c != '\t')) return -1;
             if (i >= 3 && !memcmp(r->data+i-3,"\r\n\r\n",4)) {
@@ -165,7 +154,7 @@ static int serverStep(Exchange *r, HttpHandler handler) {
                 break;
             }
         }
-        if (!r->headers) return r->used == 8192 ? -1 : 0;
+        if (!r->headers) return r->used >= 8192 ? -1 : 0;
     }
     if (r->used > r->headers+r->length) return -1;
     if (r->used < r->headers+r->length) return 0;
@@ -176,7 +165,7 @@ static int serverStep(Exchange *r, HttpHandler handler) {
     String *body = httpHandle(handler,path,r->id);
     currentRequest = NULL;
     arc(path,0);
-    if (body->length > 65536 || tcpNow() >= r->end) {
+    if (body->length > 65536 || (r->fd >= 0 && tcpNow() >= r->end)) {
         arc(body,0);
         return -1;
     }
@@ -197,6 +186,41 @@ static int serverStep(Exchange *r, HttpHandler handler) {
     arc(body,0);
     r->responding = 1;
     return 0;
+}
+
+static IoResult ioHttpTest(String *request, int cancelled, HttpHandler handler) {
+    if (currentRequest || request->length > sizeof(((Exchange *)0)->data))
+        return (IoResult){&ioEmpty,ioArgumentError};
+    if (ioSerial == INT64_MAX) return (IoResult){&ioEmpty,ioOpenError};
+    Exchange *r = calloc(1,sizeof *r);
+    if (!r) return (IoResult){&ioEmpty,ioOpenError};
+    r->fd = -1;
+    r->cancelled = cancelled;
+    r->id = ++ioSerial;
+    r->used = request->length;
+    memcpy(r->data,request->bytes,r->used);
+    serverDispatch(r,0,handler);
+    IoResult result = r->responding ? serverCopy(r->data,r->used) :
+                                     (IoResult){&ioEmpty,ioArgumentError};
+    free(r);
+    return result;
+}
+
+// 0 keeps the slot, 1 completes it, -1 cancels this exchange only.
+static int serverStep(Exchange *r, HttpHandler handler) {
+    if (tcpNow() >= r->end) return -1;
+    if (r->responding) {
+        ssize_t n = send(r->fd,r->data+r->sent,r->used-r->sent,MSG_NOSIGNAL);
+        if (n <= 0) return n < 0 && tcpRetry() ? 0 : -1;
+        r->sent += (size_t)n;
+        return r->sent == r->used;
+    }
+    size_t maximum = r->headers ? r->headers+r->length : 8192;
+    ssize_t n = recv(r->fd,r->data+r->used,maximum-r->used,0);
+    if (n <= 0) return n < 0 && tcpRetry() ? 0 : -1;
+    size_t start = r->used;
+    r->used += (size_t)n;
+    return serverDispatch(r,start,handler);
 }
 
 static IoHandle ioHttpServe(int64_t id, int64_t capacity, int64_t limit, int64_t ms, HttpHandler handler) {

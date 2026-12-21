@@ -38,6 +38,7 @@ static Function temp_file = {.name="ioWithTempFile",.id=-1,.effect=true,.arity=2
 static Function temp_dir = {.name="ioWithTempDir",.id=-1,.effect=true,.arity=2,.result=INT,.result_count=3};
 static Parameter multipart_params[] = {{.type=INT},{.type=STR},{.type=INT},{.type=INT},{.type=INT},{0}};
 static Parameter walk_params[] = {{.type=STR},{.type=INT},{.type=INT},{0}};
+static Parameter test_params[] = {{.type=BYTES},{.type=BOOL},{0}};
 static Parameter serve_params[] = {{.type=INT},{.type=INT},{.type=INT},{.type=INT},{0}};
 static Parameter varint_params[] = {{.type=BYTES},{.type=INT}};
 static Type varint_results[] = {-1-INT,INT};
@@ -126,6 +127,7 @@ static Function *callable(const char *s) {
         {.name="ioHttpBody",.arity=1,.params=index,.results=read_file,.result_count=2},
         {.name="ioHttpStatus",.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioHttpAddHeader",.arity=3,.params=header,.results=handle,.result_count=2},
+        {.name="ioHttpTest",.arity=3,.params=test_params,.results=read_file,.result_count=2},
         {.name="ioHttpServe",.arity=5,.params=serve_params,.results=handle,.result_count=2},
         {.name="ioHttpCancelled",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioHttpUnavailable",.arity=1,.params=index,.results=handle,.result_count=2},
@@ -423,7 +425,7 @@ static void server_callback(void) {
     f->params = resize(NULL,0,2,sizeof *f->params);
     f->params[0].type = STR;
     f->params[1].type = INT;
-    Type t = serve_params[4].type = intern_callback(f);
+    Type t = test_params[2].type = serve_params[4].type = intern_callback(f);
     emit("typedef %s HttpHandler;\n#define httpHandle invoke%s\n",ctype_name(t),ctype_name(t));
     static const char *const chunks[] = {
 #include "../build/server.inc"

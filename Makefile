@@ -79,6 +79,10 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 	$(CC) $(CFLAGS) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.84.2.sh "$(CURDIR)/build/arnie"
+	python3 tests/handler.py build/arnie
+	sh tests/milestones/0.84.2.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/handler.py build/bootstrap
 	sh tests/milestones/0.84.1.sh "$(CURDIR)/build/arnie"
 	python3 tests/multipart.py build/arnie
 	sh tests/milestones/0.84.1.sh "$(CURDIR)/build/bootstrap"
