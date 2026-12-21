@@ -30,6 +30,16 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.91.2 In-memory filesystem fixtures
+
+Run `python3 tests/fixtures.py build/arnie --measure` and repeat with build/bootstrap. Both builds replayed the same read, exact EOF and walk checks on disk and in memory. Three repetitions per compiler checked that memory registrations stay local to the test and the host sentinel remains unchanged. A separate check confirms that existing handles and child processes retain disk access.
+
+The C17 -O2 probe times registering 256 three-byte files in one directory against creating them with ioWrite. Paths and input data are prepared before timing. Afterwards it reads back every file, checks that memory paths never appeared on disk and cleans up. Each mode uses a fresh process. After one warmup, median milliseconds over nine alternating pairs were 11.196 disk and 0.056 memory for mixed, 12.585 disk and 0.057 memory for bootstrap. This measures small-file setup only. Sorted sibling insertion can cost quadratic time in directory width.
+
+On Darwin arm64 with Apple Clang 21, v0.91.1 passed `make verify` in 408.37 s. Candidate `make sanitize` took 445.63 s and optimized `make verify` took 366.83 s. Each produced three existing memcpy macro redefinition warnings in probe.c. The additional boundary test passed separately with both sanitized compilers and in the optimized suite.
+
+Run `make bench BASELINE=/path/to/saved/v0.91.1/arnie` (2.120 s at 722c5c4). Across nine pairs, baseline and candidate medians in milliseconds were 3.4740 and 3.5619 checking 4,000 bindings, 10.0909 and 10.3345 formatting, 35.0539 and 34.8910 building and 9.6755 and 9.6949 executing the recurrence. Both outputs validated with 9,983 C bytes and 33,432 executable bytes. The compiler grew from 1,809,128 to 1,809,208 bytes. No warnings fired. These standard workloads omit fixtures.
+
 ## 0.91.1 Filesystem glob patterns
 
 Run `python3 tests/path_patterns.py build/arnie --measure` and repeat with build/bootstrap. The test compiles emitted C under ASan and UBSan, injects a directory read error and checks matching, traversal and ownership. A separate C17 -O2 probe times fresh processes after one warmup. Medians over nine samples include startup. The directory probe matches all 8,192 names against `*.arn`, verifies the count and strict byte order and releases the list. The wildcard probe checks 32 unsuccessful matches of 512 copies of `*a` followed by b against 1,024 copies of a.
