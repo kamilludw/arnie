@@ -247,6 +247,8 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `bytes.hasSuffix(B, Q)` | bool indicating whether bytes B end with bytes Q |
 | `string.search(S, Q)` | int? index of the first occurrence of Q in S, counting code points from zero. Empty Q gives 0. Absence gives NO CHANCE |
 | `string.fields(S)` | [string] of maximal nonempty runs of scalars outside Unicode 17.0.0 White_Space, in order |
+| `string.cut(S, Q)` | [string] before and after the first Q, or [] if absent |
+| `string.cutLast(S, Q)` | [string] before and after the last Q, or [] if absent |
 | `string.split(S, Q)` | [string] fields separated by Q, retaining empty fields. Empty Q gives one string per code point, hence no fields for empty S |
 | `string.replace(S, Q, R)` | string with all occurrences of Q replaced by R. Empty Q inserts R at every code-point boundary including both ends, once for empty S |
 | `string.trim(S)` | string with leading and trailing U+0009 through U+000D and U+0020 removed |
@@ -266,7 +268,11 @@ The mixed compiler and bootstrap support two pure conversions with an explicit i
 - `int.parseBase(S, B)` returns int?. Read an optional ASCII minus and one or more ASCII digits. Values 0 through 9 use 0–9 and values 10 through 35 use a–z or A–Z. Each value must be below B. Ignore leading zeros and accept negative zero as zero. Reject other bytes including plus, spaces and underscores. No prefix receives special treatment. Return `NO CHANCE` for malformed input or signed 64-bit overflow.
 - `string.fromIntBase(N, B)` returns string? for an int N. Write the shortest lowercase representation of the magnitude with a minus only for negative values. Zero is `0`. Base 10 matches `int.parse` and `string.fromInt` for parsing and formatting respectively.
 
-Search, fields, split, replace, trim and join are pure mixed-compiler and bootstrap calls. The independent compiler and public IR exclude them. S, Q and R are strings. Evaluate arguments once from left to right. Match exact UTF-8 bytes including U+0000, with case sensitivity and no normalization. For nonempty Q, split and replace resume after each match in S, skipping overlaps and never rescanning replacement text.
+Search, cuts, fields, split, replace, trim and join are pure mixed-compiler and bootstrap calls. The independent compiler and public IR exclude them. S, Q and R are strings. Evaluate arguments once from left to right. Match exact UTF-8 bytes including U+0000, with case sensitivity and no normalization. For nonempty Q, split and replace resume after each match in S, skipping overlaps and never rescanning replacement text.
+
+Cuts remove exactly one matching separator and preserve the remaining bytes in two fields, including empty fields. Choose the smallest or largest starting byte offset among all matches, including overlaps. For `"ababa"` and `"aba"`, the first cut gives `["", "ba"]` and the last gives `["ab", ""]`. Empty Q always matches at offset zero for cut and at the byte length of S for cutLast.
+
+The first match follows [Go strings.Cut](https://pkg.go.dev/strings#Cut). Go returns two strings and a boolean, with the original input, an empty string and false on a miss. Arnie signals absence by list length zero and requires valid UTF-8. The last cut uses the position of [Go strings.LastIndex](https://pkg.go.dev/strings#LastIndex) and returns the fields directly.
 
 Fields returns an empty list for empty or all-whitespace input. Use the [Unicode 17.0.0 White_Space property](https://www.unicode.org/Public/17.0.0/ucd/PropList.txt), including nonbreaking spaces and both halves of CRLF. Preserve all other bytes, including combining marks, U+200B and U+FEFF. This matches [Go strings.Fields](https://pkg.go.dev/strings#Fields) on valid UTF-8 with the same whitespace set. Go strings can also hold malformed bytes. Arnie requires successful decoding of byte input and returns a list in place of a Go slice.
 

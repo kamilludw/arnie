@@ -30,6 +30,18 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.87.1 Single-pass string cuts
+
+Run `python3 tests/string_cuts.py build/arnie --measure` and repeat with build/bootstrap. Both generated C17 probes run under ASan and UBSan with ARC statistics for the memory comparison. The input repeats `a,` 131,072 times. Retained bytes count allocated strings with instrumentation headers and terminators, the list storage header and its full pointer capacity. This excludes the input, allocator overhead and temporary space. It measures result size, not peak RSS.
+
+| Operation | String allocations | Retained bytes on Darwin arm64 |
+|---|---:|---:|
+| cut | 2 | 262,361 |
+| cutLast | 1 | 262,288 |
+| split | 131,072 | 11,796,520 |
+
+Both builds agreed and released all strings. The last comma leaves an empty suffix shared with static storage. A separate near-match case searches 262,144 copies of a for 4,095 copies followed by b, first with no match and then with a match ending at the final byte. Multi-byte separators that fit need a temporary size_t table, here 32,768 bytes.
+
 ## 0.87.0 Restricted native bindings
 
 Run `python3 tests/native_bindings.py build/arnie --measure` and repeat with build/bootstrap. Each test checks generated C under ASan and UBSan and times a separate C17 `-O2` probe. Each batch scans 16 MiB in total through ioNativeCount, moving one nonzero byte between calls. It checks every count and verifies that the ARC allocation counter stays unchanged. Buffer setup is excluded.

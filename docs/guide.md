@@ -1152,6 +1152,22 @@ IT'S SHOWTIME
 
 Each call needs an effectful context. Check the second result before using the first. The buffer stays yours, so you can use DATA again after either call. See the [ownership rules](./spec.html#restricted-native-bindings).
 
+## Cut at the first or last separator
+
+Run `build/arnie run examples/text/cuts.arn`. The first cut keeps the equals sign in the path. The last cut extracts the filename `a=b.jpg`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE PAIR = string.cut("path=images/a=b.jpg", "=")
+    WHAT IF THIS IS A DREAM list.length(PAIR) == 2
+        TALK TO THE HAND PAIR[1]
+        STAY HERE FILE = string.cutLast(PAIR[1], "/")
+        WHAT IF THIS IS A DREAM list.length(FILE) == 2
+            TALK TO THE HAND FILE[1]
+```
+
+Check for two fields before indexing. A missing separator returns an empty list. A separator can match at either edge, so either field can be empty. An empty separator matches at the start for `cut` and at the end for `cutLast`.
+
 ## Split text on Unicode whitespace
 
 Run `build/arnie run examples/text/fields.arn`. The program prints Gdańsk, Łódź, 東京. A nonbreaking space separates the first two cities. The line break and ideographic space together form one separator.
@@ -2014,7 +2030,7 @@ Only the mixed compiler and bootstrap support `string.regex`. Each call scans th
 
 The mixed compiler and bootstrap support `hasPrefix` and `hasSuffix` for strings and bytes. The independent compiler and public IR omit them. There is no case folding or Unicode normalization.
 
-The mixed compiler and bootstrap provide `string.search`, `string.fields`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Fields uses Unicode 17.0.0 and copies each field. Split copies nonempty fields and join needs temporary storage proportional to the field count.
+The mixed compiler and bootstrap provide `string.search`, `string.cut`, `string.cutLast`, `string.fields`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Fields uses Unicode 17.0.0 and copies each field. Split copies nonempty fields and join needs temporary storage proportional to the field count.
 
 Slices copy their bytes. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. Both traversal calls require the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
 

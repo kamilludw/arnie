@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.87.1 · Single-pass string cuts
+
+The mixed compiler and bootstrap add [string.cut and string.cutLast](./guide.html#cut-at-the-first-or-last-separator). Each returns two fields for a match and an empty list for a miss. Existing split behavior and syntax are unchanged. The independent compiler and public IR omit both calls. Search needs at most one table proportional to the separator length.
+
+Run `build/arnie run examples/text/cuts.arn` and `python3 tests/string_cuts.py build/arnie --measure`. Repeat with build/bootstrap. See [memory costs](./performance.html#0871-single-pass-string-cuts).
+
 ## 0.87.0 · Restricted native bindings
 
 Run `build/arnie run examples/native/bindings.arn` to try ioNativeSign, ioNativeCount and ioNativeAt. Generated wrappers borrow immutable bytes only for the duration of the call and return an int guarded by IoError?. The mixed compiler and bootstrap support only these three fixture bindings. Existing syntax and user function precedence are unchanged. Independent compilation and public IR omit them.
