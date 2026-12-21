@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.90.1 · Integer bit operations
+
+[Count and rotate bits](./guide.html#count-and-rotate-bits) on signed 64-bit integers with int.onesCount, int.leadingZeros, int.trailingZeros and int.rotateLeft. These pure calls add no syntax or types. The independent compiler and public IR omit them.
+
+When a root directory exceeds the file limit, E008 now points to the directory at line 1, column 1. Limits remain 10,000 files for native check and build and 128 for ir. Reproduce with `python3 tests/directory_limits.py build/arnie`.
+
+Run `build/arnie run examples/binary/bits.arn` and `python3 tests/bits.py build/arnie`. Repeat with build/bootstrap. See [native checks](./performance.html#0901-integer-bit-operations).
+
 ## 0.90.0 · Large module graphs
 
 Native check, run, build, emit-c and explain now accept up to 10,000 files including the root in the mixed compiler and bootstrap. Syntax and import rules are unchanged. Rebuild old caches. Other graph commands and independent compilation retain the 128-file limit. Each locked release still allows 128 sources.

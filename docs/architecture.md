@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Integer bit operations
+
+The native checker uses the shared built-in table to type arguments and emit ordered temporaries. The feature scan selects `src/bits.h` for the generated translation unit. The helpers count bits with compiler intrinsics and guard zero before leading or trailing counts. Rotation masks both unsigned shift counts to 0–63, avoiding signed overflow even for the minimum count. It maps a high sign bit back to a negative int through the complemented low value. No allocation or external runtime symbol is needed.
+
 ## Aligned tables
 
 The shared built-in checker supplies both list contexts. The feature scan selects `src/table.h` and the existing UTF-8 scalar decoder. The renderer validates row lengths against the remaining cell count, then records a maximum scalar width per column. It accounts for cell bytes, newlines and gaps against the remaining budget before allocating a temporary output buffer. A final pass fills it and build_string copies it into ARC storage. No cell or row copies persist. Time is linear in rows, cells, input bytes and output bytes. The 16 MiB output ceiling excludes caller lists, width storage and allocation overhead.

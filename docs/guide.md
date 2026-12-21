@@ -997,6 +997,22 @@ Use `bytes.at(DATA, 0)` to read the first octet as an int. Build binary data wit
 
 `int.parse` accepts ASCII decimal digits with an optional leading minus. It returns `NO CHANCE` for invalid text or signed 64-bit overflow. `string.fromInt` prints the decimal digits with a minus for negative values.
 
+## Count and rotate bits
+
+Run `build/arnie run examples/binary/bits.arn`. The low four bits of 12 are 1100. The two set bits have 60 zeros before them and two after them.
+
+```text
+IT'S SHOWTIME
+    STAY HERE MASK = 12
+    TALK TO THE HAND int.onesCount(MASK)
+    TALK TO THE HAND int.leadingZeros(MASK)
+    TALK TO THE HAND int.trailingZeros(MASK)
+    TALK TO THE HAND int.rotateLeft(MASK, -2)
+    TALK TO THE HAND int.rotateLeft(1, -1)
+```
+
+A negative count turns the bits right. Moving 1100 right by two gives 3. Moving 1 right by one wraps the low bit into the sign position, producing −9223372036854775808. A full turn of 64 leaves the value unchanged.
+
 ## Convert integer bases
 
 Run `build/arnie run examples/numeric/bases.arn`. The hexadecimal input represents −42. The program prints `-101010` in binary. Guard both results because either base could be invalid.
@@ -2130,6 +2146,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Bit operations always use all 64 bits of an int. Both zero counts return 64 on zero. The independent compiler and public IR omit these operations.
 
 The mixed compiler and bootstrap decode one scalar per `bytes.readScalar` call. Callers track byte offsets and retain up to three prefix bytes. Joining a suffix and a chunk with bytes.concat copies both inputs.
 

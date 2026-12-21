@@ -270,6 +270,8 @@ builtin     = listCall | mapCall | setCall
             | "float", ".", ("fromInt" | "fromIntExact" | "abs" | "floor" | "ceil"
                           | "trunc" | "round" | "sqrt" | "log" | "exp" | "sin" | "cos"), "(", expr, ")"
             | "float", ".", "hypot", "(", expr, ",", expr, ")"
+            | "int", ".", ("onesCount" | "leadingZeros" | "trailingZeros"), "(", expr, ")"
+            | "int", ".", "rotateLeft", "(", expr, ",", expr, ")"
             | "int", ".", "parseBase", "(", expr, ",", expr, ")"
             | "string", ".", "fromIntBase", "(", expr, ",", expr, ")"
             | "int", ".", "parseDecimal", "(", expr, ",", expr, ")"

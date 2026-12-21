@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE MASK = 12
+    TALK TO THE HAND int.onesCount(MASK)
+    TALK TO THE HAND int.leadingZeros(MASK)
+    TALK TO THE HAND int.trailingZeros(MASK)
+    TALK TO THE HAND int.rotateLeft(MASK, -2)
+    TALK TO THE HAND int.rotateLeft(1, -1)

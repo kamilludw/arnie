@@ -366,6 +366,19 @@ Operands and arguments evaluate left to right. Binary arithmetic is left associa
 
 Float literals require decimal digits on each side of the point and allow no exponent. Round to nearest with ties to even, allowing subnormals and underflow to zero. Reject literal overflow with E011. The pure call `float.fromInt(N)` rounds an int using the same rule. The pure call `int.fromFloat(X)` returns int? truncated toward zero for −2⁶³ ≤ X < 2⁶³ and NO CHANCE otherwise, including infinities and NaN.
 
+### Integer bit operations
+
+The mixed compiler and bootstrap accept four pure calls. All arguments and results are int. Evaluate arguments once from left to right. Interpret X as a 64-bit two’s complement pattern, including the sign bit. Every int input is valid.
+
+| Call | Result |
+|---|---|
+| `int.onesCount(X)` | Number of set bits, from 0 through 64 |
+| `int.leadingZeros(X)` | Number of consecutive zeros starting at the most significant bit, 64 for zero |
+| `int.trailingZeros(X)` | Number of consecutive zeros starting at the least significant bit, 64 for zero |
+| `int.rotateLeft(X, K)` | Rotate left by K modulo 64, wrapping high bits into low positions. Negative K rotates right by its magnitude. Interpret the resulting pattern as signed. |
+
+The patterns match OnesCount64, LeadingZeros64, TrailingZeros64 and RotateLeft64 in [Go math/bits](https://pkg.go.dev/math/bits). Go uses uint64 for these operands and the rotated result, and machine-sized int for counts. Arnie has one signed width and makes no timing guarantee. Ordinary checked arithmetic rules are unchanged.
+
 ### Decimal arithmetic
 
 The native compiler and C bootstrap provide three pure calls returning `int?`. A coefficient N at scale S represents N × 10⁻ˢ. The caller tracks scale separately. Each scale must be an int from 0 through 18. Invalid scales and results outside signed 64-bit range give `NO CHANCE`.
