@@ -247,6 +247,7 @@ builtin     = listCall | mapCall | setCall
             | "time", ".", ("wall" | "monotonic"), "(", ")"
             | "time", ".", ("parseDuration" | "formatDuration" | "parse" | "format"), "(", expr, ")"
             | "time", ".", ("elapsed" | "parseLocal" | "offsetSeconds"), "(", expr, ",", expr, ")"
+            | "string", ".", "table", "(", expr, ",", expr, ",", expr, ",", expr, ")"
             | "string", ".", ("quote" | "unquote"), "(", expr, ")"
             | "string", ".", "regexAll", "(", expr, ",", expr, ",", expr, ")"
             | "string", ".", ("search" | "cut" | "cutLast" | "split" | "join" | "regex"), "(", expr, ",", expr, ")"

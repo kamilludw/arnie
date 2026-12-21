@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Aligned tables
+
+The shared built-in checker supplies both list contexts. The feature scan selects `src/table.h` and the existing UTF-8 scalar decoder. The renderer validates row lengths against the remaining cell count, then records a maximum scalar width per column. It accounts for cell bytes, newlines and gaps against the remaining budget before allocating a temporary output buffer. A final pass fills it and build_string copies it into ARC storage. No cell or row copies persist. Time is linear in rows, cells, input bytes and output bytes. The 16 MiB output ceiling excludes caller lists, width storage and allocation overhead.
+
 ## Quoted strings
 
 The bootstrap and mixed compiler share the escape table in `src/literal.h` with generated code for `string.quote` and `string.unquote`. The scanner recognises `\0` and the C and IR emitters write fixed-width octal bytes with explicit lengths. Test names use C strings and reject escaped zero. The runtime decoder reads bytes between delimiters without entering the expression parser. Each conversion scans once into temporary storage, copies into an ARC string and frees the buffer. Invalid input keeps no partial result.

@@ -1190,6 +1190,22 @@ IT'S SHOWTIME
 
 An empty list means no match. A single negative integer reports invalid syntax (−1), more than 128 pattern code points (−2) or more than eight groups (−3). Use `.` for any scalar and `*`, `+` or `?` after one literal or dot. Group repetition, alternatives and character classes are unsupported. See [pattern rules](./spec.html#regular-expressions).
 
+## Align a text table
+
+Run `build/arnie run examples/text/table.arn`. Put the cells in reading order and give a count for each row. Here each of the four rows has two cells. The second column begins two spaces after the longest item.
+
+```text
+IT'S SHOWTIME
+    STAY HERE CELLS = ["Item", "Count", "Pears", "3", "Tea", "12", "Total", "15"]
+    STAY HERE TABLE = string.table(CELLS, [2, 2, 2, 2], 2, 128)
+    WHAT IF THIS IS A DREAM TABLE != NO CHANCE
+        TALK TO THE HAND TABLE
+```
+
+The last argument caps the result at 128 UTF-8 bytes, including spaces and line breaks. Check for NO CHANCE before printing. A wrong cell count, a control character or an oversized result can all cause failure. Use a zero count for a blank row and `""` for a blank cell.
+
+Use a monospace font. Each Unicode scalar counts as one, so a combining accent adds one to the width and 猫 counts as one even on a terminal that displays it across two columns. For predictable terminal alignment use printable ASCII.
+
 ## Quote and unquote a string
 
 Run `build/arnie run examples/text/quote.arn`. The first line shows the exact spelling you can paste into Arnie source. The second confirms that decoding kept every byte, including the zero before the braces.

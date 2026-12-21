@@ -269,6 +269,14 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.fromInt(N)` | signed decimal string in interpolation format |
 | `int.parse(S)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
 
+**Aligned tables.** The mixed compiler and bootstrap provide pure `string.table(CELLS, COUNTS, PAD, LIMIT)` returning string?. Independent compilation and public IR omit it. Evaluate [string], [int], int and int once left to right. Each count takes that many successive cells for one row. Require nonnegative counts consuming exactly all cells. Rows may have different lengths, including zero. An empty table produces a present empty string.
+
+Preserve each cell verbatim. Width is string.length in Unicode scalars. Find the maximum width of each column over the entire table, including cells ending a row. After each nonfinal cell insert ASCII spaces equal to the column maximum minus the cell width plus PAD. Add no padding after a row's final cell. Join rows with one LF between adjacent rows. A final empty cell can leave visible trailing spaces and a final blank row can leave a trailing LF.
+
+Return NO CHANCE for invalid counts, negative PAD or LIMIT, C0 controls (U+0000–001F), DEL, C1 controls (U+0080–009F), U+2028 or U+2029 in cells, or output exceeding either LIMIT bytes or 16 MiB. Count UTF-8 bytes including separators and padding. Never return partial output.
+
+[Go text/tabwriter](https://pkg.go.dev/text/tabwriter) also assumes equal widths for code points. It consumes tab-delimited text and aligns contiguous blocks of tab-terminated cells. Arnie takes explicit cell and row lists, aligns across blank rows and returns one bounded value. It offers only left alignment with spaces. Neither scalar counting nor a monospace font guarantees terminal alignment for combining marks, wide text or emoji.
+
 The mixed compiler and bootstrap support two pure calls on a single string evaluated once. Independent compilation and public IR omit these calls.
 
 - `string.quote(S)` returns a double-quoted string. Escape U+0000, LF, CR and tab as `\0`, `\n`, `\r` and `\t`. Prefix each double quote, backslash and brace with a backslash. Keep all other UTF-8 bytes unchanged. For N input bytes the result has at most 2N + 2 bytes. The usual source line limit still applies when pasting the result into a program.

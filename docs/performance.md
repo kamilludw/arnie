@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.89.2 Aligned text tables
+
+Run `python3 tests/table.py build/arnie --measure` and repeat with build/bootstrap. Both compilers passed generated C checks with ASan and UBSan. The separate C17 -O2 probe counts malloc and calloc requests during rendering, including column widths, the temporary output and the returned string. It excludes input storage, allocator metadata and process overhead. It checks every output byte and zero live ARC strings after release.
+
+Both builds on Darwin arm64 requested 33,554,466 bytes to render a single 16 MiB cell and 262,176 bytes for 65,536 one-cell rows containing x (131,071 output bytes). Running the milestone script and focused test with measurements took 0.503 s mixed and 0.409 s bootstrap.
+
 ## 0.89.1 Quoted strings
 
 Run `python3 tests/quote.py build/arnie --ir --measure` and repeat with build/bootstrap without --ir. Both builds round-tripped 148 generated strings through the source parser and library with ASan and UBSan. A separate C17 -O2 probe counts malloc requests for temporary storage and the returned string including its header and terminator. It excludes input construction, allocator metadata and ARC instrumentation. Each round trip verifies equality and zero live strings after release.

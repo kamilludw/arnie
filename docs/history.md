@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.89.2 · Aligned text tables
+
+The mixed compiler and bootstrap add [string.table](./guide.html#align-a-text-table) without changing syntax or existing calls. Supply flat cells, row lengths, space padding and a byte limit. Invalid input and output above the requested limit or 16 MiB return NO CHANCE. Scalar widths can differ from terminal widths. The independent compiler and public IR omit this call.
+
+Run `build/arnie run examples/text/table.arn` and `python3 tests/table.py build/arnie --measure`. Repeat with build/bootstrap. See [memory costs](./performance.html#0892-aligned-text-tables).
+
 ## 0.89.1 · Quoted string conversions
 
 The mixed compiler and bootstrap add [string.quote and string.unquote](./guide.html#quote-and-unquote-a-string). String expressions now accept `\0` for one zero byte, including before digits. Earlier compilers reject this escape. Raw source NUL and escaped zero in test or benchmark names remain invalid. Decoding accepts one double-quoted value and never evaluates interpolation. Independent compilation and public IR omit the new calls.

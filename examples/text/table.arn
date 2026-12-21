@@ -1,0 +1,5 @@
+IT'S SHOWTIME
+    STAY HERE CELLS = ["Item", "Count", "Pears", "3", "Tea", "12", "Total", "15"]
+    STAY HERE TABLE = string.table(CELLS, [2, 2, 2, 2], 2, 128)
+    WHAT IF THIS IS A DREAM TABLE != NO CHANCE
+        TALK TO THE HAND TABLE

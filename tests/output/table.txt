@@ -1,0 +1,4 @@
+Item   Count
+Pears  3
+Tea    12
+Total  15
