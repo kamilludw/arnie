@@ -6,6 +6,16 @@ section: REFERENCE
 
 This document defines the intended language. The [bootstrap profile](./guide.html) lists the subset available today. The [EBNF grammar](./grammar.ebnf) defines syntax. The rules here decide which syntactically valid programs are well typed. A program that violates a static rule must be rejected before execution.
 
+## Restricted native bindings
+
+On the mixed compiler and bootstrap the following effectful host calls return `(int, IoError?)`. Ordinary guarded result and discard rules apply even for sign. Evaluate inputs once in source order. An int passes by value. A bytes argument remains owned by the caller and live until the synchronous call returns. C receives a read-only address with an explicit byte length, including any zeros. A binding cannot keep, modify, free or return the address. Only a copied scalar can leave the wrapper.
+
+* `ioNativeSign(value)` accepts every int and returns -1, 0 or 1 according to its sign.
+* `ioNativeCount(data, byte)` counts exact matches in bytes. Require an int from 0 through 255 and a length that fits int. Empty input returns zero.
+* `ioNativeAt(data, index)` reads an unsigned octet from bytes. Require a zero-based int index below the length. Empty input has no valid index.
+
+Invalid ranges produce IoError.Argument. Count takes linear time. Sign and indexed reads take constant time. All three use constant extra space. Only the built-in fixture is supported. There is no declaration syntax, dynamic loading, pointer type or callback. Independent compilation and public IR omit these calls.
+
 ## Native deployment
 
 Compiler executables and native programs target ARM64 Mach-O with macOS minimum 15.0. The driver passes `-target arm64-apple-macos15.0` to cc for native links, including temporary executables. There is no source option to change this target. Emitted C alone carries no deployment setting.
@@ -746,7 +756,7 @@ Use arnie.toml, arnie.lock, src/, tests/ and build/ for packages. One canonical 
 
 ## 7. Unresolved contracts
 
-Before stabilisation, define the error-enum marker, general checked resource cleanup, C binding restrictions and the cycle-prevention analysis. The full grammar reserves their vocabulary. No runtime guarantees for these features are claimed by the bootstrap.
+Before stabilisation, define the error-enum marker, general checked resource cleanup, restrictions for general C bindings and the cycle-prevention analysis. The full grammar reserves their vocabulary. No runtime guarantees for these features are claimed by the bootstrap.
 
 For `check --json`, version 2 retains `version`, `code`, `file`, `line`, `column` and `message` on failure. Line and byte column start at one. The half-open interval [`start`, `end`) counts bytes from zero in the original file, including both bytes of CRLF. Equal offsets mark a point. The `related` array contains up to two locations in the same file using the same four coordinates. E010 on an unsafe result read, including a compound assignment, identifies the guarding error binding first and the full call expression second. E020 on an unchecked bound error or an illegal error discard marks the error target and relates the call. Other diagnostics retain zero or one location (declaration or optional proof loss). The strings `expected` and `received` name the types in a concrete mismatch and are null otherwise. A stable `suggestion` string gives guidance when available and is null otherwise. Success writes `{"version":2,"errors":[]}`.
 

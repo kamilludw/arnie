@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.87.0 · Restricted native bindings
+
+Run `build/arnie run examples/native/bindings.arn` to try ioNativeSign, ioNativeCount and ioNativeAt. Generated wrappers borrow immutable bytes only for the duration of the call and return an int guarded by IoError?. The mixed compiler and bootstrap support only these three fixture bindings. Existing syntax and user function precedence are unchanged. Independent compilation and public IR omit them.
+
+Run `sh tests/milestones/0.87.0.sh "$PWD/build/arnie"` and `python3 tests/native_bindings.py build/arnie --measure`. Repeat with build/bootstrap. See [performance evidence](./performance.html#0870-restricted-native-bindings).
+
 ## 0.86.2 · Unicode whitespace and fields
 
 The mixed compiler and bootstrap add [string.fields](./guide.html#split-text-on-unicode-whitespace). Unicode 17.0.0 whitespace separates nonempty fields. Existing trim and split calls are unchanged. Each field costs one string allocation. Run `make` and `python3 tests/string_fields.py build/arnie --measure` to check boundaries and measure allocation growth.

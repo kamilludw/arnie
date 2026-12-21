@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Restricted native bindings
+
+At compiler build time `src/bindings.py` produces the host table entries and typed C wrappers from three internal contracts. The C checker handles purity, argument types, error obligations and temporary lifetimes as for other host calls. Programs using the ioNative family receive the embedded `src/native_fixture.h` and wrappers in their translation unit. C17 static assertions check the exact fixture prototypes.
+
+The generator rejects unknown signatures, retained or mutable arguments and borrowed results. Each adapter borrows a slice for one call, supplies a local int64_t output slot and maps nonzero status to Argument. The C fixture is trusted code. Prototype checks cannot prove its implementation never saves a pointer. Review that invariant whenever editing the fixture.
+
 ## Apple silicon deployment
 
 `src/target.h` defines the deployment triple. Make reads it for the bootstrap, translated objects, mixed compiler and independent compiler. The independent host bundles the same header. Each driver supplies the triple to cc as a separate argument after -target. The shared cache key and mixed driver's build manifest include the target, so a different minimum invalidates old records. The C checker and emitter still produce the production translation unit.

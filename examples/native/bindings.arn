@@ -1,0 +1,14 @@
+IT'S SHOWTIME
+    STAY HERE S, FIRST = ioNativeSign(-42)
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        TALK TO THE HAND S
+    STAY HERE DATA = bytes.concat(bytes.fromInt(0), bytes.fromInt(255))
+    STAY HERE N, SECOND = ioNativeCount(DATA, 0)
+    WHAT IF THIS IS A DREAM SECOND == NO CHANCE
+        TALK TO THE HAND N
+    STAY HERE B, THIRD = ioNativeAt(DATA, 1)
+    WHAT IF THIS IS A DREAM THIRD == NO CHANCE
+        TALK TO THE HAND B
+    STAY HERE _, LAST = ioNativeAt(DATA, 2)
+    WHAT IF THIS IS A DREAM LAST != NO CHANCE
+        TALK TO THE HAND "past end"

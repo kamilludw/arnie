@@ -1129,6 +1129,29 @@ IT'S SHOWTIME
 
 Matching is case-sensitive. Searching for ł misses Ł. Split and replace consume matches from the left without overlap, so replacing aa in aaa with X gives Xa. An empty separator splits into code points. Use `string.graphemes` to keep combining accents with their base letters.
 
+## Call the audited C fixture
+
+Run `build/arnie run examples/native/bindings.arn`. The program prints -1 for the sign, 1 for the number of zero bytes and 255 for the byte at index one. Reading index two reports an error and prints “past end”.
+
+```text
+IT'S SHOWTIME
+    STAY HERE S, FIRST = ioNativeSign(-42)
+    WHAT IF THIS IS A DREAM FIRST == NO CHANCE
+        TALK TO THE HAND S
+    STAY HERE DATA = bytes.concat(bytes.fromInt(0), bytes.fromInt(255))
+    STAY HERE N, SECOND = ioNativeCount(DATA, 0)
+    WHAT IF THIS IS A DREAM SECOND == NO CHANCE
+        TALK TO THE HAND N
+    STAY HERE B, THIRD = ioNativeAt(DATA, 1)
+    WHAT IF THIS IS A DREAM THIRD == NO CHANCE
+        TALK TO THE HAND B
+    STAY HERE _, LAST = ioNativeAt(DATA, 2)
+    WHAT IF THIS IS A DREAM LAST != NO CHANCE
+        TALK TO THE HAND "past end"
+```
+
+Each call needs an effectful context. Check the second result before using the first. The buffer stays yours, so you can use DATA again after either call. See the [ownership rules](./spec.html#restricted-native-bindings).
+
 ## Split text on Unicode whitespace
 
 Run `build/arnie run examples/text/fields.arn`. The program prints Gdańsk, Łódź, 東京. A nonbreaking space separates the first two cities. The line break and ideographic space together form one separator.
@@ -1928,6 +1951,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Only the three built-in fixture calls are available as restricted native bindings on the mixed compiler and bootstrap. Programs cannot select C symbols, supply native libraries or retain pointers.
 
 Quick fixes require a client that returns diagnostic data and checks versioned document edits. Only an unexpected semicolon at the end of a statement qualifies. If the edited file fails checking, including for an unhandled error or unused result, no fix appears.
 

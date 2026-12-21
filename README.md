@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/native/bindings.arn` to [call the audited C fixture](docs/guide.md#call-the-audited-c-fixture) with borrowed bytes and checked errors.
+
 Run `build/arnie run examples/text/fields.arn` to [split text on Unicode whitespace](docs/guide.md#split-text-on-unicode-whitespace).
 
 Run `build/arnie run examples/assets` to [embed a file](docs/guide.md#embed-a-file) and read its immutable bytes.
