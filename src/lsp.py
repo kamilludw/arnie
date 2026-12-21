@@ -57,6 +57,8 @@ def span(data, start, end):
 def patch(text, changes):
     for change in changes:
         replacement = change["text"]
+        if not isinstance(replacement, str):
+            raise ValueError
         if "range" not in change:
             text = replacement
             continue
