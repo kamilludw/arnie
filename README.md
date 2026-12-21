@@ -67,6 +67,8 @@ Run `build/arnie run examples/network/outbound.arn` to [send an HTTPS request](d
 
 Run `build/arnie run examples/network/https.arn` to [verify a loopback HTTPS peer](docs/guide.md#verify-a-loopback-https-peer) with system libcurl. Supply a PEM trust bundle after `--` to contact a local server. Without arguments the example exercises timeout handling offline.
 
+Run `build/arnie run examples/network/handler.arn` to [test an HTTP handler](docs/guide.md#test-an-http-handler) without a listener.
+
 Run `build/arnie run examples/network/requests.arn` to [echo a POST body](docs/guide.md#echo-a-post-body) with a custom response header and status. Existing handlers can check `ioHttpMethod` to restrict requests to GET.
 
 Run `build/arnie run examples/network/server.arn` to [serve a loopback request](docs/guide.md#serve-a-loopback-request) and stop from a typed handler.

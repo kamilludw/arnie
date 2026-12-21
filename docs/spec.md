@@ -442,6 +442,7 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 
 | Call | Result | Semantics |
 |---|---|---|
+| ioHttpTest(bytes, bool, DO IT(string, int) => bytes) | (bytes, IoError?) | Record one complete HTTP response in memory with a fixed cancellation flag. |
 | ioHttpServe(int, int, int, int, DO IT(string, int) => bytes) | (int, IoError?) | Borrow a loopback listener, limit concurrent exchanges and total accepts, set a millisecond budget and invoke a handler. Return completed response count. |
 | ioHttpMethod(int) | (string, IoError?) | Read the request method. |
 | ioHttpHeader(int, string) | (string, IoError?) | Read the first matching request field by case-insensitive name. Trim outer spaces and tabs. Missing fields return an empty string. |
@@ -798,6 +799,12 @@ Request access and response changes require the current ID. Invalid IDs, names, 
 Default to 200 OK. The last successful ioHttpStatus (200–599) or ioHttpUnavailable (503) wins. Send Connection close and calculate Content-Length from the returned bytes, at most 65,536. HEAD omits payload bytes. Status 204 or 304 omits both length and payload, and 205 sends length zero without a payload.
 
 Unlike [Go net/http](https://pkg.go.dev/net/http), which provides a readable Request.Body, MaxBytesReader and a ResponseWriter, Arnie buffers the entire fixed-limit request before dispatch and sends one buffered response after return. It exposes first-value header lookup and explicit response additions. There is no streaming, chunked request decoding, connection reuse or automatic content type detection.
+
+The native mixed compiler and bootstrap evaluate `ioHttpTest(request, cancelled, handler)` once from left to right. Supply one complete HTTP/1.1 request under the server limits above. The result contains the exact status line, framing, appended fields in order including duplicates, blank line and any payload. A handler can report an HTTP error using the usual status and body. Failed setter calls return their own errors and leave prior settings intact.
+
+The recorder opens no socket and enforces no deadline. The handler retains its ordinary effects. Each call starts with a fresh ID and default response. Cancellation queries return the supplied flag as zero or one throughout the callback. Stop succeeds only for the current ID and has no effect on later calls. Malformed, incomplete or surplus input, nested recording and an oversized returned body yield Argument. Invalid input never invokes the handler. Slot allocation failure or exhausted IDs yield Open. As with serving, the call selects the IoError set including Timeout.
+
+[Go httptest](https://pkg.go.dev/net/http/httptest) offers a request constructor, a mutable ResponseRecorder and test servers. Arnie accepts and returns wire bytes, so tests can compare repeated fields and exact framing. It provides no recorder object, streaming writes, context or TLS test server.
 
 Handlers execute serially on the caller thread. No preemption. A slow callback can delay other requests. Only the current ID is valid for stop or cancellation queries. Other IDs yield Argument. Repeated stop succeeds and never cancels accepted work. Cancellation returns one on deadline expiry, peer EOF (including write shutdown) or receive failure, otherwise zero. An early return may still send a response while time remains. ioHttpUnavailable accepts only the active ID and otherwise yields Argument. Repeating the call succeeds. The status applies only to this response, preserves the returned body and counts toward completed responses on full submission. It leaves admission and shutdown unchanged. All server calls follow existing TCP effect, evaluation, guarded result and Timeout rules. Local declarations shadow them. Comments and literals alone leave exhaustive matches unchanged. Public IR and independent compilation omit the server.
 

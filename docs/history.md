@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.84.2 · HTTP handler tests
+
+The native mixed compiler and bootstrap can [test an HTTP handler](./guide.html#test-an-http-handler) in memory with `ioHttpTest`. Existing server callbacks and syntax stay compatible. Use one complete HTTP/1.1 request with up to 8,192 header bytes and 65,536 body bytes. Cancellation is fixed for each call. Independent compilation and public IR omit the server. Run `make`, `build/arnie run examples/network/handler.arn` and `python3 tests/handler.py build/arnie --measure`.
+
 ## 0.84.1 · Streaming multipart forms
 
 The native mixed compiler and bootstrap support [streaming multipart fields](./guide.html#read-a-multipart-form) with a guarded part count. File readers and ordinary calls remain compatible. The strict CRLF profile requires explicit byte limits and passes filenames through as data. See [multipart limits](./spec.html#multipart-forms). Run `make`, `build/arnie run examples/network/multipart.arn` and `python3 tests/multipart.py build/arnie --measure`.

@@ -2947,6 +2947,29 @@ IT'S SHOWTIME
 
 The server dispatches only complete requests. It handles one request per connection and buffers up to 65,536 binary bytes. HEAD sends only the headers, including the length the handler would have sent. Use the ID only during the callback. See [server limits](./spec.html#serving-loopback-http).
 
+## Test an HTTP handler
+
+Run `build/arnie run examples/network/handler.arn`. Expect `AFFIRMATIVE`. Pass one complete request to `ioHttpTest` and compare the returned bytes, including the status line, ordered headers and blank line. This works with the same handler you pass to `ioHttpServe`.
+
+```text
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE CANCELLED, ISSUE = ioHttpCancelled(ID)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TAKE IT BACK bytes.encode("error")
+    WHAT IF THIS IS A DREAM CANCELLED == 1
+        TAKE IT BACK bytes.encode("")
+    TAKE IT BACK bytes.encode(PATH)
+
+IT'S SHOWTIME
+    STAY HERE REQUEST = bytes.encode("GET /ok HTTP/1.1\r\nHost: test\r\n\r\n")
+    STAY HERE RESPONSE, ERR = ioHttpTest(REQUEST, NEGATIVE, REPLY)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        STAY HERE EXPECTED = bytes.encode("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 3\r\n\r\n/ok")
+        TALK TO THE HAND RESPONSE == EXPECTED
+```
+
+Set the second argument to `AFFIRMATIVE` to simulate peer closure. The callback still runs and can return an empty body. In this example the last header then becomes `Content-Length: 0` and the response ends at the blank line. Keep request headers within 8,192 bytes and each body within 65,536 bytes. Check the error before using the recording.
+
 ## Send an HTTPS request
 
 Run `build/arnie run examples/network/outbound.arn`. Without arguments the zero deadline exercises the timeout branch offline and prints `AFFIRMATIVE` followed by `0`. To send four bytes to a server you control, pass its HTTPS URL after `--`. The empty CA path selects system libcurl trust defaults. A completed exchange prints its status, including 3xx and 4xx. A redirect never sends the POST to another URL.

@@ -545,6 +545,8 @@ The native checker interns the effectful handler shape before module workers sta
 
 The calling thread lends the handler a fresh serial for one invocation. The cancellation check peeks without consuming bytes. No other callback runs while the request is current. The runtime releases the target and returned body after copying the response. A stop flag suppresses new accepts before the next poll and leaves in-flight reads and writes intact.
 
+`ioHttpTest` uses the same callback type and allocates one zeroed exchange. A negative descriptor selects simulated cancellation and skips the socket deadline. Both transports call `serverDispatch` for framing, callback invocation and serialization. A socket can wait for more data. The recorder requires a complete response after one pass, copies it to owned bytes and frees the exchange. Its working storage is one slot plus the result and callback allocations.
+
 ## HTTPS client
 
 The native host scan tracks unshadowed ioHttpsGet calls separately from plain HTTP and server calls. It selects src/https.h and adds -lcurl to the link command and build manifest. A fresh libcurl easy handle receives a fixed numeric loopback authority and a separate request target. Every option must succeed before transfer. Proxying and redirects are disabled. The caller supplies a CA file and the client clears the default CA directory. System libcurl performs TLS and HTTP framing.
