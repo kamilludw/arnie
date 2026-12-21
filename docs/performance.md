@@ -38,6 +38,19 @@ All three implementations join two ASCII chunks inside each operation. Sales sum
 
 Each program runs two warmup batches followed by nine measured batches of 64 calls. Timers exclude compilation, startup and reporting. Arnie counts direct allocation requests with an atomic increment. C counts its one explicit malloc per join. Go measures the process-wide change in runtime.MemStats.Mallocs, which can include runtime activity. Timings include checking and allocation overhead. Arnie checks arithmetic at runtime where needed. The references rely on the input bounds for overflow safety. Go may collect garbage during a batch. The fixed execution order and different accounting costs preclude a language speed ranking.
 
+The [raw 0.92.0 report](./reference-0.92.0.json) records both input chunks, checksums, compiler commands, allocation totals and all nine samples in nanoseconds. On macOS 27.3 arm64, Apple Clang 21 built both native C translations with `-target arm64-apple-macos15.0 -std=c17 -O2`. Go 1.27.5 used `go build` with empty GOFLAGS. These samples ran alongside the verification suite. The sales result was 116,736 cents and the longest outage was 4. Each row reports the median per batch and total allocations over 576 operations.
+
+| Workload | Implementation | Median (ns) | Allocations |
+| --- | --- | ---: | ---: |
+| Sales | Arnie | 265,000 | 576 |
+| Sales | C | 188,000 | 576 |
+| Sales | Go | 165,333 | 621 |
+| Outage | Arnie | 180,000 | 576 |
+| Outage | C | 188,000 | 576 |
+| Outage | Go | 218,834 | 627 |
+
+The independent checks in `tests/reference.py` took 3.034 s with the optimized mixed compiler and 1.482 s with bootstrap. Collecting the mixed report took 1.466 s. Both the checks and report include compilation. Repeated builds may use cached Go objects.
+
 ## 0.91.2 In-memory filesystem fixtures
 
 Run `python3 tests/fixtures.py build/arnie --measure` and repeat with build/bootstrap. Both builds replayed the same read, exact EOF and walk checks on disk and in memory. Three repetitions per compiler checked that memory registrations stay local to the test and the host sentinel remains unchanged. A separate check confirms that existing handles and child processes retain disk access.
