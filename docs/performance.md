@@ -36,6 +36,16 @@ Run `python3 -B tests/runtime_cost.py build/arnie` and repeat with build/bootstr
 
 On Darwin arm64 the mixed compiler's program took 10.3801 ms embedded and 16.6023 ms linked at the median. Bootstrap produced medians of 10.3361 and 16.4840 ms. Both embedded executables were 33,432 bytes and both linked executables were 33,944 bytes. These programs make repeated checked arithmetic calls across translation units without link-time optimization. They measure more than the single startup check. The probes took 0.83 and 0.61 s respectively during sanitizer testing.
 
+For an optional third mode, run `python3 -B tests/runtime_cost.py build/arnie --lto` and repeat with build/bootstrap. Across nine rounds with alternating order, the mixed medians in milliseconds were 10.2153 embedded, 16.3175 linked and 10.1895 linked with link-time optimization. Bootstrap gave 10.2710, 16.3795 and 10.1275. The optimized linked executables occupied 33,496 bytes. The checksums matched in every mode. These observations apply to this kernel and compiler. The default build flags are unchanged.
+
+To compile both translation units with link-time optimization for the guide example, run the following from the repository root.
+
+```sh
+build/arnie emit-c examples/runtime/contract.arn > build/contract.c
+cc -std=c17 -target arm64-apple-macos15.0 -O2 -flto -DARNIE_EXTERNAL_RUNTIME build/contract.c src/runtime.c -o build/contract
+build/contract
+```
+
 ## 0.87.2 Byte search and splitting
 
 Run `python3 tests/byte_search.py build/arnie --measure` and repeat with build/bootstrap. The generated C17 probes run with ASan and UBSan. The oracle uses Python bytes.find, rfind and split with an explicit octet loop for empty separators. For the adversarial miss, search N copies of a for N/64 copies of a with the last byte changed to b. The probe also checks a match ending at the final byte.
