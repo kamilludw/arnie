@@ -94,6 +94,10 @@ test: build/arnie build/independent
 	sh tests/milestones/0.91.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/fixtures.py build/arnie
 	python3 tests/fixtures.py build/bootstrap
+	build/arnie fmt examples/paths/fixtures.arn --check
+	build/arnie test examples/paths/fixtures.arn | cmp - tests/output/fixtures.txt
+	build/bootstrap test examples/paths/fixtures.arn | cmp - tests/output/fixtures.txt
+
 	sh tests/milestones/0.91.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.91.1.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/path_patterns.py build/arnie

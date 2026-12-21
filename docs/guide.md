@@ -1798,6 +1798,30 @@ IT'S SHOWTIME
 
 Check ERR before using either result. Like [Go's os.LookupEnv](https://pkg.go.dev/os#LookupEnv), ioLookupEnv returns a presence flag. Arnie also requires an effectful context and returns a checked error for invalid names or invalid UTF-8 values. To forward a setting to ioRun, include it explicitly in the child environment.
 
+## Test files in memory
+
+Run `build/arnie test examples/paths/fixtures.arn`. The file supplies at most one byte to each partial transfer. The exact reader retries until it has all three bytes.
+
+```text
+COME OVER AND FIND OUT "short reads"
+    NO FEAR ioFixture("notes/a", bytes.encode("abc"), 1, -1, NEGATIVE) == NO CHANCE
+    STAY HERE R, OPEN = ioReader("notes/a")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE DATA, OK, ERR = ioReadExact(R, 3)
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            NO FEAR OK && DATA == bytes.encode("abc")
+        I GUESS NOT
+            NO FEAR NEGATIVE
+        NO FEAR ioClose(R) == NO CHANCE
+    I GUESS NOT
+        NO FEAR NEGATIVE
+
+IT'S SHOWTIME
+    TALK TO THE HAND "Run arnie test to exercise short reads."
+```
+
+Call ioFixture first in the test to isolate file lookups. Add one file per call. Parent directories appear automatically. The third argument sets the short read limit, with zero disabling it. Change −1 to 2 to trigger Read at byte offset two and make the assertion fail. Set the last argument to AFFIRMATIVE to simulate a close error. Each test starts fresh.
+
 ## Match filesystem paths
 
 Run `build/arnie run examples/paths/glob.arn` from the repository root. The pure check prints AFFIRMATIVE. The directory search prints inspect.arn.
@@ -2228,6 +2252,10 @@ IT'S SHOWTIME
 ```
 
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
+
+### Fixture limits
+
+Use relative paths of up to 128 components and short read limits of 0–65,536 bytes. Fixtures cover regular files and implicit directories. Host handles opened earlier and subprocesses remain outside the tree. See the [fixture contract](./spec.html#in-memory-file-tests).
 
 ## Current limits
 

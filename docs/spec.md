@@ -699,6 +699,20 @@ ioCopy stops successfully at EOF or the limit without consuming the next byte. A
 
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. Except for the borrowed handle above, a callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 
+### In-memory file tests
+
+The native mixed compiler and bootstrap accept effectful `ioFixture(path, data, chunk, failure, closeError)` only in a test block. Evaluate string, bytes, int, int and bool once from left to right and return IoError?. The first attempt, even if invalid, switches file lookups to a fresh read-only tree through test completion. Library functions see the same tree. A new test process starts with ordinary disk access.
+
+Register one regular file at a canonical relative slash-separated path of 1–128 components. Reject empty components, dot, dot-dot, embedded zero, duplicates and conflicts with Path. Create missing parent directories. Use "." to look up the root. Missing or noncanonical lookup names yield Open, embedded zero yields Path. File sizes count bytes and directory sizes are zero. Directory listings, walks and globs use the existing byte order, callbacks and bounds. No links or explicit empty directories.
+
+Use chunk 0–65,536. A positive value caps each partial transfer for ioReadSome and the retries of ioReadExact and ioCopy. Use failure −1 for normal EOF or a nonnegative offset for Read when a transfer tries to consume that byte, including at EOF. Larger offsets have no effect. Invalid settings return Argument. Each reader starts independently at zero. A true closeError causes Read on close and invalidates the handle. Whole-file ioRead includes close errors. The usual guards, offsets, error latching and automatic cleanup apply.
+
+File readers, metadata and traversal never fall back to disk while active. Writer opens, ioWrite, ioReplace, temporary scopes and SQLite opens fail with Open. Previously opened resources, subprocesses and network calls remain separate. This feature provides no process sandbox. Public IR and independent compilation omit it.
+
+Like [Go testing/fstest.MapFS](https://pkg.go.dev/testing/fstest#MapFS), paths imply directories. Go supplies a filesystem value with optional metadata and a separate TestFS checker. Arnie redirects ordinary file calls for one test, adds transfer and close faults and omits user-defined modes, timestamps and a conformance checker.
+
+### Filesystem patterns
+
 The mixed compiler and bootstrap provide pure `ioMatch(PATTERN, PATH)` on two strings returning `(bool, IoError?)` and effectful `ioGlob(ROOT, PATTERN, DEPTH, LIMIT)`. Both evaluate arguments once from left to right and guard the first result with the second. Public IR and independent compilation omit both.
 
 Match the entire path literally by Unicode scalar, case sensitively without cleaning or normalization. Backslash quotes the next scalar. A question mark consumes one scalar and a star consumes zero or more. Repeated stars have the same meaning as one. Brackets enclose one or more single scalars or inclusive ascending ranges separated internally by a hyphen. An initial caret complements the class. Escape literal hyphens and closing brackets inside classes. Wildcards and classes never consume slash. Hidden names match normally. Empty patterns match only empty paths. Validate the entire pattern before matching or opening the root. A trailing escape, incomplete or empty class, invalid range or pattern exceeding 4,096 bytes yields Argument.

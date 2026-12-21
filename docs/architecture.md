@@ -665,6 +665,10 @@ The runtime opens root components individually using openat with O_NOFOLLOW and 
 
 Each active frame retains a sorted list of sibling names and its relative path. The visit limit bounds callbacks. Sorting still costs O(n log n) comparisons for n siblings and requires space for all their names. Depth is capped at 128 and host descriptor limits may fail earlier. Each frame releases its names and directory stream on return, including stop and error paths.
 
+## Test file trees
+
+The native host table restricts ioFixture to test blocks. The emitter selects src/fixtures.h on demand. Its sorted sibling lists own the names and retain payloads until after stream cleanup. Each Darwin funopen reader borrows a stable node with a private cursor. This lets byte-oriented codecs and whole-file reads see the same errors. The partial transfer helper applies the short read bound before fread. A separate tree traversal supplies the existing Walk visitor, including glob filtering. Lookup scans siblings linearly, so constructing a wide directory can take quadratic time.
+
 ## Filesystem patterns
 
 The native checker uses the lexical call table for ioMatch and the effectful host table for ioGlob. The emitter selects IoMatch and IoNames for their guarded results. Both use src/pattern.h to compile UTF-8 tokens and class ranges once per call. A single dynamic programming row tracks which pattern prefixes accept the input so far. Each star can consume a nonseparator or inherit the preceding state. No recursive backtracking is needed. For P pattern bytes and N input scalars the bound is O((P+1)(N+1)) time and O(P+1) scratch space.

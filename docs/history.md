@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.91.2 · In-memory filesystem fixtures
+
+[Test files in memory](./guide.html#test-files-in-memory) with ioFixture. Replay library calls against a read-only tree and inject partial transfers, read and close errors. Registration is test-only, with implicit directories and up to 128 path components. Existing syntax and ordinary disk behavior are unchanged. Public IR and independent compilation omit fixtures.
+
+Run `build/arnie test examples/paths/fixtures.arn` and `python3 tests/fixtures.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.91.1 · Filesystem glob patterns
 
 [Match filesystem paths](./guide.html#match-filesystem-paths) with pure ioMatch or list matching descendants using ioGlob. Patterns accept up to 4,096 bytes. Directory searches require depth 0–128 and a nonnegative visit limit. They return traversal errors and avoid symlinks during descent. The independent compiler and public IR omit both calls. Syntax is unchanged. Callback effect mismatch diagnostics now explain that an effectful callback needs a reachable effect. Both E018 and E023 still reject the same programs.

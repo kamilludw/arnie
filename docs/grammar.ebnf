@@ -178,6 +178,9 @@ simple      = binding | assignment | callStatement
    ioGlob is an effectful direct two-target call guarded by IoError?.
    ioRel is a pure direct two-target call guarded by IoError?. *)
 
+(* ioFixture(string, bytes, int, int, bool) is an ordinary effectful
+   expression returning IoError? in test blocks only. *)
+
 (* ioArgument, ioRead, ioReader, ioWriter, ioSize, ioKind,
    ioReadSome, ioWriteSome, ioOffset, ioDirectory, ioWalk and ioReadChunk use direct
    two-target calls. ioWalk takes a callbackArgument last. ioJoin is a pure string call.

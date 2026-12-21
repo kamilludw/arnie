@@ -1,0 +1,15 @@
+COME OVER AND FIND OUT "short reads"
+    NO FEAR ioFixture("notes/a", bytes.encode("abc"), 1, -1, NEGATIVE) == NO CHANCE
+    STAY HERE R, OPEN = ioReader("notes/a")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE DATA, OK, ERR = ioReadExact(R, 3)
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            NO FEAR OK && DATA == bytes.encode("abc")
+        I GUESS NOT
+            NO FEAR NEGATIVE
+        NO FEAR ioClose(R) == NO CHANCE
+    I GUESS NOT
+        NO FEAR NEGATIVE
+
+IT'S SHOWTIME
+    TALK TO THE HAND "Run arnie test to exercise short reads."
