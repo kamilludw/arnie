@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.91.0 · Long-running reliability
+
+A non-string replacement followed by a ranged edit could terminate `arnie lsp`. The server now rejects that batch and retains the previous document and version. Valid edits, the 16 MiB frame limit and Arnie syntax are unchanged.
+
+Run `sh tests/milestones/0.91.0.sh "$PWD/build/arnie"` to replay the failure. [Check a running service and editor](./guide.html#check-a-running-service-and-editor) with `python3 tests/reliability.py build/arnie --measure`. See [sampled costs and limits](./performance.html#0910-long-running-reliability).
+
 ## 0.90.2 · Stable priority queues
 
 [Schedule jobs by priority](./guide.html#schedule-jobs-by-priority) with pure calls on [int]. Lower priorities come first and ties keep arrival order. Capacity is 1–65,536. A full queue declines pushes. Empty inspection returns NO CHANCE. Existing syntax and types are unchanged. The independent compiler and public IR omit these calls.

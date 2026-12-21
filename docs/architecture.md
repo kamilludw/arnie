@@ -108,6 +108,8 @@ The C built-in table in `src/arnie.c` checks two arguments of the selected type 
 
 ## Language server
 
+The language server checks the type of every replacement before applying it to the temporary text. This keeps malformed intermediate values out of UTF-16 position conversion. An invalid batch leaves the stored document and version intact.
+
 The mixed compiler and bootstrap embed src/lsp.py and launch it with Python isolated mode on `lsp`. The server treats document URIs as opaque keys and checks snapshots serially in a private temporary directory. It never executes user code or writes the editor’s file. Each accepted revision runs `context --module .` on the snapshot. On success the server caches signatures and resolved sites from the private `--bindings check` stream. On failure it runs `check --json` for the primary diagnostic. Processes isolate the compiler’s global state. Changes are incremental at the protocol boundary. Each analysis checks the full document twice. Navigation queries reuse cached data until the next revision or close.
 
 A quick fix starts from the compiler’s E003 point and checks the line suffix in the original bytes. The server stores the diagnostic and offset on that revision only. A matching request runs one additional check on the private copy with the semicolon removed. The server returns the original UTF-16 range extended by one code unit and the original version. No checker, emitter or bootstrap rules change.

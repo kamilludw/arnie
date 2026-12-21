@@ -2130,6 +2130,35 @@ Run `build/arnie typecheck examples/checked.arn`. Success is silent. Run `build/
 
 The comparison pass reads a single file and checks scalar functions and simple enum matches. Expression analysis stops after 128 recursive steps. Use the bootstrap check for all build decisions. Some valid programs are rejected and some invalid ones can pass. See [comparison limits](./spec.html#comparison-check).
 
+## Check a running service and editor
+
+Run `build/arnie run examples/network/reliability.arn`. The handler starts two tasks and joins them before building the response. The example sends one request in memory and prints AFFIRMATIVE when the body ends in 42.
+
+```text
+LEARN IT WELL STEP(N: int) int
+    TAKE IT BACK N + 1
+
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    HE HAD TO SPLIT
+        STAY HERE A = STEP(19)
+        STAY HERE B = STEP(21)
+    WHAT IF THIS IS A DREAM PATH == "/busy"
+        STAY HERE _, ERR = ioHttpUnavailable(ID)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK bytes.encode("error")
+    TAKE IT BACK bytes.encode("{A + B}")
+
+IT'S SHOWTIME
+    STAY HERE REQUEST = bytes.encode("GET /ok HTTP/1.1\r\nHost: test\r\n\r\n")
+    STAY HERE RESPONSE, ERR = ioHttpTest(REQUEST, NEGATIVE, REPLY)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND bytes.hasSuffix(RESPONSE, bytes.encode("\r\n\r\n42"))
+```
+
+Run `python3 tests/reliability.py build/arnie --measure` on macOS to repeat the work over loopback. The client alternates /ok and /busy and checks both the HTTP status and body. A separate editor session alternates valid and ill-typed revisions of the example. Look for stable idle file descriptor counts and resident memory in the JSON output. Compare median response times across batches on an idle machine.
+
+A malformed editor change containing a non-string replacement discards the entire batch. The next edit can reuse that version and starts from the last accepted text.
+
 ## Connect an editor
 
 Set your editor’s language server command to the absolute path of `build/arnie`, pass `lsp` as its only argument and select stdio transport. Open `examples/editor/main.arn`.
