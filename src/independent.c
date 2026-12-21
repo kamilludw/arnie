@@ -33,6 +33,7 @@ static char *path_buffer(int n) {
 
 typedef struct { char *directory; } Module;
 enum { MAX_FILES = 128 };
+static int file_limit = MAX_FILES;
 static Module modules[MAX_FILES];
 static int input_count, module_count;
 static bool discovering;

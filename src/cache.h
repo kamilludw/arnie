@@ -13,6 +13,7 @@ static struct {
 } entries[MAX_FILES];
 static bool explain, rebuild;
 static FILE *shared_key, *module_key;
+static unsigned char graph_digest[CC_SHA256_DIGEST_LENGTH];
 
 static void cache_error(void) {
     perror(cache_dir);
@@ -118,16 +119,14 @@ static bool read_entry(int id, uint64_t key, long key_size) {
 static uint64_t make_key(int id, long *size) {
     module_key = tmpfile();
     if (!module_key) cache_error();
-    long common = length(shared_key);
-    transfer(shared_key,common,module_key,NULL,NULL);
+    if (!fwrite(graph_digest,sizeof graph_digest,1,module_key)) cache_error();
     if (fprintf(module_key,"module %d\n",id)<0) cache_error();
-    for (int i=0; i<input_count; i++) {
-        if (inputs[i].module != id) continue;
-        FILE *s = inputs[i].stream;
+    for (int i=modules[id].first; i<input_count && inputs[i].module==id; i++) {
+        FILE *s = open_input(i);
         long n = length(s);
         if (fprintf(module_key,"%d %ld\n",inputs[i].base,n)<0) cache_error();
         transfer(s,n,module_key,NULL,NULL);
-        rewind(s);
+        fclose(s);
     }
     *size = length(module_key);
     uint64_t key = UINT64_C(14695981039346656037);
@@ -139,6 +138,15 @@ static uint64_t make_key(int id, long *size) {
 static void lookup_cache(void) {
     if (fprintf(shared_key,"features %d%d%d%d%d%d%d\n",has_lists,has_maps,has_optional,
                 has_interfaces,!!io_error,has_streams,has_tcp)<0) cache_error();
+    // Frame each key with one fixed-size digest of the shared declarations.
+    CC_SHA256_CTX context;
+    CC_SHA256_Init(&context);
+    unsigned char block[16384];
+    size_t n;
+    if (fseek(shared_key,0,SEEK_SET)) cache_error();
+    while ((n=fread(block,1,sizeof block,shared_key))) CC_SHA256_Update(&context,block,(CC_LONG)n);
+    if (ferror(shared_key)) cache_error();
+    CC_SHA256_Final(graph_digest,&context);
     for (int id=0; id<module_count; id++) {
         long size;
         uint64_t key = make_key(id,&size);

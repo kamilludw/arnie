@@ -1,5 +1,4 @@
-// Keep every input open for the declaration and body passes. Append newly
-// discovered directories in import order, sorting files within each one.
+// Append directories in import order, sorting files within each one.
 #include <dirent.h>
 #include <sys/stat.h>
 
@@ -10,6 +9,12 @@ typedef struct {
     bool declarations;
 } Input;
 static Input inputs[MAX_FILES];
+static FILE *open_input(int i) {
+    FILE *f = fopen(inputs[i].file,"rb");
+    if (!f) { perror(inputs[i].file); exit(2); }
+    return f;
+}
+
 static char *join(const char *dir, const char *leaf) {
     char *s = path_buffer((int)(strlen(dir)+strlen(leaf)+2));
     sprintf(s,"%s/%s",dir,leaf);
@@ -51,7 +56,8 @@ static void directory(int id, const char *skip) {
         }
         if (skip && !strcmp(skip,e->d_name)) continue;
         if (!source_name(e->d_name)) continue;
-        if (input_count == MAX_FILES) fail(8,"module graph exceeds 128 files");
+        if (input_count == file_limit)
+            fail(8,file_limit == 128 ? "module graph exceeds 128 files" : "module graph exceeds 10000 files");
         char *file = join(dir,e->d_name);
         struct stat st;
         if (lstat(file,&st) || !S_ISREG(st.st_mode)) fail(7,"expected regular module source");
@@ -60,10 +66,9 @@ static void directory(int id, const char *skip) {
     closedir(d);
     if (!skip && first == input_count) fail(7,"empty module");
     qsort(inputs+first,(size_t)(input_count-first),sizeof *inputs,compare_files);
-    for (int i=first; i<input_count; i++) {
-        inputs[i].stream = fopen(inputs[i].file,"rb");
-        if (!inputs[i].stream) { perror(inputs[i].file); exit(2); }
-    }
+    // Native passes keep only the entry and current source open.
+    for (int i=first; i<input_count && (!i || file_limit == 128); i++)
+        inputs[i].stream = open_input(i);
 }
 
 static void start_inputs(bool folder) {

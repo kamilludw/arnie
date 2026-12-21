@@ -32,7 +32,7 @@ static void print_profile(Phase declarations, Phase body) {
     uint64_t bytes = 0;
     for (int i=0; i<input_count; i++) {
         struct stat info;
-        if (fstat(fileno(inputs[i].stream),&info)) { perror("fstat"); exit(2); }
+        if (stat(inputs[i].file,&info)) { perror("stat"); exit(2); }
         bytes += info.st_size;
     }
     fprintf(stderr,"{\"files\":%d,\"source_bytes\":%" PRIu64 ",\"phases\":{",input_count,bytes);

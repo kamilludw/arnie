@@ -543,7 +543,7 @@ static void collect_records(void) {
         snprintf(r->wrapper,sizeof r->wrapper,"Opt%s",r->ctype);
         next_line();
     }
-    for (int i=0; i<MAX_FILES; i++)
+    for (int i=0; i<module_count; i++)
         if (timed_calls[i] & ~timed_declarations[i]) {
             unsigned calls = timed_calls[i] & ~timed_declarations[i];
             const unsigned capture = 1u<<11;

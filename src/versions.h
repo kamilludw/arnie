@@ -2,11 +2,11 @@
 // the experimental inventory and native checker agree on import identities.
 enum { MAX_ASSETS = 64 };
 static void read_asset(char *name);
-enum { PACKAGES = 64, REQUIREMENTS = 256, RELEASES = 128 };
+enum { PACKAGE_FILES = 128, PACKAGES = 64, REQUIREMENTS = 256, RELEASES = 128 };
 typedef struct {
     char name[64], *dir, *file;
     uint64_t version;
-    char *files[MAX_FILES+1];
+    char *files[PACKAGE_FILES+1];
     int file_count;
 } Package;
 typedef struct {

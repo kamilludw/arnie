@@ -107,7 +107,7 @@ static void compile(void) {
         if (profiling) print_profile(declarations,finish_phase(start));
         if (cache_dir) save_cache();
     } else fclose(shared_key);
-    for (int i=1; i<input_count; i++) fclose(inputs[i].stream);
+    for (int i=1; i<input_count; i++) if (inputs[i].stream) fclose(inputs[i].stream);
     source = inputs[0].stream;
     if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
     free(line);
@@ -535,6 +535,7 @@ int main(int argc, char **argv) {
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
     if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) ||
         (argc!=3 && !run && !named && !stats && !deterministic && !json && !dry && !preview)) return driverUsage();
+    if ((check && !ir) || run || build || show || explain) file_limit = MAX_FILES;
     path=argv[before ? 3 : 2];
     destination=named ? argv[4] : "a.out";
     if (run) arguments=argv+(argc==3 ? 2 : 3);

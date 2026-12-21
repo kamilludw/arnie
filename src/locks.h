@@ -57,7 +57,7 @@ static void hash_package(Package *pkg, unsigned char *digest) {
             break;
         }
         if (!source_name(e->d_name)) continue;
-        if (count==MAX_FILES+1) fail(8,"more than 128 package sources");
+        if (count==PACKAGE_FILES+1) fail(8,"more than 128 package sources");
         char *file = join(pkg->dir,e->d_name);
         struct stat st;
         if (lstat(file,&st) || !S_ISREG(st.st_mode)) fail(7,"expected regular module source");
