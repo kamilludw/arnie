@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.87.0 Restricted native bindings
+
+Run `python3 tests/native_bindings.py build/arnie --measure` and repeat with build/bootstrap. Each test checks generated C under ASan and UBSan and times a separate C17 `-O2` probe. Each batch scans 16 MiB in total through ioNativeCount, moving one nonzero byte between calls. It checks every count and verifies that the ARC allocation counter stays unchanged. Buffer setup is excluded.
+
+On Darwin arm64 with Apple Clang 21 at 949959b, median CPU milliseconds across nine batches after one warmup were as follows. Repeated scans of one buffer can benefit from caching.
+
+| Buffer | Mixed | Bootstrap |
+|---:|---:|---:|
+| 1 KiB | 1.438 | 1.438 |
+| 32 KiB | 1.426 | 1.436 |
+| 1 MiB | 1.427 | 1.412 |
+
+Save the optimized v0.86.2 compiler and run `make bench BASELINE=/path/to/copy` (2.03 s). Across nine alternating pairs the baseline and candidate medians in milliseconds were 3.3755 and 3.5064 for checking 4,000 bindings, 34.4308 and 34.4918 for native build and 9.6780 and 9.6382 for the recurrence. Both passed output validation and produced 8,652 C bytes and 33,432 executable bytes. There were no timing warnings. These standard workloads omit the new calls.
+
+Baseline `make verify` took 285.22 s. Candidate `make sanitize` took 373.50 s and the subsequent optimized `make verify` took 308.97 s. All three showed the same three warnings from the existing memcpy probe. The focused tests including measurements took 0.393 s for the mixed compiler and 0.299 s for bootstrap. These single wall times include other host activity.
+
 ## 0.86.2 Unicode fields
 
 Run `python3 tests/string_fields.py build/arnie --measure` and repeat with `build/bootstrap`. The test uses ASan and UBSan for correctness and a separate C17 `-O2` probe for allocation counts and timing. Input 0 repeats cat followed by an ASCII space. Input 1 repeats 猫 followed by U+3000. The probe checks every field and releases the result. Each run allocated one string per field and ended with zero live strings. Capacity changes include the initial list allocation.
