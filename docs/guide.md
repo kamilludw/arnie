@@ -1170,6 +1170,22 @@ IT'S SHOWTIME
 
 An empty list means no match. A single negative integer reports invalid syntax (−1), more than 128 pattern code points (−2) or more than eight groups (−3). Use `.` for any scalar and `*`, `+` or `?` after one literal or dot. Group repetition, alternatives and character classes are unsupported. See [pattern rules](./spec.html#regular-expressions).
 
+## Find successive matches
+
+Run `build/arnie run examples/text/matches.arn`. The limit counts matches. With one group, read four numbers at a time. The first four give the range [0, 3) for 猫aa and [1, 3) for aa. The next four give [4, 6) and [5, 6). The third match exceeds the limit.
+
+```text
+IT'S SHOWTIME
+    STAY HERE M = string.regexAll("猫aa 猫a 猫aaa", "猫(a+)", 2)
+    WHAT IF THIS IS A DREAM list.length(M) == 1
+        TALK TO THE HAND "Pattern error {M[0]}"
+    I GUESS NOT
+        REPEAT OFFSET in M
+            TALK TO THE HAND OFFSET
+```
+
+An empty pattern finds each code-point boundary, including the end. An empty match right after a nonempty one is skipped. A negative limit reports −4. A zero limit still checks the pattern. See [pattern rules](./spec.html#regular-expressions).
+
 ## Check a prefix or suffix
 
 Run `build/arnie run examples/text/affixes.arn`. The path starts with the requested directory. Its extension is lowercase, so the second check prints NEGATIVE. The last two checks work on raw bytes, including 255 and zero.
@@ -2103,7 +2119,7 @@ Decimal coefficients must fit a signed 64-bit integer. Scales range from 0 throu
 
 Float literals require digits on both sides of the decimal point and have no exponent syntax. Formatted output can contain exponents. Only integers support remainder.
 
-Only the mixed compiler and bootstrap support `string.regex`. Each call scans the full input and parses its pattern again.
+Only the mixed compiler and bootstrap support `string.regex` and `string.regexAll`. Each parses its pattern once per call. The first scans the entire input. The second can stop once it resolves the requested matches, but may look ahead to the end.
 
 The mixed compiler and bootstrap support `hasPrefix` and `hasSuffix` for strings and bytes. The independent compiler and public IR omit them. There is no case folding or Unicode normalization.
 

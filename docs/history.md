@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.88.2 · Repeated regular expression matches
+
+The mixed compiler and bootstrap add [string.regexAll](./guide.html#find-successive-matches) for nonoverlapping matches with a nonnegative result limit. Each result includes whole-match and capture ranges in code points. The existing dialect, eight-group limit and single-match call are unchanged. Independent compilation and public IR omit this call.
+
+Run `build/arnie run examples/text/matches.arn` and `python3 tests/regex.py build/arnie --measure`. Repeat with build/bootstrap. See [scan costs](./performance.html#0882-repeated-regular-expression-matches).
+
 ## 0.88.1 · Incremental UTF-8 decoding
 
 The mixed compiler and bootstrap add [bytes.readScalar](./guide.html#decode-utf-8-across-chunks) using existing two-target bindings. The optional scalar and consumed byte count distinguish incomplete and malformed input. Save at most three bytes between chunks. Whole-buffer decoding is unchanged. Independent compilation and public IR omit the new call.

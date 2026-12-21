@@ -255,6 +255,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.split(S, Q)` | [string] fields separated by Q, retaining empty fields. Empty Q gives one string per code point, hence no fields for empty S |
 | `string.replace(S, Q, R)` | string with all occurrences of Q replaced by R. Empty Q inserts R at every code-point boundary including both ends, once for empty S |
 | `string.trim(S)` | string with leading and trailing U+0009 through U+000D and U+0020 removed |
+| `string.regexAll(S, P, N)` | [int] with up to N sets of [match and capture offsets](#regular-expressions), or a single negative error code |
 | `string.regex(S, P)` | [int] with whole match and capture offsets, empty for no match or a single negative error code. See [regular expressions](#regular-expressions) |
 | `string.join(PARTS, Q)` | string containing the elements of [string] PARTS in order with Q between adjacent elements. Empty list gives the empty string. PARTS supplies context for an empty list literal |
 | `string.graphemes(S)` | [string] of extended grapheme clusters of string S in source order |
@@ -293,6 +294,12 @@ The mixed compiler and bootstrap use the [Unicode 17.0.0 default extended graphe
 Match Unicode scalars exactly, including NUL, without normalization or case folding. Dot matches any scalar including newline. Concatenate atoms directly. A single suffix `*`, `+` or `?` on a literal or dot means zero or more, one or more or zero or one. Parentheses capture and may nest or be empty. Only an initial caret and final dollar anchor to the absolute beginning and end. An empty pattern matches at zero. Backslash quotes exactly one of `\.^$()*+?[]{}|` in the pattern. Apply Arnie string escaping separately.
 
 Check pattern length first, returning `[-2]` above 128 code points including metacharacters. Parse left to right, returning `[-3]` at a ninth opening group or `[-1]` on malformed or unsupported syntax. Reject unbalanced parentheses, misplaced anchors, dangling or unknown escapes, quantified groups, stacked quantifiers, unescaped brackets, braces and vertical bars. This excludes classes, counted repetition, alternation, lookaround and backreferences.
+
+The mixed compiler and bootstrap also provide pure `string.regexAll(S, P, N)`. Evaluate the two strings and int once from left to right. Parse P first, even when N is zero. Return the same pattern errors as above, then reject a negative limit with `[-4]`. Zero returns an empty list for a valid pattern. Flatten up to N successive nonoverlapping matches into one [int], appending each whole pair and its capture pairs in the same order as `string.regex`. A miss yields an empty list.
+
+Resume at the previous end. Ignore an empty match immediately following a nonempty match at that boundary. After any empty match advance one scalar or stop at end of input. Anchors and code-point offsets always refer to the original string. All groups participate because the dialect has neither optional groups nor alternatives. For example, `(a?)` can capture an empty range, while `(a)?` is malformed.
+
+Like [Go FindAllStringSubmatchIndex](https://pkg.go.dev/regexp#Regexp.FindAllStringSubmatchIndex), this skips adjacent empty matches after nonempty ones. Go returns nested byte indices, uses negative limits for all matches and can return −1 for absent captures. Arnie uses the smaller dialect above with leftmost-longest selection, flat code-point indices and explicit nonnegative limits. The independent compiler and public IR omit both calls.
 
 Require `0 <= I < bytes.length(B)`, `0 <= LO <= HI <= bytes.length(B)` and `0 <= N <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
 

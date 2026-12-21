@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE M = string.regexAll("猫aa 猫a 猫aaa", "猫(a+)", 2)
+    WHAT IF THIS IS A DREAM list.length(M) == 1
+        TALK TO THE HAND "Pattern error {M[0]}"
+    I GUESS NOT
+        REPEAT OFFSET in M
+            TALK TO THE HAND OFFSET

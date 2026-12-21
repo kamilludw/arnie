@@ -443,6 +443,10 @@ The native checker uses the existing string builtin table. The emitter includes 
 
 For N input scalars and P pattern scalars, work is O((N+1)(P+1)) with fixed group limits. The two rows use 37,152 bytes together. Traversal uses no input-sized scratch buffer or recursion. The caller owns an ordinary integer list with at most 18 entries.
 
+For `string.regexAll`, reuse the parser and scan forward with two ordered rows of active instructions. Add a new start after existing paths until a match is found. Follow captures, anchors and skips at the current boundary. Queue consuming paths before skips to preserve greedy tie breaking. Keep the first path to each instruction at a boundary because later paths have the same possible continuations. Retain the earliest start and its longest successful end, including the byte cursor for resumption. Once no contender remains, append that match and resume at its end. Advance a scalar after an empty match or stop at EOF.
+
+The two fixed rows hold up to 129 states each. For M returned matches and G groups the list holds 2M(G+1) integers, growing geometrically. The limit never sizes an allocation. Each boundary visited costs O(P+1) work. Lookahead may revisit boundaries beyond a winning end, so the conservative bound for N scalars is O((M+1)(N+1)(P+1)). There is no input-sized scratch array.
+
 ## Binary fields
 
 The builtin checker stores up to four arguments and emits temporaries before invoking the field helpers in src/fields.h. The source scan enables these helpers and the optional bytes wrapper. Subtract the validated width from the buffer length to check bounds without overflowing the offset. Reads accumulate unsigned octets and check the signed int ceiling before conversion. Writes extract up to eight octets into a stack array and reject leftover bits before allocating. A three-part builder copies prefix, field and suffix into one ARC allocation. Reads take O(width) time and writes take O(packet length) time. Both use constant scratch space.

@@ -85,6 +85,8 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/lsp.py sr
 test: build/arnie build/independent
 	sh tests/milestones/0.88.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.88.2.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/text/matches.arn --check
+	build/arnie run examples/text/matches.arn | cmp - tests/output/matches.txt
 	sh tests/milestones/0.88.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.88.1.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/read_scalar.py build/arnie

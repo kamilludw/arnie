@@ -276,6 +276,8 @@ Run `build/arnie run examples/binary/token.arn` to [encode a URL-safe token](doc
 
 Run `build/arnie run examples/binary/packet.arn` to [write a mixed-endian packet](docs/guide.md#write-a-mixed-endian-packet) and read its count.
 
+Run `build/arnie run examples/text/matches.arn` to [collect successive matches](docs/guide.md#find-successive-matches) with a result limit.
+
 Run `build/arnie run examples/text/captures.arn` to [find Unicode capture offsets](docs/guide.md#find-capture-offsets) with a bounded regular expression.
 
 Run `build/arnie run examples/text/routes.arn` to [find and replace a stop](docs/guide.md#edit-a-route) and join the route with commas.

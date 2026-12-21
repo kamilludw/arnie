@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.88.2 Repeated regular expression matches
+
+Run `python3 tests/regex.py build/arnie --measure` and repeat with build/bootstrap. The probe checks the first result against `string.regex` for 12 patterns on all 255 binary strings over a and b through length seven. A C17 -O2 probe then scans 1,024 copies of a for `(a)` once or calls `string.regex` on 1,024 shrinking suffix views. It checks all offsets and releases each result. The repeated searches discard each match immediately. Views exclude substring allocation. The new call retains 4,096 integers (32,768 payload bytes) in 65,528 bytes of capacity versus 56 bytes per temporary list. Capacity excludes headers and stack workspace.
+
+On Darwin arm64 after one warmup and nine alternating pairs, median CPU milliseconds were 0.039 for one scan and 9.689 for repeated searches on the mixed compiler, 0.037 and 9.675 on bootstrap. Each single-match call scans the whole suffix. This dense workload has little lookahead and does not predict costs on sparse or ambiguous input. The milestone script and focused tests with measurements took 0.884 s and 0.787 s respectively.
+
 ## 0.88.1 Incremental UTF-8 decoding
 
 Run `python3 tests/read_scalar.py build/arnie --measure` and repeat with build/bootstrap. The generated C passes ASan and UBSan checks for split encodings, EOF and malformed prefixes. The longest incomplete case retains three bytes of U+10FFFF. A separate C17 -O2 probe alternates scans of 3 MiB of ASCII a and 3 MiB of 猫, checking every scalar and width. It excludes buffer construction and chunk joining. Reusing the same buffer can benefit caching.
