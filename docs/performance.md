@@ -42,6 +42,10 @@ Run `python3 tests/string_cuts.py build/arnie --measure` and repeat with build/b
 
 Both builds agreed and released all strings. The last comma leaves an empty suffix shared with static storage. A separate near-match case searches 262,144 copies of a for 4,095 copies followed by b, first with no match and then with a match ending at the final byte. Multi-byte separators that fit need a temporary size_t table, here 32,768 bytes.
 
+On Darwin arm64 with Apple Clang 21, `make verify` on v0.87.0 took about 288 s. Candidate `make sanitize` took 326.25 s and the subsequent optimized `make verify` took 268.98 s. All passed with the same three existing memcpy probe warnings. The focused tests with measurements took 0.810 s for the mixed compiler and 0.496 s for bootstrap. These single wall times include other host activity.
+
+Save the optimized v0.87.0 compiler and run `make bench BASELINE=/path/to/copy` (2.07 s). Across nine pairs at 33c248f, baseline and candidate medians in milliseconds were 3.6248 and 3.6934 checking 4,000 bindings, 35.6232 and 35.6130 building the recurrence and 10.1470 and 9.8733 running it. Both validated outputs and produced 8,652 C bytes and 33,432 executable bytes. No review warnings fired. The standard workloads omit cuts.
+
 ## 0.87.0 Restricted native bindings
 
 Run `python3 tests/native_bindings.py build/arnie --measure` and repeat with build/bootstrap. Each test checks generated C under ASan and UBSan and times a separate C17 `-O2` probe. Each batch scans 16 MiB in total through ioNativeCount, moving one nonzero byte between calls. It checks every count and verifies that the ARC allocation counter stays unchanged. Buffer setup is excluded.
