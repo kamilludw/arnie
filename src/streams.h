@@ -17,6 +17,9 @@ struct Stream {
     int step;
 #endif
     FILE *file;
+#ifdef ARNIE_FIXTURES
+    size_t chunk;
+#endif
     struct Http *http;
     int64_t id, offset;
     int writing, failed, borrowed, fd, listener;
@@ -37,12 +40,19 @@ static int64_t ioNewId(void) {
 static IoHandle ioOpen(String *path, int writing) {
     if (memchr(path->bytes,0,path->length)) return (IoHandle){0,ioPathError};
     if (ioSerial == INT64_MAX) return (IoHandle){0,ioOpenError};
-    FILE *file = fopen(path->bytes,writing ? "wb" : "rb");
+    FILE *file =
+#ifdef ARNIE_FIXTURES
+        fixtureActive ? (writing ? NULL : fixtureOpen(path)) :
+#endif
+        fopen(path->bytes,writing ? "wb" : "rb");
     if (!file) return (IoHandle){0,ioOpenError};
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
     *s = (Stream){.next=streams,.file=file,.id=ioNewId(),.writing=writing,.fd=-1,.line=1};
     streams = s;
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) s->chunk = (size_t)fixturePath(path,0)->chunk;
+#endif
     return (IoHandle){s->id,{0}};
 }
 static IoHandle ioReader(String *path) { return ioOpen(path,0); }
@@ -66,6 +76,9 @@ static IoHandle ioOffset(int64_t id) {
 }
 
 static size_t ioReceiveBytes(Stream *s, char *buffer, size_t count, int allow_short) {
+#ifdef ARNIE_FIXTURES
+    if (allow_short && s->chunk && count>s->chunk) count = s->chunk;
+#endif
     if (count > (size_t)(INT64_MAX - s->offset)) s->failed = 1;
     if (s->failed) return 0;
     size_t n = fread(buffer,1,count,s->file);

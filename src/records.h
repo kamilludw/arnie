@@ -40,7 +40,7 @@ static int record_count;
 static Type io_error;
 static bool has_archives, has_timed_capture;
 static bool has_pattern, has_glob;
-static bool has_multipart, has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_request, has_sql, has_pool;
+static bool has_fixtures, has_multipart, has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_request, has_sql, has_pool;
 static bool has_native;
 static bool has_compression, has_json_stream, has_xml, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
@@ -496,6 +496,7 @@ static void detect_host(const char *s, bool *host) {
         if (!strncmp(p+1,"Csv",3)) *host = has_csv = has_streams = has_lists = true;
         if (!strncmp(p+1,"Options",7)) *host = has_options = has_lists = true;
         if (!strncmp(p+1,"Run",3)) *host = has_capture = has_lists = true;
+        if (!strncmp(p+1,"Fixture",7)) *host = has_fixtures = true;
         if (!strncmp(p+1,"Multipart",9)) *host = has_multipart = has_streams = true;
         if (!strncmp(p+1,"Glob",4))
             *host = has_glob = has_pattern = has_points = has_walk = has_directory = has_filesystem = has_lists = true;
@@ -746,6 +747,12 @@ static void collect_records(void) {
         Record *r = &records[io_error-RECORD];
         for (int i=0; i<r->size; i++) {
             emit("static const OptIoError io%sError = {1,{%d}};\n",r->fields[i].name,i);
+        }
+        if (has_fixtures) {
+            static const char *const chunks[] = {
+#include "../build/fixtures.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
         emit("%s",
 #include "../build/io.inc"

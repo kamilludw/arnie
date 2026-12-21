@@ -43,10 +43,37 @@ static OptIoError walkDirectory(Walk *walk, int fd, String *prefix, int64_t dept
     return error;
 }
 
+#ifdef ARNIE_FIXTURES
+static OptIoError fixtureWalk(Walk *walk, Fixture *dir, String *prefix, int64_t depth) {
+    OptIoError error = {0};
+    for (Fixture *n=dir->children; n && walk->count<walk->limit; n=n->next) {
+        String *path = ioJoin(prefix,n->name);
+        int64_t action = walk->visit(walk->context,path,n->data ? S_IFREG : S_IFDIR);
+        ++walk->count;
+        if (action == 2) walk->limit = walk->count;
+        else if (action < 0 || action > 2) error = ioArgumentError;
+        else if (!action && !n->data && depth>1)
+            error = fixtureWalk(walk,n,path,depth-1);
+        arc(path,0);
+        if (error.present) break;
+    }
+    return error;
+}
+#endif
+
 static IoMetadata walkRoot(String *root, int64_t depth, Walk *walk) {
     int64_t limit = walk->limit;
     if (depth < 0 || depth > 128 || limit < 0) return (IoMetadata){0,ioArgumentError};
     if (!root->length || memchr(root->bytes,0,root->length)) return (IoMetadata){0,ioPathError};
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) {
+        Fixture *dir = fixturePath(root,0);
+        if (!dir || dir->data) return (IoMetadata){0,ioOpenError};
+        OptIoError error = {0};
+        if (depth && limit) error = fixtureWalk(walk,dir,&ioEmpty,depth);
+        return (IoMetadata){error.present ? 0 : walk->count,error};
+    }
+#endif
     // O_NOFOLLOW applies to the last component only. Open each in turn.
     int fd = walkOpen(AT_FDCWD,root->bytes[0] == '/' ? "/" : ".");
     char *copy = strdup(root->bytes), *state;

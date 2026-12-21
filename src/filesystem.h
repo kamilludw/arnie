@@ -2,6 +2,9 @@
 
 // Stage in the destination directory so rename is the only commit point.
 static OptIoError ioReplace(String *path, String *data) {
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) return ioOpenError;
+#endif
     if (!path->length || path->bytes[path->length-1] == '/' ||
         memchr(path->bytes,0,path->length)) return ioPathError;
     const char *slash = strrchr(path->bytes,'/');
@@ -34,6 +37,13 @@ typedef struct { int64_t r0; OptIoError r1; } IoMetadata;
 
 static IoMetadata ioSize(String *path) {
     if (memchr(path->bytes,0,path->length)) return (IoMetadata){0,ioPathError};
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) {
+        Fixture *n = fixturePath(path,0);
+        if (!n) return (IoMetadata){0,ioOpenError};
+        return (IoMetadata){n->data ? (int64_t)n->data->length : 0,{0}};
+    }
+#endif
     struct stat st;
     if (lstat(path->bytes,&st)) return (IoMetadata){0,ioOpenError};
     return (IoMetadata){st.st_size,{0}};
@@ -47,6 +57,13 @@ static String *fileKind(mode_t mode) {
 
 static IoResult ioKind(String *path) {
     if (memchr(path->bytes,0,path->length)) return (IoResult){&ioEmpty,ioPathError};
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) {
+        Fixture *n = fixturePath(path,0);
+        if (!n) return (IoResult){&ioEmpty,ioOpenError};
+        return (IoResult){fileKind(n->data ? S_IFREG : S_IFDIR),{0}};
+    }
+#endif
     struct stat st;
     if (lstat(path->bytes,&st)) return (IoResult){&ioEmpty,ioOpenError};
     return (IoResult){fileKind(st.st_mode),{0}};

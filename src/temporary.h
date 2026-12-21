@@ -1,4 +1,7 @@
 static IoScope tempScope(String *parent, TempBody body, int directory) {
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) return (IoScope){0,{0},ioOpenError};
+#endif
     if (!parent->length || memchr(parent->bytes,0,parent->length))
         return (IoScope){0,{0},ioPathError};
     static const char pattern[] = ".arnie.XXXXXXXXXXXX";

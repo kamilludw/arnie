@@ -68,6 +68,7 @@ static Function *callable(const char *s) {
     if (has_temporary && !strcmp(s,temp_dir.name)) return &temp_dir;
     if (has_scope && !strcmp(s,scoped_stream.name)) return &scoped_stream;
     if (has_logging && !strcmp(s,logger.name)) return &logger;
+    static Parameter fixture[] = {{.type=STR},{.type=BYTES},{.type=INT},{.type=INT},{.type=BOOL}};
     static Parameter index[] = {{.type=INT}}, file[] = {{.type=STR},{.type=BYTES}};
     static Parameter chunk[] = {{.type=INT},{.type=INT}}, send[] = {{.type=INT},{.type=BYTES}};
     static Parameter paths[] = {{.type=STR},{.type=STR}};
@@ -168,6 +169,7 @@ static Function *callable(const char *s) {
         {.name="ioRun",.arity=3,.params=command,.results=capture,.result_count=4},
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioLookupEnv",.arity=1,.params=file,.results=lookup,.result_count=3},
+        {.name="ioFixture",.arity=5,.params=fixture},
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
         {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
@@ -195,6 +197,7 @@ static Function *callable(const char *s) {
     for (size_t i=0; i<sizeof host/sizeof *host; i++) {
         Function *f = &host[i];
         if (strcmp(s,f->name)) continue;
+        if (!in_test && !strcmp(s,"ioFixture")) fail(3,"ioFixture requires a test block");
         f->id = -1;
         f->effect = true;
         if (f->results) {
@@ -1124,7 +1127,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     Value v = {.type=f->result};
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
     bool partial = f->id < 0 && (!strcmp(f->name,"ioWriteSome") || !strcmp(f->name,"ioCopy"));
-    bool writes = partial || (f->effect && f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioReplace"));
+    bool writes = partial || (f->effect && f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioFixture") && strcmp(f->name,"ioReplace"));
     bool trace_io = execution_trace && f->effect && f->id < 0 && !strncmp(f->name,"io",2);
     if (trace_io) emit("traceRecord(\"%s\",currentTask,0);\n",f->name);
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);

@@ -32,7 +32,11 @@ static IoLookup ioLookupEnv(String *name) {
 static IoResult ioRead(String *path) {
     if (memchr(path->bytes,0,path->length))
         return (IoResult){&ioEmpty,ioPathError};
-    FILE *file = fopen(path->bytes,"rb");
+    FILE *file =
+#ifdef ARNIE_FIXTURES
+        fixtureActive ? fixtureOpen(path) :
+#endif
+        fopen(path->bytes,"rb");
     if (!file) return (IoResult){&ioEmpty,ioOpenError};
     size_t used = 0, capacity = 8192;
     char *buffer = malloc(capacity);
@@ -58,6 +62,9 @@ static OptIoError ioSend(FILE *file, String *data, int close_file) {
     return failed ? ioWriteError : (OptIoError){0};
 }
 static OptIoError ioWrite(String *path, String *data) {
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) return ioOpenError;
+#endif
     if (memchr(path->bytes,0,path->length)) return ioPathError;
     FILE *file = fopen(path->bytes,"wb");
     return file ? ioSend(file,data,1) : ioOpenError;

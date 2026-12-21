@@ -1836,6 +1836,7 @@ static void emit_bodies(void) {
             if (!suite(1,NULL) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             if (has_streams) emit("ioCleanup(ioMark);\n");
+            if (in_test && has_fixtures) emit("fixtureClear();\n");
             current = NULL;
             if (execution_trace) emit("traceReport();\n");
             if (native_profile) emit("profileEnd(profileRows,%d);\n",function_count+1);

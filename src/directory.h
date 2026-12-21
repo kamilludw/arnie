@@ -33,6 +33,19 @@ static IoNames directoryNames(DIR *dir) {
 
 static IoNames ioDirectory(String *path) {
     if (memchr(path->bytes,0,path->length)) return (IoNames){{0},ioPathError};
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) {
+        Fixture *dir = fixturePath(path,0);
+        if (!dir || dir->data) return (IoNames){{0},ioOpenError};
+        IoNames names = {0};
+        for (Fixture *n=dir->children; n; n=n->next) {
+            List next = list_append(names.r0,&n->name,sizeof n->name,IO_STRING);
+            arcList(names.r0,0);
+            names.r0 = next;
+        }
+        return names;
+    }
+#endif
     DIR *dir = opendir(path->bytes);
     if (!dir) return (IoNames){{0},ioOpenError};
     IoNames names = directoryNames(dir);

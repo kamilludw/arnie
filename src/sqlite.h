@@ -22,6 +22,9 @@ static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
 }
 
 static IoHandle ioSqlOpen(String *path) {
+#ifdef ARNIE_FIXTURES
+    if (fixtureActive) return (IoHandle){0,ioOpenError};
+#endif
     if (!path->length || memchr(path->bytes,0,path->length) ||
         (path->length >= 5 && !memcmp(path->bytes,"file:",5)))
         return (IoHandle){0,ioPathError};

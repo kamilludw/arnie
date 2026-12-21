@@ -56,15 +56,37 @@ setup = """NO FEAR ioFixture("tree/z", bytes.encode(""), 0, -1, NEGATIVE) == NO 
 
 faults = """
 COME OVER AND FIND OUT "faults"
-    NO FEAR ioFixture("../host", bytes.encode(""), 0, -1, NEGATIVE) == IoError.Path
+    STAY HERE ISSUE_1 = ioFixture("../host", bytes.encode(""), 0, -1, NEGATIVE)
+    WHAT IF THIS IS A DREAM ISSUE_1 != NO CHANCE
+        NO FEAR ISSUE_1 == IoError.Path
+    I GUESS NOT
+        NO FEAR NEGATIVE
     STAY HERE _, HOST = ioRead("host")
-    NO FEAR HOST == IoError.Open
-    NO FEAR ioWrite("host", bytes.encode("lost")) == IoError.Open
+    WHAT IF THIS IS A DREAM HOST != NO CHANCE
+        NO FEAR HOST == IoError.Open
+    I GUESS NOT
+        NO FEAR NEGATIVE
+    STAY HERE ISSUE_3 = ioWrite("host", bytes.encode("lost"))
+    WHAT IF THIS IS A DREAM ISSUE_3 != NO CHANCE
+        NO FEAR ISSUE_3 == IoError.Open
+    I GUESS NOT
+        NO FEAR NEGATIVE
     STAY HERE _, MISSING = ioWalk("tree", 1, 1, VISIT)
-    NO FEAR MISSING == IoError.Open
+    WHAT IF THIS IS A DREAM MISSING != NO CHANCE
+        NO FEAR MISSING == IoError.Open
+    I GUESS NOT
+        NO FEAR NEGATIVE
     NO FEAR ioFixture("a", bytes.encode("abc"), LABEL(1), LABEL(2), NEGATIVE) == NO CHANCE
-    NO FEAR ioFixture("a/b", bytes.encode(""), 0, -1, NEGATIVE) == IoError.Path
-    NO FEAR ioFixture("b", bytes.encode(""), -1, -1, NEGATIVE) == IoError.Argument
+    STAY HERE ISSUE_5 = ioFixture("a/b", bytes.encode(""), 0, -1, NEGATIVE)
+    WHAT IF THIS IS A DREAM ISSUE_5 != NO CHANCE
+        NO FEAR ISSUE_5 == IoError.Path
+    I GUESS NOT
+        NO FEAR NEGATIVE
+    STAY HERE ISSUE_6 = ioFixture("b", bytes.encode(""), -1, -1, NEGATIVE)
+    WHAT IF THIS IS A DREAM ISSUE_6 != NO CHANCE
+        NO FEAR ISSUE_6 == IoError.Argument
+    I GUESS NOT
+        NO FEAR NEGATIVE
     NO FEAR ioFixture("b", bytes.encode(""), 0, -1, AFFIRMATIVE) == NO CHANCE
     STAY HERE R, OPEN = ioReader("a")
     WHAT IF THIS IS A DREAM OPEN == NO CHANCE
@@ -74,19 +96,34 @@ COME OVER AND FIND OUT "faults"
         I GUESS NOT
             NO FEAR NEGATIVE
         STAY HERE _, _, BAD = ioReadExact(R, 2)
-        NO FEAR BAD == IoError.Read
+        WHAT IF THIS IS A DREAM BAD != NO CHANCE
+            NO FEAR BAD == IoError.Read
+        I GUESS NOT
+            NO FEAR NEGATIVE
         STAY HERE POS, ISSUE = ioOffset(R)
         WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
             NO FEAR POS == 2
         I GUESS NOT
             NO FEAR NEGATIVE
-        NO FEAR ioClose(R) == IoError.Read
+        STAY HERE ISSUE_8 = ioClose(R)
+        WHAT IF THIS IS A DREAM ISSUE_8 != NO CHANCE
+            NO FEAR ISSUE_8 == IoError.Read
+        I GUESS NOT
+            NO FEAR NEGATIVE
     I GUESS NOT
         NO FEAR NEGATIVE
     STAY HERE H, ERR = ioReader("b")
     WHAT IF THIS IS A DREAM ERR == NO CHANCE
-        NO FEAR ioClose(H) == IoError.Read
-        NO FEAR ioClose(H) == IoError.Argument
+        STAY HERE ISSUE_9 = ioClose(H)
+        WHAT IF THIS IS A DREAM ISSUE_9 != NO CHANCE
+            NO FEAR ISSUE_9 == IoError.Read
+        I GUESS NOT
+            NO FEAR NEGATIVE
+        STAY HERE ISSUE_10 = ioClose(H)
+        WHAT IF THIS IS A DREAM ISSUE_10 != NO CHANCE
+            NO FEAR ISSUE_10 == IoError.Argument
+        I GUESS NOT
+            NO FEAR NEGATIVE
     I GUESS NOT
         NO FEAR NEGATIVE
 """
@@ -101,7 +138,8 @@ with tempfile.TemporaryDirectory() as tmp:
     disk = run("test", common.replace("    SETUP\n", "")).stdout
     memory = common.replace("SETUP", setup)
     assert run("test", memory).stdout == disk
-    assert run("fmt", memory + faults).stdout == memory + faults
+    run("fmt", memory + faults)
+    assert source.read_text() == memory + faults
     for _ in range(3):
         out = run("test", memory + faults).stdout
         assert "1\n2\n" in out and "2 passed, 0 failed" in out, out
