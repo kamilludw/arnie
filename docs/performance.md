@@ -30,6 +30,16 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.88.1 Incremental UTF-8 decoding
+
+Run `python3 tests/read_scalar.py build/arnie --measure` and repeat with build/bootstrap. The generated C passes ASan and UBSan checks for split encodings, EOF and malformed prefixes. The longest incomplete case retains three bytes of U+10FFFF. A separate C17 -O2 probe alternates scans of 3 MiB of ASCII a and 3 MiB of 猫, checking every scalar and width. It excludes buffer construction and chunk joining. Reusing the same buffer can benefit caching.
+
+On Darwin arm64 with Apple Clang 21, the CPU throughput medians in MiB/s over nine samples after one warmup were 1,075.27 ASCII and 1,379.94 multibyte on the mixed compiler, and 1,060.45 and 1,357.47 on bootstrap. The three-byte input requires one third as many decoder calls per buffer. Running the milestone script and focused test with measurements took 1.19 s and 1.08 s respectively.
+
+An isolated v0.88.0 archive passed `make verify` in 262.87 s. At c924e25 `make sanitize` took 350.43 s and the subsequent optimized `make verify` took 261.34 s. All three runs showed three existing memcpy probe warnings. These single wall times include concurrent activity.
+
+Save the optimized v0.88.0 compiler and run `make bench BASELINE=/path/to/copy` (2.06 s). Over nine alternating pairs the baseline and candidate medians in milliseconds were 3.4655 and 3.4813 checking 4,000 bindings, 36.5307 and 36.4293 for native builds and 10.2193 and 10.2754 for execution. Both checksums passed, with 9,983 generated C bytes and 33,432 executable bytes each. The raw report showed no warnings. These standard workloads omit decoding.
+
 ## 0.88.0 Portable runtime contract
 
 Run `python3 -B tests/runtime_cost.py build/arnie` and repeat with build/bootstrap. Each run compiles the same 3,000,000-step recurrence twice with Apple Clang at -O2, once embedded and once with the separate runtime. One warmup precedes nine alternating pairs. Every process must match the Python checksum with empty stderr. Times include process startup.
