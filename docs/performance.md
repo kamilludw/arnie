@@ -30,6 +30,27 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.84.1 multipart reader
+
+On Darwin arm64 with Apple Clang 21.0.0, the optimized parser at `f0ec2b4` reproduced 1 MiB and 64 MiB binary uploads byte for byte. Each process reached 1,490,944 bytes of maximum resident memory according to `/usr/bin/time -l`. The callback wrote chunks directly to standard output. This measures the parser and runtime including startup. Applications that retain chunks can consume more memory.
+
+Run from the milestone worktree root with the previous tag available. Use a separate archive to keep the baseline suite isolated.
+
+```sh
+base=$(mktemp -d)
+git archive v0.84.0 | tar -xf - -C "$base"
+time make -C "$base" verify
+time make sanitize
+time make verify
+python3 tests/multipart.py build/arnie --measure
+time python3 tools/release.py --gate
+time make bench BASELINE="$base/build/arnie"
+```
+
+The baseline verification took 267.48 seconds. The sanitizer suite took 325.96 seconds, optimized verification took 250.14 seconds and optimized release replay took 5.58 seconds. The paired benchmark took 7.37 seconds including a fresh candidate build. Run `make clean` before the benchmark to include rebuilding. Other verification work ran concurrently, so wall times may vary.
+
+Across nine paired samples, median time to check 4,000 bindings was 3.6509 ms on v0.84.0 and 3.6476 ms on the candidate. Native build medians were 38.9251 and 37.4940 ms respectively. Execution medians were 10.8032 and 10.5611 ms. Both compilers emitted 8,652 bytes of C for the native workload. Output validation passed and `build/performance.json` reported no warnings. These standard workloads do not measure multipart throughput.
+
 ## 0.75.0 documentation cost
 
 On Apple silicon with an optimized candidate build, run `build/arnie check examples/documentation.arn` and `build/arnie doc examples/documentation.arn` once each to warm up, then time nine separate invocations of each command including startup. During concurrent verification, the median was 2.005 ms for checking and 73.113 ms for documentation. Every page matched byte for byte (292 bytes). Documentation includes C compilation, linking and one native example. This small input does not estimate the cost of a large suite.
