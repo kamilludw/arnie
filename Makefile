@@ -81,6 +81,12 @@ build/bootstrap: src/target.h src/lsp.py src/arnie.c src/tasks.h src/task_trace.
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.86.2.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.86.2.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/string_fields.py build/arnie
+	python3 tests/string_fields.py build/bootstrap
+	build/arnie fmt examples/text/fields.arn --check
+	build/arnie run examples/text/fields.arn | cmp - tests/output/fields.txt
 	sh tests/milestones/0.86.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.86.1.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/integer_bases.py build/arnie

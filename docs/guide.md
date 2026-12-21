@@ -1129,6 +1129,18 @@ IT'S SHOWTIME
 
 Matching is case-sensitive. Searching for ł misses Ł. Split and replace consume matches from the left without overlap, so replacing aa in aaa with X gives Xa. An empty separator splits into code points. Use `string.graphemes` to keep combining accents with their base letters.
 
+## Split text on Unicode whitespace
+
+Run `build/arnie run examples/text/fields.arn`. The program prints Gdańsk, Łódź, 東京. A nonbreaking space separates the first two cities. The line break and ideographic space together form one separator.
+
+```text
+IT'S SHOWTIME
+    STAY HERE CITIES = string.fields("  Gdańsk Łódź\r\n　東京 ")
+    TALK TO THE HAND string.join(CITIES, ", ")
+```
+
+`string.fields` skips leading and trailing whitespace and returns an empty list for empty or all-whitespace text. A zero-width space (U+200B) stays in the field. Use `string.split` with a literal separator when empty columns matter.
+
 ## Walk grapheme clusters
 
 Run `build/arnie run examples/text/graphemes.arn`. The first three lines count 41 UTF-8 bytes, 13 code points and 6 extended grapheme clusters. The loop prints each cluster on its own line. The first combines an e with an acute accent. The next keeps the emoji, skin tone and laptop together.
@@ -1977,7 +1989,7 @@ Only the mixed compiler and bootstrap support `string.regex`. Each call scans th
 
 The mixed compiler and bootstrap support `hasPrefix` and `hasSuffix` for strings and bytes. The independent compiler and public IR omit them. There is no case folding or Unicode normalization.
 
-The mixed compiler and bootstrap provide `string.search`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Split copies nonempty fields and join needs temporary storage proportional to the field count.
+The mixed compiler and bootstrap provide `string.search`, `string.fields`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Fields uses Unicode 17.0.0 and copies each field. Split copies nonempty fields and join needs temporary storage proportional to the field count.
 
 Slices copy their bytes. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. Both traversal calls require the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
 
