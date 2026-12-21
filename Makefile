@@ -83,6 +83,13 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/lsp.py sr
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.89.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.89.0.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/build_profiles.py build/arnie --manifest --corpus
+	python3 -B tests/build_profiles.py build/bootstrap
+	build/arnie fmt examples/runtime/profiles.arn --check
+	build/arnie build examples/runtime/profiles.arn -o build/profiles --release
+	build/profiles | cmp - tests/output/profiles.txt
 	sh tests/milestones/0.88.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.88.2.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/text/matches.arn --check

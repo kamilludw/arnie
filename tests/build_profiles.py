@@ -17,6 +17,15 @@ def observe(*cmd, **kwargs):
 
 
 def focused(root):
+    binaries = []
+    for name in ("first", "second"):
+        folder = root / name
+        folder.mkdir()
+        shutil.copyfile("examples/runtime/contract.arn", folder / "main.arn")
+        assert observe(compiler, "build", "main.arn", "-o", "app", "--release",
+                       cwd=folder) == (0, b"", b"")
+        binaries.append((folder / "app").read_bytes())
+    assert binaries[0] == binaries[1]
     source, exe = root / "probe.arn", root / "probe"
     source.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 42\n")
     build = [compiler, "build", source, "-o", exe]
@@ -35,15 +44,21 @@ def focused(root):
         assert observe(exe) == (0, b"42\n", b"")
         assert observe(compiler, "build", source, "-o", mode, cwd=root) == (0, b"", b"")
         assert observe(root / mode) == (0, b"42\n", b"")
+        (root / mode).unlink()
+        for option in ("--cache", "--rebuild"):
+            assert observe(*build, option, mode, "--debug", cwd=root) == (0, b"", b"")
+            assert (root / mode).is_dir()
+        shutil.rmtree(root / mode)
+        assert observe(*build, "--jobs", mode, cwd=root)[0] == 2
         if "--manifest" in sys.argv:
             args = [*build, "--cache", root / "cache", "--jobs", "2"]
             status, out, err = observe(*args, mode, "--manifest")
             assert status == 0 and not err, err
             report = json.loads(out)
             assert flag in report["toolchain"]["flags"]
-            saved = root / "report"
+            saved = root / mode
             saved.write_bytes(out)
-            assert observe(*args, mode, "--verify-manifest", saved) == (0, b"", b"")
+            assert observe(*args, mode, "--verify-manifest", mode, cwd=root) == (0, b"", b"")
             other = next(p for p in profiles if p != mode)
             assert observe(*args, other, "--verify-manifest", saved) == (
                 1, b"", b"manifest mismatch: toolchain\n")
@@ -66,21 +81,24 @@ def focused(root):
 
 def corpus(root):
     accepted = rejected = 0
-    sources = sorted(Path("examples").rglob("*.arn")) + sorted(Path("src/syntax").glob("*.arn"))
+    sources = [p for folder in ("examples", "src", "tests/legacy")
+               for p in sorted(Path(folder).rglob("*.arn"))]
     for source in sources:
+        driver = [compiler] if source.parts[0] == "examples" else [compiler, "--legacy-names"]
         results = []
         for mode in profiles:
             exe = root / mode
-            result = observe(compiler, "build", source, "-o", exe, mode)
+            result = observe(*driver, "build", source, "-o", exe, mode)
             assert result[0] in (0, 1), (source, mode, result)
             results.append(result)
         assert results[0] == results[1], (source, results)
         if results[0][0] == 1:
-            assert results[0] == observe(compiler, "run", source), source
+            assert results[0] == observe(*driver, "run", source), source
             rejected += 1
             continue
         assert results[0] == (0, b"", b""), (source, results)
-        runs = [observe(root / mode) for mode in profiles]
+        args = ["examples/hello.arn"] if source == Path("src/scanner.arn") else []
+        runs = [observe(root / mode, *args) for mode in profiles]
         status = 2 if source == Path("examples/cli/greet.arn") else 0
         assert runs[0] == runs[1] and runs[0][0] == status, (source, runs)
         accepted += 1
