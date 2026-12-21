@@ -30,6 +30,29 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.84.2 HTTP handler tests
+
+On Darwin arm64 with Apple Clang 21.0.0, revision `d131824` ran five batches of 1,000 GET requests per transport with alternating order. For empty 200 responses the median batch took 0.886 ms in memory (0.839–1.170) and 50.135 ms on loopback (49.166–70.079). These times include checking every response. In-memory timings include exchange allocation and copying. Loopback reuses a listener and includes client connection, send, accept, dispatch, receive through EOF and close per request. Opening the listener and querying its port once took 31 µs outside the batches. The recorder needs no listener. The harness excludes compilation and process startup. It measures this local fixture only.
+
+The paired compiler benchmark took 7.75 seconds with a fresh optimized candidate build. Across nine samples, v0.84.1 and candidate medians respectively were 4.1741 and 4.0535 ms to check 4,000 bindings, 40.8705 and 40.4594 ms to build native code, and 10.7434 and 10.5210 ms to run it. Both produced 8,652 bytes of C. Output validation passed and the raw report had no warnings. Other verification work ran concurrently.
+
+Isolated v0.84.1 verification took 271.54 seconds. The candidate sanitizer suite took 324.94 seconds, optimized verification took 259.41 seconds and optimized release replay took 5.94 seconds. Each full suite passed with the same three Clang warnings about the existing probe redefining `memcpy`.
+
+Run from a committed milestone checkout with the previous tag available.
+
+```sh
+base=$(mktemp -d)
+candidate=$(mktemp -d)
+git archive v0.84.1 | tar -xf - -C "$base"
+git archive HEAD | tar -xf - -C "$candidate"
+time make -C "$base" verify
+time make sanitize
+time make verify
+time python3 tools/release.py --gate
+time make -C "$candidate" bench BASELINE="$base/build/arnie"
+python3 tests/handler.py "$candidate/build/arnie" --measure
+```
+
 ## 0.84.1 multipart reader
 
 On Darwin arm64 with Apple Clang 21.0.0, the optimized parser at `f0ec2b4` reproduced 1 MiB and 64 MiB binary uploads byte for byte. Each process reached 1,490,944 bytes of maximum resident memory according to `/usr/bin/time -l`. The callback wrote chunks directly to standard output. This measures the parser and runtime including startup. Applications that retain chunks can consume more memory.
