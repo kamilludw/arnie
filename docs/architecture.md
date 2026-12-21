@@ -152,6 +152,8 @@ Discovery records the ordered graph declarations including record fields and met
 
 A 64-bit FNV-1a index selects a candidate. Compare key bytes and verify body length and checksum before reusing C. Cached functions already proved their declared effects and import usage. The import DAG prevents circular proof across modules. Recheck every miss, then publish only after effect and import validation. Close a unique temporary file before renaming it within the directory. Incomplete temporary files are ignored. This protects against interruption and accidental damage. Anyone able to write cache entries could supply C, so use trusted storage.
 
+On cache preparation each builder scans the directory once. A process ID in the temporary name lets other builders test for a missing owner with signal zero. Cleanup requires ESRCH and a regular file checked without following links. A reused PID, permission error or legacy name can delay or prevent cleanup. Multiple cleaners can race to unlink an orphan. Readers retain open descriptors across eviction or atomic replacement, and writers may duplicate work. Publication guarantees visibility of a complete file on local filesystems with atomic rename. It does not guarantee persistence after power loss.
+
 The native compiler always receives a single translation unit. Cache disk use grows with distinct keys and repeats graph metadata per entry. Compilation still opens up to 128 input files plus temporary streams.
 
 ## Explicit interface dispatch

@@ -1558,6 +1558,33 @@ Change the addition in examples/MATHS/add.arn to multiplication. Only MATHS shou
 
 A hit saves body checking and C emission. Discovery, signatures and the final native compile still run. The explain command inspects declarations and entries without populating the cache or validating changed bodies.
 
+## Recover a build cache
+
+Save this as examples/rebuild.arn or use the included copy.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND 6 * 7
+```
+
+Use a dedicated directory on one machine. This example evicts the only entry and starts two builders with distinct outputs. Both executables print 42.
+
+```sh
+cache=$(mktemp -d)
+build/arnie build examples/rebuild.arn -o build/seed --cache "$cache"
+rm "$cache"/*.body
+build/arnie build examples/rebuild.arn -o build/left --cache "$cache" &
+first=$!
+build/arnie build examples/rebuild.arn -o build/right --cache "$cache"
+wait "$first"
+build/left
+build/right
+build/arnie explain examples/rebuild.arn --cache "$cache"
+rm -r "$cache"
+```
+
+After an interruption, rerun the build. Missing or incomplete entries are misses. The next build attempts to remove unfinished writes whose owner has exited. The final explanation above should print `hit root`. Clear old unowned temporary files only while all builds are idle.
+
 ## Build manifests
 
 The entry in examples/manifest.arn depends on both source files in examples/MATHS.
@@ -1695,7 +1722,7 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/precedence.arn` for 7. Then run `build/arnie parse examples/precedence.arn`. Read each row as node number, kind, start byte, end byte and first node in the subtree. Node 3 is the multiplication covering bytes 39 through 43. Its subtree begins at node 1. Node 4 adds that product to node 0.
 
-Run `build/arnie run examples/recovery.arn` to print 41.
+Run `build/arnie run examples/rebuild.arn` to print 41.
 
 ```text
 LEARN IT WELL TWICE(X: int) int

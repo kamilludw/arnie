@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.85.0 · Build cache resilience
+
+The mixed compiler and bootstrap reclaim abandoned writes in a private single-host [build cache](./guide.html#recover-a-build-cache). Use separate output paths for concurrent builds. Eviction of complete entries remains manual. Older temporary files lack owner information and are left alone. Language syntax and build options stay compatible. Run `make` and `sh tests/milestones/0.85.0.sh "$PWD/build/arnie"` to interrupt publication and check recovery.
+
 ## 0.84.2 · HTTP handler tests
 
 The native mixed compiler and bootstrap can [test an HTTP handler](./guide.html#test-an-http-handler) in memory with `ioHttpTest`. Existing server callbacks and syntax stay compatible. Use one complete HTTP/1.1 request with up to 8,192 header bytes and 65,536 body bytes. Cancellation is fixed for each call. Independent compilation and public IR omit the server. Run `make`, `build/arnie run examples/network/handler.arn` and `python3 tests/handler.py build/arnie --measure`.

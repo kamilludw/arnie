@@ -50,7 +50,7 @@ component = digit, { digit } ; (* 1 to 6 digits, no leading zero except 0 *)
 lockfile = "root ", sha256, ? LF byte ?, { upperName, " ", release, " ", sha256, ? LF byte ? } ;
 sha256 = ? 64 lowercase hexadecimal digits ? ;
 
-(* Manifest, cache and worker options belong to the build driver. Cached and clean units share this grammar. *)
+(* Manifest, cache and worker options belong to the build driver. Cached, recovered and clean units share this grammar. *)
 
 (* describe and context inspect the same checked units. Their filters are driver options. *)
 

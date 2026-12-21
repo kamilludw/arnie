@@ -230,7 +230,7 @@ Build [an entry and its library](examples/parallel.arn) together with `./build/a
 
 Inspect public declarations with `./build/arnie describe examples/context.arn`. Include private declarations with `./build/arnie context examples/modules.arn --module MATHS --bytes 512`. Both return versioned JSON.
 
-Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory.
+Reuse checked module bodies with `./build/arnie build examples/cached.arn -o build/demo --cache build/cache`. Inspect reuse with `./build/arnie explain examples/cached.arn --cache build/cache`. Use a private, trusted cache directory on one host. Concurrent builds need separate output paths. See [cache recovery](docs/guide.md#recover-a-build-cache) for eviction and interrupted writes.
 
 Run `./build/arnie run examples/modules.arn` to call a [documented export](examples/MATHS/double.arn) that uses a private helper in another file. See [modules and imports](docs/guide.md#modules-and-imports).
 
