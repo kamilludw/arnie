@@ -30,6 +30,29 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.90.1 Integer bit operations
+
+Run `python3 tests/bits.py build/arnie` and repeat with build/bootstrap. Both generated C programs matched a Python binary string reference on 270 value and count pairs with C17 -O2, ASan and UBSan. Cases include all one-hot patterns, zero, negative values and both extreme counts. The milestone script plus the focused test took 0.23 s per optimized compiler. Run `python3 tests/directory_limits.py build/arnie` to check the separate E008 fix at 129 and 10,001 files (0.68 s per compiler).
+
+To inspect native instructions without constant folding, expose the generated helpers to calls with unknown arguments.
+
+```sh
+build/arnie emit-c examples/binary/bits.arn > build/bits.c
+cat >> build/bits.c <<'C'
+int64_t population(int64_t x) { return ones_count(x); }
+int64_t leading(int64_t x) { return leading_zeros(x); }
+int64_t trailing(int64_t x) { return trailing_zeros(x); }
+int64_t rotate(int64_t x, int64_t k) { return rotate_left(x,k); }
+C
+cc -std=c17 -O2 -S build/bits.c -o build/bits.s
+```
+
+On Darwin arm64 Apple Clang 21 emitted cnt and addv for population, clz for leading zeros, rbit and clz for trailing zeros, and neg and ror for rotation. Other targets and toolchains can differ.
+
+The v0.90.0 baseline passed `make verify` in 372.10 s. At bc3bc46 `make sanitize` took 427.36 s and optimized `make verify` took 448.81 s. All three had three existing memcpy probe warnings. These single wall times include concurrent work.
+
+Save the optimized previous compiler and run `make bench BASELINE=/path/to/copy` (2.10 s here). Baseline and candidate medians over nine alternating pairs in milliseconds were 3.5465 and 3.5156 checking 4,000 bindings, 34.8828 and 34.6963 building and 9.6692 and 9.7541 executing the recurrence. Runtime maxima reached 20.2025 and 14.4250 ms respectively. Both outputs validated with 9,983 generated C bytes and 33,432 executable bytes. No warnings fired. These workloads omit the new calls.
+
 ## 0.90.0 Large module graphs
 
 Run `python3 tests/module_scale.py build/arnie --measure` or substitute build/bootstrap. Generate a fresh binary tree per round with one source and one public count function per imported directory. The root prints one plus the two subtree totals. Check every executable, cache entry count and discovery-order hit report. A same-line change from 1 to 2 in the final leaf must cause exactly one miss and increase the result by one. Check excess inputs at 10,001 and compare serial and parallel C on smaller trees. Limit open descriptors to 128.
