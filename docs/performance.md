@@ -30,6 +30,29 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.85.0 Build cache resilience
+
+On Darwin arm64 with Apple Clang 21.0.0, the interruption test limited a replacement write to one byte less than the complete cache entry. Both v0.84.2 and candidate 741c0ca recovered the same executable output and cache bytes after truncation and concurrent repair. Only the candidate reclaimed the interrupted write. The same test removed the sole complete entry, rejected an ill-typed program without publishing a body, then recovered the original output.
+
+A cache build scans the directory once. For examples/rebuild.arn, warm build medians for v0.84.2 and the candidate were 40.49 and 39.92 ms in a shared directory containing both versions' entries. Adding 1,000 empty files with distinct 16-digit hexadecimal names ending in .body gave 37.54 and 39.04 ms respectively. Each pair used one warm-up per compiler and nine timed builds in alternating order. Times include startup and native compilation. Each output printed 42 and each subsequent explanation reported a root hit. Ranges overlapped and other checks ran concurrently. These measurements do not establish a speedup or a bound on directory size.
+
+A paired benchmark including a fresh optimized candidate build took 8.14 s. Across nine samples the previous and candidate medians respectively were 3.9033 and 4.1088 ms for checking 4,000 bindings, 42.6743 and 40.4581 ms for a native build and 10.5805 and 10.6768 ms for execution. Both emitted 8,652 bytes of C. Output checks passed and the raw report had no warnings.
+
+Isolated v0.84.2 verification took 228.13 s. The candidate took 368.70 s for sanitizers and 273.58 s for optimized verification. All three suites passed with three existing Clang warnings each about the probe redefining `memcpy`. The optimized release replay on ee43c40 took 6.54 s.
+
+```sh
+base=$(mktemp -d) || exit 1
+candidate=$(mktemp -d) || exit 1
+git archive v0.84.2 | tar -xf - -C "$base"
+git archive HEAD | tar -xf - -C "$candidate"
+time make -C "$base" verify
+time make sanitize
+time make verify
+time python3 tools/release.py --gate
+time make -C "$candidate" bench BASELINE="$base/build/arnie"
+sh tests/milestones/0.85.0.sh "$PWD/build/arnie"
+```
+
 ## 0.84.2 HTTP handler tests
 
 On Darwin arm64 with Apple Clang 21.0.0, revision `d131824` ran five batches of 1,000 GET requests per transport with alternating order. For empty 200 responses the median batch took 0.886 ms in memory (0.839–1.170) and 50.135 ms on loopback (49.166–70.079). These times include checking every response. In-memory timings include exchange allocation and copying. Loopback reuses a listener and includes client connection, send, accept, dispatch, receive through EOF and close per request. Opening the listener and querying its port once took 31 µs outside the batches. The recorder needs no listener. The harness excludes compilation and process startup. It measures this local fixture only.
