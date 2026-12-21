@@ -726,6 +726,9 @@ static void collect_records(void) {
         emit("enum { TEXT_STRING = %d, TEXT_BYTES = %d };\n",STR,BYTES);
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_bits) emit("%s",
+#include "../build/bits.inc"
+    );
     if (has_decimal) emit("%s",
 #include "../build/decimal.inc"
     );
