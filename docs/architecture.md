@@ -665,6 +665,12 @@ The runtime opens root components individually using openat with O_NOFOLLOW and 
 
 Each active frame retains a sorted list of sibling names and its relative path. The visit limit bounds callbacks. Sorting still costs O(n log n) comparisons for n siblings and requires space for all their names. Depth is capped at 128 and host descriptor limits may fail earlier. Each frame releases its names and directory stream on return, including stop and error paths.
 
+## Filesystem patterns
+
+The native checker uses the lexical call table for ioMatch and the effectful host table for ioGlob. The emitter selects IoMatch and IoNames for their guarded results. Both use src/pattern.h to compile UTF-8 tokens and class ranges once per call. A single dynamic programming row tracks which pattern prefixes accept the input so far. Each star can consume a nonseparator or inherit the preceding state. No recursive backtracking is needed. For P pattern bytes and N input scalars the bound is O((P+1)(N+1)) time and O(P+1) scratch space.
+
+The walker accepts an internal visitor with a borrowed context. ioWalk forwards to the language callback. ioGlob reuses the compiled pattern and row for each relative path, retaining matches in an ARC list. On failure it releases the entire list. On success it sorts the matches by full path because depth-first sibling order can differ from global byte order.
+
 ## Temporary scopes
 
 The host scan selects src/temporary.h and interns the effectful string callback before module workers begin. Temporary and stream scopes share IoScope and the final error guard. The runtime creates an exclusive name with mkstemp or mkdtemp and holds an open descriptor across the call. Comparing device and inode with lstat detects a missing or substituted root before deletion. This check assumes no concurrent mutations during cleanup.

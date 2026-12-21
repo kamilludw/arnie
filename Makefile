@@ -94,6 +94,10 @@ test: build/arnie build/independent
 	python3 tests/path_patterns.py build/arnie
 	python3 tests/path_patterns.py build/bootstrap
 
+	build/arnie fmt examples/paths/glob.arn --check
+	build/arnie run examples/paths/glob.arn | cmp - tests/output/glob.txt
+	build/bootstrap run examples/paths/glob.arn | cmp - tests/output/glob.txt
+
 	sh tests/milestones/0.91.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.91.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/reliability.py build/arnie

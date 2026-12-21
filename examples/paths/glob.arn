@@ -1,0 +1,12 @@
+IT'S SHOWTIME
+    STAY HERE HIT, ISSUE = ioMatch("[a-z]*.arn", "inspect.arn")
+    WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+        TALK TO THE HAND HIT
+    I GUESS NOT
+        ioStatus(1)
+    STAY HERE PATHS, ERR = ioGlob("examples/filesystem", "*.arn", 1, 100)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        REPEAT NAME in PATHS
+            TALK TO THE HAND NAME
+    I GUESS NOT
+        ioStatus(1)

@@ -590,6 +590,7 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioRead(string) | (bytes, IoError?) | Read through EOF. Read covers input and close failures. |
 | ioWrite(string, bytes) | IoError? | Open in binary truncate mode and close after writing. |
 | ioDirectory(string) | ([string], IoError?) | Immediate UTF-8 entry names in unsigned byte order, including hidden names but omitting `.` and `..`. Invalid names yield Encoding. Enumeration or close failures yield Read. No partial result. |
+| ioGlob(string, string, int, int) | ([string], IoError?) | Match paths relative to a root within depth and visit limits. |
 | ioWalk(string, int, int, DO IT(string, string) => int) | (int, IoError?) | Visit descendants in depth-first order with depth and visit limits. Return the visit count on success. |
 | ioKind(string) | (string, IoError?) | Use lstat to return file, directory, link or other. Failed lookups yield Open. |
 | ioSize(string) | (int, IoError?) | Return lstat st_size in bytes. Failed lookups yield Open. |
@@ -697,6 +698,14 @@ The mixed compiler and bootstrap evaluate ioReadExact and ioCopy arguments once 
 ioCopy stops successfully at EOF or the limit without consuming the next byte. A failed write may leave the reader ahead by up to one 65,536-byte block. Inspect both offsets for actual progress. Device errors and stalls without EOF latch Read or Write through close. The error guards all earlier results. Neither operation is available in public IR or independent compilation.
 
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. Except for the borrowed handle above, a callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
+
+The mixed compiler and bootstrap provide pure `ioMatch(PATTERN, PATH)` on two strings returning `(bool, IoError?)` and effectful `ioGlob(ROOT, PATTERN, DEPTH, LIMIT)`. Both evaluate arguments once from left to right and guard the first result with the second. Public IR and independent compilation omit both.
+
+Match the entire path literally by Unicode scalar, case sensitively without cleaning or normalization. Backslash quotes the next scalar. A question mark consumes one scalar and a star consumes zero or more. Repeated stars have the same meaning as one. Brackets enclose one or more single scalars or inclusive ascending ranges separated internally by a hyphen. An initial caret complements the class. Escape literal hyphens and closing brackets inside classes. Wildcards and classes never consume slash. Hidden names match normally. Empty patterns match only empty paths. Validate the entire pattern before matching or opening the root. A trailing escape, incomplete or empty class, invalid range or pattern exceeding 4,096 bytes yields Argument.
+
+Use the same traversal, limits and errors as ioWalk with a visitor that always continues. Match every visited relative path, including directories and links. Return matching paths sorted in unsigned byte order, an empty list on no matches and no partial list on error. Neither the depth nor the visit cutoff signals an error. Even unmatched subtrees can cause an error.
+
+Compared with [Go path/filepath](https://pkg.go.dev/path/filepath), Arnie fixes the separator to slash on all hosts, excludes slash from classes, rejects descending ranges and caps pattern bytes. Go Glob ignores directory read errors. Arnie requires a separate root and explicit bounds, never descends through links and returns traversal errors to the caller.
 
 The mixed compiler and bootstrap evaluate `ioWalk(ROOT, DEPTH, LIMIT, VISITOR)` once in argument order. Require depth from 0 through 128 and a nonnegative visit limit, else Argument. Reject an empty root or embedded zero with Path. Open the directory even at zero limits. Never follow a symlink, including any root component. The root is depth zero and receives no visit. Stop successfully before exceeding either limit. A depth cutoff prunes only that subtree.
 

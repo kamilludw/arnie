@@ -1798,6 +1798,29 @@ IT'S SHOWTIME
 
 Check ERR before using either result. Like [Go's os.LookupEnv](https://pkg.go.dev/os#LookupEnv), ioLookupEnv returns a presence flag. Arnie also requires an effectful context and returns a checked error for invalid names or invalid UTF-8 values. To forward a setting to ioRun, include it explicitly in the child environment.
 
+## Match filesystem paths
+
+Run `build/arnie run examples/paths/glob.arn` from the repository root. The pure check prints AFFIRMATIVE. The directory search prints inspect.arn.
+
+```text
+IT'S SHOWTIME
+    STAY HERE HIT, ISSUE = ioMatch("[a-z]*.arn", "inspect.arn")
+    WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+        TALK TO THE HAND HIT
+    I GUESS NOT
+        ioStatus(1)
+    STAY HERE PATHS, ERR = ioGlob("examples/filesystem", "*.arn", 1, 100)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        REPEAT NAME in PATHS
+            TALK TO THE HAND NAME
+    I GUESS NOT
+        ioStatus(1)
+```
+
+Use `?` for one Unicode scalar and `*` for zero or more within a path component. Both match leading dots. Use `[a-z]` for a range and `[^0-9]` to exclude digits. A backslash quotes the next character. Double the backslash inside a source string. Use `*/*.arn` and depth 2 to search one level below the immediate entries.
+
+Check the error before reading either result. A malformed pattern gives Argument. No matches gives an empty list. Every entry visited counts toward the final argument, including directories and names that fail the pattern. The result covers only the visited part of the tree.
+
 ## Walk a directory tree
 
 Run `build/arnie run examples/walk/main.arn` from the repository root. The visitor prints each relative path, then skips the contents of any directory it encounters. The sample directory contains one file, so the program prints `inspect.arn` and then `1`.
@@ -2223,6 +2246,8 @@ Quick fixes require a client that returns diagnostic data and checks versioned d
 Lexical paths use slash and compare exact bytes on the mixed compiler and bootstrap. Temporary memory can grow linearly with input length. No filesystem length checks, Unicode normalization, case folding or link resolution apply.
 
 Line reads accept 0–65,536 payload bytes on the native compiler and bootstrap. Draining an oversized line bounds storage but can block indefinitely on an open pipe.
+
+Glob patterns accept at most 4,096 UTF-8 bytes. Depth ranges from 0 through 128. The visit limit is nonnegative. Each entered directory is read and sorted in full. Large directories can require substantial memory even with a small limit. The independent compiler and public IR omit ioMatch and ioGlob.
 
 The editor command requires Python 3.9 or later. Each open buffer is a standalone file. Imports from your workspace are unavailable. A failing check clears the symbol list. Completion and hover cover top-level names. Navigation stays within the current document. Rename excludes methods, and incoming calls cover direct calls to named functions. See the [protocol limits](./spec.html#editor-protocol).
 

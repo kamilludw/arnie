@@ -69,6 +69,8 @@ Run `build/arnie vet examples/vet/main.arn` to [review advisory findings](docs/g
 
 Try `ARNIE_LABEL= build/arnie run examples/environment/main.arn` to [distinguish an empty environment variable from a missing one](docs/guide.md#read-an-environment-variable).
 
+Run `build/arnie run examples/paths/glob.arn` to [match filesystem paths](docs/guide.md#match-filesystem-paths) and list matching entries with depth and visit limits.
+
 Run `build/arnie run examples/walk/main.arn` to [walk a directory tree](docs/guide.md#walk-a-directory-tree) in byte order with explicit limits and subtree skipping.
 
 Run `build/arnie run examples/paths/main.arn` to [clean and compare paths](docs/guide.md#compare-file-paths) without touching the filesystem.
