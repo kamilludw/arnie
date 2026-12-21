@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.85.1 · Streaming XML tokens
+
+The mixed compiler and bootstrap add guarded `ioXmlRead` and `ioXmlIssue` calls with no grammar changes. [Read XML tokens](./guide.html#read-xml-tokens) from one UTF-8 document with ASCII qualified names, 64 levels and 65,536 bytes per token. Declarations, DTDs and external entities are unsupported. Run `make` and `python3 tests/xml_tokens.py build/arnie --measure` for boundary tests and sibling memory measurements.
+
 ## 0.85.0 · Build cache resilience
 
 The mixed compiler and bootstrap reclaim abandoned writes in a private single-host [build cache](./guide.html#recover-a-build-cache). Use separate output paths for concurrent builds. Eviction of complete entries remains manual. Older temporary files lack owner information and are left alone. Language syntax and build options stay compatible. Run `make` and `sh tests/milestones/0.85.0.sh "$PWD/build/arnie"` to interrupt publication and check recovery.

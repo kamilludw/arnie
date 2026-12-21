@@ -84,6 +84,8 @@ test: build/arnie build/independent
 	sh tests/milestones/0.85.1.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/xml_tokens.py build/arnie
 	python3 tests/xml_tokens.py build/bootstrap
+	build/arnie run examples/xml/read.arn | cmp - tests/output/xml.txt
+	build/bootstrap run examples/xml/read.arn | cmp - tests/output/xml.txt
 	sh tests/milestones/0.85.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.85.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/cache_ownership.py build/arnie

@@ -1,0 +1,15 @@
+IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("examples/xml/input.xml")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        REPEAT
+            STAY HERE TOKEN, ERR = ioXmlRead(R)
+            WHAT IF THIS IS A DREAM ERR != NO CHANCE
+                STAY HERE WHY, ISSUE = ioXmlIssue(R)
+                WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+                    TALK TO THE HAND WHY
+                ABORT MISSION
+            WHAT IF THIS IS A DREAM list.length(TOKEN) == 0
+                ABORT MISSION
+            REPEAT FIELD in TOKEN
+                TALK TO THE HAND FIELD
+        TALK TO THE HAND ioClose(R) == NO CHANCE

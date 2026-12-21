@@ -624,3 +624,7 @@ The driver measures serial translation with the existing monotonic profile clock
 ## Multipart reader
 
 The call scan enables streams and the multipart callback. The native emitter interns the effectful four-argument visitor and embeds `src/multipart.h`. The refill loop preserves the unread delimiter candidate before fetching another 4 KiB. Only a complete delimiter ends the current chunk. A failed candidate commits one byte and resumes scanning, preserving overlapping prefixes. A fixed 8 KiB header block and 4 KiB chunk buffer bound working storage independently of upload length. The parser releases each chunk after the synchronous visitor and both metadata strings after the part. Application retention and nested calls cost additional space.
+
+## Streaming XML
+
+The host scan selects src/xml.h, lists and stream support for XML calls. The existing native function table supplies the effect and result guards. Public IR and the independent compiler omit XML. Each file stream allocates its XML reader on first use and releases it on close. A 65,537-byte array holds one raw token and a terminator. Tag scanning tracks quotes and rejects declaration and instruction openers immediately. Text scanning returns the next opening bracket to stdio. The parser decodes values in place behind the raw cursor so diagnostics retain file byte positions. Sixty-four name slots track open elements and a pending flag expands an empty element. Attribute scratch is local to a tag. Completed sibling tokens belong to the caller and the reader retains no tree.

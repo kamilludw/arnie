@@ -387,6 +387,21 @@ The mixed compiler and bootstrap implement three pure calls. Evaluate each argum
 
 Allow only space, tab, LF and CR between tokens. Numbers allow an optional minus, zero or a nonzero ASCII digit followed by digits, optional fraction and optional exponent. Require digits after a decimal point or exponent marker (e or E with optional sign). No numeric conversion or magnitude limit. Reject raw controls in strings. Accept escapes for quote, backslash, slash, b, f, n, r, t and u followed by four hexadecimal digits. Require paired surrogate escapes. Allow up to 64 simultaneously open containers. Reject repeated keys within an object by decoded byte equality without normalization. No comments, BOM, trailing commas or extra values.
 
+### Streaming XML
+
+On the native mixed compiler and bootstrap, evaluate the file reader argument once. Both effectful calls require the usual error guards. Stale handles, writers and invalid readers yield Argument. A transfer failure yields Read. On syntax, encoding or limit failure, `ioXmlRead(R)` latches Encoding without a partial token. `ioXmlIssue(R)` returns an empty string before such failure and otherwise `byte N: reason`. N is a zero-based absolute byte position. Report mismatches at the closing name, duplicate attributes at the second name, invalid entities at the ampersand, invalid UTF-8 in values at the leading byte, depth at the opening bracket, size at the first excess byte and truncation at EOF. The stream may have advanced past N.
+
+Consume one document from the current cursor. Avoid interleaving other reads. Skip XML whitespace outside the single root. Return lists in these forms, preserving source order.
+
+* `["start", NAME, KEY, VALUE, ...]` includes zero or more attribute pairs.
+* `["text", VALUE]` contains one uninterrupted text run.
+* `["end", NAME]` closes the latest open name exactly. Empty elements produce a start then an end without another byte read.
+* `[]` indicates clean EOF. Continue to EOF to detect trailing input.
+
+Require UTF-8 without BOM and XML 1.0 characters. Allow one or two ASCII name parts separated by a colon. Start each with a letter or underscore, then allow letters, digits, underscore, period and hyphen. Compare qualified names literally, including namespace attributes. Limit each name to 255 bytes, nesting to 64 elements, attributes to 64 distinct names per element and each raw tag or text run to 65,536 bytes inclusive. Require single or double quotes. Normalize literal CRLF and CR to LF and literal attribute whitespace to spaces. Decode the five predefined entities and decimal or lowercase-x hexadecimal character references. Reject raw `]]>` in text and raw `<` in attributes. Reject processing instructions, declarations, comments, CDATA, DTDs and other entities. No external resources are loaded.
+
+Like [Go encoding/xml.Decoder.Token](https://pkg.go.dev/encoding/xml#Decoder.Token), the reader checks nesting and expands empty elements. Go translates known namespace prefixes and can return comments, directives and processing instructions. Arnie preserves prefixes, accepts the restricted token set above and uses explicit byte, attribute and depth limits.
+
 ### Streaming JSON
 
 In the native mixed compiler and bootstrap, evaluate `ioJsonRead(R, LIMIT)` once left to right. Both results require proof that the error is absent. Use a file reader and an inclusive limit of 1–65,536 bytes. Wrong or stale handles, writers and invalid limits yield Argument without consuming input. Transfer failures yield Read. Skip JSON whitespace before the value. At clean EOF return an empty list and NEGATIVE. Otherwise return the jsonParse tokens for one value and AFFIRMATIVE, including for null.
@@ -482,6 +497,8 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioGunzip(int, int, int, int), ioInflate(int, int, int, int) | IoError? | Decode one gzip member or one raw DEFLATE stream. |
 | ioJsonRead(int, int) | ([string], bool, IoError?) | Read one bounded JSON value and indicate presence. |
 | ioJsonIssue(int) | (string, IoError?) | Retrieve the most recent JSON syntax or limit diagnostic. |
+| ioXmlRead(int) | ([string], IoError?) | Read one XML token or an empty list at document EOF. |
+| ioXmlIssue(int) | (string, IoError?) | Retrieve the first XML encoding diagnostic on this reader. |
 | ioCsvRead(int) | ([string], IoError?) | Read one UTF-8 record. Empty success indicates EOF. |
 | ioCsvIssue(int) | (string, IoError?) | Describe the latest CSV read failure on this reader, or return an empty string after success or before the first read. |
 | ioCsvWrite(int, [string]) | IoError? | Write a nonempty row with every field quoted and CRLF termination. |

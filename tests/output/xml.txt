@@ -1,0 +1,9 @@
+start
+p:note
+id
+7
+text
+Tea & cake
+end
+p:note
+AFFIRMATIVE

@@ -12,6 +12,30 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Read XML tokens
+
+Run `build/arnie run examples/xml/read.arn` from the repository root. The file contains `<p:note id="7">Tea &amp; cake</p:note>`. The first list holds `start`, `p:note`, `id` and `7`. The next holds `text` and `Tea & cake`. After the end token, an empty list signals EOF.
+
+```text
+IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("examples/xml/input.xml")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        REPEAT
+            STAY HERE TOKEN, ERR = ioXmlRead(R)
+            WHAT IF THIS IS A DREAM ERR != NO CHANCE
+                STAY HERE WHY, ISSUE = ioXmlIssue(R)
+                WHAT IF THIS IS A DREAM ISSUE == NO CHANCE
+                    TALK TO THE HAND WHY
+                ABORT MISSION
+            WHAT IF THIS IS A DREAM list.length(TOKEN) == 0
+                ABORT MISSION
+            REPEAT FIELD in TOKEN
+                TALK TO THE HAND FIELD
+        TALK TO THE HAND ioClose(R) == NO CHANCE
+```
+
+Read through EOF to check the whole document. Each tag or uninterrupted text run can occupy up to 65,536 input bytes. Use a single reader for the document. On a syntax error, `ioXmlIssue` gives the zero-based byte position. The native reader preserves prefixes and rejects declarations and DTDs.
+
 ## Check an IP address
 
 Run `build/arnie run examples/ip/network.arn`. The first 48 bits agree even though the host portions differ.

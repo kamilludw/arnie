@@ -100,3 +100,36 @@ IT'S SHOWTIME
         assert os.read(fd, 9) == b"untouched"
     finally:
         os.close(fd)
+
+if "--measure" in sys.argv:
+    with tempfile.TemporaryDirectory() as d:
+        root = Path(d)
+        source = root / "count.arn"
+        source.write_text("""IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("in")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        LIQUID METAL TOTAL = 0
+        REPEAT
+            STAY HERE TOKEN, ERR = ioXmlRead(R)
+            WHAT IF THIS IS A DREAM ERR != NO CHANCE
+                TALK TO THE HAND "error"
+                ABORT MISSION
+            WHAT IF THIS IS A DREAM list.length(TOKEN) == 0
+                ABORT MISSION
+            TOTAL += 1
+        WHAT IF THIS IS A DREAM ioClose(R) == NO CHANCE
+            TALK TO THE HAND TOTAL
+""")
+        subprocess.run(["cc", "-std=c17", "-O2", "-DARNIE_ARC_STATS", "-x", "c",
+                        "-", "-o", root / "count"], input=invoke("emit-c", source),
+                       text=True, check=True)
+        for count in (1, 10000, 1000000):
+            (root / "in").write_bytes(b"<root>" + b"<x/>"*count + b"</root>")
+            p = subprocess.Popen(["./count"], cwd=root, stdout=subprocess.PIPE,
+                                 stderr=subprocess.PIPE)
+            _, status, usage = os.wait4(p.pid, 0)
+            p.returncode = os.waitstatus_to_exitcode(status)
+            out, err = p.communicate()
+            assert p.returncode == 0 and int(out) == 2*count+2, (out, err)
+            assert b"live=0 live_bytes=0" in err, err
+            print(count, usage.ru_maxrss * (1 if sys.platform == "darwin" else 1024))
