@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Apple silicon deployment
+
+`src/target.h` defines the deployment triple. Make reads it for the bootstrap, translated objects, mixed compiler and independent compiler. The independent host bundles the same header. Each driver supplies the triple to cc as a separate argument after -target. The shared cache key and mixed driver's build manifest include the target, so a different minimum invalidates old records. The C checker and emitter still produce the production translation unit.
+
 ## Embedded assets
 
 The shared project loader calls `src/assets.h` while reading the root manifest. It checks components with lstat, bounds the aggregate before allocating and keeps each snapshot in compiler storage. The manifest input list supplies output protection and paths for the installed driver's digest pass. The shared cache key includes the relative names, lengths and raw snapshots in declaration order.

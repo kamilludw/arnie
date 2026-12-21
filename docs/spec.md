@@ -6,6 +6,10 @@ section: REFERENCE
 
 This document defines the intended language. The [bootstrap profile](./guide.html) lists the subset available today. The [EBNF grammar](./grammar.ebnf) defines syntax. The rules here decide which syntactically valid programs are well typed. A program that violates a static rule must be rejected before execution.
 
+## Native deployment
+
+Compiler executables and native programs target ARM64 Mach-O with macOS minimum 15.0. The driver passes `-target arm64-apple-macos15.0` to cc for native links, including temporary executables. There is no source option to change this target. Emitted C alone carries no deployment setting.
+
 ## Compiler identity
 
 `arnie --build-info` takes no operands. Success returns 0 with empty stderr and a single LF-terminated ASCII line on stdout. Each field has the form `name=value`. Names in order are `driver`, `scanner`, `checker` and `emitter`. Values are `arnie` or `c`. Separate fields with one space. Extra operands yield usage on stderr, empty stdout and status 2. A detected output failure returns 2.
@@ -195,7 +199,7 @@ Use a trusted directory dedicated to Arnie on one host with a shared process ID 
 
 Append `--jobs N` to build (after output and cache options) or emit-c. N is a decimal integer from 1 through 32. The default is one. Only body checks and emission run concurrently. The compiler reports the first error in serial order. Build accepts a further `--stats` to print peak outstanding body jobs as JSON on stderr after successful checking. Serial mode counts one body pass even for a warm cache.
 
-The installed driver accepts one final build option, `--manifest` or `--verify-manifest JSON`. After successful linking, --manifest writes one compact ASCII JSON object with sorted keys and a final LF to stdout. Schema 1 records target (cc -dumpmachine), toolchain (Arnie version, first cc --version line and compilation flags), inputs (paths relative to the entry directory or directory root) and artifacts (c and executable). Each input and artifact value is a lowercase SHA-256 digest of the original bytes. Output paths and timestamps are omitted.
+The installed driver accepts one final build option, `--manifest` or `--verify-manifest JSON`. After successful linking, --manifest writes one compact ASCII JSON object with sorted keys and a final LF to stdout. Schema 1 records target (the explicit deployment triple), toolchain (Arnie version, first cc --version line and compilation flags), inputs (paths relative to the entry directory or directory root) and artifacts (c and executable). Each input and artifact value is a lowercase SHA-256 digest of the original bytes. Output paths and timestamps are omitted.
 
 Verification regenerates C and reads the existing executable without linking or running it. Require byte equality with the canonical report. Success is silent. Differences return 1 and malformed JSON or host failures return 2. Neither mode authenticates the report. Inputs must remain unchanged throughout compilation and hashing.
 

@@ -12,6 +12,33 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Inspect a native build
+
+Use macOS 15.0 or later on Apple silicon. The supported build configuration uses Apple Clang 21.0.0 and macOS SDK 27.3. Check your versions with `cc --version` and `xcrun --sdk macosx --show-sdk-version`. Other combinations are unverified. The SDK version describes the build tools. The deployment target sets the earliest macOS version the executable can load on.
+
+Try [the deployment example](https://github.com/kludw/arnie/blob/main/examples/deployment/main.arn) with a fresh temporary prefix.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND 42
+```
+
+```sh
+(
+    set -eu
+    prefix=$(mktemp -d)
+    trap 'rm -rf "$prefix"' EXIT
+    mkdir "$prefix/bin"
+    install -m 755 build/arnie "$prefix/bin/arnie"
+    "$prefix/bin/arnie" build examples/deployment/main.arn -o "$prefix/app"
+    lipo -archs "$prefix/app"
+    otool -l "$prefix/app" | grep minos
+    "$prefix/app"
+)
+```
+
+Expect `arm64`, `minos 15.0` and `42`. The compiler pins the target even when MACOSX_DEPLOYMENT_TARGET is set. Intel and older macOS releases are unsupported. When compiling emitted C yourself, pass `-target arm64-apple-macos15.0` to Apple Clang.
+
 ## Embed a file
 
 Build the example with `build/arnie build examples/assets -o build/note --manifest`. The report lists a digest for `note.txt`. Run `build/note` from the repository root. It prints 6 and 72, the length of `Hello!` and the first byte. You can move the executable without copying the text file.
@@ -1646,7 +1673,7 @@ IT'S SHOWTIME
 
 The program prints 24. Verification succeeds silently and leaves the executable in place. Add a comment to the entry and repeat the last command. The compiler reports `manifest mismatch: inputs` even if the generated C stays the same. Undo the edit to restore the match.
 
-Keep the original JSON bytes. Redirect stdout to a separate file, away from sources and the executable. These options require Python 3 and a cc supporting --version and -dumpmachine. Use the same toolchain and executable name when comparing builds. Native linkers can introduce differences even when all source hashes match.
+Keep the original JSON bytes. Redirect stdout to a separate file, away from sources and the executable. These options require Python 3 and Apple Clang on PATH as cc. Use the same toolchain and executable name when comparing builds. Native linkers can introduce differences even when all source hashes match.
 
 ## Parallel builds
 

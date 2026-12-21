@@ -141,7 +141,7 @@ Use `build/arnie run examples/naming.arn` to try uppercase identifiers. It print
 
 ## Build from source
 
-**Supported target: macOS ARM64 (Apple silicon).** Install the Xcode Command Line Tools for Make and Apple Clang. The native driver uses `cc` from PATH.
+**Supported target: macOS 15.0 or newer on Apple silicon (ARM64).** [Try a temporary install](docs/guide.md#inspect-a-native-build) and check the deployment version. Install the Xcode Command Line Tools for Make and Apple Clang. The native driver uses `cc` from PATH.
 
 Run `make independent-check` for the [independent fixed point and offline rebuild](docs/guide.md#rebuild-the-independent-compiler). This requires local Git history through 0.23.14.
 
