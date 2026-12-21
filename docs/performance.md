@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.89.0 Native build profiles
+
+Run `python3 -B tests/build_profiles.py build/arnie --manifest --corpus --measure`. Repeat with build/bootstrap and omit --manifest. Each compiler matched exit status, stdout and stderr across profiles for 221 programs and matched 17 rejections. These 238 files cover examples, legacy fixtures and compiler sources. The scanner reads hello.arn. The CLI greeting runs without its required argument and returns 2. Standalone module fragments and private driver calls can fail as program roots. This comparison exercises one invocation per accepted source. Separate checks require status 1 and exact line 3 diagnostics for integer overflow, division by zero and list bounds. Two release builds of examples/runtime/contract.arn as main.arn with identical executable names in separate roots matched byte for byte. Repeat debug builds can differ in Mach-O metadata.
+
+For the measurements below omit --corpus. On Darwin arm64 with Apple Clang 21, the focused checks and measurement took 3.04 s for the mixed compiler and 2.42 s for bootstrap. A separate pass including the full corpus took 80.08 s and 63.39 s respectively during development. The 3,000,000-step integer recurrence checks the Python answer on every run. Medians include process startup across nine alternating pairs after one warmup.
+
+| Compiler | Profile | Executable bytes | Median ms | Million steps/s |
+|---|---|---:|---:|---:|
+| Mixed | Debug | 33,736 | 38.4591 | 78.00 |
+| Mixed | Release | 33,432 | 10.3142 | 290.86 |
+| Bootstrap | Debug | 33,736 | 38.7941 | 77.33 |
+| Bootstrap | Release | 33,432 | 10.4160 | 288.02 |
+
+Release uses the existing optimization level. The throughput difference compares profiles on this workload and does not imply a gain over the previous compiler.
+
+The untouched v0.88.2 tree passed `make verify` in about 267 s. At cd916cc, `make sanitize` took 409.52 s and optimized `make verify` took 427.60 s. Each suite reported three existing memcpy probe warnings. These single wall times include concurrent work.
+
+Save the optimized v0.88.2 compiler and run `make bench BASELINE=/path/to/copy` (2.048 s). At cd916cc over nine alternating pairs the baseline and candidate medians in milliseconds were 3.5686 and 3.5312 checking 4,000 bindings, 35.0156 and 35.0974 building the recurrence and 9.6826 and 9.6609 running it. Both validated the checksum, emitted 9,983 C bytes and produced 33,432-byte executables. Both initial execution samples exceeded 14 ms. The raw report contained no timing warnings.
+
 ## 0.88.2 Repeated regular expression matches
 
 Run `python3 tests/regex.py build/arnie --measure` and repeat with build/bootstrap. The probe checks the first result against `string.regex` for 12 patterns on all 255 binary strings over a and b through length seven. A C17 -O2 probe then scans 1,024 copies of a for `(a)` once or calls `string.regex` on 1,024 shrinking suffix views. It checks all offsets and releases each result. The repeated searches discard each match immediately. Views exclude substring allocation. The new call retains 4,096 integers (32,768 payload bytes) in 65,528 bytes of capacity versus 56 bytes per temporary list. Capacity excludes headers and stack workspace.
