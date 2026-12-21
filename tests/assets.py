@@ -21,10 +21,10 @@ source = """IT'S SHOWTIME
 manifest = "module DEMO\nasset sub/icon\nasset empty\n"
 
 
-def run(*args, error=None):
+def run(*args, error=None, status=1):
     p = subprocess.run([compiler, *args], cwd=root, capture_output=True)
     if error:
-        assert p.returncode == 1 and error in p.stderr, (args, p)
+        assert p.returncode == status and error in p.stderr, (args, p)
     else:
         assert p.returncode == 0 and not p.stderr, (args, p)
     return p.stdout
@@ -67,7 +67,34 @@ with tempfile.TemporaryDirectory() as tmp:
         run("build", ".", "-o", "app", "--verify-manifest", "saved", error=b"manifest mismatch: inputs")
     main.write_text(source.replace('bytes.asset("empty")', 'bytes.asset(1)'))
     run("check", ".", error=b"E010")
+    main.write_text("""IT'S SHOWTIME
+    STAY HERE DATA = bytes.asset("sub/icon")
+    TALK TO THE HAND bytes.length(DATA)
+""")
+    run("check", ".", error=b"E010: check against NO CHANCE")
+    main.write_text("""DO IT LEARN IT WELL MARK(NAME: string) string
+    TALK TO THE HAND NAME
+    TAKE IT BACK NAME
+
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.asset(string.concat(MARK("sub/"), MARK("icon")))
+    WHAT IF THIS IS A DREAM DATA != NO CHANCE
+        TALK TO THE HAND ioWrite("copy", DATA) == NO CHANCE
+""")
+    payload = bytes(range(256))
+    data.write_bytes(payload)
+    (root / "output").symlink_to(data)
+    run("build", ".", "-o", "output", error=b"same file as source", status=2)
+    assert data.read_bytes() == payload
+    assert run("run", ".") == b"sub/\nicon\nAFFIRMATIVE\n"
+    assert (root / "copy").read_bytes() == payload
     main.write_text(source)
+    for i in range(65):
+        (root / str(i)).touch()
+    mod.write_text("module DEMO\n" + "".join(f"asset {i}\n" for i in range(64)))
+    run("check", ".")
+    mod.write_text(mod.read_text() + "asset 64\n")
+    run("check", ".", error=b"E008")
     (root / "link").symlink_to(base / "first")
     (root / "alias").symlink_to(base / "first/empty")
     for path in ("/etc/passwd", "../first/empty", "link/empty", "alias", "sub",
