@@ -1,0 +1,20 @@
+DO IT LEARN IT WELL SHOW(NAME: string, FILE: string, DATA: bytes, LAST: bool) int
+    STAY HERE SIZE = bytes.length(DATA)
+    TALK TO THE HAND "{NAME} [{FILE}] {SIZE} bytes"
+    WHAT IF THIS IS A DREAM LAST
+        TALK TO THE HAND "end of part"
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("examples/network/form.bin")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE N, ERR = ioMultipart(R, "demo", 4096, 512, 16384, SHOW)
+        STAY HERE CLOSED = ioClose(R)
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            TALK TO THE HAND N
+        I GUESS NOT
+            ioStatus(1)
+        WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+            ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)

@@ -485,6 +485,7 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioWithTempFile(string, DO IT(string) => int) | (int, IoError?, IoError?) | Callback status, cleanup error and guarding creation error. |
 | ioWithTempDir(string, DO IT(string) => int) | (int, IoError?, IoError?) | Same contract for a directory and its contents. |
 | ioWithStream(string, bool, DO IT(int) => int) | (int, IoError?, IoError?) | Callback status, close error and guarding open error. |
+| ioMultipart(int, string, int, int, int, DO IT(string, string, bytes, bool) => int) | (int, IoError?) | Visit [multipart forms](#multipart-forms) in wire order. |
 | ioReader(string), ioWriter(string) | (int, IoError?) | Open binary input or create/truncate binary output. |
 | ioReadExact(int, int) | (bytes, bool, IoError?) | Request a complete 0–65,536 byte record. The bool indicates presence. |
 | ioCopy(int, int, int) | (int, IoError?) | Copy from reader to writer up to a nonnegative byte limit. Return bytes accepted. |
@@ -899,3 +900,15 @@ On return from the entry point, including a status selected by ioStatus, the exe
 - `collect` starts at zero. `bodies` starts body checking and emission. `translated` marks completion through import checks. Each execution reuses these build measurements. `run` has the same timestamp as `translated`. Subsequent times add elapsed runtime to this boundary. The monotonic nanosecond timeline excludes native compilation, linking and the gap before execution. Ties follow array order.
 - `call`, `stripe` and `producer` begin a task, with its unique ID and launching parent ID. Zero denotes the root. `finish` and `join` repeat the child and parent IDs on completion and after joining. Independent tasks may interleave.
 - `print` and direct effectful builtins whose names start with `io` record entry after argument evaluation. A matching `return` records completion, including a checked error. Pair by nesting within each caller ID. Parent is zero on these records and both IDs are zero for phase markers. Library internals and individual system calls are outside this trace.
+
+## Multipart forms
+
+The native mixed compiler and bootstrap evaluate `ioMultipart(reader, boundary, partBytes, headerBytes, totalBytes, visit)` once left to right. This effectful call returns a part count guarded by IoError?. The callback has type `DO IT(string, string, bytes, bool) => int`. Independent compilation and public IR omit this operation. No changes to HTTP server request buffering.
+
+Supply an open readable file stream, a 1–70 byte ASCII HTTP token without the delimiter prefix, and nonnegative limits. The header allowance is at most 8,192 bytes per part including the blank line. The part allowance covers each payload independently. The total covers every wire byte from the current position through the closing CRLF. The reader must end there. Expect buffering up to the total and a one-byte EOF probe. There is no separate part count limit. The reader is exclusively borrowed during callbacks. Close it afterwards and check close errors.
+
+Require one or more parts. Start with two hyphens, the boundary and CRLF. Use CRLF lines, printable ASCII header values and HTTP token field names. Require a single Content-Disposition with form-data, a nonempty quoted name and optional quoted filename in either order. Compare header and parameter names and form-data without regard to ASCII case. Allow spaces after separators and after closing quotes. No folding, extra disposition parameters, escaped quotes or decoding. Ignore other headers, including transfer encoding. A delimiter starts with CRLF, two hyphens and the boundary, then CRLF for another part or two hyphens and CRLF to finish. Other prefixes remain binary payload.
+
+Visit each payload in order including duplicate names, passing the name, filename (empty if omitted), up to 4,096 bytes and a final flag. Empty parts have one empty final chunk. The parser never opens or normalizes supplied filenames. Return zero to continue. Nonzero aborts with Argument, as do invalid inputs. Stream failures yield Read. Malformed framing and exhausted byte budgets yield Encoding. Earlier callbacks can already have run on failure. Discard their results if the call fails.
+
+Go's [mime/multipart](https://pkg.go.dev/mime/multipart) offers pull readers and a ReadForm helper that can spill files to disk. Go's Part.FileName applies filepath.Base. Arnie streams raw chunks to a synchronous callback, keeps the full filename as untrusted data and accepts only the strict profile above.

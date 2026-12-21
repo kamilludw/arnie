@@ -1,0 +1,5 @@
+title [] 5 bytes
+end of part
+photo [../pic.bin] 3 bytes
+end of part
+2

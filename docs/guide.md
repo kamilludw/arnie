@@ -3317,3 +3317,32 @@ python3 -m json.tool build/trace.json
 ```
 
 The program prints 42. Check that `dropped` is zero before reconstructing the graph. Find each `call` with parent 0, then match its ID to a `finish` and a `join`. Both joins precede `print`. Siblings can finish in either order. The first four events show where translation ended and execution began. To capture a standalone JSON file, leave ARNIE_TASK_TRACE unset and use a program with quiet stderr. See the [trace format](./spec.html#execution-tracing).
+
+## Read a multipart form
+
+Run `build/arnie run examples/multipart.arn` from the repository root. The fixture contains a title and a three-byte binary upload. The callback prints chunk sizes and marks the final chunk of each part. Treat the supplied filename as untrusted text. Never use it as an output path.
+
+```text
+DO IT LEARN IT WELL SHOW(NAME: string, FILE: string, DATA: bytes, LAST: bool) int
+    STAY HERE SIZE = bytes.length(DATA)
+    TALK TO THE HAND "{NAME} [{FILE}] {SIZE} bytes"
+    WHAT IF THIS IS A DREAM LAST
+        TALK TO THE HAND "end of part"
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("examples/network/form.bin")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE N, ERR = ioMultipart(R, "demo", 4096, 512, 16384, SHOW)
+        STAY HERE CLOSED = ioClose(R)
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            TALK TO THE HAND N
+        I GUESS NOT
+            ioStatus(1)
+        WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+            ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)
+```
+
+The limits allow 4,096 bytes per payload, 512 bytes per header block and 16,384 bytes overall. Check ERR before accepting the upload. Earlier chunks may already have arrived when a later part fails. See the [multipart profile](./spec.html#multipart-forms).

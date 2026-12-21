@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/multipart.arn` to [read multipart fields and binary uploads](docs/guide.md#read-a-multipart-form) in bounded chunks.
+
 Use `build/arnie build examples/tasks/execution.arn -o build/traced --trace` and `build/traced 2>build/trace.json` to [follow tasks from compilation to output](docs/guide.md#trace-a-native-program).
 
 Run `build/arnie run examples/network/forms.arn` to [read ordered form fields](docs/guide.md#read-ordered-form-fields) with repeated keys.

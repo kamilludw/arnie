@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.84.1 · Streaming multipart forms
+
+The native mixed compiler and bootstrap support [streaming multipart fields](./guide.html#read-a-multipart-form) with a guarded part count. File readers and ordinary calls remain compatible. The strict CRLF profile requires explicit byte limits and passes filenames through as data. See [multipart limits](./spec.html#multipart-forms). Run `make`, `build/arnie run examples/multipart.arn` and `python3 tests/multipart.py build/arnie --measure`.
+
 ## 0.84.0 · Execution tracing
 
 The mixed compiler and bootstrap can [trace a native program](./guide.html#trace-a-native-program). Run `make`, `build/arnie build examples/tasks/execution.arn -o build/traced --trace` and `build/traced 2>build/trace.json`. The JSON report combines compiler phase boundaries, task relationships and I/O calls. It keeps the first 1,024 events and counts later ones. Ordinary builds, existing scheduler logs and source syntax remain compatible. See the [trace limits](./spec.html#execution-tracing).

@@ -312,3 +312,4 @@ DEDENT      = ? pop one indentation level ? ;
 
 (* The trailing --trace build flag instruments existing task and I/O syntax.
    Trace events introduce no source productions. *)
+(* ioMultipart uses an ordinary effectful two-target call with a callbackArgument last. *)
