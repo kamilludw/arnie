@@ -3293,3 +3293,27 @@ python3 -m json.tool build/profile.json
 ```
 
 The program prints 597948 and 100000. Look for CPU samples in HOT and 100,000 allocations in LABEL. Each label is discarded before the next iteration, so its peak on a 64-bit build is just 31 bytes (24 bytes of header, six bytes of text and a terminator). Short calls can receive zero samples. Repeat runs and compare an ordinary build to [estimate overhead](./performance.html#native-profiling-costs). Use a program with quiet stderr to capture a standalone JSON file.
+
+## Trace a native program
+
+Follow two independent calls through their joins and the print that uses both results. This program is in `examples/tasks/execution.arn`.
+
+```text
+LEARN IT WELL STEP(N: int) int
+    TAKE IT BACK N + 1
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE LEFT = STEP(18)
+        STAY HERE RIGHT = STEP(22)
+    TALK TO THE HAND LEFT + RIGHT
+```
+
+```sh
+make
+build/arnie build examples/tasks/execution.arn -o build/traced --trace
+build/traced 2>build/trace.json
+python3 -m json.tool build/trace.json
+```
+
+The program prints 42. Check that `dropped` is zero before reconstructing the graph. Find each `call` with parent 0, then match its ID to a `finish` and a `join`. Both joins precede `print`. Siblings can finish in either order. The first four events show where translation ended and execution began. To capture a standalone JSON file, leave ARNIE_TASK_TRACE unset and use a program with quiet stderr. See the [trace format](./spec.html#execution-tracing).

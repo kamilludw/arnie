@@ -889,3 +889,13 @@ On normal completion the executable appends one JSON object and a newline to std
 - `peak_live_bytes` is the maximum sum of simultaneously outstanding requested bytes attributed to this function across calls. A release debits the original allocating function even when a caller frees the result. Sizes include runtime object headers and spare capacity. They exclude static data, stack, allocator overhead, profiler bookkeeping and allocations internal to external libraries.
 
 Instrumentation reserves SIGPROF and ITIMER_PROF. Timer setup failure exits with status 2. Profiling adds work and may perturb scheduling. A profile is a sample of one run. Per-function peaks can occur at different times and do not sum to a process memory peak.
+
+## Execution tracing
+
+The mixed compiler and bootstrap accept `build FILE [-o PATH] --trace` as a separate mode. No other flags combine with it. Ordinary checking, purity, ownership, argument order and checked errors apply. The independent compiler and public IR omit this mode.
+
+On return from the entry point, including a status selected by ioStatus, the executable writes a JSON object and newline to stderr. Other stderr output remains separate, including existing scheduler logs. A crash or runtime trap can prevent reporting. The object contains an `events` array holding the first 1,024 records and a `dropped` count of later events, saturating at the host size_t maximum. A truncated graph may lack matching completions. Each record has a string `event` and unsigned decimal `ns`, `id` and `parent` fields. No arguments, paths or results are recorded.
+
+- `collect` starts at zero. `bodies` starts body checking and emission. `translated` marks completion through import checks. Each execution reuses these build measurements. `run` has the same timestamp as `translated`. Subsequent times add elapsed runtime to this boundary. The monotonic nanosecond timeline excludes native compilation, linking and the gap before execution. Ties follow array order.
+- `call`, `stripe` and `producer` begin a task, with its unique ID and launching parent ID. Zero denotes the root. `finish` and `join` repeat the child and parent IDs on completion and after joining. Independent tasks may interleave.
+- `print` and direct effectful builtins whose names start with `io` record entry after argument evaluation. A matching `return` records completion, including a checked error. Pair by nesting within each caller ID. Parent is zero on these records and both IDs are zero for phase markers. Library internals and individual system calls are outside this trace.

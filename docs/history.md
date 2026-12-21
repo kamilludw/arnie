@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.84.0 · Execution tracing
+
+The mixed compiler and bootstrap can [trace a native program](./guide.html#trace-a-native-program). Run `make`, `build/arnie build examples/tasks/execution.arn -o build/traced --trace` and `build/traced 2>build/trace.json`. The JSON report combines compiler phase boundaries, task relationships and I/O calls. It keeps the first 1,024 events and counts later ones. Ordinary builds, existing scheduler logs and source syntax remain compatible. See the [trace limits](./spec.html#execution-tracing).
+
 ## 0.83.2 · Outbound HTTPS requests
 
 The mixed compiler and bootstrap support [explicit HTTPS requests](./guide.html#send-an-https-request) with verified peers, bounded headers and bodies, and no redirect following. A completed exchange returns status and bytes. Existing loopback calls and syntax are unchanged. Run `make`, `build/arnie run examples/network/outbound.arn` and `python3 tests/outbound.py build/arnie --measure`. See [limits and platform dependencies](./spec.html#outbound-https).

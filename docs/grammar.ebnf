@@ -309,3 +309,6 @@ DEDENT      = ? pop one indentation level ? ;
    and ioSqlBindNull use ordinary single-result calls returning IoError?. *)
 
 (* The lsp command accepts the same standalone compilation unit. Navigation and rename messages are outside the source grammar. Rename targets use upperName. *)
+
+(* The trailing --trace build flag instruments existing task and I/O syntax.
+   Trace events introduce no source productions. *)
