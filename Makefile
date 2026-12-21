@@ -87,6 +87,14 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/lsp.py sr
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.91.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.91.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/reliability.py build/arnie
+	python3 tests/reliability.py build/bootstrap
+	build/arnie fmt examples/network/reliability.arn --check
+	build/arnie run examples/network/reliability.arn | cmp - tests/output/reliability.txt
+	build/bootstrap run examples/network/reliability.arn | cmp - tests/output/reliability.txt
+
 	sh tests/milestones/0.90.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.90.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/priority.py build/arnie

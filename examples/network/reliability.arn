@@ -1,0 +1,18 @@
+LEARN IT WELL STEP(N: int) int
+    TAKE IT BACK N + 1
+
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    HE HAD TO SPLIT
+        STAY HERE A = STEP(19)
+        STAY HERE B = STEP(21)
+    WHAT IF THIS IS A DREAM PATH == "/busy"
+        STAY HERE _, ERR = ioHttpUnavailable(ID)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TAKE IT BACK bytes.encode("error")
+    TAKE IT BACK bytes.encode("{A + B}")
+
+IT'S SHOWTIME
+    STAY HERE REQUEST = bytes.encode("GET /ok HTTP/1.1\r\nHost: test\r\n\r\n")
+    STAY HERE RESPONSE, ERR = ioHttpTest(REQUEST, NEGATIVE, REPLY)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND bytes.hasSuffix(RESPONSE, bytes.encode("\r\n\r\n42"))
