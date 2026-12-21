@@ -50,9 +50,14 @@ IT'S SHOWTIME
     source = subprocess.check_output([compiler, 'emit-c', path], text=True)
     c.write_text('#define main generatedMain\n' + source + '\n#undef main\n' +
                  Path('tests/handler.c').read_text())
-    flags = ['-O2'] if '--measure' in sys.argv else ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
+    flags = ['-O2'] if "--measure" in sys.argv or "--stress" in sys.argv else ['-fsanitize=address,undefined', '-fno-sanitize-recover=all']
     subprocess.run(['cc', '-std=c17', *flags, c, '-o', exe], check=True)
-    subprocess.run([exe, *sys.argv[2:]], check=True, timeout=30)
+    if "--stress" in sys.argv:
+        for iteration in range(500):
+            print(iteration + 1, flush=True)
+            subprocess.run([exe], check=True, timeout=30)
+    else:
+        subprocess.run([exe, *sys.argv[2:]], check=True, timeout=30)
 
 example = Path('examples/network/handler.arn')
 subprocess.run([compiler, 'fmt', example, '--check'], check=True)
