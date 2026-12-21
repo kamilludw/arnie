@@ -84,11 +84,32 @@ IT'S SHOWTIME
     run(b"<a>&#0;</a>", *prefix, problem="byte 3: entity")
     run(b"<a>ok\xff</a>", *prefix, problem="byte 5: invalid UTF-8")
     run(b"<a>", *prefix, problem="byte 3: unclosed element")
+    run(b"<a/", problem="byte 3: empty tag")
+    run(b"<a x='ok'/", problem="byte 10: empty tag")
     run(b"<a:b:c/>", problem="byte 4: name")
     run(b"<a>"*65, *(prefix*64), problem="byte 192: depth")
     run(b"<a>"*64+b"</a>"*64, *(prefix*64), *(("end", "a")*64))
     run(b"<a>"+b"x"*65536+b"</a>", *prefix, "text", "x"*65536, "end", "a")
     run(b"<a>"+b"x"*65537, *prefix, problem="byte 65539: size")
+
+    run(b"", problem="byte 0: missing root")
+    run(b"<a/><a/>", *prefix, "end", "a", problem="byte 4: multiple roots")
+    run(b"<a>]]></a>", *prefix, problem="byte 3: character")
+    run(b"<a>&#xD800;</a>", *prefix, problem="byte 3: entity")
+    run(b"<a>&#1114112;</a>", *prefix, problem="byte 3: entity")
+    run(b"<a>\xf0\x9f</a>", *prefix, problem="byte 3: invalid UTF-8")
+    run("<a k='>\t'>😀&#x1F600;</a>".encode(), *prefix, "k", "> ", "text", "😀😀", "end", "a")
+    run(b"<a b='<'/>", problem="byte 6: character")
+    run(b"<a b='1'c='2'/>", problem="byte 8: attribute")
+    run(b"<a b='x'/>", *prefix, "b", "x", "end", "a")
+    run(b"<a " + b" "*65531 + b"/>", *prefix, "end", "a")
+    run(b"<a " + b" "*65532 + b"/>", problem="byte 65536: size")
+    name = "x"*255
+    run(f"<{name}/>".encode(), "start", name, "end", name)
+    run(f"<{name}x/>".encode(), problem="byte 256: name")
+    attrs = "".join(f" x{i}='v'" for i in range(64))
+    run(f"<a{attrs}/>".encode(), *prefix, *(v for i in range(64) for v in (f"x{i}", "v")), "end", "a")
+    run(f"<a{attrs} z='v'/>".encode(), problem=f"byte {len(attrs)+3}: attributes")
 
     # A resource load would block opening this FIFO or consume its sentinel.
     import os
