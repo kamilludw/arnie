@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.86.1 Signed integer conversions
+
+Run `python3 tests/integer_bases.py build/arnie --measure` and repeat with `build/bootstrap`. The fixture compares signed extrema, zero and other values with Python in every base from 2 through 36 and rejects overflow in both directions. Generated C runs under ASan and UBSan before a separate C17 `-O2` probe times 200,000 round trips per batch. Each iteration alternates near the signed extrema, allocates a string, parses it, checks the result and releases the string.
+
+On Darwin arm64 with Apple Clang 21, the medians below are millions of round trips per CPU second over nine batches after one warmup. Base order rotated. These rates include different digit counts and the decimal helpers handle base ten. They do not predict performance for short or malformed inputs.
+
+| Base | Mixed | Bootstrap |
+|---|---:|---:|
+| 2 | 6.600 | 6.525 |
+| 10 | 18.699 | 18.657 |
+| 16 | 25.449 | 25.339 |
+
+Keep a copy of the optimized v0.86.0 compiler and run `make bench BASELINE=/path/to/copy` after building the candidate. At b4d73ee the paired run took 1.96 s. Across nine pairs the baseline and candidate medians in milliseconds were 3.8378 and 3.8603 for checking 4,000 bindings, 37.9118 and 37.4942 for native builds and 10.1935 and 10.3218 for execution. Both passed the checksum, emitted 8,652 bytes of C and built 33,432-byte executables. The raw report had no warnings. These workloads omit the new calls.
+
+Baseline `make verify` took about 282 s. At b4d73ee `make sanitize` took 382.94 s and the following optimized `make verify` took 285.61 s. These are single wall times with concurrent host activity.
+
 ## 0.86.0 Apple silicon deployment
 
 On macOS 27.3 ARM64 with Apple Clang 21.0.0 and SDK 27.3, an isolated archive of v0.85.2 passed `make verify` in 241.99 s. At 2a7d8fd, `make sanitize` passed in 366.92 s and the following optimized `make verify` in 316.09 s. An earlier sanitizer run stopped after 199.77 s because the fake cc assumed a fixed destination argument. It now checks and consumes the two target arguments before testing cleanup. These single wall times include concurrent host activity.
