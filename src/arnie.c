@@ -305,7 +305,7 @@ static void next_line(void) {
                 if (!strncmp(p,"jsonParse",9) || !strncmp(p,"jsonEncode",10) || !strncmp(p,"jsonError",9))
                     has_lists = has_maps = has_json = true;
                 if (!has_text) {
-                    static const char *const names[] = {"join","trim","split","search","replace"};
+                    static const char *const names[] = {"join","trim","fields","split","search","replace"};
                     for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
                         size_t n = strlen(names[i]);
                         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(')
@@ -739,6 +739,7 @@ static Value builtin(Type scope, const char *start) {
         {STR,"queryDecode","query_decode",-1-STR,{STR},1,false,true},
         {STR,"regex","text_regex",LIST+INT,{STR,STR},2,false,false},
         {STR,"search","text_search",-1-INT,{STR,STR},2,false,false},
+        {STR,"fields","text_fields",LIST+STR,{STR},1,false,true},
         {STR,"split","text_split",LIST+STR,{STR,STR},2,false,true},
         {STR,"replace","text_replace",STR,{STR,STR,STR},3,false,true},
         {STR,"trim","text_trim",STR,{STR},1,false,true},

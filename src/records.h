@@ -662,7 +662,7 @@ static void collect_records(void) {
     if (has_fields) emit("%s",
 #include "../build/fields.inc"
     );
-    if (has_points || has_graphemes || has_regex) emit("enum { SCALAR_INT = %d };\n%s",INT,
+    if (has_points || has_graphemes || has_regex || has_text) emit("enum { SCALAR_INT = %d };\n%s",INT,
 #include "../build/code_points.inc"
     );
     if (has_graphemes) {

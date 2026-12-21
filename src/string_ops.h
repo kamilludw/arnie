@@ -90,3 +90,30 @@ static String *text_trim(String *s, int line, int column, size_t start, size_t e
     while (hi > lo && text_space(s->bytes[hi-1])) --hi;
     return slice(s,lo,hi,line,line,column,start,end);
 }
+
+// Unicode 17.0.0 PropList.txt, White_Space. Trim remains ASCII-only.
+static int text_white_space(uint32_t cp) {
+    if (cp < 128) return text_space((char)cp);
+    return cp == 0x85 || cp == 0xA0 || cp == 0x1680 ||
+           (cp >= 0x2000 && cp <= 0x200A) || cp == 0x2028 || cp == 0x2029 ||
+           cp == 0x202F || cp == 0x205F || cp == 0x3000;
+}
+
+static List text_fields(String *s, int line, int column, size_t start, size_t end) {
+    List result = {0};
+    size_t lo = 0, i = 0;
+    for (;;) {
+        size_t hi = i;
+        if (i < s->length && !text_white_space(next_scalar((const unsigned char *)s->bytes,&i)))
+            continue;
+        if (lo < hi) {
+            String *part = slice(s,lo,hi,line,line,column,start,end);
+            List next = list_append(result,&part,sizeof part,TEXT_STRING);
+            arc(part,0);
+            arcList(result,0);
+            result = next;
+        }
+        if (hi == s->length) return result;
+        lo = i;
+    }
+}
