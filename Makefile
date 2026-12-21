@@ -81,6 +81,8 @@ build/bootstrap: src/lsp.py src/arnie.c src/tasks.h src/task_trace.h src/queues.
 test: build/arnie build/independent
 	sh tests/milestones/0.85.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.85.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/cache_ownership.py build/arnie
+	python3 tests/cache_ownership.py build/bootstrap
 	sh tests/milestones/0.84.2.sh "$(CURDIR)/build/arnie"
 	python3 tests/handler.py build/arnie
 	sh tests/milestones/0.84.2.sh "$(CURDIR)/build/bootstrap"

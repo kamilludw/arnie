@@ -64,10 +64,13 @@ static void discard_abandoned_writes(void) {
     struct dirent *entry;
     while ((entry = readdir(dir))) {
         const char *name = entry->d_name;
-        if (strncmp(name,"pending-",8) || name[8]<'1' || name[8]>'9') continue;
+        static const char prefix[] = "pending-arnie-";
+        if (strncmp(name,prefix,sizeof prefix-1)) continue;
+        const char *owner = name + sizeof prefix-1;
+        if (*owner<'1' || *owner>'9') continue;
         char *end;
         errno = 0;
-        long pid = strtol(name+8,&end,10);
+        long pid = strtol(owner,&end,10);
         if (errno || pid>INT_MAX || *end!='-' || strlen(end+1)!=6 ||
             strspn(end+1,"abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789")!=6)
             continue;
@@ -160,7 +163,7 @@ static void save_cache(void) {
             exit(2);
         }
         long size = entries[id].end-entries[id].start;
-        snprintf(leaf,sizeof leaf,"pending-%ld-XXXXXX",(long)getpid());
+        snprintf(leaf,sizeof leaf,"pending-arnie-%ld-XXXXXX",(long)getpid());
         char *name = join(cache_dir,leaf);
         int fd = mkstemp(name);
         FILE *f = fd<0 ? NULL : fdopen(fd,"wb");
