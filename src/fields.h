@@ -66,3 +66,28 @@ static Varint read_varint(String *s, int64_t offset) {
     }
     return (Varint){0};
 }
+
+typedef Varint ScalarRead;
+
+static ScalarRead read_scalar(String *s, int64_t offset, int final) {
+    if (offset < 0 || offset >= byte_length(s)) return (ScalarRead){0};
+    const unsigned char *p = (const unsigned char *)s->bytes + offset;
+    size_t left = s->length - (size_t)offset;
+    unsigned first = p[0];
+    if (first < 128) return (ScalarRead){{1,first},1};
+    const ScalarRead invalid = {{0},1};
+    if (first < 0xc2 || first > 0xf4) return invalid;
+    unsigned width = first < 0xe0 ? 2 : first < 0xf0 ? 3 : 4;
+    unsigned cp = first & (127u >> width);
+    for (unsigned i=1; i<width; ++i) {
+        if (i == left) return final ? invalid : (ScalarRead){0};
+        unsigned b = p[i];
+        if ((b & 0xc0) != 0x80) return invalid;
+        // Reject impossible prefixes before waiting for the remaining bytes.
+        if (i == 1 && ((first == 0xe0 && b < 0xa0) || (first == 0xed && b >= 0xa0) ||
+                       (first == 0xf0 && b < 0x90) || (first == 0xf4 && b >= 0x90)))
+            return invalid;
+        cp = (cp << 6) | (b & 63);
+    }
+    return (ScalarRead){{1,cp},width};
+}

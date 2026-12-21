@@ -83,6 +83,12 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/lsp.py sr
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.88.1.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.88.1.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/read_scalar.py build/arnie
+	python3 tests/read_scalar.py build/bootstrap
+	build/arnie fmt examples/binary/scalar.arn --check
+	build/arnie run examples/binary/scalar.arn | cmp - tests/output/scalar.txt
 	sh tests/milestones/0.88.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.88.0.sh "$(CURDIR)/build/bootstrap"
 	sh tests/runtime_abi.sh build/arnie

@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE FIRST = bytes.fromInt(226)
+    STAY HERE POINT, USED = bytes.readScalar(FIRST, 0, NEGATIVE)
+    WHAT IF THIS IS A DREAM POINT == NO CHANCE
+        WHAT IF THIS IS A DREAM USED == 0
+            STAY HERE NEXT = bytes.concat(bytes.fromInt(130), bytes.fromInt(172))
+            STAY HERE FULL = bytes.concat(FIRST, NEXT)
+            STAY HERE VALUE, WIDTH = bytes.readScalar(FULL, 0, AFFIRMATIVE)
+            WHAT IF THIS IS A DREAM VALUE != NO CHANCE
+                TALK TO THE HAND VALUE
+                TALK TO THE HAND WIDTH

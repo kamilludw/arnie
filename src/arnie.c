@@ -286,7 +286,8 @@ static void next_line(void) {
                 if (!strncmp(p,"parseIP",7) || !strncmp(p,"parseCIDR",9) ||
                     !strncmp(p,"formatIP",8) || !strncmp(p,"formatCIDR",10) || !strncmp(p,"ipContains",10))
                     has_ip = has_optional = true;
-                if (!strncmp(p,"readVarint",10) || !strncmp(p,"writeVarint",11) ||
+                if (!strncmp(p,"readScalar",10) ||
+                    !strncmp(p,"readVarint",10) || !strncmp(p,"writeVarint",11) ||
                     !strncmp(p,"readBE",6) || !strncmp(p,"readLE",6) ||
                     !strncmp(p,"writeBE",7) || !strncmp(p,"writeLE",7))
                     has_fields = true;
@@ -1171,8 +1172,11 @@ static void destructure(bool mut, Parameter first) {
     Function *f;
     Value bundle;
     if (take("bytes")) {
-        if (!take(".") || !take("readVarint") || !take("(")) fail(21,"expected bytes.readVarint call");
-        f = &varint_reader;
+        if (!take(".")) fail(21,"expected a bytes reader");
+        if (take("readScalar")) f = &scalar_reader;
+        else if (take("readVarint")) f = &varint_reader;
+        else fail(21,"expected bytes.readVarint or bytes.readScalar");
+        if (!take("(")) fail(21,"expected '(' after bytes reader");
         bundle = invoke(f,"bytes",start,false,n,(Value){0});
     } else {
         char s[64];
