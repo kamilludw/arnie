@@ -10,6 +10,13 @@ static String *reply(String *path, int64_t id) {
     static String gone = LITERAL("gone"), bad = LITERAL("bad");
     if (cancelled.r0) return &gone;
     if (!strcmp(path->bytes,"/empty")) return &ioEmpty;
+    if (!strcmp(path->bytes,"/nested")) {
+        String request = LITERAL("GET /empty HTTP/1.1\r\nHost: a\r\n\r\n");
+        IoResult nested = ioHttpTest(&request,0,(HttpHandler){.plain=reply});
+        assert(nested.r1.present && nested.r1.value.tag == ioArgumentError.value.tag);
+        assert(!ioHttpStatus(id,204).r1.present);
+        return &bad;
+    }
     if (!strcmp(path->bytes,"/bad")) {
         assert(ioHttpStatus(id,600).r1.present);
         assert(!ioHttpUnavailable(id).r1.present);
@@ -40,6 +47,7 @@ static void check(String request, int cancel, String expected, int network) {
     if (!network) {
         IoResult result = ioHttpTest(&request,cancel,handler);
         assert(result.r1.present == !expected.length);
+        if (result.r1.present) assert(result.r1.value.tag == ioArgumentError.value.tag);
         assert(result.r0->length == expected.length);
         assert(!memcmp(result.r0->bytes,expected.bytes,expected.length));
         arc(result.r0,0);
@@ -81,11 +89,21 @@ int main(int argc, char **argv) {
         check(LITERAL("POST /?q HTTP/1.1\r\nHost: a\r\nX-A: one\r\nContent-Length: 2\r\n\r\na\0"),0,
               LITERAL("HTTP/1.1 201 \r\nConnection: close\r\nContent-Length: 2\r\nX-A: one\r\nX-A: two\r\n\r\na\0"),net);
         check(GET("bad"),0,LITERAL("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 3\r\n\r\nbad"),net);
+        check(GET("nested"),0,LITERAL("HTTP/1.1 204 \r\nConnection: close\r\n\r\n"),net);
+        check(LITERAL("HEAD /bad HTTP/1.1\r\nHost: a\r\n\r\n"),0,
+              LITERAL("HTTP/1.1 503 Service Unavailable\r\nConnection: close\r\nContent-Length: 3\r\n\r\n"),net);
         check(GET("large"),0,LITERAL(""),net);
         check(GET("empty"),1,LITERAL(OK "4\r\n\r\ngone"),net);
         check(GET("empty"),0,LITERAL(OK "0\r\n\r\n"),net);
     }
+    char padded[8193] = "GET /empty HTTP/1.1\r\nHost: a\r\nX-Pad: ";
+    size_t prefix = strlen(padded);
+    memset(padded+prefix,'a',sizeof padded-prefix);
+    memcpy(padded+8188,"\r\n\r\n",4);
+    check((String){.bytes=padded,.length=8192},0,LITERAL(OK "0\r\n\r\n"),0);
     int64_t last = previous;
+    memcpy(padded+8188,"a\r\n\r\n",5);
+    check((String){.bytes=padded,.length=8193},0,LITERAL(""),0);
     check(LITERAL("GET / HTTP/1.1\r\nHost: a\r\n"),0,LITERAL(""),0);
     check(LITERAL("GET / HTTP/1.1\r\nHost: a\r\n\r\nx"),0,LITERAL(""),0);
     check(LITERAL("POST / HTTP/1.1\r\nHost: a\r\nContent-Length: 1\r\n\r\n"),0,LITERAL(""),0);
