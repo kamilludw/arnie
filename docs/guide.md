@@ -1016,7 +1016,18 @@ IT'S SHOWTIME
 
 Run `build/arnie run examples/collections/priority.arn`. Expect 8, 4 and 12 on separate lines. Check the optional ID before reading it. Removing a job from an empty queue leaves it empty.
 
-Keep the returned [int] intact and use priority.length to count jobs. An invalid capacity gives length -1. When a push leaves the count unchanged, the queue declined the job. Save the previous value to keep a snapshot. Updating a shared queue copies its contents.
+Keep the returned [int] intact. Hand-built lists and edits to the queue metadata are unsupported. Save the previous value to keep a snapshot. Updating a shared queue copies its contents.
+
+Use priority.length to count jobs. An invalid capacity gives length -1. Compare the count before and after a push to detect a declined job. This queue has room for only one job, so the program prints `Queue full`.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL Q = priority.push(priority.new(1), 8, 1)
+    STAY HERE BEFORE = priority.length(Q)
+    Q = priority.push(Q, 4, 1)
+    WHAT IF THIS IS A DREAM priority.length(Q) == BEFORE
+        TALK TO THE HAND "Queue full"
+```
 
 ## Count and rotate bits
 

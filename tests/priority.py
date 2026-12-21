@@ -34,9 +34,17 @@ IT'S SHOWTIME
     TALK TO THE HAND priority.length(priority.new(65537))
     TALK TO THE HAND priority.length(priority.pop([]))
     TALK TO THE HAND FIRST([2, 0, 3])
+    Q = priority.new(4)
+    Q = priority.push(Q, 1, 7)
+    Q = priority.push(Q, 2, 8)
+    STAY HERE SNAPSHOT = Q
+    Q = priority.push(Q, 3, 1)
+    TALK TO THE HAND FIRST(SNAPSHOT)
+    TALK TO THE HAND FIRST(Q)
+    TALK TO THE HAND FIRST(priority.pop(SNAPSHOT))
     Q = priority.new(12)
 """
-expected = [2, 9, 7, 3, 9, 9, 3, 3, 9, -1, 0, -1, -1, -999]
+expected = [2, 9, 7, 3, 9, 9, 3, 3, 9, -1, 0, -1, -1, -999, 1, 3, 2]
 rng = random.Random(902)
 queue = []
 low, high = -(2**63), 2**63-1
