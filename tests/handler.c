@@ -2,9 +2,19 @@
 #include <assert.h>
 #define LITERAL(s) ((String){.bytes=s,.length=sizeof(s)-1})
 static int64_t previous;
+static int halfClosed;
 static String *reply(String *path, int64_t id) {
     assert(id != previous && ioHttpStop(previous).r1.present);
     previous = id;
+    // The queued request can arrive before the client's FIN. Only the
+    // half-closed loopback fixture expects EOF before checking cancellation.
+    if (halfClosed) {
+        Exchange *r = currentRequest;
+        assert(!tcpWait(r->fd,POLLIN,r->end,ioReadError).present);
+        char byte;
+        assert(recv(r->fd,&byte,1,MSG_PEEK) == 0);
+        assert(tcpNow() < r->end);
+    }
     IoHandle cancelled = ioHttpCancelled(id);
     assert(!cancelled.r1.present);
     static String gone = LITERAL("gone"), bad = LITERAL("bad");
@@ -57,7 +67,9 @@ static void check(String request, int cancel, String expected, int network) {
         IoHandle sent = ioTcpWrite(client.r0,&request,2000);
         assert(!sent.r1.present && sent.r0 == (int64_t)request.length);
         if (cancel) assert(!shutdown(tcpFd(client.r0,0),SHUT_WR));
+        halfClosed = cancel;
         IoHandle done = ioHttpServe(listener,1,1,2000,handler);
+        halfClosed = 0;
         assert(!done.r1.present && done.r0 == !!expected.length);
         size_t offset = 0;
         for (;;) {
