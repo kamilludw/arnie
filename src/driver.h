@@ -117,7 +117,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--manifest|--verify-manifest JSON] | build FILE [-o PATH] --profile | build FILE [-o PATH] --trace | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--debug|--release] [--manifest|--verify-manifest JSON] | build FILE [-o PATH] --profile | build FILE [-o PATH] --trace | explain FILE --cache DIR | vet FILE | doc FILE | lsp | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | --build-info\n",stderr);
     return 2;
 }
 
@@ -161,6 +161,8 @@ int64_t driverJson(void) {
     return fflush(stdout) || ferror(stdout) ? 2 : 0;
 }
 
+static char *optimization = "-O2";
+
 #ifdef ARNIE_TOKENS
 static bool manifest;
 static char *expected_manifest;
@@ -172,12 +174,12 @@ static int record_build(void) {
     char libraries[40];
     snprintf(libraries,sizeof libraries,"%s%s%s",has_archives || has_compression ? "-lz " : "",
              has_https ? "-lcurl " : "", has_sql ? "-lsqlite3" : "");
-    char *args[11 + MAX_FILES + sizeof manifests / sizeof *manifests] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
+    char *args[12 + MAX_FILES + sizeof manifests / sizeof *manifests] = {"python3","-I","-c",(char *)script,ARNIE_VERSION,
         *modules[0].directory ? modules[0].directory : "/", (char *)destination,
-        expected_manifest ? expected_manifest : "", libraries, ARNIE_TARGET};
-    for (int i=0; i<input_count; i++) args[10+i]=inputs[i].file;
+        expected_manifest ? expected_manifest : "", libraries, ARNIE_TARGET, optimization};
+    for (int i=0; i<input_count; i++) args[11+i]=inputs[i].file;
     if (manifests[0])
-        for (int i=0; i<manifest_count; i++) args[10+input_count+i]=manifests[i];
+        for (int i=0; i<manifest_count; i++) args[11+input_count+i]=manifests[i];
     return launch(args,true);
 }
 #endif
@@ -186,7 +188,7 @@ int64_t driverLink(void) {
 #ifdef ARNIE_TOKENS
     if (expected_manifest) return record_build();
 #endif
-    char *args[14] = {"cc","-target",ARNIE_TARGET,"-std=c17","-O2","-x","c","-","-o",(char *)destination};
+    char *args[14] = {"cc","-target",ARNIE_TARGET,"-std=c17",optimization,"-x","c","-","-o",(char *)destination};
     int n = 10;
     if (has_archives || has_compression) args[n++] = "-lz";
     if (has_https) args[n++] = "-lcurl";
@@ -456,14 +458,20 @@ int main(int argc, char **argv) {
     profiling = argc==4 && (show || !strcmp(argv[1],"driver-c")) && !strcmp(argv[3],"--profile");
     if (profiling) argc--;
     if (argc==3 && !strcmp(argv[1],"driver-c")) driver_source = show = true;
-#ifdef ARNIE_TOKENS
-    // Build options take one operand each, except the trailing job stats flag.
+    // Skip operands, including literal output names such as --release.
     int next = 3;
     if (build) {
         while (next+1 < argc && (!strcmp(argv[next],"-o") || !strcmp(argv[next],"--cache") ||
                !strcmp(argv[next],"--rebuild") || !strcmp(argv[next],"--jobs"))) next+=2;
         if (next < argc && !strcmp(argv[next],"--stats")) next++;
     }
+    bool selected = build && next < argc &&
+                    (!strcmp(argv[next],"--debug") || !strcmp(argv[next],"--release"));
+    if (selected) {
+        if (!strcmp(argv[next],"--debug")) optimization = "-O0";
+        next++;
+    }
+#ifdef ARNIE_TOKENS
     if (build && argc==next+2 && !strcmp(argv[next],"--verify-manifest")) {
         expected_manifest=argv[argc-1];
         if (!*expected_manifest) return driverUsage();
@@ -473,6 +481,10 @@ int main(int argc, char **argv) {
         argc--;
     }
 #endif
+    if (selected) {
+        if (argc != next) return driverUsage();
+        argc--;
+    }
     report_jobs = build && argc>=6 && !strcmp(argv[argc-1],"--stats") &&
                        !strcmp(argv[argc-3],"--jobs");
     if (report_jobs) argc--;

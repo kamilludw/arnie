@@ -23,12 +23,12 @@ def cc(option):
     return out.decode().splitlines()[0]
 
 
-def main(version, root, executable, expected, library, target, *files):
+def main(version, root, executable, expected, library, target, optimization, *files):
     report = {
         "schema": 1,
         "target": target,
         "toolchain": {"arnie": version, "cc": cc("--version"),
-                      "flags": ["-target", target, "-std=c17", "-O2", "-x", "c"] + library.split()},
+                      "flags": ["-target", target, "-std=c17", optimization, "-x", "c"] + library.split()},
         "inputs": {os.path.relpath(path, root): file_hash(path) for path in files},
         "artifacts": {"c": digest(sys.stdin.buffer), "executable": file_hash(executable)},
     }
