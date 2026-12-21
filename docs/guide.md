@@ -1838,6 +1838,26 @@ Change the addition in examples/MATHS/add.arn to multiplication. Only MATHS shou
 
 A hit saves body checking and C emission. Discovery, signatures and the final native compile still run. The explain command inspects declarations and entries without populating the cache or validating changed bodies.
 
+## Measure large module graphs
+
+Start with examples/scale.arn. The entry calls a function in examples/MATHS and counts one root and two groups of three.
+
+```arnie
+I HAVE DETAILED FILES MATHS
+
+IT'S SHOWTIME
+    TALK TO THE HAND 1 + MATHS.TWICE(3)
+```
+
+```sh
+build/arnie build examples/scale.arn -o build/count --cache build/count-cache --jobs 2
+build/count
+build/arnie explain examples/scale.arn --cache build/count-cache
+python3 tests/module_scale.py build/arnie --measure
+```
+
+Expect 7 and hits for root and MATHS. The Python command creates separate temporary trees with 100, 1,000 and 10,000 modules. It times native builds with an empty cache, a populated cache, a single changed leaf and four workers without caching. Each executable must print the correct count. See the [review budgets](./performance.html#0900-large-module-graphs) before comparing results across machines.
+
 ## Recover a build cache
 
 Save this as examples/rebuild.arn or use the included copy.
@@ -2149,7 +2169,7 @@ Resolve retains source and tokens for up to 128 files and inherits parser depth 
 
 Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and uses two temporary files. Total memory and disk use can grow with concurrency. The reported peak counts jobs launched before collection, including jobs already finished while waiting for earlier ones.
 
-A build opens at most 128 source files. Keep imported paths uppercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
+Native builds accept up to 10,000 source files including the root. Keep files stable through every pass. Keep imported paths uppercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
 
 
 Request 0 through 65,536 bytes per read. A zero request consumes nothing. Keep only the current chunk to bound memory. Integer handles expire on explicit close or return from the opening function, including a tail call. Loop iterations share that lifetime, so close each file within the loop. Automatic cleanup cannot report close failures. Host file descriptor limits apply.

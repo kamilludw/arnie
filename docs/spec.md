@@ -96,7 +96,7 @@ The corpus pins calls, an incorrect annotation, runtime overflow, a guarded read
 
 `arnie check-arnie FILE` checks one root file or a directory plus its imports. `arnie check-driver FILE` enables private driver calls for checking the compiler driver. Both return 0 silently on success, 1 on a source error and 2 on usage or input failure. They never emit code or run a program. Body diagnostics include a code and a zero-based, half-open byte range on stderr followed by the path. Resolution errors use a path and byte position. Scanner and parser diagnostics remain textual.
 
-Keep using `check` for release builds. The experimental path shares its 128-file inventory limit with the bootstrap and limits recursive expression checking to 128 levels. The project checker does not guarantee identical diagnostics, declaration ordering, layout size checks, constant evaluation, interface method resolution or flow analysis for every program. It targets the executable bootstrap language. Draft features such as closures and parallel suites remain outside the checked subset.
+Keep using `check` for release builds. The experimental path retains its 128-file inventory limit and limits recursive expression checking to 128 levels. The project checker does not guarantee identical diagnostics, declaration ordering, layout size checks, constant evaluation, interface method resolution or flow analysis for every program. It targets the executable bootstrap language. Draft features such as closures and parallel suites remain outside the checked subset.
 
 ## Comparison check
 
@@ -191,7 +191,7 @@ The mixed compiler and bootstrap accept `vendor PROJECT` with either project ope
 
 The presence of arnie.vendor selects vendored loading for the shared graph loader. Require real directories at the store, selected package and version levels and regular files for all locked inputs. Require both arnie.mod and arnie.lock. Reject upgrade, missing releases and stale digests without consulting registry or the body cache for replacements. Ignore unselected releases and unrelated files. Moving the entire store away restores registry resolution. Existing lock and graph limits apply, including 64 packages and 128 direct sources per package. Build reports identify the store through relative input paths. Protect every hashed source from output aliases even when unimported. Reproducibility covers generated C for identical program inputs and compiler settings. Native artifacts depend on the host toolchain.
 
-Source formatting remains file based. A root arnie.lock without arnie.mod is an error. Without either file or arnie.vendor existing graph rules apply. The 128-source limit excludes manifests. The build report includes the bytes of every loaded manifest. Output paths must avoid all these inputs.
+Source formatting remains file based. A root arnie.lock without arnie.mod is an error. Without either file or arnie.vendor existing graph rules apply. Source counts exclude manifests. In the mixed compiler and bootstrap, check, run, build, emit-c and explain allow up to 10,000 reachable source files and 10,000 modules including the root. Reject the first excess with E008. Other graph commands and the independent compiler retain the 128-file limit. Package hashing retains its own 128-source limit per release. The build report includes the bytes of every loaded manifest. Output paths must avoid all these inputs.
 
 The mixed compiler and bootstrap accept `doc FILE` for a checked file or directory. Write one UTF-8 HTML page to stdout in source discovery order. Include each reachable public declaration with its immediate `##` comment, module-qualified heading for imports, source signature or type members, function and interface method effects and all variants of a guarded final optional enum on multiple returns. Omit implementation bodies and private declarations. Escape HTML text and omit blank and comment-only lines from displayed code.
 
@@ -822,7 +822,7 @@ For `check --json`, version 2 retains `version`, `code`, `file`, `line`, `column
 
 ## Typed IR
 
-`arnie ir FILE` accepts a bootstrap-validated file or directory and its imports under the ordinary 128-file limit. The root keeps unqualified function names. Other functions use their slash-separated module path followed by a dot and the declared name. Only public functions are callable through an import. Files within one module share private declarations.
+`arnie ir FILE` accepts a bootstrap-validated file or directory and its imports under the IR limit of 128 files. The root keeps unqualified function names. Other functions use their slash-separated module path followed by a dot and the declared name. Only public functions are callable through an import. Files within one module share private declarations.
 
 In a multi-file graph, each function header follows a `source fileID:start:end module` row. File IDs match resolve discovery order and start at zero. The half-open byte range covers the declared name or the entry keyword in the original file. The root module is a dot. Single-file dumps omit source rows.
 

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.90.0 · Large module graphs
+
+Native check, run, build, emit-c and explain now accept up to 10,000 files including the root in the mixed compiler and bootstrap. Syntax and import rules are unchanged. Rebuild old caches. Other graph commands and independent compilation retain the 128-file limit. Each locked release still allows 128 sources.
+
+Run `build/arnie run examples/scale.arn` and `python3 tests/module_scale.py build/arnie --measure`. See [build costs and budgets](./performance.html#0900-large-module-graphs).
+
 ## 0.89.2 · Aligned text tables
 
 The mixed compiler and bootstrap add [string.table](./guide.html#align-a-text-table) without changing syntax or existing calls. Supply flat cells, row lengths, space padding and a byte limit. Invalid input and output above the requested limit or 16 MiB return NO CHANCE. Scalar widths can differ from terminal widths. The independent compiler and public IR omit this call.

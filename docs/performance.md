@@ -30,6 +30,24 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.90.0 Large module graphs
+
+Run `python3 tests/module_scale.py build/arnie --measure` or substitute build/bootstrap. Generate a fresh binary tree per round with one source and one public count function per imported directory. The root prints one plus the two subtree totals. Check every executable, cache entry count and discovery-order hit report. A same-line change from 1 to 2 in the final leaf must cause exactly one miss and increase the result by one. Check excess inputs at 10,001 and compare serial and parallel C on smaller trees. Limit open descriptors to 128.
+
+Each cell gives the median wall milliseconds from three rounds on Darwin arm64 followed by the advisory budget in milliseconds. Budgets round up 1.5 times the mixed median to allow for host contention. Investigate repeat warnings on comparable hardware. Three observations give no tail estimate.
+
+| Modules | Cold | Warm | Single edit | Four workers |
+|---:|---:|---:|---:|---:|
+| 100 | 83.7 / 130 | 60.9 / 100 | 58.4 / 90 | 107.4 / 170 |
+| 1,000 | 482.6 / 750 | 260.7 / 400 | 270.6 / 420 | 696.5 / 1,100 |
+| 10,000 | 4,647 / 7,000 | 2,558 / 3,900 | 2,469 / 3,800 | 7,110 / 11,000 |
+
+Times include process startup and the final serial C compilation and link. Generation, explanation, execution and cleanup are outside the timers. Cold starts with an empty body cache. OS caches may be warm. Parallel uses the edited tree without a cache. It forks one worker per tiny module and merges temporary files. This overhead helps explain why four workers took longer than serial cold builds. The 10,000-module warm and edit ranges overlap (2,512–2,608 and 2,417–2,587 ms). Both rebuild the entire native translation unit. The lower edit median gives no evidence of an advantage.
+
+On 100 modules, total logical cold cache bytes fell from 737,568 on v0.89.2 to 31,168 with the shared declaration digest. Require less than 1 KiB per module on average for this fixture, excluding filesystem overhead. The previous compiler rejected module 129. The new limit covers shallow trees and does not guarantee arbitrary depth, dense graphs or long manifest argument lists. Directory lookup still scans known paths. Repeated function names can increase lookup costs.
+
+The initial mixed measurement took 82.68 s and checked the file limit. The bootstrap run took 84.35 s including both file and module boundaries. Its 10,000-module medians in milliseconds were 4,651 cold, 2,642 warm, 2,644 edited and 7,257 parallel. Both sets were within budget.
+
 ## 0.89.2 Aligned text tables
 
 Run `python3 tests/table.py build/arnie --measure` and repeat with build/bootstrap. Both compilers passed generated C checks with ASan and UBSan. The separate C17 -O2 probe counts malloc and calloc requests during rendering, including column widths, the temporary output and the returned string. It excludes input storage, allocator metadata and process overhead. It checks every output byte and zero live ARC strings after release.

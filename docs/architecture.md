@@ -162,7 +162,7 @@ The mixed and bootstrap drivers share exclusive file creation in src/new.h. The 
 
 The native link operation reuses the checked module list and rewinds the same temporary C stream passed to cc. After linking, the host launches the embedded src/manifest.py with isolated Python 3 and that stream as stdin. Verification skips the linker and hashes the existing executable. The helper streams hashes in 64 KiB blocks and converts the recorded input names to root-relative paths. Ordinary builds skip the helper. Stage zero retains its existing private call interface.
 
-The record covers the compiler versions and target reported by the local tools. It excludes system headers, SDK contents, environment variables and linker configuration. The source graph still has the 128-file limit. A failed report can leave a successfully linked executable in place.
+The record covers the compiler versions and target reported by the local tools. It excludes system headers, SDK contents, environment variables and linker configuration. Reports pass paths as process arguments, so the host argument byte limit can constrain large builds with long paths. A failed report can leave a successfully linked executable in place.
 
 ## Standalone scanner
 
@@ -178,7 +178,7 @@ A cursor shares the immutable token list and tracks position, next node index an
 
 ## Directory modules
 
-The first declaration pass builds a queue of open inputs. Each new directory appends its files in bytewise filename order. Import discovery follows source order, reuses directories by dotted path and updates transitive reachability to reject cycles. The loader checks indentation at each file boundary so a suite cannot continue in a sibling. Later passes rewind the same streams in the same order. Keep inputs unchanged during compilation.
+The first declaration pass builds a queue of source paths. Each new directory appends its files in bytewise filename order. Import discovery follows source order, reuses directories by dotted path and checks for a path from the target back to the importer with an iterative traversal of known edges. The loader checks indentation at each file boundary so a suite cannot continue in a sibling. Large native graphs keep the first stream open and reopen other inputs on demand in the same order. A binary search of ordered line bases locates each declaration. Keep inputs unchanged during compilation.
 
 The checker uses a monotonically increasing row across files and resets byte offsets for each input. The file table maps declaration rows to owning modules and diagnostic rows to local lines. Hash lookup filters matching declarations by owner. Calls through imports require public visibility and then use the ordinary effect, argument and ownership checks. Generated function and type IDs follow collection order. Runtime traps still use compilation-wide row numbers.
 
@@ -196,7 +196,7 @@ A 64-bit FNV-1a index selects a candidate. Compare key bytes and verify body len
 
 On cache preparation each builder scans the directory once. A process ID in the temporary name lets other builders test for a missing owner with signal zero. Cleanup requires ESRCH and a regular file checked without following links. A reused PID, permission error or legacy name can delay or prevent cleanup. Multiple cleaners can race to unlink an orphan. Readers retain open descriptors across eviction or atomic replacement, and writers may duplicate work. Publication guarantees visibility of a complete file on local filesystems with atomic rename. It does not guarantee persistence after power loss.
 
-The native compiler always receives a single translation unit. Cache disk use grows with distinct keys and repeats graph metadata per entry. Compilation still opens up to 128 input files plus temporary streams.
+The native compiler always receives a single translation unit. Cache disk use grows with distinct keys and stores one 32-byte SHA-256 digest of the shared key per entry. Hash the shared declarations once and compare the digest and exact module key bytes on lookup. Each module records its first file so key construction visits only its contiguous input range. Cache reuse assumes collision resistance of SHA-256. Old cache entries miss and can be removed.
 
 ## Explicit interface dispatch
 

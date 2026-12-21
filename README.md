@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+Run `build/arnie run examples/scale.arn` or [measure large module graphs](docs/guide.md#measure-large-module-graphs) with up to 10,000 source files.
+
 Run `build/arnie run examples/text/table.arn` to [align a text table](docs/guide.md#align-a-text-table).
 
 Run `build/arnie run examples/text/quote.arn` to [quote and unquote a string](docs/guide.md#quote-and-unquote-a-string).
