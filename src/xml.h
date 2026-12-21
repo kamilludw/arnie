@@ -123,7 +123,11 @@ static const char *xmlTag(XmlReader *x, List *out) {
         while (xmlSpace(s[x->pos])) ++x->pos;
         if (s[x->pos] == '>') break;
         if (closing) return "end tag";
-        if (s[x->pos] == '/' && s[x->pos+1] == '>') { x->pending = 1; break; }
+        if (s[x->pos] == '/') {
+            if (s[++x->pos] != '>') return "empty tag";
+            x->pending = 1;
+            break;
+        }
         if (before == x->pos) return "attribute";
         if (i == 64) return "attributes";
         size_t start = x->pos;
