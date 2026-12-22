@@ -76,6 +76,15 @@ breaking MATHS.MINOR function removed
 additive MATHS.SMALL function added
 """)
 
+    (project / "message.txt").write_text("hello")
+    manifest.write_text(manifest.read_text() + "asset message.txt\n")
+    compare(project, "examples/versions", """metadata asset message.txt removed
+metadata require MATHS >=1.0.0 <1.10.0 -> >=1.0.0 <2.0.0
+metadata selected MATHS 1.9.0 -> 1.10.0
+additive MATHS.MINOR function added
+breaking MATHS.SMALL function removed
+""")
+
     if "--measure" in sys.argv:
         for count in (1, 100, 500):
             text = "".join(f"## Return a value.\nTURN IT ON LEARN IT WELL F{i}() int\n    TAKE IT BACK {i}\n\n"
