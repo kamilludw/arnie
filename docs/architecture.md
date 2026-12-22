@@ -553,9 +553,9 @@ A seen bitmap serves both duplicate detection and cleanup. On failure the parser
 
 ## Stream compression
 
-The native host scan selects src/compression.h after src/streams.h and enables system zlib linking in the driver and manifest. Four host signatures share the ordinary effect check, argument ordering, optional error checks and broken pipe handling. No codec state escapes the call.
+The native host scan selects src/compression.h after src/streams.h and enables system zlib linking in the driver and manifest. Six host signatures share the ordinary effect check, argument ordering, optional error checks and broken pipe handling. No codec state escapes the call.
 
-The transfer loop refills one 32 KiB input block only after zlib consumes the previous one. It tracks physical lines and reader progress, then passes each bounded output block through ioSubmitBytes. Window bits 31 select gzip and −15 selects raw DEFLATE. Encoding finishes through Z_FINISH. Decoding requires Z_STREAM_END and no remaining input through EOF. The matching end routine releases zlib storage on every initialized path. The caller owns the streams throughout.
+The transfer loop refills one 32 KiB input block only after zlib consumes the previous one. It tracks physical lines and reader progress, then passes each bounded output block through ioSubmitBytes. Window bits 31 select gzip, 15 select zlib and −15 select raw DEFLATE. System inflate validates the zlib header and Adler-32 trailer. Z_NEED_DICT follows the same Encoding path as malformed input. Encoding finishes through Z_FINISH. Decoding requires Z_STREAM_END and no remaining input through EOF. The matching end routine releases zlib storage on every initialized path. The caller owns the streams throughout.
 
 ## Archive readers and writers
 

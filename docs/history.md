@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.92.1 · Zlib streams
+
+[Encode and decode zlib streams](./guide.html#use-a-zlib-wrapper) with ioZlib and ioUnzlib on the native mixed compiler and bootstrap. Both require input and output byte limits. Decoding validates the Adler-32 trailer and rejects preset dictionaries and trailing data. Gzip, raw DEFLATE and syntax are unchanged. Public IR and independent compilation omit these calls.
+
+Run `build/arnie run examples/compression/zlib.arn` and `python3 tests/compression.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.92.0 · Independent reference workloads
 
 [Compare sales and outages](./guide.html#compare-sales-and-outages) with independent Go and C programs. Successful benchmark JSON entries add an allocations count across all 576 measured calls. Allow for instrumentation overhead when comparing older timings. Source syntax and ordinary executables are unchanged.

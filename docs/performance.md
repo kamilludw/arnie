@@ -30,6 +30,19 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.92.1 Zlib streams
+
+Run `python3 tests/compression.py build/arnie --measure` and repeat with build/bootstrap. On Darwin arm64 the focused suites took 7.877 s and 6.791 s. Each timed process handles 16 MiB of original data, either one repeated byte or 128 copies of a seeded 128 KiB random block larger than the DEFLATE window. Rates are original MiB per second, using median wall time over five runs after one warmup. They include startup and file I/O. Python checks every result outside the timer. A separate process measures peak RSS with time -l.
+
+| Input | Operation | Mixed raw | Mixed zlib | Bootstrap raw | Bootstrap zlib | Peak RSS bytes for each |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| Repeated | Encode | 586.79 | 571.44 | 582.86 | 566.35 | 1,867,776 |
+| Repeated | Decode | 3,025.24 | 2,667.83 | 2,913.55 | 2,558.94 | 1,589,248 |
+| Random | Encode | 92.68 | 90.81 | 93.59 | 91.49 | 1,884,160 |
+| Random | Decode | 1,718.00 | 1,607.41 | 1,795.30 | 1,688.52 | 1,589,248 |
+
+The zlib rates were lower in these samples. Fixed ordering and filesystem caching limit comparisons. Equal process peaks cannot rule out smaller differences in codec allocations.
+
 ## Independent reference workloads
 
 With Go on PATH, run `python3 tools/reference.py build/arnie build/reference.json`. Run `python3 tests/reference.py build/arnie` to check the report against separate Python calculations. Substitute build/bootstrap for the bootstrap compiler. Go is optional for the normal build and test suite.

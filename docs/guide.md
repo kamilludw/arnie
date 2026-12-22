@@ -3016,6 +3016,36 @@ IT'S SHOWTIME
 
 The last two arguments cap the bytes read and written. Give the encoder room for headers and a trailer even for empty input. To decompress, open a single gzip member as input and use ioGunzip with a limit on expanded bytes. For raw DEFLATE use ioDeflate and ioInflate. Check the call and both closes. A damaged trailer can fail after all bytes have been written. Discard the output on failure.
 
+## Use a zlib wrapper
+
+Run `build/arnie run examples/compression/zlib.arn` from the repository root. It prints AFFIRMATIVE after compressing the 13-byte record and closing both streams. The writer discards the result. To save it, use a fresh file path in place of /dev/null.
+
+```text
+DO IT LEARN IT WELL PACK() bool
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE W, START = ioWriter("/dev/null")
+    WHAT IF THIS IS A DREAM START != NO CHANCE
+        STAY HERE _ = ioClose(R)
+        TAKE IT BACK NEGATIVE
+    STAY HERE ERR = ioZlib(R, W, 13, 64)
+    STAY HERE FINISH = ioClose(W)
+    STAY HERE DONE = ioClose(R)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM FINISH != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DONE == NO CHANCE
+
+IT'S SHOWTIME
+    TALK TO THE HAND PACK()
+```
+
+To read that file, open it with ioReader and pass a separate writer to `ioUnzlib(R, W, 64, 13)`. This allows at most 64 compressed bytes and 13 expanded bytes. An exceeded limit returns Argument. The decoder requires EOF after one stream. Extra bytes, a preset dictionary or a bad checksum return Encoding. Check both closes and discard failed output even if the byte count looks right.
+
+Go's [compress/zlib](https://pkg.go.dev/compress/zlib) offers streaming readers and writers, preset dictionaries and a choice of compression levels. Arnie handles one whole stream per call at the default level and requires both byte limits. It exposes no dictionary, reset or intermediate flush operation.
+
 ## Build a deterministic archive
 
 Run `build/arnie run examples/archives/bundle.arn` to print note.txt, 420 and 5 on separate lines.

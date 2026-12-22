@@ -163,7 +163,7 @@ simple      = binding | assignment | callStatement
 (* ioWithStream uses an ordinary call with a callbackArgument and three binding targets. *)
 (* Native ioTar and ioZip bind two targets. ioUntar and ioUnzip bind four.
    All use ordinary effectful calls with guarded results. *)
-(* Native ioGzip, ioGunzip, ioDeflate and ioInflate take four int
+(* Native ioGzip, ioGunzip, ioZlib, ioUnzlib, ioDeflate and ioInflate take four int
    arguments and return IoError? via ordinary effectful calls. *)
 (* Native ioJsonRead(int, int) binds [string], bool and guarding IoError?.
    ioJsonIssue(int) binds string and IoError?. Both are direct effectful calls. *)
