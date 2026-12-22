@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.93.2 Mailbox lists
+
+Run `python3 tests/mail.py build/arnie --measure` and repeat with build/bootstrap. Focused runs took 0.452 s and 0.430 s respectively. After sanitizer and ownership checks, a separate C17 -O2 probe parses and formats lists of repeated `a@x` entries separated by a comma and space. Each batch checks 100 complete round trips for field count and exact output and releases the results. Single batches of these short addresses illustrate scaling only. The probe also rejects entry 2,049 and tests the 16,384-byte input and canonical limits.
+
+| Mailboxes | Mixed CPU ms | Bootstrap CPU ms |
+| ---: | ---: | ---: |
+| 64 | 0.286 | 0.375 |
+| 128 | 0.521 | 0.684 |
+| 256 | 1.013 | 1.323 |
+| 512 | 2.018 | 2.603 |
+| 1,024 | 4.032 | 4.930 |
+| 2,048 | 8.029 | 9.054 |
+
+On Darwin arm64 the v0.93.1 archive passed `make verify` in 348.03 s. For the candidate, `make sanitize` took 453.04 s and optimized `make verify` took 412.65 s. All three emitted three existing memcpy macro redefinition warnings from probe.c. These monotonic elapsed times include builds and concurrent work.
+
+At 8d059d8 with Apple Clang 21, `make bench BASELINE=/path/to/v0.93.1/build/arnie` took 2.079 s. Over nine alternating pairs the baseline and candidate medians in milliseconds were 3.5312 and 3.4578 checking 4,000 bindings, 10.6747 and 10.5258 formatting, 36.0551 and 35.2913 building and 10.1803 and 10.1901 running the recurrence. Both validated outputs with 9,983 generated C bytes and 33,432 executable bytes. Compiler size grew from 1,825,896 to 1,842,424 bytes. The raw report contained no warnings. These standard workloads omit mailbox calls.
+
 ## 0.93.1 Quoted-printable streams
 
 Run `python3 tests/compression.py build/arnie --manifest` and `python3 tests/compression.py build/bootstrap`. These suites include compression checks and took 4.90 s and 3.85 s in focused runs. The quoted-printable tests check all byte values, compare with Python quopri, enforce a maximum physical line length of 76 and shift escape and line-break boundaries across 32 KiB. Generated C processes each byte individually.
