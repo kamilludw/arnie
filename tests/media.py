@@ -33,7 +33,7 @@ IT'S SHOWTIME
 expected = ["A/B", "Z", "1", 'a/b; a=""; z=1', "A/B", "a/b"]
 
 def literal(s):
-    return json.dumps(s, ensure_ascii=False)
+    return json.dumps(s, ensure_ascii=False).replace("\\u0000", "\\0")
 
 for i, (raw, fields, packed) in enumerate([
     (" Text/PLAIN\t; Charset = UTF-8 \t", "text/plain|charset|UTF-8", "text/plain; charset=UTF-8"),
@@ -49,13 +49,13 @@ for i, (raw, fields, packed) in enumerate([
     expected.extend([fields, packed, packed])
 for bad in ["", "text", "/b", "a/", "a/b/c", "x /y", "x/(y)", "x/y;", "a/b; p",
             "a/b; a=", 'a/b; a="', 'a/b; a="x"y', 'a/b; a="x\\', 'a/b; a="\\q"',
-            "a/b; a=x; A=y", "a/b; p*=utf-8''x", "a/b; p*0=x", "a/b; a=x\ry",
+            "a/b; a=x; A=y", "a/b\0", 'a/b; x="a\0b"', "a/b; p*=utf-8''x", "a/b; p*0=x", "a/b; a=x\ry",
             'a/b; p="x\ny"', 'a/b; p="é"', 'a/b; p="x\ty"', "x/y; a=b,c"]:
     source += f'    TALK TO THE HAND list.length(string.parseMediaType({literal(bad)}))\n'
     expected.append("0")
 for fields in [[], ["a"], ["a/b", "x"], ["a/b", "A", "1", "a", "1"],
                ["a/b", "x*", "y"], ["a/b", "a b", "v"], ["a/b", "x", "\n"],
-               ["a/b", "x", "é"], ["a/b; x=y"], ["a/b", "", "v"]]:
+               ["a/b", "x", "é"], ["a/b", "x", "\0"], ["a/b; x=y"], ["a/b", "", "v"]]:
     source += f'    TALK TO THE HAND PACK({literal(fields)})\n'
     expected.append("bad")
 with tempfile.TemporaryDirectory() as d:
@@ -109,6 +109,20 @@ int main(void) {
         }
         arcList(fields,0);
     }
+    // Omitting the separator space lets a too-long canonical form fit.
+    memcpy(buf,"x/y;p=a",7);
+    s.length = 16384;
+    assert(!media_parse(&s,1,1,0,0).length);
+    s.length--;
+    List edge = media_parse(&s,1,1,0,0);
+    assert(edge.length==3);
+    String **items = (String **)edge.store->items;
+    String *saved = items[2];
+    String over = {.bytes=buf+6,.length=16384-6};
+    items[2] = &over;
+    assert(!media_format(edge,1,1,0,0).present);
+    items[2] = saved;
+    arcList(edge,0);
     for (size_t n=4096; n<=65536; n*=2) {
         memcpy(buf,"x/y",3);
         for (size_t i=3; i+10<n; i+=10) sprintf(buf+i,"; p%05zu=z",i);
