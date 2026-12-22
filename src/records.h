@@ -488,6 +488,7 @@ static void detect_host(const char *s, bool *host) {
             !strncmp(p+1,"Untar",5) || !strncmp(p+1,"Unzip",5))
             *host = has_archives = has_lists = true;
         if (!strncmp(p+1,"Gzip",4) || !strncmp(p+1,"Gunzip",6) ||
+            !strncmp(p+1,"Zlib",4) || !strncmp(p+1,"Unzlib",6) ||
             !strncmp(p+1,"Deflate",7) || !strncmp(p+1,"Inflate",7))
             *host = has_compression = has_streams = true;
         if (!strncmp(p+1,"Json",4))

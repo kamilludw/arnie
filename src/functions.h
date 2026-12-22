@@ -155,6 +155,8 @@ static Function *callable(const char *s) {
         {.name="ioUnzip",.arity=3,.params=unpack,.results=entries,.result_count=4},
         {.name="ioGzip",.arity=4,.params=codec},
         {.name="ioGunzip",.arity=4,.params=codec},
+        {.name="ioZlib",.arity=4,.params=codec},
+        {.name="ioUnzlib",.arity=4,.params=codec},
         {.name="ioDeflate",.arity=4,.params=codec},
         {.name="ioInflate",.arity=4,.params=codec},
         {.name="ioJsonRead",.arity=2,.params=chunk,.results=json_row,.result_count=3},

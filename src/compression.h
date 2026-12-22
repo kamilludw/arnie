@@ -87,3 +87,9 @@ static OptIoError ioDeflate(int64_t r, int64_t w, int64_t in, int64_t out) {
 static OptIoError ioInflate(int64_t r, int64_t w, int64_t in, int64_t out) {
     return codecTransfer(r,w,in,out,0,-15);
 }
+static OptIoError ioZlib(int64_t r, int64_t w, int64_t in, int64_t out) {
+    return codecTransfer(r,w,in,out,1,15);
+}
+static OptIoError ioUnzlib(int64_t r, int64_t w, int64_t in, int64_t out) {
+    return codecTransfer(r,w,in,out,0,15);
+}

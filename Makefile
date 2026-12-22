@@ -90,6 +90,8 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/lsp.py sr
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
+	sh tests/milestones/0.92.1.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.92.1.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.92.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.92.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/bench_allocations.py build/arnie bench bench-ir
