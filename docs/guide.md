@@ -365,7 +365,7 @@ build/arnie migrate tests/legacy/examples/match.arn --output build/uppercase-mat
 build/arnie migrate build/uppercase-match/match.arn
 ```
 
-The first command checks the source and shows a diff. The second exports the checked source graph. The third should print nothing. You can also pass a module directory. Review the diff and keep non-source assets separately. Only reachable source files are exported. The original tree stays untouched, including for case-only module changes on macOS. The tool rejects converging spellings such as `userId` and `userID` and lists their sites. The tool checks overlapping bindings, module declarations and member namespaces. Disjoint local scopes may use the same migrated name. Resolve reported conflicts before exporting.
+The first command checks the source and shows a diff. The second exports the checked source graph. The third should print nothing. You can also pass a module directory. Review the diff and keep non-source assets separately. Only reachable source files are exported. The original tree stays untouched, including for case-only module changes on macOS. The tool rejects converging spellings such as `userId` and `userID` and lists their sites. The tool checks overlapping bindings, module declarations and member namespaces. Disjoint local scopes may use the same migrated name. Resolve reported conflicts before exporting. Review external consumers before adopting the result. A strict check cannot confirm that public API clients or serialized field names still match the old contract.
 
 The migrated program in `examples/migration.arn` keeps the built-in spelling, string text and comment. Run it to print `byteCount = 6`. A second preview with `build/arnie migrate examples/migration.arn` prints nothing.
 
