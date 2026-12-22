@@ -157,6 +157,8 @@ static Function *callable(const char *s) {
         {.name="ioQuotedDecode",.arity=4,.params=codec},
         {.name="ioGzip",.arity=4,.params=codec},
         {.name="ioGunzip",.arity=4,.params=codec},
+        {.name="ioPngRead",.arity=2,.params=chunk,.results=read_file,.result_count=2},
+        {.name="ioPngWrite",.arity=3,.params=tcp_write},
         {.name="ioZlib",.arity=4,.params=codec},
         {.name="ioUnzlib",.arity=4,.params=codec},
         {.name="ioDeflate",.arity=4,.params=codec},

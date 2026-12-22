@@ -60,13 +60,13 @@ source = """DO IT LEARN IT WELL MARK(N: int) int
 
 IT'S SHOWTIME
     STAY HERE R, OPEN = ioReader("in")
-    STAY HERE W, START = ioWriter("out")
     WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE W, START = ioWriter("out")
         WHAT IF THIS IS A DREAM START == NO CHANCE
             STAY HERE IM, ERR = ioPngRead(MARK(R), MARK(90000000))
             WHAT IF THIS IS A DREAM ERR != NO CHANCE
                 TALK TO THE HAND ERR == IoError.Encoding
-            OTHERWISE
+            I GUESS NOT
                 STAY HERE E = ioPngWrite(MARK(W), IM, MARK(80000000))
                 TALK TO THE HAND E == NO CHANCE
             TALK TO THE HAND ioClose(R) == NO CHANCE
@@ -112,7 +112,7 @@ with tempfile.TemporaryDirectory() as d:
     bad += [image+b"x", header()+end, signature+body+header()[8:]+end,
             header()+header()[8:]+body+end, header()+chunk(b"tEXt", b"x\0y")+body+end,
             header()+b"\x7f\xff\xff\xffIDAT", header()+body+chunk(b"IEND", b"x")]
-    for i in [29, 44, len(image)-1]:
+    for i in [29, len(image)-13, len(image)-1]:
         bad.append(image[:i] + bytes([image[i]^1]) + image[i+1:])
     for head in [header(0), header(4097), header(1, 0xffffffff), header(depth=16),
                  header(color=2), header(interlace=1)]:
@@ -126,7 +126,7 @@ with tempfile.TemporaryDirectory() as d:
     for statement, code in [
         ('STAY HERE _, _ = ioPngRead("bad", 1)', "E010"),
         ('STAY HERE _ = ioPngWrite(1, "bad", 1)', "E010"),
-        ('STAY HERE _, _ = ioPngRead(1, )', "E021"),
+        ('STAY HERE _, _ = ioPngRead(1, 1, )', "E021"),
         ('STAY HERE IM, _ = ioPngRead(1, 1)', "E020"),
         ('STAY HERE IM, ERR = ioPngRead(1, 1)\n    TALK TO THE HAND bytes.length(IM)', "E010"),
     ]:
@@ -143,8 +143,8 @@ IT'S SHOWTIME
     (root / "in").write_bytes(image)
     path.write_text(f"""IT'S SHOWTIME
     STAY HERE R, OPEN = ioReader("in")
-    STAY HERE W, START = ioWriter("out")
     WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE W, START = ioWriter("out")
         WHAT IF THIS IS A DREAM START == NO CHANCE
             STAY HERE _, WRONG = ioPngRead(W, 100)
             WHAT IF THIS IS A DREAM WRONG != NO CHANCE
@@ -169,13 +169,22 @@ IT'S SHOWTIME
                 TALK TO THE HAND ioClose(A) == NO CHANCE
             TALK TO THE HAND ioClose(W) == NO CHANCE
 """)
-    invoke("build", path, "-o", exe)
-    assert subprocess.check_output([exe], cwd=root).split() == [b"AFFIRMATIVE"]*8
+    invoke("build", path, "-o", root / "budget")
+    assert subprocess.check_output([root / "budget"], cwd=root).split() == [b"AFFIRMATIVE"]*8
     assert (root / "out").stat().st_size <= 10
 
     if "--measure" in sys.argv:
-        path.write_text(source)
-        invoke("build", path, "-o", exe)
+        path.write_text("""IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("in")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE IM, ERR = ioPngRead(R, 90000000)
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            TALK TO THE HAND bytes.length(IM)
+            TALK TO THE HAND bytes.at(IM, bytes.length(IM) - 4)
+        TALK TO THE HAND ioClose(R) == NO CHANCE
+""")
+        decoder = root / "decode"
+        invoke("build", path, "-o", decoder)
         for side in [256, 1024, 4096]:
             pixels = b"RGB\0" * side**2
             data = header(side, side) + idat(zlib.compress(pixel_rows(side, pixels))) + end
@@ -183,10 +192,11 @@ IT'S SHOWTIME
             times = []
             for _ in range(5):
                 start = time.monotonic()
-                run(data, True)
+                output = subprocess.check_output([decoder], cwd=root)
                 times.append(time.monotonic()-start)
+                assert output == f"{4+len(pixels)}\n82\nAFFIRMATIVE\n".encode()
             elapsed = statistics.median(times)
-            p = subprocess.run(["/usr/bin/time", "-l", exe], cwd=root, capture_output=True,
+            p = subprocess.run(["/usr/bin/time", "-l", decoder], cwd=root, capture_output=True,
                                check=True, text=True)
             rss = next(line.split()[0] for line in p.stderr.splitlines() if "maximum resident" in line)
             print(side**2, "pixels", elapsed, "s", side**2/elapsed/1e6, "MP/s", rss, "peak bytes")
