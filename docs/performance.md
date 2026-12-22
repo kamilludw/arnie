@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.95.0 Native distribution
+
+Run `python3 tests/distribution.py` with the optimized compiler built. At 72ffefb on Darwin arm64 with Apple Clang 21, packaging both archives and checksums took 0.158 s. The tar.gz held 545,641 bytes and the ZIP 550,445 bytes. Separate sandbox probes took 0.719 and 0.730 s. Each includes checksum verification, extraction, corruption detection, installation, a native run, rejection of an invalid program, ownership checks and removal. Each starts with an empty home and denies checkout access. These are local single runs without transfer time. Archive timestamps can affect compressed size.
+
+Using Python time.monotonic around each command, `make verify` in a fresh v0.94.2 archive took 357.49 s. Candidate `make sanitize` took 479.22 s and subsequent `make verify` took 346.82 s under concurrent host load. Each emitted three existing probe.c warnings about redefining memcpy. Three earlier sanitizer attempts stopped at 18.40, 18.51 and 18.26 s when cc inherited a log descriptor inside the denied checkout. The probe now isolates standard streams.
+
+Run `make bench BASELINE=/path/to/v0.94.2/build/arnie` (2.105 s here). Across nine paired samples the baseline and candidate medians were 3.5844 and 3.4812 ms checking 4,000 bindings, 35.2540 and 35.3351 ms building and 9.6989 and 9.7834 ms running the recurrence. Both passed output checks, emitted 9,983 C bytes and produced 33,432-byte native executables. The raw report had no timing warnings. These workloads exclude packaging.
+
 ## 0.94.2 Raster image values
 
 Run `python3 tests/raster.py build/arnie --measure` and repeat with build/bootstrap. At caaa575 the focused runs took 0.614 and 0.356 seconds. Both check generated C under ASan and UBSan, including a whole-frame result used after the original binding goes out of scope. A second generated C probe counts memcpy bytes and malloc requests while cropping a packed 4,096 × 4,096 image. Both builds gave these results.
