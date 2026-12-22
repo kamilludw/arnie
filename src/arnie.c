@@ -827,6 +827,7 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"rasterWidth","raster_width",-1-INT,{BYTES},1,false,false},
         {BYTES,"rasterHeight","raster_height",-1-INT,{BYTES},1,false,false},
         {BYTES,"rasterRow","raster_row",-1-BYTES,{BYTES,INT},2,false,true},
+        {BYTES,"rasterOver","raster_over",-1-BYTES,{BYTES,BYTES,INT,INT},4,false,true},
         {BYTES,"rasterCrop","raster_crop",-1-BYTES,{BYTES,INT,INT,INT,INT},5,false,true},
         {BYTES,"parseIP","parse_ip",-1-BYTES,{STR},1,false,true},
         {BYTES,"parseCIDR","parse_cidr",-1-BYTES,{STR},1,false,true},
