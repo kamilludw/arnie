@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.96.0 Release provenance
+
+On Darwin arm64 with Apple Clang 21.0.0, extract a fresh source tar.gz and follow [the release rebuild steps](./guide.html#verify-a-release-rebuild). At bc42324, `build/arnie provenance .` staged 127 files (1,396,708 bytes) and produced 11,186 JSON bytes in 5.927 seconds. Verification rebuilt both compilers in 5.858 seconds. All four hashes matched the separate default build. Replacing the VERSION digest with 64 zeros returned status 1 in 0.094 seconds before compilation. These single measurements include process startup and use Python time.monotonic throughout.
+
+An isolated v0.95.2 archive passed `make verify` in 460.059 seconds. The first candidate sanitizer run stopped after 409.375 seconds because historical replay lacked the distribution smoke example. With that fixture at 64ef8a8, `make sanitize` passed in 536.296 seconds and the following `make verify` in 565.346 seconds. Each run emitted three existing probe.c warnings about redefining memcpy. Concurrent work can affect suite times.
+
+At 64ef8a8, `make bench BASELINE=/path/to/v0.95.2/build/arnie` took 2.026 seconds. Across nine pairs the baseline and candidate medians in milliseconds were 3.3484 and 3.3693 for checking 4,000 bindings, 9.9269 and 9.8649 for formatting, 33.8931 and 33.7079 for native builds and 9.9379 and 9.6885 for execution. Both validated the results with 9,983 generated C bytes and 33,432 native bytes. Neither peak RSS increased. The raw report showed no timing warnings. These workloads exclude the provenance command.
+
 ## 0.95.2 Image composition
 
 Run `python3 tests/composition.py build/arnie --measure` and repeat with build/bootstrap. At e118fdd on Darwin arm64 these took 0.560 and 0.436 seconds. Generated C under ASan and UBSan checks clipped pixels against Python fractions, including self-overlays. A separate C17 -O2 probe times only the call with clock(), verifies every output pixel afterward and counts malloc calls during composition. These are median CPU milliseconds over five runs after one warmup on a 1,024 × 1,024 destination with all channels set to 128.
