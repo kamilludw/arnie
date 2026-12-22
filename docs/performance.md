@@ -42,6 +42,10 @@ Run `python3 tests/png.py build/arnie --measure` and repeat with build/bootstrap
 
 The square fixtures repeat a transparent pixel with filter zero. Compression is unusually effective and no predictors run. Startup and concurrent host load particularly affect small images.
 
+Using Python time.monotonic, `make verify` in a fresh v0.95.0 archive took 384.170 seconds. At 984f2e2, `make sanitize` passed in 487.178 seconds and optimized `make verify` passed in 411.750 seconds. Each suite reported the same three existing probe.c warnings about redefining memcpy. The suites ran under concurrent host load.
+
+At 984f2e2, `make bench BASELINE=/path/to/v0.95.0/build/arnie` took 2.049 seconds on Darwin arm64 with Apple Clang 21. Nine paired samples gave baseline and candidate medians of 3.5030 and 3.4973 ms checking 4,000 bindings, 10.2626 and 10.3769 ms formatting, 35.9441 and 36.2197 ms building, and 10.2164 and 10.1545 ms running. Both outputs validated, with 9,983 generated C bytes and 33,432 native executable bytes. Neither measured peak RSS rose. The raw report showed no timing warnings. This standard workload omits PNG calls.
+
 ## 0.95.0 Native distribution
 
 Run `python3 tests/distribution.py` with the optimized compiler built. At 72ffefb on Darwin arm64 with Apple Clang 21, packaging both archives and checksums took 0.158 s. The tar.gz held 545,641 bytes and the ZIP 550,445 bytes. Separate sandbox probes took 0.719 and 0.730 s. Each includes checksum verification, extraction, corruption detection, installation, a native run, rejection of an invalid program, ownership checks and removal. Each starts with an empty home and denies checkout access. These are local single runs without transfer time. Archive timestamps can affect compressed size.
