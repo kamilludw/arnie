@@ -4,7 +4,9 @@ import json
 from pathlib import Path
 import random
 import re
+import statistics
 import subprocess
+import time
 import sys
 import tempfile
 import zlib
@@ -97,20 +99,27 @@ with tempfile.TemporaryDirectory() as directory:
     root = Path(directory)
     path = root / "main.arn"
     exe = root / "program"
-    for call, error in [('ioGzip("bad", 2, 3, 4)', "E010"),
+    for call, error in [('ioZlib(1, 2, "bad", 4)', "E010"),
+                        ('ioUnzlib(1, 2, 3, "bad")', "E010"),
+                        ('ioUnzlib(1, 2, 3)', "E021"),
+                        ('ioZlib(1, 2, 3, )', "E004: expected identifier"),
+                        ('ioGzip("bad", 2, 3, 4)', "E010"),
                         ('ioInflate(1, 2, 3)', "E021"),
                         ('ioGunzip(1, 2, 3, )', "E004: expected identifier")]:
         path.write_text("IT'S SHOWTIME\n    STAY HERE _ = " + call + "\n")
         invoke("emit-c", path, error=error)
-    path.write_text("""LEARN IT WELL PURE() IoError?
+    pure = """LEARN IT WELL PURE() IoError?
     TAKE IT BACK ioDeflate(1, 2, 3, 4)
 
 IT'S SHOWTIME
     TALK TO THE HAND PURE() == NO CHANCE
-""")
-    invoke("check", path, error="E018")
+"""
+    for codec in ("ioDeflate", "ioZlib", "ioUnzlib"):
+        path.write_text(pure.replace("ioDeflate", codec))
+        invoke("check", path, error="E018")
     data = random.Random(52).randbytes(131072)
-    for write, read, bits in [("ioGzip", "ioGunzip", 31), ("ioDeflate", "ioInflate", -15)]:
+    for write, read, bits in [("ioGzip", "ioGunzip", 31), ("ioDeflate", "ioInflate", -15),
+                              ("ioZlib", "ioUnzlib", 15)]:
         encoder = zlib.compressobj(wbits=bits)
         ref = encoder.compress(data) + encoder.flush()
         build(write)
@@ -126,6 +135,14 @@ IT'S SHOWTIME
         run(ref[:-1], "encoding")
         run(ref + b"x", "encoding")
         run(b"", "encoding")
+        if bits == 15:
+            run(bytes([ref[0] ^ 1]) + ref[1:], "encoding", consumed=32768)
+            run(ref[:-1] + bytes([ref[-1] ^ 1]), "encoding")
+            run(ref + ref, "encoding", consumed=5*32768)
+            dictionary = zlib.compressobj(zdict=b"prefix")
+            run(dictionary.compress(b"prefix!") + dictionary.flush(), "encoding")
+            run(gzip.compress(b"wrong wrapper"), "encoding")
+            run(b"\x03\x00", "encoding")
         if bits == 31:
             run(ref + ref, "encoding", consumed=5*32768)
             run(ref[:-8] + bytes([ref[-8] ^ 1]) + ref[-7:], "encoding")
@@ -140,8 +157,32 @@ IT'S SHOWTIME
         run(ref+b"!", "limit", len(ref), len(data), True)
         build(read, cap, 0)
         run(ref, "limit", cap, 0, consumed=32768)
-        assert run(gzip.compress(b"") if bits == 31 else b"\x03\x00", "ok", cap, 0) == b""
+        empty = zlib.compressobj(wbits=bits).flush()
+        assert run(empty, "ok", cap, 0) == b""
 
-example = Path("examples/compression/gzip.arn")
-invoke("fmt", example, "--check")
-assert invoke("run", example) == Path("tests/output/gzip.txt").read_text()
+    if "--measure" in sys.argv:
+        for label, raw in [("repeated", b"a" * 2**24), ("random", data * 128)]:
+            for encode, decode, bits in [("ioDeflate", "ioInflate", -15),
+                                         ("ioZlib", "ioUnzlib", 15)]:
+                encoder = zlib.compressobj(wbits=bits)
+                packed = encoder.compress(raw) + encoder.flush()
+                for codec, payload in [(encode, raw), (decode, packed)]:
+                    build(codec)
+                    (root / "in").write_bytes(payload)
+                    samples = []
+                    for _ in range(6):
+                        start = time.perf_counter()
+                        result = subprocess.run([exe], cwd=root, capture_output=True,
+                                                text=True, check=True, timeout=15)
+                        samples.append(time.perf_counter() - start)
+                        assert not result.stderr and result.stdout.splitlines()[7] == "ok"
+                        output = (root / "out").read_bytes()
+                        assert (zlib.decompress(output, bits) if codec == encode else output) == raw
+                    checked, rss = run(payload, measure=True)
+                    assert checked == output
+                    print(label, codec, round(16 / statistics.median(samples[1:]), 2), rss)
+
+for name in ("gzip", "zlib"):
+    example = Path(f"examples/compression/{name}.arn")
+    invoke("fmt", example, "--check")
+    assert invoke("run", example) == Path(f"tests/output/{name}.txt").read_text()
