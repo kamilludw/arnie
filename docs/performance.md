@@ -43,6 +43,10 @@ Run `python3 tests/compression.py build/arnie --measure` and repeat with build/b
 
 The zlib rates were lower in these samples. Fixed ordering and filesystem caching limit comparisons. Equal process peaks cannot rule out smaller differences in codec allocations.
 
+On this Mac, v0.92.0 passed `make verify` in 415.16 s. At ace1917, `make sanitize` took 437.35 s and the subsequent optimized `make verify` took 347.23 s. All three runs showed three existing memcpy macro redefinition warnings in probe.c. These single wall times include builds and concurrent activity.
+
+With Apple Clang 21, `make bench BASELINE=/path/to/saved/v0.92.0/arnie` took 2.106 s. Over nine pairs, baseline and candidate medians in milliseconds were 3.5935 and 3.4737 checking 4,000 bindings, 10.6345 and 10.5475 formatting them, 35.9116 and 36.0037 building and 10.1602 and 10.0696 running the recurrence. Both outputs validated with 9,983 C bytes, 33,432 executable bytes and 1,825,752 compiler bytes. The raw report had no warnings. These standard workloads omit compression.
+
 ## Independent reference workloads
 
 With Go on PATH, run `python3 tools/reference.py build/arnie build/reference.json`. Run `python3 tests/reference.py build/arnie` to check the report against separate Python calculations. Substitute build/bootstrap for the bootstrap compiler. Go is optional for the normal build and test suite.
