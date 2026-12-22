@@ -3,7 +3,7 @@
 typedef struct {
     const char *name, *module;
     size_t budget;
-    bool api;
+    bool api, compat;
 } Query;
 
 static bool query_options(Query *q, int argc, char **argv) {
@@ -113,12 +113,30 @@ static void write_members(FILE *out, Record *r) {
     fputc(']',out);
 }
 
+// Include resolved versions privately, keeping describe and its byte budget stable.
+static void write_metadata(void) {
+    printf("\"module\":\"%s\",\"requirements\":[",packages[0].name);
+    for (int i=0; i<requirement_count; i++) {
+        Requirement e = requirements[i];
+        printf("%s[\"%s\",\"%s\",\"%s\"]",i ? "," : "",
+               e.owner ? packages[e.owner].name : "",packages[e.target].name,e.range);
+    }
+    fputs("],\"selected\":[",stdout);
+    for (int i=1; i<=package_count; i++)
+        printf("%s[\"%s\",\"%s\"]",i>1 ? "," : "",packages[i].name,strrchr(packages[i].dir,'/')+1);
+    fputs("],",stdout);
+}
+
 static int report_symbols(Query q) {
     static const char head[] = "{\"version\":1,\"symbols\":[";
     static const char tail[] = "],\"truncated\":false}\n";
     size_t left = q.budget - (sizeof head-1) - (sizeof tail-1);
     bool comma = false, truncated = false;
-    fputs(head,stdout);
+    if (q.compat) {
+        fputc('{',stdout);
+        write_metadata();
+        fputs(head+1,stdout);
+    } else fputs(head,stdout);
     for (int i=0; i<record_count+function_count; i++) {
         Record *r = i < record_count ? &records[i] : NULL;
         Function *f = r ? NULL : &functions[i-record_count];
