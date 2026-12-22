@@ -98,7 +98,13 @@ with tempfile.TemporaryDirectory() as d:
     packed = zlib.compress(raw)
     body = idat(packed)
     image = header() + body + end
-    validate(run(image, True), 1, 1, raw[1:])
+    encoded = run(image, True)
+    validate(encoded, 1, 1, raw[1:])
+    # The second pixel on row two predicts upper-left, left, up and up.
+    top = bytes([100]*4 + [60, 101, 200, 90])
+    delta = bytes([40, 100, 1, 251, 1, 2, 3, 4])
+    paeth = header(2, 2)+idat(zlib.compress(b"\0"+top+b"\4"+delta))+end
+    validate(run(paeth, True), 2, 2, top+bytes([140, 200, 101, 95, 101, 202, 203, 94]))
     # Two same-color pixels per row. Residuals cover all five PNG filters.
     rows = b"\0abcdabcd\1efgh" + bytes(4) + b"\2" + bytes([1])*8
     rows += b"\3" + bytes([51, 52, 52, 53]) + bytes(4) + b"\4" + bytes(8)
@@ -112,7 +118,7 @@ with tempfile.TemporaryDirectory() as d:
     bad += [image+b"x", header()+end, signature+body+header()[8:]+end,
             header()+header()[8:]+body+end, header()+chunk(b"tEXt", b"x\0y")+body+end,
             header()+b"\x7f\xff\xff\xffIDAT", header()+body+chunk(b"IEND", b"x")]
-    for i in [29, len(image)-13, len(image)-1]:
+    for i in [29, 44, len(image)-13, len(image)-1]:
         bad.append(image[:i] + bytes([image[i]^1]) + image[i+1:])
     for head in [header(0), header(4097), header(1, 0xffffffff), header(depth=16),
                  header(color=2), header(interlace=1)]:
@@ -126,6 +132,7 @@ with tempfile.TemporaryDirectory() as d:
     for statement, code in [
         ('STAY HERE _, _ = ioPngRead("bad", 1)', "E010"),
         ('STAY HERE _ = ioPngWrite(1, "bad", 1)', "E010"),
+        ('STAY HERE _, _ = ioPngRead(1, )', "E004"),
         ('STAY HERE _, _ = ioPngRead(1, 1, )', "E021"),
         ('STAY HERE IM, _ = ioPngRead(1, 1)', "E020"),
         ('STAY HERE IM, ERR = ioPngRead(1, 1)\n    TALK TO THE HAND bytes.length(IM)', "E010"),
@@ -163,6 +170,10 @@ IT'S SHOWTIME
             WHAT IF THIS IS A DREAM AGAIN == NO CHANCE
                 STAY HERE IM, ERR = ioPngRead(A, {len(image)})
                 WHAT IF THIS IS A DREAM ERR == NO CHANCE
+                    STAY HERE B, BEGIN = ioWriter("exact")
+                    WHAT IF THIS IS A DREAM BEGIN == NO CHANCE
+                        TALK TO THE HAND ioPngWrite(B, IM, {len(encoded)}) == NO CHANCE
+                        TALK TO THE HAND ioClose(B) == NO CHANCE
                     STAY HERE SMALL = ioPngWrite(W, IM, 10)
                     WHAT IF THIS IS A DREAM SMALL != NO CHANCE
                         TALK TO THE HAND SMALL == IoError.Argument
@@ -170,7 +181,8 @@ IT'S SHOWTIME
             TALK TO THE HAND ioClose(W) == NO CHANCE
 """)
     invoke("build", path, "-o", root / "budget")
-    assert subprocess.check_output([root / "budget"], cwd=root).split() == [b"AFFIRMATIVE"]*8
+    assert subprocess.check_output([root / "budget"], cwd=root).split() == [b"AFFIRMATIVE"]*10
+    assert (root / "exact").read_bytes() == encoded
     assert (root / "out").stat().st_size <= 10
 
     if "--measure" in sys.argv:
