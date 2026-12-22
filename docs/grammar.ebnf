@@ -314,6 +314,10 @@ DEDENT      = ? pop one indentation level ? ;
 (* string.urlParse, string.urlResolve, string.queryEncode and string.queryDecode
    use ordinary built-in calls with string arguments. *)
 
+(* string.parseMediaType takes a string and returns [string].
+   string.formatMediaType takes [string] and returns string?.
+   Both use ordinary built-in calls. *)
+
 (* string.formDecode takes a string and string.formEncode takes [string].
    Both use ordinary built-in calls. *)
 

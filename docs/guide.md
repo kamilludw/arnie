@@ -3342,6 +3342,22 @@ Pass the query from slot 3 of a parsed URL or a form body. Check for an empty li
 
 For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` to `string.formEncode` and check for `NO CHANCE`. Spaces become pluses and literal pluses become `%2B`. The encoder writes an equals sign even for empty values. Keep the raw URL when exact spelling matters. Both operations hold the entire form in memory. Limit input size before decoding untrusted data.
 
+## Parse a media type
+
+Run `build/arnie run examples/network/media.arn`. The semicolon inside the quoted filename belongs to the value. The first line prints `text/plain`. The second prints `text/plain; charset=UTF-8; name="a;b.txt"`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE FIELDS = string.parseMediaType("Text/Plain; Name=\"a;b.txt\"; Charset=UTF-8")
+    WHAT IF THIS IS A DREAM list.length(FIELDS) > 0
+        TALK TO THE HAND FIELDS[0]
+        STAY HERE HEADER = string.formatMediaType(FIELDS)
+        WHAT IF THIS IS A DREAM HEADER != NO CHANCE
+            TALK TO THE HAND HEADER
+```
+
+Check for an empty list before reading the type at index zero. Each following pair holds a lowercase parameter name and its decoded value. To build a header, pass the same layout with unquoted values and check the optional result. Both calls sort names and reject duplicates. Use printable ASCII values and at most 64 parameters. Input headers and canonical output each have a 16,384-byte limit.
+
 ## Read part of an HTTP response
 
 Run `build/arnie run examples/network/http.arn`. The local peer queues a two-byte response in advance so the example can run on one thread. The client requests a health check, reads the first byte and closes the connection to cancel the rest. Expect `AFFIRMATIVE`.

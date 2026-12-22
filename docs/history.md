@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.92.2 · MIME media types
+
+[Parse and format a media type](./guide.html#parse-a-media-type) with string.parseMediaType and string.formatMediaType. The mixed compiler and bootstrap support quoted ASCII values, reject duplicate and extended names and sort parameters. Each header allows 64 parameters and 16,384 bytes including canonical expansion. Syntax and existing calls are unchanged. Public IR and independent compilation omit these calls.
+
+Run `build/arnie run examples/network/media.arn` and `python3 tests/media.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.92.1 · Zlib streams
 
 [Encode and decode zlib streams](./guide.html#use-a-zlib-wrapper) with ioZlib and ioUnzlib on the native mixed compiler and bootstrap. Both require input and output byte limits. Decoding validates the Adler-32 trailer and rejects preset dictionaries and trailing data. Gzip, raw DEFLATE and syntax are unchanged. Public IR and independent compilation omit these calls.

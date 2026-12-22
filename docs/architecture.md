@@ -710,3 +710,7 @@ The call scan enables streams and the multipart callback. The native emitter int
 ## Streaming XML
 
 The host scan selects src/xml.h, lists and stream support for XML calls. The existing native function table supplies the effect and result guards. Public IR and the independent compiler omit XML. Each file stream allocates its XML reader on first use and releases it on close. A 65,537-byte array holds one raw token and a terminator. Tag scanning tracks quotes and rejects declaration and instruction openers immediately. Text scanning returns the next opening bracket to stdio. The parser decodes values in place behind the raw cursor so diagnostics retain file byte positions. Sixty-four name slots track open elements and a pending flag expands an empty element. Attribute scratch is local to a tag. Completed sibling tokens belong to the caller and the reader retains no tree.
+
+## MIME media types
+
+The native call scan selects src/media.h, list support and optional results. Both pure calls share validation, ASCII folding and insertion into a sorted array of at most 64 parameters. Parsing scans a private copy once to split fields and unescape quoted values in place. Formatting copies names and borrows immutable values. Validation counts canonical bytes before writing the output. The 16,384-byte limit bounds each scratch buffer. Insertion takes at most 2,016 name comparisons, with at most 63 comparisons per inserted name. Failed validation creates no owned strings. Successful results use ordinary list and string reference counting.

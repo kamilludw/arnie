@@ -945,6 +945,17 @@ The mixed compiler and bootstrap provide six pure calls with ordinary left-to-ri
 
 References accept ASCII unreserved characters, RFC 3986 sub-delimiters, slash, colon, at sign, well-formed percent escapes and component delimiters. Allow one fragment delimiter. A colon in the first relative path segment introduces a required scheme starting with a letter followed by letters, digits, plus, hyphen or period. Authority accepts at most one userinfo separator and an optional port of zero or more digits. Brackets may only enclose a nonempty host. Host contents are opaque within these constraints. No address, DNS, scheme-specific or port range checks are performed. Empty authorities are allowed. Normal string allocation limits apply.
 
+## MIME media types
+
+The mixed compiler and bootstrap provide two pure calls. Each evaluates its argument once. Public IR and the independent compiler omit them.
+
+* `string.parseMediaType(string)` returns a `[string]` containing type/subtype followed by alternating names and decoded values. Return `[]` on any error. Permit spaces and horizontal tabs around the whole input, semicolons and equals signs. Require a parameter after every semicolon. A value is a token or a double-quoted string of printable ASCII. Inside quotes, escape double quotes and backslashes with a backslash. Reject all other escapes. Preserve case in values and leave percent sequences literal.
+* `string.formatMediaType([string])` returns `string?` and accepts the same layout, in any parameter order. Require a bare type/subtype and decoded printable ASCII values. Return `NO CHANCE` on any error. Write a semicolon and one space before each name, then an equals sign and the value. Quote empty and non-token values and escape quotes and backslashes inside them.
+
+Both calls lowercase type, subtype and parameter names and sort parameters by ascending ASCII name. Require each type, subtype and name to be a nonempty token. Tokens use ASCII letters, digits and the punctuation `!#$%&'*+-.^_|` plus grave accent and tilde. Reject stars anywhere in parameter names and reject duplicate names ignoring case, including identical pairs. Reject controls in values, line breaks anywhere, more than 64 parameters, input text over 16,384 bytes or canonical text over 16,384 bytes.
+
+[Go mime](https://pkg.go.dev/mime) also handles dispositions without a subtype and RFC 2231 extended parameters. Its [parser](https://go.dev/src/mime/mediatype.go) accepts repeated identical parameters. Arnie requires the slash and rejects extended or continued names, with no partial result on failure.
+
 ## Serving loopback HTTP
 
 Use a native TCP listener, 1–32 slots, a positive total accept limit and 1–2,147,483,647 milliseconds. Invalid arguments and recursive serving yield Argument. The server borrows the listener until return. Closing or accepting through it during the call yields Argument. A stop or the final accept ends admission for this call. Drain all accepted sockets under their original deadlines, return the count of responses fully submitted and leave listener closure to the caller. Queued connections have no guarantee. Waiting with no active work for one budget yields Timeout. Setup and accept failures yield Open, polling failures Read.
