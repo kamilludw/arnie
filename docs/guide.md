@@ -3414,7 +3414,7 @@ For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` 
 
 ## Crop an RGBA image
 
-Run `build/arnie run examples/raster.arn`. Each pixel takes four bytes. The stride of five counts the padding byte `!` between row starts. Crop the bottom pixel and read its red and alpha channels.
+Run `build/arnie run examples/binary/raster.arn`. Each pixel takes four bytes. The stride of five counts the padding byte `!` between row starts. Crop the bottom pixel and read its red and alpha channels.
 
 ```text
 IT'S SHOWTIME

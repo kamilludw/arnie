@@ -10,7 +10,7 @@ section: RELEASES
 
 [Crop an RGBA image](./guide.html#crop-an-rgba-image) and read its dimensions and rows as checked optional results. Straight RGBA8 preserves invisible colors. Each side accepts 1 through 4,096 pixels. The mixed compiler and bootstrap add pure bytes calls without changing existing syntax. Public IR and the independent compiler omit them.
 
-Run `build/arnie run examples/raster.arn` and `python3 tests/raster.py build/arnie --measure`. Repeat with build/bootstrap.
+Run `build/arnie run examples/binary/raster.arn` and `python3 tests/raster.py build/arnie --measure`. Repeat with build/bootstrap.
 
 ## 0.94.1 · HTTP cookie parsing
 
