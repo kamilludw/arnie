@@ -662,6 +662,12 @@ static void collect_records(void) {
         };
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_raster) {
+        static const char *const chunks[] = {
+#include "../build/raster.inc"
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_ip) {
         static const char *const chunks[] = {
 #include "../build/ip.inc"
