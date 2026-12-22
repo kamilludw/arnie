@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+[Preview uppercase names](docs/guide.md#preview-a-migration) with `build/arnie migrate tests/legacy/examples/match.arn`. Export requires an explicit `--output DIR` and a fresh destination.
+
 Run `build/arnie run examples/network/mail.arn` to [parse a mailbox list](docs/guide.md#parse-a-mailbox-list) offline.
 
 Run `build/arnie run examples/compression/quoted.arn` to [encode a MIME body](docs/guide.md#encode-a-mime-body) with quoted-printable.

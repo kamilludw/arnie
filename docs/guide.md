@@ -357,15 +357,26 @@ Run `build/arnie run examples/naming.arn` to print `42`. Both `build/arnie` and 
 
 ### Preview a migration
 
-Run from the repository root. Choose a fresh destination directory.
+Run from the repository root. Choose a fresh destination directory outside the input tree. The mixed compiler and bootstrap require Python 3 for this command. Keep the source stable while checking. Projects with arnie.mod require manual review because source export would omit metadata and assets.
 
 ```sh
-python3 tools/migrate_names.py tests/legacy/examples/match.arn
-python3 tools/migrate_names.py tests/legacy/examples/match.arn --output build/uppercase-match
-python3 tools/migrate_names.py build/uppercase-match/match.arn
+build/arnie migrate tests/legacy/examples/match.arn
+build/arnie migrate tests/legacy/examples/match.arn --output build/uppercase-match
+build/arnie migrate build/uppercase-match/match.arn
 ```
 
 The first command checks the source and shows a diff. The second exports the checked source graph. The third should print nothing. You can also pass a module directory. Review the diff and keep non-source assets separately. Only reachable source files are exported. The original tree stays untouched, including for case-only module changes on macOS. The tool rejects converging spellings such as `userId` and `userID` and lists their sites. The tool checks overlapping bindings, module declarations and member namespaces. Disjoint local scopes may use the same migrated name. Resolve reported conflicts before exporting.
+
+The migrated program in `examples/migration.arn` keeps the built-in spelling, string text and comment. Run it to print `byteCount = 6`. A second preview with `build/arnie migrate examples/migration.arn` prints nothing.
+
+```text
+LEARN IT WELL COUNT_BYTES(USER_ID: string) int
+    TAKE IT BACK string.length(USER_ID)
+
+IT'S SHOWTIME
+    STAY HERE BYTE_COUNT = COUNT_BYTES("userId")
+    TALK TO THE HAND "byteCount = {BYTE_COUNT}"  # byteCount
+```
 
 ## Count down
 

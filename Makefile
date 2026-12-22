@@ -99,6 +99,8 @@ test: build/arnie build/independent
 	sh tests/milestones/0.94.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/migration.py build/arnie
 	python3 tests/migration.py build/bootstrap
+	build/arnie fmt examples/migration.arn --check
+	build/arnie run examples/migration.arn | cmp - tests/output/migration.txt
 	sh tests/milestones/0.93.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.93.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/mail.py build/arnie

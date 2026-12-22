@@ -1,0 +1,6 @@
+LEARN IT WELL COUNT_BYTES(USER_ID: string) int
+    TAKE IT BACK string.length(USER_ID)
+
+IT'S SHOWTIME
+    STAY HERE BYTE_COUNT = COUNT_BYTES("userId")
+    TALK TO THE HAND "byteCount = {BYTE_COUNT}"  # byteCount

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.94.0 · Migration assistant
+
+[Preview name changes](./guide.html#preview-a-migration) with `build/arnie migrate tests/legacy/examples/match.arn`. Add `--output build/uppercase-match` to export a checked graph to a fresh directory. Resolve ambiguous names manually. Both drivers and the standalone helper refuse manifest projects to prevent metadata or asset loss. Existing programs, checking defaults and formatting are unchanged.
+
+Run `sh tests/milestones/0.94.0.sh "$PWD/build/arnie"` and `python3 tests/migration.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.93.2 · Mailbox address lists
 
 [Parse a mailbox list](./guide.html#parse-a-mailbox-list) with string.parseAddressList and render validated pairs with string.formatAddressList. Both pure calls accept up to 2,048 mailboxes and 16,384 ASCII bytes. Groups, comments and folded headers fail as a whole. Existing syntax and calls are unchanged. Public IR and the independent compiler omit these calls.

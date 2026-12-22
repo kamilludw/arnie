@@ -58,6 +58,12 @@ The C checker requires SCREAMING_SNAKE_CASE by default. An explicit `--strict-na
 
 Place `--legacy-names` before the command to check older source. In legacy mode use lowerCamelCase for functions, methods, parameters, fields and local bindings, PascalCase for records, enums, variants and interfaces, and lowercase for module components. The historical suite sets `ARNIE_NAMES=compat` only for subprocesses that exercise mixed generations. An explicit command-line selector takes priority. The independent compiler and experimental IR tools retain their own checks. Draft features such as constant declarations remain outside the C bootstrap subset.
 
+### Migration assistant
+
+`arnie migrate SOURCE [--output DIR]` accepts a source file or module directory in mixed or bootstrap builds. Read legacy and current names together. Split before capitals after lowercase letters or digits and at the last capital of an acronym before lowercase text. Uppercase the result and retain existing upperName spellings. Convert import directories with their references. Preserve filenames, comments, literal text, discard, host calls and keyword spelling.
+
+Print a unified diff and directory changes to stdout by default. A current graph produces empty output. Export the same checked source graph only with explicit --output to a new directory. Never replace existing destinations. Reject overlapping names, reserved results, expansions beyond 63 bytes and manifest roots for manual review. Source and safety failures return 1, usage and filesystem failures 2. Keep the input and destination parent stable. Only reachable sources are exported. A failed copy can leave a partial new directory. Other files and metadata are outside the migration contract.
+
 ### Scanner output
 
 `arnie tokens FILE` emits one ASCII row per token, with kind, start and end separated by single spaces and terminated by LF. Spans are zero-based half-open original byte ranges. KEYWORD includes the selected phrases and reserved words. NAME covers other identifiers. INT and FLOAT exclude signs. STRING includes quotes and interpolation. OP includes punctuation, operators and the discard underscore. Use the source slice to distinguish spellings.

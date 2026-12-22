@@ -6,6 +6,10 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Name migration
+
+The mixed and bootstrap drivers embed tools/migrate_names.py and run it with isolated Python 3. The first child check uses the invoking compiler's private --name-sites stream. The checker records byte offsets, member owners and binding lifetimes, including interpolated uses. The helper applies replacements from the highest offset down and stages reachable files under their new module paths. A second child checks that graph in strict mode before any diff or export. The trace, source bytes and diff live in memory. Neither pass executes the program.
+
 ## Compatibility reports
 
 The mixed and bootstrap drivers embed src/compat.py and launch Python 3 in isolated mode for compat. Two sequential child processes check the old and new graph separately so that global declaration and resolver state cannot leak across inputs. The private --compat-api query uses the normal describe path and adds the validated root name, requirements, selected versions and asset names. Public describe and context keep their version 1 envelope and byte accounting.
