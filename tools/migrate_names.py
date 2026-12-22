@@ -19,6 +19,9 @@ def spelling(name):
 def migrate(args, stage):
     entry = args.source.resolve()
     root = entry if entry.is_dir() else entry.parent
+    if (root / "arnie.mod").exists():
+        print(f"{root}/arnie.mod: review manifest and assets manually before migrating", file=sys.stderr)
+        return 1
     # Only consume the trace after the complete semantic check succeeds.
     result = subprocess.run([args.compiler, "--name-sites", "check", entry], stdout=subprocess.PIPE)
     if result.returncode:
@@ -108,7 +111,12 @@ def main():
     parser.add_argument("source", type=Path)
     parser.add_argument("--compiler", default="build/arnie")
     parser.add_argument("--output", type=Path, help="new directory for the checked source graph")
-    args = parser.parse_args()
+    if sys.argv[0] == "-c":
+        # The native driver passes its own executable and validated positional operands.
+        args = argparse.Namespace(compiler=sys.argv[1], source=Path(sys.argv[2]),
+                                  output=Path(sys.argv[3]) if len(sys.argv) == 4 else None)
+    else:
+        args = parser.parse_args()
     try:
         with tempfile.TemporaryDirectory() as temp:
             return migrate(args, Path(temp))
