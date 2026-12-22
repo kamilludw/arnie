@@ -965,6 +965,19 @@ The mixed compiler and bootstrap provide six pure calls with ordinary left-to-ri
 
 References accept ASCII unreserved characters, RFC 3986 sub-delimiters, slash, colon, at sign, well-formed percent escapes and component delimiters. Allow one fragment delimiter. A colon in the first relative path segment introduces a required scheme starting with a letter followed by letters, digits, plus, hyphen or period. Authority accepts at most one userinfo separator and an optional port of zero or more digits. Brackets may only enclose a nonempty host. Host contents are opaque within these constraints. No address, DNS, scheme-specific or port range checks are performed. Empty authorities are allowed. Normal string allocation limits apply.
 
+## Mailbox lists
+
+The mixed compiler and bootstrap evaluate each pure call’s argument once. List elements evaluate in source order. Public IR and the independent compiler omit these operations.
+
+* `string.parseAddressList(string)` returns `[string]` in alternating display name and bare address pairs, using an empty name when absent. Preserve order, duplicates and case. Return `[]` on any error, including an empty input or any invalid suffix.
+* `string.formatAddressList([string])` returns `string?`. Require complete pairs with decoded names. Return `NO CHANCE` on any error. Join mailboxes with a comma and one space. Write a bare address for an empty name. Otherwise write the double-quoted name, one space and the address in angle brackets. Escape double quotes and backslashes with a backslash.
+
+Accept 1–2,048 comma-separated mailboxes. Bound both input text and canonical output to 16,384 bytes each. Permit only printable ASCII, excluding all controls including tab, CR, LF and NUL. Ignore spaces around mailboxes and between name and opening angle bracket. A mailbox is a bare address or an address enclosed in angle brackets with an optional preceding display name. No spaces inside the brackets. An unquoted name contains only letters, digits, spaces, hyphens and apostrophes. A double-quoted name must be nonempty and can contain printable ASCII including commas. Require the formatter’s two escapes for quotes and backslashes and reject other escapes. Reject the sequence `=?` anywhere in a decoded name.
+
+A bare address has at most 254 bytes. Before the single @ require a local part of at most 64 bytes made of nonempty atoms separated by dots. Atom characters are letters, digits and ``!#$%&'*+-/=?^_`{|}~``. After @ require one or more dot-separated labels, each 1–63 letters, digits or interior hyphens. No DNS or deliverability checks.
+
+Go’s [net/mail.ParseAddressList](https://pkg.go.dev/net/mail#ParseAddressList) returns address objects and an error. Its [parser](https://go.dev/src/net/mail/message.go) handles groups, comments, quoted local parts and encoded words. Arnie rejects those forms, including empty groups, plus domain literals, folded lines and non-ASCII input. Formatting here validates a whole list and never folds lines.
+
 ## MIME media types
 
 The mixed compiler and bootstrap provide two pure calls. Each evaluates its argument once. Public IR and the independent compiler omit them.

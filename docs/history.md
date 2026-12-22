@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.93.2 · Mailbox address lists
+
+[Parse a mailbox list](./guide.html#parse-a-mailbox-list) with string.parseAddressList and render validated pairs with string.formatAddressList. Both pure calls accept up to 2,048 mailboxes and 16,384 ASCII bytes. Groups, comments and folded headers fail as a whole. Existing syntax and calls are unchanged. Public IR and the independent compiler omit these calls.
+
+Run `build/arnie run examples/network/mail.arn` and `python3 tests/mail.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.93.1 · Quoted-printable streams
 
 [Encode a MIME body](./guide.html#encode-a-mime-body) with ioQuotedEncode and recover arbitrary bytes with ioQuotedDecode. The mixed compiler and bootstrap use binary line endings and enforce a 76-byte encoded line limit before CRLF. Existing calls and syntax are unchanged. Public IR and the independent compiler omit these operations.

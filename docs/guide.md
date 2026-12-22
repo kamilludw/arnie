@@ -2308,6 +2308,8 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
+Mailbox lists on the mixed compiler and bootstrap allow 1–2,048 entries. Input and canonical output each fit in 16,384 bytes of printable ASCII. Reject groups, comments, header folding, quoted local parts and encoded display names. The result is an unfolded value. Mail transport line limits still apply.
+
 Quoted-printable streams support MIME bodies on the mixed compiler and bootstrap. Use at most 76 bytes per encoded line before CRLF. Header encoded words, bare line endings and automatic text conversion are outside this profile.
 
 Use relative paths of up to 128 components and short read limits of 0–65,536 bytes. Fixtures cover regular files and implicit directories. Host handles opened earlier and subprocesses remain outside the tree. See the [fixture contract](./spec.html#in-memory-file-tests).
@@ -3398,6 +3400,21 @@ IT'S SHOWTIME
 Pass the query from slot 3 of a parsed URL or a form body. Check for an empty list before reading any fields. An empty list signals invalid input. Slot 0 holds the leading `?` or an empty string. Read keys at 1, 3, 5 and so on, each followed by its value. An absent query gives `[""]` and an explicit empty query gives `["?"]`.
 
 For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` to `string.formEncode` and check for `NO CHANCE`. Spaces become pluses and literal pluses become `%2B`. The encoder writes an equals sign even for empty values. Keep the raw URL when exact spelling matters. Both operations hold the entire form in memory. Limit input size before decoding untrusted data.
+
+## Parse a mailbox list
+
+Run `build/arnie run examples/network/mail.arn`. The comma inside the quotes belongs to Jo’s name. The second mailbox has no display name, so the first output line contains two adjacent bars.
+
+```text
+IT'S SHOWTIME
+    STAY HERE F = string.parseAddressList("\"Doe, Jo\" <jo@example.org>,a@b.net")
+    TALK TO THE HAND string.join(F, "|")
+    STAY HERE S = string.formatAddressList(F)
+    WHAT IF THIS IS A DREAM S != NO CHANCE
+        TALK TO THE HAND S
+```
+
+Check for an empty list before using the pairs. Any invalid entry rejects the entire input. To build a list yourself, supply alternating display names and bare addresses. The formatter checks the fields again, quotes each nonempty name and escapes double quotes and backslashes. Guard its optional result before printing it. Neither call contacts a mail server.
 
 ## Parse a media type
 
