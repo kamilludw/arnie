@@ -3412,6 +3412,25 @@ Pass the query from slot 3 of a parsed URL or a form body. Check for an empty li
 
 For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` to `string.formEncode` and check for `NO CHANCE`. Spaces become pluses and literal pluses become `%2B`. The encoder writes an equals sign even for empty values. Keep the raw URL when exact spelling matters. Both operations hold the entire form in memory. Limit input size before decoding untrusted data.
 
+## Crop an RGBA image
+
+Run `build/arnie run examples/raster.arn`. Each pixel takes four bytes. The stride of five counts the padding byte `!` between row starts. Crop the bottom pixel and read its red and alpha channels.
+
+```text
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.encode("abcd!RGB\0")
+    STAY HERE IMAGE = bytes.raster(DATA, 1, 2, 5)
+    WHAT IF THIS IS A DREAM IMAGE != NO CHANCE
+        STAY HERE TILE = bytes.rasterCrop(IMAGE, 0, 1, 1, 1)
+        WHAT IF THIS IS A DREAM TILE != NO CHANCE
+            STAY HERE ROW = bytes.rasterRow(TILE, 0)
+            WHAT IF THIS IS A DREAM ROW != NO CHANCE
+                TALK TO THE HAND bytes.at(ROW, 0)
+                TALK TO THE HAND bytes.at(ROW, 3)
+```
+
+The red channel stays 82 (ASCII R) even with alpha zero. Rows start at zero in each crop. Use `bytes.rasterWidth(IMAGE)` and `bytes.rasterHeight(IMAGE)` to query dimensions. Guard each optional before use. Invalid shapes, missing pixels and crops outside the image return NO CHANCE.
+
 ## Parse HTTP cookies
 
 Run `build/arnie run examples/network/cookies.arn`. Pass the value of one header at a time. Keep repeated Set-Cookie lines separate because the date itself contains a comma.

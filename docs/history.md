@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.94.2 · Raster image values
+
+[Crop an RGBA image](./guide.html#crop-an-rgba-image) and read its dimensions and rows as checked optional results. Straight RGBA8 preserves invisible colors. Each side accepts 1 through 4,096 pixels. The mixed compiler and bootstrap add pure bytes calls without changing existing syntax. Public IR and the independent compiler omit them.
+
+Run `build/arnie run examples/raster.arn` and `python3 tests/raster.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.94.1 · HTTP cookie parsing
 
 [Parse HTTP cookies](./guide.html#parse-http-cookies) with string.parseCookie and string.parseSetCookie. Both preserve ordered pairs and reject the whole field on error. Each call accepts up to 16,384 ASCII bytes and 2,048 pairs. Existing syntax and calls are unchanged. The independent compiler and public IR omit these calls.

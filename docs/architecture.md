@@ -727,6 +727,12 @@ The call scan enables streams and the multipart callback. The native emitter int
 
 The host scan selects src/xml.h, lists and stream support for XML calls. The existing native function table supplies the effect and result guards. Public IR and the independent compiler omit XML. Each file stream allocates its XML reader on first use and releases it on close. A 65,537-byte array holds one raw token and a terminator. Tag scanning tracks quotes and rejects declaration and instruction openers immediately. Text scanning returns the next opening bracket to stdio. The parser decodes values in place behind the raw cursor so diagnostics retain file byte positions. Sixty-four name slots track open elements and a pending flag expands an empty element. Attribute scratch is local to a tag. Completed sibling tokens belong to the caller and the reader retains no tree.
 
+## Raster images
+
+The C checker extends its built-in argument slots to five for cropping. A raster call selects optional support and src/raster.h in native output. Both compiler builds emit argument temporaries in source order. The runtime checks dimensions before multiplication, checks crop origins against the remaining width and height by subtraction and validates the exact packed length on every read.
+
+Construction and partial crops pass a four-byte header and up to 4,096 borrowed row spans to build_string. The span table lives on the heap until that single copy completes. Row reads copy one span. Whole-frame crops retain the original immutable value. These operations use existing ARC temporaries and allocation sites.
+
 ## HTTP cookie fields
 
 The C checker registers two string operations. The native scan selects list support and src/cookies.h on demand. Both entry points share a linear scanner with constant scratch space. It first checks the byte bound and printable ASCII, then walks semicolon-delimited spans. Only the response path switches to attribute validation after the first pair. It checks Expires directly without locale or clock access. The parser copies accepted spans into an owned list of up to 4,096 strings and releases the entire prefix on error. No pointers into the input escape and no state survives outside the caller’s result.

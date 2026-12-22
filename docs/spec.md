@@ -336,6 +336,17 @@ Like [Go FindAllStringSubmatchIndex](https://pkg.go.dev/regexp#Regexp.FindAllStr
 
 Require `0 <= I < bytes.length(B)`, `0 <= LO <= HI <= bytes.length(B)` and `0 <= N <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
 
+**Raster images.** The mixed compiler and bootstrap evaluate these pure calls once from left to right. The first argument is bytes and every other argument is int. Invalid input returns NO CHANCE. Guard each optional before reading it. Public IR and the independent compiler omit these calls.
+
+A raster is immutable bytes containing width and height in that order as unsigned big-endian 16-bit integers followed by exactly four bytes per pixel in row-major order from top left. Each side spans 1 through 4,096 pixels (at most 64 MiB of pixels). Channels are red, green, blue and straight alpha from 0 through 255. Alpha zero is transparent and preserves RGB. Alpha 255 is opaque.
+
+* `bytes.raster(B, W, H, STRIDE)` returns `bytes?` from raw pixels. STRIDE counts bytes between row starts from 4 × W through 67,108,864. Require at least (H − 1) × STRIDE + 4 × W bytes. Skip padding and ignore trailing bytes.
+* `bytes.rasterWidth(I)` and `bytes.rasterHeight(I)` validate the packed image and return `int?` dimensions.
+* `bytes.rasterRow(I, Y)` returns `bytes?` with exactly one raw row, indexed from zero.
+* `bytes.rasterCrop(I, X, Y, W, H)` returns `bytes?` containing the packed rectangle starting at zero-based X and Y with positive width and height. Require full containment and reset the origin to zero.
+
+The channel model matches [Go image.NRGBA](https://pkg.go.dev/image#NRGBA). Go exposes mutable pixels and a stride, and SubImage intersects bounds and shares pixels. Arnie packs rows, rejects partial overlap and copies partial crops. A whole-frame crop can share immutable storage.
+
 **IP addresses and networks.** The mixed compiler and bootstrap support five pure operations without DNS. Evaluate arguments once from left to right. Invalid input returns `NO CHANCE`. The independent compiler and public IR omit these calls.
 
 * `bytes.parseIP(string)` returns `bytes?` containing four IPv4 or sixteen IPv6 octets in network order. Accept four unsigned decimal octets from 0 to 255 without leading zeros, or eight one-to-four-digit hexadecimal groups separated by colons. IPv6 allows either hex case, one `::` replacing at least one zero group and a dotted IPv4 tail replacing the last two groups. Limit input to 45 ASCII bytes. Reject names, ports, whitespace, NUL, brackets and zones.

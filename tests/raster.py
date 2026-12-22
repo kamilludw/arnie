@@ -120,3 +120,6 @@ with tempfile.TemporaryDirectory() as d:
     report = subprocess.check_output([exe], timeout=10, text=True)
     if "--measure" in sys.argv:
         print(report)
+    example = Path("examples/raster.arn").read_text()
+    assert invoke(["fmt", "--stdout"], example) == example
+    assert invoke(["run"], example) == Path("tests/output/raster.txt").read_text()

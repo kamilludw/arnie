@@ -1,0 +1,10 @@
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.encode("abcd!RGB\0")
+    STAY HERE IMAGE = bytes.raster(DATA, 1, 2, 5)
+    WHAT IF THIS IS A DREAM IMAGE != NO CHANCE
+        STAY HERE TILE = bytes.rasterCrop(IMAGE, 0, 1, 1, 1)
+        WHAT IF THIS IS A DREAM TILE != NO CHANCE
+            STAY HERE ROW = bytes.rasterRow(TILE, 0)
+            WHAT IF THIS IS A DREAM ROW != NO CHANCE
+                TALK TO THE HAND bytes.at(ROW, 0)
+                TALK TO THE HAND bytes.at(ROW, 3)
