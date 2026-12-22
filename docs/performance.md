@@ -30,6 +30,21 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.94.2 Raster image values
+
+Run `python3 tests/raster.py build/arnie --measure` and repeat with build/bootstrap. At caaa575 the focused runs took 0.614 and 0.356 seconds. Both check generated C under ASan and UBSan, including a whole-frame result used after the original binding goes out of scope. A second generated C probe counts memcpy bytes and malloc requests while cropping a packed 4,096 × 4,096 image. Both builds gave these results.
+
+| Crop | Bytes copied | Peak additional requested heap bytes |
+| --- | ---: | ---: |
+| Bottom-right 8 × 8 | 260 | 429 |
+| Whole frame | 0 | 0 |
+
+The small crop copies 256 channel bytes and a four-byte header. Its nine spans (144 bytes) coexist with a 24-byte String, 260 bytes of data and a terminator. The full crop retains the source. These counts exclude existing storage, stack space, allocator overhead and sanitizer bookkeeping. They measure requests within the crop call and do not measure process RSS.
+
+On Darwin arm64 with Apple Clang 21, the v0.94.1 archive passed `make verify` in 420.979 s. The first sanitizer run stopped after 419.270 s when the independent compiler rejected the native example in the top-level corpus. After moving it to examples/binary, `make sanitize` passed in 490.504 s and optimized `make verify` in 423.604 s. Each suite emitted three existing probe.c memcpy macro redefinition warnings. Release replay took 5.728 s. Monotonic elapsed times include builds and concurrent activity.
+
+At caaa575, `make bench BASELINE=/path/to/v0.94.1/build/arnie` took 2.078 s. Over nine alternating pairs, baseline and candidate medians in milliseconds were 3.5922 and 3.4796 checking 4,000 bindings, 10.2265 and 10.1256 formatting, 34.7635 and 34.5822 building and 9.7103 and 9.6650 running. Both outputs validated with 9,983 generated C bytes and 33,432 executable bytes. Compiler size grew from 1,842,600 to 1,859,144 bytes. The raw report had no warnings. The standard workloads omit raster calls.
+
 ## 0.94.1 HTTP cookie parsing
 
 Run `python3 tests/cookies.py build/arnie --measure` and repeat with build/bootstrap. The focused suites took 0.455 s and 0.437 s. After sanitizer checks the generated C17 probe runs at -O2. It alternates independent `x=2; x=3` request and `x=1; Secure` response fields, checks the values and verifies zero live ARC objects after each release. It also exercises the 16,384-byte and 2,048-pair limits and rejection immediately beyond each. These single batches measure short inputs only.
