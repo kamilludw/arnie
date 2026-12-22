@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.94.0 Migration assistant
+
+On Darwin arm64 with Apple Clang 21, the v0.93.2 archive passed `make verify` in 428.468 s. The candidate passed `make sanitize` in 447.738 s and optimized `make verify` in 375.401 s. Each emitted three existing probe.c memcpy macro redefinition warnings. Timings use monotonic elapsed time and include competing work.
+
+Time `build/arnie migrate tests/legacy/examples/match.arn` and `build/arnie migrate examples/migration.arn`, repeating with build/bootstrap. After one warmup per case, nine previews had median times of 83.21 and 82.50 ms for mixed and 82.26 and 81.66 ms for bootstrap. The first preview included the migrated SENT pattern with discard. The second was empty. These small inputs include Python startup, two checks and staging.
+
+At 5a2f5de, `make bench BASELINE=/path/to/v0.93.2/build/arnie` took 2.033 s. The paired baseline and candidate medians in ms were 3.5473 and 3.6630 for 4,000 bindings, 10.5852 and 10.4960 for formatting, 35.5453 and 35.2087 for native build and 10.0796 and 9.8488 for execution. Both validated outputs with 9,983 generated C bytes and 33,432 executable bytes. The raw report contained no warnings. Standard workloads omit migration.
+
 ## 0.93.2 Mailbox lists
 
 Run `python3 tests/mail.py build/arnie --measure` and repeat with build/bootstrap. Focused runs took 0.452 s and 0.430 s respectively. After sanitizer and ownership checks, a separate C17 -O2 probe parses and formats lists of repeated `a@x` entries separated by a comma and space. Each batch checks 100 complete round trips for field count and exact output and releases the results. Single batches of these short addresses illustrate scaling only. The probe also rejects entry 2,049 and tests the 16,384-byte input and canonical limits.
