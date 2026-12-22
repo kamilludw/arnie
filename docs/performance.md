@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.93.0 Compatibility tooling
+
+Run `python3 tests/compat.py build/arnie --measure` and repeat with build/bootstrap. On Darwin arm64 the focused suites took 2.18 s and 2.27 s at 87f93d0. Each measured pair adds one function to the stated number of existing public functions. The test checks the exact additive line, exit status and empty stderr after every call. Medians over nine runs after one warmup include Python startup, both compiler children and report comparison.
+
+| Old functions | Mixed (ms) | Bootstrap (ms) |
+| ---: | ---: | ---: |
+| 1 | 53.372 | 58.190 |
+| 100 | 57.064 | 58.131 |
+| 500 | 58.029 | 60.634 |
+
+The fixture uses simple, single-file declarations. Dependency resolution, complex bodies and large reports can add costs.
+
+Run `make bench BASELINE=/path/to/v0.92.2/build/arnie` with Apple Clang 21 (2.18 s here at 87f93d0). Across nine alternating pairs, baseline and candidate medians in milliseconds were 3.7433 and 3.7722 checking 4,000 bindings, 11.5472 and 11.4251 formatting them, 37.2452 and 37.1844 building and 10.6068 and 10.6863 executing the recurrence. Both outputs validated with 9,983 generated C bytes and 33,432 executable bytes. Compiler size grew from 1,825,768 to 1,825,864 bytes. No benchmark warnings fired. The standard suite omits compat.
+
+A fresh v0.92.2 archive passed `make verify` in 339.96 s. At 87f93d0, `make sanitize` passed in 436.49 s. The subsequent optimized `make verify` passed with 161.54 s user and 64.71 s system CPU time. The host clock advanced about 23 minutes during a 150-second wait, making the reported 1,677.36 s wall time unsuitable for comparison. All three runs emitted three existing memcpy macro redefinition warnings in probe.c.
+
 ## 0.92.2 MIME media types
 
 Run `python3 tests/media.py build/arnie --measure` and repeat with build/bootstrap. On Darwin arm64 the focused runs took 0.426 s and 0.421 s. Each checks canonical round trips under ASan and UBSan, then compiles a separate C17 -O2 probe. At the boundaries, 64 parameters and a 16,384-byte canonical result succeed. A 65th parameter, a 16,385th byte or a missing separator space that would expand the result past the cap fails.
