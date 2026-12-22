@@ -22,7 +22,16 @@ source = r"""DO IT LEARN IT WELL MARK(N: int) int
 LEARN IT WELL PACK(B: bytes) bytes?
     TAKE IT BACK bytes . raster ( B, 2, 2, 9 )
 
+LEARN IT WELL WHOLE() bytes?
+    STAY HERE LOCAL = bytes.raster(bytes.encode("abc\0"), 1, 1, 4)
+    WHAT IF THIS IS A DREAM LOCAL != NO CHANCE
+        TAKE IT BACK bytes.rasterCrop(LOCAL, 0, 0, 1, 1)
+    TAKE IT BACK NO CHANCE
+
 IT'S SHOWTIME
+    STAY HERE RETAINED = WHOLE()
+    WHAT IF THIS IS A DREAM RETAINED != NO CHANCE
+        TALK TO THE HAND bytes.at(RETAINED, 6)
     STAY HERE B = bytes.concat(bytes.encode("abc\0defg!hijkLMN"), bytes.fromInt(255))
     STAY HERE A = B
     STAY HERE IM = PACK(B)
@@ -44,7 +53,7 @@ IT'S SHOWTIME
         TALK TO THE HAND bytes.at(IM, 7)
         TALK TO THE HAND bytes.at(A, 8)
 """
-expected = "2 2 1 0 1 2 4 76 255 97 0 33".split()
+expected = "99 2 2 1 0 1 2 4 76 255 97 0 33".split()
 big = 9223372036854775807
 bad = [f"rasterCrop(IM, {args})" for args in [
     "-1, 0, 1, 1", "0, -1, 1, 1", "0, 0, 0, 1", "1, 1, 1, 2",
@@ -88,6 +97,7 @@ int main(void) {
         OptBytes tile = raster_crop(frame.value,4096-n,4096-n,n,n,1,1,0,0);
         assert(tile.present && tile.value->length==(size_t)n*n*4+4);
         assert(copied==(n==8 ? 260 : 0));
+        assert(allocated==(n==8 ? 9*sizeof(Part)+sizeof(String)+261 : 0));
         printf("%d %zu %zu%c",n,copied,allocated,10);
         arc(tile.value,0);
     }
