@@ -30,6 +30,18 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.95.1 PNG image I/O
+
+Run `python3 tests/png.py build/arnie --measure` and repeat with build/bootstrap on Darwin arm64. At b57570b the focused runs took 1.495 and 1.219 seconds. Python constructs RGBA fixtures and independently checks the encoded chunks, CRCs, zlib completion and every filter-zero row from the sanitized native round trip. A separate optimized decoder reads the same file and reports packed length and the final red sample. Median wall times over five processes include startup, file I/O and validation output. Peak resident bytes come from a separate /usr/bin/time -l run.
+
+| Decoded pixels | Mixed ms | Bootstrap ms | Mixed MP/s | Bootstrap MP/s | Peak bytes for both |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| 65,536 | 2.307 | 4.097 | 28.4 | 16.0 | 2,097,152 |
+| 1,048,576 | 2.810 | 2.957 | 373.1 | 354.6 | 9,994,240 |
+| 16,777,216 | 20.688 | 21.632 | 810.9 | 775.6 | 135,921,664 |
+
+The square fixtures repeat a transparent pixel with filter zero. Compression is unusually effective and no predictors run. Startup and concurrent host load particularly affect small images.
+
 ## 0.95.0 Native distribution
 
 Run `python3 tests/distribution.py` with the optimized compiler built. At 72ffefb on Darwin arm64 with Apple Clang 21, packaging both archives and checksums took 0.158 s. The tar.gz held 545,641 bytes and the ZIP 550,445 bytes. Separate sandbox probes took 0.719 and 0.730 s. Each includes checksum verification, extraction, corruption detection, installation, a native run, rejection of an invalid program, ownership checks and removal. Each starts with an empty home and denies checkout access. These are local single runs without transfer time. Archive timestamps can affect compressed size.

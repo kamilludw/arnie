@@ -733,6 +733,10 @@ The call scan enables streams and the multipart callback. The native emitter int
 
 The host scan selects src/xml.h, lists and stream support for XML calls. The existing native function table supplies the effect and result guards. Public IR and the independent compiler omit XML. Each file stream allocates its XML reader on first use and releases it on close. A 65,537-byte array holds one raw token and a terminator. Tag scanning tracks quotes and rejects declaration and instruction openers immediately. Text scanning returns the next opening bracket to stdio. The parser decodes values in place behind the raw cursor so diagnostics retain file byte positions. Sixty-four name slots track open elements and a pending flag expands an empty element. Attribute scratch is local to a tag. Completed sibling tokens belong to the caller and the reader retains no tree.
 
+## PNG files
+
+The native host call table reuses the guarded byte result and optional I/O error. Feature detection selects stream, raster and PNG helpers and adds system zlib to linker and manifest flags. src/png.h uses ioReceiveBytes and ioSubmitBytes for cursor accounting. The decoder validates the fixed header before allocating (4 × width + 1) × height + 1 bytes. It feeds consecutive IDAT payloads to one inflater in blocks of at most 32 KiB. The extra output byte catches expansion beyond the frame. After CRC, completion and size checks it reverses filters in place and packs rows into an ARC value. Both buffers coexist during packing, about 128 MiB at maximum dimensions plus row descriptors and runtime overhead. The encoder stages one row and a 32 KiB payload at a time.
+
 ## Raster images
 
 The C checker extends its built-in argument slots to five for cropping. A raster call selects optional support and src/raster.h in native output. Both compiler builds emit argument temporaries in source order. The runtime checks dimensions before multiplication, checks crop origins against the remaining width and height by subtraction and validates the exact packed length on every read.

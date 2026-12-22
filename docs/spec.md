@@ -523,6 +523,16 @@ The mixed compiler and bootstrap implement three pure calls. Evaluate each argum
 
 Allow only space, tab, LF and CR between tokens. Numbers allow an optional minus, zero or a nonzero ASCII digit followed by digits, optional fraction and optional exponent. Require digits after a decimal point or exponent marker (e or E with optional sign). No numeric conversion or magnitude limit. Reject raw controls in strings. Accept escapes for quote, backslash, slash, b, f, n, r, t and u followed by four hexadecimal digits. Require paired surrogate escapes. Allow up to 64 simultaneously open containers. Reject repeated keys within an object by decoded byte equality without normalization. No comments, BOM, trailing commas or extra values.
 
+### PNG files
+
+The mixed compiler and bootstrap evaluate these effectful calls once from left to right. `ioPngRead(R, LIMIT)` returns packed raster bytes guarded by an absent error. `ioPngWrite(W, IMAGE, LIMIT)` takes the same immutable format. Both borrow an open file stream at its current position. LIMIT counts wire bytes including framing and checksums. If the next block would exceed the remaining budget, the operation stops before transferring that block. A read probes for EOF after IEND even at the exact limit, without consuming trailing data. Check ioClose separately and discard output on any failure.
+
+Require the PNG signature, a 13-byte IHDR, one or more consecutive IDAT chunks and an empty IEND through EOF. Validate all CRCs and one complete zlib stream including Adler-32. Accept only straight RGBA8 (color type 6), compression and filter methods zero, no interlace, sides 1 through 4,096 pixels. Each decompressed row has a filter byte from 0 through 4 followed by exactly four bytes per pixel. Preserve RGB at alpha zero. Write filter zero with default zlib compression.
+
+Wrong or stale handles, invalid rasters, negative or exhausted budgets yield Argument. Malformed or unsupported data, including any other chunk, palette, bit depth, color type, interlacing, oversized dimensions, truncation within budget, trailing data or excess decompressed bytes yield Encoding. Transfer failures latch Read or Write. Codec initialization failure yields Open. Public IR and the independent compiler omit these calls. Link emitted C with `-lz`.
+
+[Go image/png](https://pkg.go.dev/image/png) exposes generic readers and writers, DecodeConfig for header inspection and selectable compression levels. Arnie uses file handles, an explicit limit and a single raster format, with no header-only call or encoder settings.
+
 ### Streaming XML
 
 On the native mixed compiler and bootstrap, evaluate the file reader argument once. Both effectful calls require the usual error guards. Stale handles, writers and invalid readers yield Argument. A transfer failure yields Read. On syntax, encoding or limit failure, `ioXmlRead(R)` latches Encoding without a partial token. `ioXmlIssue(R)` returns an empty string before such failure and otherwise `byte N: reason`. N is a zero-based absolute byte position. Report mismatches at the closing name, duplicate attributes at the second name, invalid entities at the ampersand, invalid UTF-8 in values at the leading byte, depth at the opening bracket, size at the first excess byte and truncation at EOF. The stream may have advanced past N.
@@ -632,6 +642,8 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioUntar(bytes, int, int), ioUnzip(bytes, int, int) | [string], [bytes], [int], IoError? | Validate a complete archive and return parallel entry lists. |
 | ioQuotedEncode(int, int, int, int) | IoError? | Encode a binary MIME body as quoted-printable. |
 | ioQuotedDecode(int, int, int, int) | IoError? | Decode a quoted-printable MIME body. |
+| ioPngRead(int, int) | (bytes, IoError?) | Decode one PNG from a file reader within a wire byte budget. |
+| ioPngWrite(int, bytes, int) | IoError? | Encode a packed raster to a file writer within a wire byte budget. |
 | ioZlib(int, int, int, int) | IoError? | Encode one zlib stream using default compression without a dictionary. |
 | ioUnzlib(int, int, int, int) | IoError? | Decode one zlib stream, checking its header and Adler-32 trailer. |
 | ioGzip(int, int, int, int), ioDeflate(int, int, int, int) | IoError? | Encode one gzip member or one raw DEFLATE stream. |

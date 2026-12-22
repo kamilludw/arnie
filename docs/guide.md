@@ -26,7 +26,7 @@ To produce both archives from a source checkout, run `make package` after a clea
 From that directory, verify before extracting. For ZIP use `archive="$name.zip"` and replace the tar command with `unzip "$archive"`.
 
 ```sh
-name=arnie-0.95.0-macos-arm64
+name=arnie-0.95.1-macos-arm64
 archive="$name.tar.gz"
 shasum -a 256 -c "$archive.sha256" && tar xzf "$archive"
 mkdir -p "$HOME/.local/bin"
@@ -35,12 +35,12 @@ python3 -I "$name/manage.py" install "$HOME/.local/bin"
 "$HOME/.local/bin/arnie" run "$name/hello.arn"
 ```
 
-Expect `arnie 0.95.0 arm64-apple-macos15.0` and `Ready to run`. Keep the extracted directory intact until removal. Installation creates a hard link, so the destination must be on the same volume. Keep both directories private, at stable paths and free of concurrent changes. Each unpacked copy supports one installation. Its .installed receipt records the destination and is removed on success. No existing entry is overwritten. Editing either link changes both.
+Expect `arnie 0.95.1 arm64-apple-macos15.0` and `Ready to run`. Keep the extracted directory intact until removal. Installation creates a hard link, so the destination must be on the same volume. Keep both directories private, at stable paths and free of concurrent changes. Each unpacked copy supports one installation. Its .installed receipt records the destination and is removed on success. No existing entry is overwritten. Editing either link changes both.
 
 To remove the installed link from the same working directory, run
 
 ```sh
-python3 -I arnie-0.95.0-macos-arm64/manage.py remove "$HOME/.local/bin"
+python3 -I arnie-0.95.1-macos-arm64/manage.py remove "$HOME/.local/bin"
 ```
 
 The helper refuses a different file, a symbolic link or changed compiler bytes. Inspect any conflict before retrying. After successful removal you can discard the extracted package and archives. For upgrades remove the old link first and unpack the next version separately.
@@ -3444,6 +3444,37 @@ IT'S SHOWTIME
 Pass the query from slot 3 of a parsed URL or a form body. Check for an empty list before reading any fields. An empty list signals invalid input. Slot 0 holds the leading `?` or an empty string. Read keys at 1, 3, 5 and so on, each followed by its value. An absent query gives `[""]` and an explicit empty query gives `["?"]`.
 
 For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` to `string.formEncode` and check for `NO CHANCE`. Spaces become pluses and literal pluses become `%2B`. The encoder writes an equals sign even for empty values. Keep the raw URL when exact spelling matters. Both operations hold the entire form in memory. Limit input size before decoding untrusted data.
+
+## Read and write a PNG
+
+Run `build/arnie run examples/binary/png.arn` from the repository root. The example reads a one-pixel image, prints its red channel and encodes the image to a discard stream. Replace /dev/null with a fresh path to keep the PNG.
+
+```text
+DO IT LEARN IT WELL COPY_PIXEL() bool
+    STAY HERE R, OPEN = ioReader("examples/binary/pixel.png")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE IMAGE, ERR = ioPngRead(R, 100)
+    STAY HERE CLOSED = ioClose(R)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND bytes.at(IMAGE, 4)
+    STAY HERE W, START = ioWriter("/dev/null")
+    WHAT IF THIS IS A DREAM START != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE RESULT = ioPngWrite(W, IMAGE, 100)
+    STAY HERE DONE = ioClose(W)
+    WHAT IF THIS IS A DREAM RESULT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DONE == NO CHANCE
+
+IT'S SHOWTIME
+    TALK TO THE HAND COPY_PIXEL()
+```
+
+Expect 82 and AFFIRMATIVE. The pixel keeps its red channel even though its alpha is zero. Both calls borrow file handles and allow up to 100 wire bytes here. Check close errors too and discard incomplete output. Choose a larger budget for bigger images. The reader requires noninterlaced RGBA8, no metadata and sides from 1 to 4,096 pixels.
 
 ## Crop an RGBA image
 

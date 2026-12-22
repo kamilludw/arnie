@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.95.1 · PNG image I/O
+
+[Read and write a PNG](./guide.html#read-and-write-a-png) with ioPngRead and ioPngWrite. Both native compiler builds support bounded noninterlaced RGBA8 files without metadata, up to 4,096 pixels per side. Existing syntax and operations are unchanged. Independent compilation and public IR omit both calls.
+
+Run `build/arnie run examples/binary/png.arn` and `python3 tests/png.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.95.0 · Distribution artifacts
 
 [Install a native package](./guide.html#install-a-native-package) on macOS 15 or later on Apple silicon. Run `make package` for versioned tar.gz and ZIP archives with SHA-256 checksums. Keep the extracted package on the same volume to remove its installed link. Python 3 manages the link and Apple Clang builds programs.
