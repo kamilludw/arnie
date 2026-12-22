@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native distribution
+
+The C driver prints the embedded VERSION and linker target. tools/package.py checks that identity and stages the mixed executable, a digest, tools/manage.py and examples/distribution/hello.arn once for both formats. Each archive gets a SHA-256 checksum of its own compressed bytes. The installed compiler still invokes cc to build programs.
+
+The unpacked binary is the ownership record. Installation uses an exclusive hard link. Removal compares device and inode without following the destination and checks the payload digest. This protects even a byte-identical replacement with a different inode. There is no shared registry or recursive cleanup. The checks assume a private directory without concurrent writers. Removing the original package loses the ownership record.
+
 ## Name migration
 
 The mixed and bootstrap drivers embed tools/migrate_names.py and run it with isolated Python 3. The first child check uses the invoking compiler's private --name-sites stream. The checker records byte offsets, member owners and binding lifetimes, including interpolated uses. The helper applies replacements from the highest offset down and stages reachable files under their new module paths. A second child checks that graph in strict mode before any diff or export. The trace, source bytes and diff live in memory. Neither pass executes the program.

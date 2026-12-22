@@ -12,6 +12,39 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Install a native package
+
+Use macOS 15 or later on Apple silicon with Python 3 and Apple Clang from Xcode Command Line Tools. The archive contains the compiler and this complete example in hello.arn.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND "Ready to run"
+```
+
+To produce both archives from a source checkout, run `make package` after a clean default build. Copy either archive and its matching .sha256 file from build/dist to an empty private directory on the destination Mac. Use a trusted source for the checksum. It detects damaged bytes but cannot prove who built the compiler. These packages have no Developer ID signature or notarization.
+
+From that directory, verify before extracting. For ZIP use `archive="$name.zip"` and replace the tar command with `unzip "$archive"`.
+
+```sh
+name=arnie-0.95.0-macos-arm64
+archive="$name.tar.gz"
+shasum -a 256 -c "$archive.sha256" && tar xzf "$archive"
+mkdir -p "$HOME/.local/bin"
+python3 -I "$name/manage.py" install "$HOME/.local/bin"
+"$HOME/.local/bin/arnie" --version
+"$HOME/.local/bin/arnie" run "$name/hello.arn"
+```
+
+Expect `arnie 0.95.0 arm64-apple-macos15.0` and `Ready to run`. Keep the extracted directory intact until removal. Installation creates a hard link, so the destination must be on the same volume. Use private directories without concurrent changes. No existing entry is overwritten. Editing either link changes both.
+
+To remove the installed link from the same working directory, run
+
+```sh
+python3 -I arnie-0.95.0-macos-arm64/manage.py remove "$HOME/.local/bin"
+```
+
+The helper refuses a different file, a symbolic link or changed compiler bytes. Inspect any conflict before retrying. After successful removal you can discard the extracted package and archives. For upgrades remove the old link first and unpack the next version separately.
+
 ## Compare two releases
 
 Suppose NEXT_NUMBER used to return a number and now you want to print it. Adding DO IT to the original function would break pure callers. Keep the original helper and add SHOW_NEXT for callers that want output. See examples/compat/next.arn.

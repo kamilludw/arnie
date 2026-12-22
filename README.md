@@ -189,6 +189,8 @@ Use `build/arnie run examples/naming.arn` to try uppercase identifiers. It print
 
 ## Build from source
 
+Run `make package` to build Apple silicon tar.gz and ZIP archives in `build/dist`. Each has a SHA-256 file. [Install and remove a native package](docs/guide.md#install-a-native-package) without a source checkout.
+
 **Supported target: macOS 15.0 or newer on Apple silicon (ARM64).** [Try a temporary install](docs/guide.md#inspect-a-native-build) and check the deployment version. Install the Xcode Command Line Tools for Make and Apple Clang. The native driver uses `cc` from PATH.
 
 Run `make independent-check` for the [independent fixed point and offline rebuild](docs/guide.md#rebuild-the-independent-compiler). This requires local Git history through 0.23.14.

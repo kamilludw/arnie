@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.95.0 · Distribution artifacts
+
+[Install a native package](./guide.html#install-a-native-package) on macOS 15 or later on Apple silicon. Run `make package` for versioned tar.gz and ZIP archives with SHA-256 checksums. Keep the extracted package on the same volume to remove its installed link. Python 3 manages the link and Apple Clang builds programs.
+
+The mixed compiler and bootstrap add `--version`. Source syntax and existing build identity fields are unchanged. Run `python3 tests/distribution.py` for isolated installation, execution, integrity and removal checks.
+
 ## 0.94.2 · Raster image values
 
 [Crop an RGBA image](./guide.html#crop-an-rgba-image) and read its dimensions and rows as checked optional results. Straight RGBA8 preserves invisible colors. Each side accepts 1 through 4,096 pixels. The mixed compiler and bootstrap add pure bytes calls without changing existing syntax. Public IR and the independent compiler omit them.
