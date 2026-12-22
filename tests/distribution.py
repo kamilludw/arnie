@@ -5,10 +5,6 @@ import subprocess
 import tempfile
 import time
 
-# Resolve the toolchain before clearing the environment. Under make the
-# /usr/bin/cc shim can fail silently inside the checkout-denying sandbox.
-toolchain = Path(subprocess.check_output(["xcrun", "--find", "cc"], text=True).strip()).parent
-sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
 root = Path.cwd()
 version = Path("VERSION").read_text().strip()
 name = f"arnie-{version}-macos-arm64"
@@ -79,8 +75,14 @@ with tempfile.TemporaryDirectory() as dist:
             for part in (archive, archive + ".sha256"):
                 shutil.copyfile(Path(dist) / part, Path(home) / part)
             start = time.monotonic()
-            subprocess.run(["sandbox-exec", "-D", f"ROOT={root}", "-p", profile,
+            # A caller may redirect the suite log into the denied checkout.
+            # Give every child clean descriptors, including Apple's cc shim.
+            result = subprocess.run(["sandbox-exec", "-D", f"ROOT={root}", "-p", profile,
                             "/bin/sh", "-eu", "-c", probe, "sh", root, archive, name, version],
-                           cwd=home, env=dict(HOME=home, TMPDIR=home, SDKROOT=sdk, PATH=f"{toolchain}:/usr/bin:/bin"), check=True)
+                           cwd=home, env=dict(HOME=home, TMPDIR=home, PATH="/usr/bin:/bin"),
+                           capture_output=True, text=True, stdin=subprocess.DEVNULL)
+            print(result.stdout, end="")
+            if result.returncode:
+                raise RuntimeError(f"{archive} probe exited {result.returncode}: {result.stderr}")
             print(f"{archive} {(Path(dist) / archive).stat().st_size} bytes, "
                   f"probe {time.monotonic() - start:.3f}s")
