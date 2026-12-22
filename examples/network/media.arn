@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE FIELDS = string.parseMediaType("Text/Plain; Name=\"a;b.txt\"; Charset=UTF-8")
+    WHAT IF THIS IS A DREAM list.length(FIELDS) > 0
+        TALK TO THE HAND FIELDS[0]
+        STAY HERE HEADER = string.formatMediaType(FIELDS)
+        WHAT IF THIS IS A DREAM HEADER != NO CHANCE
+            TALK TO THE HAND HEADER
