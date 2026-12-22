@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.95.2 · Image composition
+
+[Blend two RGBA images](./guide.html#blend-two-rgba-images) with bytes.rasterOver. Both native compilers support clipped source-over on immutable straight RGBA8 rasters up to 4,096 pixels per side. Channels round to nearest with ties up. Existing syntax and calls are unchanged. Public IR and the independent compiler omit this call.
+
+Run `build/arnie run examples/binary/composition.arn` and `python3 tests/composition.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.95.1 · PNG image I/O
 
 [Read and write a PNG](./guide.html#read-and-write-a-png) with ioPngRead and ioPngWrite. Both native compiler builds support bounded noninterlaced RGBA8 files without metadata, up to 4,096 pixels per side. Existing syntax and operations are unchanged. Independent compilation and public IR omit both calls.

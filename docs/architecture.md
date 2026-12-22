@@ -737,6 +737,10 @@ The host scan selects src/xml.h, lists and stream support for XML calls. The exi
 
 The native host call table reuses the guarded byte result and optional I/O error. Feature detection selects stream, raster and PNG helpers and adds system zlib to linker and manifest flags. src/png.h uses ioReceiveBytes and ioSubmitBytes for cursor accounting. The decoder validates the fixed header before allocating (4 × width + 1) × height + 1 bytes. It feeds consecutive IDAT payloads to one inflater in blocks of at most 32 KiB. The extra output byte catches expansion beyond the frame. After CRC, completion and size checks it reverses filters in place and packs rows into an ARC value. Both buffers coexist during packing, about 128 MiB at maximum dimensions plus row descriptors and runtime overhead. The encoder stages one row and a 32 KiB payload at a time.
 
+## Image composition
+
+The raster runtime validates both packed values before testing for disjoint placement. Comparing each offset with the destination extent and negative source extent bounds further arithmetic even at signed integer extremes. A disjoint call retains the destination. Otherwise build_string copies the destination once. The blend loop writes only into this new allocation and always reads source pixels from the original. No temporary image is needed. Even a one-pixel overlap copies the whole destination, up to 64 MiB plus header and ARC overhead. Combined alpha weights are at most 65,025, so unsigned 32-bit arithmetic also covers weighted colors and the rounding bias.
+
 ## Raster images
 
 The C checker extends its built-in argument slots to five for cropping. A raster call selects optional support and src/raster.h in native output. Both compiler builds emit argument temporaries in source order. The runtime checks dimensions before multiplication, checks crop origins against the remaining width and height by subtraction and validates the exact packed length on every read.

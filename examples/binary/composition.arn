@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE BLUE = bytes.concat(bytes.encode("\0\0"), bytes.concat(bytes.fromInt(255), bytes.fromInt(255)))
+    STAY HERE RED = bytes.concat(bytes.fromInt(255), bytes.concat(bytes.encode("\0\0"), bytes.fromInt(128)))
+    STAY HERE D = bytes.raster(BLUE, 1, 1, 4)
+    STAY HERE S = bytes.raster(RED, 1, 1, 4)
+    WHAT IF THIS IS A DREAM D != NO CHANCE
+        WHAT IF THIS IS A DREAM S != NO CHANCE
+            STAY HERE RESULT = bytes.rasterOver(D, S, 0, 0)
+            WHAT IF THIS IS A DREAM RESULT != NO CHANCE
+                TALK TO THE HAND bytes.at(RESULT, 4)
+                TALK TO THE HAND bytes.at(RESULT, 6)

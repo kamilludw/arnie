@@ -3445,6 +3445,26 @@ Pass the query from slot 3 of a parsed URL or a form body. Check for an empty li
 
 For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` to `string.formEncode` and check for `NO CHANCE`. Spaces become pluses and literal pluses become `%2B`. The encoder writes an equals sign even for empty values. Keep the raw URL when exact spelling matters. Both operations hold the entire form in memory. Limit input size before decoding untrusted data.
 
+## Blend two RGBA images
+
+Run `build/arnie run examples/binary/composition.arn`. Place red with alpha 128 over opaque blue at the top left. The four-byte header puts the first red and blue samples at offsets 4 and 6. The program prints 128 and 127.
+
+```text
+IT'S SHOWTIME
+    STAY HERE BLUE = bytes.concat(bytes.encode("\0\0"), bytes.concat(bytes.fromInt(255), bytes.fromInt(255)))
+    STAY HERE RED = bytes.concat(bytes.fromInt(255), bytes.concat(bytes.encode("\0\0"), bytes.fromInt(128)))
+    STAY HERE D = bytes.raster(BLUE, 1, 1, 4)
+    STAY HERE S = bytes.raster(RED, 1, 1, 4)
+    WHAT IF THIS IS A DREAM D != NO CHANCE
+        WHAT IF THIS IS A DREAM S != NO CHANCE
+            STAY HERE RESULT = bytes.rasterOver(D, S, 0, 0)
+            WHAT IF THIS IS A DREAM RESULT != NO CHANCE
+                TALK TO THE HAND bytes.at(RESULT, 4)
+                TALK TO THE HAND bytes.at(RESULT, 6)
+```
+
+Both inputs remain available. A negative X or Y clips the left or top of the source. To draw just part of an image, crop it first with `bytes.rasterCrop`. Check for NO CHANCE after each call. A valid source placed entirely outside the destination succeeds and leaves every pixel unchanged.
+
 ## Read and write a PNG
 
 Run `build/arnie run examples/binary/png.arn` from the repository root. The example reads a one-pixel image, prints its red channel and encodes the image to a discard stream. Replace /dev/null with a fresh path to keep the PNG.

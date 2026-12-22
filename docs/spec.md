@@ -342,7 +342,7 @@ Like [Go FindAllStringSubmatchIndex](https://pkg.go.dev/regexp#Regexp.FindAllStr
 
 Require `0 <= I < bytes.length(B)`, `0 <= LO <= HI <= bytes.length(B)` and `0 <= N <= 255` for octet construction. Violations terminate at runtime with exit 1 and `line N: byte range out of bounds`. The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
 
-**Raster images.** The mixed compiler and bootstrap evaluate these pure calls once from left to right. The first argument is bytes and every other argument is int. Invalid input returns NO CHANCE. Guard each optional before reading it. Public IR and the independent compiler omit these calls.
+**Raster images.** The mixed compiler and bootstrap evaluate these pure calls once from left to right. Image and raw pixel arguments are bytes. Dimensions, strides and offsets are int. Invalid input returns NO CHANCE. Guard each optional before reading it. Public IR and the independent compiler omit these calls.
 
 A raster is immutable bytes containing width and height in that order as unsigned big-endian 16-bit integers followed by exactly four bytes per pixel in row-major order from top left. Each side spans 1 through 4,096 pixels (at most 64 MiB of pixels). Channels are red, green, blue and straight alpha from 0 through 255. Alpha zero is transparent and preserves RGB. Alpha 255 is opaque.
 
@@ -350,8 +350,13 @@ A raster is immutable bytes containing width and height in that order as unsigne
 * `bytes.rasterWidth(I)` and `bytes.rasterHeight(I)` validate the packed image and return `int?` dimensions.
 * `bytes.rasterRow(I, Y)` returns `bytes?` with exactly one raw row, indexed from zero.
 * `bytes.rasterCrop(I, X, Y, W, H)` returns `bytes?` containing the packed rectangle starting at zero-based X and Y with positive width and height. Require full containment and reset the origin to zero.
+* `bytes.rasterOver(D, S, X, Y)` returns `bytes?` with the dimensions of D. Place the top left of S at signed coordinates X and Y in D. Validate both rasters even for a disjoint placement. Composite only their intersection. All other destination bytes stay unchanged. Read both inputs as originally supplied, including when they are the same value.
 
-The channel model matches [Go image.NRGBA](https://pkg.go.dev/image#NRGBA). Go exposes mutable pixels and a stride, and SubImage intersects bounds and shares pixels. Arnie packs rows, rejects partial overlap and copies partial crops. A whole-frame crop can share immutable storage.
+For source alpha A and destination alpha B in byte units, let P = 255 × A, Q = (255 − A) × B and T = P + Q. Zero source alpha preserves the entire destination pixel including any hidden RGB. Otherwise output alpha is T / 255. For each RGB pair s and d, output (P × s + Q × d) / T. Round each final quotient to nearest integer with exact halves upward. Use the original T throughout. Opaque source pixels replace the destination exactly.
+
+[Go image/draw](https://pkg.go.dev/image/draw) supports mutable destinations, explicit rectangles, source points, masks and a choice of operators. Arnie places the whole source using only source-over. Use a crop to select a smaller rectangle. Its straight byte arithmetic need not match Go conversions byte for byte.
+
+The channel model matches [Go image.NRGBA](https://pkg.go.dev/image#NRGBA). Go exposes mutable pixels and a stride, and SubImage intersects bounds and shares pixels. Arnie packs rows, rejects partially out-of-bounds crops and copies partial crops. A whole-frame crop can share immutable storage.
 
 **IP addresses and networks.** The mixed compiler and bootstrap support five pure operations without DNS. Evaluate arguments once from left to right. Invalid input returns `NO CHANCE`. The independent compiler and public IR omit these calls.
 

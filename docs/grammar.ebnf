@@ -276,6 +276,7 @@ builtin     = listCall | mapCall | setCall | priorityCall
             | "bytes", ".", "raster", "(", expr, ",", expr, ",", expr, ",", expr, ")"
             | "bytes", ".", ("rasterWidth" | "rasterHeight"), "(", expr, ")"
             | "bytes", ".", "rasterRow", "(", expr, ",", expr, ")"
+            | "bytes", ".", "rasterOver", "(", expr, ",", expr, ",", expr, ",", expr, ")"
             | "bytes", ".", "rasterCrop", "(", expr, ",", expr, ",", expr, ",", expr, ",", expr, ")"
             | "bytes", ".", ("parseIP" | "parseCIDR"), "(", expr, ")"
             | "string", ".", ("formatIP" | "formatCIDR"), "(", expr, ")"

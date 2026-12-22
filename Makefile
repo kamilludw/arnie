@@ -107,6 +107,8 @@ test: build/arnie build/independent
 	sh tests/milestones/0.95.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/composition.py build/arnie
 	python3 tests/composition.py build/bootstrap
+	build/arnie fmt examples/binary/composition.arn --check
+	build/arnie run examples/binary/composition.arn | cmp - tests/output/composition.txt
 	sh tests/milestones/0.95.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.95.1.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/png.py build/arnie
