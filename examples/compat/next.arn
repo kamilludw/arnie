@@ -1,0 +1,11 @@
+## Return the next number.
+TURN IT ON LEARN IT WELL NEXT_NUMBER(N: int) int
+    TAKE IT BACK N + 1
+
+## Print the next number.
+TURN IT ON DO IT LEARN IT WELL SHOW_NEXT(N: int) void
+    TALK TO THE HAND NEXT_NUMBER(N)
+    TAKE IT BACK
+
+IT'S SHOWTIME
+    SHOW_NEXT(41)

@@ -1,4 +1,4 @@
-// Only checked identifiers and import components enter JSON strings.
+// Only checked names, types, manifest paths and version constraints enter JSON strings.
 // Keep filesystem paths and free-form source text out of the report.
 typedef struct {
     const char *name, *module;
@@ -124,6 +124,9 @@ static void write_metadata(void) {
     fputs("],\"selected\":[",stdout);
     for (int i=1; i<=package_count; i++)
         printf("%s[\"%s\",\"%s\"]",i>1 ? "," : "",packages[i].name,strrchr(packages[i].dir,'/')+1);
+    fputs("],\"assets\":[",stdout);
+    for (int i=0; i<asset_count; i++)
+        printf("%s\"%s\"",i ? "," : "",assets[i].path);
     fputs("],",stdout);
 }
 

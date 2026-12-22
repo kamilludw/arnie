@@ -62,6 +62,16 @@ breaking STATE.MISSING case removed
     compare(new, old, error="E003")
     compare(old, root / "absent.arn", error="absent.arn")
 
+    callback = """## Apply once.
+TURN IT ON LEARN IT WELL APPLY(F: (int) => int) int
+    TAKE IT BACK F(42)
+"""
+    old.write_text(callback)
+    new.write_text(callback.replace("ON LEARN", "ON DO IT LEARN").replace("F: (", "F: DO IT ("))
+    compare(old, new, """breaking APPLY effect pure -> DO IT
+breaking APPLY signature ((int) => int) -> int => (DO IT(int) => int) -> int
+""")
+
     project = root / "project"
     shutil.copytree("examples/versions", project)
     manifest = project / "arnie.mod"

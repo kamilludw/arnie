@@ -80,6 +80,10 @@ def metadata(report):
 def compare(old, new):
     if old["module"] != new["module"]:
         yield f"breaking module {old['module'] or '-'} -> {new['module'] or '-'}"
+    before_assets, after_assets = set(old["assets"]), set(new["assets"])
+    for path in sorted(before_assets ^ after_assets):
+        change = "added" if path in after_assets else "removed"
+        yield f"metadata asset {path} {change}"
     a, b = metadata(old), metadata(new)
     for key in sorted(a.keys() | b.keys()):
         if a.get(key) != b.get(key):

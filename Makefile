@@ -92,10 +92,15 @@ build/bootstrap: src/bindings.py src/native_fixture.h src/target.h src/compat.py
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
 test: build/arnie build/independent
-	sh tests/milestones/0.92.2.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.92.2.sh "$(CURDIR)/build/bootstrap"
+	sh tests/milestones/0.93.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.93.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/compat.py build/arnie
 	python3 tests/compat.py build/bootstrap
+	build/arnie fmt examples/compat/next.arn --check
+	build/arnie run examples/compat/next.arn | cmp - tests/output/next.txt
+	build/arnie compat examples/context.arn examples/compat/next.arn | cmp - tests/output/compat.txt
+	sh tests/milestones/0.92.2.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.92.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/media.py build/arnie
 	python3 tests/media.py build/bootstrap
 	sh tests/milestones/0.92.1.sh "$(CURDIR)/build/arnie"
