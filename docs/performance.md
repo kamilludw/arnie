@@ -51,6 +51,10 @@ The [raw 0.92.0 report](./reference-0.92.0.json) records both input chunks, chec
 
 The independent checks in `tests/reference.py` took 3.034 s with the optimized mixed compiler and 1.482 s with bootstrap. Collecting the mixed report took 1.466 s. Both the checks and report include compilation. Repeated builds may use cached Go objects.
 
+On this Mac, v0.91.2 passed `make verify` in 367.68 s. Candidate `make sanitize` took 447.36 s. Optimized `make verify` passed with 156.62 s user and 64.90 s system CPU time. The shell reported 15 h 7 min 5.18 s elapsed across an overnight clock jump, so that figure is unsuitable for comparison. All three runs showed three existing memcpy macro redefinition warnings in probe.c.
+
+Run `make bench BASELINE=/path/to/saved/v0.91.2/arnie` (2.140 s at de2e3e0). Across nine pairs the baseline and candidate medians in milliseconds were 3.5717 and 3.4960 checking 4,000 bindings, 10.5490 and 10.4260 formatting them, 36.3204 and 36.5911 building, and 10.4139 and 10.3735 executing the recurrence. Both outputs validated with 9,983 generated C bytes and 33,432 executable bytes. Compiler size increased from 1,809,208 to 1,825,752 bytes. No benchmark warnings fired. This paired suite does not exercise the new allocation counters.
+
 ## 0.91.2 In-memory filesystem fixtures
 
 Run `python3 tests/fixtures.py build/arnie --measure` and repeat with build/bootstrap. Both builds replayed the same read, exact EOF and walk checks on disk and in memory. Three repetitions per compiler checked that memory registrations stay local to the test and the host sentinel remains unchanged. A separate check confirms that existing handles and child processes retain disk access.
