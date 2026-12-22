@@ -6,6 +6,10 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.93.0 · Compatibility tooling
+
+[Compare two releases](./guide.html#compare-two-releases) with `build/arnie compat examples/context.arn examples/compat/next.arn`. The mixed compiler and bootstrap compare checked public declarations, effects, exhaustive enum cases and module metadata. Both inputs must fit the 128-file inspection limit. The independent compiler, language syntax and existing reports are unchanged. Reproduce with `python3 tests/compat.py build/arnie --measure`.
+
 ## 0.92.2 · MIME media types
 
 [Parse and format a media type](./guide.html#parse-a-media-type) with string.parseMediaType and string.formatMediaType. The mixed compiler and bootstrap support quoted ASCII values, reject duplicate and extended names and sort parameters. Each header allows 64 parameters and 16,384 bytes including canonical expansion. Syntax and existing calls are unchanged. Public IR and independent compilation omit these calls.

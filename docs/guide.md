@@ -12,6 +12,33 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Compare two releases
+
+Suppose NEXT_NUMBER used to return a number and now you want to print it. Adding DO IT to the original function would break pure callers. Keep the original helper and add SHOW_NEXT for callers that want output. See examples/compat/next.arn.
+
+```text
+## Return the next number.
+TURN IT ON LEARN IT WELL NEXT_NUMBER(N: int) int
+    TAKE IT BACK N + 1
+
+## Print the next number.
+TURN IT ON DO IT LEARN IT WELL SHOW_NEXT(N: int) void
+    TALK TO THE HAND NEXT_NUMBER(N)
+    TAKE IT BACK
+
+IT'S SHOWTIME
+    SHOW_NEXT(41)
+```
+
+```sh
+build/arnie run examples/compat/next.arn
+build/arnie compat examples/context.arn examples/compat/next.arn
+```
+
+The program prints 42. The comparison prints `additive SHOW_NEXT function added` and exits 0. Swap the two paths to simulate dropping SHOW_NEXT. The report becomes `breaking SHOW_NEXT function removed` and the command exits 1. Restore the old entry point until callers have migrated.
+
+For a project, pass the old and new source directories. Both must check with the current compiler. An added enum case can break exhaustive matches. Update every match to handle the case, or introduce a separate enum and keep the old API while callers migrate. Review dependency and asset changes even when the command exits 0. Exit 2 means the comparison failed.
+
 ## Choose a native build profile
 
 Build the same program with and without native optimization. The last valid index selects a value one below the largest signed integer.

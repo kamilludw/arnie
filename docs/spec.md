@@ -203,6 +203,16 @@ Each symbol has a module (root `.` or slash-separated root-relative import path)
 
 Supply each of `--name NAME`, `--module PATH` and `--bytes N` at most once in any order after FILE. Filters intersect and compare exact case-sensitive top-level names and module paths. The default output is unlimited. N is decimal, from 64 to SIZE_MAX. Include the longest filtered prefix of whole symbols that fits with the envelope, reserving space for false and the final newline. Set truncated when any matching symbol was omitted. Invalid options exit 2.
 
+**Release compatibility.**
+
+The mixed compiler and bootstrap accept `compat OLD NEW` with two describe operands. Check both graphs using the current compiler, with up to 128 files each. Print one change per line to stdout. Exit 1 if any line begins with breaking, otherwise 0. Identical surfaces give empty output. On invalid arguments, source or tool failure return 2 and diagnose on stderr. Source failures produce no partial comparison.
+
+Compare root module identity first (absence shown as a dash). A change is breaking. Report metadata for changes to declared asset paths, requirement ranges by owner and target, and selected dependency versions. These lines alone do not change the exit status. Ignore manifest ordering, lock digests and asset contents.
+
+Compare all reachable public symbols by dotted module path and name in lexical order, including imported dependencies. A new declaration is additive. Removal, a kind change or any change to declared effect or ordered argument and result types is breaking. Include callback types. Parameter names are positional details. Compare members by name, ignoring declaration order. Adding or removing a required field, interface method or enum case is breaking, as are field type, method signature and ordered payload changes. Adding a case can invalidate an exhaustive match. Report a new or removed declaration once without listing its members.
+
+This conservative source comparison uses describe types. It omits implementations, private declarations, documentation, binary layout and runtime behavior. A clean comparison cannot establish behavioral compatibility.
+
 The optional build arguments `--cache DIR` enable reuse of checked module bodies. `--rebuild DIR` forces replacement for the current inputs. Without either flag the compiler ignores cached results. `explain FILE --cache DIR` reports hit or miss in discovery order after checking declarations. Source changes invalidate the containing module. Dependency interface changes invalidate importers. The bootstrap can also invalidate other modules when shared declaration text, language features or compilation-wide line bases change. All inputs must remain stable throughout a build.
 
 Use a trusted directory dedicated to Arnie on one host with a shared process ID namespace. Concurrent builds must use separate outputs. Evict complete entries by unlinking individual `.body` files. Missing and truncated entries count as misses. Do not modify files in place during a build. Both cache build modes attempt to delete abandoned regular files named `pending-arnie-PID-XXXXXX` with a decimal process ID and six alphanumeric suffix characters. The directory and this naming pattern are reserved for the compiler. Explanation is read-only. There is no size cap or automatic eviction of complete entries.

@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Compatibility reports
+
+The mixed and bootstrap drivers embed src/compat.py and launch Python 3 in isolated mode for compat. Two sequential child processes check the old and new graph separately so that global declaration and resolver state cannot leak across inputs. The private --compat-api query uses the normal describe path and adds the validated root name, requirements, selected versions and asset names. Public describe and context keep their version 1 envelope and byte accounting.
+
+The parent indexes declarations by qualified name and members by local name, sorting the union of keys in each comparison. It holds both complete reports in memory. The cost includes two full checks and sorting, with no linking or execution of user code. Keep each tree stable during the comparison.
+
 ## Benchmark allocations
 
 The native and IR drivers insert wrappers before the generated runtime in benchmark translations. A relaxed atomic increment records each allocation request because pure functions can fork tasks. All tasks join before the next operation. Each case resets its counter after the warmups and writes the checksum, count and ordered times to its private capture. The parent reads those fields before computing medians. Ordinary builds omit the wrappers.
