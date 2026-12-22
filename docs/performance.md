@@ -30,6 +30,24 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.92.2 MIME media types
+
+Run `python3 tests/media.py build/arnie --measure` and repeat with build/bootstrap. On Darwin arm64 the focused runs took 0.426 s and 0.421 s. Each checks canonical round trips under ASan and UBSan, then compiles a separate C17 -O2 probe. At the boundaries, 64 parameters and a 16,384-byte canonical result succeed. A 65th parameter, a 16,385th byte or a missing separator space that would expand the result past the cap fails.
+
+Each cell shows CPU milliseconds for one batch of 1,000 rejected headers containing distinct numbered parameters followed by malformed data. The parser stops before reading a 65th parameter and checks the byte limit before copying. These single batches illustrate the bounds. Very short timings approach clock resolution.
+
+| Input bytes | Mixed | Bootstrap |
+| ---: | ---: | ---: |
+| 4,096 | 0.876 | 0.843 |
+| 8,192 | 0.900 | 0.885 |
+| 16,384 | 0.957 | 0.966 |
+| 32,768 | 0.001 | 0.001 |
+| 65,536 | 0.003 | 0.002 |
+
+Run `make bench BASELINE=/path/to/saved/v0.92.1/arnie` (2.113 s at bbea933, Apple Clang 21). Across nine alternating pairs, baseline and candidate medians in milliseconds were 3.6294 and 3.6752 checking 4,000 bindings, 11.3561 and 11.4504 formatting them, 35.7096 and 35.5465 building and 10.4957 and 10.3560 executing the recurrence. Both outputs validated with 9,983 generated C bytes and 33,432 executable bytes. Compiler size grew from 1,825,752 to 1,825,768 bytes. The raw report had no warnings. These standard workloads omit MIME.
+
+On the same Mac, v0.92.1 passed `make verify` in 378.04 s. An isolated copy of bbea933 passed `make sanitize` in 460.58 s and the subsequent optimized `make verify` in 414.21 s. Each run emitted three existing memcpy macro redefinition warnings in probe.c. These single wall times include builds and concurrent activity.
+
 ## 0.92.1 Zlib streams
 
 Run `python3 tests/compression.py build/arnie --measure` and repeat with build/bootstrap. On Darwin arm64 the focused suites took 7.877 s and 6.791 s. Each timed process handles 16 MiB of original data, either one repeated byte or 128 copies of a seeded 128 KiB random block larger than the DEFLATE window. Rates are original MiB per second, using median wall time over five runs after one warmup. They include startup and file I/O. Python checks every result outside the timer. A separate process measures peak RSS with time -l.

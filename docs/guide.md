@@ -3356,7 +3356,7 @@ IT'S SHOWTIME
             TALK TO THE HAND HEADER
 ```
 
-Check for an empty list before reading the type at index zero. Each following pair holds a lowercase parameter name and its decoded value. To build a header, pass the same layout with unquoted values and check the optional result. Both calls sort names and reject duplicates. Use printable ASCII values and at most 64 parameters. Input headers and canonical output each have a 16,384-byte limit.
+An empty list means parsing failed. A valid list always has a type at index zero, even with no parameters. The parser returns an ordinary list, so check its length before indexing. Each following pair holds a lowercase parameter name and its decoded value. To build a header, pass the same layout with unquoted values and check the optional result. Both calls sort names and reject duplicates. Use printable ASCII values and at most 64 parameters. Input headers and canonical output each have a 16,384-byte limit.
 
 ## Read part of an HTTP response
 
