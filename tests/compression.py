@@ -2,6 +2,7 @@
 import gzip
 import json
 from pathlib import Path
+import quopri
 import random
 import re
 import statistics
@@ -117,6 +118,42 @@ IT'S SHOWTIME
     for codec in ("ioDeflate", "ioZlib", "ioUnzlib"):
         path.write_text(pure.replace("ioDeflate", codec))
         invoke("check", path, error="E018")
+    for codec in ("ioQuotedEncode", "ioQuotedDecode"):
+        for args, error in [('1, 2, "bad", 4', "E010"), ('1, 2, 3', "E021"),
+                            ('1, 2, 3, ', "E004: expected identifier")]:
+            path.write_text(f"IT'S SHOWTIME\n    STAY HERE _ = {codec}({args})\n")
+            invoke("emit-c", path, error=error)
+        path.write_text(pure.replace("ioDeflate", codec))
+        invoke("check", path, error="E018")
+        build(codec, limit=1, output=1)
+        assert run(b"x", limit=1, output=1) == b"x"
+        run(b"xy", "limit", limit=1, output=1)
+        build(codec, output=0)
+        assert run(b"", output=0) == b""
+        run(b"x", "limit", output=0)
+
+    build("ioQuotedEncode", sanitize=True)
+    assert run(b"= \t\r\n\xff", sanitized=True) == b"=3D=20=09=0D=0A=FF"
+    assert run(b"x"*75 + b"=", sanitized=True) == b"x"*75 + b"=\r\n=3D"
+    raw = bytes(range(256))*512
+    wire = run(raw, sanitized=True)
+    assert max(map(len, wire.split(b"\r\n"))) == 76
+    assert quopri.decodestring(wire) == raw
+
+    build("ioQuotedDecode", sanitize=True)
+    assert run(wire, sanitized=True) == raw
+    assert run(b"a \t=ff \t\r\nb=20 ", sanitized=True) == b"a \t\xff\r\nb "
+    assert run(b"x"*76 + b"\r\n", sanitized=True) == b"x"*76 + b"\r\n"
+    # Shift every position across a 32 KiB boundary. The reader also pulls
+    # each byte separately, including both bytes of a hard CRLF.
+    for token, expected in [(b"=Ff", b"\xff"), (b"=\r\n", b""), (b"\r\n", b"\r\n")]:
+        for split in range(len(token)+1):
+            prefix = b"ab\r\n"*8191 + b"x"*(4-split)
+            assert run(prefix + token + b"Z", sanitized=True) == prefix + expected + b"Z"
+    for bad in [b"=", b"=F", b"=G1", b"=1g", b"=\r", b"=\n", b"\r", b"\n",
+                b"\rX", b"\0", b"\x7f", b"\xff", b"a"*77, b"a"*76+b"="]:
+        run(bad, "encoding", sanitized=True)
+
     data = random.Random(52).randbytes(131072)
     for write, read, bits in [("ioGzip", "ioGunzip", 31), ("ioDeflate", "ioInflate", -15),
                               ("ioZlib", "ioUnzlib", 15)]:
