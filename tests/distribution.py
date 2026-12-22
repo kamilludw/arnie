@@ -30,7 +30,17 @@ reject install
 reject remove
 test -L arnie
 unlink arnie
+ln "../$3/arnie" arnie
+reject install
+reject remove
+test -f arnie
+unlink arnie
 manage install
+mkdir other
+ln arnie other/arnie
+if python3 -I "$manager" remove other 2>err; then exit 1; fi
+grep -q '^arnie:' err
+test -f other/arnie
 test "$(./arnie --version)" = "arnie $4 arm64-apple-macos15.0"
 ./arnie run "../$3/hello.arn" >out
 printf 'Ready to run\n' | cmp - out
