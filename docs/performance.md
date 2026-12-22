@@ -30,6 +30,20 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.94.1 HTTP cookie parsing
+
+Run `python3 tests/cookies.py build/arnie --measure` and repeat with build/bootstrap. The focused suites took 0.455 s and 0.437 s. After sanitizer checks the generated C17 probe runs at -O2. It alternates independent `x=2; x=3` request and `x=1; Secure` response fields, checks the values and verifies zero live ARC objects after each release. It also exercises the 16,384-byte and 2,048-pair limits and rejection immediately beyond each. These single batches measure short inputs only.
+
+| Fields | Mixed CPU ms | Bootstrap CPU ms |
+| ---: | ---: | ---: |
+| 1,000 | 0.142 | 0.140 |
+| 10,000 | 1.285 | 1.330 |
+| 100,000 | 12.952 | 12.948 |
+
+On Darwin arm64 with Apple Clang 21, the v0.94.0 archive passed `make verify` in 436.927 s. At f16b142, `make sanitize` passed in 470.745 s and optimized `make verify` in 356.586 s. Each suite emitted three existing probe.c memcpy macro redefinition warnings. These monotonic elapsed times include builds and overlapping work. Release replay passed in 5.882 s.
+
+At f16b142, `make bench BASELINE=/path/to/v0.94.0/build/arnie` took 2.054 s. Over nine alternating pairs, baseline and candidate medians in ms were 3.5392 and 3.5835 checking 4,000 bindings, 10.5154 and 10.2516 formatting, 35.4041 and 35.5215 building and 9.9522 and 9.8199 running. Both validated outputs with 9,983 generated C bytes and 33,432 executable bytes. The raw report contained no warnings. Standard workloads omit cookie parsing.
+
 ## 0.94.0 Migration assistant
 
 On Darwin arm64 with Apple Clang 21, the v0.93.2 archive passed `make verify` in 428.468 s. The candidate passed `make sanitize` in 447.738 s and optimized `make verify` in 375.401 s. Each emitted three existing probe.c memcpy macro redefinition warnings. Timings use monotonic elapsed time and include competing work.
