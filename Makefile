@@ -96,7 +96,16 @@ build/bootstrap: tools/migrate_names.py src/bindings.py src/native_fixture.h src
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
+DIST ?= build/dist
+.PHONY: package
+package: build/arnie
+	python3 tools/package.py "$(DIST)"
+
 test: build/arnie build/independent
+	sh tests/milestones/0.95.0.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/distribution.py
+	build/arnie fmt examples/distribution/hello.arn --check
+	build/arnie run examples/distribution/hello.arn | cmp - tests/output/distribution.txt
 	sh tests/milestones/0.94.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.94.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/raster.py build/arnie
