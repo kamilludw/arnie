@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.95.2 Image composition
+
+Run `python3 tests/composition.py build/arnie --measure` and repeat with build/bootstrap. At e118fdd on Darwin arm64 these took 0.560 and 0.436 seconds. Generated C under ASan and UBSan checks clipped pixels against Python fractions, including self-overlays. A separate C17 -O2 probe times only the call with clock(), verifies every output pixel afterward and counts malloc calls during composition. These are median CPU milliseconds over five runs after one warmup on a 1,024 × 1,024 destination with all channels set to 128.
+
+| Source placement | Mixed ms | Bootstrap ms | Result allocations | Temporary image buffers |
+| --- | ---: | ---: | ---: | ---: |
+| 8 × 8 at origin | 0.045 | 0.049 | 1 | 0 |
+| Full frame at origin | 1.524 | 1.457 | 1 | 0 |
+| 8 × 8 outside | 0.000 | 0.000 | 0 | 0 |
+
+The small overlap still copies all 4 MiB of destination pixels. The disjoint case retains the input and falls below timer resolution. These warm, uniform inputs omit I/O and varying alpha patterns.
+
+Using Python time.monotonic, a fresh v0.95.1 archive passed `make verify` in 438.812 seconds. At e118fdd, `make sanitize` passed in 461.372 seconds and the subsequent optimized `make verify` in 360.651 seconds. Each emitted three existing probe.c warnings about redefining memcpy. Single suite runs include concurrent work.
+
+With Apple Clang 21, `make bench BASELINE=/path/to/v0.95.1/build/arnie` took 2.157 seconds. Across nine pairs, baseline and candidate medians in milliseconds were 3.5120 and 3.5281 checking 4,000 bindings, 10.3901 and 10.4981 formatting, 35.8103 and 35.8714 building and 10.3257 and 10.1039 running. Both validated outputs with 9,983 generated C bytes and 33,432 native bytes. Neither peak RSS increased. The raw report showed no timing warnings. These workloads omit composition.
+
 ## 0.95.1 PNG image I/O
 
 Run `python3 tests/png.py build/arnie --measure` and repeat with build/bootstrap on Darwin arm64. At b57570b the focused runs took 1.495 and 1.219 seconds. Python constructs RGBA fixtures and independently checks the encoded chunks, CRCs, zlib completion and every filter-zero row from the sanitized native round trip. A separate optimized decoder reads the same file and reports packed length and the final red sample. Median wall times over five processes include startup, file I/O and validation output. Peak resident bytes come from a separate /usr/bin/time -l run.
