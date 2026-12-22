@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.94.1 · HTTP cookie parsing
+
+[Parse HTTP cookies](./guide.html#parse-http-cookies) with string.parseCookie and string.parseSetCookie. Both preserve ordered pairs and reject the whole field on error. Each call accepts up to 16,384 ASCII bytes and 2,048 pairs. Existing syntax and calls are unchanged. The independent compiler and public IR omit these calls.
+
+Run `build/arnie run examples/network/cookies.arn` and `python3 tests/cookies.py build/arnie --measure`. Repeat with build/bootstrap.
+
 ## 0.94.0 · Migration assistant
 
 [Preview name changes](./guide.html#preview-a-migration) with `build/arnie migrate tests/legacy/examples/match.arn`. Add `--output build/uppercase-match` to export a checked graph to a fresh directory. Resolve ambiguous names manually. Both drivers and the standalone helper refuse manifest projects to prevent metadata or asset loss. Existing programs, checking defaults and formatting are unchanged.

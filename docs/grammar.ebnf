@@ -318,6 +318,9 @@ DEDENT      = ? pop one indentation level ? ;
 (* string.urlParse, string.urlResolve, string.queryEncode and string.queryDecode
    use ordinary built-in calls with string arguments. *)
 
+(* string.parseCookie and string.parseSetCookie take string and return [string].
+   Both are ordinary built-in calls. Cookie syntax applies only to field data. *)
+
 (* string.parseAddressList takes string and returns [string].
    string.formatAddressList takes [string] and returns string?.
    These are ordinary calls. The mailbox grammar applies to data only. *)

@@ -971,6 +971,26 @@ The mixed compiler and bootstrap provide six pure calls with ordinary left-to-ri
 
 References accept ASCII unreserved characters, RFC 3986 sub-delimiters, slash, colon, at sign, well-formed percent escapes and component delimiters. Allow one fragment delimiter. A colon in the first relative path segment introduces a required scheme starting with a letter followed by letters, digits, plus, hyphen or period. Authority accepts at most one userinfo separator and an optional port of zero or more digits. Brackets may only enclose a nonempty host. Host contents are opaque within these constraints. No address, DNS, scheme-specific or port range checks are performed. Empty authorities are allowed. Normal string allocation limits apply.
 
+## HTTP cookie fields
+
+The mixed compiler and bootstrap support two pure calls. Each evaluates one string argument once and returns `[string]`. A successful result contains 1–2,048 alternating name/value pairs in input order, including duplicates and original case. Return `[]` on any error. No jar, defaults, policy enforcement, decoding of percent escapes or automatic header processing. Public IR and the independent compiler omit these calls.
+
+* `string.parseCookie(string)` parses one request Cookie field value as cookie pairs.
+* `string.parseSetCookie(string)` parses one response Set-Cookie field value as a single cookie pair followed by zero or more attributes. Each attribute contributes another pair. Never combine multiple response fields.
+
+Limit input to 16,384 printable ASCII bytes (32–126). Split on semicolons and trim outer spaces from each part. Reject empty parts. A cookie pair has a nonempty HTTP token name, an equals sign and a possibly empty value. Values may contain additional equals signs. Remove one optional enclosing pair of double quotes. Inside, forbid spaces, commas, double quotes and backslashes. There are no escapes.
+
+Recognize only the following attributes, comparing names and SameSite choices without ASCII case distinctions. Require an equals sign and a nonempty value except for flags.
+
+* Secure, HttpOnly and Partitioned must be bare flags. Return an empty string as the value.
+* SameSite accepts Strict, Lax or None.
+* Path accepts any remaining printable bytes except commas.
+* Domain accepts an optional leading dot followed by at most 253 bytes of dot-separated labels. Labels contain 1–63 letters, digits or interior hyphens.
+* Max-Age accepts an optional minus sign and one or more decimal digits. Keep the text without integer conversion.
+* Expires requires the exact English GMT form `Wed, 09 Jun 2021 10:18:14 GMT` with fixed widths and case. Check calendar dates from 1601 through 9999 and times through 23:59:59. Validate the weekday abbreviation without matching it against the date. This date contains the only permitted comma.
+
+Go’s [net/http.ParseCookie](https://pkg.go.dev/net/http#ParseCookie) also preserves duplicate names. [ParseSetCookie](https://pkg.go.dev/net/http#ParseSetCookie) produces a structured cookie, converts dates and ages and can retain unrecognized attributes in Unparsed. Arnie returns ordered strings with explicit attributes only and rejects unknown attributes, alternate dates, spaces or commas in cookie values and any malformed suffix.
+
 ## Mailbox lists
 
 The mixed compiler and bootstrap evaluate each pure call’s argument once. List elements evaluate in source order. Public IR and the independent compiler omit these operations.

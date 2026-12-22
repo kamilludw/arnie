@@ -3412,6 +3412,22 @@ Pass the query from slot 3 of a parsed URL or a form body. Check for an empty li
 
 For a new form body, pass a list such as `["", "tag", "C++", "tag", "red fox"]` to `string.formEncode` and check for `NO CHANCE`. Spaces become pluses and literal pluses become `%2B`. The encoder writes an equals sign even for empty values. Keep the raw URL when exact spelling matters. Both operations hold the entire form in memory. Limit input size before decoding untrusted data.
 
+## Parse HTTP cookies
+
+Run `build/arnie run examples/network/cookies.arn`. Pass the value of one header at a time. Keep repeated Set-Cookie lines separate because the date itself contains a comma.
+
+```text
+IT'S SHOWTIME
+    STAY HERE R = string.parseCookie("id=a; id=b")
+    WHAT IF THIS IS A DREAM list.length(R) > 0
+        TALK TO THE HAND string.join(R, "|")
+    STAY HERE S = string.parseSetCookie("id=x; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Secure; HttpOnly; SameSite=Lax")
+    WHAT IF THIS IS A DREAM list.length(S) > 0
+        TALK TO THE HAND string.join(S, "|")
+```
+
+Both calls return alternating names and values. The first line prints `id|a|id|b`, preserving both request values. The second starts with the response cookie and continues with its attributes. Secure and HttpOnly each have an empty value. Check for an empty list before reading pairs. It means the whole field failed validation, including for unknown attributes. The parser neither stores cookies nor enforces origin or expiry rules. Avoid printing real cookie secrets.
+
 ## Parse a mailbox list
 
 Run `build/arnie run examples/network/mail.arn`. The comma inside the quotes belongs to Jo’s name. The second mailbox has no display name, so the first output line contains two adjacent bars.

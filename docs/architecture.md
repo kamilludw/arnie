@@ -727,6 +727,10 @@ The call scan enables streams and the multipart callback. The native emitter int
 
 The host scan selects src/xml.h, lists and stream support for XML calls. The existing native function table supplies the effect and result guards. Public IR and the independent compiler omit XML. Each file stream allocates its XML reader on first use and releases it on close. A 65,537-byte array holds one raw token and a terminator. Tag scanning tracks quotes and rejects declaration and instruction openers immediately. Text scanning returns the next opening bracket to stdio. The parser decodes values in place behind the raw cursor so diagnostics retain file byte positions. Sixty-four name slots track open elements and a pending flag expands an empty element. Attribute scratch is local to a tag. Completed sibling tokens belong to the caller and the reader retains no tree.
 
+## HTTP cookie fields
+
+The C checker registers two string operations. The native scan selects list support and src/cookies.h on demand. Both entry points share a linear scanner with constant scratch space. It first checks the byte bound and printable ASCII, then walks semicolon-delimited spans. Only the response path switches to attribute validation after the first pair. It checks Expires directly without locale or clock access. The parser copies accepted spans into an owned list of up to 4,096 strings and releases the entire prefix on error. No pointers into the input escape and no state survives outside the caller’s result.
+
 ## Mailbox lists
 
 The C checker registers two pure calls. The native scan selects src/mail.h, list storage and optional strings for either operation. The parser scans a private 16 KiB copy and unescapes names in place. It appends owned string pairs to a unique list and releases the whole list on any later error. A shared validator measures the canonical size before writing each mailbox. Formatting borrows list entries and copies the final buffer into an owned result. Each path takes linear time in the bytes visited, including amortized list growth.
