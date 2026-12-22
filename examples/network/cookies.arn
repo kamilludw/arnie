@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE R = string.parseCookie("id=a; id=b")
+    WHAT IF THIS IS A DREAM list.length(R) > 0
+        TALK TO THE HAND string.join(R, "|")
+    STAY HERE S = string.parseSetCookie("id=x; Expires=Wed, 09 Jun 2021 10:18:14 GMT; Secure; HttpOnly; SameSite=Lax")
+    WHAT IF THIS IS A DREAM list.length(S) > 0
+        TALK TO THE HAND string.join(S, "|")

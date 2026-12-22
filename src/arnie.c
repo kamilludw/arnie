@@ -20,7 +20,7 @@ static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool native_profile, execution_trace;
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_media, has_mail, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_media, has_cookies, has_mail, has_html, has_regex, has_fields, has_ip, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -258,7 +258,7 @@ static void next_line(void) {
             }
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_mail || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_ip || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_priority || !has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -300,6 +300,8 @@ static void next_line(void) {
                     has_html = has_urls = has_lists = has_optional = true;
                 if (!strncmp(p,"parseMediaType",14) || !strncmp(p,"formatMediaType",15))
                     has_media = has_lists = has_optional = true;
+                if (!strncmp(p,"parseCookie",11) || !strncmp(p,"parseSetCookie",14))
+                    has_cookies = has_lists = true;
                 if (!strncmp(p,"parseAddressList",16) || !strncmp(p,"formatAddressList",17))
                     has_mail = has_lists = has_optional = true;
                 if (!strncmp(p,"route",5) || !strncmp(p,"urlParse",8) || !strncmp(p,"urlResolve",10) ||
@@ -752,6 +754,8 @@ static Value builtin(Type scope, const char *start) {
         {STR,"route","url_route",LIST+STR,{STR,LIST+STR},2,false,true},
         {STR,"urlParse","url_parse",LIST+STR,{STR},1,false,true},
         {STR,"urlResolve","url_resolve",-1-STR,{STR,STR},2,false,true},
+        {STR,"parseCookie","cookie_request",LIST+STR,{STR},1,false,true},
+        {STR,"parseSetCookie","cookie_response",LIST+STR,{STR},1,false,true},
         {STR,"parseAddressList","mail_parse",LIST+STR,{STR},1,false,true},
         {STR,"formatAddressList","mail_format",-1-STR,{LIST+STR},1,false,true},
         {STR,"parseMediaType","media_parse",LIST+STR,{STR},1,false,true},
