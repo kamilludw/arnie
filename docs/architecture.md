@@ -10,7 +10,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 The C driver prints the embedded VERSION and linker target. tools/package.py checks that identity and stages the mixed executable, a digest, tools/manage.py and examples/distribution/hello.arn once for both formats. Each archive gets a SHA-256 checksum of its own compressed bytes. The installed compiler still invokes cc to build programs.
 
-The unpacked binary is the ownership record. Installation uses an exclusive hard link. Removal compares device and inode without following the destination and checks the payload digest. This protects even a byte-identical replacement with a different inode. There is no shared registry or recursive cleanup. The checks assume a private directory without concurrent writers. Removing the original package loses the ownership record.
+Installation reserves .installed in the package with exclusive creation and makes a hard link without overwriting. Removal requires a matching receipt for the resolved destination directory, its device and inode, and the compiler inode. It also compares device and inode without following the destination and checks the payload digest. This protects even a byte-identical replacement with a different inode. There is no shared registry or recursive cleanup. Keep both paths stable and private without concurrent writers. A new hard link to the same inode at the recorded path cannot be distinguished from the original link. Removing the original package loses the ownership record.
 
 ## Name migration
 

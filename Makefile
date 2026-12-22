@@ -102,6 +102,7 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.95.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.95.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/distribution.py
 	build/arnie fmt examples/distribution/hello.arn --check

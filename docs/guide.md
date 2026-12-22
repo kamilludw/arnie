@@ -35,7 +35,7 @@ python3 -I "$name/manage.py" install "$HOME/.local/bin"
 "$HOME/.local/bin/arnie" run "$name/hello.arn"
 ```
 
-Expect `arnie 0.95.0 arm64-apple-macos15.0` and `Ready to run`. Keep the extracted directory intact until removal. Installation creates a hard link, so the destination must be on the same volume. Use private directories without concurrent changes. No existing entry is overwritten. Editing either link changes both.
+Expect `arnie 0.95.0 arm64-apple-macos15.0` and `Ready to run`. Keep the extracted directory intact until removal. Installation creates a hard link, so the destination must be on the same volume. Keep both directories private, at stable paths and free of concurrent changes. Each unpacked copy supports one installation. Its .installed receipt records the destination and is removed on success. No existing entry is overwritten. Editing either link changes both.
 
 To remove the installed link from the same working directory, run
 

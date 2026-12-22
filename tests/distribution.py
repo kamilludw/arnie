@@ -11,6 +11,7 @@ name = f"arnie-{version}-macos-arm64"
 profile = '(version 1)(allow default)(deny file-read* file-write* (subpath (param "ROOT")))'
 
 probe = r"""
+trap 'echo "probe stopped at line $LINENO" >&2' EXIT
 test ! -r "$1/VERSION"
 shasum -a 256 -c "$2.sha256"
 case "$2" in
@@ -63,6 +64,7 @@ printf changed >>arnie
 reject remove
 test -f arnie
 test "$(cat neighbor)" = keep
+trap - EXIT
 """
 
 with tempfile.TemporaryDirectory() as dist:
