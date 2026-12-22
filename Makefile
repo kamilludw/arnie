@@ -106,6 +106,8 @@ package: build/arnie
 test: build/arnie build/independent
 	sh tests/milestones/0.96.0.sh "$(CURDIR)/build/arnie"
 	python3 tests/provenance.py build/bootstrap
+	build/arnie fmt examples/distribution/release_report.arn --check
+	build/arnie run examples/distribution/release_report.arn | cmp - tests/output/release_report.txt
 	sh tests/milestones/0.95.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.95.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/composition.py build/arnie

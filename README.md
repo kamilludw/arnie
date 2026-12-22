@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.96.0.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
 [Read and write a PNG](docs/guide.md#read-and-write-a-png) with `build/arnie run examples/binary/png.arn`.

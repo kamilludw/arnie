@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE REPORT, ERROR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERROR == NO CHANCE
+        STAY HERE TOKENS = string.jsonParse(REPORT)
+        TALK TO THE HAND list.length(TOKENS) > 0
+    I GUESS NOT
+        TALK TO THE HAND "Pass a JSON report"

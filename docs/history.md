@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.96.0 · Release provenance
+
+[Verify a release rebuild](./guide.html#verify-a-release-rebuild) with the mixed compiler or bootstrap. From the trusted extracted release root run `make`, then `build/arnie provenance . > ../provenance-0.96.0.json`. Check with `build/arnie provenance . --verify ../provenance-0.96.0.json`. Each command rebuilds in a temporary tree. The report identifies source inputs, common flags, Clang, target, both compilers and generated scanner and driver C.
+
+The new command leaves source syntax, program manifests and packaging unchanged. Only use trusted sources. The report is unsigned and native bytes depend on the Apple toolchain. Run `sh tests/milestones/0.96.0.sh "$PWD/build/arnie"` to exercise verification and a changed digest.
+
 ## 0.95.2 · Image composition
 
 [Blend two RGBA images](./guide.html#blend-two-rgba-images) with bytes.rasterOver. Both native compilers support clipped source-over on immutable straight RGBA8 rasters up to 4,096 pixels per side. Channels round to nearest with ties up. Existing syntax and calls are unchanged. Public IR and the independent compiler omit this call.

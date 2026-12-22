@@ -20,6 +20,19 @@ Invalid ranges produce IoError.Argument. Count takes linear time. Sign and index
 
 Compiler executables and native programs target ARM64 Mach-O with macOS minimum 15.0. The driver passes `-target arm64-apple-macos15.0` to cc for native links, including temporary executables. There is no source option to change this target. Emitted C alone carries no deployment setting.
 
+## Release provenance
+
+On the mixed compiler and bootstrap, `arnie provenance ROOT` stages a trusted source release and runs a fresh `make -s CC=clang "CFLAGS=-O2 -Wall -Wextra -Wpedantic" build/arnie`. Both rebuilt compilers must report the source VERSION and invoking deployment target. Require a stable trusted source directory, tools and environment. The operation executes code from ROOT and discards the temporary build after hashing.
+
+Success writes a compact ASCII JSON object with sorted keys and one final LF. Schema 1 has these fields.
+
+* `schema` is the integer 1. `version` is the trimmed VERSION. `target` is the deployment triple.
+* `toolchain.cc` is the first line of clang --version. `toolchain.flags` lists the common CFLAGS followed by -target, the triple and -std=c17. Makefile specifies individual object and link options.
+* `inputs` maps relative names to lowercase SHA-256 hex digests of exact file bytes. Include Makefile, VERSION, tools/migrate_names.py and all .arn, .c, .h, .awk and .py files recursively under src. Exclude enclosing archive bytes, directory names above ROOT, file metadata and preexisting build products.
+* `artifacts` uses the same digest format for build/bootstrap, build/arnie, build/scanner.c and build/driver.c.
+
+With `--verify JSON` after ROOT, compare the report to the canonical bytes. Success returns 0 silently. A mismatch returns 1 and names the differing field or format on stderr. Invalid arguments, unreadable files, malformed JSON or build failures return 2. Verification never reads input paths or commands from the report. Hosts may differ in SDK or linker even with identical clang version lines. This checks a rebuild, provides no signature and excludes binary distribution archives, performance data and source files outside the stated set. The independent compiler omits the command.
+
 ## Native packages
 
 On the mixed compiler and bootstrap, `arnie --version` prints `arnie VERSION arm64-apple-macos15.0` with the embedded release number and one trailing LF. Success returns 0. Extra operands report usage with status 2. A detected output failure returns 2.

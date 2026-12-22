@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Release provenance
+
+The mixed compiler and C bootstrap embed src/provenance.py. The C driver passes the deployment target and operands to isolated Python. It stages the declared source files by relative name in an empty temporary tree and hashes the bytes it writes. Only the host path, home, temporary directory and Apple tool selectors pass through to make. The locale is C. This keeps outer build flags, generators and stale objects out of the rebuild.
+
+Verification first checks the declared inputs and toolchain against the local snapshot. The normal Makefile builds the C bootstrap, emits scanner and driver C and links the mixed compiler. The helper checks each executable's version and target, hashes all four products and compares canonical bytes. Report fields never select programs, paths or flags. The temporary tree is removed on exit. It provides a clean build, with no isolation from malicious source code.
+
 ## Native distribution
 
 The C driver prints the embedded VERSION and linker target. tools/package.py checks that identity and stages the mixed executable, a digest, tools/manage.py and examples/distribution/hello.arn once for both formats. Each archive gets a SHA-256 checksum of its own compressed bytes. The installed compiler still invokes cc to build programs.
