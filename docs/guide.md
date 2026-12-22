@@ -2308,6 +2308,8 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
+Quoted-printable streams support MIME bodies on the mixed compiler and bootstrap. Use at most 76 bytes per encoded line before CRLF. Header encoded words, bare line endings and automatic text conversion are outside this profile.
+
 Use relative paths of up to 128 components and short read limits of 0–65,536 bytes. Fixtures cover regular files and implicit directories. Host handles opened earlier and subprocesses remain outside the tree. See the [fixture contract](./spec.html#in-memory-file-tests).
 
 Priority queues accept capacities from 1 to 65,536. Each queue accepts at most 2^63 − 1 insertions between empty states. Only the native mixed compiler and bootstrap support these calls.
@@ -3042,6 +3044,34 @@ IT'S SHOWTIME
 ```
 
 The last two arguments cap the bytes read and written. Give the encoder room for headers and a trailer even for empty input. To decompress, open a single gzip member as input and use ioGunzip with a limit on expanded bytes. For raw DEFLATE use ioDeflate and ioInflate. Check the call and both closes. A damaged trailer can fail after all bytes have been written. Discard the output on failure.
+
+## Encode a MIME body
+
+Run `build/arnie run examples/compression/quoted.arn` from the repository root. The input is a 13-byte record ending in LF. The space becomes =20 and LF becomes =0A, so `short=20record=0A` fits exactly in the 17-byte output budget. The example prints AFFIRMATIVE after both streams close successfully.
+
+```text
+DO IT LEARN IT WELL ENCODE() bool
+    STAY HERE R, OPEN = ioReader("examples/streams/record.txt")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE W, START = ioWriter("/dev/null")
+    WHAT IF THIS IS A DREAM START != NO CHANCE
+        STAY HERE _ = ioClose(R)
+        TAKE IT BACK NEGATIVE
+    STAY HERE ERR = ioQuotedEncode(R, W, 13, 17)
+    STAY HERE FINISH = ioClose(W)
+    STAY HERE DONE = ioClose(R)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM FINISH != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK DONE == NO CHANCE
+
+IT'S SHOWTIME
+    TALK TO THE HAND ENCODE()
+```
+
+Replace /dev/null with a fresh output path to keep the encoded body. To reverse the transfer, open that file as R, open a separate destination as W and call `ioQuotedDecode(R, W, 17, 13)`. Always check the transfer and both closes. Discard the destination on any error, since earlier lines may have been written.
 
 ## Use a zlib wrapper
 

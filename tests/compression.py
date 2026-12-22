@@ -154,6 +154,19 @@ IT'S SHOWTIME
                 b"\rX", b"\0", b"\x7f", b"\xff", b"a"*77, b"a"*76+b"="]:
         run(bad, "encoding", sanitized=True)
 
+    build("ioQuotedEncode")
+    small, first = run(raw, measure=True)
+    large, last = run(raw * 32, measure=True)
+    assert small == wire and quopri.decodestring(large) == raw * 32
+    assert last <= first + 4*1024*1024
+    print("quoted encode peak RSS", first, last)
+    build("ioQuotedDecode")
+    decoded, first = run(small, measure=True)
+    expanded, last = run(large, measure=True)
+    assert decoded == raw and expanded == raw * 32
+    assert last <= first + 4*1024*1024
+    print("quoted decode peak RSS", first, last)
+
     data = random.Random(52).randbytes(131072)
     for write, read, bits in [("ioGzip", "ioGunzip", 31), ("ioDeflate", "ioInflate", -15),
                               ("ioZlib", "ioUnzlib", 15)]:
@@ -219,7 +232,7 @@ IT'S SHOWTIME
                     assert checked == output
                     print(label, codec, round(16 / statistics.median(samples[1:]), 2), rss)
 
-for name in ("gzip", "zlib"):
+for name in ("gzip", "zlib", "quoted"):
     example = Path(f"examples/compression/{name}.arn")
     invoke("fmt", example, "--check")
     assert invoke("run", example) == Path(f"tests/output/{name}.txt").read_text()

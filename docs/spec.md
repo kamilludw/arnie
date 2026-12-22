@@ -607,6 +607,8 @@ The built-in enum IoError normally has six unit variants in order, Argument, Enc
 | ioReplace(string, bytes) | IoError? | Create a private temporary file in the same directory, write, close and rename over the destination. Empty or slash-terminated paths yield Path. Creation failures yield Open. Transfer, close or rename failures yield Write. |
 | ioTar([string], [bytes], [int], int, int), ioZip([string], [bytes], [int], int, int) | bytes, IoError? | Pack names, payloads and Unix permission modes in order. |
 | ioUntar(bytes, int, int), ioUnzip(bytes, int, int) | [string], [bytes], [int], IoError? | Validate a complete archive and return parallel entry lists. |
+| ioQuotedEncode(int, int, int, int) | IoError? | Encode a binary MIME body as quoted-printable. |
+| ioQuotedDecode(int, int, int, int) | IoError? | Decode a quoted-printable MIME body. |
 | ioZlib(int, int, int, int) | IoError? | Encode one zlib stream using default compression without a dictionary. |
 | ioUnzlib(int, int, int, int) | IoError? | Decode one zlib stream, checking its header and Adler-32 trailer. |
 | ioGzip(int, int, int, int), ioDeflate(int, int, int, int) | IoError? | Encode one gzip member or one raw DEFLATE stream. |
@@ -672,6 +674,14 @@ ZIP uses stored entries with CRC-32, DOS date 1980-01-01 at midnight, Unix creat
 On the mixed compiler and bootstrap, `ioReadLine(R, LIMIT)` removes LF and one immediately preceding CR. It preserves all other bytes including a final CR at EOF. Blank lines return empty bytes and true. A nonempty unterminated final line returns true once. EOF without data returns empty bytes and false. Check the error before using either result.
 
 Invalid limits, writers and unknown handles return Argument without consuming input. An oversized line returns Argument without a prefix after draining through LF or EOF. Subsequent reads start at the next line. Offsets count every consumed byte including delimiters and discarded data. Each LF advances the CSV line number. Transfer failure takes precedence over overflow and latches Read through close. Waiting for the terminator or EOF can block even after the limit is exceeded.
+
+Quoted-printable calls are effectful on the mixed compiler and bootstrap. Pass a reader, a separate writer and nonnegative input and output byte budgets from their current offsets. Empty input and exact fits succeed. Read through EOF, probing at the input limit without consuming the next byte. Invalid handles, reversed roles, negative limits and exceeded budgets return Argument. Withhold an entire output line fragment if it would exceed the budget. Offsets count bytes consumed and written. Read and Write failures latch through close. Check both closes and discard output after any error.
+
+Encode bytes 33 through 126 except equals literally. Encode everything else, including space, tab, CR and LF, as equals followed by two uppercase hex digits. Before a complete token would take a line past 75 bytes, append equals and CRLF. Add no final newline.
+
+Decode at most 76 bytes per physical line excluding CRLF. Accept literal ASCII 32 through 126 and tab. Equals introduces two hex digits of either case or, immediately before CRLF, a soft break that contributes no bytes. Preserve other CRLF pairs. Strip raw trailing spaces and tabs before hard breaks and EOF. Accept a final line without CRLF. Return Encoding for any invalid byte, malformed or incomplete escape, bare CR or LF, or excessive line length.
+
+Go's [mime/quotedprintable](https://pkg.go.dev/mime/quotedprintable) exposes a reader and a writer with an optional Binary mode. Arnie always treats line endings as binary input and transfers the body in one budgeted call. The caller retains both streams.
 
 Compression calls are effectful on the macOS mixed compiler and bootstrap. Pass a reader, a writer, a nonnegative input byte limit and a nonnegative output byte limit, in that order. Use distinct files. Both limits apply from the current offsets, including headers and trailers. Zero is valid. Exact fits succeed. The reader must reach EOF and can block waiting for it. At the input limit, a one-byte EOF probe pushes back any extra byte. Wrong handles, negative limits and exceeded budgets yield Argument. Invalid arguments transfer nothing. On failure offsets include whole input blocks already read and any output accepted. A block exceeding the output budget is withheld.
 

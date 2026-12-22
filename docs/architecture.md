@@ -557,6 +557,12 @@ The native checker shares the typed JSON call path and record offsets. It restri
 
 A seen bitmap serves both duplicate detection and cleanup. On failure the parser releases only completed string slots. On success the guarded result owns the record, or the issue call releases it immediately. A linear schema search for each key costs up to the number of fields times input bytes. Scratch space scales with field count and the largest string, plus the record and owned data. Encoding takes linear time and space in output bytes. File access stays in the host I/O calls.
 
+## Quoted-printable streams
+
+The host scan selects src/quoted.h after src/streams.h independently of zlib. Both signatures reuse the codec parameter list, effect check and optional IoError result. ioReadByte shares the stream cursor with other readers. The transfer counts each LF and uses ioSubmitBytes to update the writer offset.
+
+One 78-byte array holds a physical line including CRLF. Encoding reserves the last column for a soft break. Decoding remembers a pending CR and replaces escapes in place only after a physical line is complete. The output cursor never passes unread input. Processing is linear in body size with constant scratch space plus standard stream buffers.
+
 ## Stream compression
 
 The native host scan selects src/compression.h after src/streams.h and enables system zlib linking in the driver and manifest. Six host signatures share the ordinary effect check, argument ordering, optional error checks and broken pipe handling. No codec state escapes the call.

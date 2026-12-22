@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.93.1 · Quoted-printable streams
+
+[Encode a MIME body](./guide.html#encode-a-mime-body) with ioQuotedEncode and recover arbitrary bytes with ioQuotedDecode. The mixed compiler and bootstrap use binary line endings and enforce a 76-byte encoded line limit before CRLF. Existing calls and syntax are unchanged. Public IR and the independent compiler omit these operations.
+
+Run `build/arnie run examples/compression/quoted.arn` and `python3 tests/compression.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.93.0 · Compatibility tooling
 
 [Compare two releases](./guide.html#compare-two-releases) with `build/arnie compat examples/context.arn examples/compat/next.arn`. The mixed compiler and bootstrap compare checked public declarations, effects, exhaustive enum cases and module metadata. Both inputs must fit the 128-file inspection limit. The independent compiler, language syntax and existing reports are unchanged. Reproduce with `python3 tests/compat.py build/arnie --measure`.
