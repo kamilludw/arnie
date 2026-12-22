@@ -42,7 +42,7 @@ static bool has_archives, has_timed_capture;
 static bool has_pattern, has_glob;
 static bool has_fixtures, has_multipart, has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_request, has_sql, has_pool;
 static bool has_native;
-static bool has_compression, has_json_stream, has_xml, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
+static bool has_quoted, has_compression, has_json_stream, has_xml, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
 static void add_io_error(void) {
@@ -487,6 +487,7 @@ static void detect_host(const char *s, bool *host) {
         if (!strncmp(p+1,"Tar",3) || !strncmp(p+1,"Zip",3) ||
             !strncmp(p+1,"Untar",5) || !strncmp(p+1,"Unzip",5))
             *host = has_archives = has_lists = true;
+        if (!strncmp(p+1,"Quoted",6)) *host = has_quoted = has_streams = true;
         if (!strncmp(p+1,"Gzip",4) || !strncmp(p+1,"Gunzip",6) ||
             !strncmp(p+1,"Zlib",4) || !strncmp(p+1,"Unzlib",6) ||
             !strncmp(p+1,"Deflate",7) || !strncmp(p+1,"Inflate",7))
@@ -847,6 +848,12 @@ static void collect_records(void) {
             emit("enum { ARCH_NAME=%d, ARCH_DATA=%d, ARCH_MODE=%d };\n",STR,BYTES,INT);
             static const char *const chunks[] = {
 #include "../build/archives.inc"
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
+        if (has_quoted) {
+            static const char *const chunks[] = {
+#include "../build/quoted.inc"
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }

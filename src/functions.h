@@ -153,6 +153,8 @@ static Function *callable(const char *s) {
         {.name="ioZip",.arity=5,.params=pack,.results=read_file,.result_count=2},
         {.name="ioUntar",.arity=3,.params=unpack,.results=entries,.result_count=4},
         {.name="ioUnzip",.arity=3,.params=unpack,.results=entries,.result_count=4},
+        {.name="ioQuotedEncode",.arity=4,.params=codec},
+        {.name="ioQuotedDecode",.arity=4,.params=codec},
         {.name="ioGzip",.arity=4,.params=codec},
         {.name="ioGunzip",.arity=4,.params=codec},
         {.name="ioZlib",.arity=4,.params=codec},

@@ -71,7 +71,7 @@ def build(codec, limit=cap, output=cap, sanitize=False):
                         "-x", "c", "-", "-lz", "-o", exe], input=c, text=True, check=True)
     elif "--manifest" in sys.argv:
         report = json.loads(invoke("build", path, "-o", exe, "--manifest"))
-        assert "-lz" in report["toolchain"]["flags"]
+        assert ("-lz" in report["toolchain"]["flags"]) == (not codec.startswith("ioQuoted"))
     else:
         invoke("build", path, "-o", exe)
 
