@@ -5,13 +5,16 @@ import subprocess
 import tempfile
 import time
 
+# Resolve the toolchain before clearing the environment. Under make the
+# /usr/bin/cc shim can fail silently inside the checkout-denying sandbox.
+toolchain = Path(subprocess.check_output(["xcrun", "--find", "cc"], text=True).strip()).parent
+sdk = subprocess.check_output(["xcrun", "--show-sdk-path"], text=True).strip()
 root = Path.cwd()
 version = Path("VERSION").read_text().strip()
 name = f"arnie-{version}-macos-arm64"
 profile = '(version 1)(allow default)(deny file-read* file-write* (subpath (param "ROOT")))'
 
 probe = r"""
-trap 'echo "probe stopped at line $LINENO" >&2' EXIT
 test ! -r "$1/VERSION"
 shasum -a 256 -c "$2.sha256"
 case "$2" in
@@ -64,7 +67,6 @@ printf changed >>arnie
 reject remove
 test -f arnie
 test "$(cat neighbor)" = keep
-trap - EXIT
 """
 
 with tempfile.TemporaryDirectory() as dist:
@@ -79,6 +81,6 @@ with tempfile.TemporaryDirectory() as dist:
             start = time.monotonic()
             subprocess.run(["sandbox-exec", "-D", f"ROOT={root}", "-p", profile,
                             "/bin/sh", "-eu", "-c", probe, "sh", root, archive, name, version],
-                           cwd=home, env=dict(HOME=home, TMPDIR=home, PATH="/usr/bin:/bin"), check=True)
+                           cwd=home, env=dict(HOME=home, TMPDIR=home, SDKROOT=sdk, PATH=f"{toolchain}:/usr/bin:/bin"), check=True)
             print(f"{archive} {(Path(dist) / archive).stat().st_size} bytes, "
                   f"probe {time.monotonic() - start:.3f}s")
