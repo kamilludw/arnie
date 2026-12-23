@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.3 TCP listener restart
+
+On Darwin arm64 with Apple Clang 21, a fresh v0.99.2 archive passed `make verify` in 411.174 seconds. At dce9ea5, `make sanitize` passed in 535.001 seconds and the subsequent optimized `make verify` in 414.769 seconds. Each run emitted three existing probe.c warnings about redefining memcpy. These single elapsed measurements use Python time.monotonic and include concurrent host activity.
+
+Run `sh tests/milestones/0.99.3.sh "$PWD/build/arnie"` and repeat with build/bootstrap. Both previous drivers reported Open on restart after the server sent one byte and closed first. Both fixed drivers passed ten consecutive runs each, rebinding immediately after client EOF and closure of both remaining handles, then rejecting a duplicate listener with Open.
+
+At dce9ea5, `make bench BASELINE=/path/to/v0.99.2/build/arnie` took 2.110 seconds. Nine alternating pairs gave the following medians.
+
+| Workload | 0.99.2 (ms) | 0.99.3 (ms) |
+| --- | ---: | ---: |
+| Check 4,000 bindings | 3.4770 | 3.5195 |
+| Format 4,000 bindings | 10.4730 | 10.5415 |
+| Native build | 34.7142 | 34.7569 |
+| Run recurrence | 9.6007 | 9.6020 |
+
+Both outputs validated with 9,983 generated C bytes and 33,432 native bytes. Compiler size and check peak RSS were unchanged. Runtime peak RSS fell by 16,384 bytes. Both builds had high early runtime samples. The raw report showed no timing warnings. These workloads omit TCP.
+
 ## 0.99.2 SQLite schema changes
 
 On Darwin arm64 with Apple Clang 21, a fresh v0.99.1 archive passed `make verify` in 416.135 seconds. At 2b82fa8, `make sanitize` passed in 544.297 seconds and the subsequent optimized `make verify` in 422.020 seconds. All three emitted the same three existing probe.c warnings about redefining memcpy. These single elapsed measurements use Python time.monotonic and include concurrent host activity.
