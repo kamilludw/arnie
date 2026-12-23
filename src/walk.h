@@ -100,6 +100,9 @@ static int64_t walkEntry(void *context, String *path, mode_t mode) {
     String *kind = fileKind(mode);
     int64_t action = walkVisit(*(WalkVisitor *)context,path,kind);
     arc(kind,0);
+#ifdef ARNIE_EXITING
+    if (ARNIE_EXITING) return 2;
+#endif
     return action;
 }
 

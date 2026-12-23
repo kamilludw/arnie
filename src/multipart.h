@@ -106,6 +106,9 @@ static int multipartBody(Multipart *m, String *name, String *file, int64_t limit
             String *data = multipartString(chunk,used);
             int64_t status = multipartVisit(m->visit,name,file,data,next != 0);
             arc(data,0);
+#ifdef ARNIE_EXITING
+            if (ARNIE_EXITING) return 0;
+#endif
             if (status) {
                 m->error = ioArgumentError;
                 return 0;
