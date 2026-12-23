@@ -181,7 +181,47 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.97.0](0.97.0.md) | Conformance suite | 0.96.0 |
 | [0.98.0](0.98.0.md) | Release candidate one | 0.97.0 |
 | [0.99.0](0.99.0.md) | Release candidate two | 0.98.0 |
-| [1.0.0](1.0.0.md) | Stable language decision | 0.99.0 |
+| [0.99.1](0.99.1.md) | Loop discard bindings | 0.99.0 |
+| [0.99.2](0.99.2.md) | SQLite schema changes | 0.99.1 |
+| [0.99.3](0.99.3.md) | TCP listener restart | 0.99.2 |
+| [0.99.4](0.99.4.md) | Formatting nested modules | 0.99.3 |
+| [0.99.5](0.99.5.md) | Multiline expressions | 0.99.4 |
+| [0.99.6](0.99.6.md) | Explicit exit statements | 0.99.5 |
+| [0.99.7](0.99.7.md) | Named constants | 0.99.6 |
+| [0.99.8](0.99.8.md) | Escaping handle diagnostics | 0.99.7 |
+| [0.99.9](0.99.9.md) | Short-circuit error guards | 0.99.8 |
+| [0.99.10](0.99.10.md) | Explicit result forwarding | 0.99.9 |
+| [0.99.11](0.99.11.md) | Stable error matching | 0.99.10 |
+| [0.99.12](0.99.12.md) | Explicit failure messages | 0.99.11 |
+| [0.99.13](0.99.13.md) | Integer bit operations | 0.99.12 |
+| [0.99.14](0.99.14.md) | Immutable list replacement | 0.99.13 |
+| [0.99.15](0.99.15.md) | Unique map replacement | 0.99.14 |
+| [0.99.16](0.99.16.md) | Lists of maps | 0.99.15 |
+| [0.99.17](0.99.17.md) | Strict SQLite identifiers | 0.99.16 |
+| [0.99.18](0.99.18.md) | SQLite connection policies | 0.99.17 |
+| [0.99.19](0.99.19.md) | SQLite constraint reporting | 0.99.18 |
+| [0.99.20](0.99.20.md) | SQLite typed values | 0.99.19 |
+| [0.99.21](0.99.21.md) | Child process input | 0.99.20 |
+| [0.99.22](0.99.22.md) | Repeated HTTP headers | 0.99.21 |
+| [0.99.23](0.99.23.md) | Listener error recovery | 0.99.22 |
+| [0.99.24](0.99.24.md) | HTTP error responses | 0.99.23 |
+| [0.99.25](0.99.25.md) | Configurable body limits | 0.99.24 |
+| [0.99.26](0.99.26.md) | Handler failure isolation | 0.99.25 |
+| [0.99.27](0.99.27.md) | Bounded request concurrency | 0.99.26 |
+| [0.99.28](0.99.28.md) | SHA-256 digests | 0.99.27 |
+| [0.99.29](0.99.29.md) | HMAC authentication | 0.99.28 |
+| [0.99.30](0.99.30.md) | Constant-time comparison | 0.99.29 |
+| [0.99.31](0.99.31.md) | Password hashing and verification | 0.99.30 |
+| [0.99.32](0.99.32.md) | Independent diagnostics | 0.99.31 |
+| [0.99.33](0.99.33.md) | Diagnostic priority | 0.99.32 |
+| [0.99.34](0.99.34.md) | Formatter stability at scale | 0.99.33 |
+| [0.99.35](0.99.35.md) | Incremental import invalidation | 0.99.34 |
+| [0.99.36](0.99.36.md) | Checked IR constant folding | 0.99.35 |
+| [0.99.37](0.99.37.md) | Redundant bounds checks | 0.99.36 |
+| [0.99.38](0.99.38.md) | ARC lifetime verification | 0.99.37 |
+| [0.99.39](0.99.39.md) | Raster decode memory | 0.99.38 |
+| [0.99.40](0.99.40.md) | Conformance coverage expansion | 0.99.39 |
+| [1.0.0](1.0.0.md) | Stable language decision | 0.99.40 |
 
 Follow the [C-led roadmap](../docs/roadmap.md) throughout the queue. Keep the mixed compiler and C bootstrap in production and the independent compiler opt-in. Shipping 1.0.0 requires a separate maintainer decision.
 
