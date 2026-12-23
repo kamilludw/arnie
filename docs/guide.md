@@ -31,7 +31,7 @@ IT'S SHOWTIME
     TALK TO THE HAND 2 + 3 * 4
 ```
 
-The program prints 14. A compiler that evaluates strictly left to right would print 20. Look for a run divergence with stdout values of `["14\n", "20\n"]`. Exit 1 means differences. Exit 2 means the run could not finish, for example because the optional independent compiler lacks `check FILE --json`. Use the existing `arnie conformance` command for differential checks.
+The program prints 14. A compiler that evaluates strictly left to right would print 20. Look for a run divergence with stdout values of `["14\n", "20\n"]`. Malformed diagnostics appear verbatim in the report, even when only an optional field contains an invalid number. Exit 1 means differences. Exit 2 means the run could not finish, for example because the optional independent compiler lacks `check FILE --json`. Use the existing `arnie conformance` command for differential checks.
 
 ## Verify a release rebuild
 
@@ -55,6 +55,15 @@ To **generate** the release attachment, use the same extraction and make steps i
 build/arnie provenance . > ../provenance-0.96.0.json
 build/arnie provenance . --verify ../provenance-0.96.0.json
 ```
+
+To distinguish malformed input from a mismatch, try this from the source root.
+
+```sh
+printf '%s\n' '{"schema":NaN}' > build/invalid-report.json
+build/arnie provenance . --verify build/invalid-report.json
+```
+
+The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
 For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.96.0.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Only the command above compares the rebuild.
 

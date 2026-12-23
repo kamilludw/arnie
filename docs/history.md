@@ -10,7 +10,7 @@ section: RELEASES
 
 [Check a compiler against fixed results](./guide.html#check-a-compiler-against-fixed-results) with `make` and `build/arnie conformance --frozen build/bootstrap`. Repeat with build/arnie. Run `build/arnie run examples/distribution/frozen.arn` to see the expected result of 14.
 
-Suite 1 freezes ten single-file syntax, typing, runtime and formatter cases. It requires Python 3 and a trusted compiler with version 2 JSON checks. The optional independent compiler lacks that interface. Syntax and the differential conformance command stay unchanged.
+Suite 1 freezes ten single-file syntax, typing, runtime and formatter cases. It requires Python 3 and a trusted compiler with version 2 JSON checks. The optional independent compiler lacks that interface. Syntax and the differential conformance command stay unchanged. Both drivers now reject nonfinite JSON constants. Malformed provenance returns 2, valid mismatches still return 1 and malformed frozen diagnostics count as differences.
 
 ## 0.96.0 · Release provenance
 
