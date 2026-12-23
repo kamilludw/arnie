@@ -109,7 +109,7 @@ test: build/arnie build/independent
 	sh tests/milestones/0.99.0.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.99.0.sh "$(CURDIR)/build/independent"
 	build/arnie fmt examples/distribution/recovery.arn --check
-	build/arnie run examples/distribution/recovery.arn | cmp - tests/output/recovery.txt
+	build/arnie run examples/distribution/recovery.arn | cmp - tests/output/package_recovery.txt
 	sh tests/milestones/0.98.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.98.0.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/distribution/candidate.arn --check
