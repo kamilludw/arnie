@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.5 Multiline expressions
+
+On Darwin arm64 with Apple Clang 21, a fresh v0.99.4 archive passed `make verify` in 503.141 seconds. The first sanitizer run stopped at 460.973 seconds when historical parity caught mismatched E008 columns for nested interpolation. At 1b8c4e2, `make sanitize` passed in 613.898 seconds, optimized `make verify` in 548.658 seconds and `python3 tools/release.py --gate` in 5.994 seconds. Each full suite emitted three existing probe.c warnings for redefining memcpy. These are single Python time.monotonic measurements with concurrent host activity.
+
+Run `sh tests/milestones/0.99.5.sh "$PWD/build/arnie"` and `python3 tests/multiline.py build/arnie`, then repeat with build/bootstrap. Both previous drivers printed 42 on one line and gave E004 at 2:23 on the split expression. Both fixed drivers matched native output, retained comments through two formatting passes and reported physical positions for LF and CRLF. The historical parity suite passed all 78 inputs. Separately, running tests/parity.py directly on current examples found ten pre-existing stderr differences on five registry and vendor files. The same five files reproduce all ten differences on v0.99.4.
+
+At 1b8c4e2, `make bench BASELINE=/path/to/v0.99.4/build/arnie` took 2.029 seconds. Nine alternating pairs gave these medians.
+
+| Workload | 0.99.4 (ms) | 0.99.5 (ms) |
+| --- | ---: | ---: |
+| Check 4,000 bindings | 3.4501 | 3.8868 |
+| Format 4,000 bindings | 10.1607 | 10.7191 |
+| Native build | 33.8435 | 34.3689 |
+| Run recurrence | 9.6058 | 9.6776 |
+
+The checker and formatter medians rose 12.7% and 5.5%. Both validated outputs with 9,983 generated C bytes and 33,432 native bytes. The compiler grew by 480 bytes. Check peak RSS rose by 16,384 bytes and runtime peak RSS fell by 16,384 bytes. The raw report showed high early runtime samples on both builds and no timing warnings. The standard workload exercises layout scanning on single-line statements and omits long continuations.
+
 ## 0.99.4 Formatting nested modules
 
 On Darwin arm64 with Apple Clang 21, a fresh v0.99.3 archive passed `make verify` in 474.930 seconds. At f5baca8, `make sanitize` passed in 523.709 seconds and optimized `make verify` in 408.976 seconds. Each emitted three existing probe.c warnings about redefining memcpy. These single elapsed measurements use Python time.monotonic and include concurrent host activity.
