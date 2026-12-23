@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.98.0 Release candidate one
+
+Run `python3 tests/candidate.py /path/to/v0.97.0/build/arnie build/arnie` on Darwin arm64 with Apple Clang 21. The three stages took 21.252 seconds together. Each row includes a fresh native build. The service test starts twice, checks invalid settings and forces a 503 with a SQLite write lock. The compiler test regenerates the scanner and driver, links the mixed compiler and checks all ten frozen cases.
+
+| Project | Previous (s) | Candidate (s) | Rollback (s) |
+| --- | ---: | ---: | ---: |
+| Argument reader and formatter | 0.204 | 0.168 | 0.214 |
+| HTTP and SQLite service | 0.469 | 0.336 | 0.456 |
+| Compiler | 6.443 | 6.731 | 6.209 |
+
+All native programs worked. The only incompatibility was formatter argument order on 0.97.0. Both previous and rollback runs stopped the CLI probe at the expected usage error on `fmt --report.arn --stdout`. The candidate also completed the remaining flag checks. These single runs measure different amounts of work. Rollback selects the old tool with fresh state.
+
+With Python time.monotonic, a v0.97.0 archive passed `make verify` in 443.451 seconds. At bf86bf4, `make sanitize` passed in 658.378 seconds and the subsequent optimized `make verify` in 532.991 seconds. All three emitted the same three existing probe.c warnings about redefining memcpy. Release replay passed in 5.987 seconds.
+
+At bf86bf4, `make bench BASELINE=/path/to/v0.97.0/build/arnie` took 2.082 seconds. Nine paired samples gave previous and candidate medians in milliseconds of 3.5616 and 3.5482 checking 4,000 bindings, 10.6018 and 10.4587 formatting, 35.1402 and 35.2797 building and 9.7329 and 9.8458 executing. Both validated outputs with 9,983 generated C bytes and 33,432 native bytes. Neither peak RSS rose. The raw report showed early runtime outliers for both builds and no timing warnings.
+
 ## 0.97.0 Conformance suite
 
 On Darwin arm64 with Apple Clang 21, run `build/arnie conformance --frozen build/arnie` and repeat with build/bootstrap as the final argument. At 5670ec9, after one warmup for each, medians over five runs were 387.479 and 390.888 ms respectively. Both produced the expected empty divergence list for ten cases. Each run includes Python startup, 18 child commands, four native builds and program execution. The two builds share C checking and emission. These figures describe short single-file inputs under concurrent load.
