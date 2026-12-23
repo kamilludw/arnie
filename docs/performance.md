@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.1 Loop discard bindings
+
+On Darwin arm64 with Apple Clang 21, a fresh v0.99.0 archive passed `make verify` in 556.397 seconds. At 2bd6e16, `make sanitize` passed in 672.604 seconds and the following optimized `make verify` in 533.877 seconds. All three emitted the same three existing probe.c warnings for redefining memcpy. These single elapsed times use Python time.monotonic and include concurrent host activity.
+
+Run `sh tests/loop_discards.sh "$PWD/build/arnie"` and repeat with build/bootstrap. Both drivers produced the expected output and diagnostics. Generated C under ASan and UBSan finished with zero live ARC objects after snapshot replacement, nested loops, continue, break and return.
+
+At 2bd6e16, `make bench BASELINE=/path/to/v0.99.0/build/arnie` took 2.082 seconds. Nine alternating pairs gave these median times.
+
+| Workload | 0.99.0 (ms) | 0.99.1 (ms) |
+| --- | ---: | ---: |
+| Check 4,000 bindings | 3.3918 | 3.5226 |
+| Format 4,000 bindings | 10.2555 | 10.2487 |
+| Native build | 34.4923 | 34.1780 |
+| Run recurrence | 9.5949 | 9.7767 |
+
+Both validated outputs with 9,983 generated C bytes and 33,432 native bytes. Compiler size and check peak RSS were unchanged. Runtime peak RSS fell by 16,384 bytes. The raw report showed early runtime outliers for both compilers and no timing warnings. These workloads omit loop discards.
+
 ## 0.99.0 Release candidate two
 
 On Darwin arm64 with Apple Clang 21, run `python3 tests/recovery.py /path/to/v0.98.0/source` from the candidate root after building both compilers. The complete run took 2.241 seconds, including packaging. The tar.gz and ZIP rehearsals took 0.932 and 0.962 seconds. Each verified both checksums, installed the candidate from scratch, rejected an occupied destination, switched from 0.98.0 to 0.99.0 and recovered the previous installation after the candidate refused to replace itself. All four smoke builds per format printed Ready.
