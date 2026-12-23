@@ -45,3 +45,13 @@ static void unwind(void) {
     drop_temporaries(0);
     drop_locals(0);
 }
+
+// An element expression can exit before the literal is complete. Keep one
+// owner slot pointing to the most recent version across subsequent elements.
+static void literal_owner(int *slot, Value collection) {
+    if (!has_exit || !output) return;
+    if (*slot < 0) {
+        *slot = owner_count;
+        temporary(collection);
+    } else owners[*slot] = collection;
+}

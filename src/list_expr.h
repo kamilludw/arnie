@@ -1,5 +1,6 @@
 // A list type is LIST plus a non-optional scalar or nominal type index.
 static Value list_literal(Type context) {
+    int slot = -1;
     Value a = {.type=context,.id=++temp};
     emit("List v%d = {0};\n",a.id);
     if (take("]")) {
@@ -17,11 +18,12 @@ static Value list_literal(Type context) {
                  next,a.id,item.id,item.id,item.type);
             ownership(a,false);
             a.id = next;
+            literal_owner(&slot, a);
             first = false;
         } while (take(","));
         if (!take("]")) fail(5,"expected ']' after elements");
     }
-    temporary(a);
+    if (slot < 0) temporary(a);
     return a;
 }
 

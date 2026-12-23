@@ -18,17 +18,19 @@ static Value set_update(Value a, Value item, SetOp op) {
 }
 
 static Value set_literal(Value a, Value item) {
+    int slot = -1;
     if (item.type >= FLOAT) fail(10,"expected int, bool, string or bytes set element");
     a.type = SET+item.type;
     for (;;) {
         Value next = set_update(a,item,SET_ADD);
         ownership(a,false);
         a = next;
+        literal_owner(&slot, a);
         if (!take(",")) break;
         item = read_value(expr(1));
     }
     if (!take("}")) fail(5,"expected '}' after set elements");
-    temporary(a);
+    if (slot < 0) temporary(a);
     return a;
 }
 

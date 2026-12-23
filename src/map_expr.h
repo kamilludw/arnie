@@ -13,6 +13,7 @@ static Value map_insert(Value m, Value key, Value item) {
 }
 
 static Value map_literal(Type context) {
+    int slot = -1;
     Value m = {.type=VOID,.id=++temp};
     emit("Map v%d = {0};\n",m.id);
     if (take("}")) {
@@ -29,10 +30,11 @@ static Value map_literal(Type context) {
             Value next = map_insert(m,key,read_value(expr(1)));
             ownership(m,false);
             m = next;
+            literal_owner(&slot, m);
         } while (take(","));
         if (!take("}")) fail(5,"expected '}' after map entries");
     }
-    temporary(m);
+    if (slot < 0) temporary(m);
     return m;
 }
 
