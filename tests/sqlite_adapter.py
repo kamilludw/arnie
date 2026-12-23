@@ -89,15 +89,19 @@ with tempfile.TemporaryDirectory() as directory:
     def invoke(*args):
         return subprocess.check_output([compiler, args[0], path, *args[1:]], text=True)
 
+    def run_checked():
+        code = invoke("emit-c")
+        subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                        "-DARNIE_ARC_STATS", "-x", "c", "-", "-lsqlite3", "-o", exe],
+                       input=code, text=True, check=True)
+        result = subprocess.run([exe], cwd=root, capture_output=True, text=True, check=True)
+        assert " live=0 live_bytes=0 " in result.stderr and len(result.stderr.splitlines()) == 1, result
+        return result
+
     path.write_text(invoke("fmt", "--stdout"))
     assert invoke("fmt", "--stdout") == path.read_text()
-    code = invoke("emit-c")
-    subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
-                    "-DARNIE_ARC_STATS", "-x", "c", "-", "-lsqlite3", "-o", exe],
-                   input=code, text=True, check=True)
-    result = subprocess.run([exe], cwd=root, capture_output=True, text=True, check=True)
+    result = run_checked()
     assert result.stdout == "2\n1\n7\nAFFIRMATIVE\n", result
-    assert " live=0 live_bytes=0 " in result.stderr and len(result.stderr.splitlines()) == 1, result
     with sqlite3.connect(root / "notes.db") as db:
         assert db.execute("select * from notes").fetchall() == [(7, "'; drop table notes é")]
     if "--manifest" in sys.argv:
@@ -132,6 +136,59 @@ with tempfile.TemporaryDirectory() as directory:
         TALK TO THE HAND E == NO CHANCE
 """)
         assert invoke("run") == ("AFFIRMATIVE\n" * 64 + "1\nAFFIRMATIVE\n" if count == 64 else "NEGATIVE\n")
+
+    # Exercise the native adapter against a second SQLite database with the same seed rows.
+    reference = sqlite3.connect(":memory:")
+    setup = [
+        "CREATE TABLE notes(id INTEGER PRIMARY KEY) STRICT",
+        "INSERT INTO notes VALUES(1)",
+        "CREATE TABLE scores(id INTEGER)",
+        "INSERT INTO scores VALUES(2)",
+    ]
+    valid = [
+        "/* migrate */ ; -- v2\n AlTeR/**/TABLE notes ADD COLUMN body TEXT DEFAULT 'new'; ",
+        "ALTER TABLE scores ADD COLUMN points INTEGER DEFAULT 0 CHECK(points >= 0)",
+    ]
+    invalid = [
+        ("ALTER TABLE scores ADD bad INTEGER DEFAULT -1 CHECK(bad >= 0)", "Write"),
+        ("INSERT INTO scores VALUES(3, -1)", "Write"),
+        ("ALTER TABLE notes ADD COLUMN", "Open"),
+        ("ALTER TABLE notes ADD other TEXT; DELETE FROM notes", "Argument"),
+        ("SELECT * FROM notes WHERE 0", "Argument"),
+        ("EXPLAIN ALTER TABLE notes ADD other TEXT", "Argument"),
+        ("/* ALTER TABLE */ INSERT INTO notes VALUES(3,'other') RETURNING id", "Argument"),
+        ("WITH data AS (SELECT 1) UPDATE notes SET body = 'edited' RETURNING body", "Argument"),
+        ("DELETE FROM scores RETURNING points", "Argument"),
+        ("INSERT INTO scores VALUES(?, 0)", "Argument"),
+    ]
+    for query in setup + valid:
+        reference.execute(query)
+    for query, error in invalid[:2]:
+        try:
+            reference.execute(query)
+        except sqlite3.DatabaseError:
+            continue
+        raise AssertionError(query)
+
+    lines = ["IT'S SHOWTIME", '    STAY HERE DB, OPEN = ioSqlOpen("schema.db")',
+             "    WHAT IF THIS IS A DREAM OPEN == NO CHANCE"]
+    for index, (sql, error) in enumerate([(q, None) for q in setup + valid] + invalid):
+        name = f"RESULT_{index}"
+        lines.append(f"        STAY HERE {name} = ioSqlExec(DB, {json.dumps(sql)})")
+        if error:
+            lines.append(f"        WHAT IF THIS IS A DREAM {name} != NO CHANCE")
+            lines.append(f"            TALK TO THE HAND {name} == IoError.{error}")
+        else:
+            lines.append(f"        TALK TO THE HAND {name} == NO CHANCE")
+    lines.append("        TALK TO THE HAND ioClose(DB) == NO CHANCE")
+    path.write_text("\n".join(lines) + "\n")
+    assert invoke("fmt", "--stdout") == path.read_text()
+    result = run_checked()
+    assert result.stdout == "AFFIRMATIVE\n" * (len(setup + valid + invalid) + 1), result
+    with sqlite3.connect(root / "schema.db") as actual:
+        for query in ["SELECT sql FROM sqlite_schema ORDER BY name", "SELECT * FROM notes", "SELECT * FROM scores"]:
+            assert actual.execute(query).fetchall() == reference.execute(query).fetchall(), query
+    reference.close()
 
 example = Path("examples/database/ledger.arn")
 subprocess.run([compiler, "fmt", example, "--check"], check=True)

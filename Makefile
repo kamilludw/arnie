@@ -105,6 +105,8 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.2.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.2.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.99.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.1.sh "$(CURDIR)/build/bootstrap"
 	sh tests/loop_discards.sh "$(CURDIR)/build/arnie"
