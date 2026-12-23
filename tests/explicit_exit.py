@@ -145,6 +145,31 @@ IT'S SHOWTIME
     TALK TO THE HAND "unexpected"
 """, 4)
 
+    def test_walk(self):
+        (self.root / "files").mkdir()
+        for name in ["a", "b"]:
+            (self.root / "files" / name).touch()
+        self.sanitized("""DO IT LEARN IT WELL STOP(PATH: string, _: string) int
+    TALK TO THE HAND PATH
+    HASTA LA VISTA, BABY 5
+
+IT'S SHOWTIME
+    STAY HERE _, _ = ioWalk("files", 1, 2, STOP)
+""", 5, "a\n")
+
+    def test_multipart(self):
+        data = Path(__file__).resolve().parents[1] / "examples/network/form.bin"
+        (self.root / "form.bin").write_bytes(data.read_bytes())
+        self.sanitized("""DO IT LEARN IT WELL STOP(NAME: string, _: string, _: bytes, _: bool) int
+    TALK TO THE HAND NAME
+    HASTA LA VISTA, BABY 6
+
+IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("form.bin")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE _, _ = ioMultipart(R, "demo", 4096, 512, 16384, STOP)
+""", 6, "title\n")
+
     def test_test_case(self):
         self.source.write_text("""COME OVER AND FIND OUT "first"
     HASTA LA VISTA, BABY 0
