@@ -170,6 +170,17 @@ IT'S SHOWTIME
         STAY HERE _, _ = ioMultipart(R, "demo", 4096, 512, 16384, STOP)
 """, 6, "title\n")
 
+    def test_partial_collections(self):
+        for expression in ['[string.concat("a", "b"), STOP()]',
+                           '{"a": string.concat("a", "b"), "b": STOP()}',
+                           '{string.concat("a", "b"), STOP()}']:
+            with self.subTest(expression=expression):
+                self.sanitized("""DO IT LEARN IT WELL STOP() string
+    HASTA LA VISTA, BABY 11
+
+IT'S SHOWTIME
+    STAY HERE _ = """ + expression + "\n", 11, "")
+
     def test_test_case(self):
         self.source.write_text("""COME OVER AND FIND OUT "first"
     HASTA LA VISTA, BABY 0
