@@ -499,7 +499,7 @@ int main(int argc, char **argv) {
         argc = 3;
     }
     bool fmt = argc>=3 && !strcmp(argv[1],"fmt");
-    bool before = fmt && argc==4 && !strncmp(argv[2],"--",2);
+    bool before = fmt && argc==4 && (!strcmp(argv[2],"--check") || !strcmp(argv[2],"--stdout"));
     const char *flag = fmt && argc==4 ? argv[before ? 2 : 3] : "";
     dry = !strcmp(flag,"--check");
     driver_source = argc==3 && !strcmp(argv[1],"fmt-driver");
