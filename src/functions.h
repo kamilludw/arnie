@@ -1041,13 +1041,11 @@ static Value callback_argument(Type t, bool mapping) {
 // consumes its status. The dummy result is never observed by Arnie code.
 static void exit_frame(void) {
     if (!output) return;
-    int saved = owner_count;
     if (captures) {
         // Lambda parameters and captures are borrowed from the caller.
         if (has_streams) emit("ioCleanup(ioMark);\n");
         drop_temporaries(captures->owner_base);
     } else unwind();
-    owner_count = saved; // Keep the normal path intact after a conditional exit.
     if (!current) emit("goto finish;\n");
     else if (current->result_count) emit("return (Results%d){0};\n",current->id);
     else if (current->result == VOID) emit("return;\n");
@@ -1057,7 +1055,9 @@ static void exit_frame(void) {
 static void propagate_exit(void) {
     if (!has_exit || !output) return;
     emit("if(ARNIE_EXITING){\n");
+    int saved = owner_count;
     exit_frame();
+    owner_count = saved; // Keep the normal path intact.
     emit("}\n");
 }
 
@@ -1269,7 +1269,7 @@ static void return_statement(void) {
     int result = temp;
     int n = current->result_count ? current->result_count : 1;
     // A later result expression can exit before the tuple is returned.
-    Value *pending = has_exit && output && n>1 ? resize(NULL,0,n,sizeof *pending) : NULL;
+    Value *pending = NULL;
     for (int i=0; i<n; i++) {
         if ((i && !take(",")) || !more()) fail(22,"too few return values");
         Type t = current->result_count ? current->results[i] : current->result;
@@ -1280,6 +1280,7 @@ static void return_statement(void) {
         if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
         if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
+        if (!i && has_exit && output && n>1) pending = resize(NULL,0,n,sizeof *pending);
         if (pending) pending[i] = v;
         else ownership(v,true);
         if (i == n-1) {
