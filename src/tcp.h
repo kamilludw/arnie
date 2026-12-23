@@ -42,7 +42,10 @@ static IoHandle ioTcpListen(int64_t port) {
     if (port < 0 || port > 65535) return (IoHandle){0,ioArgumentError};
     struct sockaddr_in a = tcpAddress(port);
     int fd = socket(AF_INET,SOCK_STREAM,0);
-    if (!tcpPrepare(fd) || bind(fd,(struct sockaddr *)&a,sizeof a) || listen(fd,16))
+    // Allow restart during TIME_WAIT while keeping active listeners exclusive.
+    int reuse = 1;
+    if (!tcpPrepare(fd) || setsockopt(fd,SOL_SOCKET,SO_REUSEADDR,&reuse,sizeof reuse) ||
+        bind(fd,(struct sockaddr *)&a,sizeof a) || listen(fd,16))
         return tcpFail(fd,ioOpenError);
     return tcpOwn(fd,1);
 }
