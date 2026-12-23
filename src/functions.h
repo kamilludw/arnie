@@ -30,6 +30,8 @@ static Function *lookup_in(int owner, const char *s) {
 
 static Function *lookup(const char *s) { return lookup_in(module,s); }
 
+#include "constants.h"
+
 #include "native.h"
 static bool driver_source;
 
@@ -591,6 +593,7 @@ static void signature(Implementation *block) {
         if (!abstract) block->size++;
     } else {
         f->public = exported;
+        check_constant_name(module,f->name,f->decl);
         int type = type_index(module,f->name);
         if (type >= 0) diagnostic(9,f->decl,records[type].decl,"function shadows type");
         if (imported(module,f->name)) fail(9,"function shadows import");
@@ -663,6 +666,7 @@ static void collect(void) {
     next_line();
     while (level >= 0) {
         if (level) fail(2,"unexpected top-level indentation");
+        if (take(CONSTANT_KEYWORD)) { collect_constant(); next_line(); continue; }
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         if (take("TRUST ME") || take("YOU ARE JOHN CONNOR")) {
             if (block >= block_count) fail(17,"unknown interface");
@@ -699,6 +703,7 @@ static void collect(void) {
         if (level != 1) fail(2,"expected an indented block");
         while (level > 0) next_line();
     }
+    evaluate_constants();
     validate_interfaces();
     // Handles stay on the declaring stack. Only the earliest cutoff crosses a join.
     if (has_deadlines)
@@ -734,6 +739,7 @@ static void collect(void) {
         Function *f = &functions[i];
         int owner = inputs[origin(f->decl.line)].module;
         for (int j=0; j<f->arity; j++) {
+            check_constant_name(owner,f->params[j].name,f->params[j].decl);
             Function *prior = lookup_in(owner,f->params[j].name);
             if (prior) diagnostic(9,f->params[j].decl,prior->decl,"parameter shadows a function");
             int type = type_index(owner,f->params[j].name);
@@ -1208,7 +1214,14 @@ static Value module_call(char *alias, char *start, bool statement, int targets, 
     Import *edge = imported(module,alias);
     if (!take(".")) fail(3,"expected qualified name");
     char key[64];
+    spaces();
+    char *member = cur;
     name(key);
+    Constant *c = constant_in(edge->target,key);
+    if (c && !targets) {
+        edge->used = true;
+        return read_constant(c,expression(member),statement);
+    }
     Function *f = lookup_in(edge->target,key);
     if (!f) fail(19,"unknown module function");
     if (!f->public) fail(7,"private function");

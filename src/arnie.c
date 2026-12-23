@@ -19,6 +19,7 @@ static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
 static bool native_profile, execution_trace, has_exit;
+#define CONSTANT_KEYWORD "JUDGMENT DAY IS INEVITABLE"
 #define EXIT_KEYWORD "HASTA LA VISTA, BABY"
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_media, has_cookies, has_mail, has_html, has_regex, has_fields, has_raster, has_ip, has_bases, has_clocks, has_zones, has_random;
@@ -428,7 +429,7 @@ static void next_line(void) {
                 spaces();
                 char *start = cur;
                 if (!(take("LEARN IT WELL") || take("DO IT") || take("WHAT'S IN THIS") ||
-                      take("WHAT THE HELL ARE YOU") || take("TRUST ME")))
+                      take("WHAT THE HELL ARE YOU") || take("TRUST ME") || take(CONSTANT_KEYWORD)))
                     fail(3,"expected public function or type");
                 cur = start;
             }
@@ -981,14 +982,14 @@ static int deadline_handle(void) {
 }
 
 static Value atom(Type context) {
-    if (take("{")) return map_literal(context);
-    if (take("[")) return list_literal(context);
+    if (!evaluating && take("{")) return map_literal(context);
+    if (!evaluating && take("[")) return list_literal(context);
     if (take("(")) {
         Value v = expected_expr(1,context);
         if (!take(")")) fail(5, "missing closing parenthesis");
         return v;
     }
-    if (take("NO CHANCE")) return (Value){.type=ABSENT};
+    if (!evaluating && take("NO CHANCE")) return (Value){.type=ABSENT};
     if (take("AFFIRMATIVE")) return number(1, BOOL);
     if (take("NEGATIVE")) return number(0, BOOL);
     if (take("!")) {
@@ -1004,6 +1005,7 @@ static Value atom(Type context) {
     if (isdigit((unsigned char)*cur)) {
         char *dot = cur + strspn(cur,"0123456789");
         if (*dot == '.' && dot[1] != '.') {
+            if (evaluating) fail(10,"expected an int or bool constant");
             char *end = dot + 1 + strspn(dot+1,"0123456789");
             if (end == dot+1) fail(5,"expected digits after decimal point");
             double x = strtod(cur,&cur);
@@ -1028,6 +1030,7 @@ static Value atom(Type context) {
         }
         return arithmetic(number(0, INT), '-', a, prefix);
     }
+    if (evaluating) return constant_reference();
     if (take("\"")) return string_expression(prefix);
     if (take("set") && take(".") && !imported(module,"set")) {
         static const char *ops[] = {"length","add","delete","contains","union","intersection","difference"};
@@ -1114,6 +1117,8 @@ static Value atom(Type context) {
     else reference_name(s);
     if (imported(module,s)) return module_call(s,start,false,0,NULL);
     if (take("(")) return call(s,start,false,0);
+    Constant *c = constant_in(module,s);
+    if (c) return read_constant(c,span(start,strlen(s)),false);
     Local *l = find(s);
     if (!l) l = capture(captures,s,span(start,strlen(s)));
     if (!l) diagnostic(7,span(start,strlen(s)),none, "unknown local");
@@ -1144,7 +1149,7 @@ static Value expected_expr(int min, Type context) {
     spaces();
     char *start = cur;
     Value a = atom(context);
-    for (;;) {
+    while (!evaluating) {
         if (take("[")) { a = subscript(a,start); continue; }
         if (cur[0] != '.' || cur[1] == '.') break;
         cur++;
@@ -1184,7 +1189,8 @@ static Value expected_expr(int min, Type context) {
             expect(b,BOOL);
             drop_temporaries(base);
             emit("v%d = v%d; }\n",id,b.id);
-            a = (Value){BOOL,id,false,0,none,0};
+            bool result = i ? a.value && b.value : a.value || b.value;
+            a = (Value){BOOL,id,evaluating,result,none,0};
         } else if (prec[i] == 3) {
             if (compared) fail(10,"comparisons cannot chain");
             compared = true;
@@ -1209,7 +1215,12 @@ static Value expected_expr(int min, Type context) {
                 emit("int64_t v%d = %sequal%s(v%d,v%d);\n",id,*op == '!' ? "!" : "",ctype_name(a.type),a.id,b.id);
             else if (buffer_type(a.type)) emit("int64_t v%d = %ssame(v%d,v%d);\n",id,*op == '!' ? "!" : "",a.id,b.id);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
-            a = (Value){BOOL,id,false,0,none,0};
+            if (evaluating) {
+                int64_t x = a.value, y = b.value;
+                bool result = i == 2 ? x == y : i == 3 ? x != y : i == 4 ? x <= y :
+                              i == 5 ? x >= y : i == 6 ? x < y : x > y;
+                a = number(result,BOOL);
+            } else a = (Value){BOOL,id,false,0,none,0};
         } else {
             Value b = expr(prec[i]+1);
             a = arithmetic(a,*op,b,start);
@@ -1220,6 +1231,7 @@ static Value expected_expr(int min, Type context) {
 }
 
 static void check_name(const char *s, Span decl) {
+    check_constant_name(module,s,decl);
     int type = type_index(module,s);
     if (type >= 0) diagnostic(9,decl,records[type].decl,"local shadows type");
     if (imported(module,s)) diagnostic(9,decl,none,"local shadows import");
@@ -1462,6 +1474,8 @@ static void assign(void) {
     Local *l = find(s);
     if (imported(module,s)) { module_call(s,start,true,0,NULL); return; }
     if (take("(")) { call(s,start,true,0); return; }
+    Constant *c = constant_in(module,s);
+    if (c) read_constant(c,span(start,strlen(s)),true);
     if (!l) diagnostic(7,span(start,strlen(s)),none,"unknown assignment target");
     binding_site(span(start,strlen(s)),l->v.at,false);
     if (l->queue) diagnostic(10,span(start,strlen(s)),l->v.at,"use task.receive to read a queue");
@@ -1902,6 +1916,7 @@ static void emit_bodies(void) {
                 continue;
             }
         }
+        if (take(CONSTANT_KEYWORD)) { next_line(); continue; }
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         if (take("TRUST ME")) { skip_record(); continue; }
         if (take("YOU ARE JOHN CONNOR")) { next_line(); continue; }
