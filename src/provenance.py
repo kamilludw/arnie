@@ -12,6 +12,10 @@ FLAGS = "-O2 -Wall -Wextra -Wpedantic"
 ARTIFACTS = ("build/arnie", "build/bootstrap", "build/driver.c", "build/scanner.c")
 
 
+def reject_constant(token):
+    raise ValueError(f"invalid JSON constant {token}")
+
+
 def stage(root, work):
     paths = [root / name for name in ("Makefile", "VERSION", "tools/migrate_names.py")]
     paths.extend(path for path in (root / "src").rglob("*")
@@ -39,7 +43,7 @@ def rebuild(work, env, version, target):
 
 def main(target, source, expected):
     raw = Path(expected).read_bytes() if expected else None
-    previous = json.loads(raw) if expected else None
+    previous = json.loads(raw, parse_constant=reject_constant) if expected else None
     env = {k: os.environ[k] for k in ("PATH", "HOME", "TMPDIR", "DEVELOPER_DIR", "SDKROOT")
            if k in os.environ}
     env["LC_ALL"] = "C"

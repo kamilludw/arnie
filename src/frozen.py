@@ -47,6 +47,10 @@ ACCEPT = [
 ]
 
 
+def reject_constant(token):
+    raise ValueError(f"invalid JSON constant {token}")
+
+
 def observe(compiler, directory, name, source, phase):
     filename = name + ".arn"
     (directory / filename).write_bytes(source.encode())
@@ -61,7 +65,7 @@ def observe(compiler, directory, name, source, phase):
         # Keep malformed diagnostics verbatim so they cannot count as agreement.
         stream = "stderr" if child.returncode else "stdout"
         try:
-            data = json.loads(result[stream])
+            data = json.loads(result[stream], parse_constant=reject_constant)
             if type(data["version"]) is int and data["version"] == 2:
                 if child.returncode == 1:
                     code, start, end = data["code"], data["start"], data["end"]
