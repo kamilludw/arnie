@@ -140,16 +140,18 @@ static int report_symbols(Query q) {
         write_metadata();
         fputs(head+1,stdout);
     } else fputs(head,stdout);
-    for (int i=0; i<record_count+function_count; i++) {
+    int declarations = record_count+function_count;
+    for (int i=0; i<declarations+constant_count; i++) {
         Record *r = i < record_count ? &records[i] : NULL;
-        Function *f = r ? NULL : &functions[i-record_count];
+        Constant *c = i >= declarations ? &constants[i-declarations] : NULL;
+        Function *f = r || c ? NULL : &functions[i-record_count];
         if ((r && RECORD+i == io_error) || (f && f->contract)) continue;
-        bool visible = r ? r->public : f->public;
-        const char *owner = symbol_module(r ? r->decl : f->decl);
-        const char *key = r ? r->name : f->name;
+        bool visible = c ? c->public : r ? r->public : f->public;
+        const char *owner = symbol_module(c ? c->decl : r ? r->decl : f->decl);
+        const char *key = c ? c->name : r ? r->name : f->name;
         if ((q.api && !visible) || (q.module && strcmp(q.module,owner)) ||
             (q.name && strcmp(q.name,key))) continue;
-        const char *kind = f ? "function" : r->interface ? "interface" : r->enumeration ? "enum" : "record";
+        const char *kind = c ? "constant" : f ? "function" : r->interface ? "interface" : r->enumeration ? "enum" : "record";
         char *data = NULL;
         size_t bytes = 0;
         FILE *out = open_memstream(&data,&bytes);
@@ -157,7 +159,10 @@ static int report_symbols(Query q) {
         fprintf(out,"%s{\"module\":\"%s\",\"kind\":\"%s\",\"name\":\"%s\",\"public\":%s",
                 comma ? "," : "",owner,kind,key,visible ? "true" : "false");
         if (f) write_signature(out,f);
-        else write_members(out,r);
+        else if (c) {
+            fputs(",\"type\":",out);
+            write_type(out,c->value.type);
+        } else write_members(out,r);
         fputc('}',out);
         bool failed = ferror(out);
         if (fclose(out) || failed) { free(data); return 2; }

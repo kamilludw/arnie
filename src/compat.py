@@ -49,6 +49,9 @@ def compare_symbol(name, old, new):
         yield f"breaking {name} {old['kind']} removed"
     elif old["kind"] != new["kind"]:
         yield f"breaking {name} kind {old['kind']} -> {new['kind']}"
+    elif old["kind"] == "constant":
+        if old["type"] != new["type"]:
+            yield f"breaking {name} type {old['type']} -> {new['type']}"
     elif old["kind"] == "function":
         yield from compare_call(name, old, new)
     else:

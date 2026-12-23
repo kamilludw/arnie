@@ -55,7 +55,7 @@ static void collect_constant(void) {
     name(c->name);
     c->decl = expression(start);
     c->public = exported;
-    declaration_site(bindings ? "constant" : "global",module,c->name,c->decl);
+    declaration_site("global",module,c->name,c->decl);
     check_constant_name(module,c->name,c->decl);
     int type = type_index(module,c->name);
     if (type >= 0) diagnostic(9,c->decl,records[type].decl,"constant shadows type");
@@ -95,6 +95,7 @@ static void evaluate_constants(void) {
         Initializer p = c->source;
         resize(p.line,(int)strlen(p.line)+1,0,1);
         resize(p.starts,p.breaks,0,sizeof *starts);
+        c->source = (Initializer){.input=p.input};
     }
     evaluating = false;
     output = saved;
