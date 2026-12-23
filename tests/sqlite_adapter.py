@@ -146,7 +146,7 @@ with tempfile.TemporaryDirectory() as directory:
         "INSERT INTO scores VALUES(2)",
     ]
     valid = [
-        "/* migrate */ ; -- v2\n AlTeR/**/TABLE notes ADD COLUMN body TEXT DEFAULT 'new'; ",
+        "\ufeff/* migrate */ ; -- v2\n AlTeR/**/TABLE notes ADD COLUMN body TEXT DEFAULT 'new'; ",
         "ALTER TABLE scores ADD COLUMN points INTEGER DEFAULT 0 CHECK(points >= 0)",
     ]
     invalid = [
@@ -155,6 +155,7 @@ with tempfile.TemporaryDirectory() as directory:
         ("ALTER TABLE notes ADD COLUMN", "Open"),
         ("ALTER TABLE notes ADD other TEXT; DELETE FROM notes", "Argument"),
         ("SELECT * FROM notes WHERE 0", "Argument"),
+        ("DELETE FROM notes WHERE 0 RETURNING id", "Argument"),
         ("EXPLAIN ALTER TABLE notes ADD other TEXT", "Argument"),
         ("/* ALTER TABLE */ INSERT INTO notes VALUES(3,'other') RETURNING id", "Argument"),
         ("WITH data AS (SELECT 1) UPDATE notes SET body = 'edited' RETURNING body", "Argument"),
@@ -163,7 +164,9 @@ with tempfile.TemporaryDirectory() as directory:
     ]
     for query in setup + valid:
         reference.execute(query)
-    for query, error in invalid[:2]:
+    for query, error in invalid:
+        if error != "Write":
+            continue
         try:
             reference.execute(query)
         except sqlite3.DatabaseError:
@@ -174,7 +177,7 @@ with tempfile.TemporaryDirectory() as directory:
              "    WHAT IF THIS IS A DREAM OPEN == NO CHANCE"]
     for index, (sql, error) in enumerate([(q, None) for q in setup + valid] + invalid):
         name = f"RESULT_{index}"
-        lines.append(f"        STAY HERE {name} = ioSqlExec(DB, {json.dumps(sql)})")
+        lines.append(f"        STAY HERE {name} = ioSqlExec(DB, {json.dumps(sql, ensure_ascii=False)})")
         if error:
             lines.append(f"        WHAT IF THIS IS A DREAM {name} != NO CHANCE")
             lines.append(f"            TALK TO THE HAND {name} == IoError.{error}")
@@ -190,6 +193,7 @@ with tempfile.TemporaryDirectory() as directory:
             assert actual.execute(query).fetchall() == reference.execute(query).fetchall(), query
     reference.close()
 
-example = Path("examples/database/ledger.arn")
-subprocess.run([compiler, "fmt", example, "--check"], check=True)
-assert subprocess.check_output([compiler, "run", example]) == Path("tests/output/ledger.txt").read_bytes()
+for name in ("ledger", "schema"):
+    example = Path(f"examples/database/{name}.arn")
+    subprocess.run([compiler, "fmt", example, "--check"], check=True)
+    assert subprocess.check_output([compiler, "run", example]) == Path(f"tests/output/{name}.txt").read_bytes()

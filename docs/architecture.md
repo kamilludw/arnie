@@ -691,6 +691,8 @@ The built-in table checks the three arguments and emits the ordinary allocating 
 
 The native checker resolves ioSql names through the effectful host table. The host scan conservatively enables the embedded sqlite.h adapter for the ioSql prefix, including occurrences in literal text. Native linking and manifest flags include `-lsqlite3` when enabled. The adapter shares the stream stack and its monotonically increasing IDs. A statement always follows its connection, so unwinding finalizes statements first. SQLite rejects an explicit connection close with live statements. Only SQLite builds add fields to Stream.
 
+SQLite may report an internal quick_check result column while preparing ALTER TABLE. After SQLite compiles a single statement and the adapter checks its tail, ioSqlExec recognizes the leading ALTER keyword past whitespace, empty separators, comments and a UTF-8 byte order mark. Only that statement family bypasses the result column check. Stepping a write with RETURNING to inspect its first row could already change the database, so the adapter rejects it before stepping.
+
 A 64-bit mask tracks slots awaiting a binding, including explicit nulls. SQLite copies bound strings. A statement records its last step result to prevent implicit restarts and stale row reads. Typed accessors check the column class before conversion and copy validated text into ARC storage before the next step can invalidate SQLite's buffer. ioSqlExec finalizes its private statement on every path after preparation.
 
 ## SQLite pools

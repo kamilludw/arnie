@@ -1144,6 +1144,8 @@ These native host calls require an effectful context. Evaluate arguments once fr
 | ioSqlNull(int, int) | int pair | Test the current row at a zero-based column index. Return 1 for NULL, 0 otherwise. |
 | ioSqlInt(int, int), ioSqlText(int, int) | int or string pair | Copy a column of the exact SQLite storage class INTEGER or TEXT. |
 
+A valid `ALTER TABLE ADD COLUMN` has no application result columns, including on STRICT tables and when the new column has a CHECK constraint. SQLite validates existing rows. A failed check during execution yields Write and leaves the original schema intact. Parameters and statements with result columns, including writes with `RETURNING` even when no rows match, yield Argument from ioSqlExec before stepping.
+
 Use trusted SQL with `?` slots for data. SQLite assigns the slot numbers. Bind all indices from 1 through the highest, at most 64, before stepping. Replacement is allowed before execution. After the first SQLite step, only a row allows further stepping and column access. Completion and execution errors are terminal. Prepare a new statement to execute again. A transaction follows SQLite semantics. Check the commit result and explicitly roll back when abandoning a transaction on a connection that stays open.
 
 Connections and statements share stream IDs, cleanup on return and ioClose. Closing a connection with live statements yields Argument and keeps the connection open. Closing a statement always invalidates it and can report the last execution failure again. Closing the connection rolls back pending work. Automatic cleanup discards close errors.

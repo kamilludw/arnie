@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.2 · SQLite schema changes
+
+[Add a checked column](./guide.html#add-a-checked-column) with ioSqlExec. On 0.99.1 a valid ALTER TABLE on a STRICT table or an addition with CHECK could return Argument. Both production builds now let SQLite validate the rows and report Write for a failed check. Calls still require a single statement without parameters or application result columns. Source syntax and the optional independent compiler are unchanged.
+
+Run `make`, then `build/arnie run examples/database/schema.arn`. Compare schema and stored rows with `python3 tests/sqlite_adapter.py build/arnie` and repeat with build/bootstrap.
+
 ## 0.99.1 · Loop discard bindings
 
 [Discard unused loop values](./guide.html#discard-loop-values) with `_` in either or both positions of a list, set or map loop. This extends the mixed compiler and bootstrap without changing existing programs. A discard binds no name and preserves collection evaluation and visit order. The optional independent compiler is unchanged.

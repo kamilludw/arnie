@@ -363,6 +363,8 @@ DEDENT      = ? pop one indentation level ? ;
 (* string.html uses an ordinary built-in call taking string, [string] and
    [int]. The template language is interpreted inside the string value. *)
 
+(* SQL, including ALTER TABLE ADD COLUMN, is an ordinary string argument.
+   SQLite parses its contents at runtime. *)
 (* ioSqlPool, ioSqlRequest and ioSqlCheckout use guarded two-result calls. *)
 (* ioSqlOpen, ioSqlPrepare, ioSqlStep, ioSqlNull, ioSqlInt and ioSqlText
    use guarded two-result calls. ioSqlExec, ioSqlBindInt, ioSqlBindText
