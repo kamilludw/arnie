@@ -32,11 +32,13 @@ The harness warms up once and alternates execution order over nine timed samples
 
 ## 0.97.0 Conformance suite
 
-On Darwin arm64 with Apple Clang 21, run `build/arnie conformance --frozen build/arnie` and repeat with build/bootstrap as the final argument. At e40aa86, after one warmup for each, medians over five runs were 391.687 and 422.715 ms respectively. Both produced the expected empty divergence list for ten cases. Each run includes Python startup, 18 child commands, four native builds and program execution. The two builds share C checking and emission. These figures describe short single-file inputs under concurrent load.
+On Darwin arm64 with Apple Clang 21, run `build/arnie conformance --frozen build/arnie` and repeat with build/bootstrap as the final argument. At 5670ec9, after one warmup for each, medians over five runs were 387.479 and 390.888 ms respectively. Both produced the expected empty divergence list for ten cases. Each run includes Python startup, 18 child commands, four native builds and program execution. The two builds share C checking and emission. These figures describe short single-file inputs under concurrent load.
 
-A fresh v0.96.0 archive passed `make verify` in 471.865 seconds. At e40aa86, `make sanitize` passed in 646.960 seconds and the subsequent optimized `make verify` in 490.463 seconds. Each emitted three existing probe.c warnings about redefining memcpy. Release replay passed in 9.195 seconds. All elapsed measurements use Python time.monotonic.
+A fresh v0.96.0 archive passed `make verify` in 471.865 seconds. At 5670ec9, `make sanitize` passed in 656.210 seconds and the subsequent optimized `make verify` in 530.270 seconds. Each emitted three existing probe.c warnings about redefining memcpy. Release replay passed in 7.323 seconds. All elapsed measurements use Python time.monotonic.
 
-`make bench BASELINE=/path/to/v0.96.0/build/arnie` took 2.111 seconds. Across nine paired samples the baseline and candidate medians in milliseconds were 3.4216 and 3.3935 checking 4,000 bindings, 10.2393 and 10.2903 formatting, 34.1265 and 34.0757 building and 9.6114 and 9.6850 running. Both validated outputs with 9,983 generated C bytes and 33,432 native bytes. Compiler size grew from 1,859,192 to 1,875,848 bytes. Neither peak RSS rose. The raw report showed no timing warnings. These standard workloads exclude the new command.
+`make bench BASELINE=/path/to/v0.96.0/build/arnie` took 2.068 seconds. Across nine paired samples the baseline and candidate medians in milliseconds were 3.3690 and 3.4381 checking 4,000 bindings, 9.9475 and 10.1891 formatting, 33.7086 and 33.6996 building and 9.6633 and 9.6745 running. Both validated outputs with 9,983 generated C bytes and 33,432 native bytes. Compiler size grew from 1,859,192 to 1,875,848 bytes. Neither peak RSS rose. The raw report showed no timing warnings. These standard workloads exclude the new command.
+
+At 6b9a187, verification passed in 521.687 seconds with three existing probe.c warnings, but eight focused assertions exposed nonfinite JSON handling. After the fix, `python3 -B -m unittest discover -s tests -p test_nonfinite.py` passed in 2.070 seconds across both builds. The test checks malformed reports, valid mismatches and diagnostics with invalid constants nested inside arrays.
 
 ## 0.96.0 Release provenance
 
