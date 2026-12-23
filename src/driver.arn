@@ -166,6 +166,18 @@ DO IT LEARN IT WELL formatSource() int
                 TAKE IT BACK fault(2, width)
             STAY HERE comment = driverPeek(width) == 35
             LIQUID METAL d = list.length(widths) - 1
+            STAY HERE header = driverHeader()
+            WHAT IF THIS IS A DREAM header < 0
+                WHAT IF THIS IS A DREAM blank
+                    put(10)
+                LIQUID METAL padding = (d - 1 - header) * 4
+                REPEAT padding > 0
+                    put(32)
+                    padding -= 1
+                STAY HERE _ = tokens(width, NEGATIVE, 0)
+                put(10)
+                blank = NEGATIVE
+                GO ON
             REPEAT d > 0 && widths[d] > width
                 d -= 1
             WHAT IF THIS IS A DREAM width > widths[d]
@@ -174,7 +186,6 @@ DO IT LEARN IT WELL formatSource() int
                 d += 1
                 WHAT IF THIS IS A DREAM d > 128
                     TAKE IT BACK fault(9, width)
-            STAY HERE header = driverHeader()
             WHAT IF THIS IS A DREAM d == 0 && header == 1
                 siblings = 0
             WHAT IF THIS IS A DREAM any && (blank || (d == 0 && !topComment))

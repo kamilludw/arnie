@@ -135,6 +135,14 @@ static bool format_source(FILE *dst) {
         if (*cur == '\t') fail(2,"tab indentation is ambiguous. Use spaces");
         bool comment = *cur == '#';
         int width = (int)(cur-line);
+        int extra = continuation(cur);
+        if (extra) {
+            if (blank) fputc('\n',dst);
+            for (int j=0; j<indent-1-extra; j++) fputs("    ",dst);
+            format_tokens(dst,false,0);
+            blank = false;
+            continue;
+        }
         int d = indent;
         while (d && widths[d] > width) d--;
         if (width > widths[d]) {

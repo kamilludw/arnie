@@ -51,11 +51,21 @@ static void quote(const char *p) { quoted(stderr,p); }
 
 typedef struct { int line, column; size_t start, end; } Span;
 static size_t line_start, next_start;
+static size_t *starts;
+static int breaks;
+static ssize_t pending;
 static const Span none = {0};
 
 static Span span(const char *start, size_t length) {
     size_t offset = (size_t)(start-line);
-    return (Span){row,(int)offset+1,line_start+offset,line_start+offset+length};
+    int lo = 0, hi = breaks;
+    while (lo < hi) {
+        int mid = lo+(hi-lo)/2;
+        if (starts[mid] <= offset) lo = mid+1;
+        else hi = mid;
+    }
+    size_t column = offset - (lo ? starts[lo-1] : 0);
+    return (Span){row+lo,(int)column+1,line_start+offset,line_start+offset+length};
 }
 
 static Span expression(const char *start) {
@@ -203,7 +213,7 @@ static void advise(Span at, const char *message) {
 }
 
 static bool empty_literal(Span at) {
-    return at.end-at.start == 2 && line[at.column-1] == '"' && line[at.column] == '"';
+    return at.end-at.start == 2 && !memcmp(line+(at.start-line_start),"\"\"",2);
 }
 
 static bool take(const char *);
@@ -236,21 +246,70 @@ static FILE *page;
 static char doc_text[65537];
 static void document_line(void);
 
+#include "layout.h"
+
+// Keep the first row as the statement identity for all compiler passes.
+// One reusable lookahead line distinguishes a member from a new statement.
+static char *ahead;
+static size_t ahead_cap;
+static int break_capacity;
+
+static bool logical_line(void) {
+    row += breaks;
+    breaks = 0;
+    ssize_t n;
+    if (pending) {
+        n = pending;
+        pending = 0;
+        char *swap = line; line = ahead; ahead = swap;
+        size_t size = cap; cap = ahead_cap; ahead_cap = size;
+    } else n = getline(&line,&cap,source);
+    if (n < 0) return false;
+    row++;
+    line_start = next_start;
+    int open = 0;
+    size_t offset = 0;
+    for (;;) {
+        cur = line+offset;
+        next_start += (size_t)n;
+        if (n > 65536 || memchr(cur,0,n)) fail(1,"oversized line or NUL byte");
+        if (n && cur[n-1] == '\n') cur[--n] = 0;
+        if (n && cur[n-1] == '\r') cur[--n] = 0;
+        if (utf8_length((unsigned char *)cur,(size_t)n) < 0) fail(1,"invalid UTF-8");
+        while (*cur == ' ') cur++;
+        if (!breaks && (!*cur || *cur == '#')) break;
+        if (*cur == '\t') fail(2,"indent with four spaces per level");
+        char *end = scan_layout(cur,&open);
+        if (!end) break;
+        n = getline(&ahead,&ahead_cap,source);
+        if (n < 0) break;
+        if (!open && !member_line(ahead)) { pending = n; break; }
+        offset = next_start-line_start;
+        if (n > 65536 || memchr(ahead,0,n))
+            diagnostic(1,(Span){row+breaks+1,1,next_start,next_start},none,"oversized line or NUL byte");
+        if (offset+(size_t)n > STORAGE_BYTES) fail(8,"logical line exceeds bootstrap limit");
+        if (breaks == break_capacity) starts = grow(starts,&break_capacity,sizeof *starts);
+        starts[breaks++] = offset;
+        // Preserve every source byte offset, including both bytes of CRLF.
+        memset(end,' ',offset-(size_t)(end-line));
+        if (cap <= offset+(size_t)n) {
+            cap = 2*(offset+(size_t)n);
+            char *grown = realloc(line,cap);
+            if (!grown) { perror("realloc"); exit(2); }
+            line = grown;
+        }
+        memcpy(line+offset,ahead,(size_t)n+1);
+    }
+    cur = line;
+    while (*cur == ' ') cur++;
+    return true;
+}
+
 static void next_line(void) {
     bool doc = false;
     exported = false;
     for (;;) {
-        ssize_t len;
-        while ((len = getline(&line, &cap, source)) >= 0) {
-            line_start = next_start;
-            next_start += (size_t)len;
-            row++;
-            cur = line;
-            if (len > 65536 || memchr(line, 0, len)) fail(1, "oversized line or NUL byte");
-            if (len && line[len-1] == '\n') line[--len] = 0;
-            if (len && line[len-1] == '\r') line[--len] = 0;
-            if (utf8_length((unsigned char *)line,(size_t)len) < 0) fail(1,"invalid UTF-8");
-            while (*cur == ' ') cur++;
+        while (logical_line()) {
             if (!*cur || *cur == '#') {
                 doc = cur == line && !strncmp(cur,"##",2) && cur[2+strspn(cur+2," #\t")];
                 if (page && doc) strcpy(doc_text,cur+2+strspn(cur+2," "));
@@ -437,7 +496,7 @@ static void identifier(char *buf, bool nominal, bool host) {
     if (name_sites) {
         fputc('[',stdout);
         quoted(stdout,inputs[input].file);
-        printf(",%zu,%d,%d,",at.start,local_line(row),at.column);
+        printf(",%zu,%d,%d,",at.start,local_line(at.line),at.column);
         quoted(stdout,buf);
         puts("]");
     }
@@ -605,11 +664,11 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
         return number(x, INT);
     }
     Value v = { INT, ++temp, false, 0,none,0 };
+    Span at = expression(start);
     if (testing || benchmarking) {
-        Span at = expression(start);
         emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
     }
-    emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,row);
+    emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,at.line);
     return v;
 }
 

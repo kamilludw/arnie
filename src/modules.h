@@ -54,6 +54,7 @@ static void select_input(int i) {
     }
     inputs[i].base = row;
     next_start = 0;
+    pending = breaks = 0;
     if (!discovering && fseek(source,0,SEEK_SET)) { perror(path); exit(2); }
 }
 

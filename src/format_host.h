@@ -9,6 +9,20 @@ static bool header(const char *p, const char **words) {
     return true;
 }
 
+// Negative headers encode a continuation at -1 minus the extra indentation.
+// A leading dot starts a hanging indent that lasts through its arguments.
+static int continuation(char *p) {
+    static int open, hanging;
+    bool dot = member_line(p);
+    if (!open) hanging = dot;
+    int indent = open + hanging;
+    for (char *q=p; indent && *q && strchr(")]}",*q); q++) indent--;
+    bool continued = open || dot;
+    scan_layout(p,&open);
+    if (open > 128) fail(8,"expression nesting exceeds bootstrap limit");
+    return continued ? -1-indent : 0;
+}
+
 #ifdef ARNIE_TOKENS
 static FILE *formatted;
 static ssize_t line_length;
@@ -31,6 +45,8 @@ int64_t driverPeek(int64_t i) {
 int64_t driverPut(int64_t c) { return fputc((int)c,formatted); }
 
 int64_t driverHeader(void) {
+    int extra = continuation(line+strspn(line," "));
+    if (extra) return extra;
     if (header(line,(const char *[]){"IT'S","SHOWTIME",NULL}) ||
         header(line,(const char *[]){"COME","OVER","AND","FIND","OUT",NULL}) ||
         header(line,(const char *[]){"LET'S","KICK","SOME","ICE",NULL})) return 1;

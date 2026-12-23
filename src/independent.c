@@ -115,6 +115,7 @@ int64_t driverScan(void) {
 static int row;
 static char *cur;
 static bool word(char c) { return isalnum((unsigned char)c) || c=='_'; }
+#include "layout.h"
 #include "format_host.h"
 
 // Validate the formatted bytes before publishing. Keep the original import root.

@@ -125,6 +125,7 @@ static void compile(void) {
     for (int i=1; i<input_count; i++) if (inputs[i].stream) fclose(inputs[i].stream);
     source = inputs[0].stream;
     if (output && (fflush(output) || ferror(output))) { perror("generated C"); exit(2); }
+    free(ahead);
     free(line);
 }
 
