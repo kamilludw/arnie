@@ -1,6 +1,9 @@
 // Append directories in import order, sorting files within each one.
 #include <dirent.h>
 #include <sys/stat.h>
+#ifdef __APPLE__
+#include <mach-o/dyld.h>
+#endif
 
 typedef struct {
     char *file;
@@ -104,6 +107,17 @@ static void validate_root(bool folder) {
 static bool same_input(const char *dest) {
     struct stat a,b;
     if (stat(dest,&b)) return errno != ENOENT;
+#ifdef __APPLE__
+    // Linking over any installed hard link would invalidate its package receipt.
+    uint32_t size = 0;
+    _NSGetExecutablePath(NULL,&size);
+    char *executable = malloc(size);
+    if (!executable) return true;
+    bool collision = _NSGetExecutablePath(executable,&size) || stat(executable,&a) ||
+                     (a.st_dev == b.st_dev && a.st_ino == b.st_ino);
+    free(executable);
+    if (collision) return true;
+#endif
     // The lock also covers sources in packages with no reachable import.
     for (int i=1; i<=package_count; i++)
         for (int j=0; j<packages[i].file_count; j++)
