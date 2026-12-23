@@ -76,6 +76,10 @@ static void compile(void) {
     }
     if (execution_trace) start = profile_clock();
     collect();
+    if (has_exit) {
+        emit("static int programExit = -1;\n#define ARNIE_EXITING (programExit >= 0)\n");
+        if (testing) emit("static int exitLine;\n");
+    }
     if (native_profile) {
         emit("static Profile profileRows[] = {\n");
         for (int i=0; i<=function_count; i++) {

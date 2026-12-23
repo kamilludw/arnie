@@ -18,7 +18,8 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool native_profile, execution_trace;
+static bool native_profile, execution_trace, has_exit;
+#define EXIT_KEYWORD "HASTA LA VISTA, BABY"
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
 static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_media, has_cookies, has_mail, has_html, has_regex, has_fields, has_raster, has_ip, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
@@ -315,6 +316,7 @@ static void next_line(void) {
                 if (page && doc) strcpy(doc_text,cur+2+strspn(cur+2," "));
                 continue;
             }
+            if (!strncmp(cur,EXIT_KEYWORD,sizeof EXIT_KEYWORD-1)) has_exit = true;
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
             for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
@@ -1795,6 +1797,21 @@ static bool suite(int indent, Loop *loop_exit) {
             return_statement();
             check_exit(0);
             stopped = true;
+        } else if (take(EXIT_KEYWORD)) {
+            Span keyword = expression(cur-(sizeof EXIT_KEYWORD-1));
+            require_effect(keyword.column);
+            if (current) current->uses_io = true;
+            if (!more()) fail(3,"expected exit code");
+            Value code = read_value(expr(1));
+            expect(code,INT);
+            check_exit(0);
+            emit("if (v%d < 0 || v%d > 255) {\n",code.id,code.id);
+            if (!testing) emit("fprintf(stderr,\"line %d: exit code out of range\\n\");\n",local_line(keyword.line));
+            emit("programExit = 1;\n} else programExit = (int)v%d;\n",code.id);
+            if (testing) emit("exitLine=%d;location(%d,%zu,%zu);\n",
+                              keyword.line,keyword.column,keyword.start,keyword.end);
+            exit_frame();
+            stopped = true;
         } else if (take("STAY HERE")) binding(false);
         else if (take("LIQUID METAL")) binding(true);
         else if (take("YOU'RE FIRED")) {
@@ -1914,6 +1931,7 @@ static void emit_bodies(void) {
             if (!suite(1,NULL) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             if (has_streams) emit("ioCleanup(ioMark);\n");
+            if (has_exit && !bench) emit("finish: ;\n");
             if (in_test && has_fixtures) emit("fixtureClear();\n");
             current = NULL;
             if (execution_trace) emit("traceReport();\n");
@@ -1924,7 +1942,11 @@ static void emit_bodies(void) {
             if (!bench && !in_test && has_lists)
                 emit("#ifdef ARNIE_LIST_STATS\nfprintf(stderr,\"LIST copied_bytes=%%zu capacity_changes=%%zu%%c\","
                      "list_copied_bytes,list_capacity_changes,10);\n#endif\n");
-            if (!bench && !in_test && io_error)
+            if (has_exit && in_test) emit("if(programExit>0)failure(exitLine,5);\n");
+            if (has_exit && !bench && !in_test)
+                emit("#ifdef ARNIE_ARC_STATS\nif(arc_report())return 1;\n#endif\n"
+                     "return ARNIE_EXITING ? programExit : %s;\n",io_error ? "ioExit" : "0");
+            else if (!bench && !in_test && io_error)
                 emit("#ifdef ARNIE_ARC_STATS\nif(arc_report())return 1;\n#endif\nreturn ioExit;\n");
             else if (!bench && !in_test) emit("#ifdef ARNIE_ARC_STATS\nreturn arc_report();\n#endif\n");
             emit("return 0;\n}\n");

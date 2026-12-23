@@ -16,7 +16,7 @@ static bool starts_fields(const char *p) {
 static bool expression_keyword(const char *start, size_t n, int position, const char *first) {
     const char *tails[] = {"REPEAT","FEAR","BACK","HAND","LOOK","BABY","DREAM"};
     const char *heads[] = {"REPEAT","NO","TAKE","TALK","HOW","HASTA","WHAT"};
-    const int positions[] = {1,2,3,4,4,4,6};
+    const int positions[] = {1,2,3,4,4,5,6};
     for (int i=0; i<7; i++)
         if (positions[i] == position && strlen(tails[i]) == n && !strncmp(start,tails[i],n) &&
             !strncmp(first,heads[i],strlen(heads[i]))) return true;

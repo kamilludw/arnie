@@ -29,6 +29,9 @@ static OptIoError ioLog(String *minimum, String *level, LogClock clock, LogSink 
             if (same(fields[j].key,fields[i].key)) return ioArgumentError;
     }
     int64_t now = logClock(clock);
+#ifdef ARNIE_EXITING
+    if (ARNIE_EXITING) return (OptIoError){0};
+#endif
     JsonBuffer b = {0};
     jsonText(&b,"{\"time\":");
     logInteger(&b,now);

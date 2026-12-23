@@ -85,6 +85,7 @@ static int execute_case(const char *dest, int value, FILE *capture, FILE *detail
             fscanf(details,"%d %d %zu %zu %d",&at.line,&at.column,&at.start,&at.end,&kind)!=5)
             return 2;
         message = kind == 0 ? "expected AFFIRMATIVE, received NEGATIVE" :
+                  kind == 5 ? "nonzero explicit exit" :
                   kind == 4 ? "list range out of bounds" :
                   kind == 3 ? "byte range out of bounds" :
                   kind == 2 ? "division by zero" : "integer overflow";

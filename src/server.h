@@ -165,6 +165,7 @@ static int serverDispatch(Exchange *r, size_t start, HttpHandler handler) {
     String *body = httpHandle(handler,path,r->id);
     currentRequest = NULL;
     arc(path,0);
+    if (!body) return -1;
     if (body->length > 65536 || (r->fd >= 0 && tcpNow() >= r->end)) {
         arc(body,0);
         return -1;
@@ -255,6 +256,9 @@ static IoHandle ioHttpServe(int64_t id, int64_t capacity, int64_t limit, int64_t
             Exchange *r = slots+i;
             if (r->fd < 0 || (!fds[i+1].revents && tcpNow() < r->end)) continue;
             int status = serverStep(r,handler);
+#ifdef ARNIE_EXITING
+            if (ARNIE_EXITING) goto finish;
+#endif
             if (r->stop) stop = 1;
             if (status) {
                 if (status > 0) ++result.r0;
@@ -279,6 +283,9 @@ static IoHandle ioHttpServe(int64_t id, int64_t capacity, int64_t limit, int64_t
             if (!--limit) stop = 1;
         }
     }
+#ifdef ARNIE_EXITING
+finish:
+#endif
     for (int i=0; i<capacity; i++) if (slots[i].fd >= 0) close(slots[i].fd);
     owner->listener = 1;
     owner->borrowed = 0;

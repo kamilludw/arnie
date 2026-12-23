@@ -791,6 +791,8 @@ static void emit_compositions(void) {
             } else emit("v%d",j-1);
             emit(");\n");
             if (j > i) ownership((Value){.type=stages[j-1].fn->result,.id=j-1},false);
+            if (has_exit && fn->effect && j+1 < end)
+                emit("if(ARNIE_EXITING)return 0;\n");
         }
         emit("return v%d;\n}\n",end-1);
         i = end;
@@ -818,7 +820,7 @@ typedef struct CaptureScope {
     Local *outer;
     Index names;
     Value *values;
-    int size, capacity;
+    int size, capacity, owner_base;
 } CaptureScope;
 static CaptureScope *captures;
 
@@ -863,7 +865,7 @@ static Value lambda_argument(Type t, char *start, bool effect, bool mapping) {
     Function fn = {.decl=expression(start),.effect=effect,.id=-1,.result=expected->result};
     check_callback_effect(fn.decl,effect,expected);
     int id = ++temp;
-    CaptureScope scope = {.parent=captures,.outer=locals,.names=local_names};
+    CaptureScope scope = {.owner_base=owner_count,.parent=captures,.outer=locals,.names=local_names};
     captures = &scope;
     Local *outer = locals;
     int outer_count = count, outer_capacity = local_capacity, base = owner_count;
@@ -1035,6 +1037,30 @@ static Value callback_argument(Type t, bool mapping) {
     return (Value){.type=t,.id=temp,.at=use};
 }
 
+// Propagate an explicit exit through ordinary C returns. Only the entry
+// consumes its status. The dummy result is never observed by Arnie code.
+static void exit_frame(void) {
+    if (!output) return;
+    int saved = owner_count;
+    if (captures) {
+        // Lambda parameters and captures are borrowed from the caller.
+        if (has_streams) emit("ioCleanup(ioMark);\n");
+        drop_temporaries(captures->owner_base);
+    } else unwind();
+    owner_count = saved; // Keep the normal path intact after a conditional exit.
+    if (!current) emit("goto finish;\n");
+    else if (current->result_count) emit("return (Results%d){0};\n",current->id);
+    else if (current->result == VOID) emit("return;\n");
+    else emit("return (%s){0};\n",ctype_name(current->result));
+}
+
+static void propagate_exit(void) {
+    if (!has_exit || !output) return;
+    emit("if(ARNIE_EXITING){\n");
+    exit_frame();
+    emit("}\n");
+}
+
 static Value logging_call(Span use) {
     int args[5], keys[32], n = 0;
     Value fields[32];
@@ -1070,6 +1096,7 @@ static Value logging_call(Span use) {
         emit("}");
     }
     emit(");\n");
+    propagate_exit();
     return (Value){.type=logger.result,.id=temp,.at=use};
 }
 
@@ -1168,6 +1195,11 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (writes) emit("#ifdef SIGPIPE\nif(!v%d%s.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,partial ? ".r1" : "",v.id,v.id);
     if (trace_io) emit("traceRecord(\"return\",currentTask,0);\n");
     resize(args,n,0,sizeof(int));
+    if (has_exit && f->effect) {
+        bool callback = f->id >= 0 || receiver.type >= CALLBACK;
+        for (int i=0; !callback && i<f->arity; i++) callback = f->params[i].type >= CALLBACK;
+        if (callback) propagate_exit();
+    }
     if (!targets) temporary(v);
     return v;
 }
@@ -1236,6 +1268,8 @@ static void return_statement(void) {
     if (current->result_count) emit("Results%d result%d;\n",current->id,++temp);
     int result = temp;
     int n = current->result_count ? current->result_count : 1;
+    // A later result expression can exit before the tuple is returned.
+    Value *pending = has_exit && output && n>1 ? resize(NULL,0,n,sizeof *pending) : NULL;
     for (int i=0; i<n; i++) {
         if ((i && !take(",")) || !more()) fail(22,"too few return values");
         Type t = current->result_count ? current->results[i] : current->result;
@@ -1246,8 +1280,13 @@ static void return_statement(void) {
         if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
         if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
-        ownership(v,true);
+        if (pending) pending[i] = v;
+        else ownership(v,true);
         if (i == n-1) {
+            if (pending) {
+                for (int j=0; j<n; j++) ownership(pending[j],true);
+                resize(pending,n,0,sizeof *pending);
+            }
             unwind();
             if (native_profile) emit("activeProfile=callerProfile;\n");
         }

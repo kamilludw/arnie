@@ -38,7 +38,7 @@ DO IT LEARN IT WELL begins(start: int, text: string) bool
 
 DO IT LEARN IT WELL expressionKeyword(i: int, size: int, position: int, first: int) bool
     WHAT IF THIS IS A DREAM size == 4
-        TAKE IT BACK (position == 2 && begins(first, "NO ") && begins(i, "FEAR")) || (position == 3 && begins(first, "TAKE ") && begins(i, "BACK")) || (position == 4 && ((begins(first, "TALK ") && begins(i, "HAND")) || (begins(first, "HOW ") && begins(i, "LOOK")) || (begins(first, "HASTA ") && begins(i, "BABY"))))
+        TAKE IT BACK (position == 2 && begins(first, "NO ") && begins(i, "FEAR")) || (position == 3 && begins(first, "TAKE ") && begins(i, "BACK")) || (position == 4 && ((begins(first, "TALK ") && begins(i, "HAND")) || (begins(first, "HOW ") && begins(i, "LOOK")))) || (position == 5 && begins(first, "HASTA ") && begins(i, "BABY"))
     TAKE IT BACK (position == 6 && size == 5 && begins(first, "WHAT ") && begins(i, "DREAM")) || (position == 1 && size == 6 && begins(i, "REPEAT"))
 
 DO IT LEARN IT WELL fields(start: int) bool
