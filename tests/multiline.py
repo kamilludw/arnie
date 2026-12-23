@@ -101,3 +101,7 @@ IT'S SHOWTIME
     err = json.loads(invoke("check", "--json", rc=1))
     assert (err["code"], err["line"], err["column"]) == ("E010", 8, 14), err
     assert err["related"][0]["line"] == 1, err
+
+    # The layout scan must leave interpolation limits to the token formatter.
+    path.write_text("IT'S SHOWTIME\n  TALK TO THE HAND " + '"{' * 129 + '0')
+    assert b":2:277: E008:" in invoke("fmt", "--stdout", rc=1)
