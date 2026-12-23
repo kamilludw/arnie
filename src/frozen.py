@@ -8,6 +8,7 @@ import sys
 import tempfile
 
 
+SUCCESS = '{"version":2,"errors":[]}\n'
 ENTRY = "IT'S SHOWTIME\n    "
 SHOW = ENTRY + "TALK TO THE HAND "
 CALC = "LEARN IT WELL CALC(N: int) int\n    TAKE IT BACK "
@@ -67,8 +68,8 @@ def observe(compiler, directory, name, source, phase):
                     if isinstance(code, str) and type(start) is type(end) is int:
                         result["diagnostic"] = [code, start, end]
                         result[stream] = ""
-                elif data == {"version": 2, "errors": []}:
-                    result[stream] = ""
+                elif child.returncode == 0 and data == {"version": 2, "errors": []}:
+                    result[stream] = SUCCESS
         except (KeyError, TypeError, ValueError):
             pass
     return result
@@ -80,6 +81,9 @@ def suite(compiler, directory):
     def compare(name, source, phase, status, stdout="", stderr="", diagnostic=None):
         expected = dict(status=status, stdout=stdout, stderr=stderr, diagnostic=diagnostic)
         actual = observe(compiler, directory, name, source, phase)
+        # A valid success record belongs to the status, even on unexpected acceptance.
+        if phase == "check" and actual["status"] == 0:
+            expected["stdout"] = SUCCESS
         diff = {key: [value, actual.get(key)] for key, value in expected.items()
                 if value != actual.get(key)}
         if diff:
