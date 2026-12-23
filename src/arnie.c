@@ -1602,7 +1602,7 @@ static bool match(int indent, Loop *loop_exit) {
 // Look ahead without consuming the first name of a boolean condition.
 static bool iteration_header(void) {
     char *p = cur;
-    if (!isalpha((unsigned char)*p)) return false;
+    if (!isalpha((unsigned char)*p) && *p != '_') return false;
     while (word(*p)) p++;
     p += strspn(p," ");
     return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
@@ -1619,10 +1619,10 @@ static void iteration(int indent, Span at) {
     Parameter first = target(), item = first;
     bool pair = take(",");
     if (pair) item = target();
-    if (first.type != VOID || item.type != VOID || item.name[0] == '_' || !take("in"))
-        fail(3,"expected name or index, name followed by in");
+    if (first.type != VOID || item.type != VOID || !take("in"))
+        fail(3,"expected one or two loop targets followed by in");
     Value input = read_value(expr(1));
-    if (input.type < LIST || input.type >= CALLBACK) diagnostic(10,input.at,none,"iteration requires a list");
+    if (input.type < LIST || input.type >= CALLBACK) diagnostic(10,input.at,none,"iteration requires a list, map or set");
     int base = count;
     Value snapshot = {.type=input.type,.id=++temp};
     emit("%s v%d = v%d;\n",ctype_name(input.type),snapshot.id,input.id);
@@ -1635,7 +1635,7 @@ static void iteration(int indent, Span at) {
         emit("for (int64_t v%d=0; covBranch(%d,v%d<v%d.length); ++v%d) {\n",
              index.id,cover_pair(at),index.id,snapshot.id,index.id);
     else emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
-    if (pair) {
+    if (pair && first.name[0] != '_') {
         Value key = index;
         if (input.type >= MAP && input.type < SET) {
             key = (Value){.type=STR,.id=++temp};
@@ -1643,7 +1643,7 @@ static void iteration(int indent, Span at) {
         }
         iteration_binding(first,key);
     }
-    iteration_binding(item,list_item(snapshot,index.id));
+    if (item.name[0] != '_') iteration_binding(item,list_item(snapshot,index.id));
     end();
     if (!suite(indent+1,&exits)) drop_locals(exits.base);
     leave_scope(exits.base);
