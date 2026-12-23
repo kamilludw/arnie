@@ -13,7 +13,7 @@ class Queue(unittest.TestCase):
         for version, filename, title, base in rows:
             self.assertEqual((filename, base), (version+".md", previous))
             major, minor, patch = map(int, previous.split("."))
-            if previous == "0.99.0":
+            if previous == "0.99.40":
                 self.assertEqual(version, "1.0.0")
             else:
                 self.assertIn(version, {f"{major}.{minor+1}.0", f"{major}.{minor}.{patch+1}"})
