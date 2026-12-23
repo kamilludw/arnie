@@ -19,7 +19,7 @@ static int continuation(char *p) {
     for (char *q=p; indent && *q && strchr(")]}",*q); q++) indent--;
     bool continued = open || dot;
     scan_layout(p,&open);
-    if (open > 128) fail(8,"expression nesting exceeds bootstrap limit");
+    if (open > 128) { cur = p; fail(8,"expression nesting exceeds bootstrap limit"); }
     return continued ? -1-indent : 0;
 }
 

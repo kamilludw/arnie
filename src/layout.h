@@ -9,7 +9,7 @@ static char *past_string(char *p, int nesting) {
         else if (c == '}' && braces) braces--;
         else if (c == '"') {
             if (!braces) return p;
-            if (nesting == 128) fail(8,"expression nesting exceeds bootstrap limit");
+            if (nesting == 128) return NULL; // Let the parser report the exact position.
             p = past_string(p,nesting+1);
             if (!p) return NULL;
         }
