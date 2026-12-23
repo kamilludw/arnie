@@ -163,26 +163,31 @@ static bool format_source(FILE *dst) {
 
 // The candidate and its private siblings stay together. Only the import
 // base moves to the nearest project, independent of the caller's cwd.
-static void format_imports(void) {
+static void format_imports(const char *leaf) {
     char *dir = realpath(path,NULL);
     if (!dir) { perror(path); exit(2); }
     *strrchr(dir,'/') = 0;
+    char *owner = path_buffer((int)strlen(dir)+1);
+    strcpy(owner,dir);
     char *slash;
-    while ((slash = strrchr(dir,'/'))) {
+    while ((slash = strrchr(owner,'/'))) {
         *slash = 0;
         struct stat st;
-        char *entry = join(dir,"main.arn");
+        char *entry = join(owner,"main.arn");
         if (lstat(entry,&st)) {
             if (errno == ENOENT) continue;
             perror(entry);
             exit(2);
         }
         if (!S_ISREG(st.st_mode)) break;
-        modules[0].directory = dir;
+        modules[0].directory = owner;
         read_identity(0);
+        directory_identity(dir,true);
+        free(dir);
         return;
     }
     free(dir);
+    if (!strcmp(leaf,"main.arn")) read_identity(0);
 }
 
 static int format_file(bool check_only, bool to_stdout) {
@@ -198,11 +203,10 @@ static int format_file(bool check_only, bool to_stdout) {
     start_inputs(false);
     const char *leaf = strrchr(path,'/');
     leaf = leaf ? leaf+1 : path;
-    if (!strcmp(leaf,"main.arn")) read_identity(0);
     if (siblings && original != stdin) {
         directory(0,leaf);
-        if (!manifests[0]) format_imports();
-    }
+        format_imports(leaf);
+    } else if (!strcmp(leaf,"main.arn")) read_identity(0);
     compile();
     rewind(candidate);
     int c;
