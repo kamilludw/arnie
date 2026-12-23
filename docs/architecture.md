@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Explicit exit
+
+During discovery the native reader records whether a statement starts with the exit keyword. This bit participates in the shared module cache key so adding an exit in a dependency also rebuilds its callers. The suite checker reuses the effect, pending error and stopped-path rules. Both formatters count the comma before BABY as a token.
+
+Only translations containing the keyword need a pending status. The emitter checks it after effectful user calls and hosts with callbacks. On exit a function cleans up its frame and returns a dummy C value that its caller ignores. Lambda arguments remain borrowed. Visitors stop and scoped hosts finish cleanup before propagating the status. Pure worker threads never set it. Entry completion runs the ordinary reports and returns the status. Generated cleanup code at a call site scales with the number of live owners.
+
 ## Physical and logical lines
 
 The C reader looks ahead one physical line for a member dot and tracks open delimiters with src/layout.h. It skips entire string literals, including nested interpolations. On a continuation it fills the trailing comment and line ending with spaces, keeping byte offsets unchanged. A table of continuation starts maps parser pointers back to physical lines and byte columns by binary search. The first row still identifies the statement across compiler passes. Selecting an input clears lookahead and line offsets.

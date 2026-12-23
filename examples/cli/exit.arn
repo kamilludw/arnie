@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE WORD, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND "Unexpected argument: {WORD}"
+        HASTA LA VISTA, BABY 2
+    TALK TO THE HAND "Ready"
+    HASTA LA VISTA, BABY 0

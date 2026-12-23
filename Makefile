@@ -105,6 +105,13 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.6.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.6.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/explicit_exit.py build/arnie
+	python3 tests/explicit_exit.py build/bootstrap
+	build/arnie fmt examples/cli/exit.arn --check
+	build/arnie run examples/cli/exit.arn | cmp - tests/output/exit.txt
+	build/bootstrap run examples/cli/exit.arn | cmp - tests/output/exit.txt
 	sh tests/milestones/0.99.5.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.5.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/multiline.py build/arnie
