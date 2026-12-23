@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.7 Named constants
+
+On Darwin arm64 with Apple Clang 21, a fresh v0.99.6 archive passed `make verify` in 442.297 seconds. At 090621b, `make sanitize` passed in 529.165 seconds, optimized `make verify` in 455.588 seconds and `python3 tools/release.py --gate` in 5.887 seconds. Each full suite reported the three existing probe.c warnings about redefining memcpy and matched all 78 historical parity inputs. These are single Python time.monotonic measurements on a shared host.
+
+Run `sh tests/milestones/0.99.7.sh "$PWD/build/arnie"` and `python3 tests/constants.py build/arnie`, then repeat with build/bootstrap. Both tagged drivers diagnosed E003 at 1:1 instead of printing 42. Both new drivers passed the unchanged regression and seven focused tests, including the 128-level bound, source spans, checked folding, repeated formatting, private dependencies in cached parallel builds and public type changes.
+
+At 090621b, `make bench BASELINE=/path/to/v0.99.6/build/arnie` took 2.107 seconds. Nine alternating pairs gave these medians.
+
+| Workload | 0.99.6 (ms) | 0.99.7 (ms) |
+| --- | ---: | ---: |
+| Check 4,000 bindings | 4.0796 | 4.0712 |
+| Format 4,000 bindings | 11.1674 | 10.9470 |
+| Native build | 36.3969 | 36.1848 |
+| Run recurrence | 10.3257 | 10.1463 |
+
+Both outputs validated with 9,983 generated C bytes and 33,432 native bytes. The compiler grew by 16,784 bytes. Check peak RSS rose by 49,152 bytes and execution peak RSS fell by 16,384 bytes. The raw report included one 3.9546 ms candidate sample for the 500-binding check against a 2.2988 ms median. No review warning fired. The standard workloads omit named constants and cannot measure the cost of evaluating a dependency graph.
+
 ## 0.99.6 Explicit exit statements
 
 On Darwin arm64 with Apple Clang 21, a fresh v0.99.5 archive passed `make verify` in 546.414 seconds. I stopped the first sanitizer run after 42.209 seconds when extra checks found a 75-byte survivor in each partially built list, map and set. At 938da99, `make sanitize` passed in 559.071 seconds, optimized `make verify` in 563.196 seconds and `python3 tools/release.py --gate` in 6.009 seconds. Each complete suite emitted three existing probe.c warnings for redefining memcpy. These are single Python time.monotonic measurements with concurrent host activity.
