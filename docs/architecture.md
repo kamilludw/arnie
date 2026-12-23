@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Preserving an installed compiler
+
+The three native drivers share the destination check in src/inputs.h. For an existing output on macOS, ask dyld for the running executable path, then compare the device and inode returned by stat for both paths. This follows symbolic links and catches installed hard links. Reject an unresolved compiler identity before linking. The extra check uses space proportional to the executable path and reads no file contents.
+
+Run tests/recovery.py with the previous trusted source directory. It packages each release once and checks both formats in temporary homes. A successful remove after the refused build demonstrates that the manager still recognizes the installed link. The final smoke build uses the restored old package. No persistent machine installation or project data migration is involved.
+
 ## Candidate compatibility checks
 
 Both native builds classify formatter operands in src/driver.h before dispatch. With two operands only an exact mode name in the first position takes precedence over the second. The file reader, parser and formatter receive the same paths and modes as in the flag-first form.

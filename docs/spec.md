@@ -6,6 +6,10 @@ section: REFERENCE
 
 This document defines the intended language. The [bootstrap profile](./guide.html) lists the subset available today. The [EBNF grammar](./grammar.ebnf) defines syntax. The rules here decide which syntactically valid programs are well typed. A program that violates a static rule must be rejected before execution.
 
+## Release candidate two
+
+0.99.0 retains the [proposed source and CLI contracts](#release-candidate-one) with one output restriction. On macOS ARM64, native `build` rejects a destination naming the running compiler, including hard links and symbolic links to it. Return 2 with an invalid output path diagnostic on stderr before invoking cc. A separate regular file containing identical bytes remains eligible. Require stable paths and exclusive access throughout the build. Other installed versions are separate files and receive no protection from this check.
+
 ## Release candidate one
 
 For compatibility testing, 0.98.0 freezes the following proposal for the mixed compiler and C bootstrap on macOS ARM64. Use the default name policy and the implemented native subset of this specification and the [grammar](./grammar.ebnf). A freeze applies to documented behavior within the stated limits. Record any subsequent incompatible change explicitly in the version history.

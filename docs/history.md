@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.0 · Release candidate two
+
+[Rehearse installation, upgrade and rollback](./guide.html#rehearse-an-upgrade-and-rollback) on macOS ARM64. A native build now rejects an output naming the running compiler or its links with status 2. In 0.98.0 this could replace an installed link and prevent normal package removal. Keep outputs separate from all installed versions. Source syntax and package formats are unchanged.
+
+Run `make`, `build/arnie run examples/distribution/recovery.arn` and `python3 tests/recovery.py /path/to/0.98.0/source` for both archive formats. Recovery covers the compiler installation only.
+
 ## 0.98.0 · Release candidate one
 
 [Try the proposed source and CLI contracts](./guide.html#test-release-candidate-one) on macOS ARM64. Native source rules stay unchanged. The mixed compiler and bootstrap now accept filenames like --report.arn before a formatter flag. On 0.97.0 put the flag first or prefix the filename with ./.

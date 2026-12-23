@@ -1,6 +1,7 @@
 (* Arnie 0.1 draft. ISO-style EBNF. See spec for lexical tokens and constraints.
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
+(* Release candidate two restricts native output paths outside the source grammar. *)
 (* Release candidate one freezes the implemented native source subset.
    Leading hyphens in formatter paths affect only driver argument parsing. *)
 
