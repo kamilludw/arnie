@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.98.0 · Release candidate one
+
+[Try the proposed source and CLI contracts](./guide.html#test-release-candidate-one) on macOS ARM64. Native source rules stay unchanged. The mixed compiler and bootstrap now accept filenames like --report.arn before a formatter flag. On 0.97.0 put the flag first or prefix the filename with ./.
+
+Run `make`, `build/arnie run examples/distribution/candidate.arn -- --check` and `python3 tests/candidate.py /path/to/previous/arnie build/arnie`. The last command compares CLI, service and compiler builds and repeats with the previous executable. It uses fresh state and excludes installation and stored data migration. Please report differences and the rollback outcome.
+
 ## 0.97.0 · Conformance suite
 
 [Check a compiler against fixed results](./guide.html#check-a-compiler-against-fixed-results) with `make` and `build/arnie conformance --frozen build/bootstrap`. Repeat with build/arnie. Run `build/arnie run examples/distribution/frozen.arn` to see the expected result of 14.

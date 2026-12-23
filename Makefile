@@ -107,6 +107,8 @@ package: build/arnie
 test: build/arnie build/independent
 	sh tests/milestones/0.98.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.98.0.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/distribution/candidate.arn --check
+	build/arnie run examples/distribution/candidate.arn | cmp - tests/output/candidate.txt
 	sh tests/milestones/0.97.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.97.0.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.96.0.sh "$(CURDIR)/build/arnie"

@@ -6,6 +6,16 @@ section: REFERENCE
 
 This document defines the intended language. The [bootstrap profile](./guide.html) lists the subset available today. The [EBNF grammar](./grammar.ebnf) defines syntax. The rules here decide which syntactically valid programs are well typed. A program that violates a static rule must be rejected before execution.
 
+## Release candidate one
+
+For compatibility testing, 0.98.0 freezes the following proposal for the mixed compiler and C bootstrap on macOS ARM64. Use the default name policy and the implemented native subset of this specification and the [grammar](./grammar.ebnf). A freeze applies to documented behavior within the stated limits. Record any subsequent incompatible change explicitly in the version history.
+
+* Source compatibility covers accepted programs and their observable semantics, including declaration spelling and visibility, evaluation order, checked arithmetic, purity, guarded errors, ownership and documented native library results. Programs violating static rules must still fail before execution.
+* CLI compatibility covers documented public command forms on each driver, operand order, exit status, stream selection and structured output schemas. This includes version 2 check diagnostics with primary codes and half-open byte spans, canonical formatting, native build and argument forwarding after `run FILE --`. [Frozen suite 1](#frozen-conformance) pins ten observations independently of release numbering.
+* Version strings, paths, toolchain identity, artifact hashes, timing, human diagnostic wording and generated C bytes can vary unless a command explicitly fixes them. Experimental IR and independent builds, internal generator switches and legacy name overrides are outside this proposal. No final stability decision is implied.
+
+For `fmt FILE --stdout` and `fmt FILE --check`, FILE may start with two hyphens. Both flags also work before FILE. If the first operand is exactly `--check` or `--stdout`, it selects the mode. Prefix a literal filename matching either flag with `./` to put it first.
+
 ## Restricted native bindings
 
 On the mixed compiler and bootstrap the following effectful host calls return `(int, IoError?)`. Ordinary guarded result and discard rules apply even for sign. Evaluate inputs once in source order. An int passes by value. A bytes argument remains owned by the caller and live until the synchronous call returns. C receives a read-only address with an explicit byte length, including any zeros. A binding cannot keep, modify, free or return the address. Only a copied scalar can leave the wrapper.

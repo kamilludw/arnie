@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Candidate compatibility checks
+
+Both native builds classify formatter operands in src/driver.h before dispatch. With two operands only an exact mode name in the first position takes precedence over the second. The file reader, parser and formatter receive the same paths and modes as in the flag-first form.
+
+Run tests/candidate.py with previous and candidate compiler paths. Each pass builds a small argument reader, starts the HTTP/SQLite service twice and rebuilds the mixed compiler from this checkout in a fresh directory. The selected generator emits the scanner and driver using the existing internal legacy spelling mode. The ordinary C17 build supplies the bootstrap, checker and emitter. The rebuilt compiler must agree with frozen suite 1. Switching the generator back verifies that the previous outcomes recur. The script continues through rollback after a failed project and exits unsuccessfully for candidate failures, setup failures or a changed rollback outcome.
+
 ## Frozen conformance
 
 Both native drivers embed src/frozen.py and launch it with isolated Python 3. It also runs standalone. The runner resolves one executable before switching child processes to a temporary directory, removes ARNIE_NAMES and restores the original source before every phase. The ten cases require 18 child invocations including four native runs. The expectations are literals independent of the invoking compiler.

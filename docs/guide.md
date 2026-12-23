@@ -12,6 +12,32 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Test release candidate one
+
+Please try 0.98.0 with projects you already build on 0.97.0. Compare the [proposed contracts](./spec.html#release-candidate-one) and [current limits](#current-limits) before relying on a result. Keep the previous executable and work in a disposable copy of trusted sources.
+
+Try this argument reader from examples/distribution/candidate.arn.
+
+```text
+IT'S SHOWTIME
+    STAY HERE ARG, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND ARG
+    I GUESS NOT
+        TALK TO THE HAND "missing"
+```
+
+```sh
+make
+build/arnie run examples/distribution/candidate.arn
+build/arnie run examples/distribution/candidate.arn -- --check
+python3 tests/candidate.py /path/to/previous/arnie build/arnie
+```
+
+Expect `missing`, then `--check`. The last command builds a CLI, a loopback HTTP service and this compiler with each tool, then repeats with the previous tool. It needs Python 3, Apple Clang and local socket access. With 0.97.0 the CLI works but the formatter reports usage for `fmt --report.arn --stdout` and `fmt --report.arn --check`. The candidate accepts both. On rollback put the flag first or use `./--report.arn`. The previous and rollback CLI rows should show the same RED message. All other rows should pass.
+
+For your project, run the same check, formatting preview, build and tests with each executable and again with the previous one. Keep outputs separate. Please [report compatibility problems](https://github.com/kamilludw/arnie/issues/new) with a minimal source, exact commands, both `--version` and `--build-info` outputs, host and Clang versions, expected and observed status and streams, and the rollback result. Remove secrets first.
+
 ## Check a compiler against fixed results
 
 With Python 3 and cc on PATH, run the same suite against two builds. Use trusted executables because the suite runs each compiler and the programs it builds.
@@ -35,16 +61,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.97.0). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.98.0). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.97.0.tar.gz alongside provenance-0.97.0.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.98.0.tar.gz alongside provenance-0.98.0.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.97.0.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.98.0.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.97.0.json
+build/arnie provenance . --verify ../provenance-0.98.0.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -52,8 +78,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.97.0.json
-build/arnie provenance . --verify ../provenance-0.97.0.json
+build/arnie provenance . > ../provenance-0.98.0.json
+build/arnie provenance . --verify ../provenance-0.98.0.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -65,7 +91,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.97.0.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.98.0.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -2416,6 +2442,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Release candidate one targets Apple silicon with macOS 15 or newer. Check, run, build, emit-c and explain support up to 10,000 reachable files and 10,000 modules. Other graph commands retain a 128-file limit. Declaration storage is limited to 64 MiB. Both native compilers share the C checker and emitter. Agreement on the samples cannot establish compatibility for every project. The rehearsal switches build tools with fresh project state. It does not test package installation, existing databases or a downgrade of persisted data.
 
 Mailbox lists on the mixed compiler and bootstrap allow 1–2,048 entries. Input and canonical output each fit in 16,384 bytes of printable ASCII. Reject groups, comments, header folding, quoted local parts and encoded display names. The result is an unfolded value. Mail transport line limits still apply.
 

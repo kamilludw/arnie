@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE ARG, ERR = ioArgument(0)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND ARG
+    I GUESS NOT
+        TALK TO THE HAND "missing"
