@@ -105,6 +105,24 @@ IT'S SHOWTIME
         self.reject(header + "IT'S SHOWTIME\n    LIB.ANSWER = 0\n", "E013")
         self.reject(header + keyword + "LIB = 0\n" + entry + "LIB\n", "E009")
 
+    def test_names(self):
+        for token in ("AFFIRMATIVE", "NEGATIVE", "REPEAT"):
+            with self.subTest(token=token):
+                self.assertEqual(self.reject(keyword + token + " = 1\n" + entry + "1\n", "E004"), token)
+        self.source.write_text(keyword + "UNUSED = 1\n" + entry + "1\n")
+        self.command(compiler, "check", "main.arn")
+
+    def test_symbols(self):
+        program = keyword + "LOCAL = 1\n## A count.\nTURN IT ON " + keyword + "COUNT = LOCAL + 1\n"
+        self.source.write_text(program)
+        api = json.loads(self.command(compiler, "describe", "main.arn").stdout)
+        self.assertEqual(api["symbols"], [dict(module=".", public=True, name="COUNT", kind="constant", type="int")])
+        context = json.loads(self.command(compiler, "context", "main.arn", "--name", "LOCAL").stdout)
+        self.assertEqual(context["symbols"], [dict(module=".", public=False, name="LOCAL", kind="constant", type="int")])
+        (self.root / "other.arn").write_text(program.replace("LOCAL + 1", "NEGATIVE"))
+        report = self.command(compiler, "compat", "main.arn", "other.arn", status=1)
+        self.assertEqual(report.stdout, "breaking COUNT type int -> bool\n")
+
     def test_bounds(self):
         chain = "".join(keyword + f"X{i} = X{i+1} + X{i+1}\n" for i in range(128))
         suffix = keyword + "X128 = 0\n" + entry + "X128\n"
