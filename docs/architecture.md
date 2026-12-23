@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Frozen conformance
+
+Both native drivers embed src/frozen.py and launch it with isolated Python 3. It also runs standalone. The runner resolves one executable before switching child processes to a temporary directory, removes ARNIE_NAMES and restores the original source before every phase. The ten cases require 18 child invocations including four native runs. The expectations are literals independent of the invoking compiler.
+
+The mixed and bootstrap builds have different scanner paths but share the C checker, emitter and runtime. They can share bugs outside this sample. The optional build/independent has its own checker and emitter. It rejects `check FILE --json` with status 2. Its plain check can give text or a versionless diagnostic, so it cannot run this profile. No backend or build selection changes.
+
 ## Release provenance
 
 The mixed compiler and C bootstrap embed src/provenance.py. The C driver passes the deployment target and operands to isolated Python. It stages the declared source files by relative name in an empty temporary tree and hashes the bytes it writes. Only the host path, home, temporary directory and Apple tool selectors pass through to make. The locale is C. This keeps outer build flags, generators and stale objects out of the rebuild.

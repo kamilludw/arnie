@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.97.0 · Conformance suite
+
+[Check a compiler against fixed results](./guide.html#check-a-compiler-against-fixed-results) with `make` and `build/arnie conformance --frozen build/bootstrap`. Repeat with build/arnie. Run `build/arnie run examples/distribution/frozen.arn` to see the expected result of 14.
+
+Suite 1 freezes ten single-file syntax, typing, runtime and formatter cases. It requires Python 3 and a trusted compiler with version 2 JSON checks. The optional independent compiler lacks that interface. Syntax and the differential conformance command stay unchanged.
+
 ## 0.96.0 · Release provenance
 
 [Verify a release rebuild](./guide.html#verify-a-release-rebuild) with the mixed compiler or bootstrap. From the trusted extracted release root run `make`, then `build/arnie provenance . > ../provenance-0.96.0.json`. Check with `build/arnie provenance . --verify ../provenance-0.96.0.json`. Each command rebuilds in a temporary tree. The report identifies source inputs, common flags, Clang, target, both compilers and generated scanner and driver C.

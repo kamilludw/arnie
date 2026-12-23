@@ -109,6 +109,16 @@ This syntax pass follows the bootstrap profile with the [documented limits](./gu
 
 The listing includes interpolation expressions. It excludes individual field and variant symbols, method dispatch, built-ins and implicit self. Member and type checks remain with the bootstrap. There is no requirement to have an entry for name inspection. Stop at the first name error or a failed syntax pass (up to 16 parser diagnostics). Exit 1 on source errors and 2 on usage or input failure. Discard partial output on failure.
 
+## Frozen conformance
+
+`arnie conformance --frozen COMPILER` on the mixed compiler and bootstrap runs suite 1 against one trusted executable. The suite in src/frozen.py fixes the inputs, order, phases and expected observations. A changed contract needs a new suite number. The existing differential command retains its original corpus and output.
+
+Each case starts with `check FILE --json`. Six rejections fix the primary diagnostic code and half-open byte span. They cover a trailing semicolon, a wrong initializer type, an unknown local, an oversized integer, a pure function printing and a result read outside its guard. The remaining four cases also run `fmt FILE --stdout` and `run FILE` on the original bytes regardless of check outcome. They print the maximum int, fail on division by zero, fail on addition overflow and test arithmetic spacing and precedence, respectively.
+
+A successful check requires a version 2 JSON object with an empty errors array on stdout. A rejection requires status 1 and a version 2 diagnostic on stderr. Compare only code, start and end within that diagnostic. Ignore JSON object order and whitespace. Retain unrecognized output and compare other streams byte for byte. Runtime failures require status 1 and the specified line and message. Successful formatting and execution require status 0.
+
+Stdout is JSON with suite number, case count and ordered divergences. Each divergence has case, phase and differences. Changed fields hold expected and observed values in that order. A missing diagnostic is null. A valid success record is implicit in a successful check status. Exit 0 means agreement and 1 means differences. Missing executables, child timeouts over 30 seconds, signals, status 2 and statuses at least 128 abort with stderr and status 2. The suite covers single files only.
+
 ## Differential conformance
 
 `arnie conformance [COMPILER]` compares this driver's bootstrap check with the chosen driver's typecheck. The candidate defaults to this driver. For successful checks the bootstrap JSON success record counts as silence. For failures compare primary code and half-open byte span, retaining unrecognized diagnostics as stderr. For each reference-accepted case also compare `fmt FILE --stdout` and `run FILE`. Compare status and both streams separately in every phase.

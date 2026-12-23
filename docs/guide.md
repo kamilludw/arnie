@@ -12,6 +12,27 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Check a compiler against fixed results
+
+With Python 3 and cc on PATH, run the same suite against two builds. Use trusted executables because the suite runs each compiler and the programs it builds.
+
+```sh
+make
+build/arnie conformance --frozen build/arnie
+build/arnie conformance --frozen build/bootstrap
+```
+
+Each should report suite 1, ten cases and an empty divergences array. To test another compiler from a source checkout, run `python3 src/frozen.py /path/to/compiler`. The runner only needs the candidate and its tools.
+
+Try `build/arnie run examples/distribution/frozen.arn`. This is the expected formatter output for the expression case.
+
+```text
+IT'S SHOWTIME
+    TALK TO THE HAND 2 + 3 * 4
+```
+
+The program prints 14. A compiler that evaluates strictly left to right would print 20. Look for a run divergence with stdout values of `["14\n", "20\n"]`. Exit 1 means differences. Exit 2 means the run could not finish, for example because the optional independent compiler lacks `check FILE --json`. Use the existing `arnie conformance` command for differential checks.
+
 ## Verify a release rebuild
 
 Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.96.0). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
