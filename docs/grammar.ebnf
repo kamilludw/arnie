@@ -328,6 +328,8 @@ title       = '"', { stringPart - "\0" }, '"' ;
 (* Public IR lowers interpolation expressions recursively within the IR subset. *)
 string      = '"', { stringPart | "{", expr, "}" }, '"' ;
 stringPart  = ? one UTF-8 character except raw NUL, quote, backslash, braces or newline, or one escape from spec section 3 ? ;
+(* Omit NL and suite layout inside parentheses, brackets and braces,
+   and before a member dot on the next physical line. See spec section 1. *)
 NL          = ? logical newline ? ;
 INDENT      = ? push one indentation level ? ;
 DEDENT      = ? pop one indentation level ? ;

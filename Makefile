@@ -109,6 +109,9 @@ test: build/arnie build/independent
 	sh tests/milestones/0.99.5.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/multiline.py build/arnie
 	python3 tests/multiline.py build/bootstrap
+	build/arnie fmt examples/functions/multiline.arn --check
+	build/arnie run examples/functions/multiline.arn | cmp - tests/output/multiline.txt
+	build/bootstrap run examples/functions/multiline.arn | cmp - tests/output/multiline.txt
 	sh tests/milestones/0.99.4.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.4.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/format_nested.py build/arnie

@@ -1,0 +1,11 @@
+LEARN IT WELL ADD(TOTAL: int, X: int) int
+    TAKE IT BACK TOTAL + X
+
+IT'S SHOWTIME
+    STAY HERE SCORES = [
+        10, 20,
+        30, 40
+    ]
+    TALK TO THE HAND SCORES
+        .filter((X: int) bool => X >= 30)
+        .fold(0, ADD)

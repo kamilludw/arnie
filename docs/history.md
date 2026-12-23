@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.5 · Multiline expressions
+
+[Split an expression across lines](./guide.html#split-an-expression-across-lines) inside parentheses, brackets or braces, or continue with a member dot on the next line. Both production builds now accept the layouts rejected by 0.99.4. The formatter keeps comments and expression breaks, and diagnostics use physical source positions. The 65,536-byte physical limit remains. Logical lines can use up to 64 MiB subject to declaration storage for offsets. Strings stay on one line.
+
+Run `make`, then `build/arnie run examples/functions/multiline.arn` and `build/arnie fmt examples/functions/multiline.arn --check`. Run `sh tests/milestones/0.99.5.sh "$PWD/build/arnie"` and `python3 tests/multiline.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.4 · Formatting nested modules
 
 [Format a nested module](./guide.html#format-a-nested-module) with the mixed compiler or bootstrap. In 0.99.3 a library could fail with E007 or pick a same-named directory inside the library. Preview, check and replacement now resolve imports beside the nearest enclosing main.arn. Without that marker the library keeps its local base. Standard input and the independent compiler are unchanged.

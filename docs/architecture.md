@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Physical and logical lines
+
+The C reader looks ahead one physical line for a member dot and tracks open delimiters with src/layout.h. It skips entire string literals, including nested interpolations. On a continuation it fills the trailing comment and line ending with spaces, keeping byte offsets unchanged. A table of continuation starts maps parser pointers back to physical lines and byte columns by binary search. The first row still identifies the statement across compiler passes. Selecting an input clears lookahead and line offsets.
+
+The bootstrap formatter and generated driver keep the original physical lines. They use the same delimiter scan for continuation indentation and leave suite widths alone until the next statement. The host returns a negative header for these lines, encoding the extra indent as minus one minus the header. Both production builds check the formatted candidate before publishing it.
+
 ## Preserving an installed compiler
 
 The three native drivers share the destination check in src/inputs.h. For an existing output on macOS, ask dyld for the running executable path, then compare the device and inode returned by stat for both paths. This follows symbolic links and catches installed hard links. Reject an unresolved compiler identity before linking. The extra check uses space proportional to the executable path and reads no file contents.
@@ -230,7 +236,7 @@ The record covers the compiler versions and target reported by the local tools. 
 
 Make builds the C17 stage zero as build/bootstrap. It emits C for src/scanner.arn and its syntax module using syntax accepted by 0.15.0. Make compiles the generated translation unit with its entry renamed to arnie_tokens and links it into build/arnie. The tokens and parse commands call that entry. The existing checker, formatter and native builder continue to use the bootstrap front end. The optional build/scanner target compiles the same source with an ordinary entry point.
 
-The scanner validates UTF-8, tracks indentation and paired delimiters and streams byte ranges. It checks phrase boundaries against a fixed vocabulary. The golden tests use docs/keywords.json as an independent spelling list. Interpolation stays in a single literal span for a later expression pass. The scanner accepts layout continuations beyond the current bootstrap subset.
+The scanner validates UTF-8, tracks indentation and paired delimiters and streams byte ranges. It checks phrase boundaries against a fixed vocabulary. The golden tests use docs/keywords.json as an independent spelling list. Interpolation stays in a single literal span for a later expression pass. The production checker also reads logical lines.
 
 ## Indexed parser
 
