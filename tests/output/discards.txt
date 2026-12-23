@@ -1,0 +1,4 @@
+Seat 1
+Seat 2
+Welcome!
+Welcome!

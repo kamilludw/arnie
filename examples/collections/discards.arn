@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE GUESTS = ["Jo", "Kim"]
+    REPEAT I, _ in GUESTS
+        TALK TO THE HAND "Seat {I + 1}"
+    REPEAT _ in GUESTS
+        TALK TO THE HAND "Welcome!"

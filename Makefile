@@ -105,6 +105,12 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.1.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.1.sh "$(CURDIR)/build/bootstrap"
+	sh tests/loop_discards.sh "$(CURDIR)/build/arnie"
+	sh tests/loop_discards.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/collections/discards.arn --check
+	build/arnie run examples/collections/discards.arn | cmp - tests/output/discards.txt
 	sh tests/milestones/0.99.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.0.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.99.0.sh "$(CURDIR)/build/independent"

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.1 · Loop discard bindings
+
+[Discard unused loop values](./guide.html#discard-loop-values) with `_` in either or both positions of a list, set or map loop. This extends the mixed compiler and bootstrap without changing existing programs. A discard binds no name and preserves collection evaluation and visit order. The optional independent compiler is unchanged.
+
+Run `make`, then `build/arnie run examples/collections/discards.arn`. To check ownership and diagnostics, run `sh tests/loop_discards.sh "$PWD/build/arnie"` and repeat with build/bootstrap.
+
 ## 0.99.0 · Release candidate two
 
 [Rehearse installation, upgrade and rollback](./guide.html#rehearse-an-upgrade-and-rollback) on macOS ARM64. A native build now rejects an output naming the running compiler or its links with status 2. In 0.98.0 this could replace an installed link and prevent normal package removal. Keep outputs separate from all installed versions. Source syntax and package formats are unchanged.

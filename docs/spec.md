@@ -868,7 +868,7 @@ An implementation receives its immutable receiver as self and may leave it unuse
 
 ## 5. Control and failure
 
-Conditions must be bool. REPEAT without a header runs until interrupted. With a condition, test it before every iteration. With in, evaluate the collection once and bind the item or index and item per iteration. Map iteration with two bindings yields key and value. GO ON starts the next iteration and ABORT MISSION leaves the innermost loop. Neither is legal outside a loop.
+Conditions must be bool. REPEAT without a header runs until interrupted. With a condition, test it before every iteration. With `in`, evaluate the collection once and iterate over that snapshot. A single target receives the item for a list or set and the value for a map. Two targets receive the zero-based index and item for a list or set, or the key and value for a map. On the mixed compiler and bootstrap, each target can independently be `_`. A discard introduces no name. Even with all targets discarded, keep every evaluation and visit in order. Named targets are immutable locals and unused ones still produce E014. GO ON starts the next iteration and ABORT MISSION leaves the innermost loop. Neither is legal outside a loop.
 
 A direct comparison of a named optional against absence proves presence on the unequal path. Negation reverses the paths. The right operand of && or || may use a direct proof from the left operand when evaluated. Compound conditions and stored booleans convey no proof to the body. Intersect facts across continuing branches and exhaustive arms, excluding terminated paths. Reassignment clears the target fact. The bootstrap clears mutable facts at loop entry and exit. A direct loop test may prove presence in its body.
 
