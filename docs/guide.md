@@ -12,6 +12,29 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Name a constant
+
+Use `JUDGMENT DAY IS INEVITABLE` at the top level to give a fixed integer or boolean a name. SEATS can refer to ROWS and PER_ROW before their declarations.
+
+```text
+JUDGMENT DAY IS INEVITABLE SEATS = ROWS * PER_ROW
+
+JUDGMENT DAY IS INEVITABLE ROWS = 6
+
+JUDGMENT DAY IS INEVITABLE PER_ROW = 7
+
+JUDGMENT DAY IS INEVITABLE HAS_ROOM = SEATS >= 40
+
+IT'S SHOWTIME
+    TALK TO THE HAND "{SEATS} seats. Room for 40? {HAS_ROOM}"
+```
+
+Run `build/arnie run examples/functions/constants.arn`. Expect `42 seats. Room for 40? AFFIRMATIVE`. Change ROWS to 5 and run again. Both SEATS and HAS_ROOM change.
+
+Use arithmetic, comparisons and boolean operators. The compiler checks every initializer, including unused ones. Calls, cycles, overflow and division by zero are errors. You cannot reassign a constant or reuse its name for a local. Use LIQUID METAL inside a function for a value that needs to change.
+
+To share a constant with another module, put a `##` documentation line immediately above the declaration and prefix the declaration with `TURN IT ON`. Import the module and read the value by its qualified name, such as `HALL.SEATS`.
+
 ## Exit with a status code
 
 Use `HASTA LA VISTA, BABY` to stop the program as soon as you know its result. A status of zero signals success. This command accepts no arguments and reports a usage error with status 2.
@@ -50,7 +73,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.6 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.7 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -63,12 +86,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.5 | tar -xf - -C "$previous"
+git archive v0.99.6 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.6, installs 0.99.5 and checks that an install over the occupied name fails. It then removes 0.99.5, installs 0.99.6, checks that the compiler refuses to overwrite itself and restores 0.99.5. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.7, installs 0.99.6 and checks that an install over the occupied name fails. It then removes 0.99.6, installs 0.99.7, checks that the compiler refuses to overwrite itself and restores 0.99.6. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -121,16 +144,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.6). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.7). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.6.tar.gz alongside provenance-0.99.6.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.7.tar.gz alongside provenance-0.99.7.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.6.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.7.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.6.json
+build/arnie provenance . --verify ../provenance-0.99.7.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -138,8 +161,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.6.json
-build/arnie provenance . --verify ../provenance-0.99.6.json
+build/arnie provenance . > ../provenance-0.99.7.json
+build/arnie provenance . --verify ../provenance-0.99.7.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -151,7 +174,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.6.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.7.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME

@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Named constants
+
+During signature collection the native checker indexes constants by name and module. It saves each logical declaration line with physical offsets for diagnostics. These copies and the index share the 64 MiB declaration budget. Before checking bodies, a depth-first walk evaluates every initializer with C emission disabled. It reuses the expression parser and checked integer operations. Active references reveal cycles, completed values are reused, and recursive evaluation shares the 128-level expression limit. Release the source copies after evaluation.
+
+Each read emits a scalar literal in the consuming body. No global storage, initializer calls or ARC transfers are needed. Module workers inherit the completed values. Discovery already includes every logical top-level line in the shared cache key, so even a private dependency edit invalidates consumers.
+
 ## Explicit exit
 
 During discovery the native reader records whether a statement starts with the exit keyword. This bit participates in the shared module cache key so adding an exit in a dependency also rebuilds its callers. The suite checker reuses the effect, pending error and stopped-path rules. Both formatters count the comma before BABY as a token.

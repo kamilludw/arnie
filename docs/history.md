@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.7 · Named constants
+
+[Name a constant](./guide.html#name-a-constant) in the mixed compiler or C bootstrap. Version 0.99.6 reported E003 on the declaration. The new syntax adds checked int and bool expressions, forward references and documented exports. Calls, cycles, shadowing and writes are rejected. Evaluation shares the 128 active expression and 64 MiB declaration limits. Existing source keeps its behavior. Symbol reports can now include constants, and compat flags a change of constant type. Independent compilation and public IR are unchanged.
+
+Run `make`, then `build/arnie run examples/functions/constants.arn`. Run `sh tests/milestones/0.99.7.sh "$PWD/build/arnie"` and `python3 tests/constants.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.6 · Explicit exit statements
 
 [Exit with a status code](./guide.html#exit-with-a-status-code) on the mixed compiler and bootstrap. Version 0.99.5 treated HASTA as an unknown assignment target. The statement now requires effects and an int, ends its path and releases owned values across calls. Statuses outside 0 through 255 produce a runtime diagnostic and status 1. ioStatus still allows execution to continue. Independent compilation and public IR are unchanged.
