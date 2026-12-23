@@ -314,6 +314,8 @@ A pure body cannot use output or call an effectful signature. To find redundant 
 
 The formatter retains literal text and comments while normalising whitespace between tokens, recursively formatting interpolated expressions. An indentation stack resolves relative widths. All output goes into a candidate stream. The checker rewinds that temporary stream for each pass without creating a C output file. Preview reads the original once, so a pipe works without seeking or copying the input. Only check-for-changes and replacement compare the validated candidate with the original. A failed check leaves the original unchanged.
 
+For library files, src/format.h queues the candidate and its private siblings before changing the import base. It walks up from the physical module directory looking for main.arn. The selected ancestor supplies the root identity, lock and root-relative import paths. The shared directory identity check also validates the formatted module when the project has a manifest. The candidate keeps the supplied diagnostic path and its temporary stream. No ancestor entry point is executed or added to the input queue.
+
 ## Target pipeline
 
 A future front end can separate parsing from analysis. Retain comments and original byte spans in the syntax tree for the formatter. Intern declarations into a module index shared by the editor, documentation generator and context command.

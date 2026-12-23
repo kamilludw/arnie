@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.4 · Formatting nested modules
+
+[Format a nested module](./guide.html#format-a-nested-module) with the mixed compiler or bootstrap. In 0.99.3 a library could fail with E007 or pick a same-named directory inside the library. Preview, check and replacement now resolve imports beside the nearest enclosing main.arn. Without that marker the library keeps its local base. Standard input and the independent compiler are unchanged.
+
+Run `make`, then `build/arnie run examples/nested/main.arn` and `build/arnie fmt examples/nested/OUTER/lib.arn --check`. Replay `sh tests/milestones/0.99.4.sh "$PWD/build/arnie"` and repeat with build/bootstrap.
+
 ## 0.99.3 · TCP listener restart
 
 [Restart a loopback listener](./guide.html#restart-a-loopback-listener) immediately after a completed exchange. In 0.99.2 a server that closed first could get IoError.Open when reclaiming its port. Both native production builds now allow that restart. An active listener still excludes a second bind, and another process can claim the port between close and restart. Syntax and the optional independent compiler are unchanged.

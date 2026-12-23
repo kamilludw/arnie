@@ -109,6 +109,9 @@ test: build/arnie build/independent
 	sh tests/milestones/0.99.4.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/format_nested.py build/arnie
 	python3 tests/format_nested.py build/bootstrap
+	build/arnie fmt examples/nested/OUTER/lib.arn --check
+	build/arnie run examples/nested/main.arn | cmp - tests/output/nested.txt
+	build/bootstrap run examples/nested/main.arn | cmp - tests/output/nested.txt
 	sh tests/milestones/0.99.3.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.3.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/network/restart.arn --check
