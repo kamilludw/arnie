@@ -95,11 +95,31 @@ static IoHandle ioSqlStep(int64_t id) {
     return (IoHandle){0,s->writing ? ioWriteError : ioReadError};
 }
 
+// SQLite can expose an internal quick_check column for ALTER TABLE.
+// Inspect only the first token of already validated SQL. Never step a
+// RETURNING statement to discover whether it produces rows.
+static int sqlIsAlter(const char *p) {
+    for (;;) {
+        while (*p == ' ' || (*p >= 9 && *p <= 13) || *p == ';') ++p;
+        if (p[0] == '-' && p[1] == '-') {
+            while (*p && *p != 10) ++p;
+        } else if (p[0] == '/' && p[1] == '*') {
+            p = strstr(p+2,"*/");
+            if (!p) return 0;
+            p += 2;
+        } else if ((unsigned char)p[0] == 0xef && (unsigned char)p[1] == 0xbb &&
+                   (unsigned char)p[2] == 0xbf) {
+            p += 3;
+        } else return sqlite3_strnicmp(p,"ALTER",5) == 0;
+    }
+}
+
 static OptIoError ioSqlExec(int64_t id, String *sql) {
     sqlite3_stmt *stmt;
     OptIoError error = sqlCompile(id,sql,&stmt);
     if (error.present) return error;
-    if (sqlite3_column_count(stmt) || sqlite3_bind_parameter_count(stmt)) error = ioArgumentError;
+    if (sqlite3_bind_parameter_count(stmt) ||
+        (sqlite3_column_count(stmt) && !sqlIsAlter(sql->bytes))) error = ioArgumentError;
     else if (sqlite3_step(stmt) != SQLITE_DONE)
         error = sqlite3_stmt_readonly(stmt) ? ioReadError : ioWriteError;
     if (sqlite3_finalize(stmt) != SQLITE_OK && !error.present) return ioWriteError;
