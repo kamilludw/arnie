@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.2 SQLite schema changes
+
+On Darwin arm64 with Apple Clang 21, a fresh v0.99.1 archive passed `make verify` in 416.135 seconds. At 2b82fa8, `make sanitize` passed in 544.297 seconds and the subsequent optimized `make verify` in 422.020 seconds. All three emitted the same three existing probe.c warnings about redefining memcpy. These single elapsed measurements use Python time.monotonic and include concurrent host activity.
+
+Run `python3 tests/sqlite_adapter.py build/arnie` and repeat with build/bootstrap. Under ASan and UBSan both generated programs matched the reference SQLite schema and rows after adding columns, failing a check and rejecting writes with RETURNING. ARC reported zero live allocations.
+
+At 2b82fa8, `make bench BASELINE=/path/to/v0.99.1/build/arnie` took 2.149 seconds. Nine alternating pairs gave the following medians.
+
+| Workload | 0.99.1 (ms) | 0.99.2 (ms) |
+| --- | ---: | ---: |
+| Check 4,000 bindings | 3.6105 | 3.5783 |
+| Format 4,000 bindings | 10.5820 | 10.3982 |
+| Native build | 35.1052 | 35.1450 |
+| Run recurrence | 9.6468 | 9.6413 |
+
+Both outputs validated with 9,983 generated C bytes and 33,432 native bytes. Compiler size and check peak RSS were unchanged. Runtime peak RSS fell by 16,384 bytes. The raw report showed high first runtime samples on both builds and no timing warnings. These workloads omit SQLite calls.
+
 ## 0.99.1 Loop discard bindings
 
 On Darwin arm64 with Apple Clang 21, a fresh v0.99.0 archive passed `make verify` in 556.397 seconds. At 2bd6e16, `make sanitize` passed in 672.604 seconds and the following optimized `make verify` in 533.877 seconds. All three emitted the same three existing probe.c warnings for redefining memcpy. These single elapsed times use Python time.monotonic and include concurrent host activity.
