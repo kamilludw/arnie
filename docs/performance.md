@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.97.0 Conformance suite
+
+On Darwin arm64 with Apple Clang 21, run `build/arnie conformance --frozen build/arnie` and repeat with build/bootstrap as the final argument. At e40aa86, after one warmup for each, medians over five runs were 391.687 and 422.715 ms respectively. Both produced the expected empty divergence list for ten cases. Each run includes Python startup, 18 child commands, four native builds and program execution. The two builds share C checking and emission. These figures describe short single-file inputs under concurrent load.
+
+A fresh v0.96.0 archive passed `make verify` in 471.865 seconds. At e40aa86, `make sanitize` passed in 646.960 seconds and the subsequent optimized `make verify` in 490.463 seconds. Each emitted three existing probe.c warnings about redefining memcpy. Release replay passed in 9.195 seconds. All elapsed measurements use Python time.monotonic.
+
+`make bench BASELINE=/path/to/v0.96.0/build/arnie` took 2.111 seconds. Across nine paired samples the baseline and candidate medians in milliseconds were 3.4216 and 3.3935 checking 4,000 bindings, 10.2393 and 10.2903 formatting, 34.1265 and 34.0757 building and 9.6114 and 9.6850 running. Both validated outputs with 9,983 generated C bytes and 33,432 native bytes. Compiler size grew from 1,859,192 to 1,875,848 bytes. Neither peak RSS rose. The raw report showed no timing warnings. These standard workloads exclude the new command.
+
 ## 0.96.0 Release provenance
 
 On Darwin arm64 with Apple Clang 21.0.0, extract a fresh source tar.gz and follow [the release rebuild steps](./guide.html#verify-a-release-rebuild). At bc42324, `build/arnie provenance .` staged 127 files (1,396,708 bytes) and produced 11,186 JSON bytes in 5.927 seconds. Verification rebuilt both compilers in 5.858 seconds. All four hashes matched the separate default build. Replacing the VERSION digest with 64 zeros returned status 1 in 0.094 seconds before compilation. These single measurements include process startup and use Python time.monotonic throughout.
