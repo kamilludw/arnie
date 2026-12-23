@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.4 Formatting nested modules
+
+On Darwin arm64 with Apple Clang 21, a fresh v0.99.3 archive passed `make verify` in 474.930 seconds. At f5baca8, `make sanitize` passed in 523.709 seconds and optimized `make verify` in 408.976 seconds. Each emitted three existing probe.c warnings about redefining memcpy. These single elapsed measurements use Python time.monotonic and include concurrent host activity.
+
+Run `sh tests/milestones/0.99.4.sh "$PWD/build/arnie"` and `python3 tests/format_nested.py build/arnie`, then repeat with build/bootstrap. Both previous drivers printed 42 but rejected preview and check with E007 from the root and OUTER. Both fixed drivers passed, including missing imports without writes, a shadow directory, manifest checks and stable formatting. Release replay took 6.091 seconds.
+
+At f5baca8, `make bench BASELINE=/path/to/v0.99.3/build/arnie` took 2.041 seconds. Nine alternating pairs gave the following medians.
+
+| Workload | 0.99.3 (ms) | 0.99.4 (ms) |
+| --- | ---: | ---: |
+| Check 4,000 bindings | 3.4473 | 3.3754 |
+| Format 4,000 bindings | 10.5892 | 10.4602 |
+| Native build | 35.0020 | 35.2282 |
+| Run recurrence | 10.1179 | 10.1520 |
+
+Both outputs validated with 9,983 generated C bytes and 33,432 native bytes. The compiler grew by 224 bytes. Check peak RSS stayed at 2,736,128 bytes and runtime peak RSS fell by 16,384 bytes. The raw report showed occasional high check samples on the candidate and no timing warnings. The single-file formatter benchmark omits nested import resolution.
+
 ## 0.99.3 TCP listener restart
 
 On Darwin arm64 with Apple Clang 21, a fresh v0.99.2 archive passed `make verify` in 411.174 seconds. At dce9ea5, `make sanitize` passed in 535.001 seconds and the subsequent optimized `make verify` in 414.769 seconds. Each run emitted three existing probe.c warnings about redefining memcpy. These single elapsed measurements use Python time.monotonic and include concurrent host activity.
