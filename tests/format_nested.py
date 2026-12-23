@@ -61,3 +61,10 @@ TURN IT ON LEARN IT WELL DOUBLE(N: int) int
         source.write_text(invalid)
         fmt(rc=1, error=message)
         assert source.read_text() == invalid
+    source.write_text(canonical)
+    (outer / "arnie.mod").write_text("module WRONG\n")
+    fmt("--check", rc=1, error=b"module identity mismatch")
+    (outer / "arnie.mod").write_text("module DEMO.API.OUTER\n")
+    source = source.rename(outer / "main.arn")
+    subprocess.run([compiler, "check", root], check=True)
+    fmt("--check")
