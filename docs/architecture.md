@@ -647,6 +647,8 @@ Queue waits and peak occupancy use the existing queue lock. Summary output follo
 
 The native record scan selects src/tcp.h for direct TCP initializers. The cache key tracks this choice because it changes IoError exhaustiveness. Builtins share effect checks, argument staging and guarded results with file operations. A stream with no FILE pointer owns a socket descriptor. File-only lookups reject these entries. One newest-first list and serial counter cover both resources, including early returns and tail calls. Lookup takes linear time in live handles.
 
+ioTcpListen sets SO_REUSEADDR before bind so that completed connections in TIME_WAIT permit restart. It leaves SO_REUSEPORT disabled to keep active binds exclusive. Option, bind and listen failures close the new descriptor and return Open before stream registration.
+
 Sockets use nonblocking mode and close-on-exec. Each timed operation computes a monotonic deadline and polls for readiness, recomputing the remaining wait after interruptions. Connect checks SO_ERROR. Send suppresses SIGPIPE per operation. Reads use one 64 KiB stack buffer and copy only the received bytes into owned storage. A successful write returns after the first positive send.
 
 ## URL references

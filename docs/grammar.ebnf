@@ -167,7 +167,8 @@ simple      = binding | assignment | callStatement
    task.wait(name, expr) is an effectful bool? expression with an int delay. *)
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
 (* ioTcpListen, ioTcpPort, ioTcpConnect, ioTcpAccept, ioTcpRead and ioTcpWrite
-   use ordinary guarded two-result bindings. ioClose accepts socket handles. *)
+   use ordinary guarded two-result bindings. ioClose accepts socket handles.
+   Restart uses another ioTcpListen call with the saved port. *)
 (* Native ioPngRead(int, int) uses two binding targets and ioPngWrite(int, bytes, int)
    uses one. Both are ordinary effectful calls. *)
 (* ioReadExact and ioCopy use ordinary calls with three and two binding targets respectively. *)

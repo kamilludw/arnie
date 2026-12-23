@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.3 · TCP listener restart
+
+[Restart a loopback listener](./guide.html#restart-a-loopback-listener) immediately after a completed exchange. In 0.99.2 a server that closed first could get IoError.Open when reclaiming its port. Both native production builds now allow that restart. An active listener still excludes a second bind, and another process can claim the port between close and restart. Syntax and the optional independent compiler are unchanged.
+
+Run `make`, then `build/arnie run examples/network/restart.arn`. Run `sh tests/milestones/0.99.3.sh "$PWD/build/arnie"` and repeat with build/bootstrap.
+
 ## 0.99.2 · SQLite schema changes
 
 [Add a checked column](./guide.html#add-a-checked-column) with ioSqlExec. On 0.99.1 a valid ALTER TABLE on a STRICT table or an addition with CHECK could return Argument. Both production builds now let SQLite validate the rows and report Write for a failed check. Calls still require a single statement without parameters or application result columns. Source syntax and the optional independent compiler are unchanged.

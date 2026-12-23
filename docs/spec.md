@@ -718,6 +718,8 @@ TCP is available in the native mixed compiler and bootstrap. Evaluate each argum
 
 Use a relative wait budget from 0 through 2,147,483,647 milliseconds. Zero probes readiness without waiting. Each call uses one monotonic deadline across interrupted waits. Invalid arguments, stale handles and wrong handle kinds yield Argument. Setup, bind, port lookup, connect and accept failures yield Open. Transport failures yield Read or Write. An expired wait yields Timeout. Failed setup releases the descriptor. Failed operations on existing handles leave them open. Empty transfers succeed immediately after validation. A positive read may return any available prefix or empty bytes for orderly EOF. A nonempty successful write reports positive progress and may be short. No message framing or automatic retries of unsent suffixes.
 
+After completed connections and listener closure, ioTcpListen can immediately bind the same loopback port despite TCP TIME_WAIT. A second listener on the same active address and port fails with Open. Closing a listener neither reserves the port for a future call nor closes separately accepted connections.
+
 Listeners and connections share ordinary stream handle lifetimes and ioClose. Explicit socket close invalidates the handle and reports Read on close failure. Earlier transport errors are reported at the operation only. File operations, offsets, CSV and compression reject socket handles. Public IR and the independent compiler omit TCP.
 
 HTTP uses the native TCP profile including guarded results, left-to-right argument evaluation and the same Timeout variant. A program using either network API has seven IoError variants. Local functions shadow HTTP builtins. Independent compilation and public IR omit HTTP.

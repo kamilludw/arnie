@@ -105,6 +105,11 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.3.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.3.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/network/restart.arn --check
+	build/arnie run examples/network/restart.arn | cmp - tests/output/restart.txt
+	build/bootstrap run examples/network/restart.arn | cmp - tests/output/restart.txt
 	sh tests/milestones/0.99.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.2.sh "$(CURDIR)/build/bootstrap"
 	sh tests/milestones/0.99.1.sh "$(CURDIR)/build/arnie"
