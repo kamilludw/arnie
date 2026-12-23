@@ -2467,7 +2467,7 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
-Release candidate two targets Apple silicon with macOS 15 or newer. Check, run, build, emit-c and explain support up to 10,000 reachable files and 10,000 modules. Other graph commands retain a 128-file limit. Declaration storage is limited to 64 MiB. Both native compilers share the C checker and emitter. Agreement on the samples cannot establish compatibility for every project. The rehearsal switches build tools with fresh project state. It does not test package installation, existing databases or a downgrade of persisted data.
+Release candidate two targets Apple silicon with macOS 15 or newer. Check, run, build, emit-c and explain support up to 10,000 reachable files and 10,000 modules. Other graph commands retain a 128-file limit. Declaration storage is limited to 64 MiB. Both native compilers share the C checker and emitter. Agreement on the samples cannot establish compatibility for every project. `tests/candidate.py` switches build tools with fresh project state. `tests/recovery.py` tests installation, upgrade and rollback of both native package formats in private temporary homes. Neither test covers existing databases or a downgrade of persisted data.
 
 Mailbox lists on the mixed compiler and bootstrap allow 1–2,048 entries. Input and canonical output each fit in 16,384 bytes of printable ASCII. Reject groups, comments, header folding, quoted local parts and encoded display names. The result is an unfolded value. Mail transport line limits still apply.
 

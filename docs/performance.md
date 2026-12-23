@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.0 Release candidate two
+
+On Darwin arm64 with Apple Clang 21, run `python3 tests/recovery.py /path/to/v0.98.0/source` from the candidate root after building both compilers. The complete run took 2.241 seconds, including packaging. The tar.gz and ZIP rehearsals took 0.932 and 0.962 seconds. Each verified both checksums, installed the candidate from scratch, rejected an occupied destination, switched from 0.98.0 to 0.99.0 and recovered the previous installation after the candidate refused to replace itself. All four smoke builds per format printed Ready.
+
+Run `python3 tests/candidate.py /path/to/v0.98.0/build/arnie build/arnie`. All nine checks passed in 18.310 seconds. Previous, candidate and rollback times in seconds were 0.117, 0.125 and 0.101 for the CLI, 0.463, 0.360 and 0.359 for the service, and 5.539, 5.635 and 5.587 for the compiler. Each project used fresh state. These are single elapsed observations.
+
+Using Python time.monotonic, a fresh v0.98.0 archive passed `make verify` in 417.224 seconds. With the candidate code at 6801207, `make sanitize` passed in 535.043 seconds. It cleaned its build products before the first optimized `make verify` (426.287 seconds). A further `make clean` and `make verify` gave a second clean pass (559.213 seconds for verification). All four suites emitted the same three existing probe.c warnings for redefining memcpy. Host activity can affect whole-suite times.
+
+Run `make bench BASELINE=/path/to/v0.98.0/build/arnie` (2.085 seconds). Across nine alternating pairs, median elapsed times were as follows.
+
+| Workload | 0.98.0 (ms) | 0.99.0 (ms) | Change (ms) |
+| --- | ---: | ---: | ---: |
+| Check 4,000 bindings | 3.4647 | 3.5293 | +0.0646 |
+| Format 4,000 bindings | 10.2932 | 10.4010 | +0.1078 |
+| Native build | 34.6022 | 34.6240 | +0.0218 |
+| Run recurrence | 9.7327 | 9.7566 | +0.0239 |
+
+Both outputs passed validation with 9,983 generated C bytes and 33,432 native bytes. The compiler grew by 64 bytes. Check peak RSS stayed at 2,736,128 bytes and execution peak RSS fell by 16,384 bytes. Both had early runtime outliers. The raw report had no timing warnings. These workloads do not isolate the cost of the destination check.
+
 ## 0.98.0 Release candidate one
 
 Run `python3 tests/candidate.py /path/to/v0.97.0/build/arnie build/arnie` on Darwin arm64 with Apple Clang 21. The three stages took 21.252 seconds together. Each row includes a fresh native build. The service test starts twice, checks invalid settings and forces a 503 with a SQLite write lock. The compiler test regenerates the scanner and driver, links the mixed compiler and checks all ten frozen cases.
