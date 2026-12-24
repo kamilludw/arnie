@@ -6,7 +6,7 @@ section: ROADMAP
 
 The mixed compiler remains the default throughout the roadmap. Keep the handwritten C checker, emitter and bootstrap in production indefinitely. The independent compiler is an opt-in experiment. For an [independent rebuild](./guide.html#rebuild-the-independent-compiler), use a separate executable. For rollback, select `build/arnie` again or run `make clean && make` in a clean checkout of the last known-good release tag.
 
-See the [67 milestones after release candidate two](./issues.html), starting with loop discards, SQLite schema changes and TCP listener restarts.
+See the [101 milestones after release candidate two](./issues.html), starting with loop discards, SQLite schema changes and TCP listener restarts.
 
 Explore the [40 standard library milestones](./stdlib.html) interleaved with tooling and production work from 0.76.1 through 0.95.2.
 

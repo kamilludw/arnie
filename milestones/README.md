@@ -196,59 +196,93 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.99.13](0.99.13.md) | Integer bit operations | 0.99.12 |
 | [0.99.14](0.99.14.md) | Immutable list replacement | 0.99.13 |
 | [0.99.15](0.99.15.md) | Unique map replacement | 0.99.14 |
-| [0.99.16](0.99.16.md) | Lists of maps | 0.99.15 |
-| [0.99.17](0.99.17.md) | Strict SQLite identifiers | 0.99.16 |
-| [0.99.18](0.99.18.md) | SQLite connection policies | 0.99.17 |
-| [0.99.19](0.99.19.md) | SQLite constraint reporting | 0.99.18 |
-| [0.99.20](0.99.20.md) | SQLite typed values | 0.99.19 |
-| [0.99.21](0.99.21.md) | Child process input | 0.99.20 |
-| [0.99.22](0.99.22.md) | Repeated HTTP headers | 0.99.21 |
-| [0.99.23](0.99.23.md) | Listener error recovery | 0.99.22 |
-| [0.99.24](0.99.24.md) | HTTP error responses | 0.99.23 |
-| [0.99.25](0.99.25.md) | Configurable body limits | 0.99.24 |
-| [0.99.26](0.99.26.md) | Handler failure isolation | 0.99.25 |
-| [0.99.27](0.99.27.md) | Bounded request concurrency | 0.99.26 |
-| [0.99.28](0.99.28.md) | SHA-256 digests | 0.99.27 |
-| [0.99.29](0.99.29.md) | HMAC authentication | 0.99.28 |
-| [0.99.30](0.99.30.md) | Constant-time comparison | 0.99.29 |
-| [0.99.31](0.99.31.md) | Password hashing and verification | 0.99.30 |
-| [0.99.32](0.99.32.md) | File-local runtime diagnostics | 0.99.31 |
-| [0.99.33](0.99.33.md) | Directory reader errors | 0.99.32 |
-| [0.99.34](0.99.34.md) | Recursion diagnostics | 0.99.33 |
-| [0.99.35](0.99.35.md) | Builtin call diagnostics | 0.99.34 |
-| [0.99.36](0.99.36.md) | Compound optional proofs | 0.99.35 |
-| [0.99.37](0.99.37.md) | Unconditional true loops | 0.99.36 |
-| [0.99.38](0.99.38.md) | Pure interface implementations | 0.99.37 |
-| [0.99.39](0.99.39.md) | Root project tests | 0.99.38 |
-| [0.99.40](0.99.40.md) | UTC range handling | 0.99.39 |
-| [0.99.41](0.99.41.md) | Large literal compilation | 0.99.40 |
-| [0.99.42](0.99.42.md) | Constant list reuse | 0.99.41 |
-| [0.99.43](0.99.43.md) | Collection updates across calls | 0.99.42 |
-| [0.99.44](0.99.44.md) | Removing the last list item | 0.99.43 |
-| [0.99.45](0.99.45.md) | Owned byte buffers | 0.99.44 |
-| [0.99.46](0.99.46.md) | Read-only record arguments | 0.99.45 |
-| [0.99.47](0.99.47.md) | Decimal float parsing | 0.99.46 |
-| [0.99.48](0.99.48.md) | Shortest float text | 0.99.47 |
-| [0.99.49](0.99.49.md) | Float bit conversion | 0.99.48 |
-| [0.99.50](0.99.50.md) | Float math functions | 0.99.49 |
-| [0.99.51](0.99.51.md) | Unicode scalar encoding | 0.99.50 |
-| [0.99.52](0.99.52.md) | String ordering | 0.99.51 |
-| [0.99.53](0.99.53.md) | Integer map keys | 0.99.52 |
-| [0.99.54](0.99.54.md) | Structural equality | 0.99.53 |
-| [0.99.55](0.99.55.md) | Immutable record updates | 0.99.54 |
-| [0.99.56](0.99.56.md) | Partial variant inspection | 0.99.55 |
-| [0.99.57](0.99.57.md) | Explicit child environments | 0.99.56 |
-| [0.99.58](0.99.58.md) | PNG input compatibility | 0.99.57 |
-| [0.99.59](0.99.59.md) | Independent diagnostics | 0.99.58 |
-| [0.99.60](0.99.60.md) | Diagnostic priority | 0.99.59 |
-| [0.99.61](0.99.61.md) | Formatter stability at scale | 0.99.60 |
-| [0.99.62](0.99.62.md) | Incremental import invalidation | 0.99.61 |
-| [0.99.63](0.99.63.md) | Checked IR constant folding | 0.99.62 |
-| [0.99.64](0.99.64.md) | Redundant bounds checks | 0.99.63 |
-| [0.99.65](0.99.65.md) | ARC lifetime verification | 0.99.64 |
-| [0.99.66](0.99.66.md) | Raster decode memory | 0.99.65 |
-| [0.99.67](0.99.67.md) | Conformance coverage expansion | 0.99.66 |
-| [1.0.0](1.0.0.md) | Stable language decision | 0.99.67 |
+| [0.99.16](0.99.16.md) | Shared task projections | 0.99.15 |
+| [0.99.17](0.99.17.md) | Task stack safety | 0.99.16 |
+| [0.99.18](0.99.18.md) | Concurrent trap reporting | 0.99.17 |
+| [0.99.19](0.99.19.md) | Lists of maps | 0.99.18 |
+| [0.99.20](0.99.20.md) | Strict SQLite identifiers | 0.99.19 |
+| [0.99.21](0.99.21.md) | SQLite connection policies | 0.99.20 |
+| [0.99.22](0.99.22.md) | SQLite constraint reporting | 0.99.21 |
+| [0.99.23](0.99.23.md) | SQLite typed values | 0.99.22 |
+| [0.99.24](0.99.24.md) | Child process input | 0.99.23 |
+| [0.99.25](0.99.25.md) | Repeated HTTP headers | 0.99.24 |
+| [0.99.26](0.99.26.md) | Listener error recovery | 0.99.25 |
+| [0.99.27](0.99.27.md) | HTTP error responses | 0.99.26 |
+| [0.99.28](0.99.28.md) | Configurable body limits | 0.99.27 |
+| [0.99.29](0.99.29.md) | Handler failure isolation | 0.99.28 |
+| [0.99.30](0.99.30.md) | Bounded request concurrency | 0.99.29 |
+| [0.99.31](0.99.31.md) | SHA-256 digests | 0.99.30 |
+| [0.99.32](0.99.32.md) | HMAC authentication | 0.99.31 |
+| [0.99.33](0.99.33.md) | Constant-time comparison | 0.99.32 |
+| [0.99.34](0.99.34.md) | Password hashing and verification | 0.99.33 |
+| [0.99.35](0.99.35.md) | File-local runtime diagnostics | 0.99.34 |
+| [0.99.36](0.99.36.md) | Directory reader errors | 0.99.35 |
+| [0.99.37](0.99.37.md) | Recursion diagnostics | 0.99.36 |
+| [0.99.38](0.99.38.md) | Builtin call diagnostics | 0.99.37 |
+| [0.99.39](0.99.39.md) | Compound optional proofs | 0.99.38 |
+| [0.99.40](0.99.40.md) | Unconditional true loops | 0.99.39 |
+| [0.99.41](0.99.41.md) | Pure interface implementations | 0.99.40 |
+| [0.99.42](0.99.42.md) | Root project tests | 0.99.41 |
+| [0.99.43](0.99.43.md) | UTC range handling | 0.99.42 |
+| [0.99.44](0.99.44.md) | Large literal compilation | 0.99.43 |
+| [0.99.45](0.99.45.md) | Constant list reuse | 0.99.44 |
+| [0.99.46](0.99.46.md) | Collection updates across calls | 0.99.45 |
+| [0.99.47](0.99.47.md) | Removing the last list item | 0.99.46 |
+| [0.99.48](0.99.48.md) | Owned byte buffers | 0.99.47 |
+| [0.99.49](0.99.49.md) | Read-only record arguments | 0.99.48 |
+| [0.99.50](0.99.50.md) | Decimal float parsing | 0.99.49 |
+| [0.99.51](0.99.51.md) | Shortest float text | 0.99.50 |
+| [0.99.52](0.99.52.md) | Float bit conversion | 0.99.51 |
+| [0.99.53](0.99.53.md) | Float math functions | 0.99.52 |
+| [0.99.54](0.99.54.md) | Unicode scalar encoding | 0.99.53 |
+| [0.99.55](0.99.55.md) | String ordering | 0.99.54 |
+| [0.99.56](0.99.56.md) | Integer map keys | 0.99.55 |
+| [0.99.57](0.99.57.md) | Structural equality | 0.99.56 |
+| [0.99.58](0.99.58.md) | Immutable record updates | 0.99.57 |
+| [0.99.59](0.99.59.md) | Partial variant inspection | 0.99.58 |
+| [0.99.60](0.99.60.md) | Explicit child environments | 0.99.59 |
+| [0.99.61](0.99.61.md) | PNG input compatibility | 0.99.60 |
+| [0.99.62](0.99.62.md) | Numeric string keys | 0.99.61 |
+| [0.99.63](0.99.63.md) | Small list growth | 0.99.62 |
+| [0.99.64](0.99.64.md) | Append ownership traffic | 0.99.63 |
+| [0.99.65](0.99.65.md) | Scalar list cleanup | 0.99.64 |
+| [0.99.66](0.99.66.md) | List concatenation and filling | 0.99.65 |
+| [0.99.67](0.99.67.md) | Map insertion work | 0.99.66 |
+| [0.99.68](0.99.68.md) | Integer set lookup | 0.99.67 |
+| [0.99.69](0.99.69.md) | Constant table literals | 0.99.68 |
+| [0.99.70](0.99.70.md) | Repeated pure calls | 0.99.69 |
+| [0.99.71](0.99.71.md) | Persistent list snapshots | 0.99.70 |
+| [0.99.72](0.99.72.md) | Nested collection updates | 0.99.71 |
+| [0.99.73](0.99.73.md) | Record field updates | 0.99.72 |
+| [0.99.74](0.99.74.md) | Table deletion and set union | 0.99.73 |
+| [0.99.75](0.99.75.md) | List front removal | 0.99.74 |
+| [0.99.76](0.99.76.md) | Slice iteration | 0.99.75 |
+| [0.99.77](0.99.77.md) | Adaptive sorting | 0.99.76 |
+| [0.99.78](0.99.78.md) | Stream cleanup scope | 0.99.77 |
+| [0.99.79](0.99.79.md) | Record iteration ownership | 0.99.78 |
+| [0.99.80](0.99.80.md) | Shared list reads | 0.99.79 |
+| [0.99.81](0.99.81.md) | Bounded task scheduling | 0.99.80 |
+| [0.99.82](0.99.82.md) | Integer shifts and wrapping | 0.99.81 |
+| [0.99.83](0.99.83.md) | Unchanged text results | 0.99.82 |
+| [0.99.84](0.99.84.md) | Short string storage | 0.99.83 |
+| [0.99.85](0.99.85.md) | Integer formatting | 0.99.84 |
+| [0.99.86](0.99.86.md) | Byte and text search | 0.99.85 |
+| [0.99.87](0.99.87.md) | Search from an offset | 0.99.86 |
+| [0.99.88](0.99.88.md) | Single regex match | 0.99.87 |
+| [0.99.89](0.99.89.md) | Buffered readers | 0.99.88 |
+| [0.99.90](0.99.90.md) | Buffered output fragments | 0.99.89 |
+| [0.99.91](0.99.91.md) | Stream write overhead | 0.99.90 |
+| [0.99.92](0.99.92.md) | JSON encoding passes | 0.99.91 |
+| [0.99.93](0.99.93.md) | Independent diagnostics | 0.99.92 |
+| [0.99.94](0.99.94.md) | Diagnostic priority | 0.99.93 |
+| [0.99.95](0.99.95.md) | Formatter stability at scale | 0.99.94 |
+| [0.99.96](0.99.96.md) | Incremental import invalidation | 0.99.95 |
+| [0.99.97](0.99.97.md) | Checked IR constant folding | 0.99.96 |
+| [0.99.98](0.99.98.md) | Redundant bounds checks | 0.99.97 |
+| [0.99.99](0.99.99.md) | ARC lifetime verification | 0.99.98 |
+| [0.99.100](0.99.100.md) | Raster decode memory | 0.99.99 |
+| [0.99.101](0.99.101.md) | Conformance coverage expansion | 0.99.100 |
+| [1.0.0](1.0.0.md) | Stable language decision | 0.99.101 |
 
 Follow the [C-led roadmap](../docs/roadmap.md) throughout the queue. Keep the mixed compiler and C bootstrap in production and the independent compiler opt-in. Shipping 1.0.0 requires a separate maintainer decision.
 
