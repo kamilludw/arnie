@@ -133,6 +133,18 @@ COME OVER AND FIND OUT "later"
                                      start=text.index("trap"), end=text.index("trap")+4))
         self.assertTrue(second["passed"])
 
+    def test_long_message(self):
+        self.main.write_text("""COME OVER AND FIND OUT "long"
+    LIQUID METAL S = "x"
+    REPEAT string.length(S) < 131072
+        S = string.concat(S, S)
+    trap(S)
+""")
+        result = self.command(compiler, "test", "main.arn", "--json", status=1)
+        self.assertEqual(result.stderr, "")
+        first = json.loads(result.stdout)["tests"][0]
+        self.assertEqual(first["message"], "trap: " + "x" * 131072)
+
     def test_imported_report(self):
         folder = self.root / "LIB"
         folder.mkdir()
@@ -159,7 +171,7 @@ COME OVER AND FIND OUT "bad"
         self.assertIn("main.arn:2:5: trap: oops", result.stdout)
 
     def test_property(self):
-        self.main.write_text('LEARN IT WELL PROP(N: int) bool\n    trap("oops")\n')
+        self.main.write_text('LEARN IT WELL PROP(_: int) bool\n    trap("oops")\n')
         result = self.command(compiler, "test", "main.arn", "--property", "PROP", "--seed", "42", status=1)
         self.assertIn("fixture=PROP(0)\nmain.arn:2:5: trap: oops\n", result.stdout)
 
