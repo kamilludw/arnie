@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.10 Explicit result forwarding
+
+On Darwin arm64 with Apple Clang 21, a fresh v0.99.9 archive passed `make verify` in 545.397 seconds. At 99d1cac, `make sanitize` passed in 669.560 seconds, optimized `make verify` in 494.443 seconds and `python3 tools/release.py --gate` in 6.670 seconds. All three full suites matched 78 historical inputs and emitted three existing probe.c warnings about redefining memcpy. These are single Python time.monotonic measurements on a shared host. The wall clock jumped during the runs.
+
+Run `sh tests/milestones/0.99.10.sh "$PWD/build/arnie"` and `python3 tests/forward.py build/arnie`. Repeat with build/bootstrap. Both tagged drivers reported E021 at 5:18. Both candidates printed 42 and passed ten focused tests, including evaluation order, 100,001 recursive steps, caller guards, imports, formatting, host reads and handle cleanup. Under ASan and UBSan the generated programs reported zero live ARC bytes after success, failure, discarded results and explicit exit. Both drivers emitted identical 20,287-byte C for examples/functions/forward.arn. The sanitized example reported one allocation, one retain and two releases.
+
+At 99d1cac, `make bench BASELINE=/path/to/v0.99.9/build/arnie` took 2.131 seconds. Nine alternating pairs gave these medians.
+
+| Workload | 0.99.9 (ms) | 0.99.10 (ms) |
+| --- | ---: | ---: |
+| Check 4,000 bindings | 4.3574 | 4.3280 |
+| Format 4,000 bindings | 11.4603 | 11.4791 |
+| Native build | 37.2524 | 36.5607 |
+| Run recurrence | 9.7718 | 9.7976 |
+
+Both outputs validated with 9,983 generated C bytes and 33,432 native bytes. Both compilers were 1,893,560 bytes. Peak RSS fell by 16,384 bytes each for the large check and execution. One baseline check of 500 bindings took 3.4439 ms against a 2.0470 ms median. No timing warnings fired. These workloads omit multiple-result forwarding and cannot measure its cost.
+
 ## 0.99.9 Short-circuit error guards
 
 On Darwin arm64 with Apple Clang 21, a fresh v0.99.8 archive passed `make verify` in 510.002 seconds. At 7194f26, `make sanitize` passed in 545.555 seconds, optimized `make verify` in 428.512 seconds and `python3 tools/release.py --gate` in 5.756 seconds. Each full suite matched all 78 historical inputs and emitted three existing probe.c warnings for redefining memcpy. These are single Python time.monotonic measurements on a shared host.
