@@ -3073,3 +3073,9 @@ For a full buffer, print I in a loop from 0 through 99,999, incrementing once pe
 A fresh archive of v0.83.2 took 238.56 s for `make verify`. An earlier run in the working tree stopped at 167.73 s when the historical loop discovered the new regression during verification. At 061d310, `make sanitize` took 347.68 s and the subsequent `make verify` took 221.53 s. These are single wall times with concurrent work.
 
 At the same revision, `make bench BASELINE=/path/to/v0.83.2/build/arnie` took 2.15 s. Across nine alternating pairs the baseline and candidate medians in milliseconds were 3.4079 and 3.4460 checking 4,000 bindings, 35.4648 and 35.3076 building the native program and 9.6209 and 9.7564 running the recurrence. Both passed output checks, generated 8,652 C bytes and produced 33,432-byte executables. The raw report contained no warnings. These standard workloads leave tracing disabled.
+
+## 0.99.11 stable error matching
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.10` under build/base and run `make verify` there (527.07 s). The candidate took 567.01 s for `make sanitize` and 461.26 s for the following `make verify`. These are single monotonic wall times with concurrent activity. Each suite printed three warnings about the memcpy macro redefinition in probe.c. All checks passed, including both candidate drivers rejecting a cached six-arm match after changing ioRun to ioRunTimed.
+
+At 6c6aba0 run `make bench BASELINE="$PWD/build/base/build/arnie"` (2.20 s). Across nine pairs, baseline and candidate medians in milliseconds were 4.0492 and 3.9615 to check 4,000 bindings, 35.7317 and 35.4440 to build and 10.1601 and 10.0380 to run. Both passed output checks and produced 9,983 C bytes and 33,432-byte executables. The raw report had no timing warnings. These standard workloads omit IoError matches and cache transitions. The measurements do not establish a speedup.
