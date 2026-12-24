@@ -45,6 +45,10 @@ static bool has_native;
 static bool has_png, has_quoted, has_compression, has_json_stream, has_xml, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
 
+static bool timeout_enabled(void) {
+    return has_tcp || has_pool || has_timed_capture;
+}
+
 static void add_io_error(void) {
     has_optional = true;
     io_error = RECORD + record_count;
@@ -54,7 +58,7 @@ static void add_io_error(void) {
                   .optional="IoError?",.enumeration=true};
     for (size_t i=0; i<sizeof io_variants/sizeof *io_variants; i++) {
         if (r->size == r->capacity) r->fields = grow(r->fields,&r->capacity,sizeof *r->fields);
-        if (!has_tcp && !has_pool && !has_timed_capture && !strcmp(io_variants[i],"Timeout")) continue;
+        if (!timeout_enabled() && !strcmp(io_variants[i],"Timeout")) continue;
         strcpy(r->fields[r->size].name,io_variants[i]);
         insert_name(&r->names,r->fields,sizeof *r->fields,r->size++);
     }

@@ -136,8 +136,8 @@ static uint64_t make_key(int id, long *size) {
 }
 
 static void lookup_cache(void) {
-    if (fprintf(shared_key,"features %d%d%d%d%d%d%d%d\n",has_exit,has_lists,has_maps,has_optional,
-                has_interfaces,!!io_error,has_streams,has_tcp)<0) cache_error();
+    if (fprintf(shared_key,"features %d%d%d%d%d%d%d%d%d\n",has_exit,has_lists,has_maps,has_optional,
+                has_interfaces,!!io_error,has_streams,has_tcp,timeout_enabled())<0) cache_error();
     // Frame each key with one fixed-size digest of the shared declarations.
     CC_SHA256_CTX context;
     CC_SHA256_Init(&context);

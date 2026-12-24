@@ -1677,7 +1677,11 @@ static bool match(int indent, Loop *loop_exit) {
     if (subject.type < RECORD || subject.type >= LIST || !records[subject.type-RECORD].enumeration)
         diagnostic(10,subject.at,none,"expected an enum");
     Record *r = &records[subject.type-RECORD];
-    Span *seen = resize(NULL,0,r->size,sizeof *seen);
+    // Plain programs can match the final Timeout tag without gaining a
+    // constructor. Only the actual variants below are required for coverage.
+    bool optional_timeout = subject.type == io_error && !timeout_enabled();
+    int slots = r->size + optional_timeout;
+    Span *seen = resize(NULL,0,slots,sizeof *seen);
     end();
     if (level != indent) fail(2,"expected an indented match arm");
     bool stopped = true;
@@ -1700,15 +1704,17 @@ static bool match(int indent, Loop *loop_exit) {
         nominal_name(key,subject.type == io_error);
         Span arm = expression(start);
         int index = field_index(r,key);
+        if (optional_timeout && !strcmp(key,"Timeout")) index = r->size;
         if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
+        Field *variant = index == r->size ? &(Field){0} : &r->fields[index];
         if (seen[index].line) diagnostic(9,arm,seen[index],"duplicate match arm");
-        binding_site(arm,r->fields[index].decl,false);
+        binding_site(arm,variant->decl,false);
         seen[index] = arm;
         match_branches++;
         emit("case %d: {\n",index);
         cover_point(arm,ARM);
         int base = count;
-        pattern(subject,&r->fields[index],index);
+        pattern(subject,variant,index);
         end();
         bool exits = suite(indent+1,loop_exit);
         if (!exits) {
@@ -1723,7 +1729,7 @@ static bool match(int indent, Loop *loop_exit) {
     for (int i=0; i<r->size; i++)
         if (!seen[i].line) diagnostic(24,subject.at,r->fields[i].decl,"missing match arm");
     join_facts(facts);
-    resize(seen,r->size,0,sizeof *seen);
+    resize(seen,slots,0,sizeof *seen);
     emit("default: abort();\n}\n");
     if (!stopped) drop_locals(subject_base);
     leave_scope(subject_base);
