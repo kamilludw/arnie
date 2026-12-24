@@ -536,7 +536,7 @@ typedef int Type;
 enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, SET = MAP+LIST, CALLBACK = 1<<30, ABSENT = -1-VOID };
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
-typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; bool local_handle; } Value;
+typedef struct { Type type; int id; bool known; int assertion_guard; int64_t value; Span at; int fact; bool local_handle; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
 enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
@@ -1129,6 +1129,7 @@ static Value atom(Type context) {
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
+    v.assertion_guard = 0;
     v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
     return v;
 }
@@ -1190,7 +1191,10 @@ static Value expected_expr(int min, Type context) {
             drop_temporaries(base);
             emit("v%d = v%d; }\n",id,b.id);
             bool result = i ? a.value && b.value : a.value || b.value;
-            a = (Value){.type=BOOL,.id=id,.known=evaluating,.value=result};
+            // Only the left operand always executes. Carry an absence check
+            // separately from a branch proof so it cannot unlock later reads.
+            int guard = i && proof < 0 ? -proof : 0;
+            a = (Value){.type=BOOL,.id=id,.known=evaluating,.value=result,.assertion_guard=guard};
         } else if (prec[i] == 3) {
             if (compared) fail(10,"comparisons cannot chain");
             compared = true;
@@ -1874,6 +1878,10 @@ static bool suite(int indent, Loop *loop_exit) {
             if (!in_test) fail(3,"NO FEAR requires a test block");
             Value v = read_value(expr(1));
             expect(v,BOOL);
+            if (v.assertion_guard) {
+                Local *error = &locals[v.assertion_guard-1];
+                if (error->error_origin && error->flow == UNKNOWN) error->flow = CHECKED;
+            }
             Span at = v.at;
             emit("if (!v%d) {location(%d,%zu,%zu); failure(%d,0);}\n",
                  v.id,at.column,at.start,at.end,at.line);
