@@ -61,6 +61,12 @@ IT'S SHOWTIME
             self.assertEqual(result.stdout, "2\n")
             self.assertEqual(result.stderr, f"./LIB/{name}:5:5: trap: bad count 0\n")
 
+    def test_relocatable(self):
+        self.main.write_text(entry + 'trap("root")\n')
+        relative = self.command(compiler, "emit-c", "main.arn")
+        absolute = self.command(compiler, "emit-c", self.main)
+        self.assertEqual(absolute.stdout, relative.stdout)
+
     def test_diagnostics(self):
         cases = [
             ("trap()", "E021"),
