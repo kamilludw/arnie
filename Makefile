@@ -109,6 +109,9 @@ test: build/arnie build/independent
 	sh tests/milestones/0.99.12.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/traps.py build/arnie
 	python3 tests/traps.py build/bootstrap
+	build/arnie fmt examples/functions/trap.arn --check
+	build/arnie run examples/functions/trap.arn | cmp - tests/output/trap.txt
+	build/bootstrap run examples/functions/trap.arn | cmp - tests/output/trap.txt
 	sh tests/milestones/0.99.11.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.11.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/error_match.py build/arnie

@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Explicit programmer errors
+
+The native suite checker recognizes the unqualified statement `trap(EXPR)` after checking for legacy bindings. It reads a single string, checks pending errors and marks the path stopped. Generated C writes the message by length while its owner is live and calls exit(1). There is no unwind. The emitter escapes source path bytes as octal and omits the checkout prefix. The module cache includes the source path for files with possible trap sites so a rename cannot reuse an obsolete location.
+
+In tests and benchmarks the generated child sends kind 6 and the span of `trap` on the private metadata line, then writes the raw message. The parent streams those bytes from the existing seekable file, escaping them for JSON. This preserves embedded zeros without a fixed message buffer. The property runner keeps the original failure file open during shrinking.
+
 ## Short-circuit assertions
 
 While checking NO FEAR, the C expression parser keeps the one-based slot of a leading error absence check in Value.assertion_guard. Each && reinstates that proof while checking its right operand and restores the previous flow before continuing. The ordinary signed branch fact stays separate. A disjunction drops the slot and a stored value cannot carry it into a later assertion.

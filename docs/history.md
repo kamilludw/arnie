@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.12 · Explicit failure messages
+
+[Report a broken invariant](./guide.html#report-a-broken-invariant) with `trap(MESSAGE)` on the mixed compiler and bootstrap. Version 0.99.11 rejected the spelling with E004. A pure or effectful suite can now stop with a string message, file location and status 1. Each failing test remains isolated. Traps do not unwind or discharge pending errors. Existing valid programs retain their behavior, including legacy functions named trap. Independent compilation and public IR are unchanged.
+
+Run `make`, then `build/arnie run examples/functions/trap.arn`, `sh tests/milestones/0.99.12.sh "$PWD/build/arnie"` and `python3 tests/traps.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.11 · Stable error matching
 
 [Match errors in a shared module](./guide.html#match-errors-in-a-shared-module) on the mixed compiler and bootstrap. Version 0.99.10 rejected a Timeout arm in a plain program with E024. A seven-arm IoError match now works with or without timed, network or SQL pool calls. Six arms remain valid when Timeout is unavailable. Cached builds recheck imported matches when that requirement changes. Existing valid programs, constructor availability, the independent compiler and public IR are unchanged.

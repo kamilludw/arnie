@@ -1,0 +1,7 @@
+LEARN IT WELL HALF(N: int) int
+    WHAT IF THIS IS A DREAM N % 2 != 0
+        trap("expected an even count, got {N}")
+    TAKE IT BACK N / 2
+
+IT'S SHOWTIME
+    TALK TO THE HAND HALF(84)
