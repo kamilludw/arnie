@@ -114,11 +114,17 @@ YOU ARE JOHN CONNOR Reader for Meter
     LEARN IT WELL put(n: int) int
         TAKE IT BACK self.value + n
 
+LEARN IT WELL checked(list: Meter?) int
+    WHAT IF THIS IS A DREAM list != NO CHANCE
+        TAKE IT BACK list.put(3)
+    TAKE IT BACK 0
+
 IT'S SHOWTIME
     STAY HERE list = Meter(value = 40)
+    TALK TO THE HAND checked(list)
     TALK TO THE HAND list.put(2)
 """)
-    assert subprocess.check_output([compiler, "--legacy-names", "run", path]) == b"42\n"
+    assert subprocess.check_output([compiler, "--legacy-names", "run", path]) == b"43\n42\n"
 
     for shared in (False, True):
         retain = "        STAY HERE OLD = XS\n" if shared else ""
