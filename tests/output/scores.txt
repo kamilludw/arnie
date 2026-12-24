@@ -1,0 +1,4 @@
+half red 5
+half blue 0
+final red 8
+final blue 0

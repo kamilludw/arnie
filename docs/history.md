@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.15 · Unique map replacement
+
+[Update a score](./guide.html#update-a-score) with `M = map.put(M, KEY, VALUE)`. Both native drivers can replace an existing value without copying a uniquely owned, fully visible table. Version 0.99.14 copied the entries on every replacement. Shared versions and iteration snapshots still keep their values and order. Source syntax, diagnostics, CLI behavior, public IR and independent compiler support are unchanged.
+
+Run `make`, then `build/arnie run examples/collections/scores.arn`, `sh tests/milestones/0.99.15.sh "$PWD/build/arnie"` and `python3 tests/map_replace.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.14 · Immutable list replacement
 
 [Replace one list element](./guide.html#replace-a-list-element) with `list.put(XS, I, X)` on the mixed compiler and bootstrap. Version 0.99.13 rejected this call with E004. The pure operation preserves prior lists and requires an existing zero-based index and an exact element type. Invalid positions stop execution with the subscript bounds error. A direct assignment to the sole owner can reuse storage. Shared updates copy the visible list. Existing valid programs keep their behavior, including legacy put methods. The independent compiler and public IR are unchanged.

@@ -269,6 +269,7 @@ fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* Bootstrap list subscripts accept an int or lo..hi with both bounds. *)
 (* Native list.put requires an int index and an element of the input list type. *)
 (* Bootstrap and public IR maps use string keys and non-optional scalar or record values. *)
+(* M = map.put(M, KEY, VALUE) uses ordinary assignment and call syntax. *)
 mapCall     = "map", ".", "length", "(", expr, ")"
             | "map", ".", "delete", "(", expr, ",", expr, ")"
             | "map", ".", "put", "(", expr, ",", expr, ",", expr, ")" ;

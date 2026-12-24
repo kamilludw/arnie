@@ -1,0 +1,10 @@
+IT'S SHOWTIME
+    LIQUID METAL SCORES = {"red": 0, "blue": 0}
+    REPEAT POINTS in [1, 3, 5]
+        SCORES = map.put(SCORES, "red", POINTS)
+    STAY HERE HALFTIME = SCORES
+    SCORES = map.put(SCORES, "red", 8)
+    REPEAT TEAM, SCORE in HALFTIME
+        TALK TO THE HAND "half {TEAM} {SCORE}"
+    REPEAT TEAM, SCORE in SCORES
+        TALK TO THE HAND "final {TEAM} {SCORE}"
