@@ -675,6 +675,7 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
     return v;
 }
 
+static bool asserting;
 static Value expected_expr(int min, Type context);
 static Value expr(int min) { return expected_expr(min,VOID); }
 #include "records.h"
@@ -1182,6 +1183,7 @@ static Value expected_expr(int min, Type context) {
             int id = ++temp;
             emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,i ? "" : "!",id);
             int proof = i ? a.fact : -a.fact;
+            if (i && a.assertion_guard) proof = -a.assertion_guard;
             Flow saved = proof ? locals[abs(proof)-1].flow : UNKNOWN;
             prove(proof);
             int base = owner_count;
@@ -1193,7 +1195,7 @@ static Value expected_expr(int min, Type context) {
             bool result = i ? a.value && b.value : a.value || b.value;
             // Only the left operand always executes. Carry an absence check
             // separately from a branch proof so it cannot unlock later reads.
-            int guard = i && proof < 0 ? -proof : 0;
+            int guard = asserting && i && proof < 0 && locals[-proof-1].error_origin ? -proof : 0;
             a = (Value){.type=BOOL,.id=id,.known=evaluating,.value=result,.assertion_guard=guard};
         } else if (prec[i] == 3) {
             if (compared) fail(10,"comparisons cannot chain");
@@ -1876,11 +1878,13 @@ static bool suite(int indent, Loop *loop_exit) {
         }
         else if (take("NO FEAR")) {
             if (!in_test) fail(3,"NO FEAR requires a test block");
+            asserting = true;
             Value v = read_value(expr(1));
+            asserting = false;
             expect(v,BOOL);
             if (v.assertion_guard) {
                 Local *error = &locals[v.assertion_guard-1];
-                if (error->error_origin && error->flow == UNKNOWN) error->flow = CHECKED;
+                if (error->flow == UNKNOWN) error->flow = CHECKED;
             }
             Span at = v.at;
             emit("if (!v%d) {location(%d,%zu,%zu); failure(%d,0);}\n",
