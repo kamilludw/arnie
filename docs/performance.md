@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.13 Integer bit operations
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.12` under build/base and run `make verify` there (445.68 s). The first candidate sanitizer run stopped after 576.35 s on two stale production queue assertions. After updating the exact queue, issue mappings and brief count at dd9dc9d, `make sanitize` passed in 638.29 s and the subsequent `make verify` passed in 577.05 s. Each run printed three existing probe.c warnings about redefining memcpy. These are single wall times from Python time.monotonic under `caffeinate -i` on a shared host.
+
+Run `sh tests/milestones/0.99.13.sh "$PWD/build/arnie"` and `python3 tests/bits.py build/arnie`. Repeat with build/bootstrap. Both tagged drivers rejected `int.bitAnd(6, 3)` with E004 at 2:26. Both candidates printed 2. The fixed-width oracle checks four operations on 270 pairs, including both signed limits. The tests also check argument order, diagnostics, formatting and generated C under ASan and UBSan.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` (2.17 s). These are medians ± MAD in milliseconds from nine paired samples in build/performance.json.
+
+| Workload | 0.99.12 | 0.99.13 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0453 ± 0.0507 | 4.0112 ± 0.0708 |
+| Format 4,000 bindings | 11.0443 ± 0.2671 | 11.1124 ± 0.1462 |
+| Native build | 34.7916 ± 0.2128 | 34.5628 ± 0.2289 |
+| Runtime | 9.6457 ± 0.2421 | 9.8721 ± 0.2616 |
+
+Both passed the output checks, generated 9,983 C bytes and produced 33,432-byte executables. The final check doubling ratios were 1.459 and 1.421. The raw report contained no timing warnings. Individual runtime samples reached 20.3439 and 14.6958 ms respectively. These workloads omit the new mask calls and the measurements do not establish a speedup.
+
 ## 0.99.12 Explicit failure messages
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.11` under build/base and run `make verify` there. That took 514.34 s. At 9fa2e99, `make sanitize` took 565.01 s and the subsequent `make verify` took 442.83 s. Each passed with three probe.c warnings about redefining memcpy. These are single wall times measured with Python time.monotonic under `caffeinate -i` on a shared host.
