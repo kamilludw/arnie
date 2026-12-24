@@ -27,21 +27,54 @@ static Value list_literal(Type context) {
     return a;
 }
 
-static Value list_builtin(Type context) {
-    bool append = take("append");
-    if ((!append && !take("length")) || !take("(")) fail(4,"expected list operation");
-    Value a = read_value(expected_expr(1,append ? context : VOID));
+// A legacy local or captured receiver named list may already have a put method.
+static bool list_put_method(void) {
+    Local *l = find("list");
+    for (CaptureScope *scope=captures; !l && scope; scope=scope->parent) {
+        int i = resolve(&scope->names,scope->outer,sizeof(Local),"list",&name_probes);
+        if (i >= 0) l = &scope->outer[i];
+    }
+    return l && method(0,l->v.type,"put");
+}
+
+static void list_bounds(Value a, Value lo, Value hi, bool slice, Span at) {
+    emit("if (v%d < 0 || ",lo.id);
+    if (slice) emit("v%d < v%d || ",hi.id,lo.id);
+    emit("v%d %s v%d.length) {",hi.id,slice ? ">" : ">=",a.id);
+    if (testing || benchmarking)
+        emit("location(%d,%zu,%zu); failure(%d,4);",at.column,at.start,at.end,at.line);
+    else emit("fprintf(stderr,\"line %d: list range out of bounds%%c\",10); exit(1);",at.line);
+    emit("}\n");
+}
+
+static Value list_builtin(Type context, char *start) {
+    bool put = take("put");
+    bool update = put || take("append");
+    if ((!update && !take("length")) || !take("(")) fail(4,"expected list operation");
+    Value a = read_value(expected_expr(1,update ? context : VOID));
     if (a.type < LIST || a.type >= MAP) diagnostic(10,a.at,none,"expected a list");
-    Value v = {.type=append ? a.type : INT,.id=++temp};
-    if (append) {
-        if (!take(",")) fail(21,"expected element after list");
-        Value item = read_value(expr(1));
+    Value v = {.type=update ? a.type : INT,.id=++temp};
+    Value index = {0}, item = {0};
+    if (put) {
+        if (!take(",")) fail(21,"expected index after list");
+        index = read_value(expr(1));
+        expect(index,INT);
+    }
+    if (update) {
+        if (!take(",")) fail(21,"expected element after list or index");
+        item = read_value(expr(1));
         if (item.type != a.type-LIST) mismatch(10,item,a.type-LIST,none,"wrong element type");
+    }
+    if (!take(")")) fail(21,"expected ')' after list arguments");
+    if (put) {
+        list_bounds(a,index,index,false,expression(start));
+        emit("List v%d = list_put(v%d,v%d,&v%d,%d);\n",
+             v.id,a.id,index.id,item.id,start == assignment_rhs && a.id == assignment_id && !more());
+    } else if (update) {
         emit("List v%d = list_append(v%d,&v%d,sizeof v%d,%d);\n",
              v.id,a.id,item.id,item.id,item.type);
-        temporary(v);
     } else emit("int64_t v%d = v%d.length;\n",v.id,a.id);
-    if (!take(")")) fail(21,"expected ')' after list arguments");
+    if (update) temporary(v);
     return v;
 }
 
@@ -66,13 +99,7 @@ static Value subscript(Value a, char *start) {
     }
     if (!take("]")) fail(5,"expected ']' after subscript");
     Span at = expression(start);
-    emit("if (v%d < 0 || ",lo.id);
-    if (slice) emit("v%d < v%d || ",hi.id,lo.id);
-    emit("v%d %s v%d.length) {",hi.id,slice ? ">" : ">=",a.id);
-    if (testing || benchmarking)
-        emit("location(%d,%zu,%zu); failure(%d,4);",at.column,at.start,at.end,at.line);
-    else emit("fprintf(stderr,\"line %d: list range out of bounds%%c\",10); exit(1);",at.line);
-    emit("}\n");
+    list_bounds(a,lo,hi,slice,at);
     if (!slice) return list_item(a,lo.id);
     Value v = {.type=a.type,.id=++temp};
     emit("List v%d = list_copy(v%d,v%d,v%d,v%d-v%d,sizeof(%s),%d);\n",

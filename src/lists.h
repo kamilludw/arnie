@@ -68,3 +68,19 @@ static List list_append(List a, void *item, size_t width, int type) {
     ++a.length;
     return a;
 }
+
+// The emitter checks the index and materializes item before entering here.
+static List list_put(List a, int64_t index, void *item, int replace) {
+    Storage *s = a.store;
+    if (replace && s->refs == 1) arcList(a,1);
+    else {
+        a = list_copy(a,0,a.length,a.length,s->width,s->type);
+        s = a.store;
+    }
+    void *slot = s->items + index*s->width;
+    // The replacement can borrow the element being dropped.
+    element_arc(s->type,item,1);
+    element_arc(s->type,slot,0);
+    memcpy(slot,item,s->width);
+    return a;
+}

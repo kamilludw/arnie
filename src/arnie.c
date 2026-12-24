@@ -1071,9 +1071,9 @@ static Value atom(Type context) {
     if (take("list") && take(".")) {
         // A field of a local named list remains valid without a call.
         char *member = cur;
-        if ((take("length") || take("append")) && take("(")) {
+        if ((take("length") || take("append") || (take("put") && !list_put_method())) && take("(")) {
             cur = member;
-            return list_builtin(context);
+            return list_builtin(context,prefix);
         }
     }
     cur = prefix;
