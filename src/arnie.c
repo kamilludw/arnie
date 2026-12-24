@@ -1065,7 +1065,7 @@ static Value atom(Type context) {
     if (take("map") && take(".")) {
         bool put = take("put");
         bool del = !put && take("delete");
-        if ((put || del || take("length")) && take("(")) return map_builtin(context,put,del);
+        if ((put || del || take("length")) && take("(")) return map_builtin(context,put,del,prefix);
     }
     cur = prefix;
     if (take("list") && take(".")) {

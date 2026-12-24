@@ -2,13 +2,15 @@ static bool map_element(Type t) {
     return t < RECORD || (t < LIST && !interface_type(t) && !records[t-RECORD].enumeration);
 }
 
-static Value map_insert(Value m, Value key, Value item) {
+static Value map_insert(Value m, Value key, Value item, const char *start) {
     if (!map_element(item.type)) fail(10,"expected scalar or record map value");
     if (m.type == VOID) m.type = MAP+item.type;
     if (item.type != m.type-MAP) mismatch(10,item,m.type-MAP,none,"wrong map value type");
     Value result = {.type=m.type,.id=++temp};
-    emit("Map v%d = map_put(v%d,v%d,&v%d,sizeof v%d,%d);\n",
-         result.id,m.id,key.id,item.id,item.id,item.type);
+    if (start && !take(")")) fail(21,"expected ')' after map arguments");
+    emit("Map v%d = map_update(v%d,v%d,&v%d,sizeof v%d,%d,%d);\n",
+         result.id,m.id,key.id,item.id,item.id,item.type,
+         start && start == assignment_rhs && m.id == assignment_id && !more());
     return result;
 }
 
@@ -27,7 +29,7 @@ static Value map_literal(Type context) {
                 fail(5,"expected ':' after map key");
             }
             expect(key,STR);
-            Value next = map_insert(m,key,read_value(expr(1)));
+            Value next = map_insert(m,key,read_value(expr(1)),NULL);
             ownership(m,false);
             m = next;
             literal_owner(&slot, m);
@@ -38,7 +40,7 @@ static Value map_literal(Type context) {
     return m;
 }
 
-static Value map_builtin(Type context, bool put, bool del) {
+static Value map_builtin(Type context, bool put, bool del, const char *start) {
     Value m = read_value(expected_expr(1,put || del ? context : VOID));
     if (m.type < MAP || m.type >= SET) diagnostic(10,m.at,none,"expected a map");
     Value result;
@@ -51,14 +53,14 @@ static Value map_builtin(Type context, bool put, bool del) {
             emit("Map v%d = map_delete(v%d,v%d);\n",result.id,m.id,key.id);
         } else {
             if (!take(",")) fail(21,"expected value after map key");
-            result = map_insert(m,key,read_value(expr(1)));
+            result = map_insert(m,key,read_value(expr(1)),start);
         }
         temporary(result);
     } else {
         result = (Value){.type=INT,.id=++temp};
         emit("int64_t v%d = v%d.length;\n",result.id,m.id);
     }
-    if (!take(")")) fail(21,"expected ')' after map arguments");
+    if (!put && !take(")")) fail(21,"expected ')' after map arguments");
     return result;
 }
 

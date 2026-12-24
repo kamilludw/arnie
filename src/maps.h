@@ -84,12 +84,13 @@ static Map map_delete(Map m, String *key) {
     return map_copy(m,pos,s->capacity,s->width,s->type);
 }
 
-static Map map_put(Map m, String *key, void *item, size_t width, int type) {
+static Map map_update(Map m, String *key, void *item, size_t width, int type, int replace) {
     size_t pos = map_find(m,key);
     if (!pos && m.length == INT64_MAX) abort();
     Table *s = m.store;
-    // Only an append can leave the input prefix unchanged in the same table.
-    if (!pos && s && s->refs == 1 && s->used == (size_t)m.length && s->used < s->capacity) {
+    // Replacement needs a dead input. Appending preserves its visible prefix.
+    if (s && s->refs == 1 && s->used == (size_t)m.length &&
+        (pos ? replace : s->used < s->capacity)) {
         arcMap(m,1);
     } else {
         size_t capacity = 4;
@@ -100,6 +101,8 @@ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
         m = map_copy(m,0,capacity,width,type);
         s = m.store;
     }
+    // A replacement can borrow the old value. Retain before dropping it.
+    element_arc(type,item,1);
     if (pos) {
         element_arc(type,s->items+(pos-1)*width,0);
     } else {
@@ -110,6 +113,9 @@ static Map map_put(Map m, String *key, void *item, size_t width, int type) {
         ++m.length;
     }
     memcpy(s->items+(pos-1)*width,item,width);
-    element_arc(type,item,1);
     return m;
+}
+
+static Map map_put(Map m, String *key, void *item, size_t width, int type) {
+    return map_update(m,key,item,width,type,0);
 }
