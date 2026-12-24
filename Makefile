@@ -105,6 +105,13 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.11.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.11.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/error_match.py build/arnie
+	python3 tests/error_match.py build/bootstrap
+	build/arnie fmt examples/processes/errors.arn --check
+	build/arnie run examples/processes/errors.arn | cmp - tests/output/error_match.txt
+	build/bootstrap run examples/processes/errors.arn | cmp - tests/output/error_match.txt
 	sh tests/milestones/0.99.10.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.10.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/forward.py build/arnie

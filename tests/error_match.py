@@ -53,3 +53,41 @@ IT'S SHOWTIME
     missing = 'E024: missing match arm'
     invoke('check', 'main.arn', error=missing)
     invoke(*build, error=missing)
+
+    timeout = "        Timeout\n            TAKE IT BACK 7\n"
+    stable = legacy.replace("        Argument", timeout + "        Argument")
+    module.write_text(stable)
+    invoke('fmt', module, '--check')
+    assert invoke('fmt', module, '--stdout') == stable
+    for source in (plain, timed, plain):
+        main.write_text(source)
+        invoke(*build)
+        assert subprocess.check_output([root / 'app']) == b'5\n'
+        assert 'hit ERRORS' in invoke('explain', 'main.arn', '--cache', 'cache')
+        c = invoke('emit-c', 'main.arn')
+        assert ('static const OptIoError ioTimeoutError' in c) == (source == timed)
+        for broken, diagnostic in (
+            (stable + timeout, 'E009: duplicate match arm'),
+            (stable.replace('        Write\n            TAKE IT BACK 6\n', ''), missing),
+            (stable.replace('Timeout', 'Late'), 'E024: unknown variant in match'),
+            (stable.replace('Timeout', 'Timeout()'), 'E024: unit variant takes no parentheses'),
+            (stable.replace('BACK 7', 'BACK "late"'), 'E022: return type does not match function signature'),
+        ):
+            module.write_text(broken)
+            invoke('check', 'main.arn', error=diagnostic)
+        module.write_text(stable)
+    main.write_text(plain.replace('IoError.Read', 'IoError.Timeout'))
+    invoke('check', 'main.arn', error='E024: unknown variant')
+
+    # A network dependency can select the seventh tag without opening sockets.
+    net = root / "NET"
+    net.mkdir()
+    (net / "listen.arn").write_text("""## Listen on an ephemeral port.
+TURN IT ON DO IT LEARN IT WELL LISTEN() void
+    STAY HERE _, _ = ioTcpListen(0)
+    TAKE IT BACK
+""")
+    main.write_text("I HAVE DETAILED FILES NET\n" + plain + "    NET.LISTEN()\n")
+    invoke('check', 'main.arn')
+    module.write_text(legacy)
+    invoke('check', 'main.arn', error=missing)

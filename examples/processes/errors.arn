@@ -1,0 +1,21 @@
+LEARN IT WELL LABEL(E: IoError) string
+    HOW DO I LOOK E
+        Argument
+            TAKE IT BACK "invalid argument"
+        Encoding
+            TAKE IT BACK "invalid text"
+        Path
+            TAKE IT BACK "invalid path"
+        Open
+            TAKE IT BACK "open failed"
+        Read
+            TAKE IT BACK "read failed"
+        Write
+            TAKE IT BACK "write failed"
+        Timeout
+            TAKE IT BACK "deadline expired"
+
+IT'S SHOWTIME
+    STAY HERE _, ERR = ioArgument(-1)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TALK TO THE HAND LABEL(ERR)
