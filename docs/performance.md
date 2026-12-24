@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.15 Unique map replacement
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.14` under build/base and run `make verify` there (587.79 s). At fb273d2, `make sanitize` took 712.95 s and the subsequent `make verify` took 604.35 s. All three passed with three existing probe.c warnings each about the memcpy macro redefinition. These are single wall times measured with Python time.monotonic under `caffeinate -i` on a shared host.
+
+Run `sh tests/milestones/0.99.15.sh "$PWD/build/arnie"` and `python3 tests/map_replace.py build/arnie`, then repeat with build/bootstrap. The focused candidate checks took 1.21 s together and included generated C under ASan and UBSan with zero live ARC bytes. The regression counts calls to map_copy with nonempty input. Both tagged drivers copied a one-key map 100 times for 100 existing-key edits. Both candidates made zero copies and returned the same final value of 100.
+
+In a separate mixed-driver check, initialize a full table with keys a, i, q and y in order, all zero. These keys collide in the initial eight buckets. Replace y with each integer from 1 to 1,024. With a sole owner, copies fell from 1,024 to zero. Saving the previous map before each edit and printing its entries after the update yielded 1,024 copies on both versions. All printed versions and the final table matched the expected values and order. The count excludes individual slot assignments and the initial allocation.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` (2.80 s). The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.14 | 0.99.15 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0455 ± 0.1360 | 4.0417 ± 0.0347 |
+| Format 4,000 bindings | 11.0315 ± 0.2353 | 11.1795 ± 0.3628 |
+| Native build | 38.9972 ± 0.9264 | 38.8024 ± 0.5049 |
+| Runtime | 14.3472 ± 0.8061 | 13.7315 ± 0.5934 |
+
+Both passed output checks, emitted 9,983 C bytes and produced 33,432-byte executables. The final check doubling ratios were 1.415 and 1.421. Peak RSS for the large check was 2,818,048 bytes for both. Runtime peak RSS was 1,474,560 and 1,458,176 bytes respectively. The raw report had no warnings. These standard workloads omit map replacement and the timings do not establish a speedup.
+
 ## 0.99.14 Immutable list replacement
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.13` under build/base, run `make` there and then `make verify` (445.44 s). A concurrent verify of the clean base checkout took 466.20 s. At fcaad6a, `make sanitize` took 570.82 s and the subsequent `make verify` took 452.19 s. All passed with three existing probe.c warnings each about redefining memcpy. These are single wall times from Python time.monotonic under `caffeinate -i` on a shared host.
