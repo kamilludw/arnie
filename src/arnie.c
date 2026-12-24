@@ -783,7 +783,13 @@ static Value typed_codec(const char *start, bool toml, bool write, bool issue) {
     return v;
 }
 
-static Value builtin(Type scope, const char *start) {
+static Function *byte_reader(void) {
+    if (take("readScalar")) return &scalar_reader;
+    if (take("readVarint")) return &varint_reader;
+    return NULL;
+}
+
+static Value builtin(Type scope, char *start) {
     typedef struct {
         Type scope;
         const char *name, *runtime;
@@ -906,6 +912,13 @@ static Value builtin(Type scope, const char *start) {
         {BYTES,"slice","slice",BYTES,{BYTES,INT,INT},3,true,true}
     };
     if (!take(".")) fail(4,"expected a built-in operation");
+    if (scope == BYTES && start == tail_start && current->result_count) {
+        Function *f = byte_reader();
+        if (f) {
+            if (!take("(")) fail(21,"expected '(' after bytes reader");
+            return invoke(f,"bytes",start,false,0,(Value){0});
+        }
+    }
     if (scope == STR && take("jsonDecode")) return typed_codec(start,false,false,false);
     if (scope == STR && take("tomlDecode")) return typed_codec(start,true,false,false);
     if (scope == STR && take("jsonIssue")) return typed_codec(start,false,false,true);
@@ -1301,9 +1314,8 @@ static void destructure(bool mut, Parameter first) {
     Value bundle;
     if (take("bytes")) {
         if (!take(".")) fail(21,"expected a bytes reader");
-        if (take("readScalar")) f = &scalar_reader;
-        else if (take("readVarint")) f = &varint_reader;
-        else fail(21,"expected bytes.readVarint or bytes.readScalar");
+        f = byte_reader();
+        if (!f) fail(21,"expected bytes.readVarint or bytes.readScalar");
         if (!take("(")) fail(21,"expected '(' after bytes reader");
         bundle = invoke(f,"bytes",start,false,n,(Value){0});
     } else {

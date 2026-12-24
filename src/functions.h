@@ -19,7 +19,7 @@ static int function_capacity;
 static Index function_names;
 static int function_count, entry_line;
 static char *tail_start;
-static bool tail_jump;
+static Function *tail_call;
 
 static Function *lookup_in(int owner, const char *s) {
     for (int i=resolve(&function_names,functions,sizeof *functions,s,NULL); i>=0; i=function_names.links[i]-1)
@@ -1129,8 +1129,13 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
     if (receiver.type < CALLBACK) binding_site(use,f->decl,true);
-    if ((targets != f->result_count || (statement && f->result_count)) &&
-        !(f == current && start == tail_start && f->result_count))
+    bool forwarding = start == tail_start && f->result_count && current->result_count;
+    if (forwarding) {
+        targets = current->result_count;
+        if (targets != f->result_count)
+            diagnostic(21,use,f->decl,"forwarded result count does not match function signature");
+    }
+    if (targets != f->result_count || (statement && f->result_count))
         report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
                NULL,NULL,"Add a name or _ for each result.");
     if (f->effect) require_effect(col);
@@ -1159,11 +1164,18 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         for (int i=0; i<n; i++) emit("v%d = v%d;\n",locals[i].v.id,first+i);
         emit("goto restart;\n");
         resize(args,n,0,sizeof(int));
-        tail_jump = true;
+        tail_call = f;
         return (Value){.type=f->result};
     }
-    if (targets != f->result_count) diagnostic(21,use,f->decl,"expected a direct multi-result call");
-    Value v = {.type=f->result};
+    if (forwarding) {
+        if (!closes_return()) diagnostic(21,use,f->decl,"expected a direct multi-result call");
+        for (int i=0; i<targets; i++)
+            if (f->results[i] != current->results[i])
+                mismatch(22,(Value){.type=f->results[i],.at=use},current->results[i],current->decl,
+                         "forwarded result type does not match function signature");
+        tail_call = f;
+    }
+    Value v = {.type=f->result,.local_handle=vetting && forwarding && f->opens_handle};
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
     bool partial = f->id < 0 && (!strcmp(f->name,"ioWriteSome") || !strcmp(f->name,"ioCopy"));
     bool writes = partial || (f->effect && f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioFixture") && strcmp(f->name,"ioReplace"));
@@ -1261,6 +1273,11 @@ static Value qualified(Type contract, bool statement) {
     return method_call(contract,receiver,start,s,statement);
 }
 
+static void finish_return(void) {
+    unwind();
+    if (native_profile) emit("activeProfile=callerProfile;\n");
+}
+
 static void return_statement(void) {
     Span keyword = expression(cur-strlen("TAKE IT BACK"));
     if (!current) report(22,keyword,none,"TAKE IT BACK requires a function",
@@ -1268,8 +1285,7 @@ static void return_statement(void) {
     if (current->result == VOID) {
         if (more()) report(22,keyword,current->decl,"void function requires bare TAKE IT BACK",
                            NULL,NULL,"Remove the return value.");
-        unwind();
-        if (native_profile) emit("activeProfile=callerProfile;\n");
+        finish_return();
         emit("return;\n");
         return;
     }
@@ -1277,7 +1293,7 @@ static void return_statement(void) {
                         type_name(current->result),"void","Return a value of the declared type.");
     tail_start = cur;
     while (*tail_start == '(' || *tail_start == ' ') tail_start++;
-    tail_jump = false;
+    tail_call = NULL;
     if (current->result_count) emit("Results%d result%d;\n",current->id,++temp);
     int result = temp;
     int n = current->result_count ? current->result_count : 1;
@@ -1288,11 +1304,18 @@ static void return_statement(void) {
         Type t = current->result_count ? current->results[i] : current->result;
         Value v = t >= CALLBACK ? callback_argument(t,false) : expected_expr(1,t);
         tail_start = NULL;
-        if (tail_jump) return;
-        v = contextual(v,t);
+        if (tail_call == current) return;
+        if (!tail_call) v = contextual(v,t);
         if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
         if (v.local_handle)
             advise(v.at,"V004: locally opened handle may be closed on return, keep it in the opening function");
+        if (tail_call) {
+            // The callee already owns one reference per field. Transfer each
+            // into our distinct result struct without retaining it again.
+            for (int j=0; j<n; j++) emit("result%d.r%d = v%d.r%d;\n",result,j,v.id,j);
+            finish_return();
+            break;
+        }
         if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
         if (!i && has_exit && output && n>1) pending = resize(NULL,0,n,sizeof *pending);
@@ -1303,8 +1326,7 @@ static void return_statement(void) {
                 for (int j=0; j<n; j++) ownership(pending[j],true);
                 resize(pending,n,0,sizeof *pending);
             }
-            unwind();
-            if (native_profile) emit("activeProfile=callerProfile;\n");
+            finish_return();
         }
         if (current->result_count) emit("result%d.r%d = v%d;\n",result,i,v.id);
         else emit("return v%d;\n",v.id);
