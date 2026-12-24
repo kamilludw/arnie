@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.14 Immutable list replacement
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.13` under build/base, run `make` there and then `make verify` (445.44 s). A concurrent verify of the clean base checkout took 466.20 s. At fcaad6a, `make sanitize` took 570.82 s and the subsequent `make verify` took 452.19 s. All passed with three existing probe.c warnings each about redefining memcpy. These are single wall times from Python time.monotonic under `caffeinate -i` on a shared host.
+
+Run `sh tests/milestones/0.99.14.sh "$PWD/build/arnie"` and `python3 tests/list_put.py build/arnie`. Repeat with build/bootstrap. Both tagged drivers rejected the call with E004 at 2:22. Both candidates printed 2. The combined focused checks took 1.68 s and included generated C under ASan and UBSan with zero live ARC bytes. The storage test replaces each of 1,024 integers once and checks all results. With a sole owner, ARNIE_LIST_STATS reported zero copied bytes and 11 capacity changes for initial growth. Retaining the previous version on every edit produced 8,388,608 copied bytes and 1,035 capacity changes. This counts explicit list copies, excluding allocator moves and element assignments.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` (2.18 s). The nine paired samples in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.13 | 0.99.14 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0066 ± 0.0642 | 4.0230 ± 0.0393 |
+| Format 4,000 bindings | 11.1543 ± 0.2802 | 11.1226 ± 0.1328 |
+| Native build | 35.3403 ± 0.1499 | 35.1504 ± 0.1624 |
+| Runtime | 9.6966 ± 0.0680 | 9.6791 ± 0.1581 |
+
+Both passed output checks, emitted 9,983 C bytes and produced 33,432-byte executables. The last check doubling ratios were 1.368 and 1.405. No timing warnings appeared. Runtime samples reached 20.1236 and 14.7577 ms respectively. The paired workloads omit list.put and the measurements do not establish a speedup.
+
 ## 0.99.13 Integer bit operations
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.12` under build/base and run `make verify` there (445.68 s). The first candidate sanitizer run stopped after 576.35 s on two stale production queue assertions. After updating the exact queue, issue mappings and brief count at dd9dc9d, `make sanitize` passed in 638.29 s and the subsequent `make verify` passed in 577.05 s. Each run printed three existing probe.c warnings about redefining memcpy. These are single wall times from Python time.monotonic under `caffeinate -i` on a shared host.
