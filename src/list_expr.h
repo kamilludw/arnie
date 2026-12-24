@@ -34,7 +34,9 @@ static bool list_put_method(void) {
         int i = resolve(&scope->names,scope->outer,sizeof(Local),"list",&name_probes);
         if (i >= 0) l = &scope->outer[i];
     }
-    return l && method(0,l->v.type,"put");
+    if (!l) return false;
+    Type t = l->v.type;
+    return method(0,t < 0 ? wrapped(t) : t,"put") != NULL;
 }
 
 static void list_bounds(Value a, Value lo, Value hi, bool slice, Span at) {
@@ -61,7 +63,7 @@ static Value list_builtin(Type context, char *start) {
         expect(index,INT);
     }
     if (update) {
-        if (!take(",")) fail(21,"expected element after list or index");
+        if (!take(",")) fail(21,put ? "expected element after index" : "expected element after list");
         item = read_value(expr(1));
         if (item.type != a.type-LIST) mismatch(10,item,a.type-LIST,none,"wrong element type");
     }
