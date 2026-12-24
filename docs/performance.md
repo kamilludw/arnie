@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.12 Explicit failure messages
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.11` under build/base and run `make verify` there. That took 514.34 s. At 9fa2e99, `make sanitize` took 565.01 s and the subsequent `make verify` took 442.83 s. Each passed with three probe.c warnings about redefining memcpy. These are single wall times measured with Python time.monotonic under `caffeinate -i` on a shared host.
+
+Both tagged drivers rejected `trap("broken invariant")` with E004 at 2:5. Both candidates passed the unchanged `sh tests/milestones/0.99.12.sh "$PWD/build/arnie"` regression and the 12 cases in `python3 tests/traps.py build/arnie`. Substitute build/bootstrap for the C driver. The tests include a cached import rename, nested calls, pending errors, generated C under ASan and UBSan, and a 128 KiB test message.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` (2.12 s). The nine paired samples in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.11 | 0.99.12 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.1432 ± 0.1319 | 4.0845 ± 0.1326 |
+| Format 4,000 bindings | 10.9641 ± 0.1244 | 10.8588 ± 0.2251 |
+| Native build | 36.1677 ± 0.3860 | 36.3888 ± 0.1350 |
+| Runtime | 10.3546 ± 0.1120 | 10.2322 ± 0.0845 |
+
+Output checks passed and the raw report listed no timing warnings. Both builds produced 9,983 C bytes and 33,432-byte executables. The final check doubling ratios were 1.420 and 1.366. These workloads omit explicit traps and message transfer. The timings do not establish a speedup.
+
 ## 0.99.10 Explicit result forwarding
 
 On Darwin arm64 with Apple Clang 21, a fresh v0.99.9 archive passed `make verify` in 545.397 seconds. At 99d1cac, `make sanitize` passed in 669.560 seconds, optimized `make verify` in 494.443 seconds and `python3 tools/release.py --gate` in 6.670 seconds. All three full suites matched 78 historical inputs and emitted three existing probe.c warnings about redefining memcpy. These are single Python time.monotonic measurements on a shared host. The wall clock jumped during the runs.
