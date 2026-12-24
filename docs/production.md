@@ -4,7 +4,7 @@ section: ROADMAP
 ---
 # What earns Arnie 1.0?
 
-The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 218 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
+The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 245 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
 
 Follow the [C-led roadmap](./roadmap.html) with the mixed compiler, handwritten C checker and emitter, and C bootstrap throughout. Independent builds remain optional. Each feature builds on its predecessor. The final compatibility decision is separate.
 
