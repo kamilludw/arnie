@@ -536,7 +536,7 @@ typedef int Type;
 enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, SET = MAP+LIST, CALLBACK = 1<<30, ABSENT = -1-VOID };
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
-typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; } Value;
+typedef struct { Type type; int id; bool known; int64_t value; Span at; int fact; bool local_handle; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
 enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
@@ -612,7 +612,7 @@ static void expect(Value v, Type t) {
     mismatch(10,v,t,none,message);
 }
 static Value number(int64_t x, Type t) {
-    Value v = { t, ++temp, true, x,none,0 };
+    Value v = {.type=t,.id=++temp,.known=true,.value=x};
     if (x == INT64_MIN) emit("int64_t v%d = INT64_MIN;\n", v.id);
     else emit("int64_t v%d = %" PRId64 "LL;\n", v.id, x);
     return v;
@@ -633,7 +633,7 @@ static Value read_value(Value v) {
         }
         diagnostic(10,v.at,l ? l->v.at : none,msg);
     }
-    Value out = {.type=wrapped(v.type),.id=++temp,.at=v.at};
+    Value out = {.type=wrapped(v.type),.id=++temp,.at=v.at,.local_handle=v.local_handle};
     emit("%s v%d = v%d.value;\n",ctype_name(out.type),out.id,v.id);
     return out;
 }
@@ -642,7 +642,7 @@ static Value convert_interface(Value v, Type t);
 static Value contextual(Value v, Type t) {
     if (t >= 0) return convert_interface(read_value(v),t);
     if (v.type != ABSENT && v.type != wrapped(t)) return v;
-    Value out = {.type=t,.id=++temp,.at=v.at};
+    Value out = {.type=t,.id=++temp,.at=v.at,.local_handle=v.local_handle};
     if (v.type == ABSENT) emit("%s v%d = {0};\n",ctype_name(t),out.id);
     else emit("%s v%d = {1,v%d};\n",ctype_name(t),out.id,v.id);
     return out;
@@ -666,7 +666,7 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
         if (checked(op, a.value, b.value, &x)) fail(11, "integer overflow");
         return number(x, INT);
     }
-    Value v = { INT, ++temp, false, 0,none,0 };
+    Value v = {.type=INT,.id=++temp};
     Span at = expression(start);
     if (testing || benchmarking) {
         emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
@@ -997,7 +997,7 @@ static Value atom(Type context) {
         expect(v, BOOL);
         int id = ++temp;
         emit("int64_t v%d = !v%d;\n", id, v.id);
-        return (Value){BOOL,id,v.known,!v.value,none,-v.fact};
+        return (Value){.type=BOOL,.id=id,.known=v.known,.value=!v.value,.fact=-v.fact};
     }
     char *prefix = cur;
     bool minus = take("-");
@@ -1190,7 +1190,7 @@ static Value expected_expr(int min, Type context) {
             drop_temporaries(base);
             emit("v%d = v%d; }\n",id,b.id);
             bool result = i ? a.value && b.value : a.value || b.value;
-            a = (Value){BOOL,id,evaluating,result,none,0};
+            a = (Value){.type=BOOL,.id=id,.known=evaluating,.value=result};
         } else if (prec[i] == 3) {
             if (compared) fail(10,"comparisons cannot chain");
             compared = true;
@@ -1220,7 +1220,7 @@ static Value expected_expr(int min, Type context) {
                 bool result = i == 2 ? x == y : i == 3 ? x != y : i == 4 ? x <= y :
                               i == 5 ? x >= y : i == 6 ? x < y : x > y;
                 a = number(result,BOOL);
-            } else a = (Value){BOOL,id,false,0,none,0};
+            } else a = (Value){.type=BOOL,.id=id};
         } else {
             Value b = expr(prec[i]+1);
             a = arithmetic(a,*op,b,start);
@@ -1270,7 +1270,8 @@ static void bind_results(bool mut, Parameter *targets, int n, Function *f, Value
             continue;
         }
         check_name(t.name,t.decl);
-        Value v = {.type=f->results[i],.id=++temp,.at=t.decl};
+        Value v = {.type=f->results[i],.id=++temp,.at=t.decl,
+                   .local_handle=vetting && !i && f->opens_handle};
         if (t.type != VOID && t.type != v.type) mismatch(10,v,t.type,f->decl,"result type does not match target");
         emit("%s v%d = v%d.r%d;\n",ctype_name(v.type),v.id,bundle.id,i);
         if (error) for (int j=base; j<count; j++) locals[j].guard = count+1;
@@ -1519,6 +1520,7 @@ static void assign(void) {
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
     ownership(v,true);
     ownership(l->v,false);
+    l->v.local_handle = v.local_handle;
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
 
@@ -1552,7 +1554,29 @@ static void pattern(Value subject, Field *f, int index) {
     if (args && !take(")")) fail(24,"wrong binding count or missing ')'");
 }
 
-typedef struct { int base, label; } Loop;
+// A handle can escape if any continuing path carries it. Keep these vet-only
+// snapshots separate from the optional proofs, which must hold on every path.
+typedef struct { bool entry, joined; } HandleFact;
+typedef struct { HandleFact *slots; int size; } Handles;
+
+static Handles fork_handles(void) {
+    if (!vetting || !has_streams) return (Handles){0};
+    Handles h = {resize(NULL,0,count,sizeof(HandleFact)),count};
+    for (int i=0; i<count; i++) h.slots[i].entry = locals[i].v.local_handle;
+    return h;
+}
+
+static void merge_handles(Handles h) {
+    for (int i=0; i<h.size; i++) h.slots[i].joined |= locals[i].v.local_handle;
+}
+
+static void join_handles(Handles h, bool include_entry) {
+    for (int i=0; i<h.size; i++)
+        locals[i].v.local_handle = h.slots[i].joined || (include_entry && h.slots[i].entry);
+    if (h.slots) resize(h.slots,h.size,0,sizeof *h.slots);
+}
+
+typedef struct { int base, label; Handles handles; } Loop;
 
 static void check_exit(int base) {
     for (int i=last_optional; i>=base; i=locals[i].previous_optional)
@@ -1565,15 +1589,21 @@ static bool suite(int indent, Loop *loop_exit);
 // reaching the join. Store positions, since a nested binding may grow locals.
 typedef struct { Flow entry, joined; } Fact;
 
-static Fact *fork_facts(void) {
+typedef struct { Fact *optional; Handles handles; } Branch;
+
+static Branch fork_facts(void) {
     Fact *facts = resize(NULL,0,optional_count,sizeof *facts);
     int n = 0;
     for (int i=last_optional; i>=0; i=locals[i].previous_optional)
         facts[n++] = (Fact){locals[i].flow,NO_PATH};
-    return facts;
+    return (Branch){facts,fork_handles()};
 }
 
-static void finish_path(Fact *facts, bool stopped) {
+static void finish_path(Branch branch, bool stopped) {
+    Fact *facts = branch.optional;
+    if (!stopped) merge_handles(branch.handles);
+    for (int i=0; i<branch.handles.size; i++)
+        locals[i].v.local_handle = branch.handles.slots[i].entry;
     int n = 0;
     for (int i=last_optional; i>=0; i=locals[i].previous_optional) {
         // Keep the first continuing witness, preferring a concrete loss over unknown.
@@ -1594,11 +1624,19 @@ static void finish_path(Fact *facts, bool stopped) {
     }
 }
 
-static void join_facts(Fact *facts) {
+static void join_facts(Branch branch) {
+    Fact *facts = branch.optional;
+    join_handles(branch.handles,false);
     int n = 0;
     for (int i=last_optional; i>=0; i=locals[i].previous_optional)
         locals[i].flow = facts[n++].joined;
     resize(facts,optional_count,0,sizeof *facts);
+}
+
+static void finish_loop(Branch facts, bool may_skip) {
+    finish_path(facts,true);
+    join_handles(facts.handles,may_skip);
+    resize(facts.optional,optional_count,0,sizeof *facts.optional);
 }
 
 static void forget_mutable(Span loop) {
@@ -1625,7 +1663,7 @@ static bool match(int indent, Loop *loop_exit) {
     end();
     if (level != indent) fail(2,"expected an indented match arm");
     bool stopped = true;
-    Fact *facts = fork_facts();
+    Branch facts = fork_facts();
     match_dispatches++;
     // All arms need the same scrutinee cleanup. Keep it in a synthetic
     // local so jumps out of an arm follow ordinary scope unwinding.
@@ -1690,7 +1728,7 @@ static void iteration_binding(Parameter p, Value v) {
     push_local(p.name,(Local){.v=v});
 }
 
-static void iteration(int indent, Span at) {
+static void iteration(int indent, Span at, Handles handles) {
     Parameter first = target(), item = first;
     bool pair = take(",");
     if (pair) item = target();
@@ -1704,7 +1742,7 @@ static void iteration(int indent, Span at) {
     ownership(snapshot,true);
     push_local("_",(Local){.v=snapshot,.read=true});
     drop_temporaries(0);
-    Loop exits = {.base=count};
+    Loop exits = {.base=count,.handles=handles};
     Value index = {.type=INT,.id=++temp};
     if (coverage && output && current)
         emit("for (int64_t v%d=0; covBranch(%d,v%d<v%d.length); ++v%d) {\n",
@@ -1720,7 +1758,10 @@ static void iteration(int indent, Span at) {
     }
     if (item.name[0] != '_') iteration_binding(item,list_item(snapshot,index.id));
     end();
-    if (!suite(indent+1,&exits)) drop_locals(exits.base);
+    if (!suite(indent+1,&exits)) {
+        merge_handles(handles);
+        drop_locals(exits.base);
+    }
     leave_scope(exits.base);
     emit("}\n");
     if (exits.label) emit("exit%d: ;\n",exits.label);
@@ -1755,7 +1796,7 @@ static bool suite(int indent, Loop *loop_exit) {
             if (at.line) emit("if (covBranch(%d,v%d)) {\n",cover_pair(at),cond.id);
             else emit("if (v%d) {\n",cond.id);
             end();
-            Fact *facts = fork_facts();
+            Branch facts = fork_facts();
             prove(cond.fact);
             bool left = suite(indent+1,loop_exit);
             finish_path(facts,left);
@@ -1780,16 +1821,15 @@ static bool suite(int indent, Loop *loop_exit) {
         }
         if (take("REPEAT")) {
             forget_mutable(expression(cur-strlen("REPEAT")));
-            Fact *facts = fork_facts();
+            Branch facts = fork_facts();
             bool conditional = more();
             if (conditional && iteration_header()) {
-                iteration(indent,at);
-                finish_path(facts,true);
-                resize(facts,optional_count,0,sizeof *facts);
+                iteration(indent,at,facts.handles);
+                finish_loop(facts,true);
                 continue;
             }
             emit("for (;;) {\n");
-            Loop exits = {.base=count};
+            Loop exits = {.base=count,.handles=facts.handles};
             if (conditional) {
                 Value cond = read_value(expr(1));
                 expect(cond,BOOL);
@@ -1799,9 +1839,8 @@ static bool suite(int indent, Loop *loop_exit) {
                 else emit("if (!v%d) break;\n",cond.id);
             }
             end();
-            suite(indent+1,&exits);
-            finish_path(facts,true);
-            resize(facts,optional_count,0,sizeof *facts);
+            if (!suite(indent+1,&exits)) merge_handles(facts.handles);
+            finish_loop(facts,conditional);
             stopped = !conditional && !exits.label;
             emit("}\n");
             if (exits.label) emit("exit%d: ;\n",exits.label);
@@ -1858,6 +1897,7 @@ static bool suite(int indent, Loop *loop_exit) {
         } else if (take("ABORT MISSION")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
             // A switch can intervene between the statement and REPEAT.
+            merge_handles(loop_exit->handles);
             check_exit(loop_exit->base);
             drop_locals(loop_exit->base);
             if (!loop_exit->label) loop_exit->label = ++temp;
@@ -1865,6 +1905,7 @@ static bool suite(int indent, Loop *loop_exit) {
             stopped = true;
         } else if (take("GO ON")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("GO ON")),none,"GO ON requires REPEAT");
+            merge_handles(loop_exit->handles);
             check_exit(loop_exit->base);
             drop_locals(loop_exit->base);
             emit("continue;\n");

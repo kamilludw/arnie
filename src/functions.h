@@ -6,7 +6,7 @@ typedef struct {
     int arity, id;
     Type contract;
     char method[64];
-    bool public, effect, uses_io;
+    bool public, effect, uses_io, opens_handle;
     int *callers, caller_count, caller_capacity;
     Type result, *results;
     int result_count, result_capacity;
@@ -117,11 +117,11 @@ static Function *callable(const char *s) {
     static Parameter native_slice[] = {{.type=BYTES},{.type=INT}};
     static Function host[] = {
 #include "../build/native_calls.inc"
-        {.name="ioSqlPool",.arity=2,.params=pool,.results=handle,.result_count=2},
-        {.name="ioSqlRequest",.arity=2,.params=chunk,.results=handle,.result_count=2},
-        {.name="ioSqlCheckout",.arity=1,.params=index,.results=handle,.result_count=2},
-        {.name="ioSqlOpen",.arity=1,.params=file,.results=handle,.result_count=2},
-        {.name="ioSqlPrepare",.arity=2,.params=sql,.results=handle,.result_count=2},
+        {.name="ioSqlPool",.opens_handle=true,.arity=2,.params=pool,.results=handle,.result_count=2},
+        {.name="ioSqlRequest",.opens_handle=true,.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioSqlCheckout",.opens_handle=true,.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioSqlOpen",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioSqlPrepare",.opens_handle=true,.arity=2,.params=sql,.results=handle,.result_count=2},
         {.name="ioSqlExec",.arity=2,.params=sql},
         {.name="ioSqlBindInt",.arity=3,.params=codec},
         {.name="ioSqlBindText",.arity=3,.params=bind_text},
@@ -145,10 +145,10 @@ static Function *callable(const char *s) {
         {.name="ioHttpGet",.arity=3,.params=http_get,.results=handle,.result_count=2},
         {.name="ioHttpLocation",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioHttpRead",.arity=2,.params=chunk,.results=read_file,.result_count=2},
-        {.name="ioTcpListen",.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioTcpListen",.opens_handle=true,.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioTcpPort",.arity=1,.params=index,.results=handle,.result_count=2},
-        {.name="ioTcpConnect",.arity=2,.params=chunk,.results=handle,.result_count=2},
-        {.name="ioTcpAccept",.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioTcpConnect",.opens_handle=true,.arity=2,.params=chunk,.results=handle,.result_count=2},
+        {.name="ioTcpAccept",.opens_handle=true,.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioTcpRead",.arity=3,.params=codec,.results=read_file,.result_count=2},
         {.name="ioTcpWrite",.arity=3,.params=tcp_write,.results=handle,.result_count=2},
         {.name="ioTar",.arity=5,.params=pack,.results=read_file,.result_count=2},
@@ -179,8 +179,8 @@ static Function *callable(const char *s) {
         {.name="ioLookupEnv",.arity=1,.params=file,.results=lookup,.result_count=3},
         {.name="ioFixture",.arity=5,.params=fixture},
         {.name="ioRead",.arity=1,.params=file,.results=read_file,.result_count=2},
-        {.name="ioReader",.arity=1,.params=file,.results=handle,.result_count=2},
-        {.name="ioWriter",.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioReader",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioWriter",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioReadExact",.arity=2,.params=chunk,.results=line,.result_count=3},
         {.name="ioCopy",.arity=3,.params=codec,.results=handle,.result_count=2},
         {.name="ioReadLine",.arity=2,.params=chunk,.results=line,.result_count=3},
@@ -545,7 +545,7 @@ static void prototype(Function *f, bool definition) {
         Parameter *p = &f->params[i];
         emit("%s%s",i ? "," : "",ctype_name(p->type));
         if (definition) {
-            push_local(p->name,(Local){.read=f->contract && !i,.v={p->type,++temp,false,0,p->decl,0}});
+            push_local(p->name,(Local){.read=f->contract && !i,.v={.type=p->type,.id=++temp,.at=p->decl}});
             emit(" v%d",temp);
         }
     }
@@ -1291,6 +1291,8 @@ static void return_statement(void) {
         if (tail_jump) return;
         v = contextual(v,t);
         if (v.type != t) mismatch(22,v,t,current->decl,"return type does not match function signature");
+        if (v.local_handle)
+            advise(v.at,"V004: locally opened handle may be closed on return, keep it in the opening function");
         if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
         if (!i && has_exit && output && n>1) pending = resize(NULL,0,n,sizeof *pending);
