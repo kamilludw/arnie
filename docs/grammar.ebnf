@@ -158,6 +158,8 @@ interface   = "TRUST ME", recordName, NL, INDENT, signature, NL, { signature, NL
 implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
                  function, { function }, DEDENT ;
 (* COME OVER AND FIND OUT allows NO FEAR with a bool.
+   A leading error absence test in a NO FEAR conjunction guards its
+   remaining operands. This is a static check on the existing expr.
    LET'S KICK SOME ICE requires a pure block returning int. *)
 test        = ( "COME OVER AND FIND OUT" | "LET'S KICK SOME ICE" ), title, block ;
 block       = NL, INDENT, statement, { statement }, DEDENT ;

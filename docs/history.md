@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.9 · Short-circuit error guards
+
+[Guard a result in an assertion](./guide.html#guard-a-result-in-an-assertion) on the mixed compiler and bootstrap. Version 0.99.8 reported E020 for a direct success check followed by a guarded read and E010 for a second read in an && chain. NO FEAR now accepts both. Only the leading check counts, and the proof ends at a disjunction or the end of the assertion. Existing valid programs retain their behavior. Syntax, ownership, effects, the independent compiler and public IR are unchanged.
+
+Run `make`, then `build/arnie test examples/paths/guard.arn`, `sh tests/milestones/0.99.9.sh "$PWD/build/arnie"` and `python3 tests/assert_guards.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.8 · Escaping handle diagnostics
 
 [Check for handles that close on return](./guide.html#check-for-handles-that-close-on-return) with the mixed compiler and bootstrap. Version 0.99.7 silently accepted this return in vet. Vet can now print V004 on stdout with status zero for a returned file, TCP or SQLite handle, including a possible local alias after a branch. Analysis stays within one function and visits loops once. Source acceptance, ownership, error checks, formatting, the independent compiler and public IR are unchanged.

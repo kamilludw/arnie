@@ -1,0 +1,8 @@
+COME OVER AND FIND OUT "relative path"
+    STAY HERE PATH, ERR = ioRel("docs", "docs/guide.md")
+    NO FEAR ERR == NO CHANCE && PATH == "guide.md"
+
+IT'S SHOWTIME
+    STAY HERE PATH, ERR = ioRel("docs", "docs/guide.md")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND PATH

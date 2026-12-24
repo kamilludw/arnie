@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Short-circuit assertions
+
+While checking NO FEAR, the C expression parser keeps the one-based slot of a leading error absence check in Value.assertion_guard. Each && reinstates that proof while checking its right operand and restores the previous flow before continuing. The ordinary signed branch fact stays separate. A disjunction drops the slot and a stored value cannot carry it into a later assertion.
+
+At the end of the assertion the checker changes an unknown original error to checked. It leaves existing branch proofs and replacement states intact. This costs one slot index per expression value and no new flow snapshots. The emitter still evaluates the left operand once and drops right-side temporaries inside the generated conditional.
+
 ## Returning local handles
 
 The native host signature table marks the ten operations that allocate a new handle ID. During vet the checker marks the first bound result of each such call. A bit in Value follows copies, including optional conversions. The return checker queues V004 at each marked expression. The ordinary project check must succeed before any queued findings are printed.

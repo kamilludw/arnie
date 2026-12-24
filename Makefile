@@ -105,6 +105,15 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.9.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.9.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/assert_guards.py build/arnie
+	python3 tests/assert_guards.py build/bootstrap
+	build/arnie fmt examples/paths/guard.arn --check
+	build/arnie test examples/paths/guard.arn
+	build/bootstrap test examples/paths/guard.arn
+	build/arnie run examples/paths/guard.arn | cmp - tests/output/guard.txt
+	build/bootstrap run examples/paths/guard.arn | cmp - tests/output/guard.txt
 	sh tests/milestones/0.99.8.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.8.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/streams/escape.arn --check
