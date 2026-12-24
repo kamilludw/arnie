@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.13 · Integer bit operations
+
+[Work with bit masks](./guide.html#work-with-bit-masks) using `int.bitAnd`, `int.bitOr`, `int.bitXor` and `int.bitNot` on the mixed compiler and bootstrap. Version 0.99.12 rejected these calls with E004. The pure calls operate on all 64 bits, including the sign bit, and return a signed int. Existing valid programs and checked arithmetic keep their behavior. Independent compilation and public IR are unchanged.
+
+Run `make`, then `build/arnie run examples/binary/masks.arn`, `sh tests/milestones/0.99.13.sh "$PWD/build/arnie"` and `python3 tests/bits.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.12 · Explicit failure messages
 
 [Report a broken invariant](./guide.html#report-a-broken-invariant) with `trap(MESSAGE)` on the mixed compiler and bootstrap. Version 0.99.11 rejected the spelling with E004. A pure or effectful suite can now stop with a string message, file location and status 1. Each failing test remains isolated. Traps do not unwind or discharge pending errors. Existing valid programs retain their behavior, including legacy functions named trap. Independent compilation and public IR are unchanged.

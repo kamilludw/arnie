@@ -105,6 +105,11 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.13.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.13.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/binary/masks.arn --check
+	build/arnie run examples/binary/masks.arn | cmp - tests/output/masks.txt
+	build/bootstrap run examples/binary/masks.arn | cmp - tests/output/masks.txt
 	sh tests/milestones/0.99.12.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.12.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/traps.py build/arnie

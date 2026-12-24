@@ -466,16 +466,22 @@ Float literals require decimal digits on each side of the point and allow no exp
 
 ### Integer bit operations
 
-The mixed compiler and bootstrap accept four pure calls. All arguments and results are int. Evaluate arguments once from left to right. Interpret X as a 64-bit two’s complement pattern, including the sign bit. Every int input is valid.
+The mixed compiler and bootstrap accept eight pure calls. All arguments and results are int. Evaluate arguments once from left to right. Interpret X and Y as 64-bit two’s complement patterns, including the sign bit. Every int input is valid.
 
 | Call | Result |
 |---|---|
+| `int.bitAnd(X, Y)` | Set each result bit when both input bits are set |
+| `int.bitOr(X, Y)` | Set each result bit when at least one input bit is set |
+| `int.bitXor(X, Y)` | Set each result bit when exactly one input bit is set |
+| `int.bitNot(X)` | Flip every bit of X |
 | `int.onesCount(X)` | Number of set bits, from 0 through 64 |
 | `int.leadingZeros(X)` | Number of consecutive zeros starting at the most significant bit, 64 for zero |
 | `int.trailingZeros(X)` | Number of consecutive zeros starting at the least significant bit, 64 for zero |
 | `int.rotateLeft(X, K)` | Rotate left by K modulo 64, wrapping high bits into low positions. Negative K rotates right by its magnitude. Interpret the resulting pattern as signed. |
 
-The patterns match OnesCount64, LeadingZeros64, TrailingZeros64 and RotateLeft64 in [Go math/bits](https://pkg.go.dev/math/bits). Go uses uint64 for these operands and the rotated result, and machine-sized int for counts. Arnie has one signed width and makes no timing guarantee. Ordinary checked arithmetic rules are unchanged.
+Interpret each mask result as a signed pattern. In particular, `int.bitNot(0)` is −1 and complementing the smallest int gives the largest.
+
+The counts and rotation match OnesCount64, LeadingZeros64, TrailingZeros64 and RotateLeft64 in [Go math/bits](https://pkg.go.dev/math/bits). Go uses uint64 for these operands and the rotated result, and machine-sized int for counts. Arnie has one signed width and makes no timing guarantee. Ordinary checked arithmetic rules are unchanged.
 
 ### Decimal arithmetic
 

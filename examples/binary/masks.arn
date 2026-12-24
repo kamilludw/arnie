@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE FLAGS = 5
+    TALK TO THE HAND int.bitAnd(FLAGS, 4)
+    TALK TO THE HAND int.bitOr(FLAGS, 2)
+    TALK TO THE HAND int.bitXor(FLAGS, 1)
+    TALK TO THE HAND int.bitAnd(FLAGS, int.bitNot(4))

@@ -140,7 +140,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.12 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.13 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -158,7 +158,7 @@ python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.12, installs 0.99.11 and checks that an install over the occupied name fails. It then removes 0.99.11, installs 0.99.12, checks that the compiler refuses to overwrite itself and restores 0.99.11. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.13, installs 0.99.11 and checks that an install over the occupied name fails. It then removes 0.99.11, installs 0.99.13, checks that the compiler refuses to overwrite itself and restores 0.99.11. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -211,16 +211,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.12). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.13). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.12.tar.gz alongside provenance-0.99.12.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.13.tar.gz alongside provenance-0.99.13.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.12.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.13.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.12.json
+build/arnie provenance . --verify ../provenance-0.99.13.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -228,8 +228,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.12.json
-build/arnie provenance . --verify ../provenance-0.99.12.json
+build/arnie provenance . > ../provenance-0.99.13.json
+build/arnie provenance . --verify ../provenance-0.99.13.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -241,7 +241,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.12.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.13.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -1441,6 +1441,21 @@ IT'S SHOWTIME
     WHAT IF THIS IS A DREAM priority.length(Q) == BEFORE
         TALK TO THE HAND "Queue full"
 ```
+
+## Work with bit masks
+
+Run `build/arnie run examples/binary/masks.arn`. The value 5 has the flags for 4 and 1 set. Each line starts with the original flags.
+
+```text
+IT'S SHOWTIME
+    STAY HERE FLAGS = 5
+    TALK TO THE HAND int.bitAnd(FLAGS, 4)
+    TALK TO THE HAND int.bitOr(FLAGS, 2)
+    TALK TO THE HAND int.bitXor(FLAGS, 1)
+    TALK TO THE HAND int.bitAnd(FLAGS, int.bitNot(4))
+```
+
+The first line prints 4 because that flag is set. OR sets the flag for 2 and prints 7. XOR toggles the flag for 1 off and prints 4. Finally, `int.bitNot(4)` flips all 64 bits of 4, giving −5. AND with this mask clears the flag for 4 and leaves 1.
 
 ## Count and rotate bits
 
@@ -2684,7 +2699,7 @@ Use relative paths of up to 128 components and short read limits of 0–65,536 b
 
 Priority queues accept capacities from 1 to 65,536. Each queue accepts at most 2^63 − 1 insertions between empty states. Only the native mixed compiler and bootstrap support these calls.
 
-Bit operations always use all 64 bits of an int. Both zero counts return 64 on zero. The independent compiler and public IR omit these operations.
+Bit operations always use all 64 bits of an int, including the sign bit. Masks accept negative values and return a signed int. Both zero counts return 64 on zero. The independent compiler and public IR omit these operations.
 
 The mixed compiler and bootstrap decode one scalar per `bytes.readScalar` call. Callers track byte offsets and retain up to three prefix bytes. Joining a suffix and a chunk with bytes.concat copies both inputs.
 

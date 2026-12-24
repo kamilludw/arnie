@@ -100,7 +100,7 @@ Go's [container/heap](https://pkg.go.dev/container/heap) mutates a caller-define
 
 ## Integer bit operations
 
-The native checker uses the shared built-in table to type arguments and emit ordered temporaries. The feature scan selects `src/bits.h` for the generated translation unit. The helpers count bits with compiler intrinsics and guard zero before leading or trailing counts. Rotation masks both unsigned shift counts to 0–63, avoiding signed overflow even for the minimum count. It maps a high sign bit back to a negative int through the complemented low value. No allocation or external runtime symbol is needed.
+The native checker uses the shared built-in table to type arguments and emit ordered temporaries. The feature scan selects `src/bits.h` for the generated translation unit. The mask helpers use C17 bitwise operators directly on exact-width, two’s complement `int64_t` values. The helpers count bits with compiler intrinsics and guard zero before leading or trailing counts. Rotation masks both unsigned shift counts to 0–63, avoiding signed overflow even for the minimum count. It maps a high sign bit back to a negative int through the complemented low value. No allocation or external runtime symbol is needed.
 
 ## Aligned tables
 

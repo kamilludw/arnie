@@ -37,7 +37,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.12.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.13.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -62,6 +62,8 @@ Run `build/arnie bench examples/reference.arn --json` to [compare sales and outa
 Run `python3 tests/reliability.py build/arnie --measure` to [check a running service and editor](docs/guide.md#check-a-running-service-and-editor).
 
 Run `build/arnie run examples/collections/priority.arn` to [schedule jobs by priority](docs/guide.md#schedule-jobs-by-priority).
+
+Run `build/arnie run examples/binary/masks.arn` to [test, set, toggle and clear flags](docs/guide.md#work-with-bit-masks).
 
 Run `build/arnie run examples/binary/bits.arn` to [count and rotate bits](docs/guide.md#count-and-rotate-bits).
 
