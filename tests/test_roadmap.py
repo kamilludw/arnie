@@ -13,7 +13,7 @@ class Queue(unittest.TestCase):
         for version, filename, title, base in rows:
             self.assertEqual((filename, base), (version+".md", previous))
             major, minor, patch = map(int, previous.split("."))
-            if previous == "0.99.67":
+            if previous == "0.99.101":
                 self.assertEqual(version, "1.0.0")
             else:
                 self.assertIn(version, {f"{major}.{minor+1}.0", f"{major}.{minor}.{patch+1}"})
@@ -25,18 +25,18 @@ class Queue(unittest.TestCase):
 
     def test_issue_priority(self):
         index = Path("milestones/README.md").read_text()
-        expected = list(range(1, 68))
+        expected = list(range(1, 102))
         self.assertEqual([int(n) for n in re.findall(r"^\| \[0\.99\.(\d+)\]", index, re.M)], [0] + expected)
         issues = set()
         for n in expected:
             brief = Path(f"milestones/0.99.{n}.md").read_text()
             links = re.findall(r"kamilludw/arnie/issues/(\d+)", brief)
-            if n <= 58:
+            if n <= 92:
                 self.assertTrue(links, n)
                 issues.update(map(int, links))
             self.assertIn(f"/milestones/0.99.{n}.md)", Path("docs/issues.md").read_text())
-        self.assertEqual(issues, set(range(1, 56)))
-        self.assertIn("Base 0.99.67.", Path("milestones/1.0.0.md").read_text())
+        self.assertEqual(issues, set(range(1, 90)))
+        self.assertIn("Base 0.99.101.", Path("milestones/1.0.0.md").read_text())
 
     def test_handoff(self):
         doc = Path("docs/roadmap.md").read_text()
