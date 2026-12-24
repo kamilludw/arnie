@@ -4,7 +4,7 @@ section: ROADMAP
 ---
 # After release candidate two
 
-The next 40 milestones cover [28 issue reports](https://github.com/kamilludw/arnie/issues) and nine follow-up projects. Start with the seven reported bugs. Each version links to its acceptance tests. See [version history](./history.html) for shipped work.
+These 67 milestones cover [55 issue reports](https://github.com/kamilludw/arnie/issues) and nine follow-up projects. Issue work runs through 0.99.58 before the nine compiler and verification projects resume. Each version links to its acceptance tests. See [version history](./history.html) for shipped work.
 
 The mixed compiler, handwritten C checker and emitter, and C bootstrap stay in production. The independent build remains optional. Version 1.0 requires a separate maintainer decision.
 
@@ -69,16 +69,63 @@ The mixed compiler, handwritten C checker and emitter, and C bootstrap stay in p
 | [0.99.30](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.30.md) | **Constant-time comparison**. Use a supported library comparison primitive for fixed-length secret bytes. Specify length handling. | [#17](https://github.com/kamilludw/arnie/issues/17) |
 | [0.99.31](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.31.md) | **Password hashing and verification**. Integrate a maintained password hashing and verification API with explicit cost bounds and fresh salts. Never implement primitives locally. | [#17](https://github.com/kamilludw/arnie/issues/17) |
 
+## Correctness and project behavior
+
+| Version | Work | Issue |
+|---|---|---|
+| [0.99.32](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.32.md) | **File-local runtime diagnostics**. Locate arithmetic and bounds traps in the originating module. | [#48](https://github.com/kamilludw/arnie/issues/48) |
+| [0.99.33](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.33.md) | **Directory reader errors**. Reject directory descriptors when opening a file reader. | [#46](https://github.com/kamilludw/arnie/issues/46) |
+| [0.99.34](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.34.md) | **Recursion diagnostics**. Report exhausted native stack space before a non-tail call overruns it. | [#36](https://github.com/kamilludw/arnie/issues/36) |
+| [0.99.35](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.35.md) | **Builtin call diagnostics**. Distinguish an unknown builtin or wrong result count from a misnamed identifier. | [#45](https://github.com/kamilludw/arnie/issues/45) |
+| [0.99.36](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.36.md) | **Compound optional proofs**. Carry presence proofs along successful conjunctions and failed disjunctions. | [#52](https://github.com/kamilludw/arnie/issues/52) |
+| [0.99.37](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.37.md) | **Unconditional true loops**. Recognize REPEAT AFFIRMATIVE as an endless loop unless a reachable break exits it. | [#54](https://github.com/kamilludw/arnie/issues/54) |
+| [0.99.38](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.38.md) | **Pure interface implementations**. Permit a pure method to implement an effectful interface contract without hiding effects. | [#44](https://github.com/kamilludw/arnie/issues/44) |
+| [0.99.39](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.39.md) | **Root project tests**. Allow dedicated test files next to a manifest entry without adding test declarations to production builds. | [#43](https://github.com/kamilludw/arnie/issues/43) |
+| [0.99.40](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.40.md) | **UTC range handling**. Use zero offset for UTC across representable Unix milliseconds. | [#40](https://github.com/kamilludw/arnie/issues/40) |
+
+## Compilation and ownership costs
+
+| Version | Work | Issue |
+|---|---|---|
+| [0.99.41](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.41.md) | **Large literal compilation**. Reduce generated C and native compile cost for large scalar lists. | [#37](https://github.com/kamilludw/arnie/issues/37) |
+| [0.99.42](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.42.md) | **Constant list reuse**. Avoid repeated allocation for constant lists in hot functions. | [#51](https://github.com/kamilludw/arnie/issues/51) |
+| [0.99.43](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.43.md) | **Collection updates across calls**. Reduce copying when a function updates an exclusively owned list or map. | [#29](https://github.com/kamilludw/arnie/issues/29) |
+| [0.99.44](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.44.md) | **Removing the last list item**. Provide immutable removal of the final item with efficient exclusive storage reuse. | [#30](https://github.com/kamilludw/arnie/issues/30) |
+| [0.99.45](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.45.md) | **Owned byte buffers**. Reduce copying in concatenation and endian writes on unique buffers. | [#31](https://github.com/kamilludw/arnie/issues/31) |
+| [0.99.46](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.46.md) | **Read-only record arguments**. Reduce unnecessary reference traffic on read-only record calls. | [#50](https://github.com/kamilludw/arnie/issues/50) |
+
+## Numbers and text
+
+| Version | Work | Issue |
+|---|---|---|
+| [0.99.47](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.47.md) | **Decimal float parsing**. Parse decimal text to binary64 with explicit failure and locale-independent syntax. | [#32](https://github.com/kamilludw/arnie/issues/32) |
+| [0.99.48](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.48.md) | **Shortest float text**. Provide shortest round-trip decimal output while preserving existing documented formatting. | [#33](https://github.com/kamilludw/arnie/issues/33) |
+| [0.99.49](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.49.md) | **Float bit conversion**. Convert binary64 to signed integer bits and back without numeric rounding. | [#39](https://github.com/kamilludw/arnie/issues/39) |
+| [0.99.50](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.50.md) | **Float math functions**. Extend float math with inverse trigonometry, tangent, powers and cube roots. | [#38](https://github.com/kamilludw/arnie/issues/38) |
+| [0.99.51](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.51.md) | **Unicode scalar encoding**. Build strings from validated lists of Unicode scalar values. | [#34](https://github.com/kamilludw/arnie/issues/34) |
+| [0.99.52](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.52.md) | **String ordering**. Define deterministic string ordering for comparisons and sorting. | [#35](https://github.com/kamilludw/arnie/issues/35) |
+
+## Collections, processes and images
+
+| Version | Work | Issue |
+|---|---|---|
+| [0.99.53](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.53.md) | **Integer map keys**. Support integer keys while retaining existing string key behavior. | [#55](https://github.com/kamilludw/arnie/issues/55) |
+| [0.99.54](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.54.md) | **Structural equality**. Compare compatible lists, records and sets by value. | [#53](https://github.com/kamilludw/arnie/issues/53) |
+| [0.99.55](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.55.md) | **Immutable record updates**. Copy records with selected fields replaced in one expression. | [#41](https://github.com/kamilludw/arnie/issues/41) |
+| [0.99.56](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.56.md) | **Partial variant inspection**. Provide explicit fallback handling for remaining variants while keeping ordinary matches exhaustive. | [#49](https://github.com/kamilludw/arnie/issues/49) |
+| [0.99.57](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.57.md) | **Explicit child environments**. Offer opt-in environment inheritance for child processes while preserving existing defaults. | [#42](https://github.com/kamilludw/arnie/issues/42) |
+| [0.99.58](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.58.md) | **PNG input compatibility**. Decode common RGB, indexed and grayscale PNG files with supported ancillary chunks. | [#47](https://github.com/kamilludw/arnie/issues/47) |
+
 ## Compiler diagnostics, performance and verification
 
 | Version | Work | Issue |
 |---|---|---|
-| [0.99.32](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.32.md) | **Independent diagnostics**. Add version 2 JSON check diagnostics to the optional independent compiler without changing the production default. | — |
-| [0.99.33](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.33.md) | **Diagnostic priority**. Specify and test source error priority when the output path is also invalid. Improve structured diagnostics for conflicting paths. | — |
-| [0.99.34](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.34.md) | **Formatter stability at scale**. Fix a measured formatter scaling bottleneck using representative large import graphs. | — |
-| [0.99.35](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.35.md) | **Incremental import invalidation**. Reduce unnecessary dependent rebuilds for private implementation changes. | — |
-| [0.99.36](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.36.md) | **Checked IR constant folding**. Extend folding for a measured missing constant expression without changing traps. | — |
-| [0.99.37](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.37.md) | **Redundant bounds checks**. Remove repeated bounds checks only where control flow proves safety. | — |
-| [0.99.38](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.38.md) | **ARC lifetime verification**. Detect unbalanced ownership along error and early return paths in supported IR. | — |
-| [0.99.39](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.39.md) | **Raster decode memory**. Reduce temporary pixel storage during PNG decoding by constructing the final packed representation directly. | — |
-| [0.99.40](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.40.md) | **Conformance coverage expansion**. Add a separately versioned profile for import graphs, error guards and ownership while preserving suite 1. | — |
+| [0.99.59](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.59.md) | **Independent diagnostics**. Add version 2 JSON check diagnostics to the optional independent compiler without changing the production default. | — |
+| [0.99.60](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.60.md) | **Diagnostic priority**. Specify and test source error priority when the output path is also invalid. Improve structured diagnostics for conflicting paths. | — |
+| [0.99.61](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.61.md) | **Formatter stability at scale**. Fix a measured formatter scaling bottleneck using representative large import graphs. | — |
+| [0.99.62](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.62.md) | **Incremental import invalidation**. Reduce unnecessary dependent rebuilds for private implementation changes. | — |
+| [0.99.63](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.63.md) | **Checked IR constant folding**. Extend folding for a measured missing constant expression without changing traps. | — |
+| [0.99.64](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.64.md) | **Redundant bounds checks**. Remove repeated bounds checks only where control flow proves safety. | — |
+| [0.99.65](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.65.md) | **ARC lifetime verification**. Detect unbalanced ownership along error and early return paths in supported IR. | — |
+| [0.99.66](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.66.md) | **Raster decode memory**. Reduce temporary pixel storage during PNG decoding by constructing the final packed representation directly. | — |
+| [0.99.67](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.67.md) | **Conformance coverage expansion**. Add a separately versioned profile for import graphs, error guards and ownership while preserving suite 1. | — |

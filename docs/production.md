@@ -28,7 +28,7 @@ Explore the [40 standard library milestones](./stdlib.html) interleaved with too
 | 0.80–0.85 | Test replay and shrinking, coverage, controlled time, profiling, execution traces and resilient caches. |
 | 0.86–0.92 | Native distribution on Apple silicon, restricted C bindings, a 10,000-module workload, sustained service tests and application comparisons with Go and C. |
 | 0.93–0.99 | Compatibility reports, migration tools, verified packages, an independent conformance suite and two release candidates. |
-| 0.99.1–0.99.40 | [Issue fixes and follow-up work](./issues.html) covering language rules, services, standard libraries and performance. |
+| 0.99.1–0.99.67 | [Issue fixes and follow-up work](./issues.html) covering language rules, services, standard libraries and performance. |
 | 1.0.0 | An explicit maintainer decision after clean builds, upgrades, rollback drills and a published support policy. |
 
 ## Evidence before expansion

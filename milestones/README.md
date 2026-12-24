@@ -212,16 +212,43 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.99.29](0.99.29.md) | HMAC authentication | 0.99.28 |
 | [0.99.30](0.99.30.md) | Constant-time comparison | 0.99.29 |
 | [0.99.31](0.99.31.md) | Password hashing and verification | 0.99.30 |
-| [0.99.32](0.99.32.md) | Independent diagnostics | 0.99.31 |
-| [0.99.33](0.99.33.md) | Diagnostic priority | 0.99.32 |
-| [0.99.34](0.99.34.md) | Formatter stability at scale | 0.99.33 |
-| [0.99.35](0.99.35.md) | Incremental import invalidation | 0.99.34 |
-| [0.99.36](0.99.36.md) | Checked IR constant folding | 0.99.35 |
-| [0.99.37](0.99.37.md) | Redundant bounds checks | 0.99.36 |
-| [0.99.38](0.99.38.md) | ARC lifetime verification | 0.99.37 |
-| [0.99.39](0.99.39.md) | Raster decode memory | 0.99.38 |
-| [0.99.40](0.99.40.md) | Conformance coverage expansion | 0.99.39 |
-| [1.0.0](1.0.0.md) | Stable language decision | 0.99.40 |
+| [0.99.32](0.99.32.md) | File-local runtime diagnostics | 0.99.31 |
+| [0.99.33](0.99.33.md) | Directory reader errors | 0.99.32 |
+| [0.99.34](0.99.34.md) | Recursion diagnostics | 0.99.33 |
+| [0.99.35](0.99.35.md) | Builtin call diagnostics | 0.99.34 |
+| [0.99.36](0.99.36.md) | Compound optional proofs | 0.99.35 |
+| [0.99.37](0.99.37.md) | Unconditional true loops | 0.99.36 |
+| [0.99.38](0.99.38.md) | Pure interface implementations | 0.99.37 |
+| [0.99.39](0.99.39.md) | Root project tests | 0.99.38 |
+| [0.99.40](0.99.40.md) | UTC range handling | 0.99.39 |
+| [0.99.41](0.99.41.md) | Large literal compilation | 0.99.40 |
+| [0.99.42](0.99.42.md) | Constant list reuse | 0.99.41 |
+| [0.99.43](0.99.43.md) | Collection updates across calls | 0.99.42 |
+| [0.99.44](0.99.44.md) | Removing the last list item | 0.99.43 |
+| [0.99.45](0.99.45.md) | Owned byte buffers | 0.99.44 |
+| [0.99.46](0.99.46.md) | Read-only record arguments | 0.99.45 |
+| [0.99.47](0.99.47.md) | Decimal float parsing | 0.99.46 |
+| [0.99.48](0.99.48.md) | Shortest float text | 0.99.47 |
+| [0.99.49](0.99.49.md) | Float bit conversion | 0.99.48 |
+| [0.99.50](0.99.50.md) | Float math functions | 0.99.49 |
+| [0.99.51](0.99.51.md) | Unicode scalar encoding | 0.99.50 |
+| [0.99.52](0.99.52.md) | String ordering | 0.99.51 |
+| [0.99.53](0.99.53.md) | Integer map keys | 0.99.52 |
+| [0.99.54](0.99.54.md) | Structural equality | 0.99.53 |
+| [0.99.55](0.99.55.md) | Immutable record updates | 0.99.54 |
+| [0.99.56](0.99.56.md) | Partial variant inspection | 0.99.55 |
+| [0.99.57](0.99.57.md) | Explicit child environments | 0.99.56 |
+| [0.99.58](0.99.58.md) | PNG input compatibility | 0.99.57 |
+| [0.99.59](0.99.59.md) | Independent diagnostics | 0.99.58 |
+| [0.99.60](0.99.60.md) | Diagnostic priority | 0.99.59 |
+| [0.99.61](0.99.61.md) | Formatter stability at scale | 0.99.60 |
+| [0.99.62](0.99.62.md) | Incremental import invalidation | 0.99.61 |
+| [0.99.63](0.99.63.md) | Checked IR constant folding | 0.99.62 |
+| [0.99.64](0.99.64.md) | Redundant bounds checks | 0.99.63 |
+| [0.99.65](0.99.65.md) | ARC lifetime verification | 0.99.64 |
+| [0.99.66](0.99.66.md) | Raster decode memory | 0.99.65 |
+| [0.99.67](0.99.67.md) | Conformance coverage expansion | 0.99.66 |
+| [1.0.0](1.0.0.md) | Stable language decision | 0.99.67 |
 
 Follow the [C-led roadmap](../docs/roadmap.md) throughout the queue. Keep the mixed compiler and C bootstrap in production and the independent compiler opt-in. Shipping 1.0.0 requires a separate maintainer decision.
 
