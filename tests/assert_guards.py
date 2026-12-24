@@ -22,7 +22,7 @@ class Guards(unittest.TestCase):
     def invoke(self, source, command, flag, status=0):
         self.path.write_text(source)
         result = subprocess.run([compiler, command, self.path, flag],
-                                capture_output=True, text=True, timeout=15)
+                                capture_output=True, text=True, timeout=15, cwd=self.path.parent)
         self.assertEqual(result.returncode, status, result)
         return result
 
@@ -46,6 +46,26 @@ COME OVER AND FIND OUT "empty paths"
         self.assertEqual((failed["output"], failed["line"]), ("", 7))
         self.assertEqual(failed["message"], "expected AFFIRMATIVE, received NEGATIVE")
         self.assertEqual(passed, dict(name="empty paths", passed=True, output=".\n"))
+
+    def test_chain(self):
+        source = case + guard + ' && PATH != "" && AFFIRMATIVE\n'
+        self.assertEqual(json.loads(self.invoke(source, "test", "--json").stdout)["passed"], 1)
+        chain = """COME OVER AND FIND OUT "content"
+    STAY HERE CONTENT, PROBLEM = ioRead("sample")
+    NO FEAR PROBLEM == NO CHANCE && bytes.length(CONTENT) > 0 && bytes.length(CONTENT) < 100
+"""
+        (self.path.parent / "sample").write_bytes(b"x" * 99)
+        self.assertEqual(json.loads(self.invoke(chain, "test", "--json").stdout)["passed"], 1)
+
+    def test_chain_boundaries(self):
+        for source in [
+            case + guard + ' && AFFIRMATIVE || PATH == "."',
+            case.replace("NO FEAR ", "STAY HERE OK = ") + guard + ' && PATH == "."\n    NO FEAR OK',
+            case + guard + ' && PATH != ""\n    NO FEAR PATH == "."',
+        ]:
+            with self.subTest(source=source):
+                error = self.invoke(source + "\n", "check", "--json", 1)
+                self.assertEqual(json.loads(error.stderr)["code"], "E010")
 
     def test_format(self):
         source = case + '(NO CHANCE == ERR) && (PATH == "." && PATH != "")\n'
