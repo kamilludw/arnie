@@ -33,7 +33,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.9.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.10.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -294,7 +294,7 @@ Run `build/arnie tokens examples/tokens.arn` to inspect source spans with the [s
 
 ## Status
 
-Declare multiple results with `(int, PROBLEM?)` and bind both positions with `STAY HERE DATA, ERR = FETCH(OK)`. Check that the final optional enum is absent before reading the data. Run `./build/arnie run examples/returns.arn` or see [multiple results](docs/guide.md#multiple-results).
+Declare multiple results with `(int, PROBLEM?)` and bind both positions with `STAY HERE DATA, ERR = FETCH(OK)`. Check that the final optional enum is absent before reading the data. A wrapper with the same result types can use `TAKE IT BACK FETCH(OK)` to forward both results in one call. Run `./build/arnie run examples/functions/forward.arn` or see [multiple results](docs/guide.md#multiple-results).
 
 For independent calls, run `./build/arnie run examples/provenance.arn`. An unsafe read identifies the error to check and the call that produced it. See [finding the right error](docs/guide.md#finding-the-right-error).
 

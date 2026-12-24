@@ -122,8 +122,9 @@ field       = name, ":", type ;
 
 (* V004 examines individual TAKE IT BACK expressions. Locally opened file,
    TCP and SQLite handles retain the ordinary int syntax. *)
-(* Bootstrap multiple results require matching return expressions or a direct
-   recursive tail call. A final optional enum guards all earlier results.
+(* Native multiple results require matching return expressions or one direct
+   call with exactly matching ordered results, optionally parenthesized.
+   A final optional enum guards all earlier results.
    Discarding one position leaves each retained value linked to that call. *)
 
 result      = "void" | type | "(", type, ",", type, { ",", type }, ")" ;

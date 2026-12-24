@@ -1,0 +1,12 @@
+LEARN IT WELL RELATIVE(PATH: string) (string, IoError?)
+    TAKE IT BACK ioRel("reports", PATH)
+
+LEARN IT WELL LABEL(PATH: string) string
+    STAY HERE NAME, ERR = RELATIVE(PATH)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK "different roots"
+    TAKE IT BACK NAME
+
+IT'S SHOWTIME
+    TALK TO THE HAND LABEL("reports/today")
+    TALK TO THE HAND LABEL("/reports/today")
