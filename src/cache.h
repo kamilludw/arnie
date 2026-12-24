@@ -11,7 +11,7 @@ static struct {
     long start, end;
     bool hit;
 } entries[MAX_FILES];
-static bool explain, rebuild;
+static bool explain, rebuild, trap_path[MAX_FILES];
 static FILE *shared_key, *module_key;
 static unsigned char graph_digest[CC_SHA256_DIGEST_LENGTH];
 
@@ -24,6 +24,8 @@ static void cache_error(void) {
 // but excluding method bodies. Imports bind names throughout a directory.
 static void cache_declaration(void) {
     static bool members;
+    // A trap embeds the source path. Invalidate a cached body on rename.
+    if (level && !strncmp(cur,"trap",4)) trap_path[input] = true;
     if (!level)
         members = !strncmp(cur,"WHAT'S IN THIS",14) || !strncmp(cur,"WHAT THE HELL ARE YOU",21)
             || !strncmp(cur,"TRUST ME",8) || !strncmp(cur,"YOU ARE JOHN CONNOR",19);
@@ -125,6 +127,8 @@ static uint64_t make_key(int id, long *size) {
         FILE *s = open_input(i);
         long n = length(s);
         if (fprintf(module_key,"%d %ld\n",inputs[i].base,n)<0) cache_error();
+        if (trap_path[i] && fprintf(module_key,"trap %zu %s\n",strlen(inputs[i].file),inputs[i].file)<0)
+            cache_error();
         transfer(s,n,module_key,NULL,NULL);
         fclose(s);
     }

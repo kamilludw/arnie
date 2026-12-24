@@ -1793,6 +1793,40 @@ static void iteration(int indent, Span at, Handles handles) {
     leave_scope(base);
 }
 
+enum { EXPLICIT_TRAP = 6 };
+
+// Leave legacy function calls, assignments and qualified names to assign().
+static bool trap_statement(void) {
+    char *start = cur;
+    if (!take("trap") || !take("(") || lookup("trap") || find("trap") || imported(module,"trap")) {
+        cur = start;
+        return false;
+    }
+    Span at = span(start,4);
+    if (take(")")) fail(21,"trap requires one argument");
+    Value message = read_value(expr(1));
+    expect(message,STR);
+    if (!take(")")) fail(21,"expected ')' after trap message");
+    check_exit(0);
+    if (testing || benchmarking) {
+        emit("fprintf(stderr,\"%d %d %zu %zu %d\\n\");\n",at.line,at.column,at.start,at.end,EXPLICIT_TRAP);
+    } else {
+        // Preserve identical generated C when the project moves.
+        const char *file = filename(at.line);
+        const char *slash = strrchr(file,'/');
+        if (module) file += strlen(modules[0].directory)+1;
+        else if (slash) file = slash+1;
+        emit("fputs(\"%s",module ? "./" : "");
+        for (const unsigned char *p=(const unsigned char *)file; *p; p++)
+            emit("\\%03o",(unsigned)*p);
+        emit(":%d:%d: trap: \",stderr);\n",local_line(at.line),at.column);
+    }
+    emit("fwrite(v%d->bytes,1,v%d->length,stderr);\n",message.id,message.id);
+    if (!testing && !benchmarking) emit("fputc(10,stderr);\n");
+    emit("exit(1);\n");
+    return true;
+}
+
 static bool suite(int indent, Loop *loop_exit) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
@@ -1873,6 +1907,8 @@ static bool suite(int indent, Loop *loop_exit) {
         if (take("TAKE IT BACK")) {
             return_statement();
             check_exit(0);
+            stopped = true;
+        } else if (*cur == 't' && trap_statement()) {
             stopped = true;
         } else if (take(EXIT_KEYWORD)) {
             Span keyword = expression(cur-(sizeof EXIT_KEYWORD-1));

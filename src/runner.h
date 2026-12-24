@@ -84,7 +84,9 @@ static int execute_case(const char *dest, int value, FILE *capture, FILE *detail
         if (WEXITSTATUS(status)!=1 || fseek(details,0,SEEK_SET) ||
             fscanf(details,"%d %d %zu %zu %d",&at.line,&at.column,&at.start,&at.end,&kind)!=5)
             return 2;
-        message = kind == 0 ? "expected AFFIRMATIVE, received NEGATIVE" :
+        if (kind == EXPLICIT_TRAP && fgetc(details) != '\n') return 2;
+        message = kind == EXPLICIT_TRAP ? "trap: " :
+                  kind == 0 ? "expected AFFIRMATIVE, received NEGATIVE" :
                   kind == 5 ? "nonzero explicit exit" :
                   kind == 4 ? "list range out of bounds" :
                   kind == 3 ? "byte range out of bounds" :
@@ -94,11 +96,26 @@ static int execute_case(const char *dest, int value, FILE *capture, FILE *detail
     return !passed;
 }
 
-static int probe(const char *dest, int value, Failure *error) {
+// An explicit trap appends its raw string bytes after the metadata line.
+static void report_failure(FILE *out, Failure error, FILE *details, bool as_json) {
+    if (as_json) fputc('"',out);
+    fputs(error.message,out);
+    if (error.kind == EXPLICIT_TRAP) {
+        int c;
+        while ((c=fgetc(details)) != EOF) {
+            if (as_json) escaped(out,(unsigned char)c);
+            else fputc(c,out);
+        }
+    }
+    fputc(as_json ? '"' : '\n',out);
+}
+
+static int probe(const char *dest, int value, Failure *error, FILE **original) {
     FILE *capture = tmpfile(), *details = tmpfile();
     int result = capture && details ? execute_case(dest,value,capture,details,error) : 2;
     if (capture) fclose(capture);
-    if (details) fclose(details);
+    if (original && result == 1) *original = details;
+    else if (details) fclose(details);
     if (result == 2) fputs("cannot execute or capture property\n",stderr);
     return result;
 }
@@ -109,7 +126,8 @@ static int run_property(const char *dest) {
     for (int i=0; i<100; i++) {
         int input = i<95 ? (int)(random_at(property_seed,i)%2001)-1000 : edges[i-95];
         Failure failure = {0};
-        int status = probe(dest,input,&failure);
+        FILE *original = NULL;
+        int status = probe(dest,input,&failure,&original);
         if (status == 2) return 2;
         if (!status) continue;
         int bad = input, good = 0;
@@ -117,8 +135,8 @@ static int run_property(const char *dest) {
             int mid = n ? (good+bad)/2 : 0;
             if (mid == good && n) break;
             Failure other = {0};
-            status = probe(dest,mid,&other);
-            if (status == 2) return 2;
+            status = probe(dest,mid,&other,NULL);
+            if (status == 2) { fclose(original); return 2; }
             if (status && other.kind == failure.kind && other.at.line == failure.at.line &&
                 other.at.start == failure.at.start && other.at.end == failure.at.end)
                 bad = mid;
@@ -129,8 +147,9 @@ static int run_property(const char *dest) {
         if (failure.kind) {
             if (failure.at.line) printf("%s:%d:%d: ",filename(failure.at.line),
                                         local_line(failure.at.line),failure.at.column);
-            puts(failure.message);
+            report_failure(stdout,failure,original,false);
         }
+        fclose(original);
         return fflush(stdout) || ferror(stdout) ? 2 : 1;
     }
     printf("PASS %s seed=%" PRId64 " trials=100\n",property_name,property_seed);
@@ -144,9 +163,12 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
     bool passed = !result;
     Span at = error.at;
     int kind = error.kind;
-    const char *message = error.message;
+    int line_number = kind == EXPLICIT_TRAP ? local_line(at.line) : at.line;
     if (documenting) {
-        if (!passed) fprintf(stderr,"%s:%d:%d: %s\n",filename(at.line),local_line(at.line),at.column,message);
+        if (!passed) {
+            fprintf(stderr,"%s:%d:%d: ",filename(at.line),local_line(at.line),at.column);
+            report_failure(stderr,error,details,false);
+        }
         return !passed;
     }
     if (benchmarking && passed) {
@@ -167,9 +189,9 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
         printf(",\"passed\":%s",passed ? "true" : "false");
         if (!passed) {
             fputs(",\"message\":",stdout);
-            quoted(stdout,message);
+            report_failure(stdout,error,details,true);
             if (at.line) printf(",\"line\":%d,\"column\":%d,\"start\":%zu,\"end\":%zu",
-                                at.line,at.column,at.start,at.end);
+                                line_number,at.column,at.start,at.end);
             if (!kind) fputs(",\"expected\":true,\"actual\":false",stdout);
         }
         fputs(",\"output\":\"",stdout);
@@ -181,8 +203,8 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
             else escaped(stdout,*p);
         }
         putchar('\n');
-        if (at.line) printf("%s:%d:%d: ",path,at.line,at.column);
-        if (!passed) puts(message);
+        if (at.line) printf("%s:%d:%d: ",kind == EXPLICIT_TRAP ? filename(at.line) : path,line_number,at.column);
+        if (!passed) report_failure(stdout,error,details,false);
     }
     int c;
     while ((c=fgetc(capture))!=EOF) {
