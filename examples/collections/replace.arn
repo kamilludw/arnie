@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE ROSTER = ["Jo", "Kim", "Lou"]
+    STAY HERE UPDATED = list.put(ROSTER, 1, "Sam")
+    TALK TO THE HAND ROSTER[1]
+    REPEAT NAME in UPDATED
+        TALK TO THE HAND NAME

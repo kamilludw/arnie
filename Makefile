@@ -105,6 +105,13 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.14.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.14.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/list_put.py build/arnie
+	python3 tests/list_put.py build/bootstrap
+	build/arnie fmt examples/collections/replace.arn --check
+	build/arnie run examples/collections/replace.arn | cmp - tests/output/list_put.txt
+	build/bootstrap run examples/collections/replace.arn | cmp - tests/output/list_put.txt
 	sh tests/milestones/0.99.13.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.13.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/binary/masks.arn --check
