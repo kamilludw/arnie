@@ -345,7 +345,9 @@ static void next_line(void) {
                 if (!strncmp(p,"wait",4)) has_timers = has_clocks = has_optional = true;
                 if (!strncmp(p,"deadline",8)) has_deadlines = true;
                 if (!has_bits && (!strncmp(p,"onesCount",9) || !strncmp(p,"leadingZeros",12) ||
-                    !strncmp(p,"trailingZeros",13) || !strncmp(p,"rotateLeft",10))) has_bits = true;
+                    !strncmp(p,"trailingZeros",13) || !strncmp(p,"rotateLeft",10) ||
+                    !strncmp(p,"bitAnd",6) || !strncmp(p,"bitOr",5) ||
+                    !strncmp(p,"bitXor",6) || !strncmp(p,"bitNot",6))) has_bits = true;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
                 if (!strncmp(p,"baseEncode",10) || !strncmp(p,"baseDecode",10))
@@ -871,6 +873,10 @@ static Value builtin(Type scope, char *start) {
         {INT,"onesCount","ones_count",INT,{INT},1,false,false},
         {INT,"leadingZeros","leading_zeros",INT,{INT},1,false,false},
         {INT,"trailingZeros","trailing_zeros",INT,{INT},1,false,false},
+        {INT,"bitAnd","bit_and",INT,{INT,INT},2,false,false},
+        {INT,"bitOr","bit_or",INT,{INT,INT},2,false,false},
+        {INT,"bitXor","bit_xor",INT,{INT,INT},2,false,false},
+        {INT,"bitNot","bit_not",INT,{INT},1,false,false},
         {INT,"rotateLeft","rotate_left",INT,{INT,INT},2,false,false},
         {INT,"parseBase","parse_base",-1-INT,{STR,INT},2,false,false},
         {STR,"fromIntBase","from_int_base",-1-STR,{INT,INT},2,false,true},

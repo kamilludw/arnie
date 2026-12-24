@@ -17,3 +17,19 @@ static int64_t rotate_left(int64_t x, int64_t k) {
     // Keep both conversions in range, including the sign bit alone.
     return bits <= INT64_MAX ? (int64_t)bits : -1-(int64_t)~bits;
 }
+
+static int64_t bit_and(int64_t x, int64_t y) {
+    return x & y;
+}
+
+static int64_t bit_or(int64_t x, int64_t y) {
+    return x | y;
+}
+
+static int64_t bit_xor(int64_t x, int64_t y) {
+    return x ^ y;
+}
+
+static int64_t bit_not(int64_t x) {
+    return ~x;
+}
