@@ -226,7 +226,8 @@ branch      = "WHAT IF THIS IS A DREAM", expr, block, [ "I GUESS NOT", block ] ;
 loop        = "REPEAT", [ iteration | expr ], block ;
 iteration   = loopTarget, [ ",", loopTarget ], "in", expr ;
 loopTarget  = name | "_" ;
-(* One dispatch per match, one branch per arm. *)
+(* One dispatch per match, one branch per arm. Native IoError matches
+   allow a Timeout unit arm even when the host cannot produce it. *)
 match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, DEDENT ;
 (* Exactly one arm per variant. Targets bind immutable payloads or discard with "_". *)
 arm         = recordName, [ "(", target, { ",", target }, ")" ], block ;

@@ -408,7 +408,7 @@ Benchmark mode reuses test isolation and dispatch. The emitter includes a C17 ha
 
 ## Host I/O
 
-The record pass detects host names conservatively and builds IoError with the ordinary enum machinery. The generated variant constants share its declaration order. Host signatures in functions.h use the same argument checks and optional result guards as user functions. Effect propagation treats calls as direct I/O.
+The record pass detects host names conservatively and builds IoError with the ordinary enum machinery. The generated variant constants share its declaration order. The checker reserves one extra match slot for Timeout when the enum ends at Write. It checks that arm as a unit pattern and emits the ordinary case at tag 6. Exhaustiveness uses the actual enum size, so a plain program needs no extra constructor or runtime constant. The shared module cache key includes Timeout availability from TCP, SQL pools and timed capture. Changing a caller body from ioRun to ioRunTimed therefore rechecks imported matches. Host signatures in functions.h use the same argument checks and optional result guards as user functions. Effect propagation treats calls as direct I/O.
 
 For streaming calls the compiler also embeds src/streams.h. A newest-first list links open stdio files by increasing integer ID. Lookup scans live streams. Each function saves the last issued ID on entry. Unwinding closes the newer prefix, even when the caller closed a stream out of order. Explicit close removes its node before calling fclose. A read copies at most 64 KiB of stack scratch into one ARC byte value. A writer borrows the supplied bytes through fwrite and records transfer failures until close.
 

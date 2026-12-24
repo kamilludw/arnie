@@ -662,6 +662,8 @@ These rules follow [Go path/filepath](https://pkg.go.dev/path/filepath) on Unix 
 
 The built-in enum IoError normally has six unit variants in order, Argument, Encoding, Path, Open, Read and Write. Its name is reserved as a type. It is excluded from layout reports. User functions take precedence over the following effectful calls. Ordinary argument evaluation, purity and result rules apply.
 
+On the native mixed compiler and bootstrap, an IoError match may always list all six variants and Timeout once each in any order. If no timed process, networking or SQL pool call enables Timeout in the program, its arm is optional and unreachable. The arm still undergoes ordinary pattern, type, effect and control flow checks. It does not enable the constructor `IoError.Timeout`. When Timeout is enabled it is required throughout the import graph. Missing required arms and unknown variants give E024. Duplicate arms give E009.
+
 | Call | Result | Semantics |
 |---|---|---|
 | ioHttpTest(bytes, bool, DO IT(string, int) => bytes) | (bytes, IoError?) | Record one complete HTTP response in memory with a fixed cancellation flag. |

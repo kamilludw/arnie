@@ -12,6 +12,36 @@ make
 ./build/arnie run examples/hello.arn
 ```
 
+## Match errors in a shared module
+
+Run `build/arnie run examples/processes/errors.arn`. The negative index produces `invalid argument` even when the program has no command-line arguments.
+
+```text
+LEARN IT WELL LABEL(E: IoError) string
+    HOW DO I LOOK E
+        Argument
+            TAKE IT BACK "invalid argument"
+        Encoding
+            TAKE IT BACK "invalid text"
+        Path
+            TAKE IT BACK "invalid path"
+        Open
+            TAKE IT BACK "open failed"
+        Read
+            TAKE IT BACK "read failed"
+        Write
+            TAKE IT BACK "write failed"
+        Timeout
+            TAKE IT BACK "deadline expired"
+
+IT'S SHOWTIME
+    STAY HERE _, ERR = ioArgument(-1)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TALK TO THE HAND LABEL(ERR)
+```
+
+Include the `Timeout` arm when sharing LABEL across projects. The mixed compiler and bootstrap check all seven arms even when only six errors can occur. Programs without timed process, network or database pool calls can still use six arms. Adding a call such as `ioRunTimed` anywhere in the import graph makes the seventh arm mandatory. The arm alone does not enable the expression `IoError.Timeout`.
+
 ## Guard a result in an assertion
 
 Run `build/arnie test examples/paths/guard.arn`. Expect `PASS relative path`. Run `build/arnie run examples/paths/guard.arn` to print `guide.md` from the entry point.
@@ -92,7 +122,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.10 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.11 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -105,12 +135,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.9 | tar -xf - -C "$previous"
+git archive v0.99.10 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.10, installs 0.99.9 and checks that an install over the occupied name fails. It then removes 0.99.9, installs 0.99.10, checks that the compiler refuses to overwrite itself and restores 0.99.9. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.11, installs 0.99.10 and checks that an install over the occupied name fails. It then removes 0.99.10, installs 0.99.11, checks that the compiler refuses to overwrite itself and restores 0.99.10. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -163,16 +193,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.10). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.11). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.10.tar.gz alongside provenance-0.99.10.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.11.tar.gz alongside provenance-0.99.11.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.10.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.11.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.10.json
+build/arnie provenance . --verify ../provenance-0.99.11.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -180,8 +210,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.10.json
-build/arnie provenance . --verify ../provenance-0.99.10.json
+build/arnie provenance . > ../provenance-0.99.11.json
+build/arnie provenance . --verify ../provenance-0.99.11.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -193,7 +223,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.10.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.11.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.11 · Stable error matching
+
+[Match errors in a shared module](./guide.html#match-errors-in-a-shared-module) on the mixed compiler and bootstrap. Version 0.99.10 rejected a Timeout arm in a plain program with E024. A seven-arm IoError match now works with or without timed, network or SQL pool calls. Six arms remain valid when Timeout is unavailable. Cached builds recheck imported matches when that requirement changes. Existing valid programs, constructor availability, the independent compiler and public IR are unchanged.
+
+Run `make`, then `build/arnie run examples/processes/errors.arn`, `sh tests/milestones/0.99.11.sh "$PWD/build/arnie"` and `python3 tests/error_match.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.10 · Explicit result forwarding
 
 [Forward a complete result list](./guide.html#forward-a-complete-result-list) with `TAKE IT BACK` on the mixed compiler and bootstrap. Version 0.99.9 rejected a direct call to another function with E021 even when every result matched. The call now runs once and forwards every result in order. Counts and types must match exactly. The caller must still check the final optional error before reading a guarded value. Existing programs keep their behavior. Only direct self-calls guarantee constant stack space. Independent compilation and public IR are unchanged.
