@@ -105,6 +105,11 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.8.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.8.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/streams/escape.arn --check
+	build/arnie run examples/streams/escape.arn | cmp - tests/output/escape.txt
+	build/bootstrap run examples/streams/escape.arn | cmp - tests/output/escape.txt
 	sh tests/milestones/0.99.7.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.7.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/constants.py build/arnie

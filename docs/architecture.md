@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Returning local handles
+
+The native host signature table marks the ten operations that allocate a new handle ID. During vet the checker marks the first bound result of each such call. A bit in Value follows copies, including optional conversions. The return checker queues V004 at each marked expression. The ordinary project check must succeed before any queued findings are printed.
+
+When streams are enabled, vet snapshots two bits of information per live slot at a branch, the incoming mark and the union of continuing marks. The array uses two bytes per slot per active branch under the declaration storage budget. Local indices survive table growth. The separate optional proofs still require agreement on all incoming paths. Break and continue contribute to the enclosing loop snapshot. This one-pass analysis does not revisit the loop header. The emitter and cleanup sequence are unchanged.
+
 ## Named constants
 
 During signature collection the native checker indexes constants by name and module. It saves each logical declaration line with physical offsets for diagnostics. These copies and the index share the 64 MiB declaration budget. Before checking bodies, a depth-first walk evaluates every initializer with C emission disabled. It reuses the expression parser and checked integer operations. Active references reveal cycles, completed values are reused, and recursive evaluation shares the 128-level expression limit. Release the source copies after evaluation.

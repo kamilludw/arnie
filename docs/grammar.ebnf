@@ -120,6 +120,8 @@ parameter   = ( name | "_" ), ":", type ;
 field       = name, ":", type ;
 (* Public IR uses result lists, positional targets, optional types and direct absence comparisons from the same source grammar. *)
 
+(* V004 examines individual TAKE IT BACK expressions. Locally opened file,
+   TCP and SQLite handles retain the ordinary int syntax. *)
 (* Bootstrap multiple results require matching return expressions or a direct
    recursive tail call. A final optional enum guards all earlier results.
    Discarding one position leaves each retained value linked to that call. *)

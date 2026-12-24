@@ -64,6 +64,7 @@ The mixed compiler and bootstrap accept `arnie vet FILE` with the same file or p
 - V001 identifies a host `ioClose` result discarded directly with `STAY HERE _ =`. Parentheses are transparent. No tracking through aliases or other calls, and no proof that handles are closed.
 - V002 marks each conditional with at least three enclosing conditionals. Both arms count equally. Other blocks do not increase this count.
 - V003 marks each `string.concat` with a direct empty string literal on either side. No constant propagation or removal of parentheses around the literal.
+- V004 marks each `TAKE IT BACK` result expression that may return a handle opened in this invocation. The first result of ioReader, ioWriter, ioTcpListen, ioTcpConnect, ioTcpAccept, ioSqlOpen, ioSqlPrepare, ioSqlPool, ioSqlRequest and ioSqlCheckout starts a local handle. Parameters and other integer results start unmarked. Parentheses, local copies and optional wrapping or unwrapping preserve the mark. Assignment replaces it. After a conditional or match, keep a mark from any continuing arm, including an implicit alternative. Check loop bodies once and combine possible exits, including entry when zero iterations are possible. Do not infer propagation through later iterations, calls, aggregates or arithmetic. Explicit close leaves the ID marked because the caller would still get an invalid handle.
 
 These checks add no obligations to other commands. They do not change the independent compiler, public IR, grammar, effect checks or ownership rules.
 

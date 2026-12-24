@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.8 · Escaping handle diagnostics
+
+[Check for handles that close on return](./guide.html#check-for-handles-that-close-on-return) with the mixed compiler and bootstrap. Version 0.99.7 silently accepted this return in vet. Vet can now print V004 on stdout with status zero for a returned file, TCP or SQLite handle, including a possible local alias after a branch. Analysis stays within one function and visits loops once. Source acceptance, ownership, error checks, formatting, the independent compiler and public IR are unchanged.
+
+Run `make`, then `build/arnie vet examples/streams/escape.arn` and `build/arnie run examples/streams/escape.arn`. Replay `sh tests/milestones/0.99.8.sh "$PWD/build/arnie"` and `python3 tests/vet.py build/arnie`. Repeat with build/bootstrap.
+
 ## 0.99.7 · Named constants
 
 [Name a constant](./guide.html#name-a-constant) in the mixed compiler or C bootstrap. Version 0.99.6 reported E003 on the declaration. The new syntax adds checked int and bool expressions, forward references and documented exports. Calls, cycles, shadowing and writes are rejected. Evaluation shares the 128 active expression and 64 MiB declaration limits. Existing source keeps its behavior. Symbol reports can now include constants, and compat flags a change of constant type. Independent compilation and public IR are unchanged.
