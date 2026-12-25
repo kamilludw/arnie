@@ -51,3 +51,18 @@ with tempfile.TemporaryDirectory() as d:
         run("cc", "-std=c17", "-O0", *mode, "main.c", "-o", "app")
         p = run("./app", status=1)
         assert p.stderr == "line 1: task stack exhausted\n" and not p.stdout, p
+
+    # Dropping the last task also drops the shared stack helper.
+    (root / "LIB").mkdir()
+    (root / "LIB" / "count.arn").write_text("## Count steps.\nTURN IT ON " + count)
+    prefix = """I HAVE DETAILED FILES LIB
+
+LEARN IT WELL WRAP(N: int) int
+    TAKE IT BACK LIB.COUNT(N)
+
+IT'S SHOWTIME
+"""
+    for indent in ("    HE HAD TO SPLIT\n        ", "    # serial\n    "):
+        path.write_text(prefix + indent + "STAY HERE X = WRAP(8)\n    TALK TO THE HAND X\n")
+        run(compiler, "build", path, "-o", "app", "--cache", "cache", "--jobs", "2")
+        assert run("./app").stdout == "8\n"
