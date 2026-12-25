@@ -1183,7 +1183,18 @@ static Value expected_expr(int min, Type context) {
             continue;
         }
         name(s);
-        a = take("(") ? method_call(0,a,member,s,false) : read_field(a,s,member);
+        if (take("(")) {
+            a = method_call(0,a,member,s,false);
+            continue;
+        }
+        a = read_field(a,s,member);
+        // Sharing an outer container does not increment its fields' counts.
+        // Pin projected collections so child updates cannot see a sole owner.
+        Type field = a.type < 0 ? wrapped(a.type) : a.type;
+        if (has_tasks && field >= LIST && field < CALLBACK) {
+            ownership(a,true);
+            temporary(a);
+        }
     }
     bool compared = false;
     static const char *ops[] = {"||","&&","==","!=","<=",">=","<",">","+","-","*","/","%",NULL};

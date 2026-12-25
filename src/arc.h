@@ -1,4 +1,4 @@
-// Locals and parameters own their references. Expression projections borrow
+// Locals and parameters own their references. Unpinned projections borrow
 // until the statement ends. Calls and interpolation introduce new owners.
 static bool managed(Type t) {
     if (t < 0) t = wrapped(t);
