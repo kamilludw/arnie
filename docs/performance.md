@@ -30,6 +30,27 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.17 Task stack safety
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.16` under build/base and run `make verify` there (539.17 s). At 1893b83, `make sanitize` passed in 591.33 s and the following `make verify` in 452.55 s. Each suite reported three existing probe.c warnings about redefining memcpy. The release replay `python3 tools/release.py --gate` passed in 6.20 s. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host.
+
+Run `sh tests/milestones/0.99.17.sh "$PWD/build/arnie"`, `python3 tests/task_stack.py build/arnie` and check formatting and output of examples/tasks/recursion.arn. Repeat with build/bootstrap. These checks took 4.17 s together. At -O0 both 0.99.16 drivers completed 12,000 non-tail steps on the parent but reached the worker probe’s 128 KiB margin before finishing. Both candidates completed the calls. At a requested depth of 2,000,000 the parent, threaded child and deterministic inline child each reported stack exhaustion before a 64 KiB emergency stop. A direct self tail call completed all 2,000,000 steps. Tests also covered worker stripes, nested calls, three launch failures, cached imports and test and benchmark failures.
+
+To sample actual stack sizes, call pthread_get_stacksize_np(pthread_self()) once per thread at entry to the generated TRIANGLE function. Both drivers at -O0 reported 8,372,224 bytes on the main thread, 536,576 on the old worker and 8,400,896 on the new worker. The request is 8 MiB per thread. Reported sizes and actual page use depend on the host.
+
+At 1893b83, `make bench BASELINE="$PWD/build/base/build/arnie"` passed in 2.15 s. The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.16 | 0.99.17 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9735 ± 0.0825 | 4.0868 ± 0.0504 |
+| Format 4,000 bindings | 11.1858 ± 0.1084 | 11.1174 ± 0.1530 |
+| Native build | 35.0898 ± 0.4675 | 35.2848 ± 0.0919 |
+| Runtime | 9.7754 ± 0.1942 | 9.6823 ± 0.2631 |
+
+Both outputs validated. The raw report listed no warnings. Both generated 9,983 C bytes and 33,432 native bytes. The last check doubling ratios were 1.369 and 1.450. Peak RSS was 2,818,048 bytes for both large checks and 1,474,560 and 1,441,792 bytes for execution. The standard workloads omit task calls.
+
+For a separate recursion workload, build with each optimized mixed driver. Start two children in one parallel suite. Each sums COUNT(I % 128) for I from 0 through 10,239, where COUNT(0) returns 0 and each other call returns 1 + COUNT(N - 1). Verify the combined output of 1,300,480 and empty stderr. Using one warmup and nine alternating pairs per trial, including process startup, the three median times in milliseconds rose from 3.7976 to 4.8339, 3.4273 to 4.5946 and 3.4686 to 4.7304. The last two trials triggered the timing review threshold. Peak RSS was 1,490,944 and 1,507,328 bytes. This exercises about 1.32 million named function entries. Each guard calls a helper and reads a thread-local limit. Separating cold initialization or isolating just the frame sample in a non-inlined helper failed to improve medians consistently in local generated C trials. The check remains on every named entry in task programs to detect dwindling space across nested calls. This workload emphasizes that cost and cannot predict typical application latency.
+
 ## 0.99.16 Shared task projections
 
 Run `sh tests/milestones/0.99.16.sh "$PWD/build/arnie"` and `python3 tests/task_projections.py build/arnie`, then repeat with build/bootstrap. At 1ed2b69 these checks took 2.73 s together on Darwin arm64. Generated C passed ASan and UBSan with two traced pthread calls per case and two inline calls in separate instrumented builds. Process-wide statistics disable pthread launches.
