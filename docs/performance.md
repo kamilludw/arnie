@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.20 Short reads on live streams
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.19` under build/base and run `make verify` there (627.07 s). The first candidate sanitizer run stopped at 75.55 s when the provenance replay reported a 4,101-byte C string. Splitting the embedded IR fragment restored a warning-free compiler rebuild. At d64c93b, `make sanitize` passed in 736.87 s and the following `make verify` in 632.04 s. Each completed suite reported three existing probe.c warnings about redefining memcpy. Both candidate builds matched 266 programs and 19 rejections across profiles. The release replay `python3 tools/release.py --gate` passed in 9.00 s. Times are single Python time.monotonic measurements under `caffeinate -i` on a shared host. Tagged verification overlapped part of the sanitizer runs.
+
+Run `sh tests/milestones/0.99.20.sh "$PWD/build/arnie"`, `python3 tests/live_streams.py build/arnie` and check formatting and output for examples/streams/live.arn. Repeat with build/bootstrap. Together these checks took 2.34 s. Both tagged readers waited three seconds for eight bytes when two were available, then returned the two bytes after writer closure. Both candidates returned those bytes while the writer remained open. The staged test also checks read-ahead after a line and a chunk, a zero request, exact completion across two writes, EOF, offsets and a fixture fault after two bytes.
+
+For a separate binary check, repeat the byte sequence 0 through 255 a total of 4,112 times. Pipe it into a loop calling ioReadSome on /dev/stdin with count 65,536 and echoing each nonempty result through ioStdout. At EOF check the echoed bytes, ioOffset and ioClose. Under ASan and UBSan at -O2 with ARNIE_ARC_STATS, both native drivers preserved all 1,052,672 bytes with matching offsets, successful closes and zero live ARC bytes. For examples/stream.arn, compile mixed emit-ir and independent emit-c output under the same sanitizers. Each copied 257 repetitions of the sequence exactly.
+
+At d64c93b, `make bench BASELINE="$PWD/build/base/build/arnie"` passed in 2.20 s. The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.19 | 0.99.20 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0429 ± 0.0603 | 4.0306 ± 0.0649 |
+| Format 4,000 bindings | 11.0371 ± 0.2584 | 11.0330 ± 0.0568 |
+| Native build | 35.9815 ± 0.3679 | 35.9927 ± 0.1872 |
+| Runtime | 10.1606 ± 0.0978 | 10.1202 ± 0.1095 |
+
+Both outputs validated. The raw report listed no warnings. Both emitted 10,019 C bytes and 33,432 native bytes. The last check doubling ratios were 1.401 and 1.423. Peak RSS was 2,818,048 bytes for both large checks and 1,474,560 and 1,458,176 bytes for execution. These standard workloads omit streams and cannot measure pipe latency or the extra fstat at reader open.
+
 ## 0.99.19 Lists of maps
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.18` under build/base and run `make verify` there (547.78 s). At 507f210, `make sanitize` passed in 741.75 s and the following `make verify` in 642.86 s. Each suite emitted three existing probe.c warnings about redefining memcpy. The candidate matched 265 programs and 19 rejections across build profiles. The release replay `python3 tools/release.py --gate` passed in 5.91 s. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host. The tagged suite overlapped part of the sanitizer run.
