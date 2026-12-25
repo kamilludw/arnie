@@ -941,6 +941,12 @@ The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLI
 
 Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps still terminate the process. Independent compilation, experimental project checking and public IR exclude this suite.
 
+### Native task stacks
+
+On macOS ARM64 each new call or worker stripe thread requests an 8 MiB stack. If attribute setup or thread creation fails, execute that child inline. Calls and stripes nested inside a child also run inline. Inline execution uses the current stack. The launch policy leaves argument evaluation and joins unchanged.
+
+In native programs using parallel suites or worker stripes, check remaining stack on entry to named functions, including ordinary calls. At or below 256 KiB report `line N: task stack exhausted` on stderr at the function declaration and exit 1 without unwinding. Test and benchmark cases report a trap at the declaration. This guard cannot cover a single frame or host operation that crosses the stack boundary before the check. There is no fixed recursion count. Direct self tail calls still use constant space.
+
 ### Scheduler traces
 
 Native programs built by the mixed compiler and bootstrap enable tracing only when the environment variable `ARNIE_TASK_TRACE` equals `1` at the first task launch or queue open. Each record occupies one space-separated line on stderr. Decimal IDs are unique within the process, with 0 reserved for the initial caller. Match records by ID. Siblings can interleave.

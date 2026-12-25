@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.17 · Task stack safety
+
+[Compare recursion in a task and its parent](./guide.html#compare-recursion-in-a-task-and-its-parent). On macOS ARM64 both native drivers now request 8 MiB per call or stripe thread. A worker on 0.99.16 could run out of stack much earlier than its parent. Failed launches and nested children run inline. In task programs, named function entries now stop with `task stack exhausted` when 256 KiB or less remains, including on the parent. Very large frames can still overflow before the check. Syntax, direct self tail calls, CLI forms, independent compilation and public IR are unchanged.
+
+Run `make`, then `build/arnie run examples/tasks/recursion.arn`, `sh tests/milestones/0.99.17.sh "$PWD/build/arnie"` and `python3 tests/task_stack.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09917-task-stack-safety).
+
 ## 0.99.16 · Shared task projections
 
 [Extend a shared list in two tasks](./guide.html#extend-a-shared-list-in-two-tasks) with the mixed compiler and bootstrap. In 0.99.15 a child could reuse storage for a list, map or set field inside a shared container. Concurrent updates could race even when each call was pure. Children now preserve the original field and each other’s results. Updating a shared field can copy the collection. Syntax, diagnostics, task limits, CLI behavior, public IR and independent compilation are unchanged.
