@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.18 Concurrent trap reporting
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.17` under build/base and run `make verify` there (555.05 s). The first candidate sanitizer run stopped at 297.77 s when direct replay of a deterministic case lost its scheduler trace. After restoring direct replay at 4c131d3, `make sanitize` passed in 777.08 s, the following `make verify` in 658.90 s and `python3 tools/release.py --gate` in 6.67 s. Each completed full suite reported three existing probe.c warnings about redefining memcpy. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host.
+
+Run `sh tests/milestones/0.99.18.sh "$PWD/build/arnie"`, `python3 tests/task_traps.py build/arnie` and check formatting and output of examples/tasks/invariants.arn. Repeat with build/bootstrap. Together these checks took 9.73 s. A 100 ms pause before the first exit exposed two diagnostics on each tagged driver. Both candidates reported just one.
+
+For a separate sample without a pause, use the eight stripes in tests/task_traps.py, alternating a 128 KiB message and a short message with an embedded zero. Count exact matches to either complete diagnostic over 24 native runs and six JSON test runs per driver with scheduler tracing off. Each tagged driver passed 0 of 24 native and 0 of 6 JSON checks. One JSON message ended with the next task’s span and private failure code. Both candidates passed all 30 checks each. Scheduling affects the result and these counts cannot establish a failure rate. The suite also checks mixed failure kinds, inline execution, tracing and emitted C under ASan and UBSan.
+
+At 4c131d3, `make bench BASELINE="$PWD/build/base/build/arnie"` passed in 2.43 s. The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.17 | 0.99.18 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0626 ± 0.0415 | 4.0118 ± 0.1052 |
+| Format 4,000 bindings | 10.7935 ± 0.0961 | 10.8603 ± 0.0712 |
+| Native build | 34.1879 ± 0.1331 | 34.3631 ± 0.1420 |
+| Runtime | 9.6562 ± 0.1945 | 9.6582 ± 0.1069 |
+
+Both outputs validated and the raw report listed no warnings. Generated C grew from 9,983 to 10,019 bytes. Both executables were 33,432 bytes. The last check doubling ratios were 1.460 and 1.410. Peak RSS was 2,818,048 bytes for both large checks and 1,474,560 and 1,458,176 bytes for execution. The standard workloads omit concurrent failures and cannot measure reporting latency.
+
 ## 0.99.17 Task stack safety
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.16` under build/base and run `make verify` there (539.17 s). At 1893b83, `make sanitize` passed in 591.33 s and the following `make verify` in 452.55 s. Each suite reported three existing probe.c warnings about redefining memcpy. The release replay `python3 tools/release.py --gate` passed in 6.20 s. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host.
