@@ -38,6 +38,19 @@ On both 0.99.15 drivers the first child reused the two-element list field, so on
 
 For a separate local growth check, run two calls under `HE HAD TO SPLIT`. Each starts with a local empty [int], appends its length 100,000 times and returns the last element. Compile the emitted C with `cc -std=c17 -O2 -DARNIE_LIST_STATS`. Both drivers on both versions returned 99,999 twice with zero copied bytes and 34 capacity changes in total. These counters measure explicit copies and capacity changes, excluding any moves internal to realloc.
 
+With Apple Clang 21 on a shared machine, extract `git archive v0.99.15` under build/base and run `make verify` there (544.15 s). With the candidate code from 1ed2b69, `make sanitize` took 585.91 s and the following `make verify` took 525.65 s. All passed with three pre-existing probe.c warnings each about redefining memcpy. At 5e9461b, `python3 tools/release.py --gate` reproduced the original failure and passed in 6.37 s. These are single wall times measured with Python time.monotonic under `caffeinate -i`.
+
+At 5e9461b, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.12 s. The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.15 | 0.99.16 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.1975 ± 0.0516 | 4.1002 ± 0.1024 |
+| Format 4,000 bindings | 11.4108 ± 0.2714 | 11.4430 ± 0.1997 |
+| Native build | 36.0980 ± 0.6440 | 35.6027 ± 0.3222 |
+| Runtime | 10.2748 ± 0.0756 | 10.2061 ± 0.0377 |
+
+Both passed output checks, emitted 9,983 C bytes and produced 33,432-byte executables. The final check doubling ratios were 1.452 and 1.409. Peak RSS for the large check was 2,818,048 bytes for both. Runtime peak RSS was 1,474,560 and 1,458,176 bytes respectively. The raw report had no warnings. The standard workloads omit task field accesses and cannot measure the added retain and release cost or establish a speedup.
+
 ## 0.99.15 Unique map replacement
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.14` under build/base and run `make verify` there (587.79 s). At fb273d2, `make sanitize` took 712.95 s and the subsequent `make verify` took 604.35 s. All three passed with three existing probe.c warnings each about the memcpy macro redefinition. These are single wall times measured with Python time.monotonic under `caffeinate -i` on a shared host.
