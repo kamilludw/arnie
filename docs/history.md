@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.18 · Concurrent trap reporting
+
+[Check two labels in parallel](./guide.html#check-two-labels-in-parallel). In 0.99.17 competing tasks could mix diagnostics or append private location codes to a test message. Both native drivers now report one complete failure and exit 1. Which task reports is unspecified. Test and benchmark cases omit scheduler traces to keep the failure channel private. Source syntax, CLI forms, ordinary native tracing, checked errors, independent compilation and public IR are unchanged.
+
+Run `make`, `build/arnie run examples/tasks/invariants.arn`, `sh tests/milestones/0.99.18.sh "$PWD/build/arnie"` and `python3 tests/task_traps.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09918-concurrent-trap-reporting).
+
 ## 0.99.17 · Task stack safety
 
 [Compare recursion in a task and its parent](./guide.html#compare-recursion-in-a-task-and-its-parent). On macOS ARM64 both native drivers now request 8 MiB per call or stripe thread. A worker on 0.99.16 could run out of stack much earlier than its parent. Failed launches and nested children run inline. In task programs, named function entries now stop with `task stack exhausted` when 256 KiB or less remains, including on the parent. Very large frames can still overflow before the check. Syntax, direct self tail calls, CLI forms, independent compilation and public IR are unchanged.

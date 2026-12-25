@@ -1,0 +1,10 @@
+LEARN IT WELL LENGTH(S: string) int
+    WHAT IF THIS IS A DREAM S == ""
+        trap("empty label")
+    TAKE IT BACK string.length(S)
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE A = LENGTH("red")
+        STAY HERE B = LENGTH("blue")
+    TALK TO THE HAND A + B

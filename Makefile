@@ -105,6 +105,13 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.18.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.18.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/task_traps.py build/arnie
+	python3 tests/task_traps.py build/bootstrap
+	build/arnie fmt examples/tasks/invariants.arn --check
+	build/arnie run examples/tasks/invariants.arn | cmp - tests/output/task_invariants.txt
+	build/bootstrap run examples/tasks/invariants.arn | cmp - tests/output/task_invariants.txt
 	sh tests/milestones/0.99.17.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.17.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/task_stack.py build/arnie

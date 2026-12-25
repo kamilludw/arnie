@@ -12,6 +12,8 @@ The native suite checker recognizes the unqualified statement `trap(EXPR)` after
 
 In tests and benchmarks the generated child sends kind 6 and the span of `trap` on the private metadata line, then writes the raw message. The parent streams those bytes from the existing seekable file, escaping them for JSON. This preserves embedded zeros without a fixed message buffer. The property runner keeps the original failure file open during shrinking.
 
+Generated C locks stderr with `flockfile` before the first write for an explicit trap, checked arithmetic, a bounds failure or task stack exhaustion. The reporting thread keeps the recursive stream lock through exit(1). Other tasks cannot insert a prefix, append private metadata or exit during a long message. The lock is taken only on failure, after evaluating the message. The emitter defines ARNIE_CASE for tests and benchmarks so scheduler traces cannot precede a private record.
+
 ## Short-circuit assertions
 
 While checking NO FEAR, the C expression parser keeps the one-based slot of a leading error absence check in Value.assertion_guard. Each && reinstates that proof while checking its right operand and restores the previous flow before continuing. The ordinary signed branch fact stays separate. A disjunction drops the slot and a stored value cannot carry it into a later assertion.
