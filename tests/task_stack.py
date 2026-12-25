@@ -44,10 +44,11 @@ def generate(source):
 with tempfile.TemporaryDirectory() as d:
     root = Path(d)
     path = root / "main.arn"
-    source = generate(count + "IT'S SHOWTIME\n" + split + "    TALK TO THE HAND X\n")
-    assert "restart: ;" in source
-    (root / "main.c").write_text(probe + source.replace("restart: ;", "restart: emergency();"))
-    for mode in ([], ["-DARNIE_DETERMINISTIC"]):
+    for plain, mode in (("", []), ("", ["-DARNIE_DETERMINISTIC"]),
+                        ("    TALK TO THE HAND COUNT(2000000)\n", [])):
+        source = generate(count + "IT'S SHOWTIME\n" + plain + split + "    TALK TO THE HAND X\n")
+        assert "restart: ;" in source
+        (root / "main.c").write_text(probe + source.replace("restart: ;", "restart: emergency();"))
         run("cc", "-std=c17", "-O0", *mode, "main.c", "-o", "app")
         p = run("./app", status=1)
         assert p.stderr == "line 1: task stack exhausted\n" and not p.stdout, p
@@ -66,3 +67,81 @@ IT'S SHOWTIME
         path.write_text(prefix + indent + "STAY HERE X = WRAP(8)\n    TALK TO THE HAND X\n")
         run(compiler, "build", path, "-o", "app", "--cache", "cache", "--jobs", "2")
         assert run("./app").stdout == "8\n"
+
+    for command, header, result in (
+        ("test", "COME OVER AND FIND OUT", "NO FEAR X > 0"),
+        ("bench", "LET'S KICK SOME ICE", "TAKE IT BACK X"),
+    ):
+        path.write_text(count + header + ' "depth"\n' + split + "    " + result + "\n")
+        p = run(compiler, command, path, status=1)
+        assert "trap: task stack exhausted" in p.stdout, p
+
+    nested = """WHAT THE HELL ARE YOU RESULT
+    OK(int)
+
+LEARN IT WELL NEST(N: int) int
+    HE HAD TO SPLIT
+        STAY HERE VALUE = COUNT(N)
+    TAKE IT BACK VALUE
+
+LEARN IT WELL WORK(N: int) RESULT
+    TAKE IT BACK RESULT.OK(COUNT(N))
+
+LEARN IT WELL TAIL(N: int) int
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK 0
+    TAKE IT BACK TAIL(N - 1)
+
+IT'S SHOWTIME
+    TALK TO THE HAND COUNT(12000)
+    HE HAD TO SPLIT
+        STAY HERE X = NEST(12000)
+        STAY HERE Y = TAIL(2000000)
+    TALK TO THE HAND X
+    TALK TO THE HAND Y
+    STAY HERE RESULTS = task.workers([12000], 1, WORK)
+    TALK TO THE HAND RESULTS[0] == RESULT.OK(12000)
+"""
+    source = generate(count + nested)
+    # Count attribute ownership and prevent a fallback joining an invalid thread.
+    hook = """
+#include <pthread.h>
+#include <stdlib.h>
+static int attempts, live;
+static int init(pthread_attr_t *a) {
+    ++attempts;
+    if (FAIL == 1) return 1;
+    if (pthread_attr_init(a)) abort();
+    ++live;
+    return 0;
+}
+static int set(pthread_attr_t *a, size_t n) {
+    if (n != 8 * 1024 * 1024) abort();
+    return FAIL == 2 || pthread_attr_setstacksize(a,n);
+}
+static int start(pthread_t *t, const pthread_attr_t *a, void *(*f)(void *), void *p) {
+    return FAIL == 3 || pthread_create(t,a,f,p);
+}
+static int destroy(pthread_attr_t *a) {
+    --live;
+    return pthread_attr_destroy(a);
+}
+static void verify(void) {
+    if (live || attempts != 3) abort();
+}
+#define pthread_attr_init init
+#define pthread_attr_setstacksize set
+#define pthread_create start
+#define pthread_attr_destroy destroy
+"""
+    assert "int main(" in source
+    pos = source.index("{", source.index("int main(")) + 1
+    (root / "main.c").write_text(hook + source[:pos] + "atexit(verify);" + source[pos:])
+    for fail in range(4):
+        run("cc", "-std=c17", "-O0", f"-DFAIL={fail}", "main.c", "-o", "app")
+        p = run("./app", trace=True)
+        assert p.stdout == "12000\n12000\n0\nAFFIRMATIVE\n", p
+        mode = "inline" if fail else "thread"
+        assert p.stderr.count("call " + mode) == (3 if fail else 2), p
+        assert "stripe " + mode in p.stderr and "call inline" in p.stderr, p
+        assert p.stderr.count("task join ") == 4, p

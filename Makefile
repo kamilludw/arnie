@@ -105,6 +105,13 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.17.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.17.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/task_stack.py build/arnie
+	python3 tests/task_stack.py build/bootstrap
+	build/arnie fmt examples/tasks/recursion.arn --check
+	build/arnie run examples/tasks/recursion.arn | cmp - tests/output/task_recursion.txt
+	build/bootstrap run examples/tasks/recursion.arn | cmp - tests/output/task_recursion.txt
 	sh tests/milestones/0.99.16.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.16.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/task_projections.py build/arnie
