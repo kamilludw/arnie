@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.16 Shared task projections
+
+Run `sh tests/milestones/0.99.16.sh "$PWD/build/arnie"` and `python3 tests/task_projections.py build/arnie`, then repeat with build/bootstrap. At 1ed2b69 these checks took 2.73 s together on Darwin arm64. Generated C passed ASan and UBSan with two traced pthread calls per case and two inline calls in separate instrumented builds. Process-wide statistics disable pthread launches.
+
+On both 0.99.15 drivers the first child reused the two-element list field, so only 16 bytes were copied. Both candidates copied 32 bytes with spare capacity and 48 bytes for a full three-element list. Both returned 11 and 22 while keeping the parent length and last element. With distinct one-byte keys the map and set case went from 18 to 20 probes. The extra two probes account for rebuilding the original indexes for the first child.
+
+For a separate local growth check, run two calls under `HE HAD TO SPLIT`. Each starts with a local empty [int], appends its length 100,000 times and returns the last element. Compile the emitted C with `cc -std=c17 -O2 -DARNIE_LIST_STATS`. Both drivers on both versions returned 99,999 twice with zero copied bytes and 34 capacity changes in total. These counters measure explicit copies and capacity changes, excluding any moves internal to realloc.
+
 ## 0.99.15 Unique map replacement
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.14` under build/base and run `make verify` there (587.79 s). At fb273d2, `make sanitize` took 712.95 s and the subsequent `make verify` took 604.35 s. All three passed with three existing probe.c warnings each about the memcpy macro redefinition. These are single wall times measured with Python time.monotonic under `caffeinate -i` on a shared host.

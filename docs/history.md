@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.16 · Shared task projections
+
+[Extend a shared list in two tasks](./guide.html#extend-a-shared-list-in-two-tasks) with the mixed compiler and bootstrap. In 0.99.15 a child could reuse storage for a list, map or set field inside a shared container. Concurrent updates could race even when each call was pure. Children now preserve the original field and each other’s results. Updating a shared field can copy the collection. Syntax, diagnostics, task limits, CLI behavior, public IR and independent compilation are unchanged.
+
+Run `make`, then `build/arnie run examples/tasks/extend.arn`, `sh tests/milestones/0.99.16.sh "$PWD/build/arnie"` and `python3 tests/task_projections.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09916-shared-task-projections).
+
 ## 0.99.15 · Unique map replacement
 
 [Update a score](./guide.html#update-a-score) with `M = map.put(M, KEY, VALUE)`. Both native drivers can replace an existing value without copying a uniquely owned, fully visible table. Version 0.99.14 copied the entries on every replacement. Shared versions and iteration snapshots still keep their values and order. Source syntax, diagnostics, CLI behavior, public IR and independent compiler support are unchanged.
