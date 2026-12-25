@@ -1825,6 +1825,7 @@ static bool trap_statement(void) {
     expect(message,STR);
     if (!take(")")) fail(21,"expected ')' after trap message");
     check_exit(0);
+    emit("flockfile(stderr);\n");
     if (testing || benchmarking) {
         emit("fprintf(stderr,\"%d %d %zu %zu %d\\n\");\n",at.line,at.column,at.start,at.end,EXPLICIT_TRAP);
     } else {
@@ -2099,7 +2100,7 @@ static void emit_bodies(void) {
             emit(" {\n");
             if (has_tasks) {
                 Span at = current->decl;
-                emit("if (taskStackLow()) { ");
+                emit("if (taskStackLow()) { flockfile(stderr); ");
                 if (testing || benchmarking)
                     emit("fprintf(stderr,\"%d %d %zu %zu %d\\ntask stack exhausted\");",
                          at.line,at.column,at.start,at.end,EXPLICIT_TRAP);

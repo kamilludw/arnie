@@ -45,7 +45,7 @@ static void list_bounds(Value a, Value lo, Value hi, bool slice, Span at) {
     emit("v%d %s v%d.length) {",hi.id,slice ? ">" : ">=",a.id);
     if (testing || benchmarking)
         emit("location(%d,%zu,%zu); failure(%d,4);",at.column,at.start,at.end,at.line);
-    else emit("fprintf(stderr,\"line %d: list range out of bounds%%c\",10); exit(1);",at.line);
+    else emit("flockfile(stderr);fprintf(stderr,\"line %d: list range out of bounds%%c\",10); exit(1);",at.line);
     emit("}\n");
 }
 

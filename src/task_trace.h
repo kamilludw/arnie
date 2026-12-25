@@ -12,8 +12,11 @@ static _Thread_local size_t currentTask;
 static int tracingTasks;
 
 static void traceConfig(void) {
+#ifndef ARNIE_CASE
+    // Case runners reserve stderr for the private failure record.
     const char *flag = getenv("ARNIE_TASK_TRACE");
     tracingTasks = flag && !strcmp(flag,"1");
+#endif
 }
 
 static TaskTrace traceNew(void) {

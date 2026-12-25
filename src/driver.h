@@ -44,17 +44,20 @@ static void compile(void) {
           "#include <sys/mman.h>\n#include <unistd.h>\n"
           "static _Atomic unsigned char *covHits;\n"
           "static int covBranch(int id,int value){covHits[id+!value]=1;return value;}\n");
+    // Hold stderr from the first diagnostic byte through exit. A second
+    // failing task must neither append a report nor terminate the writer.
     if (testing || benchmarking) emit("%s",
+          "#define ARNIE_CASE 1\n"
           "static _Thread_local int column; static _Thread_local size_t start,end;\n"
           "static void location(int c,size_t a,size_t b){column=c;start=a;end=b;}\n"
-          "static void failure(int line,int kind){fprintf(stderr,\"%d %d %zu %zu %d\\n\","
+          "static void failure(int line,int kind){flockfile(stderr);fprintf(stderr,\"%d %d %zu %zu %d\\n\","
           "line,column,start,end,kind);exit(1);}\n");
     emit("%s",
           "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
           "  int64_t out; int err=arnie_runtime_checked(op,a,b,&out);\n"
     );
     if (testing || benchmarking) emit("  if(err) failure(line,err);\n");
-    else emit("%s","  if(err){fprintf(stderr,\"line %d: %s\\n\",line,"
+    else emit("%s","  if(err){flockfile(stderr);fprintf(stderr,\"line %d: %s\\n\",line,"
           "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n");
     emit("  return out;\n}\n");
     if (benchmarking) {
@@ -65,7 +68,7 @@ static void compile(void) {
     }
     emit("static void bounds(int line){");
     if (testing || benchmarking) emit("failure(line,3);");
-    else emit("fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
+    else emit("flockfile(stderr);fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
     emit("}\n");
     if (cache_dir) prepare_cache();
     Phase declarations = {0};
