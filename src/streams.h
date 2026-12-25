@@ -1,5 +1,6 @@
 // IR: io
 #include <unistd.h>
+#include <sys/stat.h>
 typedef struct Stream Stream;
 struct Stream {
     Stream *next;
@@ -22,7 +23,7 @@ struct Stream {
 #endif
     struct Http *http;
     int64_t id, offset;
-    int writing, failed, borrowed, fd, listener;
+    int writing, failed, borrowed, fd, listener, live;
     uint64_t line, field, issue_line;
     const char *issue, *json_issue;
     int64_t json_offset;
@@ -49,6 +50,11 @@ static IoHandle ioOpen(String *path, int writing) {
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
     *s = (Stream){.next=streams,.file=file,.id=ioNewId(),.writing=writing,.fd=-1,.line=1};
+    int fd = writing ? -1 : fileno(file);
+    if (fd >= 0) {
+        struct stat info;
+        s->live = fstat(fd,&info) || !S_ISREG(info.st_mode);
+    }
     streams = s;
 #ifdef ARNIE_FIXTURES
     if (fixtureActive) s->chunk = (size_t)fixturePath(path,0)->chunk;
@@ -75,33 +81,46 @@ static IoHandle ioOffset(int64_t id) {
     return s ? (IoHandle){s->offset,{0}} : (IoHandle){0,ioArgumentError};
 }
 
-static size_t ioReceiveBytes(Stream *s, char *buffer, size_t count, int allow_short) {
+// Darwin stdio owns read-ahead, including bytes left by line and chunk calls.
+// Permit one refill, then drain only the bytes getc can return without another.
+static size_t ioAvailable(FILE *file, char *buffer, size_t count) {
+    int first = fgetc(file);
+    if (first == EOF) return 0;
+    buffer[0] = (char)first;
+    size_t left = file->_r > 0 ? (size_t)file->_r : 0;
+    if (left >= count) left = count-1;
+    return 1 + fread(buffer+1,1,left,file);
+}
+
+enum { streamFill, streamRetry, streamSome };
+static size_t ioReceiveBytes(Stream *s, char *buffer, size_t count, int mode) {
 #ifdef ARNIE_FIXTURES
-    if (allow_short && s->chunk && count>s->chunk) count = s->chunk;
+    if (mode != streamFill && s->chunk && count>s->chunk) count = s->chunk;
 #endif
     if (count > (size_t)(INT64_MAX - s->offset)) s->failed = 1;
     if (s->failed) return 0;
-    size_t n = fread(buffer,1,count,s->file);
+    size_t n = mode == streamSome && s->live && count
+        ? ioAvailable(s->file,buffer,count) : fread(buffer,1,count,s->file);
     s->offset += (int64_t)n;
     for (size_t i=0; i<n; ++i) if (buffer[i] == 10) ++s->line;
-    if (ferror(s->file) || ((!allow_short || !n) && n < count && !feof(s->file)))
+    if (ferror(s->file) || ((mode == streamFill || !n) && n < count && !feof(s->file)))
         s->failed = 1;
     return n;
 }
 
-static IoResult ioReceive(int64_t id, int64_t count, int allow_short) {
+static IoResult ioReceive(int64_t id, int64_t count, int mode) {
     Stream *s = ioFile(id);
     if (!s || s->writing || count < 0 || count > 65536)
         return (IoResult){&ioEmpty,ioArgumentError};
     char buffer[65536];
-    size_t n = ioReceiveBytes(s,buffer,(size_t)count,allow_short);
+    size_t n = ioReceiveBytes(s,buffer,(size_t)count,mode);
     if (s->failed) return (IoResult){&ioEmpty,ioReadError};
     Part part = {buffer,n};
     return (IoResult){n ? build_string(&part,1,0,0,0,0) : &ioEmpty,{0}};
 }
 
-static IoResult ioReadChunk(int64_t id, int64_t count) { return ioReceive(id,count,0); }
-static IoResult ioReadSome(int64_t id, int64_t count) { return ioReceive(id,count,1); }
+static IoResult ioReadChunk(int64_t id, int64_t count) { return ioReceive(id,count,streamFill); }
+static IoResult ioReadSome(int64_t id, int64_t count) { return ioReceive(id,count,streamSome); }
 
 // IR: -
 // Stdio owns read-ahead so CSV, line and chunk calls share one cursor.
@@ -124,7 +143,7 @@ static IoLine ioReadExact(int64_t id, int64_t count) {
     char buffer[65536];
     size_t used = 0;
     while (used < (size_t)count) {
-        size_t n = ioReceiveBytes(s,buffer+used,(size_t)count-used,1);
+        size_t n = ioReceiveBytes(s,buffer+used,(size_t)count-used,streamRetry);
         if (s->failed || (!n && used)) return (IoLine){&ioEmpty,0,ioReadError};
         if (!n) return (IoLine){&ioEmpty,0,{0}};
         used += n;
@@ -198,7 +217,7 @@ static IoHandle ioCopy(int64_t reader, int64_t writer, int64_t limit) {
     while (total < limit) {
         int64_t left = limit - total;
         size_t count = left < (int64_t)sizeof buffer ? (size_t)left : sizeof buffer;
-        size_t n = ioReceiveBytes(r,buffer,count,1);
+        size_t n = ioReceiveBytes(r,buffer,count,streamRetry);
         if (r->failed) return (IoHandle){0,ioReadError};
         if (!n) break;
         for (size_t sent = 0; sent < n;) {
