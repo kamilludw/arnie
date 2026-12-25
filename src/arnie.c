@@ -2097,6 +2097,15 @@ static void emit_bodies(void) {
             caller_start = current->decl.start;
             prototype(current,true);
             emit(" {\n");
+            if (has_tasks) {
+                Span at = current->decl;
+                emit("if (taskStackLow()) { ");
+                if (testing || benchmarking)
+                    emit("fprintf(stderr,\"%d %d %zu %zu %d\\ntask stack exhausted\");",
+                         at.line,at.column,at.start,at.end,EXPLICIT_TRAP);
+                else emit("fprintf(stderr,\"line %d: task stack exhausted\\n\");",local_line(at.line));
+                emit(" exit(1); }\n");
+            }
             if (native_profile)
                 emit("Profile *callerProfile=activeProfile; activeProfile=&profileRows[%d];\n",current->id);
             for (int i=0; i<count; i++) ownership(locals[i].v,true);
