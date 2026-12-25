@@ -1,0 +1,16 @@
+WHAT'S IN THIS ROW
+    XS: [int]
+
+LEARN IT WELL EXTEND(P: [ROW], X: int) int
+    STAY HERE NEXT = list.append(P[0].XS, X)
+    TAKE IT BACK NEXT[2]
+
+IT'S SHOWTIME
+    STAY HERE P = [ROW(XS = [1, 2])]
+    HE HAD TO SPLIT
+        STAY HERE A = EXTEND(P, 11)
+        STAY HERE B = EXTEND(P, 22)
+    TALK TO THE HAND A
+    TALK TO THE HAND B
+    TALK TO THE HAND list.length(P[0].XS)
+    TALK TO THE HAND P[0].XS[1]

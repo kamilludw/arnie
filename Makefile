@@ -105,6 +105,13 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.16.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.16.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/task_projections.py build/arnie
+	python3 tests/task_projections.py build/bootstrap
+	build/arnie fmt examples/tasks/extend.arn --check
+	build/arnie run examples/tasks/extend.arn | cmp - tests/output/extend.txt
+	build/bootstrap run examples/tasks/extend.arn | cmp - tests/output/extend.txt
 	sh tests/milestones/0.99.15.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.15.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/map_replace.py build/arnie
