@@ -109,6 +109,9 @@ test: build/arnie build/independent
 	sh tests/milestones/0.99.20.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/live_streams.py build/arnie
 	python3 tests/live_streams.py build/bootstrap
+	build/arnie fmt examples/streams/live.arn --check
+	build/arnie run examples/streams/live.arn | cmp - tests/output/live.txt
+	build/bootstrap run examples/streams/live.arn | cmp - tests/output/live.txt
 	sh tests/milestones/0.99.19.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.19.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/map_lists.py build/arnie

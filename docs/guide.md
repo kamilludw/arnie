@@ -177,7 +177,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.19 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.20 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -190,12 +190,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.18 | tar -xf - -C "$previous"
+git archive v0.99.19 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.19, installs 0.99.18 and checks that an install over the occupied name fails. It then removes 0.99.18, installs 0.99.19, checks that the compiler refuses to overwrite itself and restores 0.99.18. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.20, installs 0.99.19 and checks that an install over the occupied name fails. It then removes 0.99.19, installs 0.99.20, checks that the compiler refuses to overwrite itself and restores 0.99.19. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -248,16 +248,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.19). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.20). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.19.tar.gz alongside provenance-0.99.19.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.20.tar.gz alongside provenance-0.99.20.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.19.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.20.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.19.json
+build/arnie provenance . --verify ../provenance-0.99.20.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -265,8 +265,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.19.json
-build/arnie provenance . --verify ../provenance-0.99.19.json
+build/arnie provenance . > ../provenance-0.99.20.json
+build/arnie provenance . --verify ../provenance-0.99.20.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -278,7 +278,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.19.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.20.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -2210,6 +2210,33 @@ IT'S SHOWTIME
 
 Use FOUND to decide whether to read again. LF and CRLF end a line. A lone CR is data. [Go’s bufio.Reader.ReadLine](https://pkg.go.dev/bufio#Reader.ReadLine) can return borrowed fragments with isPrefix. Arnie returns owned bytes for a complete line. On overflow it discards the whole line and reports IoError.Argument. With a valid reader and limit, you can continue with the next line.
 
+## Read a prefix from a pipe
+
+Run `printf hi | build/arnie run examples/streams/live.arn -- /dev/stdin`. The program prints 2. Even if the writer stays open, `ioReadSome(R, 8)` returns the available prefix. Without a path the example reads the first eight bytes of record.txt and prints 8. It returns −1 on an open, read or close failure.
+
+```text
+DO IT LEARN IT WELL PREFIX(PATH: string) int
+    STAY HERE R, OPEN = ioReader(PATH)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE DATA, ERR = ioReadSome(R, 8)
+    STAY HERE CLOSED = ioClose(R)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK bytes.length(DATA)
+
+IT'S SHOWTIME
+    STAY HERE PATH, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING == NO CHANCE
+        TALK TO THE HAND PREFIX(PATH)
+    I GUESS NOT
+        TALK TO THE HAND PREFIX("examples/streams/record.txt")
+```
+
+For a positive request, zero bytes on success means EOF. A short prefix can be followed by more data. To wait for a complete record, use [ioReadExact](#read-an-exact-record). Run `sh tests/milestones/0.99.20.sh "$PWD/build/arnie"` to check that the reader finishes while the writer stays open.
+
 ## Track stream progress
 
 Run `build/arnie run examples/streams/progress.arn` from the repository root. The last read with data returns just one byte. Keep reading until an empty result confirms EOF. The program prints 13 including the newline, or −1 on failure.
@@ -2237,7 +2264,7 @@ IT'S SHOWTIME
     TALK TO THE HAND COUNT()
 ```
 
-For output, call `ioWriteSome(W, DATA)` and check the error before using the count N. Retry with `bytes.slice(DATA, N, bytes.length(DATA))` until the record is complete. Keep records small to bound copying. Stop on error and query `ioOffset(W)` for the accepted byte count, even when the last call failed. Check `ioClose(W)` separately because buffered writes can fail during flush. These blocking calls can wait for more data on an open pipe.
+For output, call `ioWriteSome(W, DATA)` and check the error before using the count N. Retry with `bytes.slice(DATA, N, bytes.length(DATA))` until the record is complete. Keep records small to bound copying. Stop on error and query `ioOffset(W)` for the accepted byte count, even when the last call failed. Check `ioClose(W)` separately because buffered writes can fail during flush. A pipe write can block until the reader makes space.
 
 ## Compare file paths
 
@@ -2819,7 +2846,7 @@ Choose 1 through 32 jobs. Each worker has its own 64 MiB declaration budget and 
 Native builds accept up to 10,000 source files including the root. Keep files stable through every pass. Keep imported paths uppercase and unique by final component. Imports have no aliases or re-exports. Format one file at a time. Files with only declarations validate alongside their siblings. Entry, test and benchmark files validate individually with their explicit imports. Standalone formatting of a library with its own imports requires those directories to be reachable relative to that file.
 
 
-Request 0 through 65,536 bytes per read. A zero request consumes nothing. Keep only the current chunk to bound memory. Integer handles expire on explicit close or return from the opening function, including a tail call. Loop iterations share that lifetime, so close each file within the loop. Automatic cleanup cannot report close failures. Host file descriptor limits apply.
+Request 0 through 65,536 bytes per read. A zero request consumes nothing. On macOS ARM64, `ioReadSome` uses Darwin stdio read-ahead on pipes. It can block for the first byte, EOF or an error and has no timeout. It may return fewer bytes than the pipe holds. Chunk and exact reads can wait for the full request. Keep only the current chunk to bound memory. Integer handles expire on explicit close or return from the opening function, including a tail call. Loop iterations share that lifetime, so close each file within the loop. Automatic cleanup cannot report close failures. Host file descriptor limits apply.
 
 Interfaces accept records and enums as receivers. Use interface values in locals, parameters and results. Record fields, optional wrappers and collections require concrete types. Methods return one value or void. For a void call use a receiver name or a qualified call. An interface value reserves space for its largest implementation in the file, so large receivers can increase stack use.
 

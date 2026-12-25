@@ -597,7 +597,9 @@ The record pass scans all host prefixes, including calls after stream use. A dir
 
 ## Partial stream transfers
 
-The record scan enables the existing stream runtime. Native signatures reuse guarded byte and integer pairs. The emitter checks the second result of ioWriteSome for broken-pipe handling. In src/streams.h each handle carries a signed byte count. Update it from fread or fwrite before inspecting errors. The chunk and partial calls share this path with different short transfer rules. Reads use a 65,536-byte scratch array and copy the returned prefix into ARC storage. Partial writes borrow up to that many bytes directly. Each lookup scans open handles newest first. Storage excludes caller-retained data and stdio buffers.
+The record scan enables the existing stream runtime. Native signatures reuse guarded byte and integer pairs. The emitter checks the second result of ioWriteSome for broken-pipe handling. In src/streams.h each handle carries a signed byte count. Update it from the number of bytes transferred before inspecting errors. The chunk and partial calls share this path with different short transfer rules. Reads use a 65,536-byte scratch array and copy the returned prefix into ARC storage. Partial writes borrow up to that many bytes directly. Each lookup scans open handles newest first. Storage excludes caller-retained data and stdio buffers.
+
+At open, fstat identifies nonregular input descriptors. Only a positive ioReadSome on these handles uses ioAvailable. It takes one byte through fgetc, then caps fread at the smaller of the remaining request and the Darwin FILE field `_r`, the unread count used by getc. This depends on the macOS stdio layout. Reading the descriptor directly could skip data already buffered by a line, chunk or codec call. The same FILE retains the unused suffix. Regular files and descriptorless fixtures keep their existing fread behavior, including partial device errors. Chunk reads and callers that retry transfers keep their existing fill semantics. Public IR and the independent compiler do not expose ioReadSome.
 
 ## Child capture
 

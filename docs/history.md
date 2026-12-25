@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.20 · Short reads on live streams
+
+[Read a prefix from a pipe](./guide.html#read-a-prefix-from-a-pipe) with either native driver. In 0.99.19 ioReadSome could wait for the full request or writer closure. It now returns a positive prefix as soon as data is available, including buffered bytes. Requests still accept 0–65,536 bytes. Positive requests can block for the first byte, EOF or an error. Syntax, CLI forms, exact reads, fixture errors, public IR and independent compiler support are unchanged.
+
+Run `make`, `printf hi | build/arnie run examples/streams/live.arn -- /dev/stdin`, `sh tests/milestones/0.99.20.sh "$PWD/build/arnie"` and `python3 tests/live_streams.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09920-short-reads-on-live-streams).
+
 ## 0.99.19 · Lists of maps
 
 [Keep a score for each round](./guide.html#keep-a-score-for-each-round) with `[{string: int}]`. Both native drivers now accept maps as list elements. All maps in a list must have the same scalar or record value type. Earlier lists, slices and task inputs keep their entries after updates. Existing accepted programs and CLI forms are unchanged. Nested lists, lists of sets and optional elements remain unsupported. Public IR and the independent compiler retain their existing list types.
