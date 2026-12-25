@@ -39,7 +39,10 @@ static void compile(void) {
         };
         emit("%s",runtime_profile);
     }
+    // The deterministic runner already unsets ARNIE_TASK_TRACE. Its generated
+    // executable can still be replayed directly with scheduler tracing enabled.
     if (deterministic) emit("#define ARNIE_DETERMINISTIC 1\n");
+    else if (testing || benchmarking) emit("#define ARNIE_CASE 1\n");
     if (coverage) emit("%s",
           "#include <sys/mman.h>\n#include <unistd.h>\n"
           "static _Atomic unsigned char *covHits;\n"
@@ -47,7 +50,6 @@ static void compile(void) {
     // Hold stderr from the first diagnostic byte through exit. A second
     // failing task must neither append a report nor terminate the writer.
     if (testing || benchmarking) emit("%s",
-          "#define ARNIE_CASE 1\n"
           "static _Thread_local int column; static _Thread_local size_t start,end;\n"
           "static void location(int c,size_t a,size_t b){column=c;start=a;end=b;}\n"
           "static void failure(int line,int kind){flockfile(stderr);fprintf(stderr,\"%d %d %zu %zu %d\\n\","
