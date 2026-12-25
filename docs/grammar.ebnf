@@ -269,6 +269,8 @@ fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* ARC accounting is selected when compiling emitted C. The allocation
    range covers an allocating call through the closing parenthesis. *)
 (* Public IR accepts list literals, length, append, index, bounded slices and iteration over lists. *)
+(* Native [T] also accepts T = {string: V} for non-optional scalar or record V.
+   An empty map element requires a list context or a preceding map element. *)
 (* Bootstrap list subscripts accept an int or lo..hi with both bounds. *)
 (* Native list.put requires an int index and an element of the input list type. *)
 (* Bootstrap and public IR maps use string keys and non-optional scalar or record values. *)
