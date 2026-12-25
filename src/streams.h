@@ -81,6 +81,7 @@ static IoHandle ioOffset(int64_t id) {
     return s ? (IoHandle){s->offset,{0}} : (IoHandle){0,ioArgumentError};
 }
 
+// IR: io
 // Darwin stdio owns read-ahead, including bytes left by line and chunk calls.
 // Permit one refill, then drain only the bytes getc can return without another.
 static size_t ioAvailable(FILE *file, char *buffer, size_t count) {
