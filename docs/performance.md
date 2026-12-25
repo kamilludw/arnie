@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.19 Lists of maps
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.18` under build/base and run `make verify` there (547.78 s). At 507f210, `make sanitize` passed in 741.75 s and the following `make verify` in 642.86 s. Each suite emitted three existing probe.c warnings about redefining memcpy. The candidate matched 265 programs and 19 rejections across build profiles. The release replay `python3 tools/release.py --gate` passed in 5.91 s. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host. The tagged suite overlapped part of the sanitizer run.
+
+Run `sh tests/milestones/0.99.19.sh "$PWD/build/arnie"`, `python3 tests/map_lists.py build/arnie` and check formatting and output for examples/collections/rounds.arn. Repeat with build/bootstrap. At 004a23f these focused checks took 2.52 s together. Both tagged drivers rejected the first map at 2:32 with E010. Both candidates printed 1. Generated C passed ASan and UBSan. Two threaded children extended a shared list's first map with distinct keys. The counted inline run recorded ten probes, including a rebuild of the original index for each child and a final parent miss. Both returned 11 and 22 while the parent kept one entry.
+
+For a separate cleanup check, append 512 singleton maps to an empty list. Use key `key-{N}` and value `old-{N}` for zero-based index N. Save a full slice, then replace each slot during snapshot iteration with the same map updated to `new-{N}`. Check both versions in index order. Also check a map containing the bytes for hi and singleton float and bool maps. Both drivers produced all expected values under ASan and UBSan at -O2. With ARNIE_ARC_STATS each reported 2,048 allocations and zero live bytes. The counters track strings and bytes and exclude table and list buffers.
+
+At 507f210, `make bench BASELINE="$PWD/build/base/build/arnie"` passed in 2.74 s. The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.18 | 0.99.19 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9703 ± 0.0484 | 3.9429 ± 0.0605 |
+| Format 4,000 bindings | 10.9971 ± 0.1832 | 10.8650 ± 0.1066 |
+| Native build | 34.3295 ± 0.4379 | 34.0123 ± 0.2895 |
+| Runtime | 9.9976 ± 0.2306 | 9.8959 ± 0.2688 |
+
+Both outputs validated. The raw report listed no warnings. Both emitted 10,019 C bytes and 33,432 native bytes. The last check doubling ratios were 1.317 and 1.340. Peak RSS was 2,818,048 bytes for both large checks and 1,474,560 and 1,458,176 bytes for execution. Individual runtime samples reached 22.3140 and 15.2684 ms. The standard benchmarks omit lists of maps and cannot establish a speedup or measure the cost of retaining projected maps.
+
 ## 0.99.18 Concurrent trap reporting
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.17` under build/base and run `make verify` there (555.05 s). The first candidate sanitizer run stopped at 297.77 s when direct replay of a deterministic case lost its scheduler trace. After restoring direct replay at 4c131d3, `make sanitize` passed in 777.08 s, the following `make verify` in 658.90 s and `python3 tools/release.py --gate` in 6.67 s. Each completed full suite reported three existing probe.c warnings about redefining memcpy. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host.
