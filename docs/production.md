@@ -4,7 +4,7 @@ section: ROADMAP
 ---
 # What earns Arnie 1.0?
 
-The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 279 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
+The compiler must build itself, developers must be able to ship real applications and upgrades must be predictable. The [full milestone queue](https://github.com/kludw/arnie/tree/main/milestones) contains 289 briefs, starting with records. These are proposed release targets. See [history](./history.html) for shipped features.
 
 Follow the [C-led roadmap](./roadmap.html) with the mixed compiler, handwritten C checker and emitter, and C bootstrap throughout. Independent builds remain optional. Each feature builds on its predecessor. The final compatibility decision is separate.
 
@@ -28,7 +28,7 @@ Explore the [40 standard library milestones](./stdlib.html) interleaved with too
 | 0.80–0.85 | Test replay and shrinking, coverage, controlled time, profiling, execution traces and resilient caches. |
 | 0.86–0.92 | Native distribution on Apple silicon, restricted C bindings, a 10,000-module workload, sustained service tests and application comparisons with Go and C. |
 | 0.93–0.99 | Compatibility reports, migration tools, verified packages, an independent conformance suite and two release candidates. |
-| 0.99.1–0.99.101 | [Issue fixes and follow-up work](./issues.html) covering language rules, services, standard libraries and performance. |
+| 0.99.1–0.99.111 | [Issue fixes and follow-up work](./issues.html) covering language rules, services, standard libraries and performance. |
 | 1.0.0 | An explicit maintainer decision after clean builds, upgrades, rollback drills and a published support policy. |
 
 ## Evidence before expansion
