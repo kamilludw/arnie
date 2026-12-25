@@ -74,6 +74,7 @@ static const char *type_name(Type t) {
         char *name = names[slot ^= 1];
         if (t >= SET) snprintf(name,76,"{%s}",type_name(t-SET));
         else if (t >= MAP) snprintf(name,76,"{string: %s}",type_name(t-MAP));
+        else if (t >= MAP_LIST) snprintf(name,76,"[{string: %s}]",type_name(t-MAP_LIST));
         else snprintf(name,76,"[%s]",type_name(t-LIST));
         return name;
     }
@@ -432,6 +433,7 @@ static void order_records(void) {
                 if (t < 0) t = wrapped(t);
                 else if (t >= SET) t -= SET;
                 else if (t >= MAP) t -= MAP;
+                else if (t >= MAP_LIST) t -= MAP_LIST;
                 else if (t >= LIST) t -= LIST;
                 if (t < RECORD) continue;
                 Record *child = &records[t-RECORD];
@@ -634,7 +636,10 @@ static void collect_records(void) {
     emit_assets();
     order_records();
     if (has_lists || has_maps) {
-        emit("static void element_arc(int type,void *item,int retain){switch(type){\n");
+        emit("static void element_arc(int type,void *item,int retain){");
+        if (has_maps && has_lists)
+            emit("if(type>=%d && type<%d){arcMap(*(Map *)item,retain);return;}",MAP,SET);
+        emit("switch(type){\n");
         emit("case %d: case %d: arc(*(String **)item,retain); break;\n",STR,BYTES);
         for (int i=0; i<record_count; i++)
             if (records[i].managed)

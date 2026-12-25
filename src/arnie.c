@@ -535,7 +535,12 @@ static void name(char *buf) { identifier(buf,false,false); }
 
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
-enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP = 1<<29, SET = MAP+LIST, CALLBACK = 1<<30, ABSENT = -1-VOID };
+enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP_LIST = LIST+LIST/2,
+       MAP = 1<<29, SET = MAP+LIST, CALLBACK = 1<<30, ABSENT = -1-VOID };
+// Reserve the upper half of the list range for string maps. The low bits
+// identify the value type, including nominal types in imported modules.
+static Type list_type(Type item) { return item >= MAP ? MAP_LIST+(item-MAP) : LIST+item; }
+static Type list_element(Type t) { return t >= MAP_LIST ? MAP+(t-MAP_LIST) : t-LIST; }
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 typedef struct { Type type; int id; bool known; int assertion_guard; int64_t value; Span at; int fact; bool local_handle; } Value;
@@ -1372,7 +1377,7 @@ static void binding(bool mut) {
             if (mut || t.type != VOID) fail(10,"use an untyped STAY HERE for a queue");
             if (!take("(")) fail(5,"expected '(' after task.queue");
             Value xs = read_value(expr(1));
-            if (xs.type < LIST || xs.type >= MAP || managed(xs.type-LIST))
+            if (xs.type < LIST || xs.type >= MAP || managed(list_element(xs.type)))
                 diagnostic(10,xs.at,none,"expected a list of unmanaged items");
             if (!take(",")) fail(21,"expected queue capacity after list");
             Value capacity = read_value(expr(1));
@@ -1382,7 +1387,7 @@ static void binding(bool mut) {
             if (!take(")")) fail(5,"missing closing parenthesis");
             int id = ++temp;
             emit("TaskQueue q%d={0}; queueOpen(&q%d,v%d,v%d);\n",id,id,xs.id,capacity.id);
-            push_local(s,(Local){.v={.type=xs.type-LIST,.id=id,.at=decl},.queue=true});
+            push_local(s,(Local){.v={.type=list_element(xs.type),.id=id,.at=decl},.queue=true});
             return;
         }
         bool child = take("child");

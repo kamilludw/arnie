@@ -1,4 +1,8 @@
-// A list type is LIST plus a non-optional scalar or nominal type index.
+// A map literal can use the annotated list or its first item to type {}.
+static Type map_context(Type list) {
+    return list >= MAP_LIST && list < MAP ? list_element(list) : VOID;
+}
+
 static Value list_literal(Type context) {
     int slot = -1;
     Value a = {.type=context,.id=++temp};
@@ -8,11 +12,11 @@ static Value list_literal(Type context) {
     } else {
         bool first = true;
         do {
-            Value item = read_value(expr(1));
-            if (item.type >= LIST) fail(10,"nested lists are unsupported");
+            Value item = read_value(expected_expr(1,map_context(a.type)));
+            if (item.type >= LIST && (item.type < MAP || item.type >= SET)) fail(10,"nested lists are unsupported");
             if (interface_type(item.type)) fail(10,"expected a concrete element type");
-            if (first) a.type = LIST+item.type;
-            if (a.type != LIST+item.type) mismatch(10,item,a.type-LIST,none,"inconsistent list element");
+            if (first) a.type = list_type(item.type);
+            if (a.type != list_type(item.type)) mismatch(10,item,list_element(a.type),none,"inconsistent list element");
             int next = ++temp;
             emit("List v%d = list_append(v%d,&v%d,sizeof v%d,%d);\n",
                  next,a.id,item.id,item.id,item.type);
@@ -64,8 +68,8 @@ static Value list_builtin(Type context, char *start) {
     }
     if (update) {
         if (!take(",")) fail(21,put ? "expected element after index" : "expected element after list");
-        item = read_value(expr(1));
-        if (item.type != a.type-LIST) mismatch(10,item,a.type-LIST,none,"wrong element type");
+        item = read_value(expected_expr(1,map_context(a.type)));
+        if (item.type != list_element(a.type)) mismatch(10,item,list_element(a.type),none,"wrong element type");
     }
     if (!take(")")) fail(21,"expected ')' after list arguments");
     if (put) {
@@ -81,7 +85,8 @@ static Value list_builtin(Type context, char *start) {
 }
 
 static Value list_item(Value a, int index) {
-    Value v = {.type=a.type-(a.type >= SET ? SET : a.type >= MAP ? MAP : LIST),.id=++temp};
+    Type item = a.type >= SET ? a.type-SET : a.type >= MAP ? a.type-MAP : list_element(a.type);
+    Value v = {.type=item,.id=++temp};
     emit("%s v%d; memcpy(&v%d,v%d.store->items+v%d*sizeof v%d,sizeof v%d);\n",
          ctype_name(v.type),v.id,v.id,a.id,index,v.id,v.id);
     return v;
@@ -102,10 +107,19 @@ static Value subscript(Value a, char *start) {
     if (!take("]")) fail(5,"expected ']' after subscript");
     Span at = expression(start);
     list_bounds(a,lo,hi,slice,at);
-    if (!slice) return list_item(a,lo.id);
+    if (!slice) {
+        Value item = list_item(a,lo.id);
+        // A shared list owns each map once, even with many child readers.
+        if (has_tasks && item.type >= MAP) {
+            ownership(item,true);
+            temporary(item);
+        }
+        return item;
+    }
+    Type item = list_element(a.type);
     Value v = {.type=a.type,.id=++temp};
     emit("List v%d = list_copy(v%d,v%d,v%d,v%d-v%d,sizeof(%s),%d);\n",
-         v.id,a.id,lo.id,hi.id,hi.id,lo.id,ctype_name(a.type-LIST),a.type-LIST);
+         v.id,a.id,lo.id,hi.id,hi.id,lo.id,ctype_name(item),item);
     temporary(v);
     return v;
 }
@@ -170,7 +184,7 @@ static ListStage list_stage(Type item) {
 }
 
 static Value list_order(Value a, bool search) {
-    Type item = a.type-LIST;
+    Type item = list_element(a.type);
     if (item >= VOID) fail(10,"list callbacks require scalar elements");
     if (!take("(")) fail(4,"expected list operation");
     Value target = {0};
@@ -221,7 +235,7 @@ static Value list_chain(Value a) {
     // Bound planning storage independently of source chain length.
     ListStage stages[8];
     size_t n = 0;
-    Type item = a.type-LIST;
+    Type item = list_element(a.type);
     for (;;) {
         ListStage stage = stages[n++] = list_stage(item);
         if (stage.map) item = stage.result.type;
@@ -289,7 +303,7 @@ static Value bounded_workers(void) {
     if (!f) diagnostic(7,at,none,"expected a local worker function");
     binding_site(at,f->decl,true);
     if (f->effect) diagnostic(18,at,f->decl,"worker must be pure");
-    if (!worker_signature(f) || f->params[0].type != xs.type-LIST)
+    if (!worker_signature(f) || f->params[0].type != list_element(xs.type))
         diagnostic(10,at,f->decl,"expected a worker taking one matching item and returning an unmanaged enum");
     if (!take(")")) fail(21,"expected ')' after worker function");
     Value out = {.id=++temp,.type=LIST+f->result};

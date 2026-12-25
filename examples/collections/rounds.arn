@@ -1,0 +1,9 @@
+IT'S SHOWTIME
+    LIQUID METAL ROUNDS: [{string: int}] = []
+    ROUNDS = list.append(ROUNDS, {"red": 5})
+    STAY HERE BEFORE = ROUNDS
+    ROUNDS = list.put(ROUNDS, 0, map.put(ROUNDS[0], "red", 8))
+    REPEAT SCORE in BEFORE[0]
+        TALK TO THE HAND SCORE
+    REPEAT SCORE in ROUNDS[0]
+        TALK TO THE HAND SCORE

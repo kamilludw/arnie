@@ -46,15 +46,16 @@ static void write_type(FILE *out, Type t) {
         fprintf(out,"\"%s\"",type_name(t));
         return;
     }
-    bool map = t >= MAP, list = !map && t >= LIST;
+    bool list = t >= LIST && t < MAP;
+    if (list) t = list_element(t);
+    bool map = t >= MAP;
     if (map) t -= MAP;
-    if (list) t -= LIST;
-    fprintf(out,"\"%s",map ? "{string: " : list ? "[" : "");
+    fprintf(out,"\"%s%s",list ? "[" : "",map ? "{string: " : "");
     if (t >= RECORD && t != io_error) {
         const char *owner = symbol_module(records[t-RECORD].decl);
         if (strcmp(owner,".")) fprintf(out,"%s.",owner);
     }
-    fprintf(out,"%s%s\"",type_name(t),optional ? "?" : map ? "}" : list ? "]" : "");
+    fprintf(out,"%s%s%s\"",type_name(t),optional ? "?" : map ? "}" : "",list ? "]" : "");
 }
 
 static void write_signature(FILE *out, Function *f) {

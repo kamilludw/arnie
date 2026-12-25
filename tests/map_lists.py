@@ -66,6 +66,7 @@ IT'S SHOWTIME
     TALK TO THE HAND A
     TALK TO THE HAND B
     TALK TO THE HAND map.length(XS[0])
+    TALK TO THE HAND XS[0]["b"] == NO CHANCE
     TALK TO THE HAND task.workers(XS, 2, SIZE)[0] == RESULT.COUNT(1)
 """
 
@@ -93,11 +94,11 @@ with tempfile.TemporaryDirectory() as directory:
     symbols = json.loads(subprocess.check_output([compiler, "context", path, "--name", "COPY"]))["symbols"]
     assert symbols[0]["params"][0]["type"] == "[{string: CARD}]", symbols
     assert symbols[0]["results"] == ["[{string: CARD}]"], symbols
-    expected = ["11", "22", "1", "AFFIRMATIVE"]
+    expected = ["11", "22", "1", "AFFIRMATIVE", "AFFIRMATIVE"]
     assert generated(tasks, expected).count(" call thread\n") == 2
     trace = generated(tasks, expected, "-DARNIE_DETERMINISTIC", "-DARNIE_ARC_STATS", "-DARNIE_MAP_STATS")
     assert trace.count(" call inline\n") == 2, trace
-    # Two initial probes and four per child (miss, copy, insert, read).
+    # One initial insert, four probes per child and a final parent miss.
     assert "growths=1 probes=10 max_probe=1" in trace.splitlines(), trace
 
     for binding, error in [
@@ -124,3 +125,32 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_text("IT'S SHOWTIME\n    STAY HERE XS: [{string: int}] = []\n    STAY HERE _ = XS[0]\n")
     bad = subprocess.run([compiler, "run", path], capture_output=True, text=True)
     assert (bad.returncode, bad.stderr) == (1, "line 3: list range out of bounds\n"), bad
+
+    # Keep ordinary checks in force through an element expression.
+    for source, error in [
+        ("""IT'S SHOWTIME
+    STAY HERE XS = [{"a": 1}]
+    TALK TO THE HAND XS[0]["a"]
+""", "E010: check against NO CHANCE"),
+        ("""IT'S SHOWTIME
+    REPEAT ROW in [{"a": 1}]
+        TALK TO THE HAND map.length(ROW)
+    TALK TO THE HAND map.length(ROW)
+""", "E007: unknown local"),
+        ("""IT'S SHOWTIME
+    STAY HERE Q = task.queue([{"a": 1}], 1)
+""", "E010: expected a list of unmanaged items"),
+        ("""DO IT LEARN IT WELL MARK() int
+    TALK TO THE HAND 1
+    TAKE IT BACK 1
+
+LEARN IT WELL GET() [{string: int}]
+    TAKE IT BACK [{"x": MARK()}]
+
+IT'S SHOWTIME
+    TALK TO THE HAND list.length(GET())
+""", "E018: pure function"),
+    ]:
+        path.write_text(source)
+        bad = subprocess.run([compiler, "check", path], capture_output=True, text=True)
+        assert bad.returncode == 1 and error in bad.stderr, (source, bad)
