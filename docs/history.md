@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.22 · SQLite connection policies
+
+[Choose foreign key enforcement and a busy timeout](./guide.html#choose-sqlite-connection-policies) with ioSqlOpenWith on either native driver. The last argument selects strict quoting. Use 0–2,147,483,647 milliseconds for SQLite lock waits. Legacy openers and new pool connections keep the system foreign key default and no initial busy wait. There are no changes to syntax, CLI forms, error variants, public IR or the independent compiler.
+
+Run `make`, `build/arnie run examples/database/policies.arn`, `sh tests/milestones/0.99.22.sh "$PWD/build/arnie"` and `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09922-sqlite-connection-policies).
+
 ## 0.99.21 · Strict SQLite identifiers
 
 [Catch misspelled SQLite columns](./guide.html#catch-misspelled-sqlite-columns) with ioSqlOpenStrict on either native driver. Double quotes now refer to identifiers in queries and schema expressions on that connection. Use single quotes for string literals. Existing ioSqlOpen and pool calls retain the host default, which can silently accept a misspelled name as data. Choose strict mode again on reopen. Syntax, CLI forms, error variants, public IR and independent compiler support are unchanged.

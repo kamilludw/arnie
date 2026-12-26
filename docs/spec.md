@@ -1184,6 +1184,7 @@ These native host calls require an effectful context. Evaluate arguments once fr
 |---|---|---|
 | ioSqlOpen(string) | int pair | Open or create a local read/write database, or use `:memory:` for a private in-memory database. |
 | ioSqlOpenStrict(string) | int pair | Open as with ioSqlOpen and disable double-quoted string literals for queries, writes and schema definitions on this connection. |
+| ioSqlOpenWith(string, bool, int, bool) | int pair | Open with a path, foreign key enforcement switch, busy timeout in milliseconds and strict quoting switch, in that order. |
 | ioSqlExec(int, string) | single | Execute one statement on the database without parameters or result columns. This includes `begin`, `commit` and `rollback` on the same connection. |
 | ioSqlPrepare(int, string) | int pair | Prepare one statement on the database. The first result is a statement handle. |
 | ioSqlBindInt(int, int, int), ioSqlBindText(int, int, string) | single | Bind a signed 64-bit integer or copied UTF-8 text by statement and one-based parameter index. |
@@ -1193,6 +1194,12 @@ These native host calls require an effectful context. Evaluate arguments once fr
 | ioSqlInt(int, int), ioSqlText(int, int) | int or string pair | Copy a column of the exact SQLite storage class INTEGER or TEXT. |
 
 ioSqlOpen and ioSqlPool retain SQLite's system defaults, which may allow an unresolved double-quoted identifier to become a string literal. Choose ioSqlOpenStrict on every open to disable that fallback. SQLite still resolves quoted identifiers and accepts single-quoted data. An unresolved column such as `"naem"` in `SELECT "naem" FROM people` yields Open during statement compilation when people has only a name column. Failure to configure either strict setting also yields Open and closes the new connection. The settings do not persist in the database file or change other connections. There is no strict pool option.
+
+ioSqlOpenWith sets foreign key enforcement on for AFFIRMATIVE and off for NEGATIVE. The final switch selects ioSqlOpenStrict quoting for AFFIRMATIVE or system quoting for NEGATIVE. These are initial connection settings. They do not change other connections or validate existing rows retroactively. A failure to apply a setting closes the new connection and yields Open without publishing a handle.
+
+The busy timeout must be 0–2,147,483,647 milliseconds. Other values yield Argument before opening the path. Zero disables busy waiting. A positive value asks SQLite to retry a busy lock until it has slept for the requested time. SQLite can decline a retry to avoid deadlock. Each lock conflict can wait separately and scheduling can extend elapsed time. This is no deadline for the entire statement. A remaining busy error follows ordinary error rules (Open during preparation, Read or Write during execution). Foreign key violations during writes yield Write.
+
+ioSqlOpen, ioSqlOpenStrict and fresh ioSqlPool connections inherit the system SQLite foreign key default, commonly disabled, and start with no busy handler. SQL can change session settings. Reopening starts fresh.
 
 A valid `ALTER TABLE ADD COLUMN` has no application result columns, including on STRICT tables and when the new column has a CHECK constraint. SQLite validates existing rows. A failed check during execution yields Write and leaves the original schema intact. Parameters and statements with result columns, including writes with `RETURNING` even when no rows match, yield Argument from ioSqlExec before stepping.
 
@@ -1204,7 +1211,7 @@ Connections and statements share stream IDs, cleanup on return and ioClose. Clos
 * Argument covers wrong or stale handles, invalid state or index, missing bindings, excess slots, an empty statement, embedded SQL NUL and non-whitespace after the first complete statement. SQL and bound text byte counts must fit signed 32-bit lengths. SQLite may impose lower limits.
 * Encoding covers NULL or a mismatched storage class on a typed read, and invalid UTF-8. REAL and BLOB have no typed accessors. Read or Write covers execution and finalization failures according to SQLite's read-only classification. Binding failures inside SQLite yield Write.
 
-Mixed and bootstrap builds use system SQLite. Link emitted C with `-lsqlite3` when enabled. The independent compiler and public IR omit these calls. There is no automatic retry or statement reset.
+Mixed and bootstrap builds use system SQLite. Link emitted C with `-lsqlite3` when enabled. The independent compiler and public IR omit these calls. Arnie never replays a failed statement or resets it automatically.
 
 ### SQLite connection pools
 

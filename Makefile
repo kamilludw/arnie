@@ -105,6 +105,11 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.22.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.22.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/database/policies.arn --check
+	build/arnie run examples/database/policies.arn | cmp - tests/output/policies.txt
+	build/bootstrap run examples/database/policies.arn | cmp - tests/output/policies.txt
 	sh tests/milestones/0.99.21.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.21.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/database/identifiers.arn --check

@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.22 SQLite connection policies
+
+Run `sh tests/milestones/0.99.22.sh "$PWD/build/arnie"`, check formatting and output for examples/database/policies.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. Both tagged drivers reported E004 at 2:26 for ioSqlOpenWith. Both candidates rejected orphan inserts with Write.
+
 ## 0.99.21 Strict SQLite identifiers
 
 Run `sh tests/milestones/0.99.21.sh "$PWD/build/arnie"`, check formatting and output for examples/database/identifiers.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. Together these checks took 2.37 s on Darwin arm64. Both tagged drivers reported E004 at 2:26 for ioSqlOpenStrict. Both candidates rejected the misspelled column with IoError.Open. The adapter checks the regular opener against a direct system SQLite query. Under ASan and UBSan the strict opener rejected misspellings in CHECK and UPDATE on a reopened file, preserved O'Neil in the correctly quoted column and left zero live ARC bytes.

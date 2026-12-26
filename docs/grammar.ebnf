@@ -392,7 +392,7 @@ DEDENT      = ? pop one indentation level ? ;
 (* SQL, including ALTER TABLE ADD COLUMN, is an ordinary string argument.
    SQLite parses its contents at runtime. *)
 (* ioSqlPool, ioSqlRequest and ioSqlCheckout use guarded two-result calls. *)
-(* ioSqlOpen, ioSqlOpenStrict, ioSqlPrepare, ioSqlStep, ioSqlNull, ioSqlInt and ioSqlText
+(* ioSqlOpen, ioSqlOpenStrict, ioSqlOpenWith, ioSqlPrepare, ioSqlStep, ioSqlNull, ioSqlInt and ioSqlText
    use guarded two-result calls. ioSqlExec, ioSqlBindInt, ioSqlBindText
    and ioSqlBindNull use ordinary single-result calls returning IoError?. *)
 
