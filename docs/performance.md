@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.32 SHA-256 digests
+
+At 93b9285 both tagged drivers emitted the unchanged control bytes and rejected bytes.sha256 at 2:30 with E004. At f7403c5 run `sh tests/milestones/0.99.32.sh "$PWD/build/arnie"`, `python3 tests/sha256.py build/arnie` and check formatting and output for examples/binary/sha256.arn. Repeat with build/bootstrap. Both sets together took 1.45 s. Each driver matched the [RFC 6234 vectors](https://www.rfc-editor.org/rfc/rfc6234.html) for abc, a 56-byte input and one million copies of a. The comparison with Python hashlib also covers empty and binary inputs through 65,537 bytes. Each generated ASan/UBSan program reported zero live ARC bytes.
+
 ## 0.99.31 Bounded request concurrency
 
 On Darwin arm64, run `make verify` in a fresh archive of v0.99.30. It took 305.05 s and reported three existing memcpy macro redefinition warnings in probe.c. Both tagged drivers rejected the new call with E004 at 23:24. With the old call, the second client timed out until the first signalled EOF. The unchanged regression on bd3153e completed the second response before signalling EOF. The two-driver regression and isolation checks took 1.51 s together, including native and ASan/UBSan builds. These barrier checks establish overlap without measuring throughput.

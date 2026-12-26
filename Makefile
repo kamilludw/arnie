@@ -121,6 +121,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.32.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.32.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/sha256.py build/arnie
+	python3 tests/sha256.py build/bootstrap
+	build/arnie fmt examples/binary/sha256.arn --check
+	build/arnie run examples/binary/sha256.arn | cmp - tests/output/sha256.txt
+	build/bootstrap run examples/binary/sha256.arn | cmp - tests/output/sha256.txt
 	sh tests/milestones/0.99.31.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.31.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/http_parallel.py build/arnie

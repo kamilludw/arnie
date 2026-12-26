@@ -177,7 +177,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.31 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.32 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -190,12 +190,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.30 | tar -xf - -C "$previous"
+git archive v0.99.31 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.31, installs 0.99.30 and checks that an install over the occupied name fails. It then removes 0.99.30, installs 0.99.31, checks that the compiler refuses to overwrite itself and restores 0.99.30. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.32, installs 0.99.31 and checks that an install over the occupied name fails. It then removes 0.99.31, installs 0.99.32, checks that the compiler refuses to overwrite itself and restores 0.99.31. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -248,16 +248,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.31). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.32). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.31.tar.gz alongside provenance-0.99.31.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.32.tar.gz alongside provenance-0.99.32.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.31.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.32.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.31.json
+build/arnie provenance . --verify ../provenance-0.99.32.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -265,8 +265,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.31.json
-build/arnie provenance . --verify ../provenance-0.99.31.json
+build/arnie provenance . > ../provenance-0.99.32.json
+build/arnie provenance . --verify ../provenance-0.99.32.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -278,7 +278,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.31.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.32.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -1610,6 +1610,20 @@ IT'S SHOWTIME
 
 The program prints `2024-02-29T23:30:00.000Z` and three lines of `AFFIRMATIVE`. For real readings, call `time.wall()` and `time.monotonic()` in the entry point or a DO IT function. Check each result against NO CHANCE before using it. Use wall milliseconds for dates and monotonic milliseconds for TICK. Keep the samples separate so the same timer logic works with real or simulated clocks.
 
+## Compute a SHA-256 digest
+
+Run `build/arnie run examples/binary/sha256.arn`. Pass the exact bytes to `bytes.sha256`. For text, use `bytes.encode` to get UTF-8 bytes. Convert the result to hex only when you need a printable string.
+
+```text
+IT'S SHOWTIME
+    STAY HERE DIGEST = bytes.sha256(bytes.encode("abc"))
+    STAY HERE HEX = bytes.baseEncode(DIGEST, "hex")
+    WHAT IF THIS IS A DREAM HEX != NO CHANCE
+        TALK TO THE HAND HEX
+```
+
+The example prints `ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad`. Compare it with the first field of `printf abc | shasum -a 256`. A trailing newline would change the digest.
+
 ## Encode a URL-safe token
 
 Run `build/arnie run examples/binary/token.arn`. These two bytes would encode as `+/8=` in standard Base64. Choose `base64urlraw` for a token with URL-safe characters and no padding.
@@ -2813,6 +2827,8 @@ Explicit exit takes one int in 0 through 255. An out-of-range value reports a ru
 The mixed compiler and bootstrap accept one or two untyped targets in a collection loop. A discarded target cannot be read. Use SCREAMING_SNAKE_CASE for each named target. Loop discards are outside the optional independent compiler profile.
 
 Release candidate two targets Apple silicon with macOS 15 or newer. Check, run, build, emit-c and explain support up to 10,000 reachable files and 10,000 modules. Other graph commands retain a 128-file limit. Declaration storage is limited to 64 MiB. Both native compilers share the C checker and emitter. Agreement on the samples cannot establish compatibility for every project. `tests/candidate.py` switches build tools with fresh project state. `tests/recovery.py` tests installation, upgrade and rollback of both native package formats in private temporary homes. Neither test covers existing databases or a downgrade of persisted data.
+
+The mixed compiler and bootstrap support `bytes.sha256` on macOS. The entire input must fit in memory. There is no streaming digest API. The independent compiler and public IR omit this call.
 
 Mailbox lists on the mixed compiler and bootstrap allow 1–2,048 entries. Input and canonical output each fit in 16,384 bytes of printable ASCII. Reject groups, comments, header folding, quoted local parts and encoded display names. The result is an unfolded value. Mail transport line limits still apply.
 

@@ -1,0 +1,5 @@
+IT'S SHOWTIME
+    STAY HERE DIGEST = bytes.sha256(bytes.encode("abc"))
+    STAY HERE HEX = bytes.baseEncode(DIGEST, "hex")
+    WHAT IF THIS IS A DREAM HEX != NO CHANCE
+        TALK TO THE HAND HEX

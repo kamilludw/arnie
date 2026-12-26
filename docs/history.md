@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.32 · SHA-256 digests
+
+[Compute a SHA-256 digest](./guide.html#compute-a-sha-256-digest) on the native mixed compiler and bootstrap. The pure call bytes.sha256 accepts one in-memory byte buffer and returns 32 raw bytes using macOS CommonCrypto. Existing source and CLI behavior under the proposed native contracts is unchanged. The independent compiler and public IR retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.32.sh "$PWD/build/arnie"`, `python3 tests/sha256.py build/arnie` and `build/arnie run examples/binary/sha256.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09932-sha-256-digests).
+
 ## 0.99.31 · Bounded request concurrency
 
 [Serve two requests in parallel](./guide.html#serve-two-requests-in-parallel) on the native mixed compiler and bootstrap. ioHttpServeParallel permits 1–32 occupied slots with private request and handle state. Both body limits are 65,536 bytes. Cancellation is cooperative. A blocked callback can delay shutdown. Existing servers retain serial handlers. The proposed native contracts, syntax, CLI, independent builds and public IR have no incompatible changes.
