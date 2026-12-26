@@ -22,7 +22,7 @@ static bool native_profile, execution_trace, has_exit, has_listener, has_paralle
 #define CONSTANT_KEYWORD "JUDGMENT DAY IS INEVITABLE"
 #define EXIT_KEYWORD "HASTA LA VISTA, BABY"
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_media, has_cookies, has_mail, has_html, has_regex, has_fields, has_raster, has_ip, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_points, has_text, has_table, has_quote, has_urls, has_media, has_cookies, has_mail, has_html, has_regex, has_fields, has_raster, has_ip, has_sha256, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -320,7 +320,7 @@ static void next_line(void) {
             if (!strncmp(cur,EXIT_KEYWORD,sizeof EXIT_KEYWORD-1)) has_exit = true;
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_sha256 || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_priority || !has_zones || !has_random) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -350,6 +350,7 @@ static void next_line(void) {
                     !strncmp(p,"bitXor",6) || !strncmp(p,"bitNot",6))) has_bits = true;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
                 if (!has_decimal && numeric_call(p,true)) has_decimal = true;
+                if (!strncmp(p,"sha256",6)) has_sha256 = true;
                 if (!strncmp(p,"baseEncode",10) || !strncmp(p,"baseDecode",10))
                     has_lists = has_bases = true;
                 if (!strncmp(p,"raster",6)) has_raster = has_optional = true;
@@ -903,6 +904,7 @@ static Value builtin(Type scope, char *start) {
         {BYTES,"split","byte_split",LIST+BYTES,{BYTES,BYTES},2,false,true},
         {BYTES,"concat","concat",BYTES,{BYTES,BYTES},2,false,true},
         {BYTES,"fromInt","octet",BYTES,{INT},1,true,true},
+        {BYTES,"sha256","bytes_sha256",BYTES,{BYTES},1,false,true},
         {BYTES,"baseEncode","base_encode",-1-STR,{BYTES,STR},2,false,true},
         {BYTES,"baseDecode","base_decode",-1-BYTES,{STR,STR},2,false,true},
         {BYTES,"baseEncodeChunks","base_encode_chunks",-1-STR,{LIST+BYTES,STR},2,false,true},
