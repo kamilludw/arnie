@@ -82,3 +82,31 @@ class Corpus(unittest.TestCase):
             source = "bad.arn" if fault == "rejection" else "02.arn"
             with self.subTest(fault=fault), self.assertRaisesRegex(AssertionError, source):
                 self.exercise(fault)
+
+    def test_failed_batch_drains_before_removing_outputs(self):
+        ready = threading.Event()
+        finished = threading.Event()
+        cleaned = threading.Event()
+        cleanup = tempfile.TemporaryDirectory.cleanup
+
+        def record_cleanup(folder):
+            cleaned.set()
+            cleanup(folder)
+
+        def build(folder, source):
+            if source.stem == "0":
+                self.assertTrue(ready.wait(5))
+                raise RuntimeError("first worker failed")
+            ready.set()
+            if not cleaned.wait(0.1):
+                finished.set()
+
+        self.addCleanup(setattr, tempfile.TemporaryDirectory, "cleanup", cleanup)
+        self.addCleanup(setattr, runner, "compile_profiles", runner.compile_profiles)
+        self.addCleanup(setattr, Path, "rglob", Path.rglob)
+        tempfile.TemporaryDirectory.cleanup = record_cleanup
+        runner.compile_profiles = build
+        Path.rglob = lambda folder, pattern: [folder / "0.arn", folder / "1.arn"]
+        with tempfile.TemporaryDirectory() as root, self.assertRaisesRegex(RuntimeError, "first worker"):
+            runner.corpus(Path(root))
+        self.assertTrue(finished.is_set(), "removed batch outputs while another build was running")
