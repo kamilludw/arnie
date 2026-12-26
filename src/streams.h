@@ -46,6 +46,7 @@ static int64_t ioSerial;
 
 // Callers check exhaustion before acquiring the underlying resource.
 static int64_t ioNewId(void) {
+    if (ioSerial == INT64_MAX) return 0;
     ioSerial = arnie_runtime_next(ioSerial);
     return ioSerial;
 }

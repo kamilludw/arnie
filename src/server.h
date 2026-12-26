@@ -254,15 +254,13 @@ static IoResult ioHttpTestLimited(String *request, int cancelled, int64_t input,
     size_t buffer = serverBuffer(input,output);
     if (currentRequest || !buffer || request->length > 8192+(size_t)input)
         return (IoResult){&ioEmpty,ioArgumentError};
-    if (ioSerial == INT64_MAX) return (IoResult){&ioEmpty,ioOpenError};
     Exchange *r = calloc(1,sizeof *r+buffer);
-    if (!r) return (IoResult){&ioEmpty,ioOpenError};
+    if (!r || !(r->id = ioNewId())) { free(r); return (IoResult){&ioEmpty,ioOpenError}; }
     r->fd = -1;
     r->data = (char *)(r+1);
     r->requestLimit = (size_t)input;
     r->responseLimit = (size_t)output;
     r->cancelled = cancelled;
-    r->id = ioNewId();
     r->used = request->length;
     memcpy(r->data,request->bytes,r->used);
     serverDispatch(r,0,handler,0);
@@ -310,7 +308,7 @@ typedef struct {
 
 static void *serverWork(void *arg) {
     ServerWorker *w = arg;
-    w->result = serverReply(w->slot,w->handler);
+    w->result = tcpNow() >= w->slot->end ? -1 : serverReply(w->slot,w->handler);
     w->code = programExit;
 #ifdef ARNIE_HTTP_TESTING
     w->line = exitLine;
