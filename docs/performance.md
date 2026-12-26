@@ -49,6 +49,25 @@ At 462ab70, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.06 s. Nin
 
 Both outputs validated. Both emitted 10,019 C bytes and 33,432 native bytes. Compiler size rose from 1,910,376 to 1,910,408 bytes. The last check doubling ratios were 1.408 and 1.409. The report contained no timing warnings. These workloads omit HTTP and cannot measure header lookup costs.
 
+### Verification scheduling
+
+Run `python3 -B tests/build_profiles.py build/arnie --manifest --corpus` after building. The serial pass at 035ac5c took 130.23 s. The first four-worker pass took 85.54 s with the same 272 matching programs and 19 matching rejections. Each worker compiles both profiles for one source into its own directory. Wait for all four sources in a batch before checking outcomes, even when a worker fails. Run programs and replay rejections serially in the original order. Progress prints every 50 sources. At 697a7de the complete sanitizer and verification runs still took 838.89 s and 708.04 s.
+
+After the profile checks, `make test` now runs four groups concurrently. Each group keeps its command order. Historical replay and independent checks share one group. Compare `make -n test` on 697a7de and c9a8b0e with the compilers built. Normalize the temporary historical root, remove the new recursive scheduling command and count each command including duplicates. All 752 matched. Run `python3 -B -m unittest discover -s tests -p 'test_*schedule.py'` and repeat with `test_build_profiles.py` for overlap, execution order, cleanup and injected failures.
+
+The grouped `make sanitize` run took 409.84 s. Its recipes loaded at 514c9de and the package submake warned about closed jobserver descriptors. A focused test reproduced this before c9a8b0e filtered those descriptors for that group. The following `make verify` at c9a8b0e rebuilt after cleanup and passed in 333.84 s, including 77 unit tests. Both runs matched 272 programs and 19 rejections and repeated the three memcpy warnings. Verification had no jobserver warning. `python3 tools/release.py --gate` passed in 6.05 s. These are individual wall times on a shared machine. Parallel tests can use more memory and the timings do not guarantee a deadline.
+
+The paired benchmark at c9a8b0e took 2.03 s with the same compiler hashes and output sizes as the first pair. Both outputs validated. Nine alternating pairs gave the following medians and MADs in milliseconds.
+
+| Workload | 0.99.25 | 0.99.26 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9735 ± 0.0533 | 3.9874 ± 0.0823 |
+| Format 4,000 bindings | 10.8434 ± 0.1210 | 11.1010 ± 0.0832 |
+| Native build | 33.2986 ± 0.2417 | 32.9315 ± 0.2037 |
+| Run recurrence | 9.5843 ± 0.0636 | 9.5867 ± 0.1297 |
+
+The report contained no timing warnings. The slowest recurrence samples were 22.3992 and 15.1435 ms. The benchmark measures neither suite scheduling nor header lookup.
+
 ## 0.99.25 Child process input
 
 Both v0.99.24 drivers rejected ioRunInput at 2:32 with E004. At 038663a run `sh tests/milestones/0.99.25.sh "$PWD/build/arnie"`, then run tests/process_input.py, tests/processes.py and tests/process_deadlines.py with Python 3 and build/arnie. Repeat with build/bootstrap. Together these took 3.90 s. The new probe compiled emitted C under ASan and UBSan, wrote 1 MiB before reading 1 MiB, verified binary input and EOF, rejected a byte over the limit and checked descriptor and direct child cleanup after timeout.
