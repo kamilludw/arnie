@@ -116,6 +116,9 @@ test: build/arnie build/independent
 	build/profiles | cmp - tests/output/profiles.txt
 	$(MAKE) -j4 test-recent test-middle test-older test-history
 
+# Python closes jobserver descriptors before invoking the package and legacy submakes.
+test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
+
 test-recent:
 	sh tests/milestones/0.99.26.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.26.sh "$(CURDIR)/build/bootstrap"
@@ -786,8 +789,6 @@ test-older:
 	python3 tests/callbacks.py build/arnie
 	python3 tests/callbacks.py build/bootstrap
 
-# Python closes the jobserver descriptors before invoking the serial legacy make.
-test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 test-history:
 	python3 tests/historical.py "$(MAKE)" "$(CFLAGS)"
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
