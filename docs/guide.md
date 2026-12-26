@@ -2802,8 +2802,6 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
-Parallel HTTP service admits 1–32 exchanges at a time. Each occupied slot can use an 8 MiB thread stack plus request storage and handler allocations. Time limits require cooperation from the handler. See [parallel service](#serve-two-requests-in-parallel).
-
 Native child input accepts up to 1,048,576 bytes. Capture retains at most 65,536 bytes across standard output and error. An untimed call can wait indefinitely if the child or a descendant holds a pipe open. Timed cancellation targets only the direct child.
 
 Parallel suites and worker stripes report a single fatal error. Other tasks can stop before they finish. Tests and benchmarks keep the failure local to the case and suppress scheduler trace records on the private diagnostic stream.
@@ -2846,7 +2844,7 @@ Ordered form fields require the mixed compiler or bootstrap. The codec accepts U
 
 URL references use ASCII. Encode non-ASCII query keys and values individually. The parser checks component structure only. Applications must validate acceptable schemes, hosts and port ranges separately.
 
-Loopback servers accept GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Allow up to 32 concurrent exchanges, 8,192 request header bytes and by default 65,536 bytes each for request and response bodies. You can [set HTTP body limits](#set-http-body-limits) independently. Handlers run one at a time and must return promptly. Check [server limits](./spec.html#serving-loopback-http) before choosing a budget.
+Loopback servers accept GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Allow up to 32 concurrent exchanges, 8,192 request header bytes and by default 65,536 bytes each for request and response bodies. You can [set HTTP body limits](#set-http-body-limits) independently. Handlers run one at a time by default. With [parallel service](#serve-two-requests-in-parallel), each occupied slot can use an 8 MiB thread stack plus request storage and handler allocations. Time limits require cooperation from the handler. Check [server limits](./spec.html#serving-loopback-http) before choosing a budget.
 
 The HTTP client supports loopback HTTP/1.1 GET only. Keep the target within 4,096 bytes and response headers within 8,192 bytes. Simple chunked responses are supported without extensions or trailers. A deadline covers the whole exchange after connecting. Cancellation takes effect between calls.
 

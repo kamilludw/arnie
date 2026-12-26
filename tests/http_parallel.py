@@ -163,6 +163,30 @@ with tempfile.TemporaryDirectory() as tmp:
         p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
         assert p.returncode == 1 and diagnostic in p.stderr, p
 
+    # Concurrent callbacks borrow one immutable list until every worker joins.
+    captured = source.replace("DO IT LEARN IT WELL SERVE()", '''DO IT LEARN IT WELL COPY(PATH: string, ID: int, ITEMS: [string]) bytes
+    STAY HERE UPDATED = list.put(ITEMS, 0, PATH)
+    TAKE IT BACK REPLY(UPDATED[0], ID)
+
+DO IT LEARN IT WELL SERVE()''')
+    captured = captured.replace("    STAY HERE N, ERR = ioHttpServeParallel",
+                                '    STAY HERE ITEMS = ["port {PORT}"]\n    STAY HERE N, ERR = ioHttpServeParallel')
+    captured = captured.replace("ARG(15000), REPLY)", "ARG(15000), DO IT(P: string, I: int) bytes => COPY(P, I, ITEMS))")
+    captured = captured.replace("    TAKE IT BACK N\n\nIT'S SHOWTIME", '''    WHAT IF THIS IS A DREAM ITEMS[0] != "port {PORT}"
+        TAKE IT BACK -7
+    TAKE IT BACK N
+
+IT'S SHOWTIME''')
+    path.write_text(captured)
+    closure = subprocess.check_output([compiler, "emit-c", path])
+    subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
+                    "-fno-sanitize-recover=all", "-x", "c", "-", "-o", root / "server"], input=closure, check=True)
+    exercise(False, True)
+    exercise(True, True)
+    path.write_text(captured.replace("STAY HERE ITEMS =", "LIQUID METAL ITEMS ="))
+    p = subprocess.run([compiler, "check", path], capture_output=True)
+    assert p.returncode == 1 and b"cannot capture a mutable local" in p.stderr, p
+
     # Optional runtime counters are shared even when user streams are private.
     path.write_text(source.replace("    ioStatus(88)", '''    STAY HERE _ = [ID]
     STAY HERE _ = {"id": ID}
