@@ -154,14 +154,14 @@ with tempfile.TemporaryDirectory() as tmp:
     exercise(False, True)
     exercise(True, True)
     call = "ioHttpServeParallel(1, 2, 3, 4, REPLY)"
-    for expr, code in [(call.replace("REPLY", "0"), "E010"), (call.replace(", REPLY", ""), "E021"),
+    for expr, diagnostic in [(call.replace("REPLY", "0"), "E010"), (call.replace(", REPLY", ""), "E021"),
                        (call, "E020"), (call, "E018")]:
-        statement = ("N" if code == "E020" else "_") + ", _ = " + expr
+        statement = ("N" if diagnostic == "E020" else "_") + ", _ = " + expr
         path.write_text(source.split("IT'S SHOWTIME")[0] + (
             "LEARN IT WELL PURE() int\n    STAY HERE " + statement + "\n    TAKE IT BACK 0\n\nIT'S SHOWTIME\n    TALK TO THE HAND PURE()\n"
-            if code == "E018" else "IT'S SHOWTIME\n    STAY HERE " + statement + "\n"))
+            if diagnostic == "E018" else "IT'S SHOWTIME\n    STAY HERE " + statement + "\n"))
         p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
-        assert p.returncode == 1 and code in p.stderr, p
+        assert p.returncode == 1 and diagnostic in p.stderr, p
 
     # Optional runtime counters are shared even when user streams are private.
     path.write_text(source.replace("    ioStatus(88)", '''    STAY HERE _ = [ID]
@@ -177,3 +177,32 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run(["cc", "-std=c17", "-DARNIE_LIST_STATS", "-DARNIE_MAP_STATS",
                     "-DARNIE_MATCH_STATS", "-DARNIE_DETERMINISTIC", "-fsyntax-only", "-x", "c", "-"],
                    input=measured, check=True)
+
+    # Exercise the last serial and a worker whose budget expired before scheduling.
+    probe = b"#define main generatedMain\n" + code + br"""
+#undef main
+#include <assert.h>
+static int calls;
+static String *observe(String *path, int64_t id) {
+    ++calls;
+    return &ioEmpty;
+}
+int main(void) {
+    HttpHandler handler = {.plain=observe};
+    ioSerial = INT64_MAX-1;
+    assert(ioNewId()==INT64_MAX && !ioNewId() && ioSerial==INT64_MAX);
+    String req = {.bytes="GET / HTTP/1.1\r\nHost: a\r\n\r\n"};
+    req.length = strlen(req.bytes);
+    assert(ioHttpTest(&req,0,handler).r1.present && !calls);
+    int ready[2];
+    assert(!pipe(ready));
+    Exchange expired = {.fd=1,.id=2,.end=0,.target="/",.data="GET"};
+    ServerWorker w = {.slot=&expired,.notify=ready[1],.handler=handler};
+    serverWork(&w);
+    assert(w.result==-1 && !calls);
+    close(ready[0]);
+    close(ready[1]);
+}
+"""
+    subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", root / "probe"], input=probe, check=True)
+    subprocess.run(["./probe"], cwd=root, check=True)
