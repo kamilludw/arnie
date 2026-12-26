@@ -325,7 +325,81 @@ IT'S SHOWTIME
     result = run_checked()
     assert result.stdout == "AFFIRMATIVE\n" * 34, result
 
-    for body, code in [
+    # Read a mixed row, then keep copied values across another step and close.
+    accessors = ("ioSqlType", "ioSqlReal", "ioSqlBlob")
+    lines = ["""DO IT LEARN IT WELL MARK(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+DO IT LEARN IT WELL READ_ROW() bool
+    STAY HERE DB, OPEN = ioSqlOpen(":memory:")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE Q, PREP = ioSqlPrepare(DB, "SELECT NULL, 7, '7', 1.0000000000000002, x'ff0001', x'', 5e-324, -1e308, 1e999 UNION ALL SELECT 0, 0, 0, 0, x'00', 0, 0, 0, 0")
+    WHAT IF THIS IS A DREAM PREP != NO CHANCE
+        TAKE IT BACK NEGATIVE"""]
+
+    def read(call, value="_", error=None):
+        guard = f"ERR_{len(lines)}"
+        lines.append(f"    STAY HERE {value}, {guard} = {call}")
+        if error:
+            lines.append(f"    WHAT IF THIS IS A DREAM {guard} == NO CHANCE")
+            lines.append("        TAKE IT BACK NEGATIVE")
+            lines.append(f"    WHAT IF THIS IS A DREAM {guard} != IoError.{error}")
+        else:
+            lines.append(f"    WHAT IF THIS IS A DREAM {guard} != NO CHANCE")
+        lines.append("        TAKE IT BACK NEGATIVE")
+
+    for name in accessors:
+        read(f"{name}(Q, 0)", error="Argument")
+    read("ioSqlStep(Q)")
+    for name in accessors:
+        for index in (-1, 9, 4294967296):
+            read(f"{name}(Q, {index})", error="Argument")
+        read(f"{name}(DB, 0)", error="Argument")
+    for index, kind in enumerate(("null", "integer", "text", "real", "blob")):
+        read(f"ioSqlType(Q, {index})", f"KIND_{index}")
+        if kind != "real":
+            read(f"ioSqlReal(Q, {index})", error="Encoding")
+        if kind != "blob":
+            read(f"ioSqlBlob(Q, {index})", error="Encoding")
+    read("ioSqlReal(MARK(Q), MARK(3))", "NEXT")
+    read("ioSqlBlob(MARK(Q), MARK(4))", "DATA")
+    read("ioSqlType(MARK(Q), MARK(5))", "KIND")
+    read("ioSqlBlob(Q, 5)", "EMPTY")
+    read("ioSqlReal(Q, 6)", "TINY")
+    read("ioSqlReal(Q, 7)", "LARGE")
+    read("ioSqlReal(Q, 8)", "INF")
+    read("ioSqlStep(Q)")
+    read("ioSqlBlob(Q, 4)", "OTHER")
+    read("ioSqlStep(Q)")
+    for name in accessors:
+        read(f"{name}(Q, 0)", error="Argument")
+    lines.append("    WHAT IF THIS IS A DREAM ioClose(Q) != NO CHANCE\n        TAKE IT BACK NEGATIVE")
+    for name in accessors:
+        read(f"{name}(Q, 0)", error="Argument")
+    lines.append("""    TAKE IT BACK KIND_0 == "null" && KIND_1 == "integer" && KIND_2 == "text" && KIND_3 == "real" && KIND_4 == "blob" && KIND == "blob" && NEXT == 1.0000000000000002 && TINY > 0.0 && TINY / 2.0 == 0.0 && LARGE < -1.0 && LARGE / 2.0 > LARGE && INF > 0.0 && INF / 2.0 == INF && bytes.length(EMPTY) == 0 && bytes.length(OTHER) == 1 && bytes.length(DATA) == 3 && bytes.at(DATA, 0) == 255 && bytes.at(DATA, 1) == 0 && bytes.at(DATA, 2) == 1
+
+IT'S SHOWTIME
+    TALK TO THE HAND READ_ROW()
+""")
+    path.write_text("\n".join(lines))
+    path.write_text(invoke("fmt", "--stdout"))
+    assert invoke("fmt", "--stdout") == path.read_text()
+    result = run_checked()
+    assert result.stdout == "2\n3\n2\n4\n2\n5\nAFFIRMATIVE\n", result
+
+    typed_errors = []
+    for name in accessors:
+        typed_errors.extend([
+            (f'STAY HERE _, _ = {name}("x", 0)', "E010"),
+            (f'STAY HERE _, _ = {name}(1, "x")', "E010"),
+            (f"STAY HERE _, _ = {name}(1)", "E021"),
+            (f"STAY HERE V, E = {name}(1, 0)\n    TALK TO THE HAND V", "E010"),
+            (f"STAY HERE V, E = {name}(1, 0)", "E020"),
+            (f"STAY HERE _, _ = {name}(1, 0)", "E018"),
+        ])
+    for body, code in typed_errors + [
         ('STAY HERE _, _ = ioSqlConstraint("x")', "E010"),
         ("STAY HERE _, _ = ioSqlConstraint()", "E021"),
         ("STAY HERE K, E = ioSqlConstraint(1)\n    TALK TO THE HAND K", "E010"),
