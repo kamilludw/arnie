@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.25 Child process input
+
+Both v0.99.24 drivers rejected ioRunInput at 2:32 with E004. At 038663a run `sh tests/milestones/0.99.25.sh "$PWD/build/arnie"`, then run tests/process_input.py, tests/processes.py and tests/process_deadlines.py with Python 3 and build/arnie. Repeat with build/bootstrap. Together these took 3.90 s. The new probe compiled emitted C under ASan and UBSan, wrote 1 MiB before reading 1 MiB, verified binary input and EOF, rejected a byte over the limit and checked descriptor and direct child cleanup after timeout.
+
+For a separate check, write 4,096 repetitions of bytes 0 through 255 to a file and read it with ioRead. Send it twice with a two-byte capture limit. Have the first child close both outputs, check all bytes in 1,777-byte reads through EOF and exit 42. Have the timed child close stdin, sleep 5 ms, write three bytes to stderr and exit 27. Wrap each driver's emitted C with a SIGPIPE handler and check that it stays installed and waitpid reports ECHILD. Ten runs per driver at -O2 with ASan, UBSan and ARNIE_ARC_STATS took 1.01 s including compilation. All returned the expected statuses, capture lengths and truncation flags with zero live ARC bytes.
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.24` under build/base and run `make verify` there (559.87 s). With the code in ee5c57b, `make sanitize` passed in 591.68 s, the subsequent `make verify` in 453.28 s and `python3 tools/release.py --gate` in 5.90 s. Both candidate suites matched 271 programs and 19 rejections across profiles, one more program than the tag. All three full suites printed three existing probe.c warnings about redefining memcpy. These are single time.monotonic measurements under `caffeinate -i` on a shared host. Tagged verification overlapped part of the sanitizer run.
+
+At ee5c57b, `make bench BASELINE="$PWD/build/base/build/arnie"` passed in 2.14 s. Nine alternating pairs in build/performance.json gave these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.24 | 0.99.25 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0484 ± 0.0682 | 4.1468 ± 0.1125 |
+| Format 4,000 bindings | 11.0923 ± 0.3304 | 11.1430 ± 0.2411 |
+| Native build | 34.8262 ± 0.2403 | 34.8220 ± 0.2578 |
+| Run recurrence | 10.2689 ± 0.4213 | 10.0553 ± 0.1646 |
+
+Both outputs validated. Both emitted 10,019 C bytes and 33,432 native bytes. Compiler size rose from 1,910,344 to 1,910,376 bytes. The report contained no timing warnings. These workloads omit child capture and cannot establish a speedup.
+
 ## 0.99.24 SQLite typed values
 
 Both v0.99.23 drivers rejected ioSqlReal with E004 at 8:36. At 2c15116 the unchanged regression, example formatting and output, and `python3 tests/sqlite_adapter.py build/arnie` repeated with build/bootstrap took 4.11 s together. The adapter compiled emitted C with ASan and UBSan and checked zero live ARC bytes after mixed rows, empty blobs, embedded zeros, subnormal values, infinity and invalid reads.

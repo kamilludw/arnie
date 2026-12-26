@@ -706,7 +706,7 @@ On the native mixed compiler and bootstrap, an IoError match may always list all
 | ioHttpsRequest(string, string, [string], bytes, string, int, int) | (int, bytes, IoError?) | Send a bounded HTTPS request and return the response status and body. |
 | ioHttpsGet(int, string, string, int) | (bytes, IoError?) | Fetch a loopback target using a PEM CA file and a millisecond budget. |
 | ioRunInput([string], [string], bytes, int) | (int, bytes, bool, IoError?) | Feed bounded standard input while draining merged output. |
-| ioRunTimedInput([string], [string], bytes, int, int) | (int, bytes, bool, IoError?) | Apply one millisecond budget to input, capture and child execution. |
+| ioRunTimedInput([string], [string], bytes, int, int) | (int, bytes, bool, IoError?) | Apply a shared deadline in milliseconds to input, capture and child execution. |
 | ioRunTimed([string], [string], int, int) | (int, bytes, bool, IoError?) | Apply a millisecond budget to child execution and merged capture. |
 | ioRun([string], [string], int) | (int, bytes, bool, IoError?) | Run a child synchronously and return status, merged output prefix and truncation flag. |
 | ioLookupEnv(string) | (string, bool, IoError?) | Look up one case-sensitive process environment name. Check the error before reading either result. |
