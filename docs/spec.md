@@ -1190,6 +1190,7 @@ These native host calls require an effectful context. Evaluate arguments once fr
 | ioSqlBindInt(int, int, int), ioSqlBindText(int, int, string) | single | Bind a signed 64-bit integer or copied UTF-8 text by statement and one-based parameter index. |
 | ioSqlBindNull(int, int) | single | Bind SQL NULL at the given parameter index. |
 | ioSqlStep(int) | int pair | Advance a statement. Return 1 for a row and 0 for completion. |
+| ioSqlConstraint(int) | string pair | Read the last execution's constraint kind on a database or statement handle. |
 | ioSqlNull(int, int) | int pair | Test the current row at a zero-based column index. Return 1 for NULL, 0 otherwise. |
 | ioSqlInt(int, int), ioSqlText(int, int) | int or string pair | Copy a column of the exact SQLite storage class INTEGER or TEXT. |
 
@@ -1200,6 +1201,10 @@ ioSqlOpenWith sets foreign key enforcement on for AFFIRMATIVE and off for NEGATI
 The busy timeout must be 0–2,147,483,647 milliseconds. Other values yield Argument before opening the path. Zero disables busy waiting. A positive value asks SQLite to retry a busy lock until it has slept for the requested time. SQLite can decline a retry to avoid deadlock. Each lock conflict can wait separately and scheduling can extend elapsed time. This is no deadline for the entire statement. A remaining busy error follows ordinary error rules (Open during preparation, Read or Write during execution). Foreign key violations during writes yield Write.
 
 ioSqlOpen, ioSqlOpenStrict and fresh ioSqlPool connections inherit the system SQLite foreign key default, commonly disabled, and start with no busy handler. SQL can change session settings. Reopening starts fresh.
+
+ioSqlConstraint reads the most recent ioSqlExec attempt on a live database or the most recent ioSqlStep attempt on a live statement. These histories are independent even on one connection. A new handle, including a fresh lease, starts empty. Repeated reads preserve the detail. Each corresponding attempt replaces it, including a rejected call, and closing the handle discards it. A wrong or stale handle yields Argument.
+
+Return `"unique"`, `"foreign_key"` or `"check"` for SQLite's UNIQUE, FOREIGNKEY or CHECK extended constraint code, respectively. Other SQLITE_CONSTRAINT results, including PRIMARYKEY and NOTNULL, give `"other"`. Return `""` before execution, on success or for any other failure. Only constraint codes reported by SQLite during stepping qualify. SQL text and error messages do not determine the kind. The original IoError and close rules still apply.
 
 A valid `ALTER TABLE ADD COLUMN` has no application result columns, including on STRICT tables and when the new column has a CHECK constraint. SQLite validates existing rows. A failed check during execution yields Write and leaves the original schema intact. Parameters and statements with result columns, including writes with `RETURNING` even when no rows match, yield Argument from ioSqlExec before stepping.
 

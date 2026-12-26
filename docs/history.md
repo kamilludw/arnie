@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.23 · SQLite constraint reporting
+
+[Identify SQLite constraint failures](./guide.html#identify-sqlite-constraint-failures) with ioSqlConstraint after ioSqlExec or ioSqlStep on both native drivers. Read the detail before another attempt on the same handle or before closing it. Only SQLite constraint codes from stepping carry detail. Existing IoError matches, syntax, CLI forms, public IR and independent builds are unchanged.
+
+Run `make`, `build/arnie run examples/database/constraints.arn`, `sh tests/milestones/0.99.23.sh "$PWD/build/arnie"` and `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09923-sqlite-constraint-reporting).
+
 ## 0.99.22 · SQLite connection policies
 
 [Choose foreign key enforcement and a busy timeout](./guide.html#choose-sqlite-connection-policies) with ioSqlOpenWith on either native driver. The last argument selects strict quoting. Use 0–2,147,483,647 milliseconds for SQLite lock waits. Legacy openers and new pool connections keep the system foreign key default and no initial busy wait. There are no changes to syntax, CLI forms, error variants, public IR or the independent compiler.
