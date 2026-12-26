@@ -110,6 +110,11 @@ with tempfile.TemporaryDirectory() as tmp:
     subprocess.run([compiler, "fmt", main, "--check"], check=True)
     with (root / "server.c").open("wb") as c:
         subprocess.run([compiler, "emit-c", main], stdout=c, check=True)
+    # No later task body may start after a trapped inline sibling.
+    generated = root / "server.c"
+    code = generated.read_text()
+    assert "restart: ;" in code
+    generated.write_text(code.replace("restart: ;", "restart: if(handlerFailed)abort();"))
     subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "server.c", "-o", "server"], cwd=root, check=True)
     paths = ["trap", "task", "import", "map", "slice", "workers", "ok"]
