@@ -4,9 +4,9 @@ section: ROADMAP
 ---
 # After release candidate two
 
-These 111 milestones cover [99 issue reports](https://github.com/kamilludw/arnie/issues) and nine follow-up projects. Issue work runs through 0.99.102. Each version links to its planned acceptance tests. See [version history](./history.html) for shipped work.
+These 121 milestones cover [109 issue reports](https://github.com/kamilludw/arnie/issues) and nine follow-up projects. Issue work runs through 0.99.112. Each version links to its planned acceptance tests. See [version history](./history.html) for shipped work.
 
-Version 0.99.20 addresses short reads on live streams. Work previously numbered 0.99.20–92 moves to 0.99.21–93. The nine compiler and verification projects move to 0.99.103–111.
+Version 0.99.20 addresses short reads on live streams. Work previously numbered 0.99.20–92 moves to 0.99.21–93. The nine compiler and verification projects move to 0.99.113–121.
 
 The mixed compiler, handwritten C checker and emitter, and C bootstrap stay in production. The independent build remains optional. Version 1.0 requires a separate maintainer decision.
 
@@ -213,16 +213,36 @@ The mixed compiler, handwritten C checker and emitter, and C bootstrap stay in p
 | [0.99.101](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.101.md) | **Reusable SQLite statements**. Reuse a prepared SQLite statement across multiple executions. | [#98](https://github.com/kamilludw/arnie/issues/98) |
 | [0.99.102](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.102.md) | **File read memory usage**. Reduce peak memory for ioRead by avoiding redundant full-file copies. | [#99](https://github.com/kamilludw/arnie/issues/99) |
 
+## Network and task costs
+
+| Version | Work | Issue |
+|---|---|---|
+| [0.99.103](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.103.md) | **Listener burst capacity**. Handle bursts of simultaneous HTTP connections beyond the current TCP listen backlog of 16. | [#100](https://github.com/kamilludw/arnie/issues/100) |
+| [0.99.104](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.104.md) | **Stack checks in nonrecursive helpers**. Reduce redundant guards on small calls in task programs where stack use is provably bounded. | [#101](https://github.com/kamilludw/arnie/issues/101) |
+| [0.99.105](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.105.md) | **HTTPS connection reuse**. Allow bounded connection reuse for repeated requests to the same trusted origin. | [#102](https://github.com/kamilludw/arnie/issues/102) |
+| [0.99.106](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.106.md) | **Shared field reads**. Avoid unnecessary reference count updates for read-only access to shared collection fields. | [#103](https://github.com/kamilludw/arnie/issues/103) |
+
+## Collections and stream operations
+
+| Version | Work | Issue |
+|---|---|---|
+| [0.99.107](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.107.md) | **Iteration over list literals**. Avoid temporary list allocation when iterating directly over a proven constant list. | [#104](https://github.com/kamilludw/arnie/issues/104) |
+| [0.99.108](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.108.md) | **Zero-budget TCP reads**. Reduce system calls for immediate reads on idle TCP connections. | [#105](https://github.com/kamilludw/arnie/issues/105) |
+| [0.99.109](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.109.md) | **Stream handle lookup**. Bound lookup work as open stream counts grow. | [#106](https://github.com/kamilludw/arnie/issues/106) |
+| [0.99.110](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.110.md) | **Entropy call overhead**. Reduce host calls for repeated random.entropy requests while preserving the host entropy guarantee. | [#107](https://github.com/kamilludw/arnie/issues/107) |
+| [0.99.111](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.111.md) | **Bounded append loops**. Reserve capacity once for loops with a proven append count. | [#108](https://github.com/kamilludw/arnie/issues/108) |
+| [0.99.112](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.112.md) | **Bulk byte construction**. Add bytes.fromInts for converting an integer list to a byte sequence in one pass. | [#109](https://github.com/kamilludw/arnie/issues/109) |
+
 ## Compiler diagnostics, performance and verification
 
 | Version | Work | Issue |
 |---|---|---|
-| [0.99.103](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.103.md) | **Independent diagnostics**. Add version 2 JSON check diagnostics to the optional independent compiler without changing the production default. | — |
-| [0.99.104](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.104.md) | **Diagnostic priority**. Specify and test source error priority when the output path is also invalid. Improve structured diagnostics for conflicting paths. | — |
-| [0.99.105](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.105.md) | **Formatter stability at scale**. Fix a measured formatter scaling bottleneck using representative large import graphs. | — |
-| [0.99.106](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.106.md) | **Incremental import invalidation**. Reduce unnecessary dependent rebuilds for private implementation changes. | — |
-| [0.99.107](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.107.md) | **Checked IR constant folding**. Extend folding for a measured missing constant expression without changing traps. | — |
-| [0.99.108](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.108.md) | **Redundant bounds checks**. Remove repeated bounds checks only where control flow proves safety. | — |
-| [0.99.109](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.109.md) | **ARC lifetime verification**. Detect unbalanced ownership along error and early return paths in supported IR. | — |
-| [0.99.110](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.110.md) | **Raster decode memory**. Reduce temporary pixel storage during PNG decoding by constructing the final packed representation directly. | — |
-| [0.99.111](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.111.md) | **Conformance coverage expansion**. Add a separately versioned profile for import graphs, error guards and ownership while preserving suite 1. | — |
+| [0.99.113](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.113.md) | **Independent diagnostics**. Add version 2 JSON check diagnostics to the optional independent compiler without changing the production default. | — |
+| [0.99.114](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.114.md) | **Diagnostic priority**. Specify and test source error priority when the output path is also invalid. Improve structured diagnostics for conflicting paths. | — |
+| [0.99.115](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.115.md) | **Formatter stability at scale**. Fix a measured formatter scaling bottleneck using representative large import graphs. | — |
+| [0.99.116](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.116.md) | **Incremental import invalidation**. Reduce unnecessary dependent rebuilds for private implementation changes. | — |
+| [0.99.117](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.117.md) | **Checked IR constant folding**. Extend folding for a measured missing constant expression without changing traps. | — |
+| [0.99.118](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.118.md) | **Redundant bounds checks**. Remove repeated bounds checks only where control flow proves safety. | — |
+| [0.99.119](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.119.md) | **ARC lifetime verification**. Detect unbalanced ownership along error and early return paths in supported IR. | — |
+| [0.99.120](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.120.md) | **Raster decode memory**. Reduce temporary pixel storage during PNG decoding by constructing the final packed representation directly. | — |
+| [0.99.121](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.121.md) | **Conformance coverage expansion**. Add a separately versioned profile for import graphs, error guards and ownership while preserving suite 1. | — |

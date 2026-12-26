@@ -283,16 +283,26 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.99.100](0.99.100.md) | Character slices | 0.99.99 |
 | [0.99.101](0.99.101.md) | Reusable SQLite statements | 0.99.100 |
 | [0.99.102](0.99.102.md) | File read memory usage | 0.99.101 |
-| [0.99.103](0.99.103.md) | Independent diagnostics | 0.99.102 |
-| [0.99.104](0.99.104.md) | Diagnostic priority | 0.99.103 |
-| [0.99.105](0.99.105.md) | Formatter stability at scale | 0.99.104 |
-| [0.99.106](0.99.106.md) | Incremental import invalidation | 0.99.105 |
-| [0.99.107](0.99.107.md) | Checked IR constant folding | 0.99.106 |
-| [0.99.108](0.99.108.md) | Redundant bounds checks | 0.99.107 |
-| [0.99.109](0.99.109.md) | ARC lifetime verification | 0.99.108 |
-| [0.99.110](0.99.110.md) | Raster decode memory | 0.99.109 |
-| [0.99.111](0.99.111.md) | Conformance coverage expansion | 0.99.110 |
-| [1.0.0](1.0.0.md) | Stable language decision | 0.99.111 |
+| [0.99.103](0.99.103.md) | Listener burst capacity | 0.99.102 |
+| [0.99.104](0.99.104.md) | Stack checks in nonrecursive helpers | 0.99.103 |
+| [0.99.105](0.99.105.md) | HTTPS connection reuse | 0.99.104 |
+| [0.99.106](0.99.106.md) | Shared field reads | 0.99.105 |
+| [0.99.107](0.99.107.md) | Iteration over list literals | 0.99.106 |
+| [0.99.108](0.99.108.md) | Zero-budget TCP reads | 0.99.107 |
+| [0.99.109](0.99.109.md) | Stream handle lookup | 0.99.108 |
+| [0.99.110](0.99.110.md) | Entropy call overhead | 0.99.109 |
+| [0.99.111](0.99.111.md) | Bounded append loops | 0.99.110 |
+| [0.99.112](0.99.112.md) | Bulk byte construction | 0.99.111 |
+| [0.99.113](0.99.113.md) | Independent diagnostics | 0.99.112 |
+| [0.99.114](0.99.114.md) | Diagnostic priority | 0.99.113 |
+| [0.99.115](0.99.115.md) | Formatter stability at scale | 0.99.114 |
+| [0.99.116](0.99.116.md) | Incremental import invalidation | 0.99.115 |
+| [0.99.117](0.99.117.md) | Checked IR constant folding | 0.99.116 |
+| [0.99.118](0.99.118.md) | Redundant bounds checks | 0.99.117 |
+| [0.99.119](0.99.119.md) | ARC lifetime verification | 0.99.118 |
+| [0.99.120](0.99.120.md) | Raster decode memory | 0.99.119 |
+| [0.99.121](0.99.121.md) | Conformance coverage expansion | 0.99.120 |
+| [1.0.0](1.0.0.md) | Stable language decision | 0.99.121 |
 
 Follow the [C-led roadmap](../docs/roadmap.md) throughout the queue. Keep the mixed compiler and C bootstrap in production and the independent compiler opt-in. Shipping 1.0.0 requires a separate maintainer decision.
 
