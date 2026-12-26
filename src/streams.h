@@ -15,7 +15,7 @@ struct Stream {
     sqlite3 *database;
     sqlite3_stmt *statement;
     uint64_t unbound;
-    int step;
+    int step, constraint;
 #endif
     FILE *file;
 #ifdef ARNIE_FIXTURES

@@ -56,8 +56,7 @@ static IoHandle ioSqlOpenWith(String *path, int foreignKeys, int64_t busyMs, int
     return sqlOpen(path,strict,foreignKeys,(int)busyMs);
 }
 
-static OptIoError sqlCompile(int64_t id, String *sql, sqlite3_stmt **out) {
-    Stream *s = *ioFind(id);
+static OptIoError sqlCompile(Stream *s, String *sql, sqlite3_stmt **out) {
     if (!s || !s->database || sql->length > INT32_MAX || memchr(sql->bytes,0,sql->length))
         return ioArgumentError;
     sqlite3_stmt *stmt = NULL;
@@ -75,7 +74,7 @@ static OptIoError sqlCompile(int64_t id, String *sql, sqlite3_stmt **out) {
 
 static IoHandle ioSqlPrepare(int64_t id, String *sql) {
     sqlite3_stmt *stmt;
-    OptIoError error = sqlCompile(id,sql,&stmt);
+    OptIoError error = sqlCompile(*ioFind(id),sql,&stmt);
     return error.present ? (IoHandle){0,error} : sqlOwn(NULL,stmt);
 }
 
@@ -105,13 +104,36 @@ static OptIoError ioSqlBindText(int64_t id, int64_t index, String *text) {
     return sqlBind(id,index,SQLITE_TEXT,0,text);
 }
 
+// Snapshot the extended code before finalization or another statement
+// changes the connection error. Each public handle owns its own snapshot.
+static int sqlConstraintCode(sqlite3_stmt *stmt, int rc) {
+    return (rc & 255) == SQLITE_CONSTRAINT ? sqlite3_extended_errcode(sqlite3_db_handle(stmt)) : 0;
+}
+
+static IoResult ioSqlConstraint(int64_t id) {
+    Stream *s = *ioFind(id);
+    if (!s || (!s->database && !s->statement)) return (IoResult){&ioEmpty,ioArgumentError};
+    const char *kind;
+    switch (s->constraint) {
+        case 0: return (IoResult){&ioEmpty,{0}};
+        case SQLITE_CONSTRAINT_UNIQUE: kind = "unique"; break;
+        case SQLITE_CONSTRAINT_FOREIGNKEY: kind = "foreign_key"; break;
+        case SQLITE_CONSTRAINT_CHECK: kind = "check"; break;
+        default: kind = "other"; break;
+    }
+    Part part = {kind,strlen(kind)};
+    return (IoResult){build_string(&part,1,0,0,0,0),{0}};
+}
+
 static IoHandle ioSqlStep(int64_t id) {
     Stream *s = *ioFind(id);
+    if (s && s->statement) s->constraint = 0;
     if (!s || !s->statement || s->unbound || (s->step && s->step != SQLITE_ROW))
         return (IoHandle){0,ioArgumentError};
     s->step = sqlite3_step(s->statement);
     if (s->step == SQLITE_ROW || s->step == SQLITE_DONE)
         return (IoHandle){s->step == SQLITE_ROW,{0}};
+    s->constraint = sqlConstraintCode(s->statement,s->step);
     return (IoHandle){0,s->writing ? ioWriteError : ioReadError};
 }
 
@@ -136,12 +158,19 @@ static int sqlIsAlter(const char *p) {
 
 static OptIoError ioSqlExec(int64_t id, String *sql) {
     sqlite3_stmt *stmt;
-    OptIoError error = sqlCompile(id,sql,&stmt);
+    Stream *s = *ioFind(id);
+    if (s && s->database) s->constraint = 0;
+    OptIoError error = sqlCompile(s,sql,&stmt);
     if (error.present) return error;
     if (sqlite3_bind_parameter_count(stmt) ||
         (sqlite3_column_count(stmt) && !sqlIsAlter(sql->bytes))) error = ioArgumentError;
-    else if (sqlite3_step(stmt) != SQLITE_DONE)
-        error = sqlite3_stmt_readonly(stmt) ? ioReadError : ioWriteError;
+    else {
+        int rc = sqlite3_step(stmt);
+        if (rc != SQLITE_DONE) {
+            s->constraint = sqlConstraintCode(stmt,rc);
+            error = sqlite3_stmt_readonly(stmt) ? ioReadError : ioWriteError;
+        }
+    }
     if (sqlite3_finalize(stmt) != SQLITE_OK && !error.present) return ioWriteError;
     return error;
 }
