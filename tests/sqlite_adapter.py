@@ -107,7 +107,76 @@ with tempfile.TemporaryDirectory() as directory:
     if "--manifest" in sys.argv:
         flags = json.loads(invoke("build", "-o", exe, "--manifest"))["toolchain"]["flags"]
         assert flags.count("-lsqlite3") == 1
+    # Compare the regular opener to the same host library, even on builds
+    # where double-quoted strings are disabled by default.
+    probe = r"""
+#include <stdio.h>
+#include <sqlite3.h>
+int main(void) {
+    sqlite3 *db = NULL;
+    if (sqlite3_open(":memory:", &db) != SQLITE_OK) return 1;
+    int rc = sqlite3_exec(db, "SELECT \"legacy\"", NULL, NULL, NULL);
+    if (rc != SQLITE_OK && rc != SQLITE_ERROR) return 2;
+    puts(rc == SQLITE_OK ? "AFFIRMATIVE" : "NEGATIVE");
+    return sqlite3_close(db);
+}
+"""
+    subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-lsqlite3", "-o", exe],
+                   input=probe, text=True, check=True)
+    expected = subprocess.check_output([exe], text=True)
+    path.write_text(r"""IT'S SHOWTIME
+    STAY HERE DB, OPEN = ioSqlOpen(":memory:")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE _, ERR = ioSqlPrepare(DB, "SELECT \"legacy\"")
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TALK TO THE HAND NEGATIVE
+        I GUESS NOT
+            TALK TO THE HAND AFFIRMATIVE
+""")
+    assert invoke("run") == expected
+
+    # Configuration belongs to each connection, including a reopened file.
+    path.write_text(r"""DO IT LEARN IT WELL READ_NAME() bool
+    STAY HERE DB, OPEN = ioSqlOpenStrict(string.concat("strict", ".db"))
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE BAD = ioSqlExec(DB, "CREATE TABLE bad(id INTEGER CHECK(\"di\" > 0))")
+    WHAT IF THIS IS A DREAM BAD == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE WRITE = ioSqlExec(DB, "UPDATE people SET \"full name\" = \"naem\"")
+    WHAT IF THIS IS A DREAM WRITE == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE QUERY, PREP = ioSqlPrepare(DB, "SELECT \"full name\" FROM people")
+    WHAT IF THIS IS A DREAM PREP != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE ROW, STEP = ioSqlStep(QUERY)
+    WHAT IF THIS IS A DREAM STEP != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE NAME, READ = ioSqlText(QUERY, 0)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK BAD == IoError.Open && WRITE == IoError.Open && ROW == 1 && NAME == "O'Neil"
+
+IT'S SHOWTIME
+    STAY HERE _, INVALID = ioSqlOpenStrict("")
+    WHAT IF THIS IS A DREAM INVALID != NO CHANCE
+        TALK TO THE HAND INVALID == IoError.Path
+    STAY HERE DB, OPEN = ioSqlOpenStrict("strict.db")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        TALK TO THE HAND ioSqlExec(DB, "CREATE TABLE people(\"full name\" TEXT)") == NO CHANCE
+        TALK TO THE HAND ioSqlExec(DB, "INSERT INTO people VALUES('O''Neil')") == NO CHANCE
+        TALK TO THE HAND ioClose(DB) == NO CHANCE
+        TALK TO THE HAND READ_NAME()
+""")
+    path.write_text(invoke("fmt", "--stdout"))
+    assert invoke("fmt", "--stdout") == path.read_text()
+    assert run_checked().stdout == "AFFIRMATIVE\n" * 5
+
     for body, code in [
+        ('STAY HERE _, _ = ioSqlOpenStrict(42)', "E010"),
+        ('STAY HERE _, _ = ioSqlOpenStrict()', "E021"),
+        ('STAY HERE DB, E = ioSqlOpenStrict(":memory:")', "E020"),
+        ('STAY HERE _, _ = ioSqlOpenStrict(":memory:")', "E018"),
         ("STAY HERE _, _ = ioSqlOpen(42)", "E010"),
         ("STAY HERE _ = ioSqlBindInt(1, 2, \"x\")", "E010"),
         ("STAY HERE _, _ = ioSqlStep()", "E021"),

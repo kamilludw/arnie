@@ -1183,6 +1183,7 @@ These native host calls require an effectful context. Evaluate arguments once fr
 | Call | Result | Contract |
 |---|---|---|
 | ioSqlOpen(string) | int pair | Open or create a local read/write database, or use `:memory:` for a private in-memory database. |
+| ioSqlOpenStrict(string) | int pair | Open as with ioSqlOpen and disable double-quoted string literals for queries, writes and schema definitions on this connection. |
 | ioSqlExec(int, string) | single | Execute one statement on the database without parameters or result columns. This includes `begin`, `commit` and `rollback` on the same connection. |
 | ioSqlPrepare(int, string) | int pair | Prepare one statement on the database. The first result is a statement handle. |
 | ioSqlBindInt(int, int, int), ioSqlBindText(int, int, string) | single | Bind a signed 64-bit integer or copied UTF-8 text by statement and one-based parameter index. |
@@ -1190,6 +1191,8 @@ These native host calls require an effectful context. Evaluate arguments once fr
 | ioSqlStep(int) | int pair | Advance a statement. Return 1 for a row and 0 for completion. |
 | ioSqlNull(int, int) | int pair | Test the current row at a zero-based column index. Return 1 for NULL, 0 otherwise. |
 | ioSqlInt(int, int), ioSqlText(int, int) | int or string pair | Copy a column of the exact SQLite storage class INTEGER or TEXT. |
+
+ioSqlOpen and ioSqlPool retain SQLite's system defaults, which may allow an unresolved double-quoted identifier to become a string literal. Choose ioSqlOpenStrict on every open to disable that fallback. SQLite still resolves quoted identifiers and accepts single-quoted data. An unresolved column such as `"naem"` in `SELECT "naem" FROM people` yields Open during statement compilation when people has only a name column. Failure to configure either strict setting also yields Open and closes the new connection. The settings do not persist in the database file or change other connections. There is no strict pool option.
 
 A valid `ALTER TABLE ADD COLUMN` has no application result columns, including on STRICT tables and when the new column has a CHECK constraint. SQLite validates existing rows. A failed check during execution yields Write and leaves the original schema intact. Parameters and statements with result columns, including writes with `RETURNING` even when no rows match, yield Argument from ioSqlExec before stepping.
 

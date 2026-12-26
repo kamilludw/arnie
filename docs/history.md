@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.21 · Strict SQLite identifiers
+
+[Catch misspelled SQLite columns](./guide.html#catch-misspelled-sqlite-columns) with ioSqlOpenStrict on either native driver. Double quotes now refer to identifiers in queries and schema expressions on that connection. Use single quotes for string literals. Existing ioSqlOpen and pool calls retain the host default, which can silently accept a misspelled name as data. Choose strict mode again on reopen. Syntax, CLI forms, error variants, public IR and independent compiler support are unchanged.
+
+Run `make`, `build/arnie run examples/database/identifiers.arn`, `sh tests/milestones/0.99.21.sh "$PWD/build/arnie"` and `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09921-strict-sqlite-identifiers).
+
 ## 0.99.20 · Short reads on live streams
 
 [Read a prefix from a pipe](./guide.html#read-a-prefix-from-a-pipe) with either native driver. In 0.99.19 ioReadSome could wait for the full request or writer closure. It now returns a positive prefix as soon as data is available, including buffered bytes. Requests still accept 0–65,536 bytes. Positive requests can block for the first byte, EOF or an error. Syntax, CLI forms, exact reads, fixture errors, public IR and independent compiler support are unchanged.

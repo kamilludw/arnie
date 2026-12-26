@@ -121,6 +121,7 @@ static Function *callable(const char *s) {
         {.name="ioSqlRequest",.opens_handle=true,.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioSqlCheckout",.opens_handle=true,.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioSqlOpen",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioSqlOpenStrict",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioSqlPrepare",.opens_handle=true,.arity=2,.params=sql,.results=handle,.result_count=2},
         {.name="ioSqlExec",.arity=2,.params=sql},
         {.name="ioSqlBindInt",.arity=3,.params=codec},

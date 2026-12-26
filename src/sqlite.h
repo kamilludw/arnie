@@ -21,7 +21,7 @@ static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
     return (IoHandle){s->id,{0}};
 }
 
-static IoHandle ioSqlOpen(String *path) {
+static IoHandle sqlOpen(String *path, int strict) {
 #ifdef ARNIE_FIXTURES
     if (fixtureActive) return (IoHandle){0,ioOpenError};
 #endif
@@ -29,11 +29,21 @@ static IoHandle ioSqlOpen(String *path) {
         (path->length >= 5 && !memcmp(path->bytes,"file:",5)))
         return (IoHandle){0,ioPathError};
     sqlite3 *db = NULL;
-    if (sqlite3_open_v2(path->bytes,&db,SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE,NULL) != SQLITE_OK) {
+    if (sqlite3_open_v2(path->bytes,&db,SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE,NULL) != SQLITE_OK ||
+        (strict && (sqlite3_db_config(db,SQLITE_DBCONFIG_DQS_DML,0,(int *)NULL) != SQLITE_OK ||
+                    sqlite3_db_config(db,SQLITE_DBCONFIG_DQS_DDL,0,(int *)NULL) != SQLITE_OK))) {
         sqlite3_close(db);
         return (IoHandle){0,ioOpenError};
     }
     return sqlOwn(db,NULL);
+}
+
+static IoHandle ioSqlOpen(String *path) {
+    return sqlOpen(path,0);
+}
+
+static IoHandle ioSqlOpenStrict(String *path) {
+    return sqlOpen(path,1);
 }
 
 static OptIoError sqlCompile(int64_t id, String *sql, sqlite3_stmt **out) {
