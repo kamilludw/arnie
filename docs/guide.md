@@ -177,7 +177,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.25 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.26 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -190,12 +190,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.24 | tar -xf - -C "$previous"
+git archive v0.99.25 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.25, installs 0.99.24 and checks that an install over the occupied name fails. It then removes 0.99.24, installs 0.99.25, checks that the compiler refuses to overwrite itself and restores 0.99.24. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.26, installs 0.99.25 and checks that an install over the occupied name fails. It then removes 0.99.25, installs 0.99.26, checks that the compiler refuses to overwrite itself and restores 0.99.25. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -248,16 +248,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.25). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.26). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.25.tar.gz alongside provenance-0.99.25.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.26.tar.gz alongside provenance-0.99.26.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.25.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.26.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.25.json
+build/arnie provenance . --verify ../provenance-0.99.26.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -265,8 +265,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.25.json
-build/arnie provenance . --verify ../provenance-0.99.25.json
+build/arnie provenance . > ../provenance-0.99.26.json
+build/arnie provenance . --verify ../provenance-0.99.26.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -278,7 +278,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.25.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.26.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -4246,6 +4246,28 @@ IT'S SHOWTIME
 ```
 
 The server dispatches only complete requests. It handles one request per connection and buffers up to 65,536 binary bytes. HEAD sends only the headers, including the length the handler would have sent. Use the ID only during the callback. See [server limits](./spec.html#serving-loopback-http).
+
+## Read repeated request headers
+
+Run `build/arnie run examples/network/header_values.arn`. The handler prints `/items [red, blue]`, `/items []` and `/items [gold]`. The final `AFFIRMATIVE` confirms that the response body contains the count 3. The comma stays inside the first value. The empty field still takes a place in the list.
+
+```text
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE TAGS, ERR = ioHttpHeaderValues(ID, "X-Tag")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK bytes.encode("header error")
+    REPEAT TAG in TAGS
+        TALK TO THE HAND "{PATH} [{TAG}]"
+    TAKE IT BACK bytes.encode("{list.length(TAGS)}")
+
+IT'S SHOWTIME
+    STAY HERE REQUEST = bytes.encode("GET /items HTTP/1.1\r\nHost: test\r\nX-Tag: red, blue\r\nx-tag:\r\nX-TAG: gold\r\n\r\n")
+    STAY HERE RESPONSE, ERR = ioHttpTest(REQUEST, NEGATIVE, REPLY)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND bytes.hasSuffix(RESPONSE, bytes.encode("\r\n\r\n3"))
+```
+
+Use `ioHttpHeader(ID, "X-Tag")` when only the first value matters. It returns an empty string for both a missing field and an empty first field. With `ioHttpHeaderValues`, a missing name gives an empty list. Check the error before using either result. Both calls accept the current handler ID and compare names without regard to ASCII case. Treat forwarding headers as client input. The server makes no trust decision about proxies.
 
 ## Test an HTTP handler
 

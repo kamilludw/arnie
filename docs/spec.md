@@ -687,6 +687,7 @@ On the native mixed compiler and bootstrap, an IoError match may always list all
 | ioHttpTest(bytes, bool, DO IT(string, int) => bytes) | (bytes, IoError?) | Record one complete HTTP response in memory with a fixed cancellation flag. |
 | ioHttpServe(int, int, int, int, DO IT(string, int) => bytes) | (int, IoError?) | Borrow a loopback listener, limit concurrent exchanges and total accepts, set a millisecond budget and invoke a handler. Return completed response count. |
 | ioHttpMethod(int) | (string, IoError?) | Read the request method. |
+| ioHttpHeaderValues(int, string) | ([string], IoError?) | Read every matching request field in wire order. A missing name returns an empty list. |
 | ioHttpHeader(int, string) | (string, IoError?) | Read the first matching request field by case-insensitive name. Trim outer spaces and tabs. Missing fields return an empty string. |
 | ioHttpBody(int) | (bytes, IoError?) | Copy the complete binary request body. Reads are repeatable. |
 | ioHttpStatus(int, int) | (int, IoError?) | Set and return the response status. |
@@ -1147,9 +1148,11 @@ Each accepted socket consumes one accept and one slot. Its monotonic deadline ru
 
 Request access and response changes require the current ID. Invalid IDs, names, values, field budgets and statuses yield Argument without changing the response. Field names are nonempty HTTP tokens up to 8,192 bytes. Values allow printable ASCII and horizontal tabs. Append up to 8,064 bytes of response fields including colon, space and CRLF for each. Reserve Content-Length, Transfer-Encoding, Connection, Trailer and Upgrade in any case.
 
+On the mixed compiler and bootstrap, ioHttpHeaderValues is effectful. Evaluate the ID and name once each, left to right. As with ioHttpHeader, compare names ignoring ASCII case and trim only outer spaces and horizontal tabs from each value. Return owned strings, one per matching field line, including duplicates and empty strings. Preserve internal whitespace and commas. A valid name with no matches succeeds. The 8,192-byte request prefix limit still applies. Neither lookup interprets forwarding fields or establishes proxy trust. Public IR and the independent compiler omit both calls.
+
 Default to 200 OK. The last successful ioHttpStatus (200–599) or ioHttpUnavailable (503) wins. Send Connection close and calculate Content-Length from the returned bytes, at most 65,536. HEAD omits payload bytes. Status 204 or 304 omits both length and payload, and 205 sends length zero without a payload.
 
-Unlike [Go net/http](https://pkg.go.dev/net/http), which provides a readable Request.Body, MaxBytesReader and a ResponseWriter, Arnie buffers the entire fixed-limit request before dispatch and sends one buffered response after return. It exposes first-value header lookup and explicit response additions. There is no streaming, chunked request decoding, connection reuse or automatic content type detection.
+Unlike [Go net/http](https://pkg.go.dev/net/http), which provides a readable Request.Body, MaxBytesReader and a ResponseWriter, Arnie buffers the entire fixed-limit request before dispatch and sends one buffered response after return. It exposes first-value and all-values header lookups and explicit response additions. There is no streaming, chunked request decoding, connection reuse or automatic content type detection.
 
 The native mixed compiler and bootstrap evaluate `ioHttpTest(request, cancelled, handler)` once from left to right. Supply one complete HTTP/1.1 request under the server limits above. The result contains the exact status line, framing, appended fields in order including duplicates, blank line and any payload. A handler can report an HTTP error using the usual status and body. Failed setter calls return their own errors and leave prior settings intact.
 

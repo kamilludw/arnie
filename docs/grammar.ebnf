@@ -380,7 +380,7 @@ DEDENT      = ? pop one indentation level ? ;
 
 (* ioHttpTest takes bytes, bool and the server callbackArgument in a guarded two-result call. *)
 (* ioHttpServe, ioHttpStop, ioHttpUnavailable, ioHttpCancelled, ioHttpMethod,
-   ioHttpBody, ioHttpHeader, ioHttpStatus and ioHttpAddHeader use direct
+   ioHttpBody, ioHttpHeader, ioHttpHeaderValues, ioHttpStatus and ioHttpAddHeader use direct
    guarded two-result calls. The server callback has type DO IT(string, int) => bytes. *)
 
 (* ioHttpsRequest uses existing guarded three-result call syntax. *)
