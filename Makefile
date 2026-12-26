@@ -786,6 +786,8 @@ test-older:
 	python3 tests/callbacks.py build/arnie
 	python3 tests/callbacks.py build/bootstrap
 
+# Python closes the jobserver descriptors before invoking the serial legacy make.
+test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 test-history:
 	python3 tests/historical.py "$(MAKE)" "$(CFLAGS)"
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
