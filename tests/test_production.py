@@ -10,7 +10,7 @@ class Production(unittest.TestCase):
         self.assertEqual([v for v in planned if v.endswith('.0')],[f'0.{i}.0' for i in range(27,100)]+['1.0.0'])
         self.assertEqual(planned,[f'0.{i}.{patch}' for i in range(27,100)
                                   for patch in range(3 if 76<=i<=95 else 1)]+
-                         [f'0.99.{i}' for i in range(1,112)]+['1.0.0'])
+                         [f'0.99.{i}' for i in range(1,122)]+['1.0.0'])
         for ver in rows[rows.index('0.26.0')+1:]:
             brief=Path('milestones',ver+'.md').read_text()
             for marker in ('Scope','First failing test','Evidence'):
@@ -18,15 +18,15 @@ class Production(unittest.TestCase):
     def test_issue_coverage(self):
         page = Path('docs/issues.md').read_text()
         index = Path('milestones/README.md').read_text()
-        self.assertEqual(index.count('| ['), 289)
+        self.assertEqual(index.count('| ['), 299)
         self.assertIn('issues.html', Path('docs/roadmap.md').read_text())
         self.assertIn('issues.html', Path('docs/index.md').read_text())
         issues = [7, 12, 2, 3, 1, 5, 6, 4, 26, 27, 25, 8, 9, 10, 11, 56, 57, 58, 28, 92,
                   15, 16, 18, 19, 20, 21, 13, 14, 24, 23, 22, 17, 17, 17, 17,
                   48, 46, 36, 45, 52, 54, 44, 43, 40, 37, 51, 29, 30, 31, 50,
-                  32, 33, 39, 38, 34, 35, 55, 53, 41, 49, 42, 47] + list(range(59, 92)) + list(range(93, 100))
-        self.assertEqual(set(issues), set(range(1, 100)))
-        for n in range(1, 112):
+                  32, 33, 39, 38, 34, 35, 55, 53, 41, 49, 42, 47] + list(range(59, 92)) + list(range(93, 110))
+        self.assertEqual(set(issues), set(range(1, 110)))
+        for n in range(1, 122):
             version = f'0.99.{n}'
             brief = Path('milestones', version + '.md').read_text()
             self.assertIn(f'milestones/{version}.md)', page)
@@ -43,7 +43,7 @@ class Production(unittest.TestCase):
         self.assertIn('href="./stdlib.html"',Path('docs/_layouts/default.html').read_text())
         plan=Path('docs/stdlib.md').read_text()
         self.assertIn('compatible follow-up features',Path('docs/history.md').read_text().split('## ')[0])
-        self.assertIn('289 briefs',Path('docs/production.md').read_text())
+        self.assertIn('299 briefs',Path('docs/production.md').read_text())
         for name in ('index','production','roadmap'):
             self.assertIn('stdlib.html',Path('docs',name+'.md').read_text())
         for minor in range(76,96):
