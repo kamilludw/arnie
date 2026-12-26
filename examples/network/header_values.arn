@@ -1,0 +1,13 @@
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE TAGS, ERR = ioHttpHeaderValues(ID, "X-Tag")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK bytes.encode("header error")
+    REPEAT TAG in TAGS
+        TALK TO THE HAND "{PATH} [{TAG}]"
+    TAKE IT BACK bytes.encode("{list.length(TAGS)}")
+
+IT'S SHOWTIME
+    STAY HERE REQUEST = bytes.encode("GET /items HTTP/1.1\r\nHost: test\r\nX-Tag: red, blue\r\nx-tag:\r\nX-TAG: gold\r\n\r\n")
+    STAY HERE RESPONSE, ERR = ioHttpTest(REQUEST, NEGATIVE, REPLY)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND bytes.hasSuffix(RESPONSE, bytes.encode("\r\n\r\n3"))

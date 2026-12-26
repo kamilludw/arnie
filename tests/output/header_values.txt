@@ -1,0 +1,4 @@
+/items [red, blue]
+/items []
+/items [gold]
+AFFIRMATIVE

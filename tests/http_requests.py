@@ -8,7 +8,11 @@ import tempfile
 import time
 
 compiler = Path(sys.argv[1]).resolve()
-program = r'''DO IT LEARN IT WELL TRACE(TEXT: string) string
+program = r'''DO IT LEARN IT WELL REQUEST_ID(ID: int) int
+    TALK TO THE HAND "id"
+    TAKE IT BACK ID
+
+DO IT LEARN IT WELL TRACE(TEXT: string) string
     TALK TO THE HAND TEXT
     TAKE IT BACK TEXT
 
@@ -20,6 +24,23 @@ DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
     STAY HERE VALUE, H = ioHttpHeader(ID, "x-tag")
     WHAT IF THIS IS A DREAM H != NO CHANCE
         TAKE IT BACK bytes.encode("header")
+    STAY HERE TAGS, ALL = ioHttpHeaderValues(REQUEST_ID(ID), TRACE("X-TaG"))
+    WHAT IF THIS IS A DREAM ALL != NO CHANCE
+        TAKE IT BACK bytes.encode("values")
+    TALK TO THE HAND list.length(TAGS)
+    REPEAT TAG in TAGS
+        TALK TO THE HAND "[{TAG}]"
+    STAY HERE _, WRONG = ioHttpHeaderValues(ID - 1, "X-Tag")
+    STAY HERE _, EMPTY = ioHttpHeaderValues(ID, "")
+    STAY HERE _, INVALID = ioHttpHeaderValues(ID, "X Tag")
+    WHAT IF THIS IS A DREAM WRONG == NO CHANCE
+        TAKE IT BACK bytes.encode("id")
+    WHAT IF THIS IS A DREAM EMPTY == NO CHANCE
+        TAKE IT BACK bytes.encode("empty")
+    WHAT IF THIS IS A DREAM INVALID == NO CHANCE
+        TAKE IT BACK bytes.encode("invalid")
+    WHAT IF THIS IS A DREAM WRONG != IoError.Argument || EMPTY != IoError.Argument || INVALID != IoError.Argument
+        TAKE IT BACK bytes.encode("argument")
     STAY HERE DATA, B = ioHttpBody(ID)
     WHAT IF THIS IS A DREAM B != NO CHANCE
         TAKE IT BACK bytes.encode("body")
@@ -74,7 +95,7 @@ cases = [(post + h + b"\r\n\r\n", None) for h in (
     b"Bad Name: x", b"Host: b")]
 cases += [(post.replace(b"POST", method) + length + b"65536\r\n\r\n" + limit, limit)
           for method in (b"PUT", b"DELETE", b"PATCH", b"OPTIONS")]
-prefix = post + b"X-Pad: "
+prefix = post + b"x-tag:\r\nOther: ignored\r\nX-TAG: \t\r\nX-Tag: a, b \t\r\nX-Pad: "
 suffix = b"\r\n" + length + b"65536\r\n\r\n"
 boundary = prefix + b"x" * (8192 - len(prefix + suffix)) + suffix
 disconnect = (full + b"x", None)
@@ -106,6 +127,13 @@ def exercise(work, measure=False, skip=0):
                 continue
             method = request.split(b" ", 1)[0]
             expected += b"/\nX-Method\n" + method + b"\n"
+            expected += b"id\nX-TaG\n"
+            if method == b"HEAD":
+                expected += b"0\n"
+            elif request.startswith(prefix):
+                expected += b"4\n[test]\n[]\n[]\n[a, b]\n"
+            else:
+                expected += b"1\n[test]\n"
             count += 1
             headers, data = reply.split(b"\r\n\r\n", 1)
             assert headers.startswith(b"HTTP/1.1 201 "), headers
@@ -129,11 +157,18 @@ with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / "main.arn"
     c, exe = path.with_suffix(".c"), path.with_suffix("")
     for call, diagnostic in [('ioHttpBody("x")', "E010"), ('ioHttpStatus(1)', "E021"),
+                             ('ioHttpHeaderValues(1)', "E021"), ('ioHttpHeaderValues(1, 2)', "E010"),
+                             ('ioHttpHeaderValues("id", "X")', "E010"),
                              ('ioHttpHeader(1, 2)', "E010"), ('ioHttpAddHeader(1, "a", 1)', "E010")]:
         path.write_text("IT'S SHOWTIME\n    STAY HERE _, _ = " + call + "\n")
         result = subprocess.run([compiler, "check", path], capture_output=True)
         assert result.returncode == 1 and diagnostic.encode() in result.stderr, result
     for source, diagnostic in [
+        ('LEARN IT WELL F() int\n    STAY HERE _, _ = ioHttpHeaderValues(1, "X")\n'
+         "    TAKE IT BACK 0\n\nIT'S SHOWTIME\n    TALK TO THE HAND F()", "E018"),
+        ("IT'S SHOWTIME\n    STAY HERE TAGS, _ = ioHttpHeaderValues(1, \"X\")", "E020"),
+        ("IT'S SHOWTIME\n    STAY HERE TAGS, ERR = ioHttpHeaderValues(1, \"X\")\n"
+         "    TALK TO THE HAND list.length(TAGS)", "E010"),
         ("LEARN IT WELL F() int\n    STAY HERE _, _ = ioHttpStatus(1, 404)\n"
          "    TAKE IT BACK 0\n\nIT'S SHOWTIME\n    TALK TO THE HAND F()", "E018"),
         ("IT'S SHOWTIME\n    STAY HERE DATA, _ = ioHttpBody(1)", "E020"),
@@ -142,6 +177,10 @@ with tempfile.TemporaryDirectory() as tmp:
         path.write_text(source + "\n")
         result = subprocess.run([compiler, "check", path], capture_output=True)
         assert result.returncode == 1 and diagnostic.encode() in result.stderr, result
+    path.write_text("IT'S SHOWTIME\n    STAY HERE _, ERR = ioHttpHeaderValues(1, \"X\")\n"
+                    "    WHAT IF THIS IS A DREAM ERR != NO CHANCE\n"
+                    "        TALK TO THE HAND ERR == IoError.Argument\n")
+    assert subprocess.check_output([compiler, "run", path]) == b"AFFIRMATIVE\n"
     exercise(cases)
     subprocess.run([compiler, "fmt", path, "--check"], check=True)
     if "--measure" in sys.argv:
