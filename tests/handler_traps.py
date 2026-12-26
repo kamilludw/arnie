@@ -8,6 +8,12 @@ import tempfile
 compiler = Path(sys.argv[1]).resolve()
 source = r'''I HAVE DETAILED FILES LIB
 
+WHAT THE HELL ARE YOU RESULT
+    OK(int)
+
+LEARN IT WELL STRIPE(N: int) RESULT
+    TAKE IT BACK RESULT.OK(LIB.READ(N))
+
 LEARN IT WELL WORK(N: int) int
     TAKE IT BACK LIB.READ(N)
 
@@ -27,6 +33,9 @@ DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
         TAKE IT BACK bytes.encode("write failed")
     WHAT IF THIS IS A DREAM PATH == "/exit"
         HASTA LA VISTA, BABY 17
+    WHAT IF THIS IS A DREAM PATH == "/workers"
+        STAY HERE _ = task.workers([1, 0], 2, STRIPE)
+        TALK TO THE HAND "continued after worker failure"
     WHAT IF THIS IS A DREAM PATH == "/task"
         HE HAD TO SPLIT
             STAY HERE A = WORK(1)
@@ -50,7 +59,7 @@ DO IT LEARN IT WELL SERVE() int
     STAY HERE WRITE = ioStdout(bytes.encode("{PORT}\n"))
     WHAT IF THIS IS A DREAM WRITE != NO CHANCE
         TAKE IT BACK -3
-    STAY HERE N, ERR = ioHttpServeLimited(S, 1, 6, 5000, 0, 2, REPLY)
+    STAY HERE N, ERR = ioHttpServeLimited(S, 1, 7, 5000, 0, 2, REPLY)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK -4
     TAKE IT BACK N
@@ -103,7 +112,7 @@ with tempfile.TemporaryDirectory() as tmp:
         subprocess.run([compiler, "emit-c", main], stdout=c, check=True)
     subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "server.c", "-o", "server"], cwd=root, check=True)
-    paths = ["trap", "task", "import", "map", "slice", "ok"]
+    paths = ["trap", "task", "import", "map", "slice", "workers", "ok"]
     exercise(["exit"], 17, True)
     exercise(paths, 0, True)
     # Populate a module cache without the server runtime, with the same offsets.
