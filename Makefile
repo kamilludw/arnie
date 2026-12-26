@@ -104,7 +104,19 @@ DIST ?= build/dist
 package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
+# Finish the four-worker profile corpus before starting these serial test ranges.
+.PHONY: test-recent test-middle test-older test-history
 test: build/arnie build/independent
+	sh tests/milestones/0.89.0.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.89.0.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/build_profiles.py build/arnie --manifest --corpus
+	python3 -B tests/build_profiles.py build/bootstrap
+	build/arnie fmt examples/runtime/profiles.arn --check
+	build/arnie build examples/runtime/profiles.arn -o build/profiles --release
+	build/profiles | cmp - tests/output/profiles.txt
+	$(MAKE) -j4 test-recent test-middle test-older test-history
+
+test-recent:
 	sh tests/milestones/0.99.26.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.26.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/network/header_values.arn --check
@@ -282,6 +294,8 @@ test: build/arnie build/independent
 	python3 tests/provenance.py build/bootstrap
 	build/arnie fmt examples/distribution/release_report.arn --check
 	build/arnie run examples/distribution/release_report.arn | cmp - tests/output/release_report.txt
+
+test-middle:
 	sh tests/milestones/0.95.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.95.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/composition.py build/arnie
@@ -399,13 +413,6 @@ test: build/arnie build/independent
 	python3 tests/quote.py build/bootstrap
 	build/arnie fmt examples/text/quote.arn --check
 	build/arnie run examples/text/quote.arn | cmp - tests/output/quote.txt
-	sh tests/milestones/0.89.0.sh "$(CURDIR)/build/arnie"
-	sh tests/milestones/0.89.0.sh "$(CURDIR)/build/bootstrap"
-	python3 -B tests/build_profiles.py build/arnie --manifest --corpus
-	python3 -B tests/build_profiles.py build/bootstrap
-	build/arnie fmt examples/runtime/profiles.arn --check
-	build/arnie build examples/runtime/profiles.arn -o build/profiles --release
-	build/profiles | cmp - tests/output/profiles.txt
 	sh tests/milestones/0.88.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.88.2.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/text/matches.arn --check
@@ -564,6 +571,8 @@ test: build/arnie build/independent
 	python3 tests/exact.py build/bootstrap
 	python3 tests/navigation.py build/arnie
 	python3 tests/navigation.py build/bootstrap
+
+test-older:
 	sh tests/milestones/0.76.2.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.76.2.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/lines.py build/arnie
@@ -776,6 +785,8 @@ test: build/arnie build/independent
 	sh tests/milestones/0.25.0.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/callbacks.py build/arnie
 	python3 tests/callbacks.py build/bootstrap
+
+test-history:
 	python3 tests/historical.py "$(MAKE)" "$(CFLAGS)"
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.24.0.sh "$(CURDIR)/build/bootstrap"
