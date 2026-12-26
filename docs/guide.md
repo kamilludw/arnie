@@ -4411,7 +4411,7 @@ IT'S SHOWTIME
 
 After `ioSqlExec`, ask the database for the detail. After `ioSqlStep`, ask the prepared statement before closing it. The next execution on that handle replaces the detail. A failed statement is terminal. Check its close result, which may repeat the error, and prepare a new one to try again.
 
-SQLite reports `unique` for a UNIQUE constraint, `foreign_key` for a missing reference with enforcement enabled, `check` for a CHECK failure and `other` for remaining constraint codes, including PRIMARY KEY. An empty string means there was no reported constraint. For example, a busy writer can give the same `IoError.Write` with an empty detail. Always check the original error. See the [SQLite rules](./spec.html#local-sqlite).
+SQLite reports `unique` for a UNIQUE constraint, `foreign_key` for a missing reference with enforcement enabled, `check` for a CHECK failure and `other` for remaining constraint codes, including PRIMARY KEY. An empty string means there was no reported constraint. For example, a busy writer can give the same `IoError.Write` with an empty detail. Check the detail for either `IoError.Read` or `IoError.Write`. SQLite classifies COMMIT as read-only, so a deferred foreign key violation can return `IoError.Read` with `foreign_key`. Check the commit result and roll back before abandoning that transaction. See the [SQLite rules](./spec.html#local-sqlite).
 
 ## Choose SQLite connection policies
 

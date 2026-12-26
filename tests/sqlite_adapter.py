@@ -307,6 +307,14 @@ DO IT LEARN IT WELL CHECK_WRITES() bool
     TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(0)") != NO CHANCE && IS_KIND(DB, "check")
     TALK TO THE HAND TRY_WRITE(DB, -1, "check")
     TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(2)") == NO CHANCE && IS_KIND(DB, "")
+    TALK TO THE HAND ioSqlExec(DB, "BEGIN") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(DB, "PRAGMA defer_foreign_keys = ON") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(3)") == NO CHANCE
+    STAY HERE COMMIT = ioSqlExec(DB, "COMMIT")
+    WHAT IF THIS IS A DREAM COMMIT == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND COMMIT == IoError.Read && IS_KIND(DB, "foreign_key")
+    TALK TO THE HAND ioSqlExec(DB, "ROLLBACK") == NO CHANCE && IS_KIND(DB, "")
     TAKE IT BACK ioClose(DB) == NO CHANCE && INVALID(DB)
 
 IT'S SHOWTIME
@@ -315,7 +323,7 @@ IT'S SHOWTIME
     path.write_text(invoke("fmt", "--stdout"))
     assert invoke("fmt", "--stdout") == path.read_text()
     result = run_checked()
-    assert result.stdout == "AFFIRMATIVE\n" * 29, result
+    assert result.stdout == "AFFIRMATIVE\n" * 34, result
 
     for body, code in [
         ('STAY HERE _, _ = ioSqlConstraint("x")', "E010"),

@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.23 SQLite constraint reporting
+
+Run `sh tests/milestones/0.99.23.sh "$PWD/build/arnie"`, check formatting and output for examples/database/constraints.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. At 93e53e6 these checks took 3.15 s together. Both tagged drivers rejected ioSqlConstraint with E004 at 8:35. Both candidates preserved Write for duplicate inserts and returned unique. The adapter checked connection and statement isolation, failed statement cleanup, recovery, a blocked writer with no constraint detail and zero live ARC bytes under ASan and UBSan.
+
 ## 0.99.22 SQLite connection policies
 
 Run `sh tests/milestones/0.99.22.sh "$PWD/build/arnie"`, check formatting and output for examples/database/policies.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. Both tagged drivers reported E004 at 2:26 for ioSqlOpenWith. Both candidates rejected orphan inserts with Write.
