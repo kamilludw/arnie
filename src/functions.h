@@ -521,14 +521,14 @@ static void worker_pool(void) {
          "for (size_t i=0;i<k;i++) {\n"
          "parts[i]=(Stripe){xs.store->items,ys.store->items,i,n,k};\n"
          "launchTask(&jobs[i],fn,&parts[i],\"stripe\"); }\n"
-         "for (size_t i=0;i<k;i++) joinTask(&jobs[i]);\n"
-         "ys.length=xs.length; ys.store->used=n; return ys; }\n");
+         "for (size_t i=0;i<k;i++) joinTask(&jobs[i]);\n");
+    if (has_listener) emit("if(handlerFailed)return ys;\n");
+    emit("ys.length=xs.length; ys.store->used=n; return ys; }\n");
     for (int i=0; i<function_count; i++) {
         Function *f = &functions[i];
         if (!worker_signature(f)) continue;
         emit("static void *stripe%d(void *data) { Stripe *s=data; ++insideTask;\n"
-             "for (size_t i=s->first;i<s->count;i+=s->stride) {\n"
-             ,i);
+             "for (size_t i=s->first;i<s->count;i+=s->stride) {\n",i);
         if (has_listener) emit("if(handlerFailed)break;\n");
         emit("%s x; memcpy(&x,s->src+i*sizeof x,sizeof x);\n",ctype_name(f->params[0].type));
         emit("%s y=fn%d(x); memcpy(s->dst+i*sizeof y,&y,sizeof y); }\n"

@@ -295,7 +295,6 @@ static Value list_chain(Value a) {
     }
     emit("}\n");
     temporary(out);
-    if (has_listener) propagate_exit();
     return out;
 }
 
@@ -324,5 +323,6 @@ static Value bounded_workers(void) {
     emit("List v%d=runWorkers(v%d,v%d,stripe%d,sizeof(%s),%d);\n",
          out.id,xs.id,limit.id,f->id,ctype_name(f->result),f->result);
     temporary(out);
+    if (has_listener) propagate_exit();
     return out;
 }
