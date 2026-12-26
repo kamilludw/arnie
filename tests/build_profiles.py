@@ -1,5 +1,6 @@
 """Check native flag selection, checked failures and cross-profile execution."""
 import json
+from multiprocessing.pool import ThreadPool
 import os
 from pathlib import Path
 import shutil
@@ -7,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 
-compiler = Path(sys.argv[1]).resolve()
+compiler = None
 profiles = {"--debug": "-O0", "--release": "-O2"}
 
 
@@ -79,29 +80,51 @@ def focused(root):
             assert observe(*build, mode) == expected
 
 
+def compile_profiles(folder, source):
+    folder.mkdir()
+    driver = [compiler] if source.parts[0] == "examples" else [compiler, "--legacy-names"]
+    results = []
+    for mode in profiles:
+        result = observe(*driver, "build", source, "-o", folder / mode, mode)
+        assert result[0] in (0, 1), (source, mode, result)
+        results.append(result)
+    assert results[0] == results[1], (source, results)
+    return source, folder, driver, results[0]
+
+
+def compare_profile_runs(source, folder, driver, result):
+    if result[0] == 1:
+        assert result == observe(*driver, "run", source), source
+        return False
+    assert result == (0, b"", b""), (source, result)
+    args = ["examples/hello.arn"] if source == Path("src/scanner.arn") else []
+    runs = [observe(folder / mode, *args) for mode in profiles]
+    status = 2 if source == Path("examples/cli/greet.arn") else 0
+    assert runs[0] == runs[1] and runs[0][0] == status, (source, runs)
+    return True
+
+
 def corpus(root):
     accepted = rejected = 0
     sources = [p for folder in ("examples", "src", "tests/legacy")
                for p in sorted(Path(folder).rglob("*.arn"))]
-    for source in sources:
-        driver = [compiler] if source.parts[0] == "examples" else [compiler, "--legacy-names"]
-        results = []
-        for mode in profiles:
-            exe = root / mode
-            result = observe(*driver, "build", source, "-o", exe, mode)
-            assert result[0] in (0, 1), (source, mode, result)
-            results.append(result)
-        assert results[0] == results[1], (source, results)
-        if results[0][0] == 1:
-            assert results[0] == observe(*driver, "run", source), source
-            rejected += 1
-            continue
-        assert results[0] == (0, b"", b""), (source, results)
-        args = ["examples/hello.arn"] if source == Path("src/scanner.arn") else []
-        runs = [observe(root / mode, *args) for mode in profiles]
-        status = 2 if source == Path("examples/cli/greet.arn") else 0
-        assert runs[0] == runs[1] and runs[0][0] == status, (source, runs)
-        accepted += 1
+    workers = 4
+    with ThreadPool(workers) as pool:
+        for start in range(0, len(sources), workers):
+            with tempfile.TemporaryDirectory(dir=root) as batch:
+                jobs = []
+                for index, source in enumerate(sources[start:start + workers]):
+                    folder = Path(batch) / str(index)
+                    jobs.append(pool.apply_async(compile_profiles, (folder, source)))
+                # Finish the batch before running programs that can share files or sockets.
+                builds = [job.get() for job in jobs]
+                for build in builds:
+                    if compare_profile_runs(*build):
+                        accepted += 1
+                    else:
+                        rejected += 1
+                    if (accepted + rejected) % 50 == 0:
+                        print(f"Profiles: {accepted + rejected}/{len(sources)}", flush=True)
     print(f"{accepted} matching programs, {rejected} matching rejections")
 
 
@@ -123,10 +146,12 @@ def measure(root):
         print(mode, (root / mode).stat().st_size, times, 3000 / times["median_ms"], "Msteps/s")
 
 
-with tempfile.TemporaryDirectory() as directory:
-    root = Path(directory)
-    focused(root)
-    if "--corpus" in sys.argv:
-        corpus(root)
-    if "--measure" in sys.argv:
-        measure(root)
+if __name__ == "__main__":
+    compiler = Path(sys.argv[1]).resolve()
+    with tempfile.TemporaryDirectory() as directory:
+        root = Path(directory)
+        focused(root)
+        if "--corpus" in sys.argv:
+            corpus(root)
+        if "--measure" in sys.argv:
+            measure(root)
