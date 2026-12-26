@@ -94,7 +94,7 @@ with tempfile.TemporaryDirectory() as directory:
         subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
                         "-DARNIE_ARC_STATS", "-x", "c", "-", "-lsqlite3", "-o", exe],
                        input=code, text=True, check=True)
-        result = subprocess.run([exe], cwd=root, capture_output=True, text=True, check=True)
+        result = subprocess.run([exe], cwd=root, timeout=15, capture_output=True, text=True, check=True)
         assert " live=0 live_bytes=0 " in result.stderr and len(result.stderr.splitlines()) == 1, result
         return result
 
@@ -172,7 +172,84 @@ IT'S SHOWTIME
     assert invoke("fmt", "--stdout") == path.read_text()
     assert run_checked().stdout == "AFFIRMATIVE\n" * 5
 
+    # Two simultaneous opens of the same file must keep independent settings.
+    path.write_text(r"""DO IT LEARN IT WELL MARK(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+DO IT LEARN IT WELL SETTING(DB: int, SQL: string, EXPECTED: int) bool
+    STAY HERE Q, PREP = ioSqlPrepare(DB, SQL)
+    WHAT IF THIS IS A DREAM PREP != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE ROW, STEP = ioSqlStep(Q)
+    WHAT IF THIS IS A DREAM STEP != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE N, READ = ioSqlInt(Q, 0)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK ROW == 1 && N == EXPECTED
+
+DO IT LEARN IT WELL CHECK_POLICIES() bool
+    STAY HERE A, OPEN = ioSqlOpenWith(string.concat("shared", ".db"), MARK(1) == 1, MARK(80), MARK(3) == 3)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE B, OTHER = ioSqlOpenWith("shared.db", NEGATIVE, 0, NEGATIVE)
+    WHAT IF THIS IS A DREAM OTHER != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND SETTING(A, "PRAGMA busy_timeout", 80)
+    TALK TO THE HAND SETTING(B, "PRAGMA busy_timeout", 0)
+    STAY HERE _, TYPO = ioSqlPrepare(A, "SELECT \"missing\"")
+    WHAT IF THIS IS A DREAM TYPO == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND TYPO == IoError.Open
+    TALK TO THE HAND ioSqlExec(A, "CREATE TABLE parent(id INTEGER PRIMARY KEY)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(A, "CREATE TABLE child(id REFERENCES parent)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(B, "INSERT INTO child VALUES(2)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(A, "INSERT INTO parent VALUES(1)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(A, "INSERT INTO child VALUES(1)") == NO CHANCE
+    STAY HERE REMOVE = ioSqlExec(A, "DELETE FROM parent")
+    WHAT IF THIS IS A DREAM REMOVE == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND REMOVE == IoError.Write
+    TALK TO THE HAND ioSqlExec(B, "BEGIN IMMEDIATE") == NO CHANCE
+    STAY HERE START = time.monotonic()
+    STAY HERE BUSY = ioSqlExec(A, "INSERT INTO parent VALUES(3)")
+    STAY HERE END = time.monotonic()
+    WHAT IF THIS IS A DREAM START == NO CHANCE || END == NO CHANCE || BUSY == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND BUSY == IoError.Write && END - START >= 70
+    TALK TO THE HAND ioSqlExec(B, "ROLLBACK") == NO CHANCE
+    TAKE IT BACK ioSqlExec(A, "INSERT INTO parent VALUES(3)") == NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE _, LOW = ioSqlOpenWith("bad.db", NEGATIVE, -1, NEGATIVE)
+    WHAT IF THIS IS A DREAM LOW != NO CHANCE
+        TALK TO THE HAND LOW == IoError.Argument
+    STAY HERE _, HIGH = ioSqlOpenWith("bad.db", NEGATIVE, 2147483648, NEGATIVE)
+    WHAT IF THIS IS A DREAM HIGH != NO CHANCE
+        TALK TO THE HAND HIGH == IoError.Argument
+    STAY HERE DB, OK = ioSqlOpenWith(":memory:", NEGATIVE, 2147483647, NEGATIVE)
+    WHAT IF THIS IS A DREAM OK == NO CHANCE
+        TALK TO THE HAND SETTING(DB, "PRAGMA busy_timeout", 2147483647)
+        TALK TO THE HAND ioClose(DB) == NO CHANCE
+    TALK TO THE HAND CHECK_POLICIES()
+""")
+    path.write_text(invoke("fmt", "--stdout"))
+    assert invoke("fmt", "--stdout") == path.read_text()
+    result = run_checked()
+    assert result.stdout == "AFFIRMATIVE\n" * 4 + "1\n80\n3\n" + "AFFIRMATIVE\n" * 13, result
+    assert not (root / "bad.db").exists()
+    with sqlite3.connect(root / "shared.db") as actual:
+        assert actual.execute("SELECT * FROM parent ORDER BY id").fetchall() == [(1,), (3,)]
+        assert actual.execute("SELECT * FROM child ORDER BY id").fetchall() == [(1,), (2,)]
+
     for body, code in [
+        ('STAY HERE _, _ = ioSqlOpenWith("x", 1, 0, NEGATIVE)', "E010"),
+        ('STAY HERE _, _ = ioSqlOpenWith("x", NEGATIVE, NEGATIVE, NEGATIVE)', "E010"),
+        ('STAY HERE _, _ = ioSqlOpenWith("x", NEGATIVE, 0, 0)', "E010"),
+        ('STAY HERE _, _ = ioSqlOpenWith("x", NEGATIVE, 0)', "E021"),
+        ('STAY HERE DB, E = ioSqlOpenWith("x", NEGATIVE, 0, NEGATIVE)', "E020"),
+        ('STAY HERE _, _ = ioSqlOpenWith("x", NEGATIVE, 0, NEGATIVE)', "E018"),
         ('STAY HERE _, _ = ioSqlOpenStrict(42)', "E010"),
         ('STAY HERE _, _ = ioSqlOpenStrict()', "E021"),
         ('STAY HERE DB, E = ioSqlOpenStrict(":memory:")', "E020"),
