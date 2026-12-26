@@ -50,13 +50,11 @@ static void launchTask(Task *t, void *(*fn)(void *), void *data, const char *kin
 #if !defined(ARNIE_ARC_STATS) && !defined(ARNIE_LIST_STATS) && !defined(ARNIE_MAP_STATS) && !defined(main) && !defined(ARNIE_DETERMINISTIC)
     // Match the default Darwin main stack for calls and worker stripes.
     pthread_attr_t attr;
-    // Keep handler failure and ordinary frame cleanup on the serving thread.
+    int inlineOnly = insideTask;
 #ifdef ARNIE_HANDLER
-    int inlineHandler = handling;
-#else
-    int inlineHandler = 0;
+    inlineOnly |= handling;
 #endif
-    if (!inlineHandler && !insideTask && !pthread_attr_init(&attr)) {
+    if (!inlineOnly && !pthread_attr_init(&attr)) {
         int started = !pthread_attr_setstacksize(&attr,8 * 1024 * 1024) &&
                       !pthread_create(&t->thread,&attr,t->trace.id ? threadCall : fn,t->trace.id ? t : data);
         pthread_attr_destroy(&attr);
