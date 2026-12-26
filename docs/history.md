@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.24 · SQLite typed values
+
+[Read SQLite values](./guide.html#read-sqlite-values) on both native drivers with ioSqlType, ioSqlReal and ioSqlBlob. Typed reads reject NULL and mismatched classes with Encoding. Blobs are copied in full. Bindings, source syntax, CLI forms, public IR and independent builds are unchanged.
+
+Run `make`, `build/arnie run examples/database/sql_values.arn`, `sh tests/milestones/0.99.24.sh "$PWD/build/arnie"` and `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09924-sqlite-typed-values).
+
 ## 0.99.23 · SQLite constraint reporting
 
 [Identify SQLite constraint failures](./guide.html#identify-sqlite-constraint-failures) with ioSqlConstraint after ioSqlExec or ioSqlStep on both native drivers. Read the detail before another attempt on the same handle or before closing it. Only SQLite constraint codes from stepping carry detail. Existing IoError matches, syntax, CLI forms, public IR and independent builds are unchanged.

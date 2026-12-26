@@ -1192,6 +1192,9 @@ These native host calls require an effectful context. Evaluate arguments once fr
 | ioSqlStep(int) | int pair | Advance a statement. Return 1 for a row and 0 for completion. |
 | ioSqlConstraint(int) | string pair | Read the last execution's constraint kind on a database or statement handle. |
 | ioSqlNull(int, int) | int pair | Test the current row at a zero-based column index. Return 1 for NULL, 0 otherwise. |
+| ioSqlType(int, int) | string pair | Return the current row's storage class at a zero-based column index as `"null"`, `"integer"`, `"real"`, `"text"` or `"blob"`. |
+| ioSqlReal(int, int) | float pair | Read a REAL as its SQLite binary64 value without converting through text. |
+| ioSqlBlob(int, int) | bytes pair | Copy a BLOB byte for byte, preserving embedded zeros and empty blobs. |
 | ioSqlInt(int, int), ioSqlText(int, int) | int or string pair | Copy a column of the exact SQLite storage class INTEGER or TEXT. |
 
 ioSqlOpen and ioSqlPool retain SQLite's system defaults, which may allow an unresolved double-quoted identifier to become a string literal. Choose ioSqlOpenStrict on every open to disable that fallback. SQLite still resolves quoted identifiers and accepts single-quoted data. An unresolved column such as `"naem"` in `SELECT "naem" FROM people` yields Open during statement compilation when people has only a name column. Failure to configure either strict setting also yields Open and closes the new connection. The settings do not persist in the database file or change other connections. There is no strict pool option.
@@ -1210,11 +1213,13 @@ A valid `ALTER TABLE ADD COLUMN` has no application result columns, including on
 
 Use trusted SQL with `?` slots for data. SQLite assigns the slot numbers. Bind all indices from 1 through the highest, at most 64, before stepping. Replacement is allowed before execution. After the first SQLite step, only a row allows further stepping and column access. Completion and execution errors are terminal. Prepare a new statement to execute again. A transaction follows SQLite semantics. Check the commit result and explicitly roll back when abandoning a transaction on a connection that stays open.
 
+Column reads require a current row and a zero-based index. The storage class describes the value in that row and may change on each step. ioSqlType accepts NULL. Returned strings and bytes remain valid after stepping or closing the statement. Blob reads copy the entire value up to SQLite's length limit. Bindings still cover only INTEGER, TEXT and NULL.
+
 Connections and statements share stream IDs, cleanup on return and ioClose. Closing a connection with live statements yields Argument and keeps the connection open. Closing a statement always invalidates it and can report the last execution failure again. Closing the connection rolls back pending work. Automatic cleanup discards close errors.
 
 * Path covers empty paths, embedded NUL and the `file:` prefix. Open covers failures to open a database, allocate a handle or compile SQL, including syntax errors.
 * Argument covers wrong or stale handles, invalid state or index, missing bindings, excess slots, an empty statement, embedded SQL NUL and non-whitespace after the first complete statement. SQL and bound text byte counts must fit signed 32-bit lengths. SQLite may impose lower limits.
-* Encoding covers NULL or a mismatched storage class on a typed read, and invalid UTF-8. REAL and BLOB have no typed accessors. Read or Write covers execution and finalization failures according to SQLite's read-only classification. Binding failures inside SQLite yield Write.
+* Encoding covers NULL or a mismatched storage class on a typed read, and invalid UTF-8. No typed read coerces between storage classes. Read covers a failure to retrieve column data. Read or Write covers execution and finalization failures according to SQLite's read-only classification. Binding failures inside SQLite yield Write.
 
 Mixed and bootstrap builds use system SQLite. Link emitted C with `-lsqlite3` when enabled. The independent compiler and public IR omit these calls. Arnie never replays a failed statement or resets it automatically.
 
