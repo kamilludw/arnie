@@ -34,6 +34,21 @@ The harness warms up once and alternates execution order over nine timed samples
 
 Run `sh tests/milestones/0.99.23.sh "$PWD/build/arnie"`, check formatting and output for examples/database/constraints.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. At 93e53e6 these checks took 3.15 s together. Both tagged drivers rejected ioSqlConstraint with E004 at 8:35. Both candidates preserved Write for duplicate inserts and returned unique. The adapter checked connection and statement isolation, failed statement cleanup, recovery, a blocked writer with no constraint detail and zero live ARC bytes under ASan and UBSan.
 
+Repeat the focused checks including a deferred foreign key failure at COMMIT and rollback (4.49 s with sanitizer-built drivers). Both drivers returned Read with foreign_key and cleared the detail on rollback. For a separate lease check use a one-slot in-memory pool. Twice check out the connection, verify empty detail and prepare an insert violating CHECK. Check the detail before and after a rejected second step, then violate UNIQUE through direct execution and return without closing either handle. Close the pool after both calls. At 6c68352 both drivers' emitted C at -O2 with ASan, UBSan and ARNIE_ARC_STATS passed together in 0.45 s. Each run reported four allocations and zero live ARC bytes.
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.22` under build/base and run `make verify` there (560.06 s). An early candidate sanitizer run was stopped at 28.70 s to include the version and test list updates. At 6c68352, `make sanitize` passed in 614.55 s, the following `make verify` in 552.23 s and `python3 tools/release.py --gate` in 6.34 s. Both candidate suites matched 269 programs and 19 rejections across profiles. Each completed suite emitted three existing probe.c warnings about redefining memcpy. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host. Tagged verification overlapped part of the sanitizer run.
+
+At 6c68352, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.13 s. Nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.22 | 0.99.23 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.1823 ± 0.1006 | 4.0979 ± 0.0778 |
+| Format 4,000 bindings | 10.7464 ± 0.3363 | 11.1585 ± 0.3111 |
+| Native build | 36.3155 ± 0.3641 | 36.0211 ± 0.3749 |
+| Runtime | 10.1719 ± 0.0943 | 10.1537 ± 0.0700 |
+
+Both outputs validated. The raw report listed no warnings. Both generated 10,019 C bytes and 33,432 native bytes. The last check doubling ratios were 1.461 and 1.446. Peak RSS was 2,818,048 bytes for both large checks and 1,474,560 and 1,458,176 bytes for execution. These workloads omit SQLite and cannot measure the cost of reporting constraints.
+
 ## 0.99.22 SQLite connection policies
 
 Run `sh tests/milestones/0.99.22.sh "$PWD/build/arnie"`, check formatting and output for examples/database/policies.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. Both tagged drivers reported E004 at 2:26 for ioSqlOpenWith. Both candidates rejected orphan inserts with Write.
