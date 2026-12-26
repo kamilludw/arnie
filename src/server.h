@@ -197,9 +197,22 @@ static int serverDispatch(Exchange *r, size_t start, HttpHandler handler) {
     Part target = text_part(r->target);
     String *path = build_string(&target,1,0,0,0,0);
     currentRequest = r;
+#ifdef ARNIE_HANDLER
+    int savedStatus = ioExit;
+    handling = r->fd >= 0; // The recorder retains ordinary trap semantics.
+#endif
     String *body = httpHandle(handler,path,r->id);
     currentRequest = NULL;
     arc(path,0);
+#ifdef ARNIE_HANDLER
+    handling = 0;
+    if (handlerFailed) {
+        handlerFailed = 0;
+        ioExit = savedStatus;
+        r->stop = 0;
+        return serverError(r,"500 Internal Server Error");
+    }
+#endif
     if (!body || body->length > r->responseLimit) {
         if (body) arc(body,0);
         return serverError(r,"500 Internal Server Error");

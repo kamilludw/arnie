@@ -47,6 +47,7 @@ static void list_bounds(Value a, Value lo, Value hi, bool slice, Span at) {
     emit("if (v%d < 0 || ",lo.id);
     if (slice) emit("v%d < v%d || ",hi.id,lo.id);
     emit("v%d %s v%d.length) {",hi.id,slice ? ">" : ">=",a.id);
+    handler_trap();
     if (testing || benchmarking)
         emit("location(%d,%zu,%zu); failure(%d,4);",at.column,at.start,at.end,at.line);
     else emit("flockfile(stderr);fprintf(stderr,\"line %d: list range out of bounds%%c\",10); exit(1);",at.line);
@@ -213,6 +214,10 @@ static Value list_order(Value a, bool search) {
     }
     Value x = list_item(a,i);
     emit("int64_t key = invoke%s(v%d,v%d);\n",f->name,fn.id,x.id);
+    if (has_listener) {
+        if (!search) emit("if(handlerFailed)free(entries);\n");
+        propagate_exit();
+    }
     if (search) {
         emit("if(key < v%d) v%d = v%d+1; else hi = v%d; }}\n",target.id,out.id,i,i);
     } else {
@@ -262,6 +267,14 @@ static Value list_chain(Value a) {
         emit("%s v%d = invoke%s(v%d,",ctype_name(y.type),y.id,f->name,stage.fn.id);
         if (stage.fold) emit("v%d,",out.id);
         emit("v%d);\n",x.id);
+        if (has_listener) {
+            emit("if(handlerFailed){\n");
+            for (size_t j=0; j<i; j++)
+                if (stages[j].map) ownership(stages[j].result,false);
+            ownership(out,false);
+            emit("}\n");
+            propagate_exit();
+        }
         if (stage.fold) {
             ownership(out,false);
             emit("v%d = v%d;\n",out.id,y.id);
@@ -282,6 +295,7 @@ static Value list_chain(Value a) {
     }
     emit("}\n");
     temporary(out);
+    if (has_listener) propagate_exit();
     return out;
 }
 

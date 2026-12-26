@@ -46,6 +46,10 @@ static void launchTask(Task *t, void *(*fn)(void *), void *data, const char *kin
 #if !defined(ARNIE_ARC_STATS) && !defined(ARNIE_LIST_STATS) && !defined(ARNIE_MAP_STATS) && !defined(main) && !defined(ARNIE_DETERMINISTIC)
     // Match the default Darwin main stack for calls and worker stripes.
     pthread_attr_t attr;
+    // Keep handler failure and ordinary frame cleanup on the serving thread.
+#ifdef ARNIE_HANDLER
+    if (!handling)
+#endif
     if (!insideTask && !pthread_attr_init(&attr)) {
         int started = !pthread_attr_setstacksize(&attr,8 * 1024 * 1024) &&
                       !pthread_create(&t->thread,&attr,t->trace.id ? threadCall : fn,t->trace.id ? t : data);

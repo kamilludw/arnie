@@ -18,7 +18,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool native_profile, execution_trace, has_exit;
+static bool native_profile, execution_trace, has_exit, has_listener;
 #define CONSTANT_KEYWORD "JUDGMENT DAY IS INEVITABLE"
 #define EXIT_KEYWORD "HASTA LA VISTA, BABY"
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
@@ -655,6 +655,9 @@ static Value contextual(Value v, Type t) {
     return out;
 }
 
+static void propagate_exit(void);
+static void checked_helpers(void);
+
 static Value arithmetic(Value a, char op, Value b, const char *start) {
     a = read_value(a);
     b = read_value(b);
@@ -679,6 +682,7 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
         emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
     }
     emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,at.line);
+    if (has_listener) propagate_exit();
     return v;
 }
 
@@ -965,6 +969,7 @@ static Value builtin(Type scope, char *start) {
     if (op->checked) emit(",%d",site.line);
     if (op->allocates) emit(",%d,%d,%zu,%zu",site.line,site.column,site.start,site.end);
     emit(");\n");
+    if (has_listener && op->checked) propagate_exit();
     temporary(v);
     return v;
 }
@@ -1475,6 +1480,7 @@ static void task_scope(int indent) {
         emit("launchTask(&t%d,worker%d,&frame%d,\"call\");\n",c->id,c->fn->id,c->id);
     }
     for (int i=0; i<n; i++) emit("joinTask(&t%d);\n",children[i].id);
+    if (has_listener) propagate_exit();
     drop_temporaries(0);
     for (int i=0; i<n; i++) {
         Child *c = &children[i];
@@ -1830,6 +1836,7 @@ static bool trap_statement(void) {
     expect(message,STR);
     if (!take(")")) fail(21,"expected ')' after trap message");
     check_exit(0);
+    handler_trap();
     emit("flockfile(stderr);\n");
     if (testing || benchmarking) {
         emit("fprintf(stderr,\"%d %d %zu %zu %d\\n\");\n",at.line,at.column,at.start,at.end,EXPLICIT_TRAP);
@@ -2076,7 +2083,7 @@ static void emit_bodies(void) {
             if (!suite(1,NULL) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             if (has_streams) emit("ioCleanup(ioMark);\n");
-            if (has_exit && !bench) emit("finish: ;\n");
+            if ((has_exit || has_listener) && !bench) emit("finish: ;\n");
             if (in_test && has_fixtures) emit("fixtureClear();\n");
             current = NULL;
             if (execution_trace) emit("traceReport();\n");
@@ -2105,7 +2112,14 @@ static void emit_bodies(void) {
             emit(" {\n");
             if (has_tasks) {
                 Span at = current->decl;
-                emit("if (taskStackLow()) { flockfile(stderr); ");
+                emit("if (taskStackLow()) { ");
+                // No parameters have been retained and there is no frame to unwind.
+                if (has_listener) {
+                    emit("if(handlerTrap()){");
+                    dummy_return();
+                    emit("}");
+                }
+                emit("flockfile(stderr); ");
                 if (testing || benchmarking)
                     emit("fprintf(stderr,\"%d %d %zu %zu %d\\ntask stack exhausted\");",
                          at.line,at.column,at.start,at.end,EXPLICIT_TRAP);

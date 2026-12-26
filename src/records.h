@@ -573,9 +573,11 @@ static void collect_records(void) {
             if (calls & (7u << 8)) has_pool = true;
             if (calls & 7u) has_http = true;
             if (calls & server) has_server = true;
+            if (calls & ((1u << 3) | (1u << 22))) has_listener = true;
             if (calls & (1u << 17)) has_request = has_lists = has_tcp = has_https = true;
             if (calls & 128u) has_https = true;
         }
+    checked_helpers();
     // Source discovery is complete. Choose ARC storage before emitting types.
     if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");
     emit("%s",

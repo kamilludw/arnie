@@ -528,7 +528,9 @@ static void worker_pool(void) {
         if (!worker_signature(f)) continue;
         emit("static void *stripe%d(void *data) { Stripe *s=data; ++insideTask;\n"
              "for (size_t i=s->first;i<s->count;i+=s->stride) {\n"
-             "%s x; memcpy(&x,s->src+i*sizeof x,sizeof x);\n",i,ctype_name(f->params[0].type));
+             ,i);
+        if (has_listener) emit("if(handlerFailed)break;\n");
+        emit("%s x; memcpy(&x,s->src+i*sizeof x,sizeof x);\n",ctype_name(f->params[0].type));
         emit("%s y=fn%d(x); memcpy(s->dst+i*sizeof y,&y,sizeof y); }\n"
              "--insideTask; return NULL; }\n",ctype_name(f->result),i);
     }
@@ -814,7 +816,7 @@ static void emit_compositions(void) {
             } else emit("v%d",j-1);
             emit(");\n");
             if (j > i) ownership((Value){.type=stages[j-1].fn->result,.id=j-1},false);
-            if (has_exit && fn->effect && j+1 < end)
+            if ((has_listener || (has_exit && fn->effect)) && j+1 < end)
                 emit("if(ARNIE_EXITING)return 0;\n");
         }
         emit("return v%d;\n}\n",end-1);
@@ -1060,6 +1062,13 @@ static Value callback_argument(Type t, bool mapping) {
     return (Value){.type=t,.id=temp,.at=use};
 }
 
+static void dummy_return(void) {
+    if (!current) emit("goto finish;\n");
+    else if (current->result_count) emit("return (Results%d){0};\n",current->id);
+    else if (current->result == VOID) emit("return;\n");
+    else emit("return (%s){0};\n",ctype_name(current->result));
+}
+
 // Propagate an explicit exit through ordinary C returns. Only the entry
 // consumes its status. The dummy result is never observed by Arnie code.
 static void exit_frame(void) {
@@ -1069,18 +1078,26 @@ static void exit_frame(void) {
         if (has_streams) emit("ioCleanup(ioMark);\n");
         drop_temporaries(captures->owner_base);
     } else unwind();
-    if (!current) emit("goto finish;\n");
-    else if (current->result_count) emit("return (Results%d){0};\n",current->id);
-    else if (current->result == VOID) emit("return;\n");
-    else emit("return (%s){0};\n",ctype_name(current->result));
+    if (native_profile && current && !captures) emit("activeProfile=callerProfile;\n");
+    dummy_return();
 }
 
 static void propagate_exit(void) {
-    if (!has_exit || !output) return;
+    if ((!has_exit && !has_listener) || !output) return;
     emit("if(ARNIE_EXITING){\n");
     int saved = owner_count;
     exit_frame();
     owner_count = saved; // Keep the normal path intact.
+    emit("}\n");
+}
+
+// On a live callback path use the same owners as a normal early return.
+static void handler_trap(void) {
+    if (!has_listener || !output) return;
+    emit("if(handlerTrap()){\n");
+    int saved = owner_count;
+    exit_frame();
+    owner_count = saved;
     emit("}\n");
 }
 
@@ -1231,7 +1248,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     if (writes) emit("#ifdef SIGPIPE\nif(!v%d%s.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,partial ? ".r1" : "",v.id,v.id);
     if (trace_io) emit("traceRecord(\"return\",currentTask,0);\n");
     resize(args,n,0,sizeof(int));
-    if (has_exit && f->effect) {
+    if (has_listener || (has_exit && f->effect)) {
         bool callback = f->id >= 0 || receiver.type >= CALLBACK;
         for (int i=0; !callback && i<f->arity; i++) callback = f->params[i].type >= CALLBACK;
         if (callback) propagate_exit();
@@ -1336,7 +1353,7 @@ static void return_statement(void) {
         }
         if (t < 0 && v.fact && locals[v.fact-1].error_origin && i == n-1)
             locals[v.fact-1].flow = CHECKED;
-        if (!i && has_exit && output && n>1) pending = resize(NULL,0,n,sizeof *pending);
+        if (!i && (has_exit || has_listener) && output && n>1) pending = resize(NULL,0,n,sizeof *pending);
         if (pending) pending[i] = v;
         else ownership(v,true);
         if (i == n-1) {

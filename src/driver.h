@@ -18,6 +18,35 @@ static const char bench_allocations[] =
     "static void *benchRealloc(void *p,size_t n){benchCount();return realloc(p,n);}\n"
     "#define malloc benchMalloc\n#define calloc benchCalloc\n#define realloc benchRealloc\n";
 
+// Emit after host discovery so only live servers need a recovery boundary.
+static void checked_helpers(void) {
+    if (has_listener) {
+        emit("#define ARNIE_HANDLER 1\n"
+             "static _Thread_local int handling, handlerFailed;\n"
+             "static int handlerTrap(void){if(!handling)return 0; handlerFailed=1; return 1;}\n");
+    }
+    emit("%s",
+          "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
+          "  int64_t out; int err=arnie_runtime_checked(op,a,b,&out);\n"
+    );
+    if (has_listener) emit("  if(err && handlerTrap()) return 0;\n");
+    if (testing || benchmarking) emit("  if(err) failure(line,err);\n");
+    else emit("%s","  if(err){flockfile(stderr);fprintf(stderr,\"line %d: %s\\n\",line,"
+          "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n");
+    emit("  return out;\n}\n");
+    if (benchmarking) {
+        emit("enum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",WARMUPS,SAMPLES,BATCH);
+        emit("%s",
+#include "../build/benchmark.inc"
+        );
+    }
+    emit("static void bounds(int line){");
+    if (has_listener) emit("if(handlerTrap())return;");
+    if (testing || benchmarking) emit("failure(line,3);");
+    else emit("flockfile(stderr);fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
+    emit("}\n");
+}
+
 static void compile(void) {
     if (native_profile) emit("#define _DARWIN_C_SOURCE\n");
     emit("#define _POSIX_C_SOURCE 200809L\n");
@@ -54,24 +83,6 @@ static void compile(void) {
           "static void location(int c,size_t a,size_t b){column=c;start=a;end=b;}\n"
           "static void failure(int line,int kind){flockfile(stderr);fprintf(stderr,\"%d %d %zu %zu %d\\n\","
           "line,column,start,end,kind);exit(1);}\n");
-    emit("%s",
-          "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
-          "  int64_t out; int err=arnie_runtime_checked(op,a,b,&out);\n"
-    );
-    if (testing || benchmarking) emit("  if(err) failure(line,err);\n");
-    else emit("%s","  if(err){flockfile(stderr);fprintf(stderr,\"line %d: %s\\n\",line,"
-          "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n");
-    emit("  return out;\n}\n");
-    if (benchmarking) {
-        emit("enum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",WARMUPS,SAMPLES,BATCH);
-        emit("%s",
-#include "../build/benchmark.inc"
-        );
-    }
-    emit("static void bounds(int line){");
-    if (testing || benchmarking) emit("failure(line,3);");
-    else emit("flockfile(stderr);fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
-    emit("}\n");
     if (cache_dir) prepare_cache();
     Phase declarations = {0};
     uint64_t start = 0;
@@ -81,8 +92,9 @@ static void compile(void) {
     }
     if (execution_trace) start = profile_clock();
     collect();
-    if (has_exit) {
-        emit("static int programExit = -1;\n#define ARNIE_EXITING (programExit >= 0)\n");
+    if (has_exit || has_listener) {
+        emit("static int programExit = -1;\n#define ARNIE_EXITING (programExit >= 0%s)\n",
+             has_listener ? " || handlerFailed" : "");
         if (testing) emit("static int exitLine;\n");
     }
     if (native_profile) {
