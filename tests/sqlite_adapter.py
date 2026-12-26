@@ -210,7 +210,13 @@ DO IT LEARN IT WELL CHECK_POLICIES() bool
     STAY HERE REMOVE = ioSqlExec(A, "DELETE FROM parent")
     WHAT IF THIS IS A DREAM REMOVE == NO CHANCE
         TAKE IT BACK NEGATIVE
-    TALK TO THE HAND REMOVE == IoError.Write
+    STAY HERE FK, DETAIL = ioSqlConstraint(A)
+    WHAT IF THIS IS A DREAM DETAIL != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE SECOND, DETAIL_B = ioSqlConstraint(B)
+    WHAT IF THIS IS A DREAM DETAIL_B != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND REMOVE == IoError.Write && FK == "foreign_key" && SECOND == ""
     TALK TO THE HAND ioSqlExec(B, "BEGIN IMMEDIATE") == NO CHANCE
     STAY HERE START = time.monotonic()
     STAY HERE BUSY = ioSqlExec(A, "INSERT INTO parent VALUES(3)")
@@ -221,7 +227,10 @@ DO IT LEARN IT WELL CHECK_POLICIES() bool
         TAKE IT BACK NEGATIVE
     WHAT IF THIS IS A DREAM BUSY == NO CHANCE
         TAKE IT BACK NEGATIVE
-    TALK TO THE HAND BUSY == IoError.Write && END - START >= 70
+    STAY HERE KIND, READ = ioSqlConstraint(A)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND KIND == "" && BUSY == IoError.Write && END - START >= 70
     TALK TO THE HAND ioSqlExec(B, "ROLLBACK") == NO CHANCE
     TAKE IT BACK ioSqlExec(A, "INSERT INTO parent VALUES(3)") == NO CHANCE
 
@@ -247,7 +256,73 @@ IT'S SHOWTIME
         assert actual.execute("SELECT * FROM parent ORDER BY id").fetchall() == [(1,), (3,)]
         assert actual.execute("SELECT * FROM child ORDER BY id").fetchall() == [(1,), (2,)]
 
+    # Direct and prepared failures on one connection must not overwrite each other.
+    path.write_text("""DO IT LEARN IT WELL IS_KIND(ID: int, EXPECTED: string) bool
+    STAY HERE KIND, ERR = ioSqlConstraint(ID)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK KIND == EXPECTED
+
+DO IT LEARN IT WELL INVALID(ID: int) bool
+    STAY HERE _, ERR = ioSqlConstraint(ID)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK ERR == IoError.Argument
+
+DO IT LEARN IT WELL TRY_WRITE(DB: int, N: int, EXPECTED: string) bool
+    STAY HERE Q, PREP = ioSqlPrepare(DB, "INSERT INTO t VALUES(?)")
+    WHAT IF THIS IS A DREAM PREP != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM !IS_KIND(Q, "") || ioSqlBindInt(Q, 1, N) != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE _, ERR = ioSqlStep(Q)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND ERR == IoError.Write && IS_KIND(Q, EXPECTED)
+    TALK TO THE HAND IS_KIND(DB, "check")
+    TALK TO THE HAND ioSqlExec(DB, "DELETE FROM t WHERE n = 99") == NO CHANCE
+    TALK TO THE HAND IS_KIND(DB, "") && IS_KIND(Q, EXPECTED)
+    STAY HERE CLOSE = ioClose(Q)
+    WHAT IF THIS IS A DREAM CLOSE == NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK CLOSE == IoError.Write && INVALID(Q)
+
+DO IT LEARN IT WELL CHECK_WRITES() bool
+    STAY HERE DB, OPEN = ioSqlOpenWith(":memory:", AFFIRMATIVE, 0, NEGATIVE)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TALK TO THE HAND IS_KIND(DB, "") && INVALID(0)
+    TALK TO THE HAND ioSqlExec(DB, "CREATE TABLE p(id INTEGER PRIMARY KEY)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO p VALUES(1), (2)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(DB, "CREATE TABLE t(n UNIQUE NOT NULL CHECK(n > 0) REFERENCES p)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(1)") == NO CHANCE
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(1)") != NO CHANCE && IS_KIND(DB, "unique")
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(3)") != NO CHANCE && IS_KIND(DB, "foreign_key")
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(NULL)") != NO CHANCE && IS_KIND(DB, "other")
+    TALK TO THE HAND ioSqlExec(DB, "bad sql") != NO CHANCE && IS_KIND(DB, "")
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(0)") != NO CHANCE && IS_KIND(DB, "check")
+    TALK TO THE HAND TRY_WRITE(DB, 1, "unique")
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(0)") != NO CHANCE && IS_KIND(DB, "check")
+    TALK TO THE HAND TRY_WRITE(DB, 3, "foreign_key")
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(0)") != NO CHANCE && IS_KIND(DB, "check")
+    TALK TO THE HAND TRY_WRITE(DB, -1, "check")
+    TALK TO THE HAND ioSqlExec(DB, "INSERT INTO t VALUES(2)") == NO CHANCE && IS_KIND(DB, "")
+    TAKE IT BACK ioClose(DB) == NO CHANCE && INVALID(DB)
+
+IT'S SHOWTIME
+    TALK TO THE HAND CHECK_WRITES()
+""")
+    path.write_text(invoke("fmt", "--stdout"))
+    assert invoke("fmt", "--stdout") == path.read_text()
+    result = run_checked()
+    assert result.stdout == "AFFIRMATIVE\n" * 29, result
+
     for body, code in [
+        ('STAY HERE _, _ = ioSqlConstraint("x")', "E010"),
+        ("STAY HERE _, _ = ioSqlConstraint()", "E021"),
+        ("STAY HERE K, E = ioSqlConstraint(1)\n    TALK TO THE HAND K", "E010"),
+        ("STAY HERE K, E = ioSqlConstraint(1)", "E020"),
+        ("STAY HERE _, _ = ioSqlConstraint(1)", "E018"),
         ('STAY HERE _, _ = ioSqlOpenWith("x", 1, 0, NEGATIVE)', "E010"),
         ('STAY HERE _, _ = ioSqlOpenWith("x", NEGATIVE, NEGATIVE, NEGATIVE)', "E010"),
         ('STAY HERE _, _ = ioSqlOpenWith("x", NEGATIVE, 0, 0)', "E010"),
