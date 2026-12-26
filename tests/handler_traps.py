@@ -120,14 +120,17 @@ with tempfile.TemporaryDirectory() as tmp:
     paths = ["trap", "task", "import", "map", "slice", "workers", "ok"]
     exercise(["exit"], 17, True)
     exercise(paths, 0, True)
-    # Populate a module cache without the server runtime, with the same offsets.
-    plain = source[:source.index("DO IT")] + '''IT'S SHOWTIME
-    STAY HERE _, _ = ioTcpListen(0)
-    TALK TO THE HAND WORK(0)
-    HASTA LA VISTA, BABY 0
-'''
+    # Change only the live call and entry body. Keep declarations and source
+    # offsets identical so the listener feature must invalidate LIB.
+    serve = "ioHttpServeLimited(S, 1, 7, 5000, 0, 2, REPLY)"
+    plain = source.replace(serve, "ioHttpCancelled(S)".ljust(len(serve)))
+    plain = plain.replace("TALK TO THE HAND SERVE()", "TALK TO THE HAND WORK(0)")
+    assert len(plain) == len(source)
     for program in (plain, source):
-        main.write_text(program.ljust(len(source)))
+        main.write_text(program)
+        if program == source:
+            report = subprocess.check_output([compiler, "explain", main, "--cache", "cache"], cwd=root)
+            assert report == b"miss root\nmiss LIB\n", report
         subprocess.run([compiler, "build", main, "-o", "server", "--cache", "cache",
                         "--jobs", "2"], cwd=root, check=True)
         if program == plain:
