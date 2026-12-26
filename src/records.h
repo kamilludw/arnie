@@ -40,7 +40,7 @@ static int record_count;
 static Type io_error;
 static bool has_archives, has_timed_capture;
 static bool has_pattern, has_glob;
-static bool has_fixtures, has_multipart, has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_https, has_request, has_sql, has_pool;
+static bool has_fixtures, has_multipart, has_walk, has_temporary, has_scope, has_tcp, has_http, has_server, has_header_values, has_https, has_request, has_sql, has_pool;
 static bool has_native;
 static bool has_png, has_quoted, has_compression, has_json_stream, has_xml, has_csv, has_streams, has_filesystem, has_directory, has_capture, has_options, has_logging;
 static const char *io_variants[] = {"Argument","Encoding","Path","Open","Read","Write","Timeout"};
@@ -458,7 +458,8 @@ static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
 static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
                                   "SqlPool","SqlRequest","SqlCheckout","RunTimed",
-                                  "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader","HttpsRequest","HttpTest","RunTimedInput"};
+                                  "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader","HttpsRequest","HttpTest","RunTimedInput",
+                                  "HttpHeaderValues"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -565,7 +566,9 @@ static void collect_records(void) {
             if (calls & capture) has_timed_capture = has_clocks = true;
             calls &= ~capture;
             if (calls) host = has_streams = true;
-            const unsigned server = 120u | (31u << 12) | (1u << 18);
+            const unsigned header_values = 1u << 20;
+            const unsigned server = 120u | (31u << 12) | (1u << 18) | header_values;
+            if (calls & header_values) has_header_values = has_lists = true;
             if (calls & (7u | server | 128u)) has_tcp = true;
             if (calls & (7u << 8)) has_pool = true;
             if (calls & 7u) has_http = true;
@@ -816,7 +819,7 @@ static void collect_records(void) {
         }
         // Expose O_NOFOLLOW before any runtime includes fcntl.h.
         if (has_walk || has_temporary) emit("#define _DARWIN_C_SOURCE 1\n");
-        if (has_directory || has_xml || has_csv)
+        if (has_directory || has_xml || has_csv || has_header_values)
             emit("enum { IO_STRING = %d };\ntypedef struct { List r0; OptIoError r1; } IoNames;\n",STR);
         if (has_directory) {
             emit("%s",

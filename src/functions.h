@@ -142,6 +142,7 @@ static Function *callable(const char *s) {
         {.name="ioHttpsGet",.arity=4,.params=https_get,.results=read_file,.result_count=2},
         {.name="ioHttpMethod",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioHttpHeader",.arity=2,.params=header,.results=argument,.result_count=2},
+        {.name="ioHttpHeaderValues",.arity=2,.params=header,.results=names,.result_count=2},
         {.name="ioHttpBody",.arity=1,.params=index,.results=read_file,.result_count=2},
         {.name="ioHttpStatus",.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioHttpAddHeader",.arity=3,.params=header,.results=handle,.result_count=2},
@@ -458,6 +459,7 @@ static void server_callback(void) {
     f->params[1].type = INT;
     Type t = test_params[2].type = serve_params[4].type = intern_callback(f);
     emit("typedef %s HttpHandler;\n#define httpHandle invoke%s\n",ctype_name(t),ctype_name(t));
+    if (has_header_values) emit("#define ARNIE_HTTP_HEADER_VALUES 1\n");
     static const char *const chunks[] = {
 #include "../build/server.inc"
     };

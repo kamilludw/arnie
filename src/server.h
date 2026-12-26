@@ -57,21 +57,45 @@ static IoResult ioHttpBody(int64_t id) {
     return serverCopy(r->data+r->headers,r->length);
 }
 
-static IoResult ioHttpHeader(int64_t id, String *name) {
-    Exchange *r = currentRequest;
-    if (!r || r->id != id || !serverName(name)) return (IoResult){&ioEmpty,ioArgumentError};
-    for (char *field=r->fields; *field != '\r';) {
-        char *raw = field+strlen(field)+1;
+// Advance past each parsed field. NULL marks exhaustion, even empty matches own a string.
+static String *serverNextHeader(char **cursor, String *name) {
+    while (**cursor != '\r') {
+        char *field = *cursor, *raw = field+strlen(field)+1;
+        *cursor = raw+strlen(raw)+2;
         if (!strcasecmp(name->bytes,field)) {
             char *value = raw+strspn(raw," \t");
             size_t n = strlen(value);
             while (n && (value[n-1]==' ' || value[n-1]=='\t')) n--;
-            return serverCopy(value,n);
+            return serverCopy(value,n).r0;
         }
-        field = raw+strlen(raw)+2;
     }
-    return (IoResult){&ioEmpty,{0}};
+    return NULL;
 }
+
+static IoResult ioHttpHeader(int64_t id, String *name) {
+    Exchange *r = currentRequest;
+    if (!r || r->id != id || !serverName(name)) return (IoResult){&ioEmpty,ioArgumentError};
+    char *cursor = r->fields;
+    String *value = serverNextHeader(&cursor,name);
+    return (IoResult){value ? value : &ioEmpty,{0}};
+}
+
+#ifdef ARNIE_HTTP_HEADER_VALUES
+static IoNames ioHttpHeaderValues(int64_t id, String *name) {
+    Exchange *r = currentRequest;
+    if (!r || r->id != id || !serverName(name)) return (IoNames){{0},ioArgumentError};
+    IoNames values = {0};
+    char *cursor = r->fields;
+    String *value;
+    while ((value = serverNextHeader(&cursor,name))) {
+        List next = list_append(values.r0,&value,sizeof value,IO_STRING);
+        arc(value,0);
+        arcList(values.r0,0);
+        values.r0 = next;
+    }
+    return values;
+}
+#endif
 
 static IoHandle ioHttpStatus(int64_t id, int64_t status) {
     if (!currentRequest || currentRequest->id != id || status < 200 || status > 599)

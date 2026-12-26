@@ -105,6 +105,11 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.26.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.26.sh "$(CURDIR)/build/bootstrap"
+	build/arnie fmt examples/network/header_values.arn --check
+	build/arnie run examples/network/header_values.arn | cmp - tests/output/header_values.txt
+	build/bootstrap run examples/network/header_values.arn | cmp - tests/output/header_values.txt
 	sh tests/milestones/0.99.25.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.25.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/process_input.py build/arnie
