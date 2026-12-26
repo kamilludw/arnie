@@ -29,7 +29,11 @@ static List append_slice(int type, List result, String *s, size_t lo, size_t hi,
 
 // Count forward steps and failure links only in instrumented probes.
 #ifdef ARNIE_MATCH_STATS
+#ifdef ARNIE_HTTP_THREADS
+static _Atomic size_t match_steps, match_bytes;
+#else
 static size_t match_steps, match_bytes;
+#endif
 #define MATCH_STEP() (++match_steps)
 #else
 #define MATCH_STEP() ((void)0)

@@ -10,7 +10,11 @@ typedef struct {
 typedef struct { Storage *store; int64_t length; } List;
 
 #ifdef ARNIE_LIST_STATS
+#ifdef ARNIE_HTTP_THREADS
+static _Atomic size_t list_copied_bytes, list_capacity_changes;
+#else
 static size_t list_copied_bytes, list_capacity_changes;
+#endif
 #endif
 
 static void arcList(List a, int retain) {

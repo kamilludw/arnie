@@ -10,7 +10,11 @@ static OptInt clock_ms(clockid_t id) {
 }
 
 #ifdef ARNIE_DETERMINISTIC
+#ifdef ARNIE_HTTP_THREADS
+static _Atomic int64_t testMillis;
+#else
 static int64_t testMillis;
+#endif
 static OptInt wall_ms(void) { return (OptInt){1,testMillis}; }
 static OptInt monotonic_ms(void) { return wall_ms(); }
 #else
