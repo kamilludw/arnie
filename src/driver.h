@@ -93,9 +93,9 @@ static void compile(void) {
     if (execution_trace) start = profile_clock();
     collect();
     if (has_exit || has_listener) {
-        emit("static int programExit = -1;\n#define ARNIE_EXITING (programExit >= 0%s)\n",
-             has_listener ? " || handlerFailed" : "");
-        if (testing) emit("static int exitLine;\n");
+        emit("static %sint programExit = -1;\n#define ARNIE_EXITING (programExit >= 0%s)\n",
+             has_parallel_server ? "_Thread_local " : "", has_listener ? " || handlerFailed" : "");
+        if (testing) emit("static %sint exitLine;\n",has_parallel_server ? "_Thread_local " : "");
     }
     if (native_profile) {
         emit("static Profile profileRows[] = {\n");

@@ -29,6 +29,18 @@ struct Stream {
     int64_t json_offset;
 };
 typedef struct { int64_t r0; OptIoError r1; } IoHandle;
+#ifdef ARNIE_HTTP_THREADS
+// Handle stacks are private, but integers must never alias across stacks.
+static _Thread_local Stream *streams;
+static _Atomic int64_t ioSerial;
+static int64_t ioNewId(void) {
+    int64_t old = ioSerial;
+    while (old < INT64_MAX) {
+        if (atomic_compare_exchange_weak(&ioSerial,&old,old+1)) return old+1;
+    }
+    return 0;
+}
+#else
 static Stream *streams;
 static int64_t ioSerial;
 
@@ -37,6 +49,7 @@ static int64_t ioNewId(void) {
     ioSerial = arnie_runtime_next(ioSerial);
     return ioSerial;
 }
+#endif
 
 static IoHandle ioOpen(String *path, int writing) {
     if (memchr(path->bytes,0,path->length)) return (IoHandle){0,ioPathError};
@@ -50,6 +63,7 @@ static IoHandle ioOpen(String *path, int writing) {
     Stream *s = malloc(sizeof *s);
     if (!s) abort();
     *s = (Stream){.next=streams,.file=file,.id=ioNewId(),.writing=writing,.fd=-1,.line=1};
+    if (!s->id) { fclose(file); free(s); return (IoHandle){0,ioOpenError}; }
     int fd = writing ? -1 : fileno(file);
     if (fd >= 0) {
         struct stat info;

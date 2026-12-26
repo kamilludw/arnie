@@ -19,10 +19,22 @@ struct String {
 
 // Embedders renaming main retain access to the two original private counters.
 #if defined(ARNIE_ARC_STATS) || defined(main)
+#ifdef ARNIE_HTTP_THREADS
+static _Atomic size_t arc_live, arc_allocations;
+#else
 static size_t arc_live, arc_allocations;
+#endif
 #endif
 
 #ifdef ARNIE_ARC_STATS
+#ifdef ARNIE_HTTP_THREADS
+static pthread_mutex_t arcLock = PTHREAD_MUTEX_INITIALIZER;
+#define ARC_LOCK() pthread_mutex_lock(&arcLock)
+#define ARC_UNLOCK() pthread_mutex_unlock(&arcLock)
+#else
+#define ARC_LOCK() ((void)0)
+#define ARC_UNLOCK() ((void)0)
+#endif
 static size_t arc_bytes, arc_retains, arc_releases;
 static String *arc_head;
 
@@ -40,6 +52,7 @@ static int arc_report(void) {
 static void arc(String *s, int retain) {
     if (!s->refs) return;
 #ifdef ARNIE_ARC_STATS
+    ARC_LOCK();
     if (retain) ++arc_retains;
     else ++arc_releases;
 #endif
@@ -60,6 +73,9 @@ static void arc(String *s, int retain) {
 #endif
         free(s);
     }
+#ifdef ARNIE_ARC_STATS
+    ARC_UNLOCK();
+#endif
 }
 
 // IR: part
@@ -112,10 +128,12 @@ static String *join_strings(const Part *parts, size_t count) {
     s->start = start;
     s->end = end;
     s->size = size;
+    ARC_LOCK();
     arc_bytes += size;
     s->next = arc_head;
     if (arc_head) arc_head->prev = s;
     arc_head = s;
+    ARC_UNLOCK();
 #endif
 #if defined(ARNIE_ARC_STATS) || defined(main)
     ++arc_live;

@@ -158,7 +158,7 @@ with tempfile.TemporaryDirectory() as tmp:
                        (call, "E020"), (call, "E018")]:
         statement = ("N" if code == "E020" else "_") + ", _ = " + expr
         path.write_text(source.split("IT'S SHOWTIME")[0] + (
-            "LEARN IT WELL F() int\n    STAY HERE " + statement + "\n    TAKE IT BACK 0\n\nIT'S SHOWTIME\n    TALK TO THE HAND F()\n"
+            "LEARN IT WELL PURE() int\n    STAY HERE " + statement + "\n    TAKE IT BACK 0\n\nIT'S SHOWTIME\n    TALK TO THE HAND PURE()\n"
             if code == "E018" else "IT'S SHOWTIME\n    STAY HERE " + statement + "\n"))
         p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
         assert p.returncode == 1 and code in p.stderr, p

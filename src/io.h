@@ -2,7 +2,12 @@
 // Embedded after the language's generated IoError declaration.
 #include <signal.h>
 typedef struct { String *r0; OptIoError r1; } IoResult;
-static int ioCount, ioExit;
+static int ioCount;
+#ifdef ARNIE_HTTP_THREADS
+static _Thread_local int ioExit;
+#else
+static int ioExit;
+#endif
 static char **ioArgs;
 static String ioEmpty = {.bytes=""};
 

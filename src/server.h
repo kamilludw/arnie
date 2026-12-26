@@ -1,4 +1,4 @@
-// One nonblocking exchange per slot. Handlers run on the calling thread.
+// One nonblocking exchange per slot. The poll thread owns sockets and admission.
 #include <strings.h>
 typedef struct {
     int fd;
@@ -12,7 +12,7 @@ typedef struct {
     char *data;
 } Exchange;
 
-static Exchange *currentRequest;
+static _Thread_local Exchange *currentRequest;
 
 static IoHandle ioHttpUnavailable(int64_t id) {
     if (!currentRequest || currentRequest->id != id) return (IoHandle){0,ioArgumentError};
@@ -175,24 +175,7 @@ static int serverError(Exchange *r, const char *status) {
     return 0;
 }
 
-// Both transports feed newly buffered bytes through the same framing and dispatch.
-static int serverDispatch(Exchange *r, size_t start, HttpHandler handler) {
-    if (!r->headers) {
-        for (size_t i=start; i<r->used && i<8192; i++) {
-            unsigned char c = r->data[i];
-            if (c >= 127 || (c < 32 && c != '\r' && c != '\n' && c != '\t')) return serverError(r,"400 Bad Request");
-            if (i >= 3 && !memcmp(r->data+i-3,"\r\n\r\n",4)) {
-                r->headers = i+1;
-                r->data[r->headers-1] = 0;
-                if (!serverParse(r)) return serverError(r,"400 Bad Request");
-                break;
-            }
-        }
-        if (!r->headers) return r->used >= 8192 ? serverError(r,"400 Bad Request") : 0;
-    }
-    if (r->length > r->requestLimit) return serverError(r,"413 Content Too Large");
-    if (r->used > r->headers+r->length) return serverError(r,"400 Bad Request");
-    if (r->used < r->headers+r->length) return 0;
+static int serverReply(Exchange *r, HttpHandler handler) {
     int head = !strcmp(r->data,"HEAD");
     Part target = text_part(r->target);
     String *path = build_string(&target,1,0,0,0,0);
@@ -240,6 +223,27 @@ static int serverDispatch(Exchange *r, size_t start, HttpHandler handler) {
     return 0;
 }
 
+// Both transports feed newly buffered bytes through the same framing and dispatch.
+static int serverDispatch(Exchange *r, size_t start, HttpHandler handler, int parallel) {
+    if (!r->headers) {
+        for (size_t i=start; i<r->used && i<8192; i++) {
+            unsigned char c = r->data[i];
+            if (c >= 127 || (c < 32 && c != '\r' && c != '\n' && c != '\t')) return serverError(r,"400 Bad Request");
+            if (i >= 3 && !memcmp(r->data+i-3,"\r\n\r\n",4)) {
+                r->headers = i+1;
+                r->data[r->headers-1] = 0;
+                if (!serverParse(r)) return serverError(r,"400 Bad Request");
+                break;
+            }
+        }
+        if (!r->headers) return r->used >= 8192 ? serverError(r,"400 Bad Request") : 0;
+    }
+    if (r->length > r->requestLimit) return serverError(r,"413 Content Too Large");
+    if (r->used > r->headers+r->length) return serverError(r,"400 Bad Request");
+    if (r->used < r->headers+r->length) return 0;
+    return parallel ? 2 : serverReply(r,handler);
+}
+
 // One buffer per slot, reused for the response. Zero denotes invalid limits.
 static size_t serverBuffer(int64_t input, int64_t output) {
     if (input < 0 || output < 0 || input > 1048576 || output > 1048576) return 0;
@@ -261,7 +265,7 @@ static IoResult ioHttpTestLimited(String *request, int cancelled, int64_t input,
     r->id = ioNewId();
     r->used = request->length;
     memcpy(r->data,request->bytes,r->used);
-    serverDispatch(r,0,handler);
+    serverDispatch(r,0,handler,0);
     IoResult result = r->responding ? serverCopy(r->data,r->used) :
                                      (IoResult){&ioEmpty,ioArgumentError};
     free(r);
@@ -272,8 +276,8 @@ static IoResult ioHttpTest(String *request, int cancelled, HttpHandler handler) 
     return ioHttpTestLimited(request,cancelled,65536,65536,handler);
 }
 
-// 0 keeps the slot, 1 completes it, -1 cancels this exchange only.
-static int serverStep(Exchange *r, HttpHandler handler) {
+// 0 keeps the slot, 1 completes it, 2 hands it to a worker, -1 cancels this exchange only.
+static int serverStep(Exchange *r, HttpHandler handler, int parallel) {
     if (tcpNow() >= r->end) return -1;
     if (r->responding) {
         ssize_t n = send(r->fd,r->data+r->sent,r->used-r->sent,MSG_NOSIGNAL);
@@ -286,17 +290,75 @@ static int serverStep(Exchange *r, HttpHandler handler) {
     if (n <= 0) return n < 0 && tcpRetry() ? 0 : -1;
     size_t start = r->used;
     r->used += (size_t)n;
-    return serverDispatch(r,start,handler);
+    return serverDispatch(r,start,handler,parallel);
 }
 
-static IoHandle ioHttpServeLimited(int64_t id, int64_t capacity, int64_t limit, int64_t ms,
-                                   int64_t input, int64_t output, HttpHandler handler) {
+#ifdef ARNIE_HTTP_THREADS
+// While running, only this worker may touch its exchange. One byte per
+// occupied slot fits in the shared pipe even during an early shutdown.
+typedef struct {
+    pthread_t thread;
+    Exchange *slot;
+    HttpHandler handler;
+    int notify, running, result, code;
+    unsigned char index;
+#ifdef ARNIE_HTTP_TESTING
+    int line, col;
+    size_t first, last;
+#endif
+} ServerWorker;
+
+static void *serverWork(void *arg) {
+    ServerWorker *w = arg;
+    w->result = serverReply(w->slot,w->handler);
+    w->code = programExit;
+#ifdef ARNIE_HTTP_TESTING
+    w->line = exitLine;
+    w->col = column;
+    w->first = start;
+    w->last = end;
+#endif
+    while (write(w->notify,&w->index,1) < 0) if (errno != EINTR) abort();
+    return NULL;
+}
+
+static int serverJoin(ServerWorker *w) {
+    if (pthread_join(w->thread,NULL)) abort();
+    w->running = 0;
+    if (w->code >= 0 && programExit < 0) {
+        programExit = w->code;
+#ifdef ARNIE_HTTP_TESTING
+        exitLine = w->line;
+        location(w->col,w->first,w->last);
+#endif
+    }
+    return w->result;
+}
+#endif
+
+static IoHandle serverServe(int64_t id, int64_t capacity, int64_t limit, int64_t ms,
+                            int64_t input, int64_t output, HttpHandler handler, int parallel) {
     size_t buffer = serverBuffer(input,output);
     int listener = tcpFd(id,1);
     if (!buffer || listener < 0 || currentRequest || capacity < 1 || capacity > 32 ||
         limit < 1 || ms < 1 || ms > INT32_MAX) return (IoHandle){0,ioArgumentError};
     Exchange *slots = calloc((size_t)capacity,sizeof *slots+buffer);
     if (!slots) return (IoHandle){0,ioOpenError};
+#ifdef ARNIE_HTTP_THREADS
+    ServerWorker workers[32] = {0};
+    int ready[2] = {-1,-1};
+    pthread_attr_t attr;
+    void (*saved)(int) = SIG_ERR;
+    if (parallel) {
+        if (pipe(ready) || !tcpPrepare(ready[0]) || !tcpPrepare(ready[1]) || pthread_attr_init(&attr))
+            goto unavailable;
+        // Keep the process disposition stable across overlapping checked writes.
+        if (pthread_attr_setstacksize(&attr,8*1024*1024) || (saved = signal(SIGPIPE,SIG_IGN)) == SIG_ERR) {
+            pthread_attr_destroy(&attr);
+            goto unavailable;
+        }
+    }
+#endif
     char *data = (char *)(slots+capacity);
     Stream *owner = *ioFind(id);
     owner->borrowed = 1;
@@ -307,7 +369,8 @@ static IoHandle ioHttpServeLimited(int64_t id, int64_t capacity, int64_t limit, 
     int retries = 0, waitForClose = 0;
     int64_t budget = ms*1000000, idle = tcpNow()+budget, retryAt = 0;
     while (!stop || active) {
-        struct pollfd fds[33];
+        struct pollfd fds[34];
+        nfds_t count = (nfds_t)capacity+1;
         int64_t now = tcpNow(), end = active ? now+budget : idle;
         if (!active && now >= idle) { result.r1 = ioTimeoutError; break; }
         int listenReady = !stop && active < capacity && !waitForClose;
@@ -318,18 +381,59 @@ static IoHandle ioHttpServeLimited(int64_t id, int64_t capacity, int64_t limit, 
         fds[0] = (struct pollfd){listenReady ? listener : -1,POLLIN,0};
         for (int i=0; i<capacity; i++) {
             Exchange *r = slots+i;
+#ifdef ARNIE_HTTP_THREADS
+            if (workers[i].running) {
+                fds[i+1] = (struct pollfd){-1,0,0};
+                continue;
+            }
+#endif
             fds[i+1] = (struct pollfd){r->fd,r->responding ? POLLOUT : POLLIN,0};
             if (r->fd >= 0 && r->end < end) end = r->end;
         }
-        if (poll(fds,(nfds_t)capacity+1,end > now ? (int)((end-now+999999)/1000000) : 0) < 0) {
+#ifdef ARNIE_HTTP_THREADS
+        if (parallel) fds[count++] = (struct pollfd){ready[0],POLLIN,0};
+#endif
+        if (poll(fds,count,end > now ? (int)((end-now+999999)/1000000) : 0) < 0) {
             if (errno == EINTR) continue;
             result.r1 = ioReadError;
             break;
         }
+#ifdef ARNIE_HTTP_THREADS
+        int done[32] = {0};
+        if (parallel && fds[count-1].revents) {
+            unsigned char ids[32];
+            ssize_t n = read(ready[0],ids,sizeof ids);
+            if (n < 0 && tcpRetry()) continue;
+            if (n <= 0) { result.r1 = ioReadError; break; }
+            for (ssize_t j=0; j<n; ++j) done[ids[j]] = 1;
+        }
+#endif
         for (int i=0; i<capacity; i++) {
             Exchange *r = slots+i;
-            if (r->fd < 0 || (!fds[i+1].revents && tcpNow() < r->end)) continue;
-            int status = serverStep(r,handler);
+            int status;
+#ifdef ARNIE_HTTP_THREADS
+            ServerWorker *w = workers+i;
+            if (w->running) {
+                if (!done[i]) continue;
+                status = serverJoin(w);
+            } else
+#endif
+            {
+                if (r->fd < 0 || (!fds[i+1].revents && tcpNow() < r->end)) continue;
+                status = serverStep(r,handler,parallel);
+#ifdef ARNIE_HTTP_THREADS
+                if (status == 2) {
+                    *w = (ServerWorker){.slot=r,.handler=handler,.notify=ready[1],.index=(unsigned char)i};
+                    if (!pthread_create(&w->thread,&attr,serverWork,w)) {
+                        w->running = 1;
+                        continue;
+                    }
+                    status = -1;
+                    result.r1 = ioOpenError;
+                    stop = 1;
+                }
+#endif
+            }
 #ifdef ARNIE_EXITING
             if (ARNIE_EXITING) goto finish;
 #endif
@@ -352,7 +456,8 @@ static IoHandle ioHttpServeLimited(int64_t id, int64_t capacity, int64_t limit, 
                 ++retries;
                 continue;
             }
-            if (!tcpPrepare(fd) || ioSerial == INT64_MAX) {
+            int64_t request = tcpPrepare(fd) ? ioNewId() : 0;
+            if (!request) {
                 if (fd >= 0) close(fd);
                 result.r1 = ioOpenError;
                 stop = 1;
@@ -361,7 +466,7 @@ static IoHandle ioHttpServeLimited(int64_t id, int64_t capacity, int64_t limit, 
             retries = 0;
             int i = 0;
             while (slots[i].fd >= 0) ++i;
-            slots[i] = (Exchange){.fd=fd,.id=ioNewId(),.end=tcpNow()+budget,
+            slots[i] = (Exchange){.fd=fd,.id=request,.end=tcpNow()+budget,
                 .data=data+i*buffer,.requestLimit=(size_t)input,.responseLimit=(size_t)output};
             ++active;
             if (!--limit) stop = 1;
@@ -370,11 +475,38 @@ static IoHandle ioHttpServeLimited(int64_t id, int64_t capacity, int64_t limit, 
 #ifdef ARNIE_EXITING
 finish:
 #endif
+#ifdef ARNIE_HTTP_THREADS
+    if (parallel) {
+        for (int i=0; i<capacity; i++) if (workers[i].running) serverJoin(workers+i);
+        pthread_attr_destroy(&attr);
+        signal(SIGPIPE,saved);
+        close(ready[0]);
+        close(ready[1]);
+    }
+#endif
     for (int i=0; i<capacity; i++) if (slots[i].fd >= 0) close(slots[i].fd);
     owner->listener = 1;
     owner->borrowed = 0;
     free(slots);
     return result;
+#ifdef ARNIE_HTTP_THREADS
+unavailable:
+    if (ready[0] >= 0) close(ready[0]);
+    if (ready[1] >= 0) close(ready[1]);
+    free(slots);
+    return (IoHandle){0,ioOpenError};
+#endif
+}
+
+#ifdef ARNIE_HTTP_THREADS
+static IoHandle ioHttpServeParallel(int64_t id, int64_t capacity, int64_t limit, int64_t ms, HttpHandler handler) {
+    return serverServe(id,capacity,limit,ms,65536,65536,handler,1);
+}
+#endif
+
+static IoHandle ioHttpServeLimited(int64_t id, int64_t capacity, int64_t limit, int64_t ms,
+                                   int64_t input, int64_t output, HttpHandler handler) {
+    return serverServe(id,capacity,limit,ms,input,output,handler,0);
 }
 
 static IoHandle ioHttpServe(int64_t id, int64_t capacity, int64_t limit, int64_t ms, HttpHandler handler) {

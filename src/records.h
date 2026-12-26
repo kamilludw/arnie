@@ -459,7 +459,7 @@ static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
                                   "SqlPool","SqlRequest","SqlCheckout","RunTimed",
                                   "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader","HttpsRequest","HttpTest","RunTimedInput",
-                                  "HttpHeaderValues","HttpTestLimited","HttpServeLimited"};
+                                  "HttpHeaderValues","HttpTestLimited","HttpServeLimited","HttpServeParallel"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -567,16 +567,21 @@ static void collect_records(void) {
             calls &= ~capture;
             if (calls) host = has_streams = true;
             const unsigned header_values = 1u << 20;
-            const unsigned server = 120u | (31u << 12) | (1u << 18) | header_values | (3u << 21);
+            const unsigned server = 120u | (31u << 12) | (1u << 18) | header_values | (7u << 21);
             if (calls & header_values) has_header_values = has_lists = true;
             if (calls & (7u | server | 128u)) has_tcp = true;
             if (calls & (7u << 8)) has_pool = true;
             if (calls & 7u) has_http = true;
             if (calls & server) has_server = true;
+            if (calls & (1u << 23)) has_parallel_server = has_listener = has_tasks = true;
             if (calls & ((1u << 3) | (1u << 22))) has_listener = true;
             if (calls & (1u << 17)) has_request = has_lists = has_tcp = has_https = true;
             if (calls & 128u) has_https = true;
         }
+    if (has_parallel_server) {
+        emit("#define ARNIE_HTTP_THREADS 1\n#include <pthread.h>\n#include <stdatomic.h>\n");
+        if (testing) emit("#define ARNIE_HTTP_TESTING 1\n");
+    }
     checked_helpers();
     // Source discovery is complete. Choose ARC storage before emitting types.
     if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");

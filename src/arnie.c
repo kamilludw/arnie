@@ -18,7 +18,7 @@ static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
-static bool native_profile, execution_trace, has_exit, has_listener;
+static bool native_profile, execution_trace, has_exit, has_listener, has_parallel_server;
 #define CONSTANT_KEYWORD "JUDGMENT DAY IS INEVITABLE"
 #define EXIT_KEYWORD "HASTA LA VISTA, BABY"
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;

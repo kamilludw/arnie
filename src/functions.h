@@ -151,6 +151,7 @@ static Function *callable(const char *s) {
         {.name="ioHttpTestLimited",.arity=5,.params=limited_test_params,.results=read_file,.result_count=2},
         {.name="ioHttpServeLimited",.arity=7,.params=limited_serve_params,.results=handle,.result_count=2},
         {.name="ioHttpTest",.arity=3,.params=test_params,.results=read_file,.result_count=2},
+        {.name="ioHttpServeParallel",.arity=5,.params=serve_params,.results=handle,.result_count=2},
         {.name="ioHttpServe",.arity=5,.params=serve_params,.results=handle,.result_count=2},
         {.name="ioHttpCancelled",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioHttpUnavailable",.arity=1,.params=index,.results=handle,.result_count=2},

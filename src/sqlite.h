@@ -2,12 +2,12 @@
 // greater serial than its database, so cleanup finalizes children first.
 static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
     Stream *s = ioSerial == INT64_MAX ? NULL : calloc(1,sizeof *s);
-    if (!s) {
+    if (!s || !(s->id = ioNewId())) {
+        free(s);
         if (stmt) sqlite3_finalize(stmt);
         if (db) sqlite3_close(db);
         return (IoHandle){0,ioOpenError};
     }
-    s->id = ioNewId();
     s->fd = -1;
     s->database = db;
     s->statement = stmt;
