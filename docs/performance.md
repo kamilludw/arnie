@@ -34,6 +34,21 @@ The harness warms up once and alternates execution order over nine timed samples
 
 Both v0.99.23 drivers rejected ioSqlReal with E004 at 8:36. At 2c15116 the unchanged regression, example formatting and output, and `python3 tests/sqlite_adapter.py build/arnie` repeated with build/bootstrap took 4.11 s together. The adapter compiled emitted C with ASan and UBSan and checked zero live ARC bytes after mixed rows, empty blobs, embedded zeros, subnormal values, infinity and invalid reads.
 
+At db34e73 a separate check took 0.33 s across both sanitizer-built drivers. Select `-0.0, 1.7976931348623157e308, zeroblob(1048576) UNION ALL SELECT 0, 2, NULL`. Check the reciprocal sign of zero, halving and doubling the finite REAL, a change to integer with Encoding on a REAL read, then the blob length and last zero byte after close.
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.23` under build/base and run `make verify` there (466.49 s). At db34e73, `make sanitize` passed in 643.10 s, the subsequent `make verify` in 552.26 s and `python3 tools/release.py --gate` in 5.97 s. Candidate suites matched 270 programs and 19 rejections across profiles, one more program than the tag. All three suites printed the same three probe.c warnings about the memcpy macro redefinition. These are single time.monotonic wall times under `caffeinate -i` on a shared host. The tagged suite overlapped part of the sanitizer run.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` (2.10 s at db34e73). Nine alternating pairs in build/performance.json gave these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.23 | 0.99.24 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9741 ± 0.1044 | 3.9811 ± 0.0291 |
+| Format 4,000 bindings | 11.2320 ± 0.1159 | 11.1094 ± 0.3119 |
+| Native build | 34.9205 ± 0.5998 | 35.2258 ± 0.3781 |
+| Run recurrence | 10.1074 ± 0.0664 | 10.2000 ± 0.0758 |
+
+Both compilers passed output checks, emitted 10,019 bytes of C and produced 33,432-byte executables. Compiler size rose from 1,910,312 to 1,910,344 bytes. The report contained no timing warnings. These workloads omit SQLite and cannot establish a speedup.
+
 ## 0.99.23 SQLite constraint reporting
 
 Run `sh tests/milestones/0.99.23.sh "$PWD/build/arnie"`, check formatting and output for examples/database/constraints.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. At 93e53e6 these checks took 3.15 s together. Both tagged drivers rejected ioSqlConstraint with E004 at 8:35. Both candidates preserved Write for duplicate inserts and returned unique. The adapter checked connection and statement isolation, failed statement cleanup, recovery, a blocked writer with no constraint detail and zero live ARC bytes under ASan and UBSan.
