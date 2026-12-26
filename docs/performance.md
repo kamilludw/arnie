@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.26 Repeated HTTP headers
+
+Both v0.99.25 drivers rejected ioHttpHeaderValues at 2:27 with E004. At a13f84c run `sh tests/milestones/0.99.26.sh "$PWD/build/arnie"`, check formatting and output for examples/network/header_values.arn and run tests/http_requests.py and tests/handler.py with Python 3 and build/arnie. Repeat with build/bootstrap. Together these checks took 2.76 s. The loopback test checked evaluation order, guarded errors, first-value lookup, repeated empty fields and a comma inside one value at the 8,192-byte request prefix limit.
+
+For a separate ownership check, compile each driver's emitted example with main renamed, -O2, ASan, UBSan and ARNIE_ARC_STATS. Use ioHttpTest with a C callback and a GET of / with Host a. Follow it with 2,039 empty X fields and one lowercase x containing `a, b`. Pad the final value with spaces to reach 8,192 bytes including the blank line. Save the list beyond the callback. Reject a one-byte larger prefix, then record a request without X and check both lists. Also check stale IDs, embedded NUL in a name and name lengths 8,192 and 8,193. Both builds and runs took 0.45 s together at 462ab70. Each reported 2,045 allocations and zero live ARC bytes.
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.25` under build/base and run `make verify` there (564.36 s). With the implementation in a13f84c, `make sanitize` passed in 666.83 s. At 462ab70 the following `make verify` took 577.72 s and `python3 tools/release.py --gate` took 6.06 s. Both candidate suites matched 272 programs and 19 rejections across profiles, one program more than the tag. Each full suite printed the same three probe.c warnings about redefining memcpy. These are single time.monotonic measurements under `caffeinate -i` on a shared host.
+
+At 462ab70, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.06 s. Nine alternating pairs in build/performance.json gave these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.25 | 0.99.26 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0402 ± 0.1103 | 4.0690 ± 0.0499 |
+| Format 4,000 bindings | 10.7360 ± 0.1104 | 11.1551 ± 0.1895 |
+| Native build | 35.2938 ± 0.3660 | 35.6377 ± 0.1509 |
+| Run recurrence | 9.7200 ± 0.1265 | 9.7072 ± 0.1443 |
+
+Both outputs validated. Both emitted 10,019 C bytes and 33,432 native bytes. Compiler size rose from 1,910,376 to 1,910,408 bytes. The last check doubling ratios were 1.408 and 1.409. The report contained no timing warnings. These workloads omit HTTP and cannot measure header lookup costs.
+
 ## 0.99.25 Child process input
 
 Both v0.99.24 drivers rejected ioRunInput at 2:32 with E004. At 038663a run `sh tests/milestones/0.99.25.sh "$PWD/build/arnie"`, then run tests/process_input.py, tests/processes.py and tests/process_deadlines.py with Python 3 and build/arnie. Repeat with build/bootstrap. Together these took 3.90 s. The new probe compiled emitted C under ASan and UBSan, wrote 1 MiB before reading 1 MiB, verified binary input and EOF, rejected a byte over the limit and checked descriptor and direct child cleanup after timeout.
