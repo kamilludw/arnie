@@ -117,6 +117,9 @@ def corpus(root):
                     folder = Path(batch) / str(index)
                     jobs.append(pool.apply_async(compile_profiles, (folder, source)))
                 # Finish the batch before running programs that can share files or sockets.
+                # Wait even on failure so cleanup cannot race a sibling compiler.
+                for job in jobs:
+                    job.wait()
                 builds = [job.get() for job in jobs]
                 for build in builds:
                     if compare_profile_runs(*build):
