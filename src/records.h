@@ -458,7 +458,7 @@ static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
 static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
                                   "SqlPool","SqlRequest","SqlCheckout","RunTimed",
-                                  "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader","HttpsRequest","HttpTest"};
+                                  "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader","HttpsRequest","HttpTest","RunTimedInput"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -561,7 +561,7 @@ static void collect_records(void) {
     for (int i=0; i<module_count; i++)
         if (timed_calls[i] & ~timed_declarations[i]) {
             unsigned calls = timed_calls[i] & ~timed_declarations[i];
-            const unsigned capture = 1u<<11;
+            const unsigned capture = (1u<<11) | (1u<<19);
             if (calls & capture) has_timed_capture = has_clocks = true;
             calls &= ~capture;
             if (calls) host = has_streams = true;
