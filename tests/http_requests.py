@@ -31,12 +31,12 @@ DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
     REPEAT TAG in TAGS
         TALK TO THE HAND "[{TAG}]"
     STAY HERE _, WRONG = ioHttpHeaderValues(ID - 1, "X-Tag")
-    STAY HERE _, EMPTY = ioHttpHeaderValues(ID, "")
-    STAY HERE _, INVALID = ioHttpHeaderValues(ID, "X Tag")
     WHAT IF THIS IS A DREAM WRONG == NO CHANCE
         TAKE IT BACK bytes.encode("id")
+    STAY HERE _, EMPTY = ioHttpHeaderValues(ID, "")
     WHAT IF THIS IS A DREAM EMPTY == NO CHANCE
         TAKE IT BACK bytes.encode("empty")
+    STAY HERE _, INVALID = ioHttpHeaderValues(ID, "X Tag")
     WHAT IF THIS IS A DREAM INVALID == NO CHANCE
         TAKE IT BACK bytes.encode("invalid")
     WHAT IF THIS IS A DREAM WRONG != IoError.Argument || EMPTY != IoError.Argument || INVALID != IoError.Argument
@@ -126,14 +126,14 @@ def exercise(work, measure=False, skip=0):
                 assert not reply, reply[:250]
                 continue
             method = request.split(b" ", 1)[0]
-            expected += b"/\nX-Method\n" + method + b"\n"
-            expected += b"id\nX-TaG\n"
+            expected += b"/\nid\nX-TaG\n"
             if method == b"HEAD":
                 expected += b"0\n"
             elif request.startswith(prefix):
                 expected += b"4\n[test]\n[]\n[]\n[a, b]\n"
             else:
                 expected += b"1\n[test]\n"
+            expected += b"X-Method\n" + method + b"\n"
             count += 1
             headers, data = reply.split(b"\r\n\r\n", 1)
             assert headers.startswith(b"HTTP/1.1 201 "), headers
