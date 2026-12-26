@@ -21,7 +21,8 @@ static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
     return (IoHandle){s->id,{0}};
 }
 
-static IoHandle sqlOpen(String *path, int strict) {
+// A negative foreignKeys leaves both connection policies at SQLite defaults.
+static IoHandle sqlOpen(String *path, int strict, int foreignKeys, int busyMs) {
 #ifdef ARNIE_FIXTURES
     if (fixtureActive) return (IoHandle){0,ioOpenError};
 #endif
@@ -29,9 +30,13 @@ static IoHandle sqlOpen(String *path, int strict) {
         (path->length >= 5 && !memcmp(path->bytes,"file:",5)))
         return (IoHandle){0,ioPathError};
     sqlite3 *db = NULL;
+    int enabled = 0;
     if (sqlite3_open_v2(path->bytes,&db,SQLITE_OPEN_READWRITE|SQLITE_OPEN_CREATE,NULL) != SQLITE_OK ||
         (strict && (sqlite3_db_config(db,SQLITE_DBCONFIG_DQS_DML,0,(int *)NULL) != SQLITE_OK ||
-                    sqlite3_db_config(db,SQLITE_DBCONFIG_DQS_DDL,0,(int *)NULL) != SQLITE_OK))) {
+                    sqlite3_db_config(db,SQLITE_DBCONFIG_DQS_DDL,0,(int *)NULL) != SQLITE_OK)) ||
+        (foreignKeys >= 0 &&
+         (sqlite3_db_config(db,SQLITE_DBCONFIG_ENABLE_FKEY,foreignKeys,&enabled) != SQLITE_OK ||
+          enabled != foreignKeys || sqlite3_busy_timeout(db,busyMs) != SQLITE_OK))) {
         sqlite3_close(db);
         return (IoHandle){0,ioOpenError};
     }
@@ -39,11 +44,16 @@ static IoHandle sqlOpen(String *path, int strict) {
 }
 
 static IoHandle ioSqlOpen(String *path) {
-    return sqlOpen(path,0);
+    return sqlOpen(path,0,-1,0);
 }
 
 static IoHandle ioSqlOpenStrict(String *path) {
-    return sqlOpen(path,1);
+    return sqlOpen(path,1,-1,0);
+}
+
+static IoHandle ioSqlOpenWith(String *path, int foreignKeys, int64_t busyMs, int strict) {
+    if (busyMs < 0 || busyMs > INT32_MAX) return (IoHandle){0,ioArgumentError};
+    return sqlOpen(path,strict,foreignKeys,(int)busyMs);
 }
 
 static OptIoError sqlCompile(int64_t id, String *sql, sqlite3_stmt **out) {

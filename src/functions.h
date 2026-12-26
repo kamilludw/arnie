@@ -111,6 +111,7 @@ static Function *callable(const char *s) {
     static Parameter request[] = {{.type=STR},{.type=STR},{.type=LIST+STR},{.type=BYTES},
                                   {.type=STR},{.type=INT},{.type=INT}};
     static Parameter https_get[] = {{.type=INT},{.type=STR},{.type=STR},{.type=INT}};
+    static Parameter policy[] = {{.type=STR},{.type=BOOL},{.type=INT},{.type=BOOL}};
     static Parameter pool[] = {{.type=STR},{.type=INT}};
     static Parameter sql[] = {{.type=INT},{.type=STR}};
     static Parameter bind_text[] = {{.type=INT},{.type=INT},{.type=STR}};
@@ -122,6 +123,7 @@ static Function *callable(const char *s) {
         {.name="ioSqlCheckout",.opens_handle=true,.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioSqlOpen",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},
         {.name="ioSqlOpenStrict",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},
+        {.name="ioSqlOpenWith",.opens_handle=true,.arity=4,.params=policy,.results=handle,.result_count=2},
         {.name="ioSqlPrepare",.opens_handle=true,.arity=2,.params=sql,.results=handle,.result_count=2},
         {.name="ioSqlExec",.arity=2,.params=sql},
         {.name="ioSqlBindInt",.arity=3,.params=codec},
