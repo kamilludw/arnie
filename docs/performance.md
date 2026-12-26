@@ -34,6 +34,21 @@ The harness warms up once and alternates execution order over nine timed samples
 
 Run `sh tests/milestones/0.99.21.sh "$PWD/build/arnie"`, check formatting and output for examples/database/identifiers.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. Together these checks took 2.37 s on Darwin arm64. Both tagged drivers reported E004 at 2:26 for ioSqlOpenStrict. Both candidates rejected the misspelled column with IoError.Open. The adapter checks the regular opener against a direct system SQLite query. Under ASan and UBSan the strict opener rejected misspellings in CHECK and UPDATE on a reopened file, preserved O'Neil in the correctly quoted column and left zero live ARC bytes.
 
+To check configuration failures separately, compile each driver's emitted C with ASan and UBSan at -O2. Wrap sqlite3_db_config to return SQLITE_ERROR for DQS_DML in one run and DQS_DDL in another. Record sqlite3_close results, then open and close a regular in-memory database. All four runs returned Open for the failed strict open, closed both connections successfully and assigned handle 1 to the regular connection. The four builds and runs took 0.62 s.
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.20` under build/base and run `make verify` there (568.45 s). With the code in 6ee2f4f, `make sanitize` passed in 610.03 s, the following `make verify` in 496.37 s and `python3 tools/release.py --gate` in 6.19 s. Both candidate suites matched 267 programs and 19 rejections across profiles. All three full suites emitted three existing probe.c warnings each about redefining memcpy. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host. Tagged verification overlapped part of the sanitizer run.
+
+At 6ee2f4f, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.15 s. The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.20 | 0.99.21 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0747 ± 0.0744 | 4.1256 ± 0.0546 |
+| Format 4,000 bindings | 11.3212 ± 0.1999 | 11.2545 ± 0.2282 |
+| Native build | 36.0570 ± 0.8399 | 36.1090 ± 0.6667 |
+| Runtime | 10.4869 ± 0.4306 | 10.0618 ± 0.2427 |
+
+Both outputs validated and the raw report listed no warnings. Both emitted 10,019 C bytes and 33,432 native bytes. The final check doubling ratios were 1.180 and 1.267. Peak RSS was 2,818,048 bytes for both large checks and 1,474,560 and 1,458,176 bytes for execution. The workloads omit SQLite and cannot measure strict connection setup costs.
+
 ## 0.99.20 Short reads on live streams
 
 On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.19` under build/base and run `make verify` there (627.07 s). The first candidate sanitizer run stopped at 75.55 s when the provenance replay reported a 4,101-byte C string. Splitting the embedded IR fragment restored a warning-free compiler rebuild. At d64c93b, `make sanitize` passed in 736.87 s and the following `make verify` in 632.04 s. Each completed suite reported three existing probe.c warnings about redefining memcpy. Both candidate builds matched 266 programs and 19 rejections across profiles. The release replay `python3 tools/release.py --gate` passed in 9.00 s. Times are single Python time.monotonic measurements under `caffeinate -i` on a shared host. Tagged verification overlapped part of the sanitizer runs.
