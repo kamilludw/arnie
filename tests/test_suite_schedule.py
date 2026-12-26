@@ -42,6 +42,7 @@ class Schedule(unittest.TestCase):
         result = self.run_schedule()
         self.assertEqual(result.returncode, 0, result)
         self.assertEqual(result.stdout.count("completed range"), 4)
+        self.assertNotIn("jobserver unavailable", result.stderr)
 
     def test_failed_recipe_stops_its_range_and_fails_test(self):
         result = self.run_schedule("middle")
@@ -52,6 +53,7 @@ class Schedule(unittest.TestCase):
 
 PROBE = '''
 from pathlib import Path
+import subprocess
 import sys
 import time
 
@@ -63,6 +65,9 @@ if name.endswith("_done"):
 elif name == "profiles":
     Path("profiles").touch()
 else:
+    if name in ("middle", "history"):
+        # The distribution and historical tests each launch make through Python.
+        subprocess.run(["make", "build/arnie"], check=True)
     Path(name).touch()
     end = time.monotonic() + 5
     while not all(Path(n).exists() for n in ("recent", "middle", "older", "history")):
