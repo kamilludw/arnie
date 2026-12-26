@@ -172,7 +172,8 @@ simple      = binding | assignment | callStatement
             | "trap", "(", expr, ")"
             | "NO FEAR", expr ;
 (* Native trap requires one string and ends the path in pure or effectful code.
-   A legacy user function named trap retains precedence. *)
+   A legacy user function named trap retains precedence. Live HTTP serving
+   contains handler traps at runtime with no change to syntax. *)
 (* HASTA LA VISTA, BABY requires effects and one int expression.
    Accepted statuses are 0 through 255. The statement ends its path. *)
 (* Native cancellation handles use only STAY HERE name = task.deadline(expr)

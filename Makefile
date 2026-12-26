@@ -120,6 +120,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.30.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.30.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/handler_traps.py build/arnie
+	python3 tests/handler_traps.py build/bootstrap
+	build/arnie fmt examples/network/handler_traps.arn --check
+	build/arnie run examples/network/handler_traps.arn | cmp - tests/output/handler_traps.txt
+	build/bootstrap run examples/network/handler_traps.arn | cmp - tests/output/handler_traps.txt
 	sh tests/milestones/0.99.29.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.29.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/http_limits.py build/arnie

@@ -1,0 +1,47 @@
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    WHAT IF THIS IS A DREAM PATH == "/bad"
+        STAY HERE _, _ = ioHttpStop(ID)
+        trap("bad request invariant")
+    TAKE IT BACK bytes.encode("ok")
+
+DO IT LEARN IT WELL MATCH_REPLY(CLIENT: int, LEFT: bytes) bool
+    STAY HERE DATA, READ = ioTcpRead(CLIENT, 128, 2000)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE N = bytes.length(DATA)
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK bytes.length(LEFT) == 0
+    WHAT IF THIS IS A DREAM N > bytes.length(LEFT) || DATA != bytes.slice(LEFT, 0, N)
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK MATCH_REPLY(CLIENT, bytes.slice(LEFT, N, bytes.length(LEFT)))
+
+DO IT LEARN IT WELL EXCHANGE(SERVER: int, PATH: string, EXPECTED: bytes, COUNT: int) bool
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE CLIENT, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE REQUEST = bytes.encode("GET {PATH} HTTP/1.1\r\nHost: a\r\n\r\n")
+    STAY HERE SENT, WRITE = ioTcpWrite(CLIENT, REQUEST, 2000)
+    WHAT IF THIS IS A DREAM WRITE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    WHAT IF THIS IS A DREAM SENT != bytes.length(REQUEST)
+        TAKE IT BACK NEGATIVE
+    STAY HERE N, ERR = ioHttpServe(SERVER, 1, 1, 2000, REPLY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE OK = N == COUNT && MATCH_REPLY(CLIENT, EXPECTED)
+    STAY HERE CLOSED = ioClose(CLIENT)
+    TAKE IT BACK CLOSED == NO CHANCE && OK
+
+DO IT LEARN IT WELL SERVE() bool
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    STAY HERE FAILED = bytes.encode("HTTP/1.1 500 Internal Server Error\r\nConnection: close\r\nContent-Length: 0\r\n\r\n")
+    STAY HERE OK = bytes.encode("HTTP/1.1 200 OK\r\nConnection: close\r\nContent-Length: 2\r\n\r\nok")
+    TAKE IT BACK EXCHANGE(SERVER, "/bad", FAILED, 0) && EXCHANGE(SERVER, "/ok", OK, 1)
+
+IT'S SHOWTIME
+    TALK TO THE HAND SERVE()
