@@ -34,6 +34,23 @@ The harness warms up once and alternates execution order over nine timed samples
 
 Run `sh tests/milestones/0.99.22.sh "$PWD/build/arnie"`, check formatting and output for examples/database/policies.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. Both tagged drivers reported E004 at 2:26 for ioSqlOpenWith. Both candidates rejected orphan inserts with Write.
 
+At 396b349 these focused checks took 3.52 s together. On one file the two connections had opposite foreign key settings and busy timeouts of 80 and 0 ms. A blocked insert waited at least 70 ms and returned Write. Repeating it after rollback succeeded. Separately, hold BEGIN IMMEDIATE from Python, start a native insert with a 3,000 ms wait and release the lock 200 ms after launching the process. Both inserts succeeded. The mixed and bootstrap programs measured 104 and 172 ms inside ioSqlExec. Startup and scheduling affect these single observations.
+
+For a separate cleanup check compile each driver's emitted C at -O2 under ASan and UBSan. Wrap sqlite3_db_config to return SQLITE_ERROR for ENABLE_FKEY or report the opposite state. In a third run let it succeed and make sqlite3_busy_timeout fail. Trace sqlite3_close and follow each failed configured open with a regular open, a strict open and a pool of two. All six runs returned Open, assigned handle 1 to the regular connection and closed all five databases successfully. The builds and runs took 0.92 s.
+
+On Darwin arm64 with Apple Clang 21, extract `git archive v0.99.21` under build/base and run `make verify` there (468.53 s). At 396b349, `make sanitize` passed in 618.77 s, the following `make verify` in 557.03 s and `python3 tools/release.py --gate` in 6.19 s. Both candidate suites matched 268 programs and 19 rejections across profiles. Each full suite emitted three existing probe.c warnings about redefining memcpy. These are single Python time.monotonic measurements under `caffeinate -i` on a shared host. Tagged verification overlapped part of the sanitizer run.
+
+At 396b349, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.12 s. The nine alternating pairs in build/performance.json gave these medians and MADs in milliseconds.
+
+| Workload | 0.99.21 | 0.99.22 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.1042 ± 0.1129 | 4.0450 ± 0.1011 |
+| Format 4,000 bindings | 11.1259 ± 0.2344 | 10.8574 ± 0.3224 |
+| Native build | 35.8815 ± 0.4191 | 36.2072 ± 0.3443 |
+| Runtime | 10.2940 ± 0.1615 | 10.3200 ± 0.1741 |
+
+Both outputs validated. The raw report listed no warnings. Both emitted 10,019 C bytes and 33,432 native bytes. The final check doubling ratios were 1.466 and 1.441. Peak RSS was 2,818,048 bytes for both large checks and 1,474,560 and 1,458,176 bytes for execution. The standard workloads omit SQLite and cannot measure connection setup costs or lock waits.
+
 ## 0.99.21 Strict SQLite identifiers
 
 Run `sh tests/milestones/0.99.21.sh "$PWD/build/arnie"`, check formatting and output for examples/database/identifiers.arn and run `python3 tests/sqlite_adapter.py build/arnie`. Repeat with build/bootstrap. Together these checks took 2.37 s on Darwin arm64. Both tagged drivers reported E004 at 2:26 for ioSqlOpenStrict. Both candidates rejected the misspelled column with IoError.Open. The adapter checks the regular opener against a direct system SQLite query. Under ASan and UBSan the strict opener rejected misspellings in CHECK and UPDATE on a reopened file, preserved O'Neil in the correctly quoted column and left zero live ARC bytes.
