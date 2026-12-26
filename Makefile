@@ -105,6 +105,13 @@ package: build/arnie
 	python3 tools/package.py "$(DIST)"
 
 test: build/arnie build/independent
+	sh tests/milestones/0.99.25.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.25.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/process_input.py build/arnie
+	python3 tests/process_input.py build/bootstrap
+	build/arnie fmt examples/processes/input.arn --check
+	build/arnie run examples/processes/input.arn | cmp - tests/output/process_input.txt
+	build/bootstrap run examples/processes/input.arn | cmp - tests/output/process_input.txt
 	sh tests/milestones/0.99.24.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.24.sh "$(CURDIR)/build/bootstrap"
 	build/arnie fmt examples/database/sql_values.arn --check

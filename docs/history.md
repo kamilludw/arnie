@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.25 · Child process input
+
+[Send bytes to a child](./guide.html#send-bytes-to-a-child) with ioRunInput or ioRunTimedInput on both native drivers. Send up to 1 MiB while capturing up to 64 KiB of combined output. Early input closure still returns the child status. One deadline covers both pipes and execution. Existing calls retain /dev/null input. Syntax, CLI forms, public IR and independent builds are unchanged.
+
+Run `make`, `build/arnie run examples/processes/input.arn`, `sh tests/milestones/0.99.25.sh "$PWD/build/arnie"` and `python3 tests/process_input.py build/arnie`. Repeat with build/bootstrap. See the [measurements](./performance.html#09925-child-process-input).
+
 ## 0.99.24 · SQLite typed values
 
 [Read SQLite values](./guide.html#read-sqlite-values) on both native drivers with ioSqlType, ioSqlReal and ioSqlBlob. Typed reads reject NULL and mismatched classes with Encoding. Blobs are copied in full. Bindings, source syntax, CLI forms, public IR and independent builds are unchanged.

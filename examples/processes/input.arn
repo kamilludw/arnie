@@ -1,0 +1,10 @@
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.encode("hello\n")
+    STAY HERE STATUS, OUTPUT, CUT, ERR = ioRunTimedInput(["/bin/cat"], [], DATA, 6, 5000)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND STATUS
+        TALK TO THE HAND CUT
+        WHAT IF THIS IS A DREAM ioStdout(OUTPUT) != NO CHANCE
+            ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)

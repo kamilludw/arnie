@@ -177,7 +177,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.24 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.25 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -190,12 +190,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.23 | tar -xf - -C "$previous"
+git archive v0.99.24 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.24, installs 0.99.23 and checks that an install over the occupied name fails. It then removes 0.99.23, installs 0.99.24, checks that the compiler refuses to overwrite itself and restores 0.99.23. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.25, installs 0.99.24 and checks that an install over the occupied name fails. It then removes 0.99.24, installs 0.99.25, checks that the compiler refuses to overwrite itself and restores 0.99.24. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -248,16 +248,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.24). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.25). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.24.tar.gz alongside provenance-0.99.24.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.25.tar.gz alongside provenance-0.99.25.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.24.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.25.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.24.json
+build/arnie provenance . --verify ../provenance-0.99.25.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -265,8 +265,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.24.json
-build/arnie provenance . --verify ../provenance-0.99.24.json
+build/arnie provenance . > ../provenance-0.99.25.json
+build/arnie provenance . --verify ../provenance-0.99.25.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -278,7 +278,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.24.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.25.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -2138,6 +2138,25 @@ IT'S SHOWTIME
 
 Expect 0, AFFIRMATIVE and 5 on separate lines. The child exited successfully and only the first five bytes of hello world fit. The capture combines standard output and error. A nonzero status also counts as a completed call. Check ERR before reading any of the three values. Use a trusted executable path. The call waits for the pipe to close and the child to finish, even after reaching the limit.
 
+## Send bytes to a child
+
+Run `build/arnie run examples/processes/input.arn` on macOS. The program sends six bytes to cat, closes its input and prints 0, NEGATIVE and hello on separate lines.
+
+```text
+IT'S SHOWTIME
+    STAY HERE DATA = bytes.encode("hello\n")
+    STAY HERE STATUS, OUTPUT, CUT, ERR = ioRunTimedInput(["/bin/cat"], [], DATA, 6, 5000)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND STATUS
+        TALK TO THE HAND CUT
+        WHAT IF THIS IS A DREAM ioStdout(OUTPUT) != NO CHANCE
+            ioStatus(1)
+    I GUESS NOT
+        ioStatus(1)
+```
+
+The last two arguments allow six bytes of combined output and five seconds for the whole call. For a trusted child that always finishes, use `ioRunInput(["/bin/cat"], [], DATA, 6)` without a deadline. Both calls accept binary data, including zero bytes. A child can close its input early. Check its status and any application response before assuming it processed every byte.
+
 ## Cancel a slow child
 
 Run `build/arnie run examples/processes/deadline.arn`. The final argument allows 20 milliseconds for a five-second sleep. Expect AFFIRMATIVE when the deadline cancels the direct child.
@@ -2782,6 +2801,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Native child input accepts up to 1,048,576 bytes. Capture retains at most 65,536 bytes across standard output and error. An untimed call can wait indefinitely if the child or a descendant holds a pipe open. Timed cancellation targets only the direct child.
 
 Parallel suites and worker stripes report a single fatal error. Other tasks can stop before they finish. Tests and benchmarks keep the failure local to the case and suppress scheduler trace records on the private diagnostic stream.
 

@@ -607,6 +607,8 @@ The native signature table marks ioRun effectful and attaches the optional IoErr
 
 Darwin posix_spawn applies file actions with POSIX_SPAWN_CLOEXEC_DEFAULT to avoid leaking unrelated descriptors. The parent closes the write end immediately, drains into an 8 KiB scratch block and saves up to 64 KiB on the stack. It retries interrupted reads and waits. Even a read failure closes the pipe and waits for the specific child. Successful bytes are copied into an ARC allocation. The compiler driver's own launch path is unchanged.
 
+For ioRunInput and ioRunTimedInput the runtime borrows the bytes through the synchronous call. A second pipe supplies standard input. The parent polls the nonblocking writer and output reader together, taking at most one 8 KiB step per ready direction before checking the deadline again. Darwin F_SETNOSIGPIPE confines broken pipe handling to the writer. EPIPE ends delivery without losing the child status. Closing the writer delivers EOF even for empty input. On a transfer failure or timeout the runtime closes its pipe ends, kills the direct child and reaps it.
+
 ## Command arguments
 
 Host detection includes src/options.h and the list runtime for ioOptions. The signature table reuses multi-result checking and the final IoError guard. A fixed array holds up to 256 declarations and borrowed argv pointers. Duplicate detection uses pairwise comparisons and flag lookup scans declarations in order. Positional lookup advances one cursor. The parser builds usage once from borrowed parts. Only a complete parse copies values into ARC strings and publishes two parallel lists. No borrowed pointers escape.
@@ -799,7 +801,7 @@ Directory cleanup uses fdopendir, descriptor-relative lookup, O_NOFOLLOW and unl
 
 ## Timed child capture
 
-The record scan recognizes unshadowed ioRunTimed initializers with the other timed calls. It enables IoError.Timeout and the existing monotonic clock helper. The native signature shares ioRun’s first three parameters and all four results. Both pass the same command and environment validation.
+The record scan recognizes unshadowed ioRunTimed and ioRunTimedInput initializers with the other timed calls. It enables IoError.Timeout and the existing monotonic clock helper. The native signature shares ioRun’s first three parameters and all four results. Both pass the same command and environment validation.
 
 For a timed call, src/capture.h sets the read end nonblocking and polls with the remaining budget before each block, including after truncation. Interruptions return to the clock check. After EOF, waitpid with WNOHANG checks for exit at intervals of up to two milliseconds. The runtime keeps the direct child unreaped until EOF or cancellation, so an inherited writer cannot force an unbounded drain. On expiry it closes the pipe, sends SIGKILL to that child and reaps it. No process group is created. Ordinary ioRun retains blocking reads and waits.
 

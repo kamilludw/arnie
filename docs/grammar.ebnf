@@ -47,7 +47,7 @@
 
 (* ioLog uses ordinary calls and callback arguments. The checker pairs trailing field names and values. *)
 (* ioOptions uses ordinary calls, list literals and guarded multiple-result bindings. *)
-(* ioRun and ioRunTimed use ordinary call, list and guarded multiple-result binding productions. *)
+(* ioRun, ioRunTimed, ioRunInput and ioRunTimedInput use ordinary call, list and guarded multiple-result binding productions. *)
 (* The run command separates program arguments with -- outside the source grammar. *)
 (* The --profile flag on serial emit-c and driver-c adds no source productions. *)
 (* Diagnostic spans count original UTF-8 bytes. CRLF contributes two bytes to one NL. *)

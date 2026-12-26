@@ -53,11 +53,11 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Discard unused loop values](docs/guide.md#discard-loop-values) with `REPEAT I, _ in GUESTS`. Run `build/arnie run examples/collections/discards.arn` with the mixed compiler or use build/bootstrap.
 
-**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.23 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
+**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.24 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.24.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.25.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -212,6 +212,8 @@ Run `build/arnie run examples/json/roundtrip.arn` to [round-trip JSON](docs/guid
 Run `build/arnie run examples/logging/event.arn -- 42` to [write a structured log](docs/guide.md#write-a-structured-log) with a reproducible timestamp and checked output.
 
 Run `build/arnie run examples/cli/greet.arn -- --wave Ada` to [parse command arguments](docs/guide.md#parse-command-arguments). Use `--help` after the separator for usage.
+
+Run `build/arnie run examples/processes/input.arn` to [send bytes to a child](docs/guide.md#send-bytes-to-a-child) while collecting its output under one deadline.
 
 Run `build/arnie run examples/processes/deadline.arn` to [cancel a slow child](docs/guide.md#cancel-a-slow-child).
 
