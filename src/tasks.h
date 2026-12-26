@@ -36,6 +36,10 @@ static void *threadCall(void *data) {
 }
 
 static void launchTask(Task *t, void *(*fn)(void *), void *data, const char *kind) {
+#ifdef ARNIE_HANDLER
+    // A handler runs tasks inline. A failed sibling ends the whole scope.
+    if (handlerFailed) { t->started = -1; return; }
+#endif
     t->trace = traceNew();
     if (t->trace.id) {
         t->fn = fn;
@@ -48,9 +52,11 @@ static void launchTask(Task *t, void *(*fn)(void *), void *data, const char *kin
     pthread_attr_t attr;
     // Keep handler failure and ordinary frame cleanup on the serving thread.
 #ifdef ARNIE_HANDLER
-    if (!handling)
+    int inlineHandler = handling;
+#else
+    int inlineHandler = 0;
 #endif
-    if (!insideTask && !pthread_attr_init(&attr)) {
+    if (!inlineHandler && !insideTask && !pthread_attr_init(&attr)) {
         int started = !pthread_attr_setstacksize(&attr,8 * 1024 * 1024) &&
                       !pthread_create(&t->thread,&attr,t->trace.id ? threadCall : fn,t->trace.id ? t : data);
         pthread_attr_destroy(&attr);
@@ -66,5 +72,6 @@ static void launchTask(Task *t, void *(*fn)(void *), void *data, const char *kin
 }
 
 static void joinTask(Task *t) {
+    if (t->started < 0) return;
     traceJoin(t->trace,t->started ? &t->thread : NULL);
 }
