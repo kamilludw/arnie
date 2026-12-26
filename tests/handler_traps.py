@@ -23,6 +23,9 @@ DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
         WHAT IF THIS IS A DREAM OLD == NO CHANCE
             trap("stale request")
         TAKE IT BACK bytes.encode("ok")
+    ioStatus(91)
+    STAY HERE Q = task.queue([1, 2, 3, 4], 1)
+    STAY HERE _ = task.receive(Q)
     STAY HERE _, _ = ioHttpStatus(ID, 201)
     STAY HERE _, _ = ioHttpAddHeader(ID, "X-Secret", PATH)
     STAY HERE _, _ = ioHttpStop(ID)
@@ -136,3 +139,12 @@ with tempfile.TemporaryDirectory() as tmp:
         if program == plain:
             assert subprocess.check_output(["./server"], cwd=root) == b"42\n"
     exercise(paths, 0, False)
+
+    # A recorder in the same translation unit still reports ordinary traps.
+    main.write_text(source.split("IT'S SHOWTIME")[0] + r'''IT'S SHOWTIME
+    STAY HERE REQUEST = bytes.encode("GET /trap HTTP/1.1\r\nHost: a\r\n\r\n")
+    STAY HERE _, _ = ioHttpTest(REQUEST, NEGATIVE, REPLY)
+''')
+    p = subprocess.run([compiler, "run", "main.arn"], cwd=root, capture_output=True, timeout=15)
+    assert p.returncode == 1 and not p.stdout, p
+    assert p.stderr.endswith(b":5: trap: private /trap\n"), p

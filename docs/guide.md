@@ -4248,7 +4248,7 @@ IT'S SHOWTIME
     TALK TO THE HAND SERVE()
 ```
 
-Use checked errors for expected failures. Both live serving calls contain explicit traps, arithmetic and bounds errors and the task stack guard. The server cleans up local resources but cannot undo earlier writes or other external effects. Handler tasks run inline. A stalled callback can still delay other clients. The original deadlines apply. An explicit HASTA LA VISTA, BABY still ends the program. The in-memory recorder keeps ordinary trap behavior.
+Use checked errors for expected failures. Both live serving calls contain explicit traps, arithmetic and bounds errors and the task stack guard. The server cleans up local resources but cannot undo earlier writes or other external effects. Parallel suites and worker stripes run inline in a live handler. Cleanup joins queue producers. A stalled callback can still delay other clients. The original deadlines apply. An explicit HASTA LA VISTA, BABY still ends the program. The in-memory recorder keeps ordinary trap behavior.
 
 ## Set HTTP body limits
 
