@@ -162,3 +162,18 @@ with tempfile.TemporaryDirectory() as tmp:
             if code == "E018" else "IT'S SHOWTIME\n    STAY HERE " + statement + "\n"))
         p = subprocess.run([compiler, "check", path], capture_output=True, text=True)
         assert p.returncode == 1 and code in p.stderr, p
+
+    # Optional runtime counters are shared even when user streams are private.
+    path.write_text(source.replace("    ioStatus(88)", '''    STAY HERE _ = [ID]
+    STAY HERE _ = {"id": ID}
+    STAY HERE _ = bytes.search(bytes.encode(PATH), bytes.encode("/"))
+    STAY HERE H = task.deadline(9223372036854775807)
+    STAY HERE _ = task.wait(H, 1)
+    ioStatus(88)'''))
+    measured = subprocess.check_output([compiler, "emit-c", path])
+    for counter in ["growths", "probes", "max_probe", "list_capacity_changes", "list_copied_bytes",
+                    "match_steps", "match_bytes", "testMillis"]:
+        measured += f"\nvoid probe_{counter}(void) {{ atomic_load(&{counter}); }}\n".encode()
+    subprocess.run(["cc", "-std=c17", "-DARNIE_LIST_STATS", "-DARNIE_MAP_STATS",
+                    "-DARNIE_MATCH_STATS", "-DARNIE_DETERMINISTIC", "-fsyntax-only", "-x", "c", "-"],
+                   input=measured, check=True)
