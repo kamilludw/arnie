@@ -1,0 +1,18 @@
+IT'S SHOWTIME
+    STAY HERE DB, OPEN = ioSqlOpen(":memory:")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE Q, PREP = ioSqlPrepare(DB, "SELECT 1.25, x'410042', NULL")
+        WHAT IF THIS IS A DREAM PREP == NO CHANCE
+            STAY HERE ROW, STEP = ioSqlStep(Q)
+            WHAT IF THIS IS A DREAM STEP == NO CHANCE
+                WHAT IF THIS IS A DREAM ROW == 1
+                    STAY HERE KIND, TYPE_ERR = ioSqlType(Q, 2)
+                    WHAT IF THIS IS A DREAM TYPE_ERR == NO CHANCE
+                        TALK TO THE HAND KIND
+                    STAY HERE PRICE, REAL_ERR = ioSqlReal(Q, 0)
+                    WHAT IF THIS IS A DREAM REAL_ERR == NO CHANCE
+                        TALK TO THE HAND PRICE
+                    STAY HERE DATA, BLOB_ERR = ioSqlBlob(Q, 1)
+                    WHAT IF THIS IS A DREAM BLOB_ERR == NO CHANCE
+                        TALK TO THE HAND bytes.length(DATA)
+                        TALK TO THE HAND bytes.at(DATA, 1)

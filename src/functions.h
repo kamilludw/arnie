@@ -90,7 +90,7 @@ static Function *callable(const char *s) {
     }
     static Parameter glob[] = {{.type=STR},{.type=STR},{.type=INT},{.type=INT}};
     static Type names[2] = {LIST+STR};
-    static Type handle[2] = {INT};
+    static Type handle[2] = {INT}, real[2] = {FLOAT};
     static Type argument[2] = {STR}, read_file[2] = {BYTES};
     static Parameter command[] = {{.type=LIST+STR},{.type=LIST+STR},{.type=INT},{.type=INT}};
     static Parameter row[] = {{.type=INT},{.type=LIST+STR}};
@@ -131,6 +131,9 @@ static Function *callable(const char *s) {
         {.name="ioSqlBindNull",.arity=2,.params=chunk},
         {.name="ioSqlConstraint",.arity=1,.params=index,.results=argument,.result_count=2},
         {.name="ioSqlStep",.arity=1,.params=index,.results=handle,.result_count=2},
+        {.name="ioSqlType",.arity=2,.params=chunk,.results=argument,.result_count=2},
+        {.name="ioSqlReal",.arity=2,.params=chunk,.results=real,.result_count=2},
+        {.name="ioSqlBlob",.arity=2,.params=chunk,.results=read_file,.result_count=2},
         {.name="ioSqlInt",.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioSqlText",.arity=2,.params=chunk,.results=argument,.result_count=2},
         {.name="ioSqlNull",.arity=2,.params=chunk,.results=handle,.result_count=2},
@@ -1203,7 +1206,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
                                  (!strcmp(s,"ioRun") || !strcmp(s,"ioRunTimed")) ? "IoCapture" :
                                  targets == 4 && v.type == LIST+STR ? "IoEntries" :
                                  v.type == LIST+STR ? "IoNames" : (!strcmp(s,"ioSize") || !strcmp(s,"ioWalk")) ?
-                                 "IoMetadata" : v.type == INT ? "IoHandle" : "IoResult";
+                                 "IoMetadata" : v.type == INT ? "IoHandle" :
+                                 v.type == FLOAT ? "IoReal" : "IoResult";
             emit("%s v%d = ",result,v.id);
         }
         else if (targets) emit("Results%d v%d = ",f->id,v.id);

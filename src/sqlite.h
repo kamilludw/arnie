@@ -201,3 +201,43 @@ static IoResult ioSqlText(int64_t id, int64_t column) {
     if (utf8_length(p,part.length) < 0) return (IoResult){&ioEmpty,ioEncodingError};
     return (IoResult){build_string(&part,1,0,0,0,0),{0}};
 }
+
+static IoResult ioSqlType(int64_t id, int64_t column) {
+    sqlite3_stmt *q = sqlRow(id,column);
+    if (!q) return (IoResult){&ioEmpty,ioArgumentError};
+    const char *name;
+    switch (sqlite3_column_type(q,(int)column)) {
+        case SQLITE_INTEGER: name = "integer"; break;
+        case SQLITE_FLOAT: name = "real"; break;
+        case SQLITE_TEXT: name = "text"; break;
+        case SQLITE_BLOB: name = "blob"; break;
+        case SQLITE_NULL: name = "null"; break;
+        default: return (IoResult){&ioEmpty,ioReadError};
+    }
+    Part part = {name,strlen(name)};
+    return (IoResult){build_string(&part,1,0,0,0,0),{0}};
+}
+
+typedef struct { double r0; OptIoError r1; } IoReal;
+
+static IoReal ioSqlReal(int64_t id, int64_t column) {
+    sqlite3_stmt *q = sqlRow(id,column);
+    if (!q) return (IoReal){0,ioArgumentError};
+    if (sqlite3_column_type(q,(int)column) != SQLITE_FLOAT) return (IoReal){0,ioEncodingError};
+    return (IoReal){sqlite3_column_double(q,(int)column),{0}};
+}
+
+static IoResult ioSqlBlob(int64_t id, int64_t column) {
+    sqlite3_stmt *q = sqlRow(id,column);
+    if (!q) return (IoResult){&ioEmpty,ioArgumentError};
+    if (sqlite3_column_type(q,(int)column) != SQLITE_BLOB) return (IoResult){&ioEmpty,ioEncodingError};
+    const void *data = sqlite3_column_blob(q,(int)column);
+    // SQLite also returns a null pointer for a zero-length blob.
+    if (!data && sqlite3_errcode(sqlite3_db_handle(q)) == SQLITE_NOMEM)
+        return (IoResult){&ioEmpty,ioReadError};
+    int length = sqlite3_column_bytes(q,(int)column);
+    if (!length) return (IoResult){&ioEmpty,{0}};
+    if (!data) return (IoResult){&ioEmpty,ioReadError};
+    Part part = {data,(size_t)length};
+    return (IoResult){build_string(&part,1,0,0,0,0),{0}};
+}
