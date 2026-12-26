@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.31 Bounded request concurrency
+
+On Darwin arm64, run `make verify` in a fresh archive of v0.99.30. It took 305.05 s and reported three existing memcpy macro redefinition warnings in probe.c. Both tagged drivers rejected the new call with E004 at 23:24. With the old call, the second client timed out until the first signalled EOF. The unchanged regression on bd3153e completed the second response before signalling EOF. The two-driver regression and isolation checks took 1.51 s together, including native and ASan/UBSan builds. These barrier checks establish overlap without measuring throughput.
+
 ## 0.99.30 Handler failure isolation
 
 At b366cee the tagged drivers stopped on a byte bounds trap with status 1 and an empty socket. At e69abab the unchanged regression receives two empty 500 replies followed by a 200 and a completed count of one. Run `sh tests/milestones/0.99.30.sh "$PWD/build/arnie"`, check formatting and output of examples/network/handler_traps.arn and run the Python 3 tests handler_traps.py, http_server.py, http_limits.py, http_requests.py and explicit_exit.py under tests/ with build/arnie. Repeat with build/bootstrap. These checks took 17.74 s together. The new test checks exact responses, buffered writes, explicit exit, inline tasks, cached imported code and zero live string allocations under ARC instrumentation.

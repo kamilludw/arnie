@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+[Serve two requests in parallel](docs/guide.md#serve-two-requests-in-parallel) with `build/arnie run examples/network/parallel_server.arn`. Choose how many handlers can run at once. Existing servers still run handlers serially.
+
 [Keep serving after a handler trap](docs/guide.md#keep-serving-after-a-handler-trap) with `build/arnie run examples/network/handler_traps.arn`. Check the empty 500 response and a successful second exchange on the same listener.
 
 [Set HTTP body limits](docs/guide.md#set-http-body-limits) with `build/arnie run examples/network/body_limits.arn`. Choose separate request and response limits from zero through 1 MiB. The original calls still allow 65,536 bytes each.
@@ -63,11 +65,11 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Discard unused loop values](docs/guide.md#discard-loop-values) with `REPEAT I, _ in GUESTS`. Run `build/arnie run examples/collections/discards.arn` with the mixed compiler or use build/bootstrap.
 
-**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.29 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
+**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.30 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.30.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.31.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 

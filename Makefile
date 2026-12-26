@@ -120,6 +120,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.31.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.31.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/http_parallel.py build/arnie
+	python3 tests/http_parallel.py build/bootstrap
+	build/arnie fmt examples/network/parallel_server.arn --check
+	build/arnie run examples/network/parallel_server.arn | cmp - tests/output/parallel_server.txt
+	build/bootstrap run examples/network/parallel_server.arn | cmp - tests/output/parallel_server.txt
 	sh tests/milestones/0.99.30.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.30.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/handler_traps.py build/arnie

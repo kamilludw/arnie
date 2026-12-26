@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.31 · Bounded request concurrency
+
+[Serve two requests in parallel](./guide.html#serve-two-requests-in-parallel) on the native mixed compiler and bootstrap. ioHttpServeParallel permits 1–32 occupied slots with private request and handle state. Both body limits are 65,536 bytes. Cancellation is cooperative. A blocked callback can delay shutdown. Existing servers retain serial handlers. The proposed native contracts, syntax, CLI, independent builds and public IR have no incompatible changes.
+
+Run `make`, `sh tests/milestones/0.99.31.sh "$PWD/build/arnie"`, `python3 tests/http_parallel.py build/arnie` and `build/arnie run examples/network/parallel_server.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09931-bounded-request-concurrency).
+
 ## 0.99.30 · Handler failure isolation
 
 [Keep serving after a handler trap](./guide.html#keep-serving-after-a-handler-trap) on both native drivers. This changes the proposed native semantics for live HTTP handlers. A trap now releases the handler’s resources and can send an empty automatic 500 within the original deadline. The listener survives and the failed request adds zero to the completed count. Handler tasks run inline. Already performed effects persist. Explicit program exit, recorder traps, ordinary error checks, syntax, CLI, independent builds and public IR retain their behavior.

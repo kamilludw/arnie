@@ -177,7 +177,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.30 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.31 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -190,12 +190,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.29 | tar -xf - -C "$previous"
+git archive v0.99.30 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.30, installs 0.99.29 and checks that an install over the occupied name fails. It then removes 0.99.29, installs 0.99.30, checks that the compiler refuses to overwrite itself and restores 0.99.29. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.31, installs 0.99.30 and checks that an install over the occupied name fails. It then removes 0.99.30, installs 0.99.31, checks that the compiler refuses to overwrite itself and restores 0.99.30. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -248,16 +248,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.30). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.31). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.30.tar.gz alongside provenance-0.99.30.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.31.tar.gz alongside provenance-0.99.31.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.30.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.31.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.30.json
+build/arnie provenance . --verify ../provenance-0.99.31.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -265,8 +265,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.30.json
-build/arnie provenance . --verify ../provenance-0.99.30.json
+build/arnie provenance . > ../provenance-0.99.31.json
+build/arnie provenance . --verify ../provenance-0.99.31.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -278,7 +278,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.30.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.31.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -2802,6 +2802,8 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
+Parallel HTTP service admits 1–32 exchanges at a time. Each occupied slot can use an 8 MiB thread stack plus request storage and handler allocations. Time limits require cooperation from the handler. See [parallel service](#serve-two-requests-in-parallel).
+
 Native child input accepts up to 1,048,576 bytes. Capture retains at most 65,536 bytes across standard output and error. An untimed call can wait indefinitely if the child or a descendant holds a pipe open. Timed cancellation targets only the direct child.
 
 Parallel suites and worker stripes report a single fatal error. Other tasks can stop before they finish. Tests and benchmarks keep the failure local to the case and suppress scheduler trace records on the private diagnostic stream.
@@ -4193,6 +4195,54 @@ IT'S SHOWTIME
 ```
 
 The server allows two active connections, ten accepts and 2,000 milliseconds per exchange. A stop request lets accepted work finish within its original deadline. A queued connection still waiting for accept is outside that guarantee. For longer computations call `ioHttpCancelled(ID)` between units of work. Check its error before using the result and return promptly on a value of one.
+
+## Serve two requests in parallel
+
+Run `build/arnie run examples/network/parallel_server.arn`. Expect `2`. The example opens two clients before starting the server. Both requests can run at once. The server stops accepting after two connections and counts both submitted responses.
+
+```text
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE DONE, ISSUE = ioHttpCancelled(ID)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TAKE IT BACK bytes.encode("error")
+    WHAT IF THIS IS A DREAM DONE == 1
+        TAKE IT BACK bytes.encode("")
+    TAKE IT BACK bytes.encode(PATH)
+
+DO IT LEARN IT WELL SEND(CLIENT: int, PATH: string) bool
+    STAY HERE GET = bytes.encode("GET {PATH} HTTP/1.1\r\nHost: localhost\r\n\r\n")
+    STAY HERE SENT, WRITE = ioTcpWrite(CLIENT, GET, 2000)
+    WHAT IF THIS IS A DREAM WRITE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK SENT == bytes.length(GET)
+
+DO IT LEARN IT WELL SERVE() int
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE A, FIRST = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE B, SECOND = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM SECOND != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM !SEND(A, "/one") || !SEND(B, "/two")
+        TAKE IT BACK -1
+    STAY HERE N, ERR = ioHttpServeParallel(SERVER, 2, 2, 2000, REPLY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    TALK TO THE HAND SERVE()
+```
+
+Pass the listener, slot count, total accepts, milliseconds per exchange and handler to `ioHttpServeParallel`. A slow request occupies one slot until the callback returns and its response finishes or is discarded. At capacity, new connections wait in the system backlog and can fail under load. For an overlap check run `python3 tests/http_parallel.py build/arnie`. It holds two handlers at a barrier, releases one and checks the next request can run.
+
+Open files or database handles inside the callback. Each parallel invocation has its own handle stack and ioStatus. Use distinct output paths when writes could collide. Poll ioHttpCancelled during long work and return promptly. A successful stop takes effect when the server collects the callback result. Accepted work drains, so a handler that never returns can block shutdown. Keep `ioHttpServe` or `ioHttpServeLimited` for serial callbacks.
 
 ## Keep serving after a handler trap
 

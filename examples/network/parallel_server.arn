@@ -1,0 +1,37 @@
+DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
+    STAY HERE DONE, ISSUE = ioHttpCancelled(ID)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        TAKE IT BACK bytes.encode("error")
+    WHAT IF THIS IS A DREAM DONE == 1
+        TAKE IT BACK bytes.encode("")
+    TAKE IT BACK bytes.encode(PATH)
+
+DO IT LEARN IT WELL SEND(CLIENT: int, PATH: string) bool
+    STAY HERE GET = bytes.encode("GET {PATH} HTTP/1.1\r\nHost: localhost\r\n\r\n")
+    STAY HERE SENT, WRITE = ioTcpWrite(CLIENT, GET, 2000)
+    WHAT IF THIS IS A DREAM WRITE != NO CHANCE
+        TAKE IT BACK NEGATIVE
+    TAKE IT BACK SENT == bytes.length(GET)
+
+DO IT LEARN IT WELL SERVE() int
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE A, FIRST = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TAKE IT BACK -1
+    STAY HERE B, SECOND = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM SECOND != NO CHANCE
+        TAKE IT BACK -1
+    WHAT IF THIS IS A DREAM !SEND(A, "/one") || !SEND(B, "/two")
+        TAKE IT BACK -1
+    STAY HERE N, ERR = ioHttpServeParallel(SERVER, 2, 2, 2000, REPLY)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    TALK TO THE HAND SERVE()
