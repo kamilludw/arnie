@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.35 · Password hashing and verification
+
+[Hash and verify a password](./guide.html#hash-and-verify-a-password) on the mixed compiler and bootstrap. Hashing draws a fresh salt and requires an effectful context. Verification is pure. Use 1–1,024 password bytes and 600,000–1,000,000 PBKDF2-HMAC-SHA256 rounds. Keep the entire 56-byte AP01 record. Existing native source and CLI contracts remain unchanged. Independent builds and public IR retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.35.sh "$PWD/build/arnie"`, `python3 tests/password.py build/arnie` and `build/arnie run examples/binary/password.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09935-password-hashing-and-verification).
+
 ## 0.99.34 · Constant-time comparison
 
 [Verify an HMAC tag](./guide.html#verify-an-hmac-tag) with `bytes.equalConstantTime` on the mixed compiler and bootstrap. Compare fixed-length bytes with macOS `timingsafe_bcmp`. Lengths are public and unequal lengths return immediately. Existing source and CLI behavior under the proposed native contracts is unchanged. Independent builds and public IR retain their previous scope.

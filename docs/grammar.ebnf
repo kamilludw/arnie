@@ -316,7 +316,7 @@ builtin     = listCall | mapCall | setCall | priorityCall
             | "string", ".", ("formatIP" | "formatCIDR"), "(", expr, ")"
             | "bytes", ".", "ipContains", "(", expr, ",", expr, ")"
             | "bytes", ".", ("length" | "asset" | "encode" | "fromInt" | "writeVarint" | "sha256"), "(", expr, ")"
-            | "bytes", ".", ("hmacSha256" | "equalConstantTime"), "(", expr, ",", expr, ")"
+            | "bytes", ".", ("hmacSha256" | "equalConstantTime" | "passwordHash" | "passwordVerify"), "(", expr, ",", expr, ")"
             | "bytes", ".", ("baseEncode" | "baseDecode" | "baseEncodeChunks" | "baseDecodeChunks"), "(", expr, ",", expr, ")"
             | "bytes", ".", "readScalar", "(", expr, ",", expr, ",", expr, ")" (* direct two-target binding only *)
             | "bytes", ".", "readVarint", "(", expr, ",", expr, ")" (* direct two-target binding only *)

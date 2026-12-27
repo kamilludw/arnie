@@ -152,6 +152,10 @@ The stream keeps only a diagnostic reason and absolute byte position. Each call 
 
 The dotted-call scan selects `src/fields.h`. The two-target binding shares the varint reader's result layout and pure call checker. The generated helper borrows the buffer, checks the offset before indexing and examines at most four bytes. Restrictions on the second byte of E0, ED, F0 and F4 distinguish impossible prefixes before the sequence is complete. The helper allocates nothing and retains no state between calls.
 
+## Password storage
+
+The dotted-call scan includes `src/password.h` and the optional bytes and bool layouts. The C checker marks hashing as an effect because it draws a salt with macOS `getentropy`. The helpers borrow their arguments and reject unsupported sizes and costs before invoking CommonCrypto `CCKeyDerivationPBKDF`. The runtime copies the fixed stack record into ARC storage on successful hashing. Verification derives into a stack buffer and uses Darwin `timingsafe_bcmp` for the full derived key. Neither helper logs inputs, records or derived bytes.
+
 ## Fixed-length comparison
 
 The C checker uses the two-bytes signature with a bool result. The dotted-call scan selects `src/equal_constant_time.h` for native emission. Its helper borrows both buffers without allocating, checks the public lengths and handles empty input before calling Darwin `timingsafe_bcmp` with the full size_t length. The generated C uses the SDK signature explicitly because _POSIX_C_SOURCE hides this extension in string.h.
