@@ -1,0 +1,12 @@
+IT'S SHOWTIME
+    STAY HERE COMMAND = ["/usr/bin/printenv", "ARNIE_SAMPLE"]
+    STAY HERE STATUS, DATA, CUT, ERR = ioRunInherit(COMMAND, [], 32)
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND STATUS == 0 && !CUT && DATA == bytes.encode("spring\n")
+    I GUESS NOT
+        ioStatus(1)
+    STAY HERE CODE, RESULT, MORE, FAILURE = ioRunTimedInherit(COMMAND, ["ARNIE_SAMPLE=summer"], 32, 5000)
+    WHAT IF THIS IS A DREAM FAILURE == NO CHANCE
+        TALK TO THE HAND CODE == 0 && !MORE && RESULT == bytes.encode("summer\n")
+    I GUESS NOT
+        ioStatus(1)

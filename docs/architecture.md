@@ -721,7 +721,9 @@ At open, fstat identifies nonregular input descriptors. Only a positive ioReadSo
 
 ## Child capture
 
-The native signature table marks ioRun effectful and attaches the optional IoError to the final result. Ordinary binding guards cover status, bytes and truncation together. When host detection selects capture, the generated C includes src/capture.h. The runtime borrows the visible list elements during the synchronous call and builds null-terminated pointer arrays. Duplicate name checks compare at most 256 environment entries pairwise.
+The native signature table marks ioRun effectful and attaches the optional IoError to the final result. Ordinary binding guards cover status, bytes and truncation together. When host detection selects capture, the generated C includes src/capture.h. The runtime borrows the visible list elements during the synchronous call and builds null-terminated pointer arrays. Duplicate name checks compare at most 256 explicit environment entries pairwise.
+
+Only ioRunInherit and ioRunTimedInherit read the parent environment through Darwin's `_NSGetEnviron`. After validation the runtime assembles a temporary pointer array. It keeps the explicit entries and appends each inherited entry whose name does not match an override through the first equals sign. This takes space proportional to the entry count and at most 256 comparisons per inherited entry. The runtime borrows the strings, leaves the parent untouched and releases the array immediately after the spawn attempt or on any earlier failure. The timed path checks the monotonic deadline again after the merge.
 
 Darwin posix_spawn applies file actions with POSIX_SPAWN_CLOEXEC_DEFAULT to avoid leaking unrelated descriptors. The parent closes the write end immediately, drains into an 8 KiB scratch block and saves up to 64 KiB on the stack. It retries interrupted reads and waits. Even a read failure closes the pipe and waits for the specific child. Successful bytes are copied into an ARC allocation. The compiler driver's own launch path is unchanged.
 
@@ -931,7 +933,7 @@ Directory cleanup uses fdopendir, descriptor-relative lookup, O_NOFOLLOW and unl
 
 ## Timed child capture
 
-The record scan recognizes unshadowed ioRunTimed and ioRunTimedInput initializers with the other timed calls. It enables IoError.Timeout and the existing monotonic clock helper. ioRunTimed shares the first three parameters of ioRun. ioRunTimedInput shares the first four parameters of ioRunInput. All four calls use the same results and command and environment validation.
+The record scan recognizes unshadowed ioRunTimed, ioRunTimedInherit and ioRunTimedInput initializers with the other timed calls. It enables IoError.Timeout and the existing monotonic clock helper. ioRunTimed shares the first three parameters of ioRun. ioRunTimedInput shares the first four parameters of ioRunInput. All six calls use the same results and validate the command and explicit entries alike.
 
 For a timed call, src/capture.h sets the read end nonblocking and polls with the remaining budget before each block, including after truncation. Interruptions return to the clock check. After EOF, waitpid with WNOHANG checks for exit at intervals of up to two milliseconds. The runtime keeps the direct child unreaped until EOF or cancellation, so an inherited writer cannot force an unbounded drain. On expiry it closes the pipe, sends SIGKILL to that child and reaps it. No process group is created. Ordinary ioRun retains blocking reads and waits.
 

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.61 · Explicit child environments
+
+[Inherit a child environment](./guide.html#inherit-a-child-environment) with `ioRunInherit` or set a deadline with `ioRunTimedInherit`. Each accepts up to 256 case-sensitive overrides, including empty values. Use only with children trusted to receive every inherited setting. Existing process calls keep their explicit environments under the [native compatibility proposal](./spec.html#release-candidate-one). The independent build and public IR omit the new calls.
+
+Run `make`, `sh tests/milestones/0.99.61.sh "$PWD/build/arnie"`, `python3 -B tests/child_environments.py build/arnie` and `env -i PATH=/usr/bin:/bin ARNIE_SAMPLE=spring build/arnie run examples/processes/inherit.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09961-explicit-child-environments).
+
 ## 0.99.60 · Partial variant inspection
 
 [Find a train platform](./guide.html#find-a-train-platform) with the mixed compiler or bootstrap. A final `I GUESS NOT` after a named arm covers all remaining variants without binding payloads. A fallback with no remaining variant is an error. Matches without one still require exhaustive coverage. This extends the [native source contract](./spec.html#release-candidate-one) while preserving existing programs. Public IR and independent builds still require named arms.

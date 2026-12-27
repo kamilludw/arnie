@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.61.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.61.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/child_environments.py build/arnie
+	python3 -B tests/child_environments.py build/bootstrap
+	build/arnie fmt examples/processes/inherit.arn --check
+	env -i PATH=/usr/bin:/bin ARNIE_SAMPLE=spring build/arnie run examples/processes/inherit.arn | cmp - tests/output/inherit.txt
+	env -i PATH=/usr/bin:/bin ARNIE_SAMPLE=spring build/bootstrap run examples/processes/inherit.arn | cmp - tests/output/inherit.txt
 	sh tests/milestones/0.99.60.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.60.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/partial_matches.py build/arnie
