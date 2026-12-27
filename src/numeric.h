@@ -43,6 +43,63 @@ static OptFloat parse_float(String *s) {
     return finite_result(x);
 }
 
+// Find the fewest significant digits, then choose the point placement.
+// Scientific binary64 text fits in 24 bytes plus its terminator.
+static Part shortest_part(char *buf, double x) {
+    if (!isfinite(x) || x == 0) return float_part(buf,x);
+    double magnitude = fabs(x);
+    int power;
+    int asymmetric = frexp(magnitude,&power) == 0.5 && magnitude > DBL_MIN;
+    char text[32], *e;
+    for (int digits=1; ; ++digits) {
+        if (digits > 17) abort();
+        int n = snprintf(text,sizeof text,"%.*e",digits-1,magnitude);
+        if (n < 0 || (size_t)n >= sizeof text) abort();
+        e = strchr(text,'e');
+        if (strtod(text,NULL) == magnitude) break;
+        // A power of two has a wider interval above it. Try the next
+        // decimal too. A carry would end in zero and use fewer digits.
+        if (asymmetric && e[-1] != '9') {
+            ++e[-1];
+            if (strtod(text,NULL) == magnitude) break;
+        }
+    }
+    char *out = buf;
+    if (x < 0) *out++ = '-';
+    int exponent = atoi(e+1);
+    if (exponent < -4 || exponent >= 16) {
+        strcpy(out,text);
+        return (Part){buf,strlen(buf)};
+    }
+    // Copy the chosen digits directly so there is no second rounding.
+    if (exponent < 0) {
+        *out++ = '0';
+        *out++ = '.';
+        for (int i=-1; i>exponent; --i) *out++ = '0';
+    }
+    int place = exponent;
+    for (char *p=text; p<e; ++p) {
+        if (*p == '.') continue;
+        if (exponent >= 0 && place == -1) *out++ = '.';
+        *out++ = *p;
+        --place;
+    }
+    while (place-- >= 0) *out++ = '0';
+    return (Part){buf,(size_t)(out-buf)};
+}
+
+static String *from_float_shortest(double x, int line, int column, size_t start, size_t end) {
+    locale_t decimal = newlocale(LC_NUMERIC_MASK,"C",(locale_t)0);
+    if (!decimal) abort();
+    locale_t previous = uselocale(decimal);
+    if (!previous) abort();
+    char buf[32];
+    Part part = shortest_part(buf,x);
+    if (!uselocale(previous)) abort();
+    freelocale(decimal);
+    return build_string(&part,1,line,column,start,end);
+}
+
 static OptFloat checked_sqrt(double x) {
     if (!isfinite(x) || x < 0) return (OptFloat){0};
     return finite_result(sqrt(x));

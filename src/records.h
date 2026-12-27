@@ -810,9 +810,12 @@ static void collect_records(void) {
     if (has_decimal) emit("%s",
 #include "../build/decimal.inc"
     );
-    if (has_numeric) emit("%s",
+    if (has_numeric) {
+        static const char *const chunks[] = {
 #include "../build/numeric.inc"
-    );
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (host) {
         Record *r = &records[io_error-RECORD];
         for (int i=0; i<r->size; i++) {

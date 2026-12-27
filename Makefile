@@ -86,7 +86,7 @@ build/bootstrap: src/frozen.py src/provenance.py tools/migrate_names.py src/bind
 	awk -f src/embed.awk src/priority.h > build/priority.inc
 	awk -f src/embed.awk src/bits.h > build/bits.inc
 	awk -f src/embed.awk src/decimal.h > build/decimal.inc
-	awk -f src/embed.awk src/numeric.h > build/numeric.inc
+	awk -v chunks=25 -f src/embed.awk src/numeric.h > build/numeric.inc
 	awk -f src/embed.awk src/random_at.h src/random.h > build/random.inc
 	awk -f src/embed.awk src/timers.h > build/timers.inc
 	awk -v chunks=32 -f src/embed.awk src/clocks.h > build/clocks.inc
@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.52.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.52.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/float_shortest.py build/arnie
+	python3 -B tests/float_shortest.py build/bootstrap
+	build/arnie fmt examples/numeric/shortest.arn --check
+	build/arnie run examples/numeric/shortest.arn | cmp - tests/output/shortest.txt
+	build/bootstrap run examples/numeric/shortest.arn | cmp - tests/output/shortest.txt
 	sh tests/milestones/0.99.51.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.51.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/float_parse.py build/arnie
