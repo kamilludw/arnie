@@ -34,6 +34,19 @@ The harness warms up once and alternates execution order over nine timed samples
 
 At 93b9285 both tagged drivers emitted the unchanged control bytes and rejected bytes.sha256 at 2:30 with E004. At f7403c5 run `sh tests/milestones/0.99.32.sh "$PWD/build/arnie"`, `python3 tests/sha256.py build/arnie` and check formatting and output for examples/binary/sha256.arn. Repeat with build/bootstrap. Both sets together took 1.45 s. Each driver matched the [RFC 6234 vectors](https://www.rfc-editor.org/rfc/rfc6234.html) for abc, a 56-byte input and one million copies of a. The comparison with Python hashlib also covers empty and binary inputs through 65,537 bytes. Each generated ASan/UBSan program reported zero live ARC bytes.
 
+On Darwin arm64, extract `git archive v0.99.31` under build/base and run `make verify` there (253.90 s). At cf4dde7, `make sanitize` took 398.52 s and the following `make verify` took 315.19 s. Both candidate suites matched 278 programs and 19 rejections across profiles, one program more than the tag. All three suites passed 77 unit tests and printed the same three probe.c warnings about redefining memcpy. These are single monotonic wall times under `caffeinate -i` on a shared host.
+
+At cf4dde7 on Apple Clang 21, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.19 s. Nine alternating pairs in build/performance.json gave these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.31 | 0.99.32 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9825 ± 0.0805 | 4.0832 ± 0.0925 |
+| Format 4,000 bindings | 10.9914 ± 0.1363 | 10.8915 ± 0.3301 |
+| Native build | 35.0954 ± 0.1836 | 34.9782 ± 0.0699 |
+| Run recurrence | 9.6346 ± 0.1390 | 9.7483 ± 0.2796 |
+
+Both outputs validated. Generated C stayed at 10,512 bytes and executables at 33,432 bytes. The last check doubling ratios were 1.385 and 1.443. The report contained no timing warnings. The slowest runtime samples were 20.4098 and 14.6183 ms. These workloads omit SHA-256 and cannot measure digest throughput.
+
 ## 0.99.31 Bounded request concurrency
 
 On Darwin arm64, run `make verify` in a fresh archive of v0.99.30. It took 305.05 s and reported three existing memcpy macro redefinition warnings in probe.c. Both tagged drivers rejected the new call with E004 at 23:24. With the old call, the second client timed out until the first signalled EOF. The unchanged regression on bd3153e completed the second response before signalling EOF. The two-driver regression and isolation checks took 1.51 s together, including native and ASan/UBSan builds. These barrier checks establish overlap without measuring throughput.
