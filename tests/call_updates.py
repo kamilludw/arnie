@@ -12,7 +12,7 @@ def run(*args):
     return p.stdout
 
 
-def exercise(compiler, path, program, expected, sanitize=True):
+def exercise(compiler, path, program, expected, sanitize=True, preserved=None):
     path.write_text(program)
     path.write_bytes(run(compiler, "fmt", path, "--stdout"))
     run(compiler, "fmt", path, "--check")
@@ -23,15 +23,18 @@ def exercise(compiler, path, program, expected, sanitize=True):
     if b"static Map map_copy(" in code:
         marker = b"size_t prefix = skip ? skip-1 : count;"
         assert code.count(marker) == 1
-        probe = b"static unsigned long long copied;\n#define main entry\n" + code.replace(
+        probe = b"static unsigned long long copied, kept;\n#define main entry\n" + code.replace(
             marker, marker + b" copied += count*width;") + b"""
 #undef main
 int main(void) {
     int status = entry();
     fprintf(stderr, "MAP copied_bytes=%llu\\n", copied);
+    fprintf(stderr, "MAP preserved_bytes=%llu\\n", kept);
     return status;
 }
 """
+        marker = b"s->items = realloc(s->items,"
+        probe = probe.replace(marker, b"kept += s->used*s->width; " + marker)
     unit = path.with_suffix(".c")
     unit.write_bytes(probe)
     exe = path.with_suffix("")
@@ -42,6 +45,8 @@ int main(void) {
     assert b" live=0 live_bytes=0 " in p.stderr, p
     counts = re.findall(rb"^(?:LIST|MAP) copied_bytes=(\d+)", p.stderr, re.M)
     assert counts, p
+    if preserved is not None:
+        assert re.findall(rb"^MAP preserved_bytes=(\d+)", p.stderr, re.M) == [str(preserved).encode()], p
     return code, sum(map(int, counts))
 
 
@@ -205,8 +210,9 @@ IT'S SHOWTIME
 
     counts = {}
     for kind in ("list", "record", "map", "replace"):
-        _, counts[kind] = exercise(compiler, path, *workload(kind, 128))
-    assert counts == {"list": 0, "record": 0, "map": 992, "replace": 992}, counts
+        kept = 992 if kind in ("map", "replace") else None
+        _, counts[kind] = exercise(compiler, path, *workload(kind, 128), preserved=kept)
+    assert counts == {"list": 0, "record": 0, "map": 0, "replace": 0}, counts
 
 
 if __name__ == "__main__":
