@@ -162,6 +162,8 @@ variant     = recordName, [ "(", type, { ",", type }, ")" ], NL ;
    use one result or void and must match effects exactly. Call as
    CURRENT_METER.READ(2) or READER.READ(CURRENT_METER, 2). *)
 interface   = "TRUST ME", recordName, NL, INDENT, signature, NL, { signature, NL }, DEDENT ;
+(* A DO IT method requirement permits a pure implementation.
+   A pure requirement permits only a pure implementation. *)
 implementation = "YOU ARE JOHN CONNOR", path, "for", path, NL, INDENT,
                  function, { function }, DEDENT ;
 (* COME OVER AND FIND OUT allows NO FEAR with a bool.

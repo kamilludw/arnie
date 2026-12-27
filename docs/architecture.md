@@ -350,6 +350,8 @@ The native compiler always receives a single translation unit. Cache disk use gr
 
 ## Explicit interface dispatch
 
+In `src/interfaces.h`, `validate_interfaces` rejects an implementation that adds an effect to a pure signature. It leaves both effect flags intact. The method lookup selects a requirement for an interface receiver and an implementation for a concrete receiver. In `src/functions.h`, `invoke` uses the selected flag for purity and reachability checks. Dynamic calls to DO IT requirements count as effects independently of which tags the program constructs. The effect pass checks marked implementations for reachable effects as usual.
+
 When a file contains TRUST ME, collect interface names and explicit receiver pairs after concrete layouts. Emit a tagged union per interface. Collect signatures before checking bodies, including an implicit immutable first parameter for each implementation. Validate the full method set before generating dispatch functions. Known receivers use the concrete function directly. An interface parameter uses a switch on the stored tag to call the same function with the active union member. The union lives by value. ARC visits only the active receiver and uses the existing call and scope cleanup rules. Lookups scan implementation blocks, so dispatch generation and validation can cost more with many implementations.
 
 ## List storage and traversal

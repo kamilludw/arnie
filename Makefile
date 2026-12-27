@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.42.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.42.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/interface_effects.py build/arnie
+	python3 tests/interface_effects.py build/bootstrap
+	build/arnie fmt examples/functions/pure_sinks.arn --check
+	build/arnie run examples/functions/pure_sinks.arn | cmp - tests/output/pure_sinks.txt
+	build/bootstrap run examples/functions/pure_sinks.arn | cmp - tests/output/pure_sinks.txt
 	sh tests/milestones/0.99.41.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.41.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/true_loops.py build/arnie

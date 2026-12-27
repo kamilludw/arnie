@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.42 · Pure interface implementations
+
+[Use a silent sink](./guide.html#use-a-silent-sink) on either native driver. A pure method can now implement a DO IT requirement. Calls on interface values still require the declared effect. Concrete calls use the implementation's own effect. Pure requirements still reject effectful implementations. Methods retain one result or void. This extends accepted source under the [native compatibility proposal](./spec.html#release-candidate-one). Syntax, CLI forms, diagnostic schemas and the independent build are unchanged.
+
+Run `make`, `sh tests/milestones/0.99.42.sh "$PWD/build/arnie"`, `python3 tests/interface_effects.py build/arnie` and `build/arnie run examples/functions/pure_sinks.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09942-pure-interface-implementations).
+
 ## 0.99.41 · Unconditional true loops
 
 [Return from a loop](./guide.html#return-from-a-loop) on either native driver. A standalone `REPEAT AFFIRMATIVE` without a reachable break to that loop now satisfies return analysis. Under the [native compatibility proposal](./spec.html#release-candidate-one) this corrects E022 and introduces a source incompatibility. Previously accepted statements after such loops now receive E015. Remove the unreachable statements. Conditional exits still require a continuing path, and grouped and computed tests retain their prior behavior. Syntax, CLI forms, coverage points and diagnostic schemas are unchanged. The independent build keeps its previous scope.
