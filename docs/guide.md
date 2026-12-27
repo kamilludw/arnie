@@ -218,7 +218,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.45 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.46 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -231,12 +231,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.44 | tar -xf - -C "$previous"
+git archive v0.99.45 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.45, installs 0.99.44 and checks that an install over the occupied name fails. It then removes 0.99.44, installs 0.99.45, checks that the compiler refuses to overwrite itself and restores 0.99.44. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.46, installs 0.99.45 and checks that an install over the occupied name fails. It then removes 0.99.45, installs 0.99.46, checks that the compiler refuses to overwrite itself and restores 0.99.45. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -289,16 +289,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.45). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.46). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.45.tar.gz alongside provenance-0.99.45.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.46.tar.gz alongside provenance-0.99.46.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.45.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.46.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.45.json
+build/arnie provenance . --verify ../provenance-0.99.46.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -306,8 +306,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.45.json
-build/arnie provenance . --verify ../provenance-0.99.45.json
+build/arnie provenance . > ../provenance-0.99.46.json
+build/arnie provenance . --verify ../provenance-0.99.46.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -319,7 +319,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.45.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.46.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -2175,6 +2175,25 @@ IT'S SHOWTIME
 
 Start an empty list with `LIQUID METAL TOKENS: [TOKEN] = []`. Assign the result of `list.append` back to TOKENS to keep the new list. Use `REPEAT ITEM in TOKENS` when you only need the item. The loop reads one snapshot, even if you replace TOKENS inside the loop. Check that each index is nonnegative and smaller than the length. Both slice bounds are required. Equal bounds give an empty list.
 
+## Reuse a price list
+
+Run `build/arnie run examples/collections/reuse.arn`. The second item costs 20. Mark it down to 18 for a sale and keep the regular price for later.
+
+```text
+LEARN IT WELL PRICES() [int]
+    TAKE IT BACK [15, 20, 35]
+
+IT'S SHOWTIME
+    LIQUID METAL SALE = PRICES()
+    STAY HERE REGULAR = SALE
+    SALE = list.put(SALE, 1, 18)
+    TALK TO THE HAND SALE[1]
+    TALK TO THE HAND REGULAR[1]
+    TALK TO THE HAND PRICES()[1]
+```
+
+The program prints 18, 20 and 20. Both native drivers reuse the storage for the three prices on each call. `list.put` copies the prices before replacing one, so REGULAR and the next call to PRICES still show the original price. An append also gets its own storage.
+
 ## Build a table of squares
 
 Run `build/arnie run examples/collections/literals.arn`. The table holds the squares of 0 through 63. Appending the square of 64 leaves the original length at 64. The last two lines print 3969 and 4096.
@@ -2195,7 +2214,7 @@ IT'S SHOWTIME
     TALK TO THE HAND MORE[64]
 ```
 
-Inspect `build/arnie emit-c examples/collections/literals.arn`. The 64 entries appear together in a C array. Only the explicit append extends a list. Each evaluation starts with its own list storage.
+Inspect `build/arnie emit-c examples/collections/literals.arn`. The 64 entries appear together in a C array. Only the explicit append extends a list. This entry block copies the array into fresh list storage.
 
 ## Replace a list element
 
@@ -3095,7 +3114,7 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
-The mixed compiler and bootstrap compact lists of at least 64 plain literals of one type, int, float or bool. A minus sign on a number is fine. A name, call, parenthesized value or arithmetic expression anywhere in the list keeps the whole list on the ordinary append path. The independent compiler and public IR retain their existing lowering.
+In functions, the mixed compiler and bootstrap reuse storage for nonempty lists of plain literals of one type, int, float or bool. Each literal site has its own storage. An empty list needs none. In entry and test blocks, lists of at least 64 such literals still use a bulk copy and smaller ones use appends. A minus sign on a number is fine. A name, call, parenthesized value or arithmetic expression anywhere in the list keeps the whole list on the ordinary append path. The independent compiler and public IR retain their existing lowering.
 
 Only the single literal `AFFIRMATIVE` receives the same native return analysis as bare `REPEAT`. Parenthesized expressions, named constants and computed conditions still need a path for a skipped loop.
 
