@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE TAKEN = {12, 4, 19}
+    TALK TO THE HAND set.contains(TAKEN, 4)
+    STAY HERE UPDATED = set.add(set.delete(TAKEN, 4), 7)
+    TALK TO THE HAND set.contains(UPDATED, 4)
+    REPEAT SEAT in UPDATED
+        TALK TO THE HAND SEAT

@@ -320,7 +320,8 @@ listCall    = "list", ".", "length", "(", expr, ")"
             | "list", ".", "concat", "(", expr, ",", expr, ")"
             | "list", ".", "fill", "(", expr, ",", expr, ")"
             | "list", ".", "put", "(", expr, ",", expr, ",", expr, ")" ;
-(* Native sets accept int, bool, string or bytes. *)
+(* Native sets accept int, bool, string or bytes.
+   Direct numeric keys leave literals and setCall unchanged. *)
 setCall     = "set", ".", "length", "(", expr, ")"
             | "set", ".", ( "add" | "delete" | "contains" | "union" | "intersection" | "difference" ),
               "(", expr, ",", expr, ")" ;

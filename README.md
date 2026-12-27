@@ -117,6 +117,8 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Add a checked column to a SQLite table](docs/guide.md#add-a-checked-column) with `build/arnie run examples/database/schema.arn`. The example uses an in-memory STRICT table.
 
+[Check a seat number](docs/guide.md#check-a-seat-number) with `build/arnie run examples/collections/seats.arn`. Integer and boolean sets now test membership without creating temporary strings.
+
 [Update a room directory](docs/guide.md#update-a-room-directory) with `build/arnie run examples/collections/rooms.arn`. See how a new code goes last and a room change keeps its place in the directory.
 
 [Fill open places on a roster](docs/guide.md#fill-open-places-on-a-roster) with `list.fill` and `list.concat`. Run `build/arnie run examples/collections/roster.arn` to see how editing the roster preserves the original lists.
@@ -135,11 +137,11 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Return from a loop](docs/guide.md#return-from-a-loop) with `REPEAT AFFIRMATIVE`. Run `build/arnie run examples/functions/true_loops.arn` to count the digits in zero and a negative number.
 
-**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.67 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
+**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.68 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.68.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.69.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 

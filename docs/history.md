@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.69 · Integer set lookup
+
+[Check a seat number](./guide.html#check-a-seat-number) with the mixed compiler or C bootstrap. Integer and boolean sets now use numeric keys for literals, membership, updates and set algebra. Table growth, shared updates and deletion may still allocate. Strings and bytes retain their existing buffer keys. The [native compatibility proposal](./spec.html#release-candidate-one), type errors, purity, evaluation order, ownership and iteration order are unchanged. Public IR and the independent compiler still omit sets.
+
+Run `make`, `sh tests/milestones/0.99.69.sh "$PWD/build/arnie"`, `python3 -B tests/integer_sets.py build/arnie` and `build/arnie run examples/collections/seats.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09969-integer-set-lookup).
+
 ## 0.99.68 · Map insertion work
 
 [Update a room directory](./guide.html#update-a-room-directory) in insertion order. Maps and sets reuse incoming hashes. Larger text tables cache one word per capacity slot. Growth of unique, fully visible tables preserves the dense arrays through realloc. The allocator may move them, and shared or shorter inputs can still need a full copy. The [native compatibility proposal](./spec.html#release-candidate-one), errors, purity, evaluation order and snapshot semantics remain unchanged. Public IR and the independent compiler retain their string-keyed map subset.

@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.69 Integer set lookup
+
+For [integer set lookup](./history.html#09969--integer-set-lookup), extract v0.99.68 into build/base and run `make verify` there. In the candidate checkout run `make` and compare `sh tests/milestones/0.99.69.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.69.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged compilers produced the expected AFFIRMATIVE and NEGATIVE but allocated three strings for a singleton, one hit and one miss. Both candidates allocated zero.
+
+Run `python3 -B tests/integer_sets.py build/arnie` and repeat for build/bootstrap. Substituting the tagged binaries reproduces the failed allocation budget. Under ASan and UBSan the integer and boolean cases fell from 19 and 11 managed allocations respectively to zero, with zero live bytes. The longest integer probe reached five buckets. Checks cover both signed extremes, insertion order, duplicates, aliases, updates, empty operands, set algebra, type errors and string and bytes controls. ARC counts buffers only. Tables still need storage and deleting an existing member can copy all survivors.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/integer_set_pair.py build/base/build/arnie build/arnie`. The standard kernel uses no sets. The additional release builds each perform 524,288 lookups. Integer runs build a set of 0 through 4,095 and query either those members or −1 through −4,096. The expected counts are 524,288 and zero. Boolean and string runs alternate hits and misses against a singleton and require 262,144 hits. Each run checks exact output and empty stderr. Times include startup, setup and cleanup.
+
 ## 0.99.68 Map insertion work
 
 For [map insertion work](./history.html#09968--map-insertion-work), extract v0.99.67 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.68.sh "$PWD/build/base/build/arnie"` and `sh tests/milestones/0.99.68.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The five one-byte keys print in the same order. The tag visits 13 key bytes in the hash loop and copies 32 existing value bytes. The candidate visits nine and copies zero.
