@@ -30,6 +30,42 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.45 Large literal compilation
+
+The [multiline regression](./history.html#09945--large-literal-compilation) from b31141c ran correctly on both v0.99.44 drivers but each emitted 64 separate appends. At 9510d79 the unchanged default and compatibility replays, tests/large_literals.py and the example passed on both drivers in 1.51 s together. Generated C under ASan and UBSan preserved mixed call order, aliases and signed limits and released every counted allocation. A separate 2.66 s audit made 66 comparisons with the tag using the sanitized drivers, including malformed endings at lengths 63 and 64, comments and negative zero.
+
+On Darwin arm64 with Apple Clang 21 under `caffeinate -i`, `make verify` in a v0.99.44 archive took 316.13 s. At a5367ae, `make sanitize` took 397.72 s and the subsequent `make verify` took 301.16 s. Each passed 77 unit tests with three existing probe.c warnings about redefining memcpy. Profile comparisons matched 290 programs on the tag and 291 on the candidate with 20 matching rejections each. Single monotonic wall times include builds and shared host activity.
+
+Run `python3 tools/bench_literals.py build/base/build/arnie build/arnie` with the tagged compiler first. This took 21.92 s. Each program prints every integer from zero to one below its list length. The harness checks repeated C output for stability, counts per-element appends (one each on the tag, zero on the candidate), warms each driver once and alternates order for nine pairs. Timings cover native build including emission and linking. Each fresh executable must print the exact sequence with empty stderr outside the timed interval. Times are medians ± MAD in milliseconds.
+
+| Integers | Arnie bytes | C bytes 0.99.44 | C bytes 0.99.45 | Build 0.99.44 | Build 0.99.45 |
+|---:|---:|---:|---:|---:|---:|
+| 64 | 326 | 19,121 | 14,062 | 66.6295 ± 0.1808 | 37.8280 ± 0.1025 |
+| 512 | 2,530 | 59,501 | 15,848 | 274.4219 ± 1.6556 | 38.8352 ± 0.3975 |
+| 2,048 | 11,258 | 208,005 | 23,138 | 1390.2699 ± 12.1225 | 39.6215 ± 0.4873 |
+
+Raw build samples in milliseconds, in pair order.
+
+```text
+  64  0.99.44  81.306208 67.041916 66.470584 66.658667 66.448625 66.629458 65.682083 67.232791 66.509542
+  64  0.99.45  38.659541 38.983958 37.823958 37.819875 37.725583 37.892958 37.627834 38.511417 37.828041
+ 512  0.99.44  289.933875 274.561375 274.421875 274.395833 272.669958 278.437667 275.739167 272.766292 272.570208
+ 512  0.99.45  38.835208 39.39525 38.861042 38.048291 39.23275 38.391792 38.455792 38.931 37.436875
+2048  0.99.44  1414.220792 1387.45125 1372.291292 1405.879667 1390.269916 1378.147416 1392.391167 1411.714833 1389.385916
+2048  0.99.45  38.8955 41.967917 39.621458 39.730417 40.039083 39.593875 38.833333 38.417709 40.108709
+```
+
+At 2,048 integers this reduced generated C by 89% and median build time by 97%. The first baseline sample was slower than its median at each size. The effect here concerns native builds of plain literals. Each evaluation still copies the array into fresh storage. Names, mixed expressions and managed elements retain the append path. These cases establish no execution speedup.
+
+The general `make bench BASELINE="$PWD/build/base/build/arnie"` run took 2.16 s with no warnings. Its independent recurrence workload validated both outputs. Both produced 10,657 bytes of C and 33,432-byte executables. Check doubling ratios were 1.369 and 1.418. Check peak RSS rose by 16,384 bytes and execution peak RSS fell by the same amount. Both runtime series had slow early samples.
+
+| Workload | 0.99.44 | 0.99.45 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9567 ± 0.0954 | 4.0330 ± 0.0767 |
+| Format 4,000 bindings | 12.1522 ± 0.0417 | 12.0404 ± 0.0834 |
+| Native build | 34.5410 ± 0.3211 | 34.3328 ± 0.0486 |
+| Run recurrence | 9.5610 ± 0.1826 | 9.6527 ± 0.1236 |
+
 ## 0.99.44 UTC range handling
 
 Both v0.99.43 drivers returned zero at epoch and NO CHANCE one millisecond earlier in [the UTC regression](./history.html#09944--utc-range-handling) from b603a2b. With the fix in 7f4f875, the unchanged default and compatibility replays, UTC example, tests/zones.py and 0.41.0 transition fixture took 2.22 s together across both drivers. A separate 2.23 s audit on the sanitized drivers checked all 597 names. Only the eight UTC names returned values at both signed extremes and for local dates one millisecond below and above the table range.
