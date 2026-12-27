@@ -144,3 +144,21 @@ IT'S SHOWTIME
             invoke("check")
             for command in ("ir", "ir-opt", "emit-ir"):
                 invoke(command, error="unsupported IR body")
+
+        # Treating X.C as X = C would silently load 99 from the local C.
+        source.write_text("""WHAT'S IN THIS A
+    X: int
+    N: int
+
+WHAT'S IN THIS HOLDER
+    C: A
+
+IT'S SHOWTIME
+    STAY HERE C = 99
+    STAY HERE X = HOLDER(C = A(X = 1, N = 0))
+    STAY HERE Y = A(X.C, N = C)
+    TALK TO THE HAND Y.X
+""")
+        assert invoke("run") == b"1\n"
+        for command in ("ir", "ir-opt", "emit-ir"):
+            invoke(command, error="unsupported IR body")
