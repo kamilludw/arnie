@@ -129,3 +129,39 @@ static OptFloat checked_hypot(double x, double y) {
     if (!isfinite(x) || !isfinite(y)) return (OptFloat){0};
     return finite_result(hypot(x,y));
 }
+
+static OptFloat checked_atan2(double y, double x) {
+    if (!isfinite(y) || !isfinite(x)) return (OptFloat){0};
+    return finite_result(atan2(y,x));
+}
+
+static OptFloat checked_asin(double x) {
+    if (!isfinite(x) || fabs(x) > 1) return (OptFloat){0};
+    return finite_result(asin(x));
+}
+
+static OptFloat checked_acos(double x) {
+    if (!isfinite(x) || fabs(x) > 1) return (OptFloat){0};
+    return finite_result(acos(x));
+}
+
+static OptFloat checked_atan(double x) {
+    if (!isfinite(x)) return (OptFloat){0};
+    return finite_result(atan(x));
+}
+
+static OptFloat checked_tan(double x) {
+    if (!isfinite(x)) return (OptFloat){0};
+    return finite_result(tan(x));
+}
+
+static OptFloat checked_pow(double x, double y) {
+    if (!isfinite(x) || !isfinite(y)) return (OptFloat){0};
+    if ((x < 0 && y != trunc(y)) || (x == 0 && y < 0)) return (OptFloat){0};
+    return finite_result(pow(x,y));
+}
+
+static OptFloat checked_cbrt(double x) {
+    if (!isfinite(x)) return (OptFloat){0};
+    return finite_result(cbrt(x));
+}

@@ -228,7 +228,8 @@ static void cache_declaration(void);
 // Optional numeric results can be inferred without a '?' anywhere in the source.
 static bool numeric_call(const char *p, bool decimal) {
     static const char *names[] = {
-        "sqrt","log","exp","sin","cos","hypot","fromIntExact","fromFloatExact","fromFloatShortest"
+        "sqrt","log","exp","sin","cos","hypot","atan2","asin","acos","atan","tan","pow","cbrt",
+        "fromIntExact","fromFloatExact","fromFloatShortest"
     };
     static const char *decimals[] = {"parseBase","fromIntBase","parseDecimal","rescaleExact","roundDecimal"};
     const char **calls = decimal ? decimals : names;
@@ -931,6 +932,13 @@ static Value builtin(Type scope, char *start) {
         {FLOAT,"sin","checked_sin",-1-FLOAT,{FLOAT},1,false,false},
         {FLOAT,"cos","checked_cos",-1-FLOAT,{FLOAT},1,false,false},
         {FLOAT,"hypot","checked_hypot",-1-FLOAT,{FLOAT,FLOAT},2,false,false},
+        {FLOAT,"atan2","checked_atan2",-1-FLOAT,{FLOAT,FLOAT},2,false,false},
+        {FLOAT,"asin","checked_asin",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"acos","checked_acos",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"atan","checked_atan",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"tan","checked_tan",-1-FLOAT,{FLOAT},1,false,false},
+        {FLOAT,"pow","checked_pow",-1-FLOAT,{FLOAT,FLOAT},2,false,false},
+        {FLOAT,"cbrt","checked_cbrt",-1-FLOAT,{FLOAT},1,false,false},
         {STR,"fromFloatShortest","from_float_shortest",STR,{FLOAT},1,false,true},
         {STR,"fromFloat","from_float",STR,{FLOAT},1,false,true},
         {INT,"onesCount","ones_count",INT,{INT},1,false,false},
