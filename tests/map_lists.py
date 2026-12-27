@@ -108,7 +108,7 @@ with tempfile.TemporaryDirectory() as directory:
         ('= [{}]', "E010: empty map"),
         ('= [[1]]', "E010: nested lists"),
         ('= [{1}]', "E010"),
-        (': [{int: string}] = []', "E017"),
+        (': [{bool: string}] = []', "E017"),
         (': [{string: int?}] = []', "E017"),
         (': [{string: int}?] = []', "E017"),
         (': [{string: int}]? = []', "E017"),

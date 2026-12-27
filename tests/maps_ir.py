@@ -69,7 +69,11 @@ with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
     a = sys.argv[1]
     main = root / "main.arn"
-    for expr in ['{1: 2}', '{"x": 1, "y": ""}', '{"": 1}[1]', '{"x":}', '{}']:
+    main.write_text("IT'S SHOWTIME\n    STAY HERE _ = {1: 2}\n")
+    run(a, "check", main)
+    for command in ("emit-ir", "ir", "ir-opt"):
+        assert b"unsupported IR body" in run(a, command, main, status=1)
+    for expr in ['{AFFIRMATIVE: 2}', '{"x": 1, "y": ""}', '{"": 1}[1]', '{"x":}', '{}']:
         main.write_text("IT'S SHOWTIME\n    STAY HERE _ = " + expr + "\n")
         assert run(a, "emit-ir", main, status=1) == run(a, "check", main, status=1)
     main.write_text(source)

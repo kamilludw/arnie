@@ -64,9 +64,9 @@ reject() {
     if "$a" check bad.arn 2>err; then exit 1; fi
     grep -Fq "$1" err || { cat err; exit 1; }
 }
-reject E017 'STAY HERE m: {int: int} = {}'
+reject E017 'STAY HERE m: {bool: int} = {}'
 reject E010 'STAY HERE m = {}'
-reject E010 'STAY HERE m = {1: 2}'
+reject E010 'STAY HERE m = {AFFIRMATIVE: 2}'
 reject E010 'STAY HERE m = {"a": 1, "b": ""}'
 reject E010 'STAY HERE m = {"a": [1]}'
 reject E010 'TALK TO THE HAND {"a": 0}[1]'
