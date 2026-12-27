@@ -1882,24 +1882,44 @@ static bool match(int indent, Loop *loop_exit) {
     }
     drop_temporaries(0);
     emit("switch (v%d.tag) {\n",subject.id);
+    bool named = false;
     while (level == indent) {
         char key[64], *start = cur;
-        nominal_name(key,subject.type == io_error);
-        Span arm = expression(start);
-        int index = field_index(r,key);
-        if (optional_timeout && !strcmp(key,"Timeout")) index = r->size;
-        if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
-        Field *variant = index == r->size ? &(Field){0} : &r->fields[index];
-        if (seen[index].line) diagnostic(9,arm,seen[index],"duplicate match arm");
-        binding_site(arm,variant->decl,false);
-        seen[index] = arm;
-        match_branches++;
-        emit("case %d: {\n",index);
-        cover_point(arm,ARM);
+        Span arm;
         int base = count;
-        pattern(subject,variant,index);
+        bool fallback = take("I GUESS NOT");
+        if (fallback) {
+            arm = expression(start);
+            if (!named) diagnostic(24,arm,none,"expected a named arm before fallback");
+            // Group only real remaining tags. Preserve the abort for impossible tags.
+            bool remaining = false;
+            for (int i=0; i<r->size; i++) {
+                if (seen[i].line) continue;
+                remaining = true;
+                seen[i] = arm;
+                emit("case %d:\n",i);
+            }
+            if (!remaining) diagnostic(24,arm,none,"redundant fallback");
+            emit("{\n");
+        } else {
+            nominal_name(key,subject.type == io_error);
+            arm = expression(start);
+            int index = field_index(r,key);
+            if (optional_timeout && !strcmp(key,"Timeout")) index = r->size;
+            if (index < 0) diagnostic(24,arm,r->decl,"unknown variant in match");
+            Field *variant = index == r->size ? &(Field){0} : &r->fields[index];
+            if (seen[index].line) diagnostic(9,arm,seen[index],"duplicate match arm");
+            binding_site(arm,variant->decl,false);
+            seen[index] = arm;
+            named = true;
+            emit("case %d: {\n",index);
+            pattern(subject,variant,index);
+        }
+        match_branches++;
+        cover_point(arm,ARM);
         end();
         bool exits = suite(indent+1,loop_exit);
+        if (fallback && level == indent) diagnostic(24,arm,none,"fallback must be last");
         if (!exits) {
             stopped = false;
             drop_locals(base);
