@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.40 Compound optional proofs
+
+On both v0.99.39 drivers, nested checks printed 42, −1 and −1. The unchanged regression from b8d4f3c failed with E010 at the first factor when the checks were combined. Both drivers at 5ce7f79 passed that script under default and compatibility names. The script, [compound checks](./history.html#09940--compound-optional-proofs), assertion tests and example checks took 3.48 s together. A separate 6.18 s truth-table comparison tried 1,440 conditions per driver using two optionals, a boolean and negation. All 193 accepted reads per driver were safe. The checker deliberately omits proofs that require reasoning about alternative ways a condition could succeed.
+
+On Darwin arm64 under `caffeinate -i`, `make verify` in the tagged v0.99.39 archive took 315.34 s. At d3ee688 `make sanitize` took 393.38 s and the subsequent `make verify` took 304.63 s. Both matched 286 programs and 19 rejections across profiles, one additional program since the tag. All three suites passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. These are single monotonic wall times including builds and shared host activity. A separate 0.76 s check compared both sanitized drivers to the tag. Six programs had identical C and formatter output and six rejected programs had identical JSON diagnostics. Nested sibling scopes and a read after a loop were also checked.
+
+On Apple Clang 21, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.18 s. The table shows medians ± MAD in milliseconds over nine alternating pairs after warmup.
+
+| Workload | 0.99.39 | 0.99.40 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0788 ± 0.0915 | 4.1034 ± 0.0206 |
+| Format 4,000 bindings | 12.2987 ± 0.0743 | 12.0684 ± 0.1944 |
+| Native build | 34.3696 ± 0.1545 | 34.3166 ± 0.1349 |
+| Run recurrence | 9.6451 ± 0.1090 | 9.7108 ± 0.2869 |
+
+Both builds produced the expected recurrence output with 10,657 bytes of generated C and a 33,432-byte executable. Check doubling ratios were 1.408 and 1.401. Peak RSS rose by 16,384 bytes for the large check and fell by 16,384 bytes for execution. The slowest recurrence samples were 20.5727 and 14.6240 ms. Review of build/performance.json confirmed both compiler hashes and every median and MAD. No timing or memory warnings. The standard workloads do not exercise long chains of optional checks.
+
 ## 0.99.39 Builtin call diagnostics
 
 Both v0.99.38 drivers failed the unchanged test from 13bb119 on six calls. The full HTTP call passed before removing the timeout. Both drivers passed the [history checks](./history.html#09939--builtin-call-diagnostics) after 8764b4b. The final milestone script and expanded diagnostic tests took 0.90 s combined on both drivers. A separate 0.16 s comparison matched emitted C and formatter output on five programs and JSON for six unaffected errors per driver. It also checked CRLF and continued names.
