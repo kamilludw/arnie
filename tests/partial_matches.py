@@ -106,7 +106,7 @@ with tempfile.TemporaryDirectory() as directory:
         (named.replace("_, N", "_, N: bool") + fallback, "E010: payload type mismatch"),
         (named.replace("_, N", "_, bad") + fallback, "E004"),
         (named + fallback.replace("BACK 0", "BACK N"), "E007"),
-        (named + fallback.replace("BACK 0", "BACK AFFIRMATIVE"), "E010"),
+        (named + fallback.replace("BACK 0", "BACK AFFIRMATIVE"), "E022: return type does not match function signature"),
         (named + fallback.replace("TAKE IT BACK 0", "TALK TO THE HAND 0"), "E018"),
         (named + fallback + "    TAKE IT BACK 1\n", "E015"),
     ]:
