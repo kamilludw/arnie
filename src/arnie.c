@@ -548,7 +548,7 @@ static Type list_type(Type item) { return item >= MAP ? MAP_LIST+(item-MAP) : LI
 static Type list_element(Type t) { return t >= MAP_LIST ? MAP+(t-MAP_LIST) : t-LIST; }
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
-typedef struct { Type type; int id; bool known; int assertion_guard; int64_t value; Span at; int fact; bool local_handle; } Value;
+typedef struct { Type type; int id; bool known, local_handle; int assertion_guard; int64_t value; Span at; int fact, proofs; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
 enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
@@ -1071,7 +1071,7 @@ static Value atom(Type context) {
         expect(v, BOOL);
         int id = ++temp;
         emit("int64_t v%d = !v%d;\n", id, v.id);
-        return (Value){.type=BOOL,.id=id,.known=v.known,.value=!v.value,.fact=-v.fact};
+        return (Value){.type=BOOL,.id=id,.known=v.known,.value=!v.value,.fact=-v.fact,.proofs=-v.proofs};
     }
     char *prefix = cur;
     bool minus = take("-");
@@ -1204,7 +1204,7 @@ static Value atom(Type context) {
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
-    v.assertion_guard = 0;
+    v.assertion_guard = v.proofs = 0;
     v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
     return v;
 }
@@ -1218,6 +1218,65 @@ static void prove(int fact) {
         l->flow = fact > 0 ? NEW_PRESENT : REPLACED;
     else if (fact > 0) l->flow = PRESENT;
     else if (l->error_origin) l->flow = CLEAR;
+}
+
+// A positive list head applies on true, a negative one on false.
+// Keep ordinary presence separate from direct checks of guarded errors.
+typedef struct { int slot, previous; Flow saved; } Proof;
+static Proof *proofs;
+static int proof_count, proof_capacity;
+
+static int assume_present(int head, int slot) {
+    if (slot <= 0 || locals[slot-1].error_origin || locals[slot-1].flow == PRESENT) return head;
+    if (proof_count == proof_capacity)
+        proofs = grow(proofs,&proof_capacity,sizeof *proofs);
+    proofs[proof_count++] = (Proof){slot,head,locals[slot-1].flow};
+    locals[slot-1].flow = PRESENT;
+    return proof_count;
+}
+
+static int extend_proofs(int head, Value v, bool truth) {
+    head = assume_present(head,truth ? v.fact : -v.fact);
+    for (int n=truth ? v.proofs : -v.proofs; n>0; n=proofs[n-1].previous)
+        head = assume_present(head,proofs[n-1].slot);
+    return head;
+}
+
+static void prove_path(Value v, bool truth) {
+    prove(truth ? v.fact : -v.fact);
+    for (int n=truth ? v.proofs : -v.proofs; n>0; n=proofs[n-1].previous)
+        prove(proofs[n-1].slot);
+}
+
+// Keep the prefix active until the end of a flat chain. Each later operand
+// runs only after every earlier one was true for && or false for ||.
+static Value logical_chain(Value a, const char *op, int precedence) {
+    bool conjunction = *op == '&';
+    a = read_value(a);
+    expect(a,BOOL);
+    int head = extend_proofs(0,a,conjunction);
+    do {
+        int id = ++temp;
+        emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,conjunction ? "" : "!",id);
+        int proof = conjunction ? a.fact : -a.fact;
+        if (conjunction && a.assertion_guard) proof = -a.assertion_guard;
+        Flow saved = proof ? locals[abs(proof)-1].flow : UNKNOWN;
+        prove(proof);
+        int base = owner_count;
+        Value b = read_value(expr(precedence+1));
+        if (proof) locals[abs(proof)-1].flow = saved;
+        expect(b,BOOL);
+        head = extend_proofs(head,b,conjunction);
+        drop_temporaries(base);
+        emit("v%d = v%d; }\n",id,b.id);
+        bool result = conjunction ? a.value && b.value : a.value || b.value;
+        int guard = asserting && conjunction && proof < 0 && locals[-proof-1].error_origin ? -proof : 0;
+        a = (Value){.type=BOOL,.id=id,.known=evaluating,.value=result,.assertion_guard=guard};
+    } while (take(op));
+    for (int n=head; n; n=proofs[n-1].previous)
+        locals[proofs[n-1].slot-1].flow = proofs[n-1].saved;
+    a.proofs = conjunction ? head : -head;
+    return a;
 }
 
 static Value expected_expr(int min, Type context) {
@@ -1263,25 +1322,7 @@ static Value expected_expr(int min, Type context) {
         const char *op = ops[i];
         cur += strlen(op);
         if (prec[i] < 3) {
-            a = read_value(a);
-            expect(a,BOOL);
-            int id = ++temp;
-            emit("int64_t v%d = v%d; if (%sv%d) {\n",id,a.id,i ? "" : "!",id);
-            int proof = i ? a.fact : -a.fact;
-            if (i && a.assertion_guard) proof = -a.assertion_guard;
-            Flow saved = proof ? locals[abs(proof)-1].flow : UNKNOWN;
-            prove(proof);
-            int base = owner_count;
-            Value b = read_value(expr(prec[i]+1));
-            if (proof) locals[abs(proof)-1].flow = saved;
-            expect(b,BOOL);
-            drop_temporaries(base);
-            emit("v%d = v%d; }\n",id,b.id);
-            bool result = i ? a.value && b.value : a.value || b.value;
-            // Only the left operand always executes. Carry an absence check
-            // separately from a branch proof so it cannot unlock later reads.
-            int guard = asserting && i && proof < 0 && locals[-proof-1].error_origin ? -proof : 0;
-            a = (Value){.type=BOOL,.id=id,.known=evaluating,.value=result,.assertion_guard=guard};
+            a = logical_chain(a,op,prec[i]);
         } else if (prec[i] == 3) {
             if (compared) fail(10,"comparisons cannot chain");
             compared = true;
@@ -1911,9 +1952,11 @@ static bool trap_statement(void) {
 static bool suite(int indent, Loop *loop_exit) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
-    int start = count;
+    int start = count, proof_base = proof_count;
     bool stopped = false;
     while (level >= indent) {
+        // Retain enclosing conditions until both arms have been checked.
+        proof_count = proof_base;
         if (level != indent) fail(2,"unexpected indentation");
         if (stopped) diagnostic(15,span(cur,strlen(cur)),none,"unreachable statement");
         Span at = none;
@@ -1936,10 +1979,10 @@ static bool suite(int indent, Loop *loop_exit) {
             else emit("if (v%d) {\n",cond.id);
             end();
             Branch facts = fork_facts();
-            prove(cond.fact);
+            prove_path(cond,true);
             bool left = suite(indent+1,loop_exit);
             finish_path(facts,left);
-            prove(-cond.fact);
+            prove_path(cond,false);
             bool right = false;
             emit("}\n");
             if (level == indent && take("I GUESS NOT")) {
@@ -1972,7 +2015,7 @@ static bool suite(int indent, Loop *loop_exit) {
             if (conditional) {
                 Value cond = read_value(expr(1));
                 expect(cond,BOOL);
-                prove(cond.fact);
+                prove_path(cond,true);
                 drop_temporaries(0);
                 if (at.line) emit("if (!covBranch(%d,v%d)) break;\n",cover_pair(at),cond.id);
                 else emit("if (!v%d) break;\n",cond.id);
@@ -2108,7 +2151,7 @@ static void emit_bodies(void) {
         if (take("WHAT'S IN THIS") || take("WHAT THE HELL ARE YOU")) { skip_record(); continue; }
         if (take("TRUST ME")) { skip_record(); continue; }
         if (take("YOU ARE JOHN CONNOR")) { next_line(); continue; }
-        witness_count = 0;
+        witness_count = proof_count = 0;
         bool bench = take("LET'S KICK SOME ICE");
         if (bench || row == entry_line || take("COME OVER AND FIND OUT")) {
             Function workload = {.result=INT,.decl=expression(line)};

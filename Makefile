@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.40.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.40.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/compound_proofs.py build/arnie
+	python3 tests/compound_proofs.py build/bootstrap
+	build/arnie fmt examples/functions/compound_proofs.arn --check
+	build/arnie run examples/functions/compound_proofs.arn | cmp - tests/output/compound_proofs.txt
+	build/bootstrap run examples/functions/compound_proofs.arn | cmp - tests/output/compound_proofs.txt
 	sh tests/milestones/0.99.39.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.39.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/builtin_calls.py build/arnie
