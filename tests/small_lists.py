@@ -21,9 +21,27 @@ IT'S SHOWTIME
     XS = list.append(XS, OLD[6])
     TALK TO THE HAND string.join(XS, "|")
     TALK TO THE HAND string.join(OLD, "|")
+    LIQUID METAL COPY = [string.concat("a", "!"), "b", "c"]
+    STAY HERE ORIGINAL = COPY
+    LIQUID METAL CUT = COPY[0..1]
+    COPY = list.put(COPY, 1, COPY[0])
+    LIQUID METAL LITERAL = [string.concat("d", "!")]
+    REPEAT list.length(COPY) < 9
+        COPY = list.append(COPY, COPY[0])
+    REPEAT list.length(CUT) < 9
+        CUT = list.append(CUT, CUT[0])
+    REPEAT list.length(LITERAL) < 9
+        LITERAL = list.append(LITERAL, LITERAL[0])
+    TALK TO THE HAND string.join(COPY, "|")
+    TALK TO THE HAND string.join(CUT, "|")
+    TALK TO THE HAND string.join(LITERAL, "|")
+    TALK TO THE HAND string.join(ORIGINAL, "|")
 """
 expected = b"0\n1\n2\n3\n4\n5\n6\nitem-0|item-1|item-2|item-6\n" \
            b"item-0|item-1|item-2|item-3|item-4|item-5|item-6|item-0\n"
+
+expected += b"a!|a!|c|a!|a!|a!|a!|a!|a!\na!|a!|a!|a!|a!|a!|a!|a!|a!\n"
+expected += b"d!|d!|d!|d!|d!|d!|d!|d!|d!\na!|b|c\n"
 
 # The isolated integer loop holds only a header and a single item array.
 prefix = r"""
