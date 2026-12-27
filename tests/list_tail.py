@@ -117,6 +117,18 @@ IT'S SHOWTIME
         p = subprocess.run([compiler, "check", path], capture_output=True, timeout=60)
         assert p.returncode == 1 and error in p.stderr and not p.stdout, p
 
+    # A shorter prefix can leave spare capacity even after reaching zero.
+    _, truncated = exercise(compiler, path, """IT'S SHOWTIME
+    LIQUID METAL XS = [string.concat("a", "!"), string.concat("b", "!"), string.concat("c", "!")]
+    XS = XS[0..1]
+    XS = list.append(XS, string.concat("d", "!"))
+    TALK TO THE HAND XS[1]
+    XS = XS[0..0]
+    XS = list.append(XS, string.concat("e", "!"))
+    TALK TO THE HAND XS[0]
+""", b"d!\ne!\n")
+    assert truncated == 0, truncated
+
     _, _, copied, releases = measure(compiler, path, 128, sanitize=True)
     assert (copied, releases) == (0, 256), (copied, releases)
 
