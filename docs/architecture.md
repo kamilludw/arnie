@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native recursion diagnostics
+
+The mixed driver and bootstrap emit src/stack.h once for a translation with named functions. On Darwin ARM64 a non-inlined helper samples the stack below the caller’s fixed locals. The distance between frame records estimates another similar call. Each thread caches its own pthread stack bottom plus 256 KiB. This estimates repeated large frames without a recursion counter or a return hook. A single larger call can still cross the boundary before its first check.
+
+Check before retaining arguments, entering the profiler or reaching the restart label. A direct self tail call jumps past the check. Live handlers can return a dummy result immediately. Ordinary serial failures reuse the checked source table outside cached bodies. Cases use the existing trap metadata and concurrent programs retain their task diagnostic.
+
 ## File-local runtime diagnostics
 
 The native emitter packs the one-based byte column above the 32-bit graph line in one unsigned 64-bit argument to checked arithmetic and bounds helpers. The value travels with the expression. Each multi-file translation emits a table of input line bases and escaped relative filenames after discovery, outside cached bodies. A failure walks back to the last base strictly below the graph line and subtracts that base. This handles empty inputs and source renames even when a cached body is reused. The logical module directory and the source basename keep registry and vendored builds identical. Successful operations skip the lookup. Only the failure path locks stderr. The external checked arithmetic ABI is unchanged.

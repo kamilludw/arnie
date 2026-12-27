@@ -129,6 +129,9 @@ test-recent:
 	sh tests/milestones/0.99.38.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/recursion.py build/arnie
 	python3 tests/recursion.py build/bootstrap
+	build/arnie fmt examples/functions/recursion.arn --check
+	build/arnie run examples/functions/recursion.arn | cmp - tests/output/recursion.txt
+	build/bootstrap run examples/functions/recursion.arn | cmp - tests/output/recursion.txt
 	sh tests/milestones/0.99.37.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.37.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/directory_reader.py build/arnie

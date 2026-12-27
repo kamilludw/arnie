@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.38 · Recursion diagnostics
+
+[Keep recursion within the stack](./guide.html#keep-recursion-within-the-stack) on either native driver. Deep serial recursion now reports `stack exhausted` and exits 1 when a named function detects low space. Earlier output survives. Task diagnostics and direct self tail calls keep their existing behavior. The guard reserves space for another similar frame, so large frames can stop sooner. A much larger next frame or host call can still overrun the stack. No change to syntax, CLI forms, public IR or independent builds.
+
+Run `make`, `sh tests/milestones/0.99.38.sh "$PWD/build/arnie"`, `python3 tests/recursion.py build/arnie` and `build/arnie run examples/functions/recursion.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09938-recursion-diagnostics).
+
 ## 0.99.37 · Directory reader errors
 
 [Check a reader open error](./guide.html#check-a-reader-open-error) on either native driver. Opening a directory directly or through a symbolic link now returns IoError.Open without a handle. Previously the open could succeed and a later read and close could report Read. A scoped reader now skips the callback in this case. Check the open error even if no read is planned. Empty files, live pipes, whole-file reads, source syntax and CLI forms keep their existing behavior.

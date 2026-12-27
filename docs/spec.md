@@ -972,9 +972,13 @@ Evaluate arguments once on the parent, left to right in source order, before lau
 
 ### Native task stacks
 
+The stack check also applies to serial native programs.
+
 On macOS ARM64 each new call or worker stripe thread requests an 8 MiB stack. If attribute setup or thread creation fails, execute that child inline. Calls and stripes nested inside a child also run inline. Inline execution uses the current stack. The launch policy leaves argument evaluation and joins unchanged.
 
-In native programs using parallel suites or worker stripes, check remaining stack on entry to named functions, including ordinary calls. At or below 256 KiB fail the current live HTTP handler. In other contexts report `line N: task stack exhausted` on stderr at the function declaration and exit 1 without unwinding. Test and benchmark cases report a trap at the declaration. This guard cannot cover a single frame or host operation that crosses the stack boundary before the check. There is no fixed recursion count. Direct self tail calls still use constant space.
+On entry to each named native function, including through a callback, check the current thread’s remaining stack. Reserve 256 KiB plus an estimate for another frame of the current size. On exhaustion fail the current live HTTP handler. Test and benchmark cases report a trap at the function name. Otherwise write one diagnostic to stderr and exit 1 without unwinding. For serial programs report `line N: stack exhausted` at the declaration, or `FILE:LINE:COLUMN: stack exhausted` at the declared name in multi-file programs, with checked arithmetic’s file and byte column conventions. Programs using parallel suites, worker stripes or parallel HTTP service retain `line N: task stack exhausted` and the corresponding task message in cases.
+
+There is no fixed recursion count. Returned direct self-calls still use constant space. The estimate cannot cover every larger next frame, argument copy or host operation that crosses the boundary before the next check. The independent compiler and public IR do not gain a guard.
 
 ### Scheduler traces
 

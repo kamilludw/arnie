@@ -115,6 +115,7 @@ path        = name, { ".", name } ;
 declaration = "IT'S SHOWTIME", block
             | [ "TURN IT ON" ], ( function | constant | record | enumeration | interface )
             | implementation | test ;
+(* Native stack checks at function entry require no syntax. *)
 function    = signature, block ;
 signature   = [ "DO IT" ], "LEARN IT WELL", name, "(", [ params ], ")", result ;
 params      = parameter, { ",", parameter } ;
