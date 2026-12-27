@@ -15,12 +15,12 @@ def invoke(command, *args, error=None):
     return p.stdout
 
 
-def execute(code, expected):
+def execute(code, expected, *flags):
     c = source.with_suffix(".c")
     c.write_bytes(code)
     exe = source.with_suffix("")
     subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined", "-DARNIE_ARC_STATS",
-                    "-fno-sanitize-recover=all", c, "-o", exe], check=True)
+                    "-fno-sanitize-recover=all", *flags, c, "-o", exe], check=True)
     p = subprocess.run([exe], capture_output=True, check=True)
     assert p.stdout == expected, p
     assert b" live=0 live_bytes=0 " in p.stderr, p
@@ -121,4 +121,5 @@ IT'S SHOWTIME
 """)
     execute(invoke("emit-c"), b"AFFIRMATIVE\nNEGATIVE\nAFFIRMATIVE\nNEGATIVE\n")
     if Path(sys.argv[1]).name == "arnie":
-        execute(invoke("emit-ir"), b"AFFIRMATIVE\nNEGATIVE\nAFFIRMATIVE\nNEGATIVE\n")
+        execute(invoke("emit-ir"), b"AFFIRMATIVE\nNEGATIVE\nAFFIRMATIVE\nNEGATIVE\n",
+                "-Werror=unused-function")
