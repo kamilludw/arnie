@@ -29,7 +29,32 @@ static int ioSpawn(pid_t *pid, int in, int out, char **args, char **env) {
     return failed;
 }
 
-static IoCapture ioCapture(char **args, char **env, String *input, size_t limit, int64_t ms) {
+// Borrow the parent's strings without changing its environment. Drop every
+// overridden occurrence, including when the new value is empty.
+static char **ioInheritedEnvironment(char **overrides) {
+    size_t count = 0;
+    while (overrides[count]) ++count;
+    char **parent = *_NSGetEnviron();
+    size_t n = 0;
+    while (parent[n]) ++n;
+    char **merged = calloc(count+n+1,sizeof *merged);
+    if (!merged) abort();
+    memcpy(merged,overrides,count*sizeof *merged);
+    size_t used = count;
+    for (size_t i=0; i<n; ++i) {
+        const char *eq = strchr(parent[i],'=');
+        size_t j = 0;
+        if (eq) {
+            size_t length = (size_t)(eq-parent[i])+1;
+            while (j<count && strncmp(parent[i],overrides[j],length)) ++j;
+            if (j<count) continue;
+        }
+        merged[used++] = parent[i];
+    }
+    return merged;
+}
+
+static IoCapture ioCapture(char **args, char **env, String *input, size_t limit, int64_t ms, int inherit) {
     IoCapture error = {0,&ioEmpty,0,ioOpenError};
 #ifdef ARNIE_TIMED_CAPTURE
     int64_t end = 0;
@@ -40,15 +65,29 @@ static IoCapture ioCapture(char **args, char **env, String *input, size_t limit,
             return (IoCapture){0,&ioEmpty,0,ioReadError};
     }
 #endif
+    char **merged = inherit ? ioInheritedEnvironment(env) : NULL;
+#ifdef ARNIE_TIMED_CAPTURE
+    if (inherit && ms >= 0) {
+        OptInt now = clock_ms(CLOCK_MONOTONIC);
+        if (!now.present || now.value >= end) {
+            free(merged);
+            return (IoCapture){0,&ioEmpty,0,now.present ? ioTimeoutError : ioReadError};
+        }
+    }
+#endif
     int fd[2];
-    if (pipe(fd)) return error;
+    if (pipe(fd)) {
+        free(merged);
+        return error;
+    }
     int in[2] = {-1,-1};
     pid_t pid;
     // Only the parent's ends are nonblocking. Suppress SIGPIPE on this writer alone.
     int failed = ((input || ms >= 0) && fcntl(fd[0],F_SETFL,O_NONBLOCK)<0) ||
                  (input && (pipe(in) || fcntl(in[1],F_SETFL,O_NONBLOCK)<0 ||
                             fcntl(in[1],F_SETNOSIGPIPE,1)<0)) ||
-                 ioSpawn(&pid,in[0],fd[1],args,env);
+                 ioSpawn(&pid,in[0],fd[1],args,merged ? merged : env);
+    free(merged);
     close(fd[1]);
     if (in[0] >= 0) close(in[0]);
     if (failed) {
@@ -145,29 +184,6 @@ static IoCapture ioCapture(char **args, char **env, String *input, size_t limit,
     return (IoCapture){code,build_string(&p,1,0,0,0,0),cut,{0}};
 }
 
-// Borrow the parent's strings without changing its environment. Drop every
-// overridden occurrence, including when the new value is empty.
-static char **ioInheritedEnvironment(char **overrides, size_t count) {
-    char **parent = *_NSGetEnviron();
-    size_t n = 0;
-    while (parent[n]) ++n;
-    char **merged = calloc(count+n+1,sizeof *merged);
-    if (!merged) abort();
-    memcpy(merged,overrides,count*sizeof *merged);
-    size_t used = count;
-    for (size_t i=0; i<n; ++i) {
-        const char *eq = strchr(parent[i],'=');
-        size_t j = 0;
-        if (eq) {
-            size_t length = (size_t)(eq-parent[i])+1;
-            while (j<count && strncmp(parent[i],overrides[j],length)) ++j;
-            if (j<count) continue;
-        }
-        merged[used++] = parent[i];
-    }
-    return merged;
-}
-
 static IoCapture ioRunChecked(List command, List environment, String *input, int64_t limit, int64_t ms, int inherit) {
     IoCapture invalid = {0,&ioEmpty,0,ioArgumentError};
     if (input && input->length > 1048576) return invalid;
@@ -194,9 +210,7 @@ static IoCapture ioRunChecked(List command, List environment, String *input, int
         }
         args[i] = (char *)s->bytes;
     }
-    char **merged = inherit && ms != 0 ? ioInheritedEnvironment(env,(size_t)environment.length) : NULL;
-    IoCapture result = ioCapture(args,merged ? merged : env,input,(size_t)limit,ms);
-    free(merged);
+    IoCapture result = ioCapture(args,env,input,(size_t)limit,ms,inherit);
     free(args);
     return result;
 }
