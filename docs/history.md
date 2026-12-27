@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.47 · Collection updates across calls
+
+[Collect readings across calls](./guide.html#collect-readings-across-calls) on both native drivers. Assigning a helper's single result back to its first argument can reuse the storage of an exclusively owned list, list field or map. Aliases and iteration snapshots keep their contents. Shared and static storage can still require copies. Generated C and copy counts change within the [compatibility proposal](./spec.html#release-candidate-one). Source syntax, evaluation order, diagnostics, CLI forms, public IR and independent builds keep their previous contracts.
+
+Run `make`, `sh tests/milestones/0.99.47.sh "$PWD/build/arnie"`, `python3 tests/call_updates.py build/arnie` and `build/arnie run examples/collections/updates.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09947-collection-updates-across-calls).
+
 ## 0.99.46 · Constant list reuse
 
 [Reuse a price list](./guide.html#reuse-a-price-list) across function calls with either native driver. Nonempty lists of plain int, float or bool literals of one type share immutable storage in functions. Updates copy the list. Calls, names and managed elements keep their existing evaluation and ownership rules. Entry and test blocks retain their previous lowering. Generated C and allocation counts change within the [compatibility proposal](./spec.html#release-candidate-one). Syntax, diagnostics, CLI forms, public IR and independent compiler behavior are unchanged.

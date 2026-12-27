@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.47 Collection updates across calls
+
+Run `python3 tools/bench_updates.py build/base/build/arnie build/arnie` to compare the [collection update regression](./history.html#09947--collection-updates-across-calls) with v0.99.46. Each generated program checks length and sum. Separate probes measure visible list bytes copied or map value bytes copied during table rebuilds. These counts exclude new writes, allocator movement, keys and buckets.
+
 ## 0.99.46 Constant list reuse
 
 The [repeated-return regression](./history.html#09946--constant-list-reuse) from 427b4c6 counted 120 malloc and realloc calls for 40 returns on both v0.99.45 native drivers. Both reported zero calls at 41f6d96. The unchanged default and compatibility replays, tests/constant_lists.py, large literal and task projection checks, and the price example took 6.52 s together. Generated C under ASan and UBSan preserved aliases, iteration snapshots, parallel reads, signed limits, negative zero and call order with zero live ARC bytes. Replacing one item or extending a three-int constant copied 24 bytes. A 0.41 s stress check ran four traced threads per driver, each replacing and appending 10,000 times. Both produced 201800000 and preserved the original item 45. A separate 15.11 s audit matched the tag on 132 comparisons of diagnostics, rejected emission or execution across both drivers, including lengths 63, 64 and 65.
