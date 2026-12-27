@@ -1,0 +1,10 @@
+LEARN IT WELL FARE(ZONE: string) int
+    STAY HERE PRICE = {"park": 2, "port": 5}[ZONE]
+    WHAT IF THIS IS A DREAM PRICE != NO CHANCE
+        TAKE IT BACK PRICE
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    REPEAT ZONE in ["park", "port", "park"]
+        STAY HERE EXPRESS = set.contains({"port", "airport"}, ZONE)
+        TALK TO THE HAND "{ZONE} {FARE(ZONE)} {EXPRESS}"

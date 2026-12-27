@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.70 · Constant table literals
+
+[Look up a fare](./guide.html#look-up-a-fare) with a map in a function and a set in a loop. The mixed compiler and bootstrap share each eligible scalar table after first use, including across tasks. Each reached site keeps its table until process exit. Updates may copy it. Dynamic entries still run in order on every visit. The [native compatibility proposal](./spec.html#release-candidate-one), purity, errors, formatting and snapshot semantics are unchanged. Public IR and independent builds retain their existing subset.
+
+Run `make`, `sh tests/milestones/0.99.70.sh "$PWD/build/arnie"`, `python3 -B tests/constant_tables.py build/arnie` and `build/arnie run examples/collections/fares.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09970-constant-table-literals).
+
 ## 0.99.69 · Integer set lookup
 
 [Check a seat number](./guide.html#check-a-seat-number) with the mixed compiler or C bootstrap. Integer and boolean sets now use numeric keys for literals, membership, updates and set algebra. Table growth, shared updates and deletion may still allocate. Strings and bytes retain their existing buffer keys. The [native compatibility proposal](./spec.html#release-candidate-one), type errors, purity, evaluation order, ownership and iteration order are unchanged. Public IR and the independent compiler still omit sets.

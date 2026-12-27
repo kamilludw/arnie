@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Constant table literals
+
+The native emitter tracks loop depth in src/arnie.c, including repeated conditions. In functions and loops src/map_expr.h scans ahead using the scalar list recognizer and skips escaped string bytes. It restores the cursor before ordinary parsing. This keeps the same diagnostics, insertion order and duplicate handling. An empty literal needs no table. Interpolations, calls and other expressions use ordinary construction each time.
+
+Generated C keeps one block-local static Map per eligible site. First use transfers the completed temporary into that slot. Every evaluation retains a reference in the original temporary owner slot. The permanent owner prevents a later update from observing unique storage. Only static strings and unmanaged scalars can remain in the table. Storage is bounded by the sum of the capacities of reached sites and persists until process exit.
+
+Task builds guard initialization with a mutex per site. The initializer cannot call user code. A sequentially consistent atomic flag publishes the completed table and lets later readers skip the lock. A reader that waited for the lock checks the table again before constructing it. Shared references use the existing atomic collection counts.
+
 ## Immutable record updates
 
 In src/records.h the constructor distinguishes an initial named field by looking for a single equals sign after the first identifier. Otherwise it checks a base expression before parsing replacements. The same declaration-indexed array tracks initialized fields in both forms. The emitter evaluates expressions in source order and builds one C aggregate in declaration order. Each slot reads either a replacement temporary or a field of the saved base. Ordinary expression lifetimes keep both sources alive until the result acquires ownership. No intermediate owned copy needs to release overwritten fields.
