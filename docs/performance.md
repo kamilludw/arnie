@@ -32,7 +32,7 @@ The harness warms up once and alternates execution order over nine timed samples
 
 ## 0.99.38 Recursion diagnostics
 
-The unchanged test from c4db7e8 stops generated code at a 64 KiB emergency floor. Both v0.99.37 drivers reached that floor in direct and mutual non-tail calls after printing 7, 8 and 42. At 47ea224 both reported `stack exhausted` before the stop, preserving the same output. The [history checks](./history.html#09938-recursion-diagnostics) and example comparisons took 2.10 s together on both drivers. They include cached imports, test and benchmark traps, and an injected 600 KiB local. A much larger next frame or host operation can still cross the boundary before the guard runs.
+The unchanged test from c4db7e8 stops generated code at a 64 KiB emergency floor. Both v0.99.37 drivers reached that floor in direct and mutual non-tail calls after printing 7, 8 and 42. At 47ea224 both reported `stack exhausted` before the stop, preserving the same output. The [history checks](./history.html#09938--recursion-diagnostics) and example comparisons took 2.10 s together on both drivers. They include cached imports, test and benchmark traps, and an injected 600 KiB local. A much larger next frame or host operation can still cross the boundary before the guard runs.
 
 The first sanitizer run stopped after 323.69 s when two million callback steps completed normally. Under Make the stack limit was 65,520 KiB, compared with 8,176 KiB in the shell. At 47ea224 the callback cases request ten million steps and pass under both limits.
 
