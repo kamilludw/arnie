@@ -1,0 +1,12 @@
+DO IT LEARN IT WELL TRY_READER(PATH: string) string
+    STAY HERE R, ERR = ioReader(PATH)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == IoError.Open
+            TAKE IT BACK "Open"
+        TAKE IT BACK "invalid path"
+    WHAT IF THIS IS A DREAM ioClose(R) != NO CHANCE
+        TAKE IT BACK "close failed"
+    TAKE IT BACK "opened"
+
+IT'S SHOWTIME
+    TALK TO THE HAND TRY_READER(".")

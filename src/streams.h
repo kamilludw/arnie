@@ -61,15 +61,21 @@ static IoHandle ioOpen(String *path, int writing) {
 #endif
         fopen(path->bytes,writing ? "wb" : "rb");
     if (!file) return (IoHandle){0,ioOpenError};
-    Stream *s = malloc(sizeof *s);
-    if (!s) abort();
-    *s = (Stream){.next=streams,.file=file,.id=ioNewId(),.writing=writing,.fd=-1,.line=1};
-    if (!s->id) { fclose(file); free(s); return (IoHandle){0,ioOpenError}; }
     int fd = writing ? -1 : fileno(file);
+    int live = 0;
     if (fd >= 0) {
         struct stat info;
-        s->live = fstat(fd,&info) || !S_ISREG(info.st_mode);
+        int failed = fstat(fd,&info);
+        if (!failed && S_ISDIR(info.st_mode)) {
+            fclose(file);
+            return (IoHandle){0,ioOpenError};
+        }
+        live = failed || !S_ISREG(info.st_mode);
     }
+    Stream *s = malloc(sizeof *s);
+    if (!s) abort();
+    *s = (Stream){.next=streams,.file=file,.id=ioNewId(),.writing=writing,.fd=-1,.line=1,.live=live};
+    if (!s->id) { fclose(file); free(s); return (IoHandle){0,ioOpenError}; }
     streams = s;
 #ifdef ARNIE_FIXTURES
     if (fixtureActive) s->chunk = (size_t)fixturePath(path,0)->chunk;

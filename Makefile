@@ -124,6 +124,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.37.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.37.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/directory_reader.py build/arnie
+	python3 tests/directory_reader.py build/bootstrap
+	build/arnie fmt examples/streams/directory_reader.arn --check
+	build/arnie run examples/streams/directory_reader.arn | cmp - tests/output/directory_reader.txt
+	build/bootstrap run examples/streams/directory_reader.arn | cmp - tests/output/directory_reader.txt
 	sh tests/milestones/0.99.36.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.36.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/runtime_locations.py build/arnie

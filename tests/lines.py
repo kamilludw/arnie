@@ -100,13 +100,20 @@ IT'S SHOWTIME
     WHAT IF THIS IS A DREAM BAD != NO CHANCE
         TALK TO THE HAND BAD == IoError.Argument
 """) == "AFFIRMATIVE\n"
-    assert invoke(["run"], """IT'S SHOWTIME
-    STAY HERE R, OPEN = ioReader(".")
+    assert invoke(["test"], """COME OVER AND FIND OUT "latch a failed line read through close"
+    NO FEAR ioFixture("fault", bytes.encode("x"), 0, 0, NEGATIVE) == NO CHANCE
+    STAY HERE R, OPEN = ioReader("fault")
     WHAT IF THIS IS A DREAM OPEN == NO CHANCE
         STAY HERE _, _, BAD = ioReadLine(R, 3)
         WHAT IF THIS IS A DREAM BAD != NO CHANCE
-            TALK TO THE HAND BAD == IoError.Read
+            NO FEAR BAD == IoError.Read
+        I GUESS NOT
+            NO FEAR NEGATIVE
         STAY HERE CLOSE = ioClose(R)
         WHAT IF THIS IS A DREAM CLOSE != NO CHANCE
-            TALK TO THE HAND CLOSE == IoError.Read
-""") == "AFFIRMATIVE\nAFFIRMATIVE\n"
+            NO FEAR CLOSE == IoError.Read
+        I GUESS NOT
+            NO FEAR NEGATIVE
+    I GUESS NOT
+        NO FEAR NEGATIVE
+""") == "PASS latch a failed line read through close\n1 passed, 0 failed\n"
