@@ -234,6 +234,9 @@ target      = name, [ ":", type ] | "_" ;
 assignment  = name, ( "=" | "+=" | "-=" | "*=" | "/=" ), expr ;
 callStatement = postfix ; (* final operation must be a call returning void *)
 branch      = "WHAT IF THIS IS A DREAM", expr, block, [ "I GUESS NOT", block ] ;
+(* For native flow analysis only, a single AFFIRMATIVE token as the
+   entire loop expression has the same exits as an omitted expression. *)
+
 loop        = "REPEAT", [ iteration | expr ], block ;
 iteration   = loopTarget, [ ",", loopTarget ], "in", expr ;
 loopTarget  = name | "_" ;

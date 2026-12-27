@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Unconditional true loops
+
+The C checker tries the single token `AFFIRMATIVE` after ruling out iteration headers. If the logical line continues, it restores the cursor and checks the whole expression normally. For the literal alone, the emitter writes the same infinite C loop as bare `REPEAT`. Coverage allocates the usual outcome pair and marks the true point on each visit without emitting a false exit.
+
+Each suite passes its loop target through branches and match arms. Nested loops create fresh targets. A checked `ABORT MISSION` creates an exit label on its target. Without that label the unconditional loop stops the enclosing path. Both spellings use the same handle join without a zero-iteration path.
+
 ## Compound optional proofs
 
 The shared C checker in src/arnie.c parses each flat chain once. While checking the next operand it assumes all preceding operands succeeded for `&&` or failed for `||`. Each newly proven ordinary optional saves its one-based slot, previous flow and link to the preceding proof. The checker restores the saved flows at the end of the chain, including any earlier assignment or loop diagnostic location.

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.41 · Unconditional true loops
+
+[Return from a loop](./guide.html#return-from-a-loop) on either native driver. A standalone `REPEAT AFFIRMATIVE` without a reachable break to that loop now satisfies return analysis. Under the [native compatibility proposal](./spec.html#release-candidate-one) this corrects E022 and introduces a source incompatibility. Previously accepted statements after such loops now receive E015. Remove the unreachable statements. Conditional exits still require a continuing path, and grouped and computed tests retain their prior behavior. Syntax, CLI forms, coverage points and diagnostic schemas are unchanged. The independent build keeps its previous scope.
+
+Run `make`, `sh tests/milestones/0.99.41.sh "$PWD/build/arnie"`, `python3 tests/true_loops.py build/arnie` and `build/arnie run examples/functions/true_loops.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09941-unconditional-true-loops).
+
 ## 0.99.40 · Compound optional proofs
 
 [Check two optionals together](./guide.html#check-two-optionals-together) on either native driver. Successful conjunctions and failed disjunctions now prove ordinary optional values present for later operands, branches and loop bodies. Some safe reads previously rejected with E010 now compile. Stored booleans convey no proof. Reassignment and loops still invalidate mutable proofs. Bound errors keep the direct check rules. This extends accepted source under the [native compatibility proposal](./spec.html#release-candidate-one). Syntax, evaluation order, CLI forms and diagnostic schema are unchanged. The independent build retains its previous scope.
