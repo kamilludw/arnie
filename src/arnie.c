@@ -408,6 +408,8 @@ static void next_line(void) {
                 }
                 if (!strncmp(p,"codePoints",10) && p[10+strspn(p+10," ")] == '(')
                     has_lists = has_points = true;
+                if (!strncmp(p,"fromCodePoints",14) && p[14+strspn(p+14," ")] == '(')
+                    has_lists = has_points = true;
                 if (!strncmp(p,"graphemes",9) && p[9+strspn(p+9," ")] == '(')
                     has_lists = has_graphemes = true;
                 bool sort = !strncmp(p,"sortby",6);
@@ -910,6 +912,7 @@ static Value builtin(Type scope, char *start) {
         {STR,"trim","text_trim",STR,{STR},1,false,true},
         {STR,"join","text_join",STR,{LIST+STR,STR},2,false,true},
         {STR,"codePoints","code_points",LIST+INT,{STR},1,false,false},
+        {STR,"fromCodePoints","from_code_points",-1-STR,{LIST+INT},1,false,true},
         {STR,"graphemes","graphemes",LIST+STR,{STR},1,false,true},
         {STR,"length","codepoints",INT,{STR},1,false,false},
         {STR,"decode","decode",-1-STR,{BYTES},1,false,false},
