@@ -599,7 +599,10 @@ The following calls are pure. Evaluate arguments once from left to right. An imp
 - `time.offsetSeconds(N, Z)` takes Unix milliseconds as an int and a zone name as a string. Return signed seconds east of UTC as `int?`. The new offset applies at the instant of a transition.
 - `time.parseLocal(S, Z)` takes two strings. Parse S using the calendar and fractional precision of `time.parse` but forbid a suffix, including Z or an explicit offset. Return Unix milliseconds as `int?` only when exactly one instant in zone Z has those local fields. Return NO CHANCE for invalid input, a skipped time (gap) or a repeated time (overlap).
 
-Both named-zone calls use the 597 case-sensitive names and links in the [pinned table](https://github.com/kludw/arnie/blob/v0.41.0/src/zone_data.h) from IANA 2026f. Unknown names yield NO CHANCE. Require years 1970 through 2037 for the supplied local date and the UTC instant (0 through 2145916799999 ms), otherwise return NO CHANCE. Host settings do not affect these calls.
+Both named-zone calls use the 597 case-sensitive names and links in the [pinned table](https://github.com/kludw/arnie/blob/v0.41.0/src/zone_data.h) from IANA 2026f. Unknown names yield NO CHANCE. Host settings do not affect these calls.
+
+* For `UTC`, `UCT`, `Universal`, `Zulu`, `Etc/UTC`, `Etc/UCT`, `Etc/Universal` and `Etc/Zulu`, `time.offsetSeconds` returns a present zero for every signed 64-bit millisecond value. For these names `time.parseLocal` treats valid local fields in years 0001 through 9999 as UTC.
+* For every other name, including GMT and Etc/GMT, require years 1970 through 2037 for the supplied local date and the UTC instant (0 through 2145916799999 ms), otherwise return NO CHANCE.
 
 ### Command arguments
 

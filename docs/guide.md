@@ -218,7 +218,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.43 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.44 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -231,12 +231,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.42 | tar -xf - -C "$previous"
+git archive v0.99.43 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.43, installs 0.99.42 and checks that an install over the occupied name fails. It then removes 0.99.42, installs 0.99.43, checks that the compiler refuses to overwrite itself and restores 0.99.42. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.44, installs 0.99.43 and checks that an install over the occupied name fails. It then removes 0.99.43, installs 0.99.44, checks that the compiler refuses to overwrite itself and restores 0.99.43. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -289,16 +289,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.43). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.44). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.43.tar.gz alongside provenance-0.99.43.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.44.tar.gz alongside provenance-0.99.44.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.43.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.44.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.43.json
+build/arnie provenance . --verify ../provenance-0.99.44.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -306,8 +306,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.43.json
-build/arnie provenance . --verify ../provenance-0.99.43.json
+build/arnie provenance . > ../provenance-0.99.44.json
+build/arnie provenance . --verify ../provenance-0.99.44.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -319,7 +319,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.43.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.44.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -1712,6 +1712,23 @@ IT'S SHOWTIME
 ```
 
 Kolkata is five and a half hours east of UTC. The last two lines print 123 milliseconds since the epoch and the offset in seconds, 19800.
+
+## Check UTC before 1970
+
+Run `build/arnie run examples/time/utc.arn`. The last millisecond of 1969 prints as `-1`. Its UTC offset is `0` seconds. The final line prints AFFIRMATIVE because the regional table starts at the epoch, even for a city with zero offset throughout the table.
+
+```text
+IT'S SHOWTIME
+    STAY HERE BEFORE = time.parseLocal("1969-12-31T23:59:59.999", "UTC")
+    WHAT IF THIS IS A DREAM BEFORE != NO CHANCE
+        TALK TO THE HAND BEFORE
+        STAY HERE OFFSET = time.offsetSeconds(BEFORE, "Etc/UTC")
+        WHAT IF THIS IS A DREAM OFFSET != NO CHANCE
+            TALK TO THE HAND OFFSET
+    TALK TO THE HAND time.offsetSeconds(-1, "Africa/Abidjan") == NO CHANCE
+```
+
+Use `time.offsetSeconds` with UTC for any signed 64-bit millisecond value. For `time.parseLocal`, supply a year from 0001 through 9999 and omit the Z or offset suffix. Guard both optional results when the zone name comes from input.
 
 ## Test a timer
 
@@ -3128,7 +3145,7 @@ The mixed compiler and bootstrap support macOS filesystem calls. Public IR and t
 
 Seeded draws are predictable. Never use them for secrets. Each draw and each successful entropy reading contains 63 bits. Only macOS supplies entropy here. Other hosts and failed reads give NO CHANCE. The independent compiler and public IR omit both calls.
 
-Named zones use IANA 2026f, including backward links. Use exact capitalization. Both the local input and UTC result must fall in 1970–2037. Future rules can change after this snapshot. The independent compiler and public IR omit named zones.
+Named zones use IANA 2026f, including backward links. Use exact capitalization. UTC, UCT, Universal, Zulu and their `Etc/` forms follow the [UTC rules](#check-utc-before-1970). For all other names, including GMT, both the local input and UTC result must fall in 1970–2037. Future rules can change after this snapshot. The independent compiler and public IR omit named zones.
 
 Resolve retains source and tokens for up to 128 files and inherits parser depth limits. It reports the first name error. It shows inferred locals as `inferred` and omits member dispatch, implicit receivers and built-in definitions. It does not validate arity, type compatibility or control flow. Use `check` before building.
 

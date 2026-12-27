@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.44 · UTC range handling
+
+[Check UTC before 1970](./guide.html#check-utc-before-1970) on both native drivers. For UTC and its seven links, `time.offsetSeconds` returns zero across signed 64-bit milliseconds and `time.parseLocal` accepts valid local dates in years 0001–9999. This changes documented results under the [native compatibility proposal](./spec.html#release-candidate-one). Code relying on NO CHANCE outside 1970–2037 for these names must check its own range. Other zones including GMT retain that limit and all transition rules. Syntax, CLI forms, diagnostics and the independent compiler's scope are unchanged.
+
+Run `make`, `sh tests/milestones/0.99.44.sh "$PWD/build/arnie"`, `python3 tests/zones.py build/arnie` and `build/arnie run examples/time/utc.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09944-utc-range-handling).
+
 ## 0.99.43 · Root project tests
 
 [Keep tests beside main.arn](./guide.html#test-a-project) in a manifest project. Both native drivers discover regular `*_test.arn` siblings for directory tests and accept a single test file for testing, checking or formatting. Production builds and their caches exclude those sources. Project tests and formatting retain the 128-file limit. This extends the [native compatibility proposal](./spec.html#release-candidate-one) to previously rejected layouts. Syntax, CLI forms, diagnostic schemas and projects without manifests retain their previous rules. The independent compiler has no test runner.
