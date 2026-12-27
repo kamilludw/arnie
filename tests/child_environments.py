@@ -73,6 +73,28 @@ IT'S SHOWTIME
 """)
     subprocess.run([compiler, "check", source], env=dict(fixture, ARNIE_NAMES="compat"), check=True)
 
+    # Forwarding a complete result list also selects timed capture. No other
+    # timed operation in the program can supply the missing runtime helpers.
+    for name, overrides, data in [
+        ("ioRunTimed", '["SAMPLE=old"]', ""),
+        ("ioRunTimedInput", '["SAMPLE=old"]', 'bytes.encode(""), '),
+        ("ioRunTimedInherit", "[]", ""),
+    ]:
+        call = f'{name}(["/usr/bin/printenv", "SAMPLE"], {overrides}, {data}32, 5000)'
+        for expr in (call, f"({call})"):
+            forward = f"""DO IT LEARN IT WELL RUN() (int, bytes, bool, IoError?)
+    TAKE IT BACK {expr}
+
+IT'S SHOWTIME
+    STAY HERE N, B, CUT, ERR = RUN()
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND N == 0 && !CUT && B == bytes.encode("old\\n")
+"""
+            source.write_text(forward)
+            assert invoke("run") == "AFFIRMATIVE\n"
+            source.write_text(six + "\n" + forward)
+            invoke("check", error="E024: missing match arm")
+
     # Check that an override removes the old entry even for children that
     # enumerate a name more than once. Preserve opaque inherited value bytes.
     child = r"""
