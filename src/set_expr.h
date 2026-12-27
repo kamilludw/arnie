@@ -4,16 +4,15 @@ typedef enum { SET_LENGTH, SET_ADD, SET_DELETE, SET_CONTAINS,
 static Value set_update(Value a, Value item, SetOp op) {
     if (item.type != a.type-SET) mismatch(10,item,a.type-SET,none,"wrong set element type");
     Value out = {.type=op == SET_CONTAINS ? BOOL : a.type,.id=++temp};
-    int key = item.id;
-    if (!buffer_type(item.type)) {
-        key = ++temp;
-        emit("String *v%d = build_string((&(Part){(const char *)&v%d,sizeof v%d}),1,%d,%d,%zu,%zu);\n",
-             key,item.id,item.id,item.at.line,item.at.column,item.at.start,item.at.end);
-    }
-    if (op == SET_CONTAINS) emit("int64_t v%d = map_find(v%d,(MapKey){.text=v%d}) != 0;\n",out.id,a.id,key);
-    else if (op == SET_DELETE) emit("Map v%d = map_delete(v%d,(MapKey){.text=v%d});\n",out.id,a.id,key);
-    else emit("Map v%d = set_add(v%d,v%d,&v%d,sizeof v%d,%d);\n",out.id,a.id,key,item.id,item.id,item.type);
-    if (key != item.id) emit("arc(v%d,0);\n",key);
+    bool numeric = !buffer_type(item.type);
+    const char *field = numeric ? "number" : "text";
+    if (op == SET_CONTAINS)
+        emit("int64_t v%d = map_find(v%d,(MapKey){.%s=v%d}) != 0;\n",out.id,a.id,field,item.id);
+    else if (op == SET_DELETE)
+        emit("Map v%d = map_delete(v%d,(MapKey){.%s=v%d});\n",out.id,a.id,field,item.id);
+    else if (numeric)
+        emit("Map v%d = set_add_number(v%d,v%d,%d);\n",out.id,a.id,item.id,item.type);
+    else emit("Map v%d = set_add(v%d,v%d,&v%d,sizeof v%d,%d);\n",out.id,a.id,item.id,item.id,item.id,item.type);
     return out;
 }
 
