@@ -68,7 +68,7 @@ build/bootstrap: src/frozen.py src/provenance.py tools/migrate_names.py src/bind
 	awk -f src/embed.awk src/stack.h > build/stack.inc
 	awk -v chunks=25 -f src/embed.awk src/tasks.h > build/tasks.inc
 	awk -v chunks=25 -f src/embed.awk src/queues.h > build/queues.inc
-	awk -f src/embed.awk src/lists.h > build/lists.inc
+	awk -v chunks=25 -f src/embed.awk src/lists.h > build/lists.inc
 	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h > build/ir.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/native_profile.h").read_bytes(), 0, sep=",")' > build/native_profile.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/execution_trace.h").read_bytes(), 0, sep=",")' > build/execution_trace.inc
@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.67.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.67.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/list_build.py build/arnie
+	python3 -B tests/list_build.py build/bootstrap
+	build/arnie fmt examples/collections/roster.arn --check
+	build/arnie run examples/collections/roster.arn | cmp - tests/output/roster.txt
+	build/bootstrap run examples/collections/roster.arn | cmp - tests/output/roster.txt
 	sh tests/milestones/0.99.66.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.66.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/scalar_cleanup.py build/arnie

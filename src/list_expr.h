@@ -65,6 +65,11 @@ static bool scalar_list(Value *a) {
     return true;
 }
 
+static void check_list_element(Type type) {
+    if (type >= LIST && (type < MAP || type >= SET)) fail(10,"nested lists are unsupported");
+    if (interface_type(type)) fail(10,"expected a concrete element type");
+}
+
 static Value list_literal(Type context) {
     int slot = -1;
     Value a = {.type=context,.id=++temp};
@@ -76,8 +81,7 @@ static Value list_literal(Type context) {
         bool first = true;
         do {
             Value item = read_value(expected_expr(1,map_context(a.type)));
-            if (item.type >= LIST && (item.type < MAP || item.type >= SET)) fail(10,"nested lists are unsupported");
-            if (interface_type(item.type)) fail(10,"expected a concrete element type");
+            check_list_element(item.type);
             if (first) a.type = list_type(item.type);
             if (a.type != list_type(item.type)) mismatch(10,item,list_element(a.type),none,"inconsistent list element");
             int next = ++temp;
@@ -94,8 +98,8 @@ static Value list_literal(Type context) {
     return a;
 }
 
-// A legacy local or captured receiver named list may already have a put method.
-static bool list_put_method(void) {
+// A legacy local or captured receiver named list may already have a method with this name.
+static bool list_method(const char *member) {
     Local *l = find("list");
     for (CaptureScope *scope=captures; !l && scope; scope=scope->parent) {
         int i = resolve(&scope->names,scope->outer,sizeof(Local),"list",&name_probes);
@@ -103,13 +107,10 @@ static bool list_put_method(void) {
     }
     if (!l) return false;
     Type t = l->v.type;
-    return method(0,t < 0 ? wrapped(t) : t,"put") != NULL;
+    return method(0,t < 0 ? wrapped(t) : t,member) != NULL;
 }
 
-static void list_bounds(Value a, Value lo, Value hi, bool slice, Span at) {
-    emit("if (v%d < 0 || ",lo.id);
-    if (slice) emit("v%d < v%d || ",hi.id,lo.id);
-    emit("v%d %s v%d.length) {",hi.id,slice ? ">" : ">=",a.id);
+static void list_failure(Span at) {
     handler_trap();
     if (testing || benchmarking)
         emit("location(%d,%zu,%zu); failure(%d,4);",at.column,at.start,at.end,at.line);
@@ -117,11 +118,66 @@ static void list_bounds(Value a, Value lo, Value hi, bool slice, Span at) {
     emit("}\n");
 }
 
+static void list_bounds(Value a, Value lo, Value hi, bool slice, Span at) {
+    emit("if (v%d < 0 || ",lo.id);
+    if (slice) emit("v%d < v%d || ",hi.id,lo.id);
+    emit("v%d %s v%d.length) {",hi.id,slice ? ">" : ">=",a.id);
+    list_failure(at);
+}
+
+static Value list_fill_call(Type context, char *start) {
+    Value n = read_value(expr(1));
+    expect(n,INT);
+    if (!take(",") || take(")")) builtin_arity(start,"expected element after length");
+    Value item = read_value(expected_expr(1,map_context(context)));
+    check_list_element(item.type);
+    if (!take(")")) builtin_arity(start,"expected ')' after list arguments");
+    Value result = {.type=list_type(item.type),.id=++temp};
+    emit("if (!list_fits(v%d,0,sizeof v%d)) {",n.id,item.id);
+    list_failure(expression(start));
+    emit("List v%d = list_fill(v%d,&v%d,sizeof v%d,%d);\n",
+         result.id,n.id,item.id,item.id,item.type);
+    temporary(result);
+    return result;
+}
+
+static Value list_concat_call(Type context, char *start) {
+    // Only a bare empty literal can wait for the right operand's type.
+    char *save = cur;
+    Value left;
+    bool empty = take("[") && take("]") && take(",");
+    if (empty) {
+        left = (Value){.type=context,.id=++temp};
+        emit("List v%d = {0};\n",left.id);
+    } else {
+        cur = save;
+        left = read_value(expected_expr(1,context));
+        if (left.type < LIST || left.type >= MAP) diagnostic(10,left.at,none,"expected a list");
+        if (!take(",")) builtin_arity(start,"expected second list");
+    }
+    if (take(")")) builtin_arity(start,"expected second list");
+    Value right = read_value(expected_expr(1,left.type));
+    if (right.type < LIST || right.type >= MAP) diagnostic(10,right.at,none,"expected a list");
+    if (!empty && right.type != left.type) mismatch(10,right,left.type,none,"expected matching lists");
+    if (!take(")")) builtin_arity(start,"expected ')' after list arguments");
+    Type item = list_element(right.type);
+    Value result = {.type=right.type,.id=++temp};
+    emit("if (!list_fits(v%d.length,v%d.length,sizeof(%s))) {",left.id,right.id,ctype_name(item));
+    list_failure(expression(start));
+    emit("List v%d = list_concat(v%d,v%d,sizeof(%s),%d);\n",
+         result.id,left.id,right.id,ctype_name(item),item);
+    temporary(result);
+    return result;
+}
+
 static Value list_builtin(Type context, char *start) {
+    bool fill = take("fill"), concat = take("concat");
     bool put = take("put");
     bool update = put || take("append");
-    if ((!update && !take("length")) || !take("(")) fail(4,"expected list operation");
+    if ((!fill && !concat && !update && !take("length")) || !take("(")) fail(4,"expected list operation");
     if (take(")")) builtin_arity(start,"missing built-in argument");
+    if (fill) return list_fill_call(context,start);
+    if (concat) return list_concat_call(context,start);
     Value a = read_value(expected_expr(1,update ? context : VOID));
     if (a.type < LIST || a.type >= MAP) diagnostic(10,a.at,none,"expected a list");
     Value v = {.type=update ? a.type : INT,.id=++temp};

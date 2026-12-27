@@ -741,9 +741,13 @@ static void collect_records(void) {
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
-        if (has_lists) emit("static int list_managed(int);\n#define LIST_MANAGED list_managed\n%s",
+        if (has_lists) {
+            static const char *const chunks[] = {
 #include "../build/lists.inc"
-        );
+            };
+            emit("static int list_managed(int);\n#define LIST_MANAGED list_managed\n");
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
         if (has_lists && has_sort) emit("%s",
 #include "../build/order.inc"
         );

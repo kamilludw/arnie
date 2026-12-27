@@ -321,7 +321,7 @@ static void next_line(void) {
             if (!strncmp(cur,EXIT_KEYWORD,sizeof EXIT_KEYWORD-1)) has_exit = true;
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_sha256 || !has_hmac_sha256 || !has_equal_constant_time || !has_password || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+            for (char *p=cur; (!has_lists || !has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_sha256 || !has_hmac_sha256 || !has_equal_constant_time || !has_password || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
                 if (!has_priority || !has_zones || !has_random || !has_numeric) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
@@ -346,6 +346,7 @@ static void next_line(void) {
                 }
                 p++;
                 while (*p == ' ') p++;
+                if (!strncmp(p,"fill",4)) has_lists = true;
                 if (!strncmp(p,"asset",5)) has_asset_call = true;
                 if (!strncmp(p,"queue",5)) has_queues = has_lists = has_optional = true;
                 if (!strncmp(p,"workers",7)) has_workers = has_tasks = has_lists = true;
@@ -1176,7 +1177,8 @@ static Value atom(Type context) {
     if (take("list") && take(".")) {
         // A field of a local named list remains valid without a call.
         char *member = cur;
-        if ((take("length") || take("append") || (take("put") && !list_put_method())) && take("(")) {
+        if ((take("length") || take("append") || (take("put") && !list_method("put")) ||
+             (take("concat") && !list_method("concat")) || (take("fill") && !list_method("fill"))) && take("(")) {
             cur = member;
             return list_builtin(context,prefix);
         }

@@ -126,3 +126,37 @@ static List list_reassign(List a, int64_t lo, int64_t hi) {
     arcList(a,1);
     return a;
 }
+
+// Native constructors check both lengths before adding or multiplying.
+static int list_fits(int64_t left, int64_t right, size_t width) {
+    return left >= 0 && right >= 0 && left <= INT64_MAX-right &&
+           (uint64_t)(left+right) <= PTRDIFF_MAX/width;
+}
+
+static List list_concat(List a, List b, size_t width, int type) {
+    int64_t n = a.length+b.length;
+    List result = list_copy(a,0,a.length,n,width,type);
+    if (b.length) {
+        unsigned char *tail = result.store->items+a.length*width;
+        memcpy(tail,b.store->items,b.length*width);
+#ifdef ARNIE_LIST_STATS
+        list_copied_bytes += b.length*width;
+#endif
+        if (LIST_MANAGED(type))
+            for (int64_t i=0; i<b.length; ++i) element_arc(type,tail+i*width,1);
+        result.length = result.store->used = n;
+    }
+    return result;
+}
+
+static List list_fill(int64_t n, void *item, size_t width, int type) {
+    if (!n) return (List){0};
+    List result = list_copy((List){0},0,0,n,width,type);
+    int managed = LIST_MANAGED(type);
+    for (int64_t i=0; i<n; ++i) {
+        memcpy(result.store->items+i*width,item,width);
+        if (managed) element_arc(type,item,1);
+    }
+    result.length = result.store->used = n;
+    return result;
+}
