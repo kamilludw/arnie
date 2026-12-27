@@ -116,3 +116,18 @@ COME OVER AND FIND OUT "first"
     main.unlink()
     run("test", ".", error=b"main.arn")
     run("test", a, error=b"main.arn")
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    (root / "arnie.mod").write_text("module MEASURE\n")
+    (root / "main.arn").write_text("IT'S SHOWTIME\n    TALK TO THE HAND 42\n")
+    sub = root / "SUB"
+    sub.mkdir()
+    (sub / "arnie.mod").write_text("module MEASURE.SUB\n")
+    private = sub / "main.arn"
+    public = sub / "other_test.arn"
+    private.write_text("LEARN IT WELL BASE() int\n    TAKE IT BACK 42\n")
+    public.write_text("## Return an answer.\nTURN IT ON LEARN IT WELL ANSWER() int\n    TAKE IT BACK BASE()\n")
+    for source in (private, public):
+        run("fmt", source, "--check")
+        assert run("fmt", source, "--stdout") == source.read_bytes()
