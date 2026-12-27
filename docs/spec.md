@@ -667,9 +667,21 @@ Allow only space, tab, LF and CR between tokens. Numbers allow an optional minus
 
 The mixed compiler and bootstrap evaluate these effectful calls once from left to right. `ioPngRead(R, LIMIT)` returns packed raster bytes guarded by an absent error. `ioPngWrite(W, IMAGE, LIMIT)` takes the same immutable format. Both borrow an open file stream at its current position. LIMIT counts wire bytes including framing and checksums. If the next block would exceed the remaining budget, the operation stops before transferring that block. A read probes for EOF after IEND even at the exact limit, without consuming trailing data. Check ioClose separately and discard output on any failure.
 
-Require the PNG signature, a 13-byte IHDR, one or more consecutive IDAT chunks and an empty IEND through EOF. Validate all CRCs and one complete zlib stream including Adler-32. Accept only straight RGBA8 (color type 6), compression and filter methods zero, no interlace, sides 1 through 4,096 pixels. Each decompressed row has a filter byte from 0 through 4 followed by exactly four bytes per pixel. Preserve RGB at alpha zero. Write filter zero with default zlib compression.
+Require the PNG signature, a 13-byte IHDR, one or more consecutive IDAT chunks and an empty IEND through EOF. Validate all CRCs and one complete zlib stream including Adler-32. Require compression and filter methods zero, no interlace and sides 1 through 4,096 pixels. Each decompressed row starts with filter 0 through 4 and contains exactly the encoded pixels rounded up to whole bytes. Reverse filters before unpacking samples, using the encoded bytes per pixel rounded up. Read packed samples most significant first and ignore final row padding bits on each row.
 
-Wrong or stale handles, invalid rasters, negative or exhausted budgets yield Argument. Malformed or unsupported data, including any other chunk, palette, bit depth, color type, interlacing, oversized dimensions, truncation within budget, trailing data or excess decompressed bytes yield Encoding. Transfer failures latch Read or Write. Codec initialization failure yields Open. Public IR and the independent compiler omit these calls. Link emitted C with `-lz`.
+| Color type | Bits per sample | Conversion to straight RGBA8 |
+|---|---|---|
+| 0 grayscale | 1, 2, 4, 8 | Scale the full sample range to 0 through 255 and repeat on RGB. |
+| 2 RGB | 8 | Preserve all three channels. |
+| 3 indexed | 1, 2, 4, 8 | Look up each sample in PLTE. Reject missing entries. |
+| 4 grayscale with alpha | 8 | Repeat gray on RGB and copy alpha. |
+| 6 RGBA | 8 | Preserve all four channels. |
+
+Allow one PLTE before IDAT, required for indexed images, optional for RGB and RGBA, forbidden for grayscale with or without alpha. Require 1 through 256 RGB triples, at most 2 raised to the bit depth for indexed images. Allow one tRNS after any palette and before IDAT. For indexed images it supplies one alpha byte per entry starting at zero, covering at least one and at most all entries. For grayscale or RGB require one or three big-endian 16-bit samples respectively, within the input range. Exact matches before scaling get alpha zero. Forbid tRNS with explicit alpha. Unspecified alpha defaults to 255. Preserve RGB even at alpha zero.
+
+Require four ASCII letters per chunk name with an uppercase third letter and length at most 2,147,483,647 bytes. Skip other ancillary chunks (lowercase initial) before or after the IDAT sequence, checking framing, budget and CRC only. Ignore their contents and metadata-specific ordering. Apply no color management or animation. Write only noninterlaced RGBA8 with filter zero and default zlib compression.
+
+Wrong or stale handles, invalid rasters, negative or exhausted budgets yield Argument. Malformed or unsupported data, including unknown critical chunks, interrupted IDAT sequences, oversized dimensions, truncation within budget, trailing data or excess decompressed bytes yield Encoding. Transfer failures latch Read or Write. Codec initialization failure yields Open. Public IR and the independent compiler omit these calls. Link emitted C with `-lz`.
 
 [Go image/png](https://pkg.go.dev/image/png) exposes generic readers and writers, DecodeConfig for header inspection and selectable compression levels. Arnie uses file handles, an explicit limit and a single raster format, with no header-only call or encoder settings.
 

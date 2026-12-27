@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.62 · PNG input compatibility
+
+[Read a transparent palette](./guide.html#read-a-transparent-palette) with the mixed compiler or bootstrap. Under the [native compatibility proposal](./spec.html#release-candidate-one), this changes an observable error result. Valid RGB8, grayscale, grayscale with alpha, indexed PNGs and RGBA8 with supported ancillary chunks can now succeed where 0.99.61 returned Encoding. Programs relying on that rejection must check input formats separately. Existing RGBA8 pixels, the writer, syntax and error guards stay unchanged. Public IR and the independent compiler still omit PNG calls.
+
+The [PNG contract](./spec.html#png-files) keeps noninterlaced sides of 1 through 4,096 pixels and counts metadata against the wire budget. Indexed and grayscale samples support 1, 2, 4 and 8 bits. Explicit alpha requires 8-bit channels. The reader applies tRNS and discards other ancillary data after CRC checks.
+
+Run `make`, `sh tests/milestones/0.99.62.sh "$PWD/build/arnie"`, `python3 -B tests/png.py build/arnie` and `build/arnie run examples/binary/palette.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09962-png-input-compatibility).
+
 ## 0.99.61 · Explicit child environments
 
 [Inherit a child environment](./guide.html#inherit-a-child-environment) with `ioRunInherit` or set a deadline with `ioRunTimedInherit`. Each accepts up to 256 case-sensitive overrides, including empty values. Use only with children trusted to receive every inherited setting. Existing process calls keep their explicit environments under the [native compatibility proposal](./spec.html#release-candidate-one). The independent build and public IR omit the new calls.
