@@ -34,6 +34,20 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [Unicode scalar encoding](./history.html#09955--unicode-scalar-encoding), build v0.99.54 in build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. This harness measures compiler workloads and integer execution. It does not measure UTF-8 encoding throughput.
 
+On Darwin arm64 with Apple Clang 21 at 3bfcde4, nine alternating pairs after warmup gave these medians ± MAD in milliseconds. Outputs passed validation and the benchmark issued no warnings. Both versions emitted 11,974 C bytes and 33,432 executable bytes. Checking 4,000 bindings peaked at 2,785,280 resident bytes on each side. The first integer runtime samples exceeded their medians (15.59 ms and 13.05 ms).
+
+| Workload | 0.99.54 | 0.99.55 |
+|---|---:|---:|
+| Check 500 | 2.0308 ± 0.0818 | 2.0020 ± 0.0533 |
+| Check 1,000 | 2.2805 ± 0.0962 | 2.2420 ± 0.0806 |
+| Check 2,000 | 2.7394 ± 0.0627 | 2.9695 ± 0.0465 |
+| Check 4,000 | 4.0109 ± 0.0597 | 3.9754 ± 0.1471 |
+| Format 4,000 | 12.3644 ± 0.1939 | 12.3007 ± 0.2229 |
+| Native build | 34.9623 ± 0.0768 | 34.7275 ± 0.1354 |
+| Integer runtime | 9.6346 ± 0.0858 | 9.6111 ± 0.0804 |
+
+Single monotonic wall times were 280.52 s for tagged verification, 403.43 s for candidate `make sanitize`, 318.98 s for the following `make verify` and 2.11 s for `make bench`. Each suite reported the same three existing memcpy macro redefinition warnings. Both candidate suites matched 301 programs and 20 rejections across build profiles.
+
 Run `python3 -B tests/from_code_points.py build/arnie` and repeat with build/bootstrap. Sanitized generated C round-trips the UTF-8 bytes of all 1,112,064 Unicode scalars and reports zero live ARC strings. The regression, compatibility replay, scalar checks, formatting and example took 1.61 s together across both drivers.
 
 ## 0.99.54 Float math functions
