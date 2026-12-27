@@ -30,6 +30,53 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.64 Small list growth
+
+For [small list growth](./history.html#09964--small-list-growth), extract v0.99.63 into build/base and run `make verify` there. In the candidate checkout run `make` and `python3 -B tests/small_lists.py build/arnie`. Repeat the probe with build/bootstrap. The tagged runtime fails the allocation budget after passing the value and ownership checks.
+
+The probe counts malloc and realloc requests for one list grown by appending integers. Retained bytes are the 48-byte header plus the current requested item bytes on Darwin arm64. They exclude allocator overhead and transient storage during growth. Both drivers agreed at each length.
+
+| Length | Calls before → after | Retained bytes before → after |
+|---|---:|---:|
+| 0 | 0 → 0 | 0 → 0 |
+| 1 | 2 → 2 | 56 → 104 |
+| 2–3 | 3 → 2 | 72 → 104 |
+| 4–7 | 4 → 2 | 104 → 104 |
+| 8 and 15 | 5 → 3 | 168 → 168 |
+| 16 | 6 → 4 | 296 → 296 |
+| 128 | 9 → 7 | 2,088 → 2,088 |
+
+The reserve covers the first three logical capacities of 1, 3 and 7. Lists that stay at one to three integers retain extra space. A singleton saves no allocator calls. The 8-byte element limit bounds the extra space at 48 bytes per allocation and leaves wider records unchanged. Empty literals still allocate nothing. A list shortened to zero can keep its buffer.
+
+The probe checks alignment, every integer through length 128, shared and shorter prefixes, and growth through nine after a slice, replacement or dynamic literal. ASan and UBSan checked managed values and zero live ARC bytes at exit. The two-part results in `python3 tests/string_cuts.py build/arnie --measure` now include four more reserved pointers each. The measured totals for cut and cutLast rose by 32 bytes each to 262,393 and 262,320 bytes.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` for the standard workloads. They omit lists. Run `python3 -B tests/small_list_pair.py build/base/build/arnie build/arnie` for the list rows. Each release executable repeatedly builds and sums lists, checking the final sum against a closed formula and requiring empty stderr. The runs build 200,000 lists through length eight, 100,000 at length 16 and 12,500 at length 128. Times include startup, iteration and cleanup. Each cell shows the median ± MAD in milliseconds from nine alternating pairs after one warmup.
+
+| Workload | 0.99.63 | 0.99.64 |
+|---|---:|---:|
+| Check 500 | 1.8530 ± 0.0372 | 1.8329 ± 0.0204 |
+| Check 1,000 | 2.1485 ± 0.0319 | 2.1613 ± 0.0378 |
+| Check 2,000 | 2.7889 ± 0.0436 | 2.7598 ± 0.0238 |
+| Check 4,000 | 4.0171 ± 0.0650 | 4.0849 ± 0.1182 |
+| Format 4,000 | 11.9983 ± 0.0942 | 12.3930 ± 0.1100 |
+| Native build | 35.7678 ± 0.4813 | 35.5138 ± 0.4628 |
+| Integer runtime | 10.3477 ± 0.2024 | 10.3181 ± 0.1447 |
+| List length 0 | 1.4156 ± 0.0997 | 1.4170 ± 0.0851 |
+| List length 1 | 6.7044 ± 0.1414 | 6.6509 ± 0.3422 |
+| List length 2 | 11.3658 ± 0.1495 | 7.1168 ± 0.1643 |
+| List length 3 | 11.8358 ± 0.1297 | 7.5344 ± 0.1422 |
+| List length 4 | 16.9352 ± 0.2256 | 7.8122 ± 0.1906 |
+| List length 7 | 18.3591 ± 0.3665 | 10.0017 ± 0.1200 |
+| List length 8 | 23.2877 ± 0.4354 | 14.9755 ± 0.1621 |
+| List length 16 | 16.4924 ± 0.0785 | 12.0774 ± 0.2483 |
+| List length 128 | 8.7295 ± 0.1865 | 8.2259 ± 0.2165 |
+
+At 3f933df on Darwin arm64 with Apple Clang 21, all checksums passed. For the eight-item workload, all nine candidate samples were below the fastest baseline sample. The singleton times overlapped. These results depend on the allocator and say little about shared or long-lived lists. No increase in either run crossed the timing review thresholds.
+
+Both standard kernels emitted 12,229 C bytes and 33,432 executable bytes. Peak resident bytes went from 2,818,048 to 2,834,432 for checking 4,000 bindings and from 1,474,560 to 1,458,176 for execution. The last check doubling ratios were 1.44 and 1.48.
+
+Single monotonic wall times were 398.07 s for tagged verification, 401.21 s for `make sanitize`, 347.38 s for the following `make verify`, 2.20 s for `make bench`, 5.36 s for the additional pairs including compilation and 0.84 s for the seven new checks run separately. Both candidate suites matched 310 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.63 Numeric string keys
 
 For [numeric string keys](./history.html#09963--numeric-string-keys), extract v0.99.62 under build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. Those workloads omit table lookups. Run `python3 -B tests/numeric_keys.py build/arnie` and repeat with build/bootstrap for probe counts and sanitizer checks.
