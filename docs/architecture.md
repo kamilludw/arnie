@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Read-only record arguments
+
+In src/records.h the existing postorder traversal marks records that hold a list, map or set, even through optional and nested fields. These records keep the extra owner that prevents an update from treating shared storage as exclusive. The first argument of a transferable call keeps its existing protocol, including when the caller passes a null source.
+
+For other managed records src/arnie.c skips the entry retain. The caller keeps locals and temporary owners live while the callee runs, including until child tasks join. Escaping results, local bindings and captures still acquire references. Cleanup in src/arc.h skips the borrowed parameters while ownsRecords is zero. On a direct self return src/functions.h retains every snapshot before unwinding and sets ownsRecords before restarting. The next unwind releases those snapshots, even after a swap or an early exit. The C calling convention and by-value layout stay the same.
+
 ## Owned byte buffers
 
 For a complete byte concatenation assigned to its first local, src/arnie.c emits append_bytes. In src/strings.h a growing allocation has one extra size_t between the String header and the bytes. Ordinary strings still start their payload immediately after the header. Growth reserves the larger of twice the old length and the required length, subject to allocation bounds. A sole owner with enough space moves the suffix before changing the length and restoring the trailing zero. Self-concatenation therefore reads the original range. Growth and shared inputs copy both operands before normal assignment cleanup.

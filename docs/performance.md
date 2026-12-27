@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.50 Read-only record arguments
+
+For [read-only record arguments](./history.html#09950--read-only-record-arguments), build v0.99.49 under build/base and run `python3 -B tools/bench_records.py build/base/build/arnie build/arnie`. Repeat with build/bootstrap in each tree. The harness took 5.32 s for the mixed compiler and 2.58 s for the bootstrap on Darwin arm64 with Apple Clang 21.
+
+Each program allocates one distinct two-byte buffer per field and calls READ 250,000 times. The caller sums the length returned directly or measures the returned field. Both paths must print 500000. Separate ARC probes count retains and releases and check zero live bytes. Timed C17 builds use -O2 without counters. Times include startup and show median ± MAD in milliseconds for nine alternating pairs after one warmup.
+
+| Result | Fields | Retains / releases 0.99.49 | Retains / releases 0.99.50 | Mixed 0.99.49 | Mixed 0.99.50 | Bootstrap 0.99.49 | Bootstrap 0.99.50 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Length | 1 | 250,001 / 250,002 | 1 / 2 | 2.1004 ± 0.1901 | 2.0105 ± 0.1174 | 2.1835 ± 0.2809 | 2.0865 ± 0.1585 |
+| Field | 1 | 500,001 / 500,002 | 250,001 / 250,002 | 2.3109 ± 0.0484 | 2.1293 ± 0.0484 | 1.9048 ± 0.0914 | 1.8135 ± 0.0659 |
+| Length | 8 | 2,000,008 / 2,000,016 | 8 / 16 | 3.1965 ± 0.0651 | 1.6818 ± 0.0587 | 3.3809 ± 0.2044 | 1.8770 ± 0.2085 |
+| Field | 8 | 2,250,008 / 2,250,016 | 250,008 / 250,016 | 3.6412 ± 0.2189 | 2.0174 ± 0.2285 | 3.2383 ± 0.0453 | 1.6997 ± 0.0266 |
+| Length | 32 | 8,000,032 / 8,000,064 | 32 / 64 | 8.8305 ± 0.1797 | 2.2575 ± 0.1790 | 8.2470 ± 0.0222 | 1.6887 ± 0.0573 |
+| Field | 32 | 8,250,032 / 8,250,064 | 250,032 / 250,064 | 8.4970 ± 0.2502 | 2.1076 ± 0.0806 | 8.0445 ± 0.1306 | 1.7380 ± 0.0765 |
+
+Both drivers eliminated one retain and release per field per call. Returning a field still needs one retain and release per call. The largest timing reductions occurred on the widest records. Startup noise limits comparisons on a single field. C still passes records by value. Direct tail jumps, transferable first parameters and records containing collections can still incur per-field traffic.
+
+The unchanged regression from 94471b5 measured 104/105 and 818/819 retains/releases on the tag and 3/4 and 10/11 on the candidate for one and eight fields respectively. Ordinary and compatibility replays, the example and tests/record_reads.py passed together in 5.28 s on both drivers. The checks include generated C with ASan and UBSan, temporary owners, tail swaps, guarded results, five rejected programs, explicit exit, and a separate threaded run with four tasks.
+
 ## 0.99.49 Owned byte buffers
 
 Run `python3 -B tools/bench_bytes.py build/base/build/arnie build/arnie` with a [v0.99.48 reference](./history.html#09949--owned-byte-buffers) in build/base. Repeat with build/bootstrap in both trees. On Darwin arm64 with Apple Clang 21, the mixed and bootstrap harnesses took 6.90 s and 3.50 s respectively.

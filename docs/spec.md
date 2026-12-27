@@ -1046,6 +1046,8 @@ Poll with `NOW >= LIMIT` before each unit of work, using the same clock and unit
 
 ## 6. Runtime and tooling
 
+The mixed compiler and bootstrap may borrow an immutable record argument, including a present optional, while the caller keeps its fields alive. This lifetime extends through task joins. Returned values, stored copies and captures must survive the call independently. A direct tail jump must secure all replacement arguments before releasing the current frame’s owners. Aliases must observe the original fields, including when an update could otherwise reuse collection storage.
+
 For a complete assignment such as `XS = EXTEND(XS, X)`, the mixed compiler and bootstrap may transfer the destination's ownership to a named function's first parameter when its type matches the single result. This applies to lists, maps and records with managed fields. Evaluate all arguments once in source order before the transfer. A second argument can still read XS. All aliases, including duplicate arguments and active iteration snapshots, must preserve their original values. This optimization changes neither purity nor the obligation to check errors. Shared values, static lists and growth beyond capacity can still require copies.
 
 Heap storage uses automatic reference counting. The language must prevent ownership cycles. An implementation may reuse storage when no observer can see a mutation. Resource cleanup that can fail must surface the failure separately from memory reclamation.

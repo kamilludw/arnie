@@ -1,6 +1,8 @@
 (* Arnie 0.1 draft. ISO-style EBNF. See spec for lexical tokens and constraints.
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
+(* Native record borrowing uses ordinary parameters and calls without source annotations. *)
+
 (* Native collection and byte buffer reuse uses existing assignments, calls, guards and returns. *)
 (* UTC range handling changes only the results of time.offsetSeconds and time.parseLocal. *)
 (* Native built-in lookup and result counts are checked on existing calls and bindings. *)

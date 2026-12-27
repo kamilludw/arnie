@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.50 · Read-only record arguments
+
+[Read a frame](./guide.html#read-a-frame) on the mixed compiler or bootstrap. Repeated reads of a record of byte buffers can skip retaining and releasing every field on each call. A returned field still has its own reference. Records containing collections and first parameters eligible for ownership transfer keep the previous behavior. Generated C and ARC counts change within the [compatibility proposal](./spec.html#release-candidate-one). Syntax, evaluation order, purity, explicit error checks, CLI forms, diagnostics, formatting, public IR and independent builds keep their contracts.
+
+Run `make`, `sh tests/milestones/0.99.50.sh "$PWD/build/arnie"`, `python3 -B tests/record_reads.py build/arnie` and `build/arnie run examples/binary/read_frame.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09950-read-only-record-arguments).
+
 ## 0.99.49 · Owned byte buffers
 
 [Build a byte buffer](./guide.html#build-a-byte-buffer) on the mixed compiler or bootstrap. Direct appends can grow exclusive storage geometrically. An immediate presence guard and assignment back to the source can avoid a full copy for checked big-endian and little-endian writes. Shared inputs, snapshots and intervening reads preserve their values and may require copies. Generated C and allocation counts change within the [compatibility proposal](./spec.html#release-candidate-one). Syntax, CLI forms, purity, evaluation order, diagnostics, public IR and independent compilation keep their contracts.
