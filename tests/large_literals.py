@@ -19,6 +19,10 @@ def reject(source, code, start, width=0):
     path.write_text(source)
     result = subprocess.run([compiler, "check", path, "--json"], capture_output=True, timeout=30)
     assert result.returncode == 1 and not result.stdout, result
+    checked = subprocess.run([compiler, "check", path], capture_output=True, timeout=30)
+    emitted = subprocess.run([compiler, "emit-c", path], capture_output=True, timeout=30)
+    assert emitted.returncode == checked.returncode == 1 and not emitted.stdout, emitted
+    assert emitted.stderr == checked.stderr, emitted
     error = json.loads(result.stderr)
     assert (error["version"], error["code"], error["start"], error["end"]) == (
         2, code, start, start + width), error
@@ -31,6 +35,8 @@ with tempfile.TemporaryDirectory() as folder:
                               ("", "E004", 0), ("9223372036854775808", "E011", 0),
                               ("-9223372036854775809", "E011", 0), ("1 / 0", "E012", 0)]:
         reject(prefix + item + "][0]\n", code, len(prefix) + (0 if width else len(item)), width)
+    nested = "IT'S SHOWTIME\n    TALK TO THE HAND " + "(" * 127 + "["
+    reject(nested + ", ".join(["1"] * 64) + "][0]" + ")" * 127 + "\n", "E008", len(nested))
     effects = """DO IT LEARN IT WELL MARK(X: int) int
     TALK TO THE HAND X
     TAKE IT BACK X
