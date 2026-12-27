@@ -120,7 +120,15 @@ with tempfile.TemporaryDirectory() as tmp:
         compile_native(c[:at] + f"\n#define {call}(...) (-1)" + c[at:])
         run(data, low, record, False, expected)
 
+    # Invalid costs must fail before calling any expensive platform operation.
+    at = c.rindex("\n", 0, c.index("CCKeyDerivationPBKDF("))
+    compile_native(c[:at] + "\n#define CCKeyDerivationPBKDF(...) (abort(), -1)" + c[at:])
+    run(data, high + 1, b"AP01" + b"\xff" * 4 + record[8:], False, "absent")
+
     prefix = "IT'S SHOWTIME\n    STAY HERE _ = "
+    assert invoke("""IT'S SHOWTIME
+    TALK TO THE HAND bytes.passwordHash(bytes.encode("x"), -1) == NO CHANCE
+""", "run") == "AFFIRMATIVE\n"
     for expr in ['bytes.passwordHash("fixture", 600000)', 'bytes.passwordHash(bytes.encode("x"), "fixture")',
                  'bytes.passwordVerify("fixture", bytes.encode("x"))',
                  'bytes.passwordVerify(bytes.encode("x"), "fixture")']:
