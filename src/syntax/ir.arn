@@ -562,6 +562,9 @@ LEARN IT WELL lowerMatch(f: Frame, start: int, initial: {string: string}, outer:
     LIQUID METAL i = start
     LIQUID METAL closed = AFFIRMATIVE
     REPEAT tokenKind(u, i) != "DEDENT"
+        # Each public IR case must name one variant with its own payload.
+        WHAT IF THIS IS A DREAM tokenKind(u, i) == "I GUESS NOT"
+            TAKE IT BACK input, -1, closed
         STAY HERE alt = lexeme(u, i)
         STAY HERE payload = lookup(f.signatures, "member{t} {alt}")
         STAY HERE dest = i * 4
