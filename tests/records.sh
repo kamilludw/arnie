@@ -60,7 +60,10 @@ bad 'requires a record' 'TALK TO THE HAND b.x.x'
 bad 'immutable' 'b.x = 2'
 bad 'methods' 'TALK TO THE HAND b.x()'
 bad 'cannot print' 'TALK TO THE HAND b'
-bad 'incompatible comparison' 'TALK TO THE HAND b == b'
+bad 'incompatible comparison' 'TALK TO THE HAND b < b'
+bad 'incompatible comparison' 'TALK TO THE HAND b == [b]'
+printf "%s\n" "WHAT'S IN THIS Box" "    x: int" "IT'S SHOWTIME" "    STAY HERE b = Box(x = 1)" "    TALK TO THE HAND b == b" > "$file"
+"$a" run "$file" | grep -qx AFFIRMATIVE
 bad 'expected int' 'TALK TO THE HAND b + b'
 bad 'unknown record' 'STAY HERE _ = Missing(x = 2)'
 bad 'E005' 'STAY HERE _ = Box(x = 2'

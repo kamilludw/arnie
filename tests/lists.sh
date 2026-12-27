@@ -51,7 +51,7 @@ for e in '[1][-1]' '[1][1]' '[1][1..0]' '[1][0..2]'; do
     "$a" run bad.arn 2>err && exit 1
     grep -qx 'line 2: list range out of bounds' err
 done
-for e in '[]' '[1, "x"]' '[1][NEGATIVE]' 'list.append([1], "x")' '[1][0..]' '1[0]' '[1] == [1]'; do
+for e in '[]' '[1, "x"]' '[1][NEGATIVE]' 'list.append([1], "x")' '[1][0..]' '1[0]' '[1] == [NEGATIVE]' '[{1: 2}] == [{1: 2}]'; do
     printf "IT'S SHOWTIME\n    STAY HERE _ = %s\n" "$e" >bad.arn
     "$a" check bad.arn 2>err && exit 1
     grep -Eq 'E0(04|05|10):' err
