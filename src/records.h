@@ -677,6 +677,9 @@ static void collect_records(void) {
         };
         for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
     }
+    if (has_equal_constant_time) emit("%s",
+#include "../build/equal_constant_time.inc"
+    );
     if (has_hmac_sha256) emit("%s",
 #include "../build/hmac_sha256.inc"
     );
