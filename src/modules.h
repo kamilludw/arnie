@@ -34,17 +34,28 @@ static const char *filename(int n) {
     return input_count && inputs[0].base != INT_MAX ? inputs[origin(n)].file : path;
 }
 
-static const char *runtime_file(int i) {
-    const char *file = inputs[i].file;
-    if (inputs[i].module) return file+strlen(modules[0].directory)+1;
-    const char *slash = strrchr(file,'/');
-    return slash ? slash+1 : file;
+// Registry and vendored copies share one logical import path.
+static const char *runtime_directory(int i) {
+    return modules[inputs[i].module].directory + strlen(modules[0].directory)+1;
+}
+
+static const char *runtime_name(int i) {
+    const char *slash = strrchr(inputs[i].file,'/');
+    return slash ? slash+1 : inputs[i].file;
+}
+
+static void emit_path_bytes(const char *name) {
+    for (const unsigned char *p=(const unsigned char *)name; *p; p++)
+        emit("\\%03o",(unsigned)*p);
 }
 
 static void emit_runtime_file(int i) {
-    if (inputs[i].module) emit("./");
-    for (const unsigned char *p=(const unsigned char *)runtime_file(i); *p; p++)
-        emit("\\%03o",(unsigned)*p);
+    if (inputs[i].module) {
+        emit("./");
+        emit_path_bytes(runtime_directory(i));
+        emit("/");
+    }
+    emit_path_bytes(runtime_name(i));
 }
 
 static int local_line(int n) {

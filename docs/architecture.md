@@ -8,7 +8,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 ## File-local runtime diagnostics
 
-The native emitter packs the one-based byte column above the 32-bit graph line in one unsigned 64-bit argument to checked arithmetic and bounds helpers. The value travels with the expression. Each multi-file translation emits a table of input line bases and escaped relative filenames after discovery, outside cached bodies. A failure walks back to the last base strictly below the graph line and subtracts that base. This handles empty inputs and source renames even when a cached body is reused. Successful operations skip the lookup. Only the failure path locks stderr. The external checked arithmetic ABI is unchanged.
+The native emitter packs the one-based byte column above the 32-bit graph line in one unsigned 64-bit argument to checked arithmetic and bounds helpers. The value travels with the expression. Each multi-file translation emits a table of input line bases and escaped relative filenames after discovery, outside cached bodies. A failure walks back to the last base strictly below the graph line and subtracts that base. This handles empty inputs and source renames even when a cached body is reused. The logical module directory and the source basename keep registry and vendored builds identical. Successful operations skip the lookup. Only the failure path locks stderr. The external checked arithmetic ABI is unchanged.
 
 Test and benchmark children retain their private graph line and thread-local span metadata. The parent uses the original input table to resolve the path and local line for checked failures. JSON byte offsets already refer to the original file. Live handler recovery still precedes reporting.
 

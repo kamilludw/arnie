@@ -206,7 +206,8 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
         putchar('\n');
         if (at.line && checked && input_count > 1) {
             int file = origin(at.line);
-            printf("%s%s:%d:%d: ",inputs[file].module ? "./" : "",runtime_file(file),line_number,at.column);
+            if (inputs[file].module) printf("./%s/",runtime_directory(file));
+            printf("%s:%d:%d: ",runtime_name(file),line_number,at.column);
         } else if (at.line) {
             printf("%s:%d:%d: ",kind == EXPLICIT_TRAP ? filename(at.line) : path,line_number,at.column);
         }

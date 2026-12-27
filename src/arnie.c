@@ -1860,8 +1860,13 @@ static bool trap_statement(void) {
         emit("fprintf(stderr,\"%d %d %zu %zu %d\\n\");\n",at.line,at.column,at.start,at.end,EXPLICIT_TRAP);
     } else {
         // Preserve identical generated C when the project moves.
-        emit("fputs(\"");
-        emit_runtime_file(origin(at.line));
+        const char *file = filename(at.line);
+        const char *slash = strrchr(file,'/');
+        if (module) file += strlen(modules[0].directory)+1;
+        else if (slash) file = slash+1;
+        emit("fputs(\"%s",module ? "./" : "");
+        for (const unsigned char *p=(const unsigned char *)file; *p; p++)
+            emit("\\%03o",(unsigned)*p);
         emit(":%d:%d: trap: \",stderr);\n",local_line(at.line),at.column);
     }
     emit("fwrite(v%d->bytes,1,v%d->length,stderr);\n",message.id,message.id);
