@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Structural equality
+
+In src/records.h the ownership traversal marks comparable types in dependency order. A map field or a noncomparable child prevents generation of that record's comparison helper. Each eligible record helper borrows pointers to both values, skips absent payloads and compares fields individually. Typed list helpers scan visible elements in order. They cannot skip shared storage because a float or an enum payload may contain NaN. The set helper in src/sets.h checks counts and probes the right table for every visible key on the left.
+
+The native emitter evaluates both expressions into temporaries before calling a helper. Helpers stop on the first mismatch and allocate no collection storage. Stack use follows the nesting depth. Work follows the elements and bytes inspected, including repeated visits to shared values. Set lookups can take quadratic total probes under collisions. Public IR lowering reserves its equal instruction for enums.
+
 ## Read-only record arguments
 
 In src/records.h the existing postorder traversal marks records that hold a list, map or set, even through optional and nested fields. These records keep the extra owner that prevents an update from treating shared storage as exclusive. The first argument of a transferable call keeps its existing protocol, including when the caller passes a null source.

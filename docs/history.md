@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.58 · Structural equality
+
+[Compare two trips](./guide.html#compare-two-trips) with the mixed compiler and bootstrap. The native drivers now accept `==` and `!=` for compatible lists, records and sets. List order matters and set order does not. A nested map prevents equality. Public IR and independent builds omit the new comparisons. Previously accepted programs keep their [native compatibility guarantees](./spec.html#release-candidate-one).
+
+Run `make`, `sh tests/milestones/0.99.58.sh "$PWD/build/arnie"`, `python3 -B tests/structural_equality.py build/arnie` and `build/arnie run examples/collections/trips.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09958-structural-equality).
+
 ## 0.99.57 · Integer map keys
 
 [Look up readings by station number](./guide.html#look-up-readings-by-station-number) on the mixed compiler and bootstrap. Maps now accept the full signed integer range as keys. Choose one key type per map. Lookups remain optional, replacement preserves insertion order and deletion followed by reinsertion moves the key to the end. Shared updates may copy the table. Public IR and independent builds still require string keys. Existing programs retain the [native compatibility contract](./spec.html#release-candidate-one).
