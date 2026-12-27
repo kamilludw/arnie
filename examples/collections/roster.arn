@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE TEAM = ["Ada", "Leo"]
+    STAY HERE OPEN = list.fill(2, "open")
+    LIQUID METAL ROSTER = list.concat(TEAM, OPEN)
+    ROSTER = list.put(ROSTER, 2, "Kai")
+    TALK TO THE HAND string.join(ROSTER, ", ")
+    TALK TO THE HAND OPEN[0]
