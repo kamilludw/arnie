@@ -722,6 +722,9 @@ static size_t literal(char *dst) {
     return length;
 }
 
+static const char *assignment_rhs;
+static int assignment_id;
+
 #include "arc.h"
 #include "functions.h"
 
@@ -772,8 +775,6 @@ static Value string_expression(const char *start) {
 
 // All operands become temporaries before the generated runtime call.
 enum { TIME_SCOPE = -100, RANDOM_SCOPE = -101, PRIORITY_SCOPE = -102 };
-static const char *assignment_rhs;
-static int assignment_id;
 // Probe only the call shape on paths where a strict user identifier would
 // otherwise fail. Actual operation lookup stays with the expression checker.
 static bool qualified_builtin(char *start) {
@@ -2240,6 +2241,9 @@ static void emit_bodies(void) {
             }
             if (native_profile)
                 emit("Profile *callerProfile=activeProfile; activeProfile=&profileRows[%d];\n",current->id);
+            // Take the caller's reference only after the stack check. A later
+            // exit can unwind both frames normally, including duplicate arguments.
+            if (transferable(current)) emit("if (source) *source = (%s){0}; else ",ctype_name(current->result));
             for (int i=0; i<count; i++) ownership(locals[i].v,true);
             if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             emit("restart: ;\n");

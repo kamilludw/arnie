@@ -8,9 +8,11 @@ static Value map_insert(Value m, Value key, Value item, const char *start) {
     if (item.type != m.type-MAP) mismatch(10,item,m.type-MAP,none,"wrong map value type");
     Value result = {.type=m.type,.id=++temp};
     if (start && !take(")")) builtin_arity(start,"expected ')' after map arguments");
+    bool last_use = start && start == tail_start && current && transferable(current) &&
+                    m.id == locals[0].v.id;
     emit("Map v%d = map_update(v%d,v%d,&v%d,sizeof v%d,%d,%d);\n",
          result.id,m.id,key.id,item.id,item.id,item.type,
-         start && start == assignment_rhs && m.id == assignment_id && !more());
+         start && (last_use || (start == assignment_rhs && m.id == assignment_id)) && !more());
     return result;
 }
 

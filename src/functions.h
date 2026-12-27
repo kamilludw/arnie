@@ -575,6 +575,14 @@ static void task_workers(void) {
     }
 }
 
+// Only ordinary named calls can return the same collection or managed
+// record as their first parameter. Methods keep their dispatch convention.
+static bool transferable(Function *f) {
+    Type t = f->result;
+    return f->id >= 0 && !f->contract && !f->result_count && f->arity &&
+           t == f->params[0].type && t >= RECORD && t < SET && managed(t);
+}
+
 static void prototype(Function *f, bool definition) {
     if (f->result_count) emit("static Results%d fn%d(",f->id,f->id);
     else emit("static %s fn%d(",ctype_name(f->result),f->id);
@@ -587,6 +595,7 @@ static void prototype(Function *f, bool definition) {
             emit(" v%d",temp);
         }
     }
+    if (transferable(f)) emit(",%s *source",ctype_name(f->result));
     emit(")");
 }
 
@@ -1279,6 +1288,13 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     else if (f->id < 0) emit("%s(",f->name);
     else emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i || receiver.type >= CALLBACK ? "," : "",args[i]);
+    if (transferable(f)) {
+        // Argument expressions have finished. Only a complete assignment
+        // makes the destination dead until the result is installed.
+        if (start == assignment_rhs && args[0] == assignment_id && !more())
+            emit(",&v%d",assignment_id);
+        else emit(",NULL");
+    }
     emit(");\n");
     if (writes) emit("#ifdef SIGPIPE\nif(!v%d%s.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,partial ? ".r1" : "",v.id,v.id);
     if (trace_io) emit("traceRecord(\"return\",currentTask,0);\n");

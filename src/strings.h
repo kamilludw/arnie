@@ -50,7 +50,8 @@ static int arc_report(void) {
 
 // IR: arc
 static void arc(String *s, int retain) {
-    if (!s->refs) return;
+    // A transferred record leaves null string and bytes fields at cleanup.
+    if (!s || !s->refs) return;
 #ifdef ARNIE_ARC_STATS
     ARC_LOCK();
     if (retain) ++arc_retains;
