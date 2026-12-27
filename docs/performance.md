@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.66 Scalar list cleanup
+
+For [scalar list cleanup](./history.html#09966--scalar-list-cleanup), extract v0.99.65 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.66.sh "$PWD/build/base/build/arnie"` and `sh tests/milestones/0.99.66.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. A slice of two integers from a static literal required two element retains and two element releases on the tag. Both counts fell to zero. The probe checks the value and zero live ARC bytes.
+
 ## 0.99.65 Append ownership traffic
 
 For [append ownership traffic](./history.html#09965--append-ownership-traffic), extract v0.99.64 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.65.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.65.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The probe counts calls in arcList after the null and static storage checks. The standard ARC report counts strings and bytes separately.

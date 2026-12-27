@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.66 · Scalar list cleanup
+
+[Correct a sensor reading](./guide.html#correct-a-sensor-reading) while preserving the original list. The mixed compiler and bootstrap skip element ownership calls for integers, booleans, floats and unmanaged records and enums. Copying still moves the selected bytes. Managed lists still retain and release their contents. Syntax, evaluation order, bounds checks, alias behavior and the [native compatibility proposal](./spec.html#release-candidate-one) stay unchanged.
+
+Run `make`, `sh tests/milestones/0.99.66.sh "$PWD/build/arnie"`, `python3 -B tests/scalar_cleanup.py build/arnie` and `build/arnie run examples/collections/readings.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09966-scalar-list-cleanup).
+
 ## 0.99.65 · Append ownership traffic
 
 [Plan a round trip](./guide.html#plan-a-round-trip) by appending to the same local. In a loop growing one unshared list through 128 integers, both native drivers now need zero list retains and one final release, down from 255 retains and 256 releases. Shared buffers and shorter prefixes still require copies. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, evaluation order, error checks and value semantics stay unchanged.
