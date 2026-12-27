@@ -212,7 +212,7 @@ static int format_file(bool check_only, bool to_stdout) {
     const char *leaf = strrchr(path,'/');
     leaf = leaf ? leaf+1 : path;
     struct stat marker;
-    if (root_test(leaf) && !lstat(join(modules[0].directory,"arnie.mod"),&marker)) {
+    if ((root_test(leaf) || !strcmp(leaf,"main.arn")) && !lstat(join(modules[0].directory,"arnie.mod"),&marker)) {
         root_mode = SELECT_TEST;
         validate_root(false);
     } else if (siblings && original != stdin) {
