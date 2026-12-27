@@ -30,6 +30,51 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.68 Map insertion work
+
+For [map insertion work](./history.html#09968--map-insertion-work), extract v0.99.67 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.68.sh "$PWD/build/base/build/arnie"` and `sh tests/milestones/0.99.68.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The five one-byte keys print in the same order. The tag visits 13 key bytes in the hash loop and copies 32 existing value bytes. The candidate visits nine and copies zero.
+
+Run `python3 -B tests/map_insert.py build/arnie --ir` and `python3 -B tests/map_insert.py build/bootstrap`. To measure the tag, substitute build/base/build/arnie or build/base/build/bootstrap and expect a failed budget after the counts. ASan and UBSan cover collisions, a managed value borrowed from the second slot during growth, a discarded extension, shared inputs, insertion order and cleanup. The table counts hash-loop visits with one-byte keys. Bucket searches and byte comparisons still occur.
+
+| Operation | 0.99.67 | 0.99.68 |
+|---|---:|---:|
+| Insert 17 map keys | 61 | 21 |
+| Insert 17 set members | 77 | 21 |
+| Replace one shared map value | 18 | 1 |
+| Add a duplicate set member | 1 | 1 |
+| Delete one map key or set member | 17 | 1 |
+| Intersect the original set with the 16 survivors | 60 | 4 |
+| Take their difference | 18 | 0 |
+| Add the original set to an empty set by union | 77 | 4 |
+
+The first growth rehashes four keys to seed the cache. Across 17 inserts this gives 1.24 hash passes per key for each collection, down from 3.59 for maps and 4.53 for sets. Capacity four uses no cache, so small copies can still rehash every key. Integer maps recompute a fixed-cost mix on reindexing.
+
+For each insertion workload explicit copies of existing values fell from 224 bytes to zero, or 13.18 to zero bytes per key. Both versions still copied 136 bytes on shared replacement and 128 on deletion. Run `python3 -B tests/call_updates.py build/arnie` for growth through a function call. Both 128-key runs went from 992 copied value bytes to zero. Each preserved 992 value bytes across realloc calls, which may move the data internally. The copy counter excludes new writes, keys, index storage and allocator moves.
+
+Table allocation requests across capacities 4, 8, 16 and 32 fell from 16 to 13. Cumulative requested bytes rose from 2,176 to 2,432, including realloc requests at full size. At capacity 32 the live table with eight-byte values occupies 1,344 requested bytes instead of 1,088. Each cached hash costs eight bytes per capacity slot on this host. These figures exclude allocator overhead, string objects and transient overlap during growth.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/map_insert_pair.py build/base/build/arnie build/arnie`. The standard kernel omits tables. Each additional release build prepares 4,096 keys once and builds and iterates 64 fresh tables. The map sums must print 536739840 and the set length sum 34531968, with empty stderr. Long keys append 128 copies of x to decimal text. Measurements include startup, key preparation, iteration and cleanup. The figures below show median ± MAD in milliseconds for nine alternating pairs after one warmup on Darwin arm64 with Apple Clang 21 at 0e6fb3f.
+
+| Workload | 0.99.67 | 0.99.68 |
+|---|---:|---:|
+| Check 500 | 1.9439 ± 0.0898 | 1.9475 ± 0.0460 |
+| Check 1,000 | 2.2339 ± 0.0422 | 2.2759 ± 0.1254 |
+| Check 2,000 | 2.9045 ± 0.1256 | 2.8563 ± 0.1377 |
+| Check 4,000 | 4.0815 ± 0.0602 | 3.9968 ± 0.0887 |
+| Format 4,000 | 11.9668 ± 0.2196 | 12.1593 ± 0.1166 |
+| Native build | 34.7729 ± 0.3066 | 34.6110 ± 0.2110 |
+| Integer runtime | 9.6437 ± 0.0815 | 9.6362 ± 0.1351 |
+| Integer map | 4.7170 ± 0.8788 | 3.9283 ± 0.3608 |
+| Decimal string map | 5.6511 ± 0.2305 | 4.8322 ± 0.4242 |
+| Long string map | 59.5999 ± 0.2434 | 24.3081 ± 0.0889 |
+| Long string set | 67.2433 ± 0.0666 | 32.6608 ± 0.1113 |
+
+For each long-key workload the slowest candidate run finished before the fastest baseline run. Integer and decimal string samples overlapped, with higher times in early pairs on both sides. These insertion loops cannot predict performance for heavy sharing, repeated deletion or different key distributions. Neither benchmark issued regression warnings.
+
+The standard kernel stayed at 12,229 generated C bytes and 33,432 executable bytes. Both compilers used 2,019,672 bytes. Peak resident bytes held at 2,818,048 for the 4,000-binding check and changed from 1,474,560 to 1,458,176 for execution. The final check doubling ratios were 1.405 and 1.399.
+
+Single monotonic wall times were 346.74 s for tagged verification, 412.67 s for `make sanitize`, 363.15 s for the following `make verify`, 0.94 s for the eight new test-recent commands run separately, 2.22 s for `make bench` and 3.97 s for table pairs including compilation. Both candidate suites matched 314 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.67 List concatenation and filling
 
 For [list concatenation and filling](./history.html#09967--list-concatenation-and-filling), extract v0.99.66 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.67.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.67.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The tag reports E019 on list.concat and the candidate prints 2. Run `python3 -B tests/list_build.py build/arnie` and repeat with build/bootstrap for checked errors, synthetic overflow, contextual typing, managed values and shared inputs.
