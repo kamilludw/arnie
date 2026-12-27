@@ -1,0 +1,2 @@
+Mon,Tue
+Mon,Tue,Wed

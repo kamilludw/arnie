@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.64 · Small list growth
+
+[Save a short list](./guide.html#save-a-short-list) and append without changing the saved value. For eight integer appends, the mixed compiler and bootstrap now request storage three times instead of five. A dynamic singleton can retain 48 extra bytes. Elements wider than eight bytes keep the previous policy. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, evaluation order, ownership and bounds errors stay unchanged.
+
+Run `make`, `sh tests/milestones/0.99.64.sh "$PWD/build/arnie"`, `python3 -B tests/small_lists.py build/arnie` and `build/arnie run examples/collections/short_list.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09964-small-list-growth).
+
 ## 0.99.63 · Numeric string keys
 
 [Keep leading zeros in route codes](./guide.html#keep-leading-zeros-in-route-codes) with maps and sets. Programs built with the mixed compiler or bootstrap inspect fewer buckets on the measured sequential and zero-padded decimal workloads. The [native compatibility proposal](./spec.html#release-candidate-one) stays intact. Syntax, exact byte equality, insertion order and errors are unchanged. Generated C and internal probe counts can differ. Collisions can still make a lookup linear.

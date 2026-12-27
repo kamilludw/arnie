@@ -610,7 +610,7 @@ For scalar T, the bootstrap and mixed compiler accept `XS.sortby(KEY)` returning
 
 Search requires nondecreasing keys under KEY. The caller ensures this precondition. Unsorted input has no guaranteed insertion point. Return the first zero-based index whose key is at least TARGET, or the length if none. Begin with [0, length). While the interval is nonempty, evaluate KEY once at lo + floor((hi − lo) / 2). If the key is less than TARGET, advance lo past that midpoint. Otherwise set hi to the midpoint. Return lo. This takes at most ceil(log2(length + 1)) key comparisons, including zero for an empty input. A callback fault stops either operation immediately.
 
-The bootstrap can extend a uniquely owned list in geometric steps while preserving visible lengths. Appending to a shared buffer copies its visible prefix. Storage identity and capacity are private.
+The mixed compiler and bootstrap may reserve extra space for short lists and grow uniquely owned storage geometrically. Append copies the visible prefix if storage is shared or has an initialized suffix beyond that prefix. Only initialized elements own references. Storage identity, capacity and allocation counts are private.
 
 Evaluate the sequence and then each int bound once in order. For `XS[I]` require `0 <= I < list.length(XS)`. For `XS[LO..HI]` require `0 <= LO <= HI <= list.length(XS)`. Outside live HTTP handlers, violations exit with status 1 and the message `list range out of bounds` with the [runtime location](#2-programs-and-scopes). Runners identify the subscript span. A REPEAT item and its optional preceding int index are immutable locals scoped to the loop body. Reassigning the source does not change the sequence being traversed.
 

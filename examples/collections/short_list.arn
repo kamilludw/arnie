@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    LIQUID METAL DAYS: [string] = []
+    DAYS = list.append(DAYS, "Mon")
+    DAYS = list.append(DAYS, "Tue")
+    STAY HERE ORIGINAL = DAYS
+    DAYS = list.append(DAYS, "Wed")
+    TALK TO THE HAND string.join(ORIGINAL, ",")
+    TALK TO THE HAND string.join(DAYS, ",")
