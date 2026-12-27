@@ -34,6 +34,31 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [shortest float text](./history.html#09952--shortest-float-text), build v0.99.51 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. These workloads measure the compiler and integer runtime. They do not measure float formatting throughput.
 
+On Darwin arm64 with Apple Clang 21, nine alternating pairs after warmup gave the following median ± MAD in milliseconds at 48e987c. The harness validated output and reported no warnings. Both builds produced 11,974 C bytes and 33,432 executable bytes for the integer recurrence. Peak RSS for checking 4,000 bindings moved from 2,768,896 to 2,785,280 bytes.
+
+| Workload | 0.99.51 | 0.99.52 |
+|---|---:|---:|
+| Check 500 | 1.9447 ± 0.0477 | 1.9176 ± 0.0640 |
+| Check 1,000 | 2.1873 ± 0.0476 | 2.2670 ± 0.0403 |
+| Check 2,000 | 2.8280 ± 0.0847 | 2.8743 ± 0.1102 |
+| Check 4,000 | 4.2030 ± 0.0854 | 4.1398 ± 0.0531 |
+| Format 4,000 | 12.4657 ± 0.1664 | 12.5444 ± 0.1290 |
+| Native build | 36.0852 ± 0.2603 | 35.9540 ± 0.2903 |
+| Integer runtime | 10.1601 ± 0.0937 | 10.3085 ± 0.1228 |
+
+Run `python3 -B tools/bench_float_shortest.py build/arnie` and repeat with build/bootstrap. Each release build formats a constant 50,000 times and sums the lengths. The harness checks this total and one further formatted string. Times in milliseconds include startup and use the same warmup and sampling method. Both runs together took 3.50 s.
+
+| Driver and input | Bytes per call, old / shortest | fromFloat | fromFloatShortest |
+|---|---:|---:|---:|
+| Mixed, 0.3 | 19 / 3 | 10.5729 ± 0.0765 | 6.4990 ± 0.0316 |
+| Bootstrap, 0.3 | 19 / 3 | 10.7031 ± 0.4473 | 6.7380 ± 0.1368 |
+| Mixed, 1.2345678901234567 | 18 / 18 | 10.2987 ± 0.1867 | 74.9477 ± 0.3801 |
+| Bootstrap, 1.2345678901234567 | 18 / 18 | 10.5273 ± 0.0990 | 74.3442 ± 0.4039 |
+
+The first input needs one precision trial and changes the volume of text copied and counted. The second needs 17 pairs of `snprintf` and `strtod` calls for identical output and took about seven times as long. The cost depends on the value. Two constants cannot predict throughput for a mixed data set.
+
+Single monotonic wall times on the shared host were 393.56 s for tagged verification, 405.56 s for candidate `make sanitize`, 323.05 s for the following `make verify` and 2.30 s for `make bench`. Each suite reported the same three existing memcpy macro redefinition warnings. Both candidate runs matched 298 programs and 20 rejections across build profiles. Focused tests, compatibility replay, formatting and example checks on both drivers took 2.04 s together. Each driver matched Python's shortest spelling without integral .0 on 20,486 inputs, including both signs around every power of two. The generated C probe also checked exact finite round trips, locale restoration and zero live ARC bytes.
+
 ## 0.99.51 Decimal float parsing
 
 For [decimal float parsing](./history.html#09951--decimal-float-parsing), build v0.99.50 in build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads measure compiler and integer program costs. They do not measure parsing throughput.
