@@ -341,6 +341,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.decode(B)` | string? containing the decoded bytes, or NO CHANCE for malformed, truncated, overlong, surrogate or out-of-range input |
 | `string.length(S)` | int count of Unicode code points, including U+0000 |
 | `string.codePoints(S)` | [int] of Unicode scalar values of string S, in order from the first code point to the last |
+| `string.fromCodePoints(XS)` | string? containing the UTF-8 encoding of the Unicode scalar values in [int] XS, or NO CHANCE for an invalid value |
 | `string.hasPrefix(S, Q)` | bool indicating whether string S begins with string Q |
 | `string.hasSuffix(S, Q)` | bool indicating whether string S ends with string Q |
 | `bytes.search(B, Q)` | int? first byte offset of bytes Q in bytes B |
@@ -400,6 +401,8 @@ The first match follows [Go strings.Cut](https://pkg.go.dev/strings#Cut). Go ret
 Fields returns an empty list for empty or all-whitespace input. Use the [Unicode 17.0.0 White_Space property](https://www.unicode.org/Public/17.0.0/ucd/PropList.txt), including nonbreaking spaces and both halves of CRLF. Preserve all other bytes, including combining marks, U+200B and U+FEFF. This matches [Go strings.Fields](https://pkg.go.dev/strings#Fields) on valid UTF-8 with the same whitespace set. Go strings can also hold malformed bytes. Arnie requires successful decoding of byte input and returns a list in place of a Go slice.
 
 The four pure prefix and suffix calls evaluate both arguments once, left to right. Compare exact bytes at the requested end, including zeroes, without normalization or case folding. An empty needle always matches. A needle longer than the input never matches. These semantics follow Go's [strings](https://pkg.go.dev/strings#HasPrefix) and [bytes](https://pkg.go.dev/bytes#HasSuffix) operations within each Arnie type's domain. Arnie strings must be valid UTF-8. Use bytes for arbitrary octets.
+
+On the mixed compiler and bootstrap, pure `string.fromCodePoints(XS: [int])` returns `string?`. Evaluate XS once and leave it unchanged. Each integer must be in 0 through 0x10FFFF inclusive, excluding 0xD800 through 0xDFFF. A single invalid integer yields NO CHANCE for the whole list. Otherwise return an owned string in input order without normalization, preserving noncharacters and U+0000. An empty list yields a present empty string. Encoding takes linear time. The independent compiler and public IR omit this call.
 
 The mixed compiler and bootstrap use the [Unicode 17.0.0 default extended grapheme cluster rules](https://www.unicode.org/reports/tr29/tr29-47.html#Grapheme_Cluster_Boundaries) without tailoring. Both traversal calls return empty lists for empty input. Scalar values range from 0 through 0x10FFFF excluding 0xD800 through 0xDFFF. Each grapheme element contains the exact bytes between successive boundaries, including embedded U+0000 where present. The independent compiler and public IR do not implement `string.codePoints` or `string.graphemes`.
 

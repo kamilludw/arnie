@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.55 · Unicode scalar encoding
+
+[Build text from Unicode scalars](./guide.html#build-text-from-unicode-scalars) on the mixed compiler and bootstrap. Pure `string.fromCodePoints(XS)` returns an optional string and preserves embedded zeros, noncharacters and combining sequences. A surrogate, negative integer or value above U+10FFFF yields `NO CHANCE`. Encoding takes linear time and temporary space. The [native compatibility proposal](./spec.html#release-candidate-one) remains unchanged. Public IR and the independent compiler omit the new call.
+
+Run `make`, `sh tests/milestones/0.99.55.sh "$PWD/build/arnie"`, `python3 -B tests/from_code_points.py build/arnie` and `build/arnie run examples/text/scalars.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09955-unicode-scalar-encoding).
+
 ## 0.99.54 · Float math functions
 
 [Measure an angle and find a cube root](./guide.html#measure-an-angle-and-find-a-cube-root) on the mixed compiler and bootstrap. The pure calls `float.atan2(Y, X)`, `float.asin`, `float.acos`, `float.atan`, `float.tan`, `float.pow` and `float.cbrt` return `float?`. Angles use radians. Domain errors, nonfinite inputs and overflow yield `NO CHANCE`. The host math library determines the last bits. Existing calls and the [native compatibility proposal](./spec.html#release-candidate-one) remain unchanged. Public IR and independent builds omit these calls.

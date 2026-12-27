@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE TEXT = string.fromCodePoints([101, 769, 128512])
+    WHAT IF THIS IS A DREAM TEXT != NO CHANCE
+        TALK TO THE HAND TEXT
+        REPEAT CP in string.codePoints(TEXT)
+            TALK TO THE HAND CP
+    TALK TO THE HAND string.fromCodePoints([55296]) == NO CHANCE

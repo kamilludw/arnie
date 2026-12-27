@@ -325,7 +325,7 @@ builtin     = listCall | mapCall | setCall | priorityCall
             | "string", ".", "replace", "(", expr, ",", expr, ",", expr, ")"
             | "string", ".", "trim", "(", expr, ")"
             | ("string" | "bytes"), ".", ("concat" | "hasPrefix" | "hasSuffix"), "(", expr, ",", expr, ")"
-            | "string", ".", ("length" | "codePoints" | "graphemes" | "decode" | "fromInt" | "fromFloat" | "fromFloatShortest"), "(", expr, ")"
+            | "string", ".", ("length" | "codePoints" | "fromCodePoints" | "graphemes" | "decode" | "fromInt" | "fromFloat" | "fromFloatShortest"), "(", expr, ")"
             | "bytes", ".", ("search" | "searchLast" | "split"), "(", expr, ",", expr, ")"
             | "bytes", ".", "raster", "(", expr, ",", expr, ",", expr, ",", expr, ")"
             | "bytes", ".", ("rasterWidth" | "rasterHeight"), "(", expr, ")"

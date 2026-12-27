@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.55 Unicode scalar encoding
+
+For [Unicode scalar encoding](./history.html#09955--unicode-scalar-encoding), build v0.99.54 in build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. This harness measures compiler workloads and integer execution. It does not measure UTF-8 encoding throughput.
+
+Run `python3 -B tests/from_code_points.py build/arnie` and repeat with build/bootstrap. Sanitized generated C round-trips the UTF-8 bytes of all 1,112,064 Unicode scalars and reports zero live ARC strings. The regression, compatibility replay, scalar checks, formatting and example took 1.61 s together across both drivers.
+
 ## 0.99.54 Float math functions
 
 For [float math functions](./history.html#09954--float-math-functions), build v0.99.53 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. This benchmark covers compiler workloads and integer execution. It does not measure math throughput.
