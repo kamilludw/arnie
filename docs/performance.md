@@ -34,7 +34,21 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [string ordering](./history.html#09956--string-ordering), build v0.99.55 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The harness checks compiler workloads and an integer loop. It does not measure string sorting throughput.
 
-The seven new test-recent commands took 2.01 s together. Run `python3 -B tests/string_order.py build/arnie` and repeat with build/bootstrap. Sanitized C compares every pair of 13 strings against Python byte order, checks insertion positions and traces key evaluations. Both drivers reported zero live ARC strings.
+On Darwin arm64 with Apple Clang 21 at 6989da2, the harness validated all outputs and issued no warnings. The table shows median ± MAD in milliseconds for nine alternating pairs after warmup. The candidate emitted 12,229 C bytes, up from 11,974 with the addition of the string comparator. Both executables used 33,432 bytes. Checking 4,000 bindings peaked at 2,785,280 resident bytes before and 2,834,432 after. The first runtime samples were 20.60 and 14.55 ms. Some short checks were noisy, including one candidate check of 500 bindings at 6.89 ms.
+
+| Workload | 0.99.55 | 0.99.56 |
+|---|---:|---:|
+| Check 500 | 3.0288 ± 0.1702 | 2.9713 ± 0.1334 |
+| Check 1,000 | 2.9001 ± 0.2114 | 3.0687 ± 0.1851 |
+| Check 2,000 | 2.9067 ± 0.0667 | 2.8411 ± 0.0424 |
+| Check 4,000 | 4.2512 ± 0.1619 | 4.1879 ± 0.1478 |
+| Format 4,000 | 12.2748 ± 0.1979 | 12.4625 ± 0.1291 |
+| Native build | 34.8812 ± 0.3764 | 34.6925 ± 0.2044 |
+| Integer runtime | 9.6190 ± 0.0455 | 9.6913 ± 0.2106 |
+
+Single monotonic wall times were 300.34 s for tagged verification, 374.34 s for candidate `make sanitize`, 341.52 s for the following `make verify` and 2.27 s for `make bench`. Both candidate suites matched 302 programs and 20 rejections across build profiles. Each suite produced the same three existing memcpy macro warnings. An earlier sanitizer attempt stopped at 317.57 s because equality-only IR included an unused ordering helper. The emitter now selects the helpers separately.
+
+The seven new test-recent commands took 2.25 s together. Run `python3 -B tests/string_order.py build/arnie` and repeat with build/bootstrap. Sanitized C compares every pair of 13 strings against Python byte order, checks insertion positions and traces key evaluations. Both drivers reported zero live ARC strings.
 
 ## 0.99.55 Unicode scalar encoding
 
