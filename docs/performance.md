@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.42 Pure interface implementations
+
+Both v0.99.41 drivers accepted pure-only and effectful-only controls. The [silent sink](./history.html#09942--pure-interface-implementations) regression from 8c5d1ab produced E017 at the pure WRITE on both. At ce12d86 both drivers passed the unchanged script under default and compatibility names plus `python3 tests/interface_effects.py` with each compiler in 1.44 s total. Generated C under ASan and UBSan evaluated the receiver before the argument and finished with zero live ARC allocations.
+
+On Darwin arm64 under `caffeinate -i`, `make verify` in a fresh v0.99.41 archive took 311.93 s. At a74949b `make sanitize` took 346.65 s and the subsequent `make verify` took 287.80 s. All three passed 77 unit tests and printed three existing warnings about the memcpy macro in probe.c. Profile comparisons matched 287 programs on the tag and 288 on the candidate, each with 19 matching rejections. These single monotonic wall times include builds and shared host activity.
+
+With Apple Clang 21, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.10 s. Values are medians ± MAD in milliseconds across nine alternating pairs after warmup.
+
+| Workload | 0.99.41 | 0.99.42 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.2749 ± 0.0733 | 4.2544 ± 0.1246 |
+| Format 4,000 bindings | 12.3474 ± 0.3529 | 12.5150 ± 0.1393 |
+| Native build | 35.5458 ± 0.3075 | 35.4888 ± 0.2848 |
+| Run recurrence | 9.9362 ± 0.2737 | 9.8967 ± 0.2273 |
+
+Both passed output validation and produced 10,657 bytes of C and 33,432-byte executables. Check doubling ratios were 1.437 and 1.416. Check peak RSS was unchanged and execution peak RSS fell by 16,384 bytes. The raw report had no timing warnings. The standard workloads omit interface dispatch and establish no speedup.
+
 ## 0.99.41 Unconditional true loops
 
 The bare loop control printed 42 on both v0.99.40 drivers. Adding AFFIRMATIVE gave E022 on ANSWER in the unchanged regression from fe73ba6. At e75b693 both drivers passed under default and compatibility names. The [loop checks](./history.html#09941--unconditional-true-loops), replay and example took 1.29 s together. The generated C retains the explicit break target and drops the impossible condition exit. Coverage still records the true and false points.
