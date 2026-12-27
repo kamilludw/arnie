@@ -59,3 +59,22 @@ IT'S SHOWTIME
     token = sites[deep["line"], deep["column"]]
     assert src.read_text()[deep["start"]:deep["end"]] == token, deep
     assert "trap: stack exhausted" in run(compiler, "bench", "main.arn", status=1)
+
+    # A repeated frame can exceed the entire fixed reporting reserve. Inflate
+    # the generated frame independently of record layout and host optimization.
+    main.write_text("""LEARN IT WELL COUNT(N: int) int
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK 0
+    TAKE IT BACK 1 + COUNT(N - 1)
+
+IT'S SHOWTIME
+    TALK TO THE HAND COUNT(2)
+    TALK TO THE HAND COUNT(2000000)
+""")
+    code = run(compiler, "emit-c", "main.arn")
+    assert code.count("restart: ;") == 1
+    pad = "volatile unsigned char pad[600 * 1024]; pad[0] = 0;"
+    (root / "main.c").write_text(code.replace("restart: ;", "restart: ; " + pad))
+    run("cc", "-std=c17", "-O0", "main.c", "-o", "app")
+    p = subprocess.run(["./app"], cwd=root, capture_output=True, timeout=20, text=True)
+    assert (p.returncode, p.stdout, p.stderr) == (1, "2\n", "line 1: stack exhausted\n"), p
