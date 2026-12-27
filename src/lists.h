@@ -30,12 +30,18 @@ static void arcList(List a, int retain) {
     }
 }
 
+// Reserve the first three growth steps together for small elements.
+// Logical capacity still controls append, exact copies and list statistics.
+static size_t list_slots(size_t capacity, size_t width) {
+    return width <= 8 && capacity < 7 ? 7 : capacity;
+}
+
 static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t width, int type) {
     if (!capacity) return (List){0};
     if (capacity > SIZE_MAX/width) abort();
     Storage *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,malloc(capacity*width)};
+    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,malloc(list_slots(capacity,width)*width)};
     if (!s->items) abort();
 #ifdef ARNIE_LIST_STATS
     ++list_capacity_changes;
@@ -54,9 +60,11 @@ static List list_append(List a, void *item, size_t width, int type) {
     // A sole remaining shorter prefix can still have initialized slots after it.
     if (s && s->refs == 1 && n == s->used) {
         if (n == s->capacity) {
-            unsigned char *items = realloc(s->items,capacity*width);
-            if (!items) abort();
-            s->items = items;
+            if (capacity > list_slots(n,width)) {
+                unsigned char *items = realloc(s->items,capacity*width);
+                if (!items) abort();
+                s->items = items;
+            }
             s->capacity = capacity;
 #ifdef ARNIE_LIST_STATS
             ++list_capacity_changes;
