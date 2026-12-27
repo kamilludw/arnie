@@ -148,9 +148,18 @@ with tempfile.TemporaryDirectory() as folder:
     source = Path(folder) / "calls.arn"
     binary = source.with_suffix("")
     count("workers", table + tasks, ["16132", "16133", "1"], 1, threads=True)
+    for kind, expr, value in [("int", "XS[127]", "16129"), ("bool", "XS[127] > 1", "AFFIRMATIVE")]:
+        scalar = table.replace("TABLE() [int]", "TABLE() " + kind).replace("TAKE IT BACK XS", "TAKE IT BACK " + expr)
+        count(kind, scalar + calls.replace("[1]", "").replace("[2]", ""), [value, value], 1)
     count("map", mapping, ["3", str(-2**63), str(2**63 - 1)], 1)
     count("empty", empty, ["0", "0"], 1)
     count("guarded", guarded, ["1", "2"], 2)
+    queued = table.replace("    REPEAT", """    STAY HERE Q = task.queue([1], 1)
+    task.close(Q)
+    REPEAT""")
+    count("queue", queued + calls, ["1", "4"], 2)
+    strings = table.replace("[int]", "[string]").replace("I * I", 'string.concat("item", "{I}")')
+    count("buffers", strings + calls, ["item1", "item2"], 2)
     count("unreached", danger, ["before"], 0)
     count("effect", "DO IT " + table.replace("    REPEAT", '    TALK TO THE HAND "build"\n    REPEAT')
           + calls, ["build", "1", "build", "4"], 2)
@@ -158,8 +167,12 @@ with tempfile.TemporaryDirectory() as folder:
           + calls.replace("TABLE()", "TABLE(3)"), ["1", "4"], 2)
     count("callee", "LEARN IT WELL LIMIT() int\n    TAKE IT BACK 3\n\n"
           + table.replace("128", "LIMIT()") + calls, ["1", "4"], 2)
+    reached = danger.replace("NEGATIVE", "AFFIRMATIVE")
     for program, diagnostic, output in [
-            (danger.replace("NEGATIVE", "AFFIRMATIVE"), b"line 4: division by zero", b"before\n"),
+            (reached, b"line 4: division by zero", b"before\n"),
+            (reached.replace("7 / I", "9223372036854775807 + (I + 1)"), b"line 4: integer overflow", b"before\n"),
+            (reached.replace("XS = list.append(XS, 7 / I)", 'trap("bad {I}")'),
+             b"calls.arn:4:9: trap: bad 0", b"before\n"),
             (recur, b"line 1: stack exhausted", b"")]:
         compile_case(program)
         p = run(compiler, "run", source, code=1)
