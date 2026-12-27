@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE BEFORE = time.parseLocal("1969-12-31T23:59:59.999", "UTC")
+    WHAT IF THIS IS A DREAM BEFORE != NO CHANCE
+        TALK TO THE HAND BEFORE
+        STAY HERE OFFSET = time.offsetSeconds(BEFORE, "Etc/UTC")
+        WHAT IF THIS IS A DREAM OFFSET != NO CHANCE
+            TALK TO THE HAND OFFSET
+    TALK TO THE HAND time.offsetSeconds(-1, "Africa/Abidjan") == NO CHANCE
