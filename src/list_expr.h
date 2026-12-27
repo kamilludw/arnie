@@ -141,6 +141,12 @@ static Value list_builtin(Type context, char *start) {
         list_bounds(a,index,index,false,expression(start));
         emit("List v%d = list_put(v%d,v%d,&v%d,%d);\n",
              v.id,a.id,index.id,item.id,start == assignment_rhs && a.id == assignment_id && !more());
+    } else if (update && start == assignment_rhs && a.id == assignment_id && !more()) {
+        // The destination supplies one owner and takes the result directly.
+        emit("List v%d = list_extend(v%d,&v%d,sizeof v%d,%d,1);\n",
+             v.id,a.id,item.id,item.id,item.type);
+        v.consumes_target = true;
+        return v;
     } else if (update) {
         emit("List v%d = list_append(v%d,&v%d,sizeof v%d,%d);\n",
              v.id,a.id,item.id,item.id,item.type);

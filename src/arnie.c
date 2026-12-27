@@ -561,7 +561,7 @@ static Type list_type(Type item) { return item >= MAP ? MAP_LIST+(item-MAP) : LI
 static Type list_element(Type t) { return t >= MAP_LIST ? MAP+(t-MAP_LIST) : t-LIST; }
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
-typedef struct { Type type; int id; bool known, local_handle; int assertion_guard; int64_t value; Span at; int fact, proofs; } Value;
+typedef struct { Type type; int id; bool known, local_handle, consumes_target; int assertion_guard; int64_t value; Span at; int fact, proofs; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
 enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
@@ -1719,8 +1719,10 @@ static void assign(void) {
     if (l->error_origin) l->flow = REPLACED;
     else if (l->flow == PRESENT) l->flow = save_witness(span(start,strlen(s)),false);
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
-    ownership(v,true);
-    ownership(l->v,false);
+    if (!v.consumes_target) {
+        ownership(v,true);
+        ownership(l->v,false);
+    }
     l->v.local_handle = v.local_handle;
     emit("v%d = v%d;\n",l->v.id,v.id);
 }

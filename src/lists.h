@@ -52,7 +52,8 @@ static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t wi
     return (List){s,hi-lo};
 }
 
-static List list_append(List a, void *item, size_t width, int type) {
+static List list_extend(List a, void *item, size_t width, int type, int consume) {
+    List old = a;
     if (a.length == INT64_MAX || (uint64_t)a.length >= SIZE_MAX/width) abort();
     size_t n = (size_t)a.length;
     Storage *s = a.store;
@@ -70,16 +71,21 @@ static List list_append(List a, void *item, size_t width, int type) {
             ++list_capacity_changes;
 #endif
         }
-        arcList(a,1);
+        if (!consume) arcList(a,1);
     } else {
         a = list_copy(a,0,a.length,capacity,width,type);
         s = a.store;
     }
     memcpy(s->items+n*width,item,width);
     element_arc(type,item,1);
+    if (consume && old.store != s) arcList(old,0);
     ++s->used;
     ++a.length;
     return a;
+}
+
+static List list_append(List a, void *item, size_t width, int type) {
+    return list_extend(a,item,width,type,0);
 }
 
 // The emitter checks the index and materializes item before entering here.
