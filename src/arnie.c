@@ -1397,8 +1397,9 @@ static Value expected_expr(int min, Type context) {
                 char left[16], right[16];
                 snprintf(left,sizeof left,"v%d",a.id);
                 snprintf(right,sizeof right,"v%d",b.id);
+                declare_equality(a.type,module);
                 emit("int64_t v%d = %s",id,*op == '!' ? "!" : "");
-                emit_equal(a.type,left,right);
+                emit_equal(a.type,module,left,right);
                 emit(";\n");
             } else if (i > 3 && a.type == STR)
                 emit("int64_t v%d = string_order(v%d,v%d) %s 0;\n",id,a.id,b.id,op);
@@ -2231,6 +2232,7 @@ static void emit_bodies(void) {
     int previous = -1;
     while (level >= 0) {
         if (module != previous) {
+            emit_comparisons(previous);
             temp = 0;
             previous = module;
         }
@@ -2350,6 +2352,7 @@ static void emit_bodies(void) {
         emit_compositions();
         emit_lambdas();
     }
+    emit_comparisons(previous);
     if (active >= 0 && (entries[active].end = ftell(output)) < 0) cache_error();
 }
 

@@ -29,7 +29,7 @@ typedef struct {
     Span decl;
     int size, capacity;
     bool public, interface, enumeration, managed, active, emitted, codec, has_collection, comparable;
-    int next_field;
+    int next_field, equality_owner, list_equality_owner;
     Field *fields;
     Index names;
 } Record;
@@ -309,44 +309,81 @@ static bool comparable(Type t) {
     return t < RECORD ? t != VOID : records[t-RECORD].comparable;
 }
 
-static void emit_equal(Type t, const char *a, const char *b) {
-    if (t >= SET) emit("equalSet(%s,%s)",a,b);
-    else if (t >= LIST) emit("equalList%d(%s,%s)",list_element(t),a,b);
-    else if (t >= RECORD) {
-        const char *ref = records[t-RECORD].enumeration ? "" : "&";
-        emit("equal%s(%s%s,%s%s)",ctype_name(t),ref,a,ref,b);
-    } else if (buffer_type(t)) emit("same(%s,%s)",a,b);
+// Keep definitions with the module that calls them, including in cache
+// entries and parallel workers. A block prototype lets us defer each body
+// until the end of the module, without a second source pass.
+static Type *comparisons;
+static int comparison_count, comparison_capacity;
+
+static void declare_equality(Type t, int owner) {
+    if (!output || t < RECORD || (t < LIST && records[t-RECORD].enumeration)) return;
+    static int scalar_lists[VOID], sets;
+    const char *type = ctype_name(t);
+    if (t >= SET) t = SET;
+    emit("int equal%s_%d_%d(const %s *,const %s *);\n",type,t,owner,type,type);
+    int *seen;
+    if (t == SET) seen = &sets;
+    else if (t < LIST) seen = &records[t-RECORD].equality_owner;
+    else {
+        Type item = list_element(t);
+        seen = item < VOID ? &scalar_lists[item] : &records[item-RECORD].list_equality_owner;
+    }
+    if (*seen == owner+1) return;
+    *seen = owner+1;
+    if (comparison_count == comparison_capacity)
+        comparisons = grow(comparisons,&comparison_capacity,sizeof *comparisons);
+    comparisons[comparison_count++] = t;
+}
+
+static void emit_equal(Type t, int owner, const char *a, const char *b) {
+    if (t >= RECORD && t < LIST && records[t-RECORD].enumeration)
+        emit("equal%s(%s,%s)",ctype_name(t),a,b);
+    else if (t >= RECORD)
+        emit("equal%s_%d_%d(&%s,&%s)",ctype_name(t),t >= SET ? SET : t,owner,a,b);
+    else if (buffer_type(t)) emit("same(%s,%s)",a,b);
     else emit("%s == %s",a,b);
 }
 
-static void list_equality(Type item) {
-    emit("static inline int equalList%d(List a,List b){\n"
-         "if(a.length!=b.length)return 0;\n"
-         "for(int64_t i=0;i<a.length;++i){\n",item);
-    const char *type = ctype_name(item);
-    emit("%s *x=(%s *)a.store->items;\n%s *y=(%s *)b.store->items;\n",type,type,type,type);
-    emit("if(!(");
-    emit_equal(item,"x[i]","y[i]");
-    emit("))return 0;\n}return 1;}\n");
-}
-
-static void record_equality(Record *r) {
-    for (int i=0; i<r->size; ++i)
-        if (!comparable(r->fields[i].type)) return;
-    r->comparable = true;
-    if (!output) return;
-    emit("static inline int equal%s(const %s *a,const %s *b){\n",r->ctype,r->ctype,r->ctype);
+static void record_equality(Record *r, int owner) {
     for (int i=0; i<r->size; ++i) {
-        Type t = r->fields[i].type;
-        if (t < 0) emit("if(a->f%d.present!=b->f%d.present)return 0;\nif(a->f%d.present)",i,i,i);
+        Type field = r->fields[i].type;
+        Type t = field < 0 ? wrapped(field) : field;
+        declare_equality(t,owner);
+        if (field < 0) emit("if(a->f%d.present!=b->f%d.present)return 0;\nif(a->f%d.present)",i,i,i);
         char a[32], b[32];
-        snprintf(a,sizeof a,"a->f%d%s",i,t < 0 ? ".value" : "");
-        snprintf(b,sizeof b,"b->f%d%s",i,t < 0 ? ".value" : "");
+        snprintf(a,sizeof a,"a->f%d%s",i,field < 0 ? ".value" : "");
+        snprintf(b,sizeof b,"b->f%d%s",i,field < 0 ? ".value" : "");
         emit("if(!(");
-        emit_equal(t < 0 ? wrapped(t) : t,a,b);
+        emit_equal(t,owner,a,b);
         emit("))return 0;\n");
     }
-    emit("return 1;}\n");
+}
+
+// Processing a list or record can enqueue more helpers. The worklist keeps
+// nested declarations off the compiler's call stack.
+static void emit_comparisons(int owner) {
+    for (int i=0; i<comparison_count; ++i) {
+        Type t = comparisons[i];
+        const char *type = ctype_name(t);
+        emit("int equal%s_%d_%d(const %s *a,const %s *b){\n",type,t,owner,type,type);
+        if (t < LIST) record_equality(&records[t-RECORD],owner);
+        else {
+            emit("if(a->length!=b->length)return 0;\nfor(int64_t i=0;i<a->length;++i){\n");
+            if (t == SET) emit("if(!map_find(*b,a->store->keys[i]))return 0;\n");
+            else {
+                Type item = list_element(t);
+                const char *element = ctype_name(item);
+                declare_equality(item,owner);
+                emit("%s *x=(%s *)a->store->items;\n%s *y=(%s *)b->store->items;\n",element,element,element,element);
+                emit("if(!(");
+                emit_equal(item,owner,"x[i]","y[i]");
+                emit("))return 0;\n");
+            }
+            emit("}\n");
+        }
+        emit("return 1;}\n");
+    }
+    comparison_count = 0;
 }
 
 static void rewind_records(void) {
@@ -442,13 +479,11 @@ static void emit_record(Record *r) {
         append_layout(&r->layout,(Layout){.align=r->layout.align},r->decl);
     }
     emit("} %s;\n",r->ctype);
-    if (enumeration) {
-        r->comparable = true;
-        enum_equality(r);
-    } else record_equality(r);
-    if (has_lists && r->comparable) list_equality(RECORD+(int)(r-records));
+    if (enumeration) enum_equality(r);
+    r->comparable = true;
     for (int i=0; i<r->size; i++) {
         Field *f = &r->fields[i];
+        if (!enumeration && !comparable(f->type)) r->comparable = false;
         if (!enumeration && managed(f->type)) {
             r->managed = true;
             // Even through nested records, collection updates rely on seeing
@@ -464,7 +499,8 @@ static void emit_record(Record *r) {
         emit("static void arc%s(%s v,int retain){\n",r->ctype,r->ctype);
         for (int i=r->size-1; i>=0; i--) {
             Field *f = &r->fields[i];
-            if (!enumeration && managed(f->type)) {
+            if (!enumeration && !comparable(f->type)) r->comparable = false;
+        if (!enumeration && managed(f->type)) {
                 Type t = f->type;
                 if (t < 0) emit("if(v.f%d.present) ",i);
                 Type base = t < 0 ? wrapped(t) : t;
@@ -712,7 +748,6 @@ static void collect_records(void) {
     for (Type t=INT; t<VOID; t++)
         if (has_optional || t == INT || t == STR || (t == BYTES && (has_fields || has_bases || asset_count || has_asset_call)) || (t == FLOAT && has_numeric)) optional_type(t);
     emit_assets();
-    if (has_lists) for (Type t=INT; t<VOID; ++t) list_equality(t);
     order_records();
     if (has_lists || has_maps) {
         emit("static void element_arc(int type,void *item,int retain){");
