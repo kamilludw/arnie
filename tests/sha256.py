@@ -65,7 +65,7 @@ IT'S SHOWTIME
         ("bytes.sha256()", "E021: missing built-in argument"),
         ('bytes.sha256(bytes.encode(""), 1)', "E021: expected ')'"),
         ('bytes.SHA256(bytes.encode(""))', "E004"),
-        ('string.sha256("")', "E004"),
+        ('string.sha256("")', "E019"),
     ]:
         invoke(["check"], f"IT'S SHOWTIME\n    STAY HERE _ = {expr}\n", error)
     invoke(["check"], """IT'S SHOWTIME

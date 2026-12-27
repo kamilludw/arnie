@@ -87,7 +87,7 @@ with tempfile.TemporaryDirectory() as d:
         ('_, _ = ioNativeSign(1', "E005"),
         ('N, _ = ioNativeSign(1)\n    TALK TO THE HAND N', "E020"),
         ('N, ERR = ioNativeSign(1)\n    TALK TO THE HAND N', "E010"),
-        ('_, _ = ioNativeRetain(bytes.encode("x"))', "E004"),
+        ('_, _ = ioNativeRetain(bytes.encode("x"))', "E019"),
         ('_, _ = ioNativeSign(bytes.encode("x"))', "E010"),
     ]:
         path.write_text("IT'S SHOWTIME\n    STAY HERE " + line + "\n")

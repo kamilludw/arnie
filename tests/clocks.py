@@ -108,7 +108,7 @@ IT'S SHOWTIME
     assert p.returncode == 0 and p.stdout.splitlines() == expected, p
     assert "live=0 live_bytes=0 " in p.stderr, p
     for call, code in [('elapsed(1)', "E021"), ('format("")', "E010"),
-                       ('wall(1)', "E021"), ('parse(0)', "E010"), ('today()', "E004")]:
+                       ('wall(1)', "E021"), ('parse(0)', "E010"), ('today()', "E019")]:
         invoke(["check"], f"IT'S SHOWTIME\n    TALK TO THE HAND time.{call} == NO CHANCE\n", code)
     for expr in ['time.parseDuration(1)', 'time.formatDuration("s")', 'time.parseDuration("0") + 1']:
         invoke(["check"], f"IT'S SHOWTIME\n    TALK TO THE HAND {expr}\n", "E010")

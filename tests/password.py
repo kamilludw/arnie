@@ -137,7 +137,7 @@ with tempfile.TemporaryDirectory() as tmp:
         assert err["version"] == 2 and code[err["start"]:err["end"]] == '"fixture"'
     for expr, error in [("bytes.passwordHash()", "E021"), ('bytes.passwordVerify(bytes.encode("x"))', "E021"),
                         ('bytes.passwordHash(bytes.encode("x"), 1, 2)', "E021"),
-                        ("bytes.PasswordHash()", "E004"), ("string.passwordVerify()", "E004")]:
+                        ("bytes.PasswordHash()", "E004"), ("string.passwordVerify()", "E019")]:
         invoke(prefix + expr + "\n", "check", error=error)
     invoke("""LEARN IT WELL HASH(P: bytes) bytes?
     TAKE IT BACK bytes.passwordHash(P, 600000)

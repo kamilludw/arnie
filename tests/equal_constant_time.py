@@ -73,7 +73,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ('bytes.equalConstantTime(bytes.encode("x"))', "E021"),
         ('bytes.equalConstantTime(bytes.encode("x"), bytes.encode("x"), 1)', "E021"),
         ("bytes.EqualConstantTime()", "E004"),
-        ("string.equalConstantTime()", "E004"),
+        ("string.equalConstantTime()", "E019"),
     ]:
         invoke(prefix + expr + "\n", "check", error=error)
     invoke("""IT'S SHOWTIME

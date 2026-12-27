@@ -82,7 +82,7 @@ with tempfile.TemporaryDirectory() as tmp:
         ('bytes.hmacSha256(bytes.encode("Jefe"))', "E021"),
         ('bytes.hmacSha256(bytes.encode("Jefe"), bytes.encode("Hi There"), 1)', "E021"),
         ("bytes.HmacSha256()", "E004"),
-        ("string.hmacSha256()", "E004"),
+        ("string.hmacSha256()", "E019"),
     ]:
         invoke(prefix + expr + "\n", "check", error=error)
     invoke("""IT'S SHOWTIME

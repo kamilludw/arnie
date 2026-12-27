@@ -59,7 +59,7 @@ IT'S SHOWTIME
     p = subprocess.run([exe], capture_output=True, text=True, timeout=10)
     assert p.returncode == 0 and not p.stderr and p.stdout.splitlines() == expected, p
     for call, code in [('at(0)', 'E021'), ('at("", 2)', 'E010'), ('at(0, NEGATIVE)', 'E010'),
-                       ('entropy(1)', 'E021'), ('entropy() + 1', 'E010'), ('seed()', 'E004')]:
+                       ('entropy(1)', 'E021'), ('entropy() + 1', 'E010'), ('seed()', 'E019')]:
         invoke(["check"], f"IT'S SHOWTIME\n    TALK TO THE HAND random.{call}\n", code)
     invoke(["check"], """LEARN IT WELL DRAW() int?
     TAKE IT BACK random.entropy()

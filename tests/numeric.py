@@ -22,7 +22,7 @@ with tempfile.TemporaryDirectory() as directory:
         ("float.floor(1)", "E010"), ("float.fromIntExact(2.0)", "E010"),
         ("int.fromFloatExact(2)", "E010"), ("float.sqrt()", "E021"),
         ("float.hypot(1.0)", "E021"), ("float.hypot(1.0, 2)", "E010"),
-        ("float.log(1.0, 2.0)", "E021"), ("float.rounded(2.0)", "E004"),
+        ("float.log(1.0, 2.0)", "E021"), ("float.rounded(2.0)", "E019"),
         ("float.sqrt(4.0) + 1.0", "E010"),
     ]:
         compile_source("check", "IT'S SHOWTIME\n    STAY HERE _ = " + expr + "\n", code)
