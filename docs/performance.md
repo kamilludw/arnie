@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.51 Decimal float parsing
+
+For [decimal float parsing](./history.html#09951--decimal-float-parsing), build v0.99.50 in build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads measure compiler and integer program costs. They do not measure parsing throughput.
+
 ## 0.99.50 Read-only record arguments
 
 For [read-only record arguments](./history.html#09950--read-only-record-arguments), build v0.99.49 under build/base and run `python3 -B tools/bench_records.py build/base/build/arnie build/arnie`. Repeat with build/bootstrap in each tree. The harness took 5.32 s for the mixed compiler and 2.58 s for the bootstrap on Darwin arm64 with Apple Clang 21.

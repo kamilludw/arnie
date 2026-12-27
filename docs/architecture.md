@@ -290,6 +290,8 @@ The native built-in table type-checks scalar arguments, evaluates them left to r
 
 The built-in table in `src/arnie.c` checks argument types and emits temporaries in source order. Absolute value and rounding call C17 math functions directly. A conservative scan for dotted checked calls enables `OptFloat` and `src/numeric.h` even when all optional types are inferred. A matching fragment in a string or comment can include unused helpers. Simple float declarations require none.
 
+For `float.parse`, the scan checks the qualifier to avoid adding float helpers to `int.parse` calls. The runtime borrows the terminated string and screens every byte for the ASCII decimal alphabet. A temporary POSIX C locale on the calling thread fixes the radix for `strtod`. The helper restores the previous thread locale before freeing the temporary one. It requires a nonempty string, exact end pointer and finite result. Testing errno alone would discard valid subnormals and underflows. Locale setup failure returns an absent value.
+
 The helpers reuse the range guard in `to_int` before casting and compare round trips to detect lost precision. This avoids an out-of-range cast when the largest signed integer rounds to 2⁶³. Math helpers check domains and finite results without relying on errno. They return scalar optionals by value with no managed allocation.
 
 ## Native list chains

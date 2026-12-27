@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.51 · Decimal float parsing
+
+[Parse a decimal reading](./guide.html#parse-a-decimal-reading) with `float.parse(S)` on the mixed compiler and bootstrap. The new pure call accepts signed decimal text with an optional exponent in any locale. Guard the optional result before use. Invalid text and overflow yield `NO CHANCE`. Very small values can round to signed zero. This addition leaves source literal syntax, existing calls, the CLI and the [compatibility proposal](./spec.html#release-candidate-one) intact. Public IR and independent builds retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.51.sh "$PWD/build/arnie"`, `python3 -B tests/float_parse.py build/arnie` and `build/arnie run examples/numeric/reading.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09951-decimal-float-parsing).
+
 ## 0.99.50 · Read-only record arguments
 
 [Read a frame](./guide.html#read-a-frame) on the mixed compiler or bootstrap. Repeated reads of a record of byte buffers can skip retaining and releasing every field on each call. A returned field still has its own reference. Records containing collections and first parameters eligible for ownership transfer keep the previous behavior. Generated C and ARC counts change within the [compatibility proposal](./spec.html#release-candidate-one). Syntax, evaluation order, purity, explicit error checks, CLI forms, diagnostics, formatting, public IR and independent builds keep their contracts.
