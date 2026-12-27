@@ -118,6 +118,8 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         WHAT IF THIS IS A DREAM a == "!" || b == "!"
             TAKE IT BACK input, "!"
         WHAT IF THIS IS A DREAM aggregate(a) && (op == "==" || op == "!=")
+            WHAT IF THIS IS A DREAM lookup(f.signatures, "kind{a}") != "enum"
+                TAKE IT BACK input, "!"
             STAY HERE compare = Instruction(op = "equal", name = op, pop = "{a}{b}", push = " bool", site = a, yes = -1, no = -1)
             TAKE IT BACK list.append(right, compare), " bool"
         LIQUID METAL t = a
