@@ -30,6 +30,26 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.59 Immutable record updates
+
+For [immutable record updates](./history.html#09959--immutable-record-updates), extract v0.99.58 into build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads omit record updates. Run `python3 -B tests/record_updates.py build/arnie` and repeat with build/bootstrap for field order, alias preservation, generated C sanitizers and zero live ARC bytes. The mixed driver also checks that public IR rejects projected bases. Before the IR guard, one projected base produced 99 instead of 1.
+
+On Darwin arm64 with Apple Clang 21 at 2e86a1e, nine alternating pairs after warmup gave these medians ± MAD in milliseconds. All outputs passed validation and the benchmark issued no warnings. The largest integer runtime samples were 20.51 ms on the tag and 14.64 ms on the candidate. These measurements do not establish a speedup.
+
+| Workload | 0.99.58 | 0.99.59 |
+|---|---:|---:|
+| Check 500 | 1.9796 ± 0.0483 | 1.9627 ± 0.0704 |
+| Check 1,000 | 2.2190 ± 0.0733 | 2.2385 ± 0.0193 |
+| Check 2,000 | 2.8850 ± 0.0773 | 2.9034 ± 0.0391 |
+| Check 4,000 | 4.0098 ± 0.0836 | 4.0738 ± 0.0534 |
+| Format 4,000 | 12.2779 ± 0.2335 | 12.2956 ± 0.3237 |
+| Native build | 34.3927 ± 0.1854 | 34.6414 ± 0.2253 |
+| Integer runtime | 9.6640 ± 0.1414 | 9.6654 ± 0.1634 |
+
+Both compilers produced 12,229 C bytes and 33,432 executable bytes for the integer loop. Peak resident bytes stayed at 2,834,432 for the 4,000-binding check and changed from 1,474,560 to 1,458,176 for execution.
+
+Single monotonic wall times were 346.03 s for tagged verification, 402.00 s for `make sanitize`, 331.31 s for the following `make verify`, 2.18 s for the benchmark and 1.07 s for the seven new test-recent commands run separately. Both candidate suites matched 305 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro warnings.
+
 ## 0.99.58 Structural equality
 
 For [structural equality](./history.html#09958--structural-equality), extract v0.99.57 under build/base and run `make verify` there. Run `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. The standard benchmark omits structural comparisons. Run `python3 -B tests/structural_equality.py build/arnie` and repeat with build/bootstrap to exercise generated C under address and undefined behavior sanitizers with ARC counters.
