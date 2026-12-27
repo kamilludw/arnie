@@ -663,6 +663,13 @@ static Value contextual(Value v, Type t) {
 static void propagate_exit(void);
 static void checked_helpers(void);
 
+// Keep the private runner protocol intact. In programs, pass both coordinates
+// by value so concurrent and nested calls never share a current location.
+static uint64_t checked_site(Span at) {
+    if (testing || benchmarking) return at.line;
+    return ((uint64_t)at.column << 32) | (uint32_t)at.line;
+}
+
 static Value arithmetic(Value a, char op, Value b, const char *start) {
     a = read_value(a);
     b = read_value(b);
@@ -686,7 +693,7 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
     if (testing || benchmarking) {
         emit("location(%d,%zu,%zu);\n",at.column,at.start,at.end);
     }
-    emit("int64_t v%d = calc('%c',v%d,v%d,%d);\n",v.id,op,a.id,b.id,at.line);
+    emit("int64_t v%d = calc('%c',v%d,v%d,%" PRIu64 ");\n",v.id,op,a.id,b.id,checked_site(at));
     if (has_listener) propagate_exit();
     return v;
 }
@@ -977,7 +984,7 @@ static Value builtin(Type scope, char *start) {
     for (int i=0; i<op->arity; ++i) emit("%sv%d",i ? "," : "",args[i].id);
     if (scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT)
         emit(",%d",start == assignment_rhs && args[0].id == assignment_id && !more());
-    if (op->checked) emit(",%d",site.line);
+    if (op->checked) emit(",%" PRIu64,checked_site(site));
     if (op->allocates) emit(",%d,%d,%zu,%zu",site.line,site.column,site.start,site.end);
     emit(");\n");
     if (has_listener && op->checked) propagate_exit();
@@ -1853,13 +1860,8 @@ static bool trap_statement(void) {
         emit("fprintf(stderr,\"%d %d %zu %zu %d\\n\");\n",at.line,at.column,at.start,at.end,EXPLICIT_TRAP);
     } else {
         // Preserve identical generated C when the project moves.
-        const char *file = filename(at.line);
-        const char *slash = strrchr(file,'/');
-        if (module) file += strlen(modules[0].directory)+1;
-        else if (slash) file = slash+1;
-        emit("fputs(\"%s",module ? "./" : "");
-        for (const unsigned char *p=(const unsigned char *)file; *p; p++)
-            emit("\\%03o",(unsigned)*p);
+        emit("fputs(\"");
+        emit_runtime_file(origin(at.line));
         emit(":%d:%d: trap: \",stderr);\n",local_line(at.line),at.column);
     }
     emit("fwrite(v%d->bytes,1,v%d->length,stderr);\n",message.id,message.id);

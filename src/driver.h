@@ -18,6 +18,24 @@ static const char bench_allocations[] =
     "static void *benchRealloc(void *p,size_t n){benchCount();return realloc(p,n);}\n"
     "#define malloc benchMalloc\n#define calloc benchCalloc\n#define realloc benchRealloc\n";
 
+// Rebuild file identities outside cached bodies, even for a path-only rename.
+static void checked_reporter(void) {
+    emit("static void checkedFailure(uint64_t site,const char *message){\n"
+         "  int line=(int)(uint32_t)site; flockfile(stderr);\n");
+    if (input_count > 1) {
+        emit("  static const struct {int base; const char *file;} files[]={\n");
+        for (int i=0; i<input_count; i++) {
+            emit("    {%d,\"",inputs[i].base);
+            emit_runtime_file(i);
+            emit("\"},\n");
+        }
+        emit("  };\n  int i=%d; while(i && files[i].base>=line) i--;\n",input_count-1);
+        emit("%s","  fprintf(stderr,\"%s:%d:%u: %s\\n\",files[i].file,line-files[i].base,"
+                  "(unsigned)(site>>32),message);\n");
+    } else emit("%s","  fprintf(stderr,\"line %d: %s\\n\",line,message);\n");
+    emit("  exit(1);\n}\n");
+}
+
 // Emit after host discovery so only live servers need a recovery boundary.
 static void checked_helpers(void) {
     if (has_listener) {
@@ -25,14 +43,14 @@ static void checked_helpers(void) {
              "static _Thread_local int handling, handlerFailed;\n"
              "static int handlerTrap(void){if(!handling)return 0; handlerFailed=1; return 1;}\n");
     }
+    if (!testing && !benchmarking) checked_reporter();
     emit("%s",
-          "static int64_t calc(char op,int64_t a,int64_t b,int line){\n"
+          "static int64_t calc(char op,int64_t a,int64_t b,uint64_t site){\n"
           "  int64_t out; int err=arnie_runtime_checked(op,a,b,&out);\n"
     );
     if (has_listener) emit("  if(err && handlerTrap()) return 0;\n");
-    if (testing || benchmarking) emit("  if(err) failure(line,err);\n");
-    else emit("%s","  if(err){flockfile(stderr);fprintf(stderr,\"line %d: %s\\n\",line,"
-          "err==2?\"division by zero\":\"integer overflow\"); exit(1);}\n");
+    if (testing || benchmarking) emit("  if(err) failure((int)site,err);\n");
+    else emit("  if(err) checkedFailure(site,err==2?\"division by zero\":\"integer overflow\");\n");
     emit("  return out;\n}\n");
     if (benchmarking) {
         emit("enum { WARMUPS=%d, SAMPLES=%d, BATCH=%d };\n",WARMUPS,SAMPLES,BATCH);
@@ -40,10 +58,10 @@ static void checked_helpers(void) {
 #include "../build/benchmark.inc"
         );
     }
-    emit("static void bounds(int line){");
+    emit("static void bounds(uint64_t site){");
     if (has_listener) emit("if(handlerTrap())return;");
-    if (testing || benchmarking) emit("failure(line,3);");
-    else emit("flockfile(stderr);fprintf(stderr,\"line %%d: byte range out of bounds%%c\",line,10); exit(1);");
+    if (testing || benchmarking) emit("failure((int)site,3);");
+    else emit("checkedFailure(site,\"byte range out of bounds\");");
     emit("}\n");
 }
 

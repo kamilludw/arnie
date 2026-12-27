@@ -163,7 +163,8 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
     bool passed = !result;
     Span at = error.at;
     int kind = error.kind;
-    int line_number = kind == EXPLICIT_TRAP ? local_line(at.line) : at.line;
+    bool checked = kind >= 1 && kind <= 4;
+    int line_number = checked || kind == EXPLICIT_TRAP ? local_line(at.line) : at.line;
     if (documenting) {
         if (!passed) {
             fprintf(stderr,"%s:%d:%d: ",filename(at.line),local_line(at.line),at.column);
@@ -203,7 +204,12 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
             else escaped(stdout,*p);
         }
         putchar('\n');
-        if (at.line) printf("%s:%d:%d: ",kind == EXPLICIT_TRAP ? filename(at.line) : path,line_number,at.column);
+        if (at.line && checked && input_count > 1) {
+            int file = origin(at.line);
+            printf("%s%s:%d:%d: ",inputs[file].module ? "./" : "",runtime_file(file),line_number,at.column);
+        } else if (at.line) {
+            printf("%s:%d:%d: ",kind == EXPLICIT_TRAP ? filename(at.line) : path,line_number,at.column);
+        }
         if (!passed) report_failure(stdout,error,details,false);
     }
     int c;

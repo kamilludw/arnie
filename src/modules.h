@@ -34,6 +34,19 @@ static const char *filename(int n) {
     return input_count && inputs[0].base != INT_MAX ? inputs[origin(n)].file : path;
 }
 
+static const char *runtime_file(int i) {
+    const char *file = inputs[i].file;
+    if (inputs[i].module) return file+strlen(modules[0].directory)+1;
+    const char *slash = strrchr(file,'/');
+    return slash ? slash+1 : file;
+}
+
+static void emit_runtime_file(int i) {
+    if (inputs[i].module) emit("./");
+    for (const unsigned char *p=(const unsigned char *)runtime_file(i); *p; p++)
+        emit("\\%03o",(unsigned)*p);
+}
+
 static int local_line(int n) {
     // Root directory enumeration can fail before any source has a line base.
     return inputs[0].base == INT_MAX ? n : n-inputs[origin(n)].base;
