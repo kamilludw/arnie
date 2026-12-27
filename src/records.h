@@ -499,8 +499,7 @@ static void emit_record(Record *r) {
         emit("static void arc%s(%s v,int retain){\n",r->ctype,r->ctype);
         for (int i=r->size-1; i>=0; i--) {
             Field *f = &r->fields[i];
-            if (!enumeration && !comparable(f->type)) r->comparable = false;
-        if (!enumeration && managed(f->type)) {
+            if (!enumeration && managed(f->type)) {
                 Type t = f->type;
                 if (t < 0) emit("if(v.f%d.present) ",i);
                 Type base = t < 0 ? wrapped(t) : t;

@@ -111,6 +111,15 @@ with tempfile.TemporaryDirectory() as directory:
     execute(nested, ["1", "2", yes, "3"] + [yes] * 7 + [no, no])
     execute(collections, [yes] * 3 + [no] + [yes] * 5 + ["ab"] + [yes] * 7 + ["b", "a"])
 
+    execute("""LEARN IT WELL MATCH(XS: [int]) (int) => bool
+    TAKE IT BACK (X: int) bool => [X, 2] == XS
+
+IT'S SHOWTIME
+    STAY HERE F = MATCH([1, 2])
+    TALK TO THE HAND F(1)
+    TALK TO THE HAND F(3)
+""", [yes, no])
+
     declarations = """WHAT'S IN THIS A
     X: int
 
