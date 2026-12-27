@@ -24,7 +24,7 @@ IT'S SHOWTIME
     TALK TO THE HAND DOUBLE(21)
 ```
 
-The file double_test.arn calls the same private function with a negative number. Its assertion is `NO FEAR DOUBLE(-3) == -6`. Run the suite, select that file alone, then check formatting and run the program.
+The file double_test.arn calls the same private function with a negative number. Its assertion is `NO FEAR DOUBLE(-3) == -6`. Run the suite, select that test file, then check formatting and run the program.
 
 ```sh
 build/arnie check examples/project_tests
@@ -34,7 +34,7 @@ build/arnie fmt examples/project_tests/double_test.arn --check
 build/arnie run examples/project_tests
 ```
 
-Both test commands print `PASS double a negative` and report one pass. The directory and main.arn select all root `*_test.arn` files in filename order after main.arn. A direct test file shares main.arn and the project imports and assets. Keep the entry point in main.arn. Check the directory separately to catch any production reference to a test helper. Editing a test file leaves the production cache valid.
+Both test commands print `PASS double a negative` and report one pass. The directory and main.arn select all root `*_test.arn` files in filename order after main.arn. A direct test file shares main.arn and the project imports and assets. Any tests inside main.arn run after the selected file’s cases. Keep the entry point in main.arn. Check the directory separately to catch any production reference to a test helper. Editing a test file leaves the production cache valid.
 
 ## Keep a score for each round
 

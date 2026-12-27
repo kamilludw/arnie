@@ -131,3 +131,25 @@ with tempfile.TemporaryDirectory() as tmp:
     for source in (private, public):
         run("fmt", source, "--check")
         assert run("fmt", source, "--stdout") == source.read_bytes()
+
+# Include main and its inline case in the graph limit and sort by filename.
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    (root / "arnie.mod").write_text("module DEMO\n")
+    (root / "main.arn").write_text("""IT'S SHOWTIME
+    TALK TO THE HAND 42
+
+COME OVER AND FIND OUT "inline"
+    NO FEAR AFFIRMATIVE
+""")
+    for i in reversed(range(127)):
+        (root / f"a{i:03}_test.arn").write_text(
+            f'COME OVER AND FIND OUT "n{i}"\n    NO FEAR AFFIRMATIVE\n')
+    report = json.loads(run("test", ".", "--json"))
+    names = [case["name"] for case in report["tests"]]
+    assert names == ["inline"] + [f"n{i}" for i in range(127)] and report["passed"] == 128
+    (root / "overflow_test.arn").write_text('COME OVER AND FIND OUT "extra"\n    NO FEAR NEGATIVE\n')
+    run("test", ".", error=b"E008")
+    run("test", "main.arn", error=b"E008")
+    assert run("test", "a000_test.arn") == b"PASS n0\nPASS inline\n2 passed, 0 failed\n"
+    assert run("run", ".") == b"42\n"
