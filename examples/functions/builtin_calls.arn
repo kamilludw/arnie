@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE PAIR = string.cut("team=blue", "=")
+    WHAT IF THIS IS A DREAM list.length(PAIR) == 2
+        STAY HERE LABELS = {PAIR[0]: PAIR[1]}
+        STAY HERE TEAM = LABELS["team"]
+        WHAT IF THIS IS A DREAM TEAM != NO CHANCE
+            TALK TO THE HAND TEAM

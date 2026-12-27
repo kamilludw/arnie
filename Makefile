@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.39.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.39.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/builtin_calls.py build/arnie
+	python3 tests/builtin_calls.py build/bootstrap
+	build/arnie fmt examples/functions/builtin_calls.arn --check
+	build/arnie run examples/functions/builtin_calls.arn | cmp - tests/output/builtin_calls.txt
+	build/bootstrap run examples/functions/builtin_calls.arn | cmp - tests/output/builtin_calls.txt
 	sh tests/milestones/0.99.38.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.38.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/recursion.py build/arnie
