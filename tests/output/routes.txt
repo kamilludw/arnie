@@ -1,2 +1,2 @@
-AFFIRMATIVE
-NEGATIVE
+9
+Gdańsk, Toruń, Kraków
