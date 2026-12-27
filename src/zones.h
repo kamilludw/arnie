@@ -13,6 +13,14 @@ static const TimeZone *find_zone(String *name) {
     return NULL;
 }
 
+// Test the matched name. Regional zones can share UTC's transition data.
+static int utc_zone(const TimeZone *zone) {
+    const char *name = zone->name;
+    if (!strncmp(name,"Etc/",4)) name += 4;
+    return !strcmp(name,"UTC") || !strcmp(name,"UCT") ||
+           !strcmp(name,"Universal") || !strcmp(name,"Zulu");
+}
+
 static const int64_t zone_limit = 2145916800000LL;
 
 // Last transition at or before ms. Each series starts at the epoch.
@@ -28,14 +36,18 @@ static int zone_index(const TimeZone *zone, int64_t ms) {
 
 static OptInt offset_seconds(int64_t ms, String *name) {
     const TimeZone *zone = find_zone(name);
-    if (!zone || ms < 0 || ms >= zone_limit) return (OptInt){0};
+    if (!zone) return (OptInt){0};
+    if (utc_zone(zone)) return (OptInt){1,0};
+    if (ms < 0 || ms >= zone_limit) return (OptInt){0};
     return (OptInt){1,zone_changes[zone_index(zone,ms)].offset};
 }
 
 static OptInt parse_local(String *s, String *name) {
     const TimeZone *zone = find_zone(name);
     OptInt local = parse_stamp(s,1);
-    if (!zone || !local.present || local.value < 0 || local.value >= zone_limit) return (OptInt){0};
+    if (!zone || !local.present) return (OptInt){0};
+    if (utc_zone(zone)) return local;
+    if (local.value < 0 || local.value >= zone_limit) return (OptInt){0};
     // Every offset is less than a day in magnitude. Intersect the candidate
     // with each UTC interval in reach, rejecting both gaps and overlaps.
     int first = zone_index(zone,local.value > DAY_MS ? local.value-DAY_MS : 0);
