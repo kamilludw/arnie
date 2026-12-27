@@ -284,6 +284,7 @@ postfix     = atom, { listStage | ".", name | "(", [ expressions | fields ], ")"
 fields      = name, "=", expr, { ",", name, "=", expr } ;
 (* ARC accounting is selected when compiling emitted C. The allocation
    range covers an allocating call through the closing parenthesis. *)
+(* Native bulk initialization uses existing list syntax, including continuations. *)
 (* Public IR accepts list literals, length, append, index, bounded slices and iteration over lists. *)
 (* Native [T] also accepts T = {string: V} for non-optional scalar or record V.
    An empty map element requires a list context or a preceding map element. *)

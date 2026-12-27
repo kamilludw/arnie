@@ -327,6 +327,8 @@ Resolve names throughout the module, including later declarations and siblings. 
 | T? | A T or NO CHANCE |
 | [T], {K: V}, {T} | Homogeneous list, insertion-ordered map, insertion-ordered set |
 
+A native list literal evaluates each element once from left to right. Every evaluation creates a list value with the usual snapshot semantics. The mixed compiler and bootstrap may copy an array of homogeneous scalar literals into fresh storage in one operation. Integer range checks and floating-point conversion match those for individual literals. The emitted C representation and allocation count may vary.
+
 In the bootstrap, one `?` is permitted on int, float, bool, string, bytes or a declared record or enum in fields, parameters, results and local annotations. An initializer, assignment, argument or return expecting T? accepts T, T? or `NO CHANCE`. Inference preserves optional types. A bare absence has no inferred type. The operators `==` and `!=` accept absence on either side of an optional and test presence alone. Other reads as T require proof. Optional values have no implicit truth value.
 
 The pure expression `string.concat(LEFT, RIGHT)` evaluates exactly two string arguments once each, left to right. Its result contains their UTF-8 bytes in order, without normalisation. Empty inputs are valid. Comparison uses content. Neither operand changes.
