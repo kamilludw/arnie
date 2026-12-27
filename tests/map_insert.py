@@ -63,6 +63,27 @@ static void check(int set) {
     assert(removed.length == 16 && removed.store->keys[3].text->bytes[0] == 'e');
     assert(m.length == 17 && m.store->keys[3].text == key);
     printf("delete %zu %zu\n",visits,copied);
+    if (set) {
+        visits = 0;
+        Map common = set_filter(m,removed,1);
+        assert(common.length == 16);
+        printf("intersection %zu\n",visits);
+        visits = 0;
+        Map only = set_filter(m,removed,0);
+        assert(only.length == 1 && only.store->keys[0].text == key);
+        printf("difference %zu\n",visits);
+        visits = 0;
+        Map joined = set_union((Map){0},m);
+        assert(joined.length == 17);
+        printf("union %zu\n",visits);
+        for (int i=0; i<17; ++i) {
+            assert(joined.store->keys[i].text == m.store->keys[i].text);
+            if (i<16) assert(common.store->keys[i].text == removed.store->keys[i].text);
+        }
+        arcMap(joined,0);
+        arcMap(only,0);
+        arcMap(common,0);
+    }
     arcMap(removed,0);
     arcMap(m,0);
     arcMap(m,0);
@@ -122,7 +143,7 @@ static size_t visits, copied, requests, allocated;
     assert out.startswith(prefix), out
     rows = out[len(prefix):].splitlines()
     print(*rows, sep="\n")
-    assert len(rows) == 6
+    assert rows[6:] == ["intersection 4", "difference 0", "union 4"]
     for i, kind in enumerate(("map", "set")):
         name, visits, copied, requests, allocated = rows[3*i].split()
         assert name == kind and (int(visits), int(copied)) == (21, 0)
