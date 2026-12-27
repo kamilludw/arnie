@@ -123,7 +123,7 @@ IT'S SHOWTIME
     for source, code in [
         (pure, "E018"),
         (record.replace("LIMIT(2)", "NEGATIVE"), "E010"),
-        (record.replace("LIMIT(3), ", ""), "E007"),
+        (record.replace("LIMIT(3), ", ""), "E021: too few arguments"),
         (record.replace("Q, NEGATIVE, LIMIT(2), LIMIT(3), REPLY", ""), "E021"),
         (record.split("    WHAT IF THIS IS A DREAM E ==")[0].replace("R, E =", "R, _ ="), "E020"),
         (serve.replace("COUNT", "1").replace("INPUT", "0").replace("OUTPUT", "NEGATIVE"), "E010"),

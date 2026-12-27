@@ -81,5 +81,12 @@ for op in '+ 1' '/ (n - n)'; do
 done
 echo 'Arnie bootstrap checks passed'
 for test in tests/milestones/*.sh; do
-    if [ -f "$test" ]; then sh "$test" "$PWD/build/arnie"; fi
+    [ -f "$test" ] || continue
+    # The naming control in 0.99.39 requires the default policy. Keep
+    # ARNIE_NAMES=compat for every other historical replay.
+    if [ "$test" = tests/milestones/0.99.39.sh ]; then
+        (unset ARNIE_NAMES && sh "$test" "$PWD/build/arnie")
+    else
+        sh "$test" "$PWD/build/arnie"
+    fi
 done

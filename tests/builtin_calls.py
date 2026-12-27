@@ -1,5 +1,6 @@
 """Primary spans, help and unaffected user names for native builtin calls."""
 import json
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -72,3 +73,5 @@ IT'S SHOWTIME
     TALK TO THE HAND ioMissing()
 """)
     assert subprocess.check_output([compiler, "--legacy-names", "run", path]) == b"42\n"
+    compat = dict(os.environ, ARNIE_NAMES="compat")
+    assert subprocess.check_output([compiler, "run", path], env=compat) == b"42\n"
