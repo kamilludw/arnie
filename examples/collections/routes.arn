@@ -1,0 +1,10 @@
+WHAT'S IN THIS ROUTE
+    STOPS: [string]
+    DAYS: {string}
+
+IT'S SHOWTIME
+    STAY HERE OUTBOUND = ROUTE(STOPS = ["Pier", "Park"], DAYS = {"Sat", "Sun"})
+    STAY HERE WEEKEND = ROUTE(DAYS = {"Sun", "Sat"}, STOPS = ["Pier", "Park"])
+    STAY HERE RETURN_TRIP = ROUTE(STOPS = ["Park", "Pier"], DAYS = WEEKEND.DAYS)
+    TALK TO THE HAND OUTBOUND == WEEKEND
+    TALK TO THE HAND OUTBOUND == RETURN_TRIP

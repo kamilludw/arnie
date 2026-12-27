@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.58.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.58.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/structural_equality.py build/arnie
+	python3 -B tests/structural_equality.py build/bootstrap
+	build/arnie fmt examples/collections/routes.arn --check
+	build/arnie run examples/collections/routes.arn | cmp - tests/output/routes.txt
+	build/bootstrap run examples/collections/routes.arn | cmp - tests/output/routes.txt
 	sh tests/milestones/0.99.57.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.57.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/integer_maps.py build/arnie
