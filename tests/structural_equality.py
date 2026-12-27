@@ -184,3 +184,35 @@ IT'S SHOWTIME
             invoke("check")
             for command in ("ir", "ir-opt", "emit-ir"):
                 invoke(command, error="unsupported IR body")
+
+    # Unrelated types should not grow the C output, even for scalar comparisons.
+    declarations = "".join(f"WHAT'S IN THIS DATA_{i}\n    X: int\n\n" for i in range(500))
+    for expr in ("[1][0]", "[1][0] == 1", "[1] == [1]"):
+        source.write_text(declarations + "IT'S SHOWTIME\n    TALK TO THE HAND " + expr + "\n")
+        code = invoke("emit-c")
+        assert len(code) < 45000 and b"equalRecord" not in code, (expr, len(code))
+        if expr != "[1] == [1]":
+            assert b"equalList" not in code
+
+    # Both modules compare the same nominal type. Exercise cold and warm caches.
+    lib = source.parent / "ROUTES"
+    lib.mkdir()
+    (lib / "api.arn").write_text("""## Route identity.
+TURN IT ON WHAT'S IN THIS TRIP
+    DAYS: {int}
+
+## Check a list of routes.
+TURN IT ON LEARN IT WELL MATCH(X: TRIP) bool
+    TAKE IT BACK [X] == [TRIP(DAYS = {2, 1})]
+""")
+    source.write_text("""I HAVE DETAILED FILES ROUTES
+
+IT'S SHOWTIME
+    STAY HERE X = ROUTES.TRIP(DAYS = {1, 2})
+    TALK TO THE HAND ROUTES.MATCH(X)
+    TALK TO THE HAND X == X
+""")
+    exe = source.with_suffix("")
+    for jobs in ("1", "2", "2"):
+        invoke("build", "-o", exe, "--cache", source.parent / ("cache" + jobs), "--jobs", jobs)
+        assert subprocess.check_output([exe]) == b"AFFIRMATIVE\nAFFIRMATIVE\n"
