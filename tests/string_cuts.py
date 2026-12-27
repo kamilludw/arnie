@@ -61,7 +61,8 @@ int main(void) {
                  i == 1 ? text_cut_last(&s,&q,1,1,0,0) : text_split(&s,&q,1,1,0,0);
         assert(a.length == (int64_t)(i == 2 ? n/2+1 : 2));
         assert(arc_allocations == (i == 2 ? n/2 : i == 0 ? 2 : 1));
-        size_t bytes = arc_bytes + sizeof(Storage) + a.store->capacity*a.store->width;
+        size_t slots = list_slots(a.store->capacity,a.store->width);
+        size_t bytes = arc_bytes + sizeof(Storage) + slots*a.store->width;
         printf("%d %zu %zu\n",i,arc_allocations,bytes);
         arcList(a,0);
         assert(!arc_live && !arc_bytes);

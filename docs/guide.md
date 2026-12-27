@@ -2625,7 +2625,7 @@ cc -std=c17 -O2 -DARNIE_LIST_STATS build/growth.c -o build/growth
 ./build/growth
 ```
 
-Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts explicit copies of existing slots, including slices, and each nonempty buffer allocation or growth. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
+Expect `LIST copied_bytes=800000 capacity_changes=18` on stderr. This counts explicit copies of existing slots, including slices, and each initial nonempty capacity or logical increase. Short lists can grow within reserved space without calling the allocator. It excludes writes of new elements and any bytes moved internally by realloc. Counters use size_t and can wrap. Ordinary builds omit them.
 
 ## Call a method through an interface
 
