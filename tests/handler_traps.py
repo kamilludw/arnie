@@ -56,6 +56,12 @@ DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
         TALK TO THE HAND "continued after key failure"
     WHAT IF THIS IS A DREAM PATH == "/slice"
         STAY HERE _ = bytes.slice(bytes.encode(PATH), 0, 7)
+    WHAT IF THIS IS A DREAM PATH == "/negative"
+        STAY HERE _ = list.fill(-1, string.concat(PATH, "!"))
+        TALK TO THE HAND "continued after negative length"
+    WHAT IF THIS IS A DREAM PATH == "/large"
+        STAY HERE _ = list.fill(9223372036854775807, string.concat(PATH, "!"))
+        TALK TO THE HAND "continued after oversized length"
     trap("private {PATH}")
 
 DO IT LEARN IT WELL SERVE() int
@@ -68,7 +74,7 @@ DO IT LEARN IT WELL SERVE() int
     STAY HERE WRITE = ioStdout(bytes.encode("{PORT}\n"))
     WHAT IF THIS IS A DREAM WRITE != NO CHANCE
         TAKE IT BACK -3
-    STAY HERE N, ERR = ioHttpServeLimited(S, 1, 8, 5000, 0, 2, REPLY)
+    STAY HERE N, ERR = ioHttpServeLimited(S, 1, 10, 5000, 0, 2, REPLY)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK -4
     TAKE IT BACK N
@@ -126,12 +132,12 @@ with tempfile.TemporaryDirectory() as tmp:
     generated.write_text(code.replace("restart: ;", "restart: if(handlerFailed)abort();"))
     subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "server.c", "-o", "server"], cwd=root, check=True)
-    paths = ["trap", "task", "import", "map", "sort", "slice", "workers", "ok"]
+    paths = ["trap", "task", "import", "map", "sort", "slice", "workers", "negative", "large", "ok"]
     exercise(["exit"], 17, True)
     exercise(paths, 0, True)
     # Change only the live call and entry body. Keep declarations and source
     # offsets identical so the listener feature must invalidate LIB.
-    serve = "ioHttpServeLimited(S, 1, 8, 5000, 0, 2, REPLY)"
+    serve = "ioHttpServeLimited(S, 1, 10, 5000, 0, 2, REPLY)"
     plain = source.replace(serve, "ioHttpCancelled(S)".ljust(len(serve)))
     plain = plain.replace("TALK TO THE HAND SERVE()", "TALK TO THE HAND WORK(0)")
     assert len(plain) == len(source)
