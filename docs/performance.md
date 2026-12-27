@@ -30,6 +30,32 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.49 Owned byte buffers
+
+Run `python3 -B tools/bench_bytes.py build/base/build/arnie build/arnie` with a [v0.99.48 reference](./history.html#09949--owned-byte-buffers) in build/base. Repeat with build/bootstrap in both trees. On Darwin arm64 with Apple Clang 21, the mixed and bootstrap harnesses took 6.90 s and 3.50 s respectively.
+
+Each append workload adds N single-byte literals to an empty local. Each field workload starts with an N-byte literal and writes N/2 successive two-byte fields, checking each result before assignment. All programs compare the entire output to an independent literal. Separate probes count payload bytes passed to memcpy and memmove, including the new suffix or field. They exclude terminators, allocator work and stack initialization. The two drivers agreed on copy counts. Timings include process startup and show median ± MAD in milliseconds for nine alternating pairs after one warmup. Timed C17 builds use -O2 without probes.
+
+| Operation | N | Bytes 0.99.48 | Bytes 0.99.49 | Mixed 0.99.48 | Mixed 0.99.49 | Bootstrap 0.99.48 | Bootstrap 0.99.49 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| append | 2,048 | 2,098,176 | 4,095 | 2.1340 ± 0.1313 | 2.0349 ± 0.1490 | 2.0824 ± 0.0922 | 2.1196 ± 0.1217 |
+| append | 4,096 | 8,390,656 | 8,191 | 1.5790 ± 0.1155 | 1.3618 ± 0.0624 | 1.8140 ± 0.2901 | 1.9558 ± 0.4366 |
+| append | 8,192 | 33,558,528 | 16,383 | 2.2307 ± 0.3501 | 1.8725 ± 0.1987 | 2.5518 ± 0.1574 | 2.0112 ± 0.2285 |
+| BE | 2,048 | 2,097,152 | 4,094 | 1.8654 ± 0.1504 | 1.6478 ± 0.1002 | 1.7464 ± 0.2111 | 1.9645 ± 0.2164 |
+| BE | 4,096 | 8,388,608 | 8,190 | 1.5441 ± 0.0533 | 1.4118 ± 0.0991 | 2.3327 ± 0.2079 | 1.8333 ± 0.0931 |
+| BE | 8,192 | 33,554,432 | 16,382 | 2.2852 ± 0.1339 | 1.8041 ± 0.0957 | 2.3301 ± 0.0824 | 2.0892 ± 0.0465 |
+| LE | 2,048 | 2,097,152 | 4,094 | 1.9869 ± 0.1439 | 2.1373 ± 0.1288 | 2.0800 ± 0.1365 | 2.1660 ± 0.2153 |
+| LE | 4,096 | 8,388,608 | 8,190 | 1.9123 ± 0.1210 | 1.7512 ± 0.1352 | 2.1210 ± 0.2619 | 2.1018 ± 0.1881 |
+| LE | 8,192 | 33,554,432 | 16,382 | 2.5558 ± 0.2385 | 1.8571 ± 0.0465 | 2.4388 ± 0.0987 | 1.9629 ± 0.1192 |
+
+Doubling N roughly quadrupled copied bytes on the tag and doubled them on the candidate. Appends copied 2N − 1 bytes with geometric growth. Each endian program copied N bytes on the first write to static data, then two bytes per write. Smaller timing differences varied with startup noise. Some small candidate cases took longer. Other control flow or a live alias can still cause a full copy on each update.
+
+The unchanged test from bddc0e9 reported 16,448 bytes on each tagged driver and 383 on the candidate for 128 appends followed by 64 writes. Both drivers passed the ordinary and compatibility replays, example and tests/owned_bytes.py in 2.50 s together. Generated C passed ASan and UBSan with zero live ARC bytes. A separate 1.09 s module check covered compound guards, skipped assignments, intervening reads and a captured alias. Serial and four-job emission agreed and both warm caches hit. A 0.83 s model check compared 1,312 lines including nine snapshots on each driver. Five rejected sources produced identical JSON diagnostics to the tag in 0.13 s.
+
+An isolated archive of v0.99.48 took 305.33 s for `make verify`. At f146ce3, `make sanitize` took 410.86 s and the subsequent `make verify` took 343.80 s. These are single monotonic wall times under `caffeinate -i` on a shared machine. All three runs passed 77 unit tests with three existing probe.c warnings about redefining memcpy. Profiles matched 294 programs on the tag and 295 on the candidate, with 20 matching rejections on each.
+
+At 97e9672, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.50 s with no warnings. The last check doubling ratio changed from 1.337 to 1.398. Peak check RSS changed from 2,834,432 to 2,785,280 bytes. The recurrence emitted 10,739 and 11,974 bytes of C including the runtime, with 33,432-byte executables on both versions. Runtime medians were 11.1779 and 11.1830 ms, with peak RSS of 1,474,560 and 1,458,176 bytes respectively.
+
 ## 0.99.48 Removing the last list item
 
 Run `python3 -B tools/bench_tail.py build/base/build/arnie build/arnie` with a [v0.99.47 reference](./history.html#09948--removing-the-last-list-item) under build/base. Repeat with build/bootstrap in both trees. The harness took 2.30 s for the mixed driver and 1.23 s for the bootstrap. Each program appends N dynamically allocated strings, reads and checks each final item and assigns the remaining prefix back to the same local. It prints the match count and final length. Both drivers agreed on bytes copied between list buffers and string ARC releases. Probes check that live strings equal the visible length at each length read, ending with zero live bytes. Counts exclude allocator movement and fresh slot writes. Releases include one temporary and one list reference per string, plus references from copying prefixes.
