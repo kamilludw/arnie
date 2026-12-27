@@ -1,0 +1,10 @@
+IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("examples/binary/palette.png")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE IMAGE, ERR = ioPngRead(R, 256)
+        STAY HERE CLOSED = ioClose(R)
+        WHAT IF THIS IS A DREAM ERR == NO CHANCE
+            TALK TO THE HAND bytes.at(IMAGE, 4)
+            TALK TO THE HAND bytes.at(IMAGE, 7)
+            TALK TO THE HAND bytes.at(IMAGE, 11)
+        TALK TO THE HAND CLOSED == NO CHANCE

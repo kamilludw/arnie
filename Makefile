@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.62.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.62.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/png.py build/arnie
+	python3 -B tests/png.py build/bootstrap
+	build/arnie fmt examples/binary/palette.arn --check
+	build/arnie run examples/binary/palette.arn | cmp - tests/output/palette.txt
+	build/bootstrap run examples/binary/palette.arn | cmp - tests/output/palette.txt
 	sh tests/milestones/0.99.61.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.61.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/child_environments.py build/arnie
@@ -554,8 +561,6 @@ test-middle:
 	build/arnie run examples/binary/composition.arn | cmp - tests/output/composition.txt
 	sh tests/milestones/0.95.1.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.95.1.sh "$(CURDIR)/build/bootstrap"
-	python3 tests/png.py build/arnie
-	python3 tests/png.py build/bootstrap
 	build/arnie fmt examples/binary/png.arn --check
 	build/arnie run examples/binary/png.arn | cmp - tests/output/png.txt
 	sh tests/milestones/0.95.0.sh "$(CURDIR)/build/arnie"
