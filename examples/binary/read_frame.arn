@@ -1,0 +1,17 @@
+WHAT'S IN THIS FRAME
+    HEADER: bytes
+    PAYLOAD: bytes
+
+LEARN IT WELL SIZE(F: FRAME) int
+    TAKE IT BACK bytes.length(F.HEADER) + bytes.length(F.PAYLOAD)
+
+LEARN IT WELL BODY(F: FRAME) bytes
+    TAKE IT BACK F.PAYLOAD
+
+IT'S SHOWTIME
+    LIQUID METAL F = FRAME(HEADER = bytes.encode("v1"), PAYLOAD = bytes.concat(bytes.encode("he"), bytes.encode("llo")))
+    TALK TO THE HAND SIZE(F)
+    STAY HERE SAVED = BODY(F)
+    F = FRAME(HEADER = bytes.encode("v2"), PAYLOAD = bytes.encode(""))
+    TALK TO THE HAND SIZE(F)
+    TALK TO THE HAND SAVED == bytes.encode("hello")

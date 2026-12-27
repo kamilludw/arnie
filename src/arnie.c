@@ -557,7 +557,7 @@ enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
 static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
 static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
 typedef struct { Span at; bool loop; } Witness;
-typedef struct { char name[64]; Value v; Flow flow; bool mut, read, deadline, queue; int previous_optional, guard, error_origin; } Local;
+typedef struct { char name[64]; Value v; Flow flow; bool mut, read, deadline, queue, borrowed; int previous_optional, guard, error_origin; } Local;
 
 static Witness *witnesses;
 static int witness_count, witness_capacity;
@@ -2296,7 +2296,14 @@ static void emit_bodies(void) {
             // Take the caller's reference only after the stack check. A later
             // exit can unwind both frames normally, including duplicate arguments.
             if (transferable(current)) emit("if (source) *source = (%s){0}; else ",ctype_name(current->result));
-            for (int i=0; i<count; i++) ownership(locals[i].v,true);
+            bool borrows = false;
+            for (int i=0; i<count; i++) {
+                Local *p = &locals[i];
+                if ((i || !transferable(current)) && borrow_record(p->v.type))
+                    borrows = p->borrowed = true;
+                else ownership(p->v,true);
+            }
+            if (borrows) emit("int ownsRecords = 0;\n");
             if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             emit("restart: ;\n");
             next_line();

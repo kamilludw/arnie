@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.50.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.50.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/record_reads.py build/arnie
+	python3 -B tests/record_reads.py build/bootstrap
+	build/arnie fmt examples/binary/read_frame.arn --check
+	build/arnie run examples/binary/read_frame.arn | cmp - tests/output/read_frame.txt
+	build/bootstrap run examples/binary/read_frame.arn | cmp - tests/output/read_frame.txt
 	sh tests/milestones/0.99.49.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.49.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/owned_bytes.py build/arnie

@@ -1239,6 +1239,12 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         for (int i=0; i<n; i++)
             ownership((Value){.type=f->params[i].type,.id=first+i},true);
         unwind();
+        for (int i=0; i<n; i++) {
+            if (locals[i].borrowed) {
+                emit("ownsRecords = 1;\n");
+                break;
+            }
+        }
         for (int i=0; i<n; i++) emit("v%d = v%d;\n",locals[i].v.id,first+i);
         emit("goto restart;\n");
         resize(args,n,0,sizeof(int));

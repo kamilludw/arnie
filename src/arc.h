@@ -1,5 +1,12 @@
-// Locals and parameters own their references. Unpinned projections borrow
-// until the statement ends. Calls and interpolation introduce new owners.
+// A caller keeps record arguments alive until the call returns. Direct
+// tail jumps install owned snapshots in place of the initial parameters.
+static bool borrow_record(Type t) {
+    if (t < 0) t = wrapped(t);
+    if (t < RECORD || t >= LIST) return false;
+    Record *r = &records[t-RECORD];
+    return r->managed && !r->enumeration && !r->has_collection;
+}
+
 static bool managed(Type t) {
     if (t < 0) t = wrapped(t);
     if (t >= CALLBACK) return true;
@@ -22,7 +29,10 @@ static void drop_locals(int base) {
     if (output) for (int i=count; i>base; --i) {
         Local *l = &locals[i-1];
         if (l->queue) emit("queueClose(&q%d);\n",l->v.id);
-        else ownership(l->v,false);
+        else {
+            if (l->borrowed) emit("if (ownsRecords) ");
+            ownership(l->v,false);
+        }
     }
 }
 

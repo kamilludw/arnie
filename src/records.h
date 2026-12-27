@@ -28,7 +28,7 @@ typedef struct {
     Layout layout;
     Span decl;
     int size, capacity;
-    bool public, interface, enumeration, managed, active, emitted, codec;
+    bool public, interface, enumeration, managed, active, emitted, codec, has_collection;
     int next_field;
     Field *fields;
     Index names;
@@ -392,7 +392,14 @@ static void emit_record(Record *r) {
     if (enumeration) enum_equality(r);
     for (int i=0; i<r->size; i++) {
         Field *f = &r->fields[i];
-        if (!enumeration && managed(f->type)) r->managed = true;
+        if (!enumeration && managed(f->type)) {
+            r->managed = true;
+            // Even through nested records, collection updates rely on seeing
+            // the extra owner when deciding whether storage can be reused.
+            Type t = f->type < 0 ? wrapped(f->type) : f->type;
+            if (t >= LIST || (t >= RECORD && records[t-RECORD].has_collection))
+                r->has_collection = true;
+        }
         for (int j=0; j<f->arity; j++)
             if (buffer_type(f->payload[j])) r->managed = true;
     }
