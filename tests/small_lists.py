@@ -73,6 +73,14 @@ int main(void) {
     }
     arcList(a,0);
     assert(!blocks);
+    // A wide value gets no speculative extra slots.
+    typedef struct { int64_t fields[8]; } Wide;
+    Wide wide = {{17}};
+    List one = list_append((List){0},&wide,sizeof wide,0);
+    assert(last == sizeof wide && (uintptr_t)one.store->items % _Alignof(Wide) == 0);
+    assert(((Wide *)one.store->items)->fields[0] == 17);
+    arcList(one,0);
+    assert(!blocks);
     // Even the sole owner of a short prefix must leave a hidden suffix alone.
     int64_t first = 1, second = 2, third = 3;
     List prefix = list_append((List){0},&first,sizeof first,0);
