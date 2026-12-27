@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.36 · File-local runtime diagnostics
+
+[Locate a runtime failure](./guide.html#locate-a-runtime-failure) in a multi-file native program. The mixed compiler and bootstrap now report checked arithmetic and bounds failures in the originating file, including after cached builds and source renames. Human diagnostics change. Single-file runs retain `line N`. Test JSON keeps its schema and counts lines within the file. Source semantics, CLI forms, stream selection and exit statuses are unchanged. Public IR and the independent build retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.36.sh "$PWD/build/arnie"`, `python3 tests/runtime_locations.py build/arnie` and `build/arnie run examples/runtime_locations.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09936-file-local-runtime-diagnostics).
+
 ## 0.99.35 · Password hashing and verification
 
 [Hash and verify a password](./guide.html#hash-and-verify-a-password) on the mixed compiler and bootstrap. Hashing draws a fresh salt and requires an effectful context. Verification is pure. Use 1–1,024 password bytes and 600,000–1,000,000 PBKDF2-HMAC-SHA256 rounds. Keep the entire 56-byte AP01 record. Existing native source and CLI contracts remain unchanged. Independent builds and public IR retain their previous scope.
