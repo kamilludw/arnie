@@ -2131,7 +2131,7 @@ static void emit_bodies(void) {
             {
                 Span at = current->decl;
                 const char *message = has_tasks ? "task stack exhausted" : "stack exhausted";
-                emit("if (stackLow()) { ");
+                emit("if (stackLow((uintptr_t)__builtin_frame_address(0))) { ");
                 // No parameters have been retained and there is no frame to unwind.
                 if (has_listener) {
                     emit("if(handlerTrap()){");
