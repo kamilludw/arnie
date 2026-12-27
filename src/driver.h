@@ -610,6 +610,8 @@ int main(int argc, char **argv) {
     bool layout = argc==3 && !strcmp(argv[1],"layout");
     documenting = argc==3 && !strcmp(argv[1],"doc");
     testing = documenting || (argc>=3 && !strcmp(argv[1],"test"));
+    if (testing && !documenting) root_mode = DISCOVER_TESTS;
+    else if (check && !ir) root_mode = SELECT_TEST;
     if (testing && argc==7 && !strcmp(argv[3],"--property") && !strcmp(argv[5],"--seed")) {
         const char *digits = argv[6] + (argv[6][0] == '-');
         errno = 0;

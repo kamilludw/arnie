@@ -41,8 +41,26 @@ static bool source_name(const char *name) {
 
 #include "project.h"
 
+// The independent host and production commands default to the entry alone.
+static enum { ENTRY_ONLY, SELECT_TEST, DISCOVER_TESTS } root_mode;
+
+static const char *input_leaf(const char *file) {
+    const char *slash = strrchr(file,'/');
+    return slash ? slash+1 : file;
+}
+
+static bool root_test(const char *file) {
+    size_t n = strlen(file);
+    return n >= 9 && !strcmp(file+n-9,"_test.arn");
+}
+
 static int compare_files(const void *a, const void *b) {
-    return strcmp(((const Input *)a)->file,((const Input *)b)->file);
+    const Input *x = a, *y = b;
+    if (!x->module && manifests[0]) {
+        int order = root_test(x->file) - root_test(y->file);
+        if (order) return order;
+    }
+    return strcmp(x->file,y->file);
 }
 
 static void directory(int id, const char *skip) {
@@ -59,11 +77,12 @@ static void directory(int id, const char *skip) {
         }
         if (skip && !strcmp(skip,e->d_name)) continue;
         if (!source_name(e->d_name)) continue;
-        if (input_count == file_limit)
-            fail(8,file_limit == 128 ? "module graph exceeds 128 files" : "module graph exceeds 10000 files");
         char *file = join(dir,e->d_name);
         struct stat st;
         if (lstat(file,&st) || !S_ISREG(st.st_mode)) fail(7,"expected regular module source");
+        if (!id && manifests[0] && root_test(file) && root_mode != DISCOVER_TESTS) continue;
+        if (input_count == file_limit)
+            fail(8,file_limit == 128 ? "module graph exceeds 128 files" : "module graph exceeds 10000 files");
         inputs[input_count++] = (Input){.file=file,.module=id,.base=INT_MAX};
     }
     closedir(d);
@@ -79,6 +98,7 @@ static void start_inputs(bool folder) {
     discovering = true;
     if (folder) {
         modules[0].directory = (char *)path;
+        read_identity(0);
         directory(0,NULL);
         source = inputs[0].stream;
     } else {
@@ -92,16 +112,23 @@ static void start_inputs(bool folder) {
 }
 
 static void validate_root(bool folder) {
-    read_identity(0);
+    if (!folder) read_identity(0);
     if (!manifests[0]) return;
     if (!folder) {
         struct stat st;
         if (lstat(path,&st) || !S_ISREG(st.st_mode)) fail(7,"expected regular module source");
-        directory(0,"main.arn");
+        const char *leaf = input_leaf(path);
+        if (root_test(leaf) && root_mode != ENTRY_ONLY) root_mode = SELECT_TEST;
+        else if (strcmp(leaf,"main.arn")) fail(7,"project root requires main.arn");
+        directory(0,leaf);
     }
-    const char *slash = strrchr(inputs[0].file,'/');
-    if (input_count!=1 || strcmp(slash ? slash+1 : inputs[0].file,"main.arn"))
-        fail(7,"project root requires only main.arn");
+    bool entry = false;
+    for (int i=0; i<input_count; i++) {
+        const char *leaf = input_leaf(inputs[i].file);
+        if (!strcmp(leaf,"main.arn")) entry = true;
+        else if (!root_test(leaf)) fail(7,"project root requires main.arn and optional *_test.arn files");
+    }
+    if (!entry) fail(7,"project root requires main.arn");
 }
 
 static bool same_input(const char *dest) {
@@ -118,6 +145,19 @@ static bool same_input(const char *dest) {
     free(executable);
     if (collision) return true;
 #endif
+    // Guard omitted test sources without adding them to the production graph.
+    if (manifests[0]) {
+        DIR *d = opendir(modules[0].directory);
+        if (!d) return true;
+        struct dirent *e;
+        while ((errno = 0, e = readdir(d))) {
+            if (root_test(e->d_name) && (fstatat(dirfd(d),e->d_name,&a,0) ||
+                (a.st_dev == b.st_dev && a.st_ino == b.st_ino))) break;
+        }
+        bool unsafe = e || errno;
+        closedir(d);
+        if (unsafe) return true;
+    }
     // The lock also covers sources in packages with no reachable import.
     for (int i=1; i<=package_count; i++)
         for (int j=0; j<packages[i].file_count; j++)

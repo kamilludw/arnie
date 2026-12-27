@@ -211,7 +211,11 @@ static int format_file(bool check_only, bool to_stdout) {
     start_inputs(false);
     const char *leaf = strrchr(path,'/');
     leaf = leaf ? leaf+1 : path;
-    if (siblings && original != stdin) {
+    struct stat marker;
+    if (root_test(leaf) && !lstat(join(modules[0].directory,"arnie.mod"),&marker)) {
+        root_mode = SELECT_TEST;
+        validate_root(false);
+    } else if (siblings && original != stdin) {
         directory(0,leaf);
         format_imports(leaf);
     } else if (!strcmp(leaf,"main.arn")) read_identity(0);

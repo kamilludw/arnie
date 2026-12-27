@@ -726,7 +726,8 @@ static void collect(void) {
         bool bench = take("LET'S KICK SOME ICE");
         if (!bench && take("IT'S SHOWTIME")) {
             if (module) fail(9,"entry point in imported module");
-            if (entry_line) fail(9,"duplicate entry point");
+            if (entry_line || (manifests[0] && root_test(inputs[input].file)))
+                fail(9,"duplicate entry point");
             entry_line = row;
         } else if (bench || take("COME OVER AND FIND OUT")) {
             if (!module) has_cases = true;
