@@ -774,20 +774,45 @@ static Value string_expression(const char *start) {
 enum { TIME_SCOPE = -100, RANDOM_SCOPE = -101, PRIORITY_SCOPE = -102 };
 static const char *assignment_rhs;
 static int assignment_id;
+// Probe only the call shape on paths where a strict user identifier would
+// otherwise fail. Actual operation lookup stays with the expression checker.
+static bool qualified_builtin(char *start) {
+    if (!strict_names || !islower((unsigned char)*start)) return false;
+    char *save = cur;
+    cur = start;
+    bool scope = take("map") || take("list") || take("set") || take("string") ||
+                 take("bytes") || take("int") || take("float") || take("time") ||
+                 take("priority") || take("random");
+    bool call = false;
+    if (scope && take(".")) {
+        spaces();
+        char *member = cur;
+        while (word(*cur)) cur++;
+        call = islower((unsigned char)*member) && cur-member <= 63 && take("(");
+    }
+    cur = save;
+    return call;
+}
+
+static _Noreturn void builtin_arity(const char *start, const char *message) {
+    diagnostic(21,builtin_name(start),none,message);
+}
+
 static Value typed_codec(const char *start, bool toml, bool write, bool issue) {
     if (!take("(")) fail(4,"expected a built-in call");
+    if (take(")")) builtin_arity(start,"missing built-in argument");
     Value arg = read_value(expr(1));
     Type type = arg.type;
     if (!write) {
         expect(arg,STR);
-        if (!take(",")) fail(21,toml ? "expected a TOML target type" : "expected a JSON target type");
+        if (!take(",")) builtin_arity(start,toml ? "expected a TOML target type" : "expected a JSON target type");
         type = parse_type(false);
     }
     if (toml && !toml_supported(type))
         fail(17,"expected a TOML record with string, int or bool fields");
     if (type < RECORD || !json_supported(type))
         fail(17,"expected a JSON record or enum without bytes or collections");
-    if (!take(")")) fail(21,"expected ')' after built-in arguments");
+    if (!take(")")) builtin_arity(start,"expected ')' after built-in arguments");
     Span site = expression(start);
     Value v = {.type=wrapped(write || issue ? STR : type),.id=++temp};
     if (write) {
@@ -944,7 +969,7 @@ static Value builtin(Type scope, char *start) {
         {BYTES,"slice","slice",BYTES,{BYTES,INT,INT},3,true,true}
     };
     if (!take(".")) fail(4,"expected a built-in operation");
-    if (scope == BYTES && start == tail_start && current->result_count) {
+    if (scope == BYTES) {
         Function *f = byte_reader();
         if (f) {
             if (!take("(")) fail(21,"expected '(' after bytes reader");
@@ -960,6 +985,7 @@ static Value builtin(Type scope, char *start) {
     const Builtin *op = NULL;
     for (size_t i=0; i<sizeof calls/sizeof *calls; ++i)
         if (calls[i].scope == scope && take(calls[i].name)) { op = &calls[i]; break; }
+    if (!op && qualified_builtin(start)) unknown_builtin(builtin_name(start));
     if (!op || !take("(")) fail(4,"expected a built-in call");
     if (((scope == TIME_SCOPE || scope == RANDOM_SCOPE) && !op->arity) ||
         (scope == BYTES && !strcmp(op->name,"passwordHash"))) {
@@ -968,11 +994,11 @@ static Value builtin(Type scope, char *start) {
     }
     Value args[5];
     for (int i=0; i<op->arity; ++i) {
-        if ((i && !take(",")) || take(")")) fail(21,"missing built-in argument");
+        if ((i && !take(",")) || take(")")) builtin_arity(start,"missing built-in argument");
         args[i] = read_value(expected_expr(1,op->args[i] >= LIST ? op->args[i] : VOID));
         expect(args[i],op->args[i]);
     }
-    if (!take(")")) fail(21,"expected ')' after built-in arguments");
+    if (!take(")")) builtin_arity(start,"expected ')' after built-in arguments");
     Value v = {.type=op->result,.id=++temp};
     Span site = expression(start);
     if (vetting && scope == STR && !strcmp(op->name,"concat") &&
@@ -1084,7 +1110,7 @@ static Value atom(Type context) {
         static const char *ops[] = {"length","add","delete","contains","union","intersection","difference"};
         for (int i=SET_LENGTH; i<=SET_DIFFERENCE; i++) {
             if (!take(ops[i])) continue;
-            if (take("(")) return set_builtin(context,i);
+            if (take("(")) return set_builtin(context,i,prefix);
             if (!find("set")) fail(21,"expected '(' after set operation");
             break; // Permit field access on a legacy local named set.
         }
@@ -1152,6 +1178,7 @@ static Value atom(Type context) {
     if (take("bytes")) return builtin(BYTES,prefix);
     if (take("float")) return builtin(FLOAT,prefix);
     if (take("int")) return builtin(INT,prefix);
+    if (qualified_builtin(prefix)) unknown_builtin(builtin_name(prefix));
     if (declared_type()) {
         char *save = cur;
         Type t = record_type();
@@ -1344,6 +1371,12 @@ static void bind_results(bool mut, Parameter *targets, int n, Function *f, Value
     if (count == base) emit("(void)v%d;\n",bundle.id);
 }
 
+static void check_builtin_use(char *start, bool statement) {
+    if (!qualified_builtin(start)) return;
+    atom(VOID);
+    single_result(builtin_name(start),statement);
+}
+
 static void destructure(bool mut, Parameter first) {
     int capacity = 0, n = 1;
     Parameter *targets = grow(NULL,&capacity,sizeof *targets);
@@ -1357,13 +1390,12 @@ static void destructure(bool mut, Parameter first) {
     char *start = cur;
     Function *f;
     Value bundle;
-    if (take("bytes")) {
-        if (!take(".")) fail(21,"expected a bytes reader");
-        f = byte_reader();
-        if (!f) fail(21,"expected bytes.readVarint or bytes.readScalar");
+    if (take("bytes") && take(".") && (f = byte_reader())) {
         if (!take("(")) fail(21,"expected '(' after bytes reader");
         bundle = invoke(f,"bytes",start,false,n,(Value){0});
     } else {
+        cur = start;
+        check_builtin_use(start,false);
         char s[64];
         reference_name(s);
         if (imported(module,s)) bundle = module_call(s,start,false,n,&f);
@@ -1533,6 +1565,7 @@ static void assign(void) {
         return;
     }
     cur = start;
+    check_builtin_use(start,true);
     char s[64];
     if (current && current->contract && take("self")) strcpy(s,"self");
     else reference_name(s);

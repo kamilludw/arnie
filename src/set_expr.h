@@ -34,7 +34,8 @@ static Value set_literal(Value a, Value item) {
     return a;
 }
 
-static Value set_builtin(Type context, SetOp op) {
+static Value set_builtin(Type context, SetOp op, const char *start) {
+    if (take(")")) builtin_arity(start,"missing built-in argument");
     Value a = read_value(expected_expr(1,op == SET_LENGTH || op == SET_CONTAINS ? VOID : context));
     if (a.type < SET || a.type >= CALLBACK) diagnostic(10,a.at,none,"expected a set");
     Value out;
@@ -42,7 +43,7 @@ static Value set_builtin(Type context, SetOp op) {
         out = (Value){.type=INT,.id=++temp};
         emit("int64_t v%d = v%d.length;\n",out.id,a.id);
     } else {
-        if (!take(",")) fail(21,"expected second set argument");
+        if (!take(",")) builtin_arity(start,"expected second set argument");
         if (op >= SET_UNION) {
             Value b = read_value(expected_expr(1,a.type));
             if (b.type != a.type) mismatch(10,b,a.type,none,"wrong set type");
@@ -52,6 +53,6 @@ static Value set_builtin(Type context, SetOp op) {
         } else out = set_update(a,read_value(expr(1)),op);
         temporary(out);
     }
-    if (!take(")")) fail(21,"expected ')' after set arguments");
+    if (!take(")")) builtin_arity(start,"expected ')' after set arguments");
     return out;
 }

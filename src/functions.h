@@ -233,6 +233,22 @@ static Function *callable(const char *s) {
     return NULL;
 }
 
+static _Noreturn void unknown_builtin(Span use) {
+    report(19,use,none,"unknown built-in call",NULL,NULL,"Check the built-in name in the library reference.");
+}
+
+static _Noreturn void single_result(Span use, bool statement) {
+    report(statement ? 20 : 21,use,none,"built-in returns one result",NULL,NULL,"Bind the result to one name or _.");
+}
+
+// The opening parenthesis has already been recognized. Keep spaces inside
+// qualified names, but exclude any spaces between the name and '('.
+static Span builtin_name(const char *start) {
+    const char *end = strchr(start,'(');
+    while (end > start && end[-1] == ' ') --end;
+    return span(start,(size_t)(end-start));
+}
+
 // Only exempt a host spelling when the actual call resolves to the host.
 static void reference_name(char key[64]) {
     spaces();
@@ -243,6 +259,8 @@ static void reference_name(char key[64]) {
             memcpy(key,cur,(size_t)(p-cur));
             key[p-cur] = 0;
             Function *f = callable(key);
+            if (!f && strict_names && isupper((unsigned char)key[2]))
+                unknown_builtin(span(cur,(size_t)(p-cur)));
             if (f && f->id == -1) {
                 identifier(key,false,true);
                 return;
@@ -1150,6 +1168,15 @@ static int *call_arguments(Function *f, Span use, Value receiver) {
     if (!take(")")) {
         do {
             if (n == f->arity) diagnostic(21,use,f->decl,"too many arguments");
+            // A final bare handler can occupy a missing scalar slot. Diagnose
+            // the short call before resolving that name as a scalar local.
+            if (f->id == -1 && n+1 < f->arity && f->params[f->arity-1].type >= CALLBACK) {
+                spaces();
+                const char *end = cur;
+                while (word(*end)) ++end;
+                if (end > cur && end[strspn(end," ")] == ')')
+                    diagnostic(21,use,f->decl,"too few arguments");
+            }
             Type t = f->params[n].type;
             Value arg = t >= CALLBACK ? callback_argument(t,false) : contextual(expected_expr(1,t),t);
             if (arg.type != f->params[n].type)
@@ -1166,6 +1193,9 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
+    if (f == &scalar_reader || f == &varint_reader) use = builtin_name(start);
+    if (targets && f->id == -1 && !f->result_count && f->result != VOID)
+        single_result(use,false);
     if (receiver.type < CALLBACK) binding_site(use,f->decl,true);
     bool forwarding = start == tail_start && f->result_count && current->result_count;
     if (forwarding) {

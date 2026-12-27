@@ -58,21 +58,22 @@ static Value list_builtin(Type context, char *start) {
     bool put = take("put");
     bool update = put || take("append");
     if ((!update && !take("length")) || !take("(")) fail(4,"expected list operation");
+    if (take(")")) builtin_arity(start,"missing built-in argument");
     Value a = read_value(expected_expr(1,update ? context : VOID));
     if (a.type < LIST || a.type >= MAP) diagnostic(10,a.at,none,"expected a list");
     Value v = {.type=update ? a.type : INT,.id=++temp};
     Value index = {0}, item = {0};
     if (put) {
-        if (!take(",")) fail(21,"expected index after list");
+        if (!take(",")) builtin_arity(start,"expected index after list");
         index = read_value(expr(1));
         expect(index,INT);
     }
     if (update) {
-        if (!take(",")) fail(21,put ? "expected element after index" : "expected element after list");
+        if (!take(",")) builtin_arity(start,put ? "expected element after index" : "expected element after list");
         item = read_value(expected_expr(1,map_context(a.type)));
         if (item.type != list_element(a.type)) mismatch(10,item,list_element(a.type),none,"wrong element type");
     }
-    if (!take(")")) fail(21,"expected ')' after list arguments");
+    if (!take(")")) builtin_arity(start,"expected ')' after list arguments");
     if (put) {
         list_bounds(a,index,index,false,expression(start));
         emit("List v%d = list_put(v%d,v%d,&v%d,%d);\n",

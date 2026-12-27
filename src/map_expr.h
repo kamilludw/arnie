@@ -7,7 +7,7 @@ static Value map_insert(Value m, Value key, Value item, const char *start) {
     if (m.type == VOID) m.type = MAP+item.type;
     if (item.type != m.type-MAP) mismatch(10,item,m.type-MAP,none,"wrong map value type");
     Value result = {.type=m.type,.id=++temp};
-    if (start && !take(")")) fail(21,"expected ')' after map arguments");
+    if (start && !take(")")) builtin_arity(start,"expected ')' after map arguments");
     emit("Map v%d = map_update(v%d,v%d,&v%d,sizeof v%d,%d,%d);\n",
          result.id,m.id,key.id,item.id,item.id,item.type,
          start && start == assignment_rhs && m.id == assignment_id && !more());
@@ -41,18 +41,19 @@ static Value map_literal(Type context) {
 }
 
 static Value map_builtin(Type context, bool put, bool del, const char *start) {
+    if (take(")")) builtin_arity(start,"missing built-in argument");
     Value m = read_value(expected_expr(1,put || del ? context : VOID));
     if (m.type < MAP || m.type >= SET) diagnostic(10,m.at,none,"expected a map");
     Value result;
     if (put || del) {
-        if (!take(",")) fail(21,"expected key after map");
+        if (!take(",")) builtin_arity(start,"expected key after map");
         Value key = read_value(expr(1));
         expect(key,STR);
         if (del) {
             result = (Value){.type=m.type,.id=++temp};
             emit("Map v%d = map_delete(v%d,v%d);\n",result.id,m.id,key.id);
         } else {
-            if (!take(",")) fail(21,"expected value after map key");
+            if (!take(",")) builtin_arity(start,"expected value after map key");
             result = map_insert(m,key,read_value(expr(1)),start);
         }
         temporary(result);
@@ -60,7 +61,7 @@ static Value map_builtin(Type context, bool put, bool del, const char *start) {
         result = (Value){.type=INT,.id=++temp};
         emit("int64_t v%d = v%d.length;\n",result.id,m.id);
     }
-    if (!put && !take(")")) fail(21,"expected ')' after map arguments");
+    if (!put && !take(")")) builtin_arity(start,"expected ')' after map arguments");
     return result;
 }
 
