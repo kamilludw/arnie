@@ -93,12 +93,15 @@ def compile_profiles(folder, source):
 
 
 def compare_profile_runs(source, folder, driver, result):
+    options = {}
+    if source == Path("examples/processes/inherit.arn"):
+        options["env"] = {"ARNIE_SAMPLE": "spring"}
     if result[0] == 1:
-        assert result == observe(*driver, "run", source), source
+        assert result == observe(*driver, "run", source, **options), source
         return False
     assert result == (0, b"", b""), (source, result)
     args = ["examples/hello.arn"] if source == Path("src/scanner.arn") else []
-    runs = [observe(folder / mode, *args) for mode in profiles]
+    runs = [observe(folder / mode, *args, **options) for mode in profiles]
     status = 2 if source == Path("examples/cli/greet.arn") else 0
     assert runs[0] == runs[1] and runs[0][0] == status, (source, runs)
     return True
