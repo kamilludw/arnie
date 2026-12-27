@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.35 Password hashing and verification
+
+Both v0.99.34 drivers printed AFFIRMATIVE for a bytes.baseDecode control and rejected bytes.passwordHash at 2:30 with E004 in 0b266ee. At 07ed16a, the [history checks](./history.html#09935-password-hashing-and-verification), formatter checks and output comparisons with tests/output/password.txt took 8.39 s together across both drivers. Generated ASan/UBSan programs reported zero live ARC bytes. Python hashlib reproduced the derived keys at 600,000 and 1,000,000 rounds. The tests also verify Python records, salt independence, platform failure and early rejection of excessive costs.
+
+At 001331c, compile each driver's emitted example C with `cc -std=c17 -target arm64-apple-macos15.0 -O2 -S`. Each assembly listing contained one call to _getentropy, two to _CCKeyDerivationPBKDF and one to _timingsafe_bcmp.
+
+On Darwin arm64, extract `git archive v0.99.34` into build/prior and run `make verify` there (348.02 s). At 001331c, `make sanitize` took 363.31 s and the following `make verify` took 303.82 s. Both candidate suites matched 281 programs and 19 rejections across profiles, one program more than the tag. All three suites passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. These single monotonic wall measurements under `caffeinate -i` include builds and other host activity.
+
+On Apple Clang 21 at 001331c, `make bench BASELINE="$PWD/build/prior/build/arnie"` took 2.56 s. The nine alternating pairs in build/performance.json gave these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.34 | 0.99.35 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0946 ± 0.0691 | 4.1652 ± 0.0842 |
+| Format 4,000 bindings | 10.8838 ± 0.1816 | 11.0845 ± 0.1008 |
+| Native build | 34.8381 ± 0.3969 | 34.8283 ± 0.2717 |
+| Run recurrence | 10.0738 ± 0.2882 | 9.8890 ± 0.2165 |
+
+Both outputs validated. Generated C stayed at 10,512 bytes and executables at 33,432 bytes. The final doubling ratios were 1.438 and 1.485. The report contained no timing warnings. These workloads omit password operations and cannot establish their throughput.
+
 ## 0.99.34 Constant-time comparison
 
 Both v0.99.33 drivers printed AFFIRMATIVE for a bytes.hasPrefix control and rejected bytes.equalConstantTime with E004 at 3:28 in 1bbfdc6. With f455de0, run the [history checks](./history.html#09934-constant-time-comparison) on both drivers, check formatting and compare the output with tests/output/equal_constant_time.txt. Together these took 1.09 s. Generated ASan/UBSan programs compared buffers through 65,537 bytes and reported zero live ARC bytes. At 5354710, compiling both drivers’ emitted example C with `cc -std=c17 -target arm64-apple-macos15.0 -O2 -S` showed two calls per program to _timingsafe_bcmp, each with length 32. The timing guarantee comes from the macOS library contract.
