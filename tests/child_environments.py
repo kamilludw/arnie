@@ -172,3 +172,22 @@ IT'S SHOWTIME
                        capture_output=True, check=True)
     assert " live=0 live_bytes=0 " in p.stderr and p.stderr.count("\n") == 1, p
     assert p.stdout.splitlines() == expected, p.stdout
+
+    # Inject a slow environment read to check that setup uses the same deadline.
+    source.write_text("""IT'S SHOWTIME
+    STAY HERE _, _, _, E = ioRunTimedInherit(["/usr/bin/touch", "spawned"], [], 0, 20)
+    WHAT IF THIS IS A DREAM E != NO CHANCE
+        TALK TO THE HAND E == IoError.Timeout
+""")
+    slow = """#include <crt_externs.h>
+#include <time.h>
+static char ***slow_environment(void) {
+    nanosleep(&(struct timespec){0,100000000},NULL);
+    return _NSGetEnviron();
+}
+#define _NSGetEnviron slow_environment
+"""
+    subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", "slow"], cwd=root, env=fixture,
+                   input=slow + invoke("emit-c"), text=True, check=True)
+    assert subprocess.check_output(["./slow"], cwd=root, env=fixture, timeout=5) == b"AFFIRMATIVE\n"
+    assert not (root / "spawned").exists()
