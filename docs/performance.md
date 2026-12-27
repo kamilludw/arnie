@@ -30,6 +30,20 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.48 Removing the last list item
+
+Run `python3 -B tools/bench_tail.py build/base/build/arnie build/arnie` with a [v0.99.47 reference](./history.html#09948--removing-the-last-list-item) under build/base. Repeat with build/bootstrap in both trees. The harness took 2.30 s for the mixed driver and 1.23 s for the bootstrap. Each program appends N dynamically allocated strings, reads and checks each final item and assigns the remaining prefix back to the same local. It prints the match count and final length. Both drivers agreed on bytes copied between list buffers and string ARC releases. Probes check that live strings equal the visible length at each length read, ending with zero live bytes. Counts exclude allocator movement and fresh slot writes. Releases include one temporary and one list reference per string, plus references from copying prefixes.
+
+| N | Bytes 0.99.47 | Bytes 0.99.48 | Releases 0.99.47 | Releases 0.99.48 | Mixed 0.99.47 | Mixed 0.99.48 | Bootstrap 0.99.47 | Bootstrap 0.99.48 |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 512 | 1,046,528 | 0 | 131,840 | 1,024 | 2.0620 ± 0.1755 | 1.9353 ± 0.0431 | 1.9612 ± 0.1623 | 1.6972 ± 0.0490 |
+| 1024 | 4,190,208 | 0 | 525,824 | 2,048 | 2.5239 ± 0.1351 | 1.8305 ± 0.1995 | 2.3536 ± 0.4656 | 1.5572 ± 0.1211 |
+| 2048 | 16,769,024 | 0 | 2,100,224 | 4,096 | 4.0488 ± 0.1638 | 2.0998 ± 0.1597 | 4.0336 ± 0.1502 | 1.9162 ± 0.1640 |
+
+Times show median ± MAD in milliseconds for nine alternating pairs after one warmup, including startup. Timed C17 programs use -O2 without probes. The smallest cases are sensitive to startup noise. The candidate kept the original capacity and avoided copying every surviving prefix. A shared or static list, a hidden initialized suffix or a slice starting above zero can still force a copy.
+
+The unchanged regression from 4dafcf6 summed 128 integers to 8,128 and finished empty on both tagged drivers. They copied 65,024 bytes with 135 capacity changes. Each candidate copied zero bytes with eight capacity changes. Both name modes, the example and tests/list_tail.py took 3.48 s combined. Generated C passed ASan and UBSan for managed elements, snapshots, aliases, static storage and discarded extensions.
+
 ## 0.99.47 Collection updates across calls
 
 Run `python3 tools/bench_updates.py build/base/build/arnie build/arnie` to compare the [collection update regression](./history.html#09947--collection-updates-across-calls) with v0.99.46. Each generated program checks length and sum. Separate probes measure visible list bytes copied or map value bytes copied during table rebuilds. These counts exclude new writes, allocator movement, keys and buckets.

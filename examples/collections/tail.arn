@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    LIQUID METAL STEPS = ["cut", "sand", "paint"]
+    REPEAT list.length(STEPS) > 0
+        STAY HERE LAST = list.length(STEPS) - 1
+        TALK TO THE HAND STEPS[LAST]
+        STEPS = STEPS[0..LAST]
+    TALK TO THE HAND list.length(STEPS)

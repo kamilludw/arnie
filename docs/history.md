@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.48 · Removing the last list item
+
+[Remove the last list item](./guide.html#remove-the-last-list-item) by assigning a shorter prefix to the same local. On both native drivers an exclusive buffer with no hidden elements can release just the removed slots and keep its capacity. Shared and static buffers still require copies. Empty input still needs a guard before subtracting one. Generated C, allocation and release counts change within the [compatibility proposal](./spec.html#release-candidate-one). Syntax, diagnostics, purity, evaluation order, CLI forms, public IR and independent builds keep their existing contracts.
+
+Run `make`, `sh tests/milestones/0.99.48.sh "$PWD/build/arnie"`, `python3 tests/list_tail.py build/arnie` and `build/arnie run examples/collections/tail.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09948-removing-the-last-list-item).
+
 ## 0.99.47 · Collection updates across calls
 
 [Collect readings across calls](./guide.html#collect-readings-across-calls) on both native drivers. Assigning a helper's single result back to its first argument can reuse the storage of an exclusively owned list, list field or map. Aliases and iteration snapshots keep their contents. Shared and static storage can still require copies. Generated C and copy counts change within the [compatibility proposal](./spec.html#release-candidate-one). Source syntax, evaluation order, diagnostics, CLI forms, public IR and independent builds keep their previous contracts.
