@@ -88,6 +88,52 @@ IT'S SHOWTIME
 
 def checks(compiler, path):
     diagnostics(compiler, path)
+    # Dispatch borrows the interface wrapper. Both concrete methods must
+    # still retain the receiver's fields in addition to the local binding.
+    _, retains, releases = measure(compiler, path, """TRUST ME VIEW
+    LEARN IT WELL SIZE() int
+
+WHAT'S IN THIS BOX
+    LABEL: string
+    XS: [int]
+
+YOU ARE JOHN CONNOR VIEW for BOX
+    LEARN IT WELL SIZE() int
+        STAY HERE NEXT = list.append(self.XS, 12)
+        TAKE IT BACK list.length(NEXT) + list.length(self.XS) + string.length(self.LABEL)
+
+LEARN IT WELL READ(V: VIEW) int
+    TAKE IT BACK V.SIZE()
+
+IT'S SHOWTIME
+    STAY HERE B = BOX(LABEL = string.concat("a", "b"), XS = [2])
+    HE HAD TO SPLIT
+        STAY HERE A = READ(B)
+        STAY HERE C = READ(B)
+    TALK TO THE HAND A + C
+    TALK TO THE HAND list.length(B.XS)
+""", b"10\n1\n", True)
+    assert (retains, releases) == (3, 4), (retains, releases)
+
+    # One source owner moves to A while B borrows the very same value.
+    measure(compiler, path, """WHAT'S IN THIS BUFFER
+    DATA: bytes
+
+LEARN IT WELL ROTATE(A: BUFFER, B: BUFFER, N: int) BUFFER
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK B
+    WHAT IF THIS IS A DREAM N == 1
+        TAKE IT BACK ROTATE(B, BUFFER(DATA = bytes.concat(A.DATA, bytes.encode("c"))), 0)
+    TAKE IT BACK ROTATE(B, A, N - 1)
+
+IT'S SHOWTIME
+    LIQUID METAL A = BUFFER(DATA = bytes.concat(bytes.encode("a"), bytes.encode("b")))
+    A = ROTATE(A, A, 0)
+    TALK TO THE HAND A.DATA == bytes.encode("ab")
+    A = ROTATE(A, A, 100)
+    TALK TO THE HAND A.DATA == bytes.encode("abc")
+""", b"AFFIRMATIVE\nAFFIRMATIVE\n", True)
+
     measure(compiler, path, """WHAT'S IN THIS TEXT
     VALUE: string
 
