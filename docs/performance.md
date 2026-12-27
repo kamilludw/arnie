@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.53 Float bit conversion
+
+For [float bit conversion](./history.html#09953--float-bit-conversion), build v0.99.52 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The workloads measure compiler costs and integer execution. They do not measure conversion throughput.
+
 ## 0.99.52 Shortest float text
 
 For [shortest float text](./history.html#09952--shortest-float-text), build v0.99.51 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. These workloads measure the compiler and integer runtime. They do not measure float formatting throughput.

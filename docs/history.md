@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.53 · Float bit conversion
+
+[Inspect float bits](./guide.html#inspect-float-bits) with `float.toBits` and restore them with `float.fromBits` on the mixed compiler and bootstrap. Both pure calls preserve signed zeros, infinities and NaN payloads. Integers with bit 63 set are negative and cannot be written as a single unsigned field. Numeric conversions and [native compatibility contracts](./spec.html#release-candidate-one) remain unchanged. Public IR and independent builds omit both calls.
+
+Run `make`, `sh tests/milestones/0.99.53.sh "$PWD/build/arnie"`, `python3 -B tests/float_bits.py build/arnie` and `build/arnie run examples/numeric/float_bits.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09953-float-bit-conversion).
+
 ## 0.99.52 · Shortest float text
 
 [Write shortest float text](./guide.html#write-shortest-float-text) with the pure `string.fromFloatShortest(X)` on the mixed compiler and bootstrap. Finite floats round trip with the fewest significant digits, including subnormals and signed zero. Special values keep their existing spellings and cannot be parsed by `float.parse`. Printing, interpolation, `string.fromFloat`, diagnostics and the CLI retain their [compatibility contracts](./spec.html#release-candidate-one). Public IR and independent builds retain their previous scope.

@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+[Inspect float bits](docs/guide.md#inspect-float-bits) with `build/arnie run examples/numeric/float_bits.arn`. See how negative zero maps to the smallest signed integer and how to preserve a NaN payload.
+
 [Write shortest float text](docs/guide.md#write-shortest-float-text) with `build/arnie run examples/numeric/shortest.arn`. The new call writes `0.3` for the same value that `string.fromFloat` writes as `0.29999999999999999`.
 
 [Parse a decimal reading](docs/guide.md#parse-a-decimal-reading) with `build/arnie run examples/numeric/reading.arn`. Check the result before using it. A unit suffix or an overflowing value gives `NO CHANCE`.
@@ -109,7 +111,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.52.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.53.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 

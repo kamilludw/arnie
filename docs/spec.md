@@ -526,6 +526,12 @@ The native compiler and C bootstrap provide three pure calls returning `int?`. A
 
 Zero has no sign. No binary float conversion occurs. Ordinary integer operators retain their existing overflow behavior. Add coefficients at a common scale and add the scales for multiplication. The independent compiler and public IR do not implement these calls.
 
+### Float bit conversion
+
+On the mixed compiler and bootstrap, `float.toBits(X)` takes one float and returns its IEEE 754 binary64 encoding as a signed two’s complement int. Bit 63 holds the sign, bits 62 through 52 the biased exponent and bits 51 through 0 the fraction. Positive zero yields 0 and negative zero yields −2⁶³. The inverse `float.fromBits(N)` takes one int and returns the float with those bits.
+
+Both calls are pure and evaluate their argument once. Every pattern is valid. They return scalars without rounding or optional results. Preserve subnormals, infinities and all NaN bits, including sign, signaling state and payload. Subsequent arithmetic can change those bits. Public IR and the independent build omit both calls.
+
 ### Checked numeric operations
 
 In the mixed compiler and bootstrap these built-ins are pure. Arguments must have the indicated types. Each optional result is `NO CHANCE` on failure and requires the ordinary presence check.
