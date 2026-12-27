@@ -38,6 +38,9 @@ IT'S SHOWTIME
 TURN IT ON LEARN IT WELL ANSWER() int
     TAKE IT BACK 42
 """)
+    icon.unlink()
+    run("check", ".", error=b"./main.arn:1:1: E007")
+    icon.write_bytes(b"x")
     production = run("emit-c", ".")
     cache = ("--cache", "cache")
     run("build", ".", "-o", "app", *cache)
