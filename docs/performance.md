@@ -44,6 +44,12 @@ Times show median ± MAD in milliseconds for nine alternating pairs after one wa
 
 The unchanged regression from 4dafcf6 summed 128 integers to 8,128 and finished empty on both tagged drivers. They copied 65,024 bytes with 135 capacity changes. Each candidate copied zero bytes with eight capacity changes. Both name modes, the example and tests/list_tail.py took 3.48 s combined. Generated C passed ASan and UBSan for managed elements, snapshots, aliases, static storage and discarded extensions.
 
+On Darwin arm64, Apple Clang 21, a tagged v0.99.47 archive took 284.19 s for `make verify`. At 8c0627f, `make sanitize` took 404.51 s and the following `make verify` took 306.03 s. These are single monotonic wall times under `caffeinate -i`, including builds on a shared host. Each passed 77 unit tests with three existing probe.c warnings about redefining memcpy. Profiles matched 293 programs on the tag and 294 on the candidate with 20 matching rejections each.
+
+An additional 1.58 s sanitizer review checked 140 operations against a Python model with 17 snapshots and 611 output lines on each driver. It also drained 1,000 maps while retaining the last map and checked 20 runs with two concurrent readers of a 4,096-item list.
+
+`make bench BASELINE="$PWD/build/base/build/arnie"` took 2.15 s with no warnings. The last check doubling ratio was 1.354 on the tag and 1.423 on the candidate. Both checks peaked at 2,834,432 bytes. The recurrence emitted 10,739 bytes of C and a 33,432-byte executable in each case. Runtime medians were 10.1368 and 10.1280 ms respectively. Peak runtime RSS was 1,474,560 and 1,458,176 bytes.
+
 ## 0.99.47 Collection updates across calls
 
 Run `python3 tools/bench_updates.py build/base/build/arnie build/arnie` to compare the [collection update regression](./history.html#09947--collection-updates-across-calls) with v0.99.46. Each generated program checks length and sum. Separate probes measure visible list bytes copied or map value bytes copied during table rebuilds. These counts exclude new writes, allocator movement, keys and buckets.
