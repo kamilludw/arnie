@@ -34,6 +34,35 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [append ownership traffic](./history.html#09965--append-ownership-traffic), extract v0.99.64 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.65.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.65.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The probe counts calls in arcList after the null and static storage checks. The standard ARC report counts strings and bytes separately.
 
+Both drivers printed 127 after growing a single list from empty to 128 integers. On the tag, each result cost one retain and the last 127 appends retained the reused buffer once more. That made 255 retains and 256 releases. The candidate transfers the list owner, leaving just the final release. Managed elements still need their own references. Run `python3 -B tests/append_ownership.py build/arnie` and repeat with build/bootstrap. ASan and UBSan checked hidden suffixes, aliases, iteration snapshots, borrowed items at a growth boundary and early returns with zero live ARC bytes. An additional run without ARC instrumentation enabled threaded tasks.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` for the standard workloads, which omit lists. Run `python3 -B tests/small_list_pair.py build/base/build/arnie build/arnie` to build and sum 200,000 lists through length eight, 100,000 at length 16 and 12,500 at length 128. Each release executable must print the expected sum and leave stderr empty. On Darwin arm64 with Apple Clang 21 at 12a590c, all results passed validation. Values show median ± MAD in milliseconds over nine alternating pairs after one warmup.
+
+| Workload | 0.99.64 | 0.99.65 |
+|---|---:|---:|
+| Check 500 | 2.0119 ± 0.0928 | 2.0024 ± 0.0361 |
+| Check 1,000 | 2.2890 ± 0.1217 | 2.2491 ± 0.1299 |
+| Check 2,000 | 2.8621 ± 0.0430 | 2.8336 ± 0.0421 |
+| Check 4,000 | 4.0903 ± 0.0871 | 4.0607 ± 0.0628 |
+| Format 4,000 | 12.4898 ± 0.0525 | 12.7114 ± 0.0752 |
+| Native build | 35.4455 ± 0.3951 | 35.2508 ± 0.2547 |
+| Integer runtime | 10.1413 ± 0.1310 | 10.2278 ± 0.1485 |
+| List length 0 | 1.2735 ± 0.0318 | 1.2692 ± 0.0191 |
+| List length 1 | 6.7026 ± 0.3733 | 6.5913 ± 0.1046 |
+| List length 2 | 7.2515 ± 0.0938 | 6.7096 ± 0.0944 |
+| List length 3 | 7.3892 ± 0.1780 | 6.9496 ± 0.2317 |
+| List length 4 | 8.0405 ± 0.1712 | 7.1942 ± 0.1049 |
+| List length 7 | 9.7789 ± 0.1335 | 7.8494 ± 0.1697 |
+| List length 8 | 14.9797 ± 0.1162 | 12.0571 ± 0.3262 |
+| List length 16 | 12.2297 ± 0.2261 | 9.7245 ± 0.3239 |
+| List length 128 | 7.8883 ± 0.1955 | 5.6416 ± 0.1258 |
+
+For length 128, the slowest candidate run (6.76 ms) finished before the fastest baseline time (7.68 ms). Singleton samples overlapped. Times include startup, allocation, iteration and cleanup. These measurements cannot predict gains for shared lists or managed items. The standard report issued no warnings.
+
+Both integer kernels used 12,229 generated C bytes and 33,432 executable bytes. Peak resident bytes changed from 2,834,432 to 2,818,048 for checking 4,000 bindings and from 1,474,560 to 1,458,176 for execution. The last check doubling ratios were 1.429 and 1.433.
+
+Single monotonic wall times were 407.97 s for tagged verification, 393.92 s for `make sanitize`, 365.35 s for the following `make verify`, 2.12 s for `make bench`, 4.80 s for the list pairs including compilation and 1.65 s for the seven new test-recent checks run separately. Both candidate suites matched 311 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.64 Small list growth
 
 For [small list growth](./history.html#09964--small-list-growth), extract v0.99.63 into build/base and run `make verify` there. In the candidate checkout run `make` and `python3 -B tests/small_lists.py build/arnie`. Repeat the probe with build/bootstrap. The tagged runtime fails the allocation budget after passing the value and ownership checks.
