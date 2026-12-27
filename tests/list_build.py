@@ -93,6 +93,23 @@ IT'S SHOWTIME
         TALK TO THE HAND S
 """, b"6\nx!\nx!\nx!\nAFFIRMATIVE\n2\nb!\n")
 
+    # ARC counters serialize tasks. Also run with the ordinary threaded runtime.
+    expected = b"5\n6\nok!\n"
+    exercise(compiler, path, """LEARN IT WELL JOIN(XS: [string], N: int) int
+    STAY HERE YS = list.concat(XS, list.fill(N, XS[0]))
+    TAKE IT BACK string.length(YS[N]) + list.length(YS)
+
+IT'S SHOWTIME
+    STAY HERE XS = [string.concat("ok", "!")]
+    HE HAD TO SPLIT
+        STAY HERE A = JOIN(XS, 1)
+        STAY HERE B = JOIN(XS, 2)
+    TALK TO THE HAND A
+    TALK TO THE HAND B
+    TALK TO THE HAND XS[0]
+""", expected)
+    assert run(compiler, "run", path) == expected
+
     calls = [f"list.fill({n}, 1)" for n in (-1, -2**63, 2**63-1, 2**61)]
     path.write_text("".join(f"""COME OVER AND FIND OUT "bad {i}"
     STAY HERE _ = {call}
