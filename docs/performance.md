@@ -34,6 +34,22 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [float math functions](./history.html#09954--float-math-functions), build v0.99.53 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. This benchmark covers compiler workloads and integer execution. It does not measure math throughput.
 
+On Darwin arm64 with Apple Clang 21 at b82be32, the harness validated outputs and issued no warnings. The table gives median ± MAD in milliseconds over nine alternating pairs after warmup. Both sides produced 11,974 C bytes and 33,432 executable bytes. Peak resident memory for checking 4,000 bindings moved from 2,785,280 to 2,768,896 bytes. The first integer runtime sample on each side exceeded its median (20.61 ms and 14.53 ms).
+
+| Workload | 0.99.53 | 0.99.54 |
+|---|---:|---:|
+| Check 500 | 1.9872 ± 0.0483 | 1.9852 ± 0.1157 |
+| Check 1,000 | 2.2574 ± 0.0522 | 2.2762 ± 0.0868 |
+| Check 2,000 | 2.8566 ± 0.0622 | 2.9263 ± 0.0484 |
+| Check 4,000 | 4.0324 ± 0.1469 | 4.1425 ± 0.0678 |
+| Format 4,000 | 12.3716 ± 0.1479 | 12.3588 ± 0.1139 |
+| Native build | 34.6948 ± 0.1937 | 34.7120 ± 0.2035 |
+| Integer runtime | 9.6628 ± 0.0914 | 9.6931 ± 0.2091 |
+
+Single monotonic wall times were 296.25 s for tagged verification, 403.99 s for candidate `make sanitize`, 315.60 s for the following `make verify` and 2.16 s for `make bench`. All three suites reported the same three existing memcpy macro redefinition warnings. Both candidate runs matched 300 programs and 20 rejections across build profiles.
+
+The regression, compatibility replay, platform comparisons, formatting and example checks took 3.65 s together on both drivers. Run `python3 -B tests/float_math.py build/arnie` and repeat with build/bootstrap. Each driver ran seven isolated programs to check runtime discovery and compared 104 cases in sanitized generated C with platform math. The checks require exact signed zeros and absence on failure. Other results use relative tolerance 2e−15 with no absolute allowance.
+
 ## 0.99.53 Float bit conversion
 
 For [float bit conversion](./history.html#09953--float-bit-conversion), build v0.99.52 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The workloads measure compiler costs and integer execution. They do not measure conversion throughput.
