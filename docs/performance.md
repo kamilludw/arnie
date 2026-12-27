@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.41 Unconditional true loops
+
+The bare loop control printed 42 on both v0.99.40 drivers. Adding AFFIRMATIVE gave E022 on ANSWER in the unchanged regression from fe73ba6. At e75b693 both drivers passed under default and compatibility names. The [loop checks](./history.html#09941--unconditional-true-loops), replay and example took 1.29 s together. The generated C retains the explicit break target and drops the impossible condition exit. Coverage still records the true and false points.
+
+Seven CRLF cases per driver took 0.52 s, including signed integer boundaries and unchanged diagnostics for other conditions. Comparing four formatted examples and three unaffected C outputs per driver took 0.10 s. A separate 1.44 s comparison exercised match arm exits and nested breaks with sanitized drivers and tagged controls.
+
+On Darwin arm64 under `caffeinate -i`, `make verify` in the v0.99.40 archive took 314.94 s. At 11414da `make sanitize` took 393.64 s and the subsequent `make verify` took 297.44 s. Each passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. Profile comparisons matched 286 programs on the tag and 287 on the candidate, with 19 rejections each. These single monotonic wall times include builds and shared host activity.
+
+On Apple Clang 21, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.18 s. The table shows medians ± MAD in milliseconds across nine alternating pairs after warmup.
+
+| Workload | 0.99.40 | 0.99.41 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9966 ± 0.0378 | 4.0511 ± 0.0713 |
+| Format 4,000 bindings | 12.0752 ± 0.1871 | 11.9130 ± 0.1600 |
+| Native build | 34.3062 ± 0.2009 | 34.3700 ± 0.2168 |
+| Run recurrence | 9.5976 ± 0.1328 | 9.6205 ± 0.2632 |
+
+Both runs produced the expected answer, 10,657 bytes of generated C and 33,432-byte executables. Check doubling ratios were 1.379 and 1.432. Check peak RSS was unchanged and execution peak RSS fell by 16,384 bytes. The slowest recurrence samples were 21.1995 and 14.7625 ms. Review of build/performance.json confirmed both compiler hashes and all medians and MADs. No timing or memory warnings. These workloads do not measure the cost of literal true loops specifically.
+
 ## 0.99.40 Compound optional proofs
 
 On both v0.99.39 drivers, nested checks printed 42, −1 and −1. The unchanged regression from b8d4f3c failed with E010 at the first factor when the checks were combined. Both drivers at 5ce7f79 passed that script under default and compatibility names. The script, [compound checks](./history.html#09940--compound-optional-proofs), assertion tests and example checks took 3.48 s together. A separate 6.18 s truth-table comparison tried 1,440 conditions per driver using two optionals, a boolean and negation. All 193 accepted reads per driver were safe. The checker deliberately omits proofs that require reasoning about alternative ways a condition could succeed.
