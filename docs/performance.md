@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.36 File-local runtime diagnostics
+
+Both tagged v0.99.35 drivers accepted the fixture from ac6a7c6, printed 5 and exited 1 with `line 8: division by zero`. The [unchanged check](./history.html#09936-file-local-runtime-diagnostics) now requires `./LIB/divide.arn:3:18: division by zero`. A first sanitizer run stopped after 221.50 s because vendoring changed generated paths. The locked dependency test at 03a6b51 isolated the difference. The fix at 97221d5 uses the logical module directory.
+
+With the fix, the history checks and example output comparisons, formatter checks, the overflow exercise from the guide, the 0.74.0 vendoring replay and a generated C probe took 10.94 s together across both drivers. For the probe, use a DATA.INNER import with an empty sibling source and a filename containing UTF-8, a double quote and a percent sign. Compile each emitted program with `cc -std=c17 -fsanitize=address,undefined -fno-sanitize-recover=all`. Division by zero, byte indexing and list indexing each produced just the expected diagnostic at 3:18 and exited 1.
+
+On Darwin arm64, extract `git archive v0.99.35` into build/prior and run `make verify` there (310.26 s). At 97221d5, `make sanitize` took 374.70 s and the following `make verify` took 280.91 s. Both matched 282 programs and 19 rejections across profiles, one program more than the tag. All three suites passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. These are single monotonic wall times under `caffeinate -i` including builds and shared host activity.
+
+On Apple Clang 21, `make bench BASELINE="$PWD/build/prior/build/arnie"` took 2.08 s. The nine alternating pairs in build/performance.json gave these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.35 | 0.99.36 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9880 ± 0.0758 | 4.0142 ± 0.0417 |
+| Format 4,000 bindings | 10.8356 ± 0.0874 | 10.7155 ± 0.2977 |
+| Native build | 34.5336 ± 0.2210 | 34.8935 ± 0.2962 |
+| Run recurrence | 9.6367 ± 0.0872 | 9.5758 ± 0.1338 |
+
+Both outputs validated. Generated C grew from 10,512 to 10,657 bytes. Executables stayed at 33,432 bytes. The final doubling ratios were 1.404 and 1.355. No timing warnings appeared. The slowest runtime samples were 20.2805 and 14.6968 ms. These single-file workloads omit the multi-file table and failure path.
+
 ## 0.99.35 Password hashing and verification
 
 Both v0.99.34 drivers printed AFFIRMATIVE for a bytes.baseDecode control and rejected bytes.passwordHash at 2:30 with E004 in 0b266ee. At 07ed16a, the [history checks](./history.html#09935-password-hashing-and-verification), formatter checks and output comparisons with tests/output/password.txt took 8.39 s together across both drivers. Generated ASan/UBSan programs reported zero live ARC bytes. Python hashlib reproduced the derived keys at 600,000 and 1,000,000 rounds. The tests also verify Python records, salt independence, platform failure and early rejection of excessive costs.
