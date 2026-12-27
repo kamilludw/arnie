@@ -129,6 +129,8 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         LIQUID METAL pos = begin + 1
         LIQUID METAL mapItem = removeSuffix(context, "[:]")
         WHAT IF THIS IS A DREAM pos == end - 1
+            WHAT IF THIS IS A DREAM mapItem == "!"
+                TAKE IT BACK input, "!"
             TAKE IT BACK list.append(code, instruction("map", mapItem, "", context)), context
         REPEAT pos < end - 1
             STAY HERE stop = boundary(u, pos, end - 1, ",")
