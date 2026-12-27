@@ -19,7 +19,8 @@ static size_t list_copied_bytes, list_capacity_changes;
 
 static void arcList(List a, int retain) {
     Storage *s = a.store;
-    if (!s) return;
+    // Static scalar literals have zero references and never qualify for in-place updates.
+    if (!s || !s->refs) return;
     if (retain) {
         if (s->refs++ == SIZE_MAX) abort();
     } else if (!--s->refs) {

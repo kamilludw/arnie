@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.46.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.46.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/constant_lists.py build/arnie
+	python3 tests/constant_lists.py build/bootstrap
+	build/arnie fmt examples/collections/reuse.arn --check
+	build/arnie run examples/collections/reuse.arn | cmp - tests/output/reuse.txt
+	build/bootstrap run examples/collections/reuse.arn | cmp - tests/output/reuse.txt
 	sh tests/milestones/0.99.45.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.45.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/large_literals.py build/arnie

@@ -37,7 +37,7 @@ static bool scalar_list(Value *a) {
         if (scalar_item(false) != type) type = VOID;
         ++n;
     }
-    bool eligible = type != VOID && n >= 64 && take("]");
+    bool eligible = type != VOID && (current || n >= 64) && take("]");
     cur = start;
     if (!eligible) return false;
 
@@ -49,10 +49,18 @@ static bool scalar_list(Value *a) {
         if (i%16 == 15) emit("\n");
     }
     take("]");
-    emit("};\nList v%d = list_copy((List){0},0,0,%zu,sizeof items%d[0],%d);\n",
-         a->id,n,a->id,type);
-    emit("memcpy(v%d.store->items,items%d,sizeof items%d);\n",a->id,a->id,a->id);
-    emit("v%d.length = v%d.store->used = %zu;\n",a->id,a->id,n);
+    emit("};\n");
+    if (current) {
+        // Zero references keep this site's scalar storage immutable across calls.
+        emit("static Storage store%d = {0,%zu,%zu,sizeof items%d[0],%d,(unsigned char *)items%d};\n",
+             a->id,n,n,a->id,type,a->id);
+        emit("List v%d = {&store%d,%zu};\n",a->id,a->id,n);
+    } else {
+        emit("List v%d = list_copy((List){0},0,0,%zu,sizeof items%d[0],%d);\n",
+             a->id,n,a->id,type);
+        emit("memcpy(v%d.store->items,items%d,sizeof items%d);\n",a->id,a->id,a->id);
+        emit("v%d.length = v%d.store->used = %zu;\n",a->id,a->id,n);
+    }
     temporary(*a);
     return true;
 }
