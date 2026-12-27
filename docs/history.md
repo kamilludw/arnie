@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.54 · Float math functions
+
+[Measure an angle and find a cube root](./guide.html#measure-an-angle-and-find-a-cube-root) on the mixed compiler and bootstrap. The pure calls `float.atan2(Y, X)`, `float.asin`, `float.acos`, `float.atan`, `float.tan`, `float.pow` and `float.cbrt` return `float?`. Angles use radians. Domain errors, nonfinite inputs and overflow yield `NO CHANCE`. The host math library determines the last bits. Existing calls and the [native compatibility proposal](./spec.html#release-candidate-one) remain unchanged. Public IR and independent builds omit these calls.
+
+Run `make`, `sh tests/milestones/0.99.54.sh "$PWD/build/arnie"`, `python3 -B tests/float_math.py build/arnie` and `build/arnie run examples/numeric/float_math.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09954-float-math-functions).
+
 ## 0.99.53 · Float bit conversion
 
 [Inspect float bits](./guide.html#inspect-float-bits) with `float.toBits` and restore them with `float.fromBits` on the mixed compiler and bootstrap. Both pure calls preserve signed zeros, infinities and NaN payloads. Integers with bit 63 set are negative and cannot be written as a single unsigned field. Numeric conversions and [native compatibility contracts](./spec.html#release-candidate-one) remain unchanged. Public IR and independent builds omit both calls.

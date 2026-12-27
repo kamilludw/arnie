@@ -545,9 +545,15 @@ In the mixed compiler and bootstrap these built-ins are pure. Arguments must hav
 | `float.sqrt(X)` | float? | Nonnegative input. Preserve negative zero. |
 | `float.log(X)`, `float.exp(X)` | float? | Natural logarithm requires positive input. Exponential accepts any finite input. |
 | `float.sin(X)`, `float.cos(X)` | float? | Radians. Sine preserves signed zero. |
+| `float.asin(X)`, `float.acos(X)` | float? | Require −1 ≤ X ≤ 1. Return radians in [−π/2, π/2] and [0, π], respectively. Arcsine preserves signed zero. |
+| `float.atan(X)` | float? | Principal arctangent in radians, from −π/2 to π/2. Preserve signed zero. |
+| `float.atan2(Y, X)` | float? | Angle of (X, Y) in [−π, π] radians. For Y equal to ±0, return ±π when X has a negative sign, including −0, and ±0 otherwise. |
+| `float.tan(X)` | float? | Tangent of X radians. Preserve signed zero. Use the represented angle even near odd multiples of π/2. |
+| `float.pow(X, Y)` | float? | X raised to Y. Reject negative bases with nonintegral exponents and either zero with a negative exponent. Any finite base to either zero gives 1. A negative zero base retains its sign for positive odd integer exponents. |
+| `float.cbrt(X)` | float? | Real cube root, including negative values. Preserve signed zero. |
 | `float.hypot(X, Y)` | float? | Euclidean length, positive zero at the origin. |
 
-X and Y are floats. Absolute value and rounding propagate NaN and accept infinities. All float? math calls reject nonfinite inputs and nonfinite results, including overflow. Finite underflow results, including zero, are valid. Tests compare exact conversions, rounding and signed zeros exactly. For nontrivial square roots and transcendental reference vectors the tolerance is relative error at most 2e−15 with no absolute allowance. The host C math library determines the last bits. Public IR and the independent compiler omit these new calls.
+X and Y are floats. Absolute value and rounding propagate NaN and accept infinities. All float? math calls reject nonfinite inputs and nonfinite results, including overflow. Finite underflow results, including zero, are valid. Tests compare exact conversions, rounding and signed zeros exactly. For nontrivial roots, powers and trigonometric, logarithmic and exponential reference vectors the tolerance is relative error at most 2e−15 with no absolute allowance. The host C math library determines the last bits. Public IR and the independent compiler omit these new calls.
 
 Printing and the pure call `string.fromFloat(X)` use C-locale `%.17g` for finite values, preserving negative zero as `-0`. Special values print as `inf`, `-inf` or `nan`. Output can include an exponent or omit the decimal point.
 
