@@ -34,6 +34,48 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [numeric string keys](./history.html#09963--numeric-string-keys), extract v0.99.62 under build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. Those workloads omit table lookups. Run `python3 -B tests/numeric_keys.py build/arnie` and repeat with build/bootstrap for probe counts and sanitizer checks.
 
+The 1,000-key insertion test went from 31,883 probes and a longest search of 206 buckets to 5,016 and 16 on both drivers. For the original cycle workload run `ARNIE_NAMES=compat python3 tests/map_cycles.py build/arnie`. At 1,000, 10,000 and 100,000 keys its longest searches fell from 206, 206 and 639 to 16, 28 and 32. At 100,000 keys total probes fell from 24,937,984 to 4,942,955. The program checks deletions, replacements, lookups and iteration against ordered dictionaries.
+
+The new test counts searches inspecting 1, 2–4, 5–16 or more than 16 buckets, including reindexing. It runs at 1,023–1,025 and 4,095–4,097 keys, checking every output byte and zero live ARC bytes after cleanup. The table shows searches longer than 16 immediately before, at and after the larger capacity boundary. The last column gives the longest search over all six sizes. The ordinary keys use a fixed seed and an `item-` prefix with hexadecimal suffixes.
+
+| Workload | 0.99.62 over 16 | 0.99.63 over 16 | Maximum before → after |
+|---|---:|---:|---:|
+| Map decimal | 2,326 / 2,330 / 2,682 | 0 / 0 / 0 | 206 → 16 |
+| Map padded | 2,745 / 2,749 / 3,013 | 2 / 2 / 2 | 251 → 18 |
+| Map ordinary | 6 / 6 / 6 | 6 / 6 / 6 | 19 → 19 |
+| Set decimal | 3,051 / 3,056 / 3,409 | 0 / 0 / 0 | 206 → 16 |
+| Set padded | 3,678 / 3,683 / 3,948 | 3 / 3 / 3 | 251 → 18 |
+| Set ordinary | 9 / 9 / 9 | 9 / 9 / 9 | 19 → 19 |
+
+The tagged compiler fails the new probe budgets for all decimal and eight-digit padded runs. Both versions agree on every ordinary histogram. Only a leading ASCII digit selects extra mixing. Prefixed sequences like `item-{I}` keep their previous distribution and can still cluster. The measured limits are regression checks for these data sets.
+
+At 50f0d66 on Darwin arm64 with Apple Clang 21, the standard benchmark and additional paired runs validated every result. Values below are medians ± MAD in milliseconds from nine alternating pairs after warmup. The standard harness reported no warnings.
+
+| Workload | 0.99.62 | 0.99.63 |
+|---|---:|---:|
+| Check 500 | 2.0189 ± 0.0759 | 2.0753 ± 0.1573 |
+| Check 1,000 | 2.3044 ± 0.0681 | 2.2873 ± 0.0473 |
+| Check 2,000 | 2.8460 ± 0.0829 | 2.8483 ± 0.1111 |
+| Check 4,000 | 4.0838 ± 0.0610 | 4.0998 ± 0.0739 |
+| Format 4,000 | 12.4259 ± 0.1348 | 12.5598 ± 0.2236 |
+| Native build | 35.6815 ± 0.2748 | 36.1919 ± 0.3350 |
+| Integer runtime | 10.0275 ± 0.0667 | 10.0772 ± 0.1269 |
+| Original map pair, 1,000 | 1.614 ± 0.077 | 1.512 ± 0.065 |
+| Original map pair, 10,000 | 2.254 ± 0.093 | 2.043 ± 0.067 |
+| Original map pair, 100,000 | 19.129 ± 0.381 | 9.564 ± 0.133 |
+| Map decimal, 100,000 | 35.288 ± 0.185 | 24.813 ± 0.215 |
+| Map padded, 100,000 | 32.347 ± 0.489 | 25.155 ± 0.270 |
+| Map ordinary, 100,000 | 30.325 ± 0.807 | 30.462 ± 0.426 |
+| Set decimal, 100,000 | 25.386 ± 0.350 | 13.939 ± 0.225 |
+| Set padded, 100,000 | 22.255 ± 0.294 | 14.438 ± 0.294 |
+| Set ordinary, 100,000 | 18.515 ± 0.226 | 18.965 ± 0.099 |
+
+Run `ARNIE_NAMES=compat python3 tests/map_pair.py build/base/build/arnie build/arnie` for the original insertion and lookup timings. For the last six rows, build each program in tests/numeric_keys.py with `--release` without instrumentation. Extend each key sequence to 100,000 entries starting at zero and write the newline-separated keys without a final newline to `keys`. Time the process with captured output, checking the same ordered output and empty stderr after each run. The ordinary map and set medians rose by 0.14 and 0.45 ms. Neither increase crossed the review thresholds. These times include startup, file input, splitting, table operations and printing. They cannot isolate hashing cost or predict speedups for other workloads.
+
+Both compilers emitted 12,229 C bytes and 33,432 executable bytes for the integer loop. Peak resident bytes stayed at 2,818,048 for checking 4,000 bindings and changed from 1,474,560 to 1,458,176 for execution. The highest runtime samples were 10.64 and 10.58 ms.
+
+Single monotonic wall times were 378.38 s for tagged verification, 358.77 s for `make sanitize`, 305.23 s for the following `make verify`, 2.12 s for `make bench` and 1.75 s for the seven new test-recent commands run separately. The original map pairs took 1.46 s and the additional pairs took 3.91 s including compilation. Both candidate suites matched 309 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.62 PNG input compatibility
 
 For [PNG input compatibility](./history.html#09962--png-input-compatibility), extract v0.99.61 into build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads do not decode PNGs. Run `python3 -B tests/png.py build/arnie` and repeat with build/bootstrap for exact RGBA output, malformed chunks, wire budgets and a 4,096 × 4,096 indexed image with zero live ARC bytes after cleanup.
