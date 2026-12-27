@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.37 Directory reader errors
+
+Both tagged v0.99.36 drivers reported Read on a directory and its symlink in 3e656b3. The empty file reached EOF and the missing file gave Open. At f6246f9 the [history checks](./history.html#09937-directory-reader-errors), formatter and example output checks took 0.74 s together. Both drivers reported Open for both directory cases. The generated ASan/UBSan probe replaces the symlink after fopen, verifies the descriptor was closed before the next open and checks that the callback was skipped and handle 1 remained available. The regression, probe, tests/lines.py and tests/live_streams.py together took 2.47 s across both drivers. The line test now injects a transfer fault with ioFixture to check Read through close.
+
+With each sanitizer-built driver at d66a2b1, build a program that opens a directory symlink 4,096 times, checks Open each time and then opens and closes a symlink to an empty file. Run the program with `ulimit -n 64`. Both returned handle 1 and closed successfully (0.41 s together including formatting and builds).
+
+On Darwin arm64 extract `git archive v0.99.36` under build/prior and run `make verify` there (264.32 s). At d66a2b1, `make sanitize` took 383.74 s and the subsequent `make verify` took 281.33 s. Both matched 283 programs and 19 rejections across profiles, one program more than the tag. All three suites passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. These are single monotonic wall times under `caffeinate -i` including builds and shared host activity.
+
+On Apple Clang 21 at d66a2b1, `make bench BASELINE="$PWD/build/prior/build/arnie"` took 2.09 s. The nine alternating pairs in build/performance.json gave these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.36 | 0.99.37 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9585 ± 0.0614 | 3.9513 ± 0.0757 |
+| Format 4,000 bindings | 11.1120 ± 0.1102 | 11.0640 ± 0.1437 |
+| Native build | 34.8298 ± 0.2996 | 34.8932 ± 0.1475 |
+| Run recurrence | 9.6226 ± 0.1300 | 9.6914 ± 0.2299 |
+
+Both outputs validated. Generated C stayed at 10,657 bytes and executables at 33,432 bytes. The final doubling ratios were 1.399 and 1.409. There were no timing warnings. The slowest runtime samples were 20.2902 and 14.4397 ms. These workloads omit reader opens and cannot measure their cost.
+
 ## 0.99.36 File-local runtime diagnostics
 
 Both tagged v0.99.35 drivers accepted the fixture from ac6a7c6, printed 5 and exited 1 with `line 8: division by zero`. The [unchanged check](./history.html#09936-file-local-runtime-diagnostics) now requires `./LIB/divide.arn:3:18: division by zero`. A first sanitizer run stopped after 221.50 s because vendoring changed generated paths. The locked dependency test at 03a6b51 isolated the difference. The fix at 97221d5 uses the logical module directory.
