@@ -30,6 +30,33 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.70 Constant table literals
+
+For [constant table literals](./history.html#09970--constant-table-literals), extract v0.99.69 into build/base and run `make verify` there. Run `make` in the candidate tree. Compare `sh tests/milestones/0.99.70.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.70.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The two functions test a string set and look up a string key in a map. Both versions print the same hit and miss results. Singleton growths fell from four to two and probes from eight to six.
+
+Run `python3 -B tests/constant_tables.py build/arnie` and repeat with build/bootstrap. Substituting either tagged driver reproduces the construction failures. These ASan and UBSan probes count new tables from empty inputs with an atomic counter because ARNIE_MAP_STATS runs tasks inline. Two tasks performing 100 iterations each went from 400 constructions to two, both threaded and inline. Loop tests dropped from 13 to six and returned tables from four to two. Dynamic entries kept all eight constructions and their effects. Checks include duplicate order, subsequent writes, escaped strings, numeric limits, purity, diagnostics and formatting.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/constant_table_pair.py build/base/build/arnie build/arnie`. The standard kernel uses no tables. Each additional release executable makes 262,144 calls with alternating keys and four entries. The dynamic control uses the argument as a set element. All three require a total of 131,072 and empty stderr. Timings include startup and setup. The table gives median ± MAD in milliseconds over nine alternating pairs after one warmup on Darwin arm64 with Apple Clang 21 at b2fe68a9.
+
+| Workload | 0.99.69 | 0.99.70 |
+|---|---:|---:|
+| Check 500 | 1.9959 ± 0.0772 | 1.9089 ± 0.0950 |
+| Check 1,000 | 2.2365 ± 0.0790 | 2.2990 ± 0.0618 |
+| Check 2,000 | 2.8402 ± 0.0909 | 2.9035 ± 0.0810 |
+| Check 4,000 | 4.0207 ± 0.0940 | 3.9775 ± 0.0679 |
+| Format 4,000 | 12.3939 ± 0.1496 | 12.5359 ± 0.3629 |
+| Native build | 35.7953 ± 0.4633 | 35.1875 ± 0.2463 |
+| Integer runtime | 9.6823 ± 0.1491 | 9.6601 ± 0.2304 |
+| Set membership | 20.8130 ± 0.8459 | 3.5221 ± 0.0471 |
+| Map lookup | 20.1077 ± 0.5217 | 3.7935 ± 0.1265 |
+| Dynamic set | 20.0195 ± 0.3508 | 20.2297 ± 0.2667 |
+
+Early integer samples were slower on both sides. The constant table timings did not overlap across versions. The dynamic set timings overlapped. Neither benchmark raised a regression warning. Reuse retains one table per reached site until process exit and can require copying on updates. These small single-thread timings do not measure contention, frequent writes or the memory cost of large tables.
+
+Compiler bytes rose from 2,019,656 to 2,020,120. The kernel stayed at 12,229 generated C bytes and 33,432 native bytes. Peak resident bytes changed from 2,818,048 to 2,834,432 for checking 4,000 bindings and from 1,474,560 to 1,458,176 at runtime. The final check doubling ratio moved from 1.416 to 1.370.
+
+Single monotonic wall times were 344.43 s for tagged verification, 418.42 s for `make sanitize`, 369.59 s for the following `make verify`, 1.76 s for the seven new test-recent commands separately, 2.13 s for `make bench` and 2.30 s for the table pairs including compilation. Both candidate suites matched 316 programs and 20 rejections across profiles, up one program from the tag. All three suites emitted the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.69 Integer set lookup
 
 For [integer set lookup](./history.html#09969--integer-set-lookup), extract v0.99.68 into build/base and run `make verify` there. In the candidate checkout run `make` and compare `sh tests/milestones/0.99.69.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.69.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged compilers produced the expected AFFIRMATIVE and NEGATIVE but allocated three strings for a singleton, one hit and one miss. Both candidates allocated zero.
