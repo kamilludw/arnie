@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.43 Root project tests
+
+Both native v0.99.42 drivers passed the directory fixture before adding arnie.mod. With the manifest both rejected [the same project](./history.html#09943--root-project-tests) with E007 in the unchanged b806e19 regression. At 516d180 the default and compatibility replays, project example and tests/root_tests.py together took 2.98 s on both drivers. The checks include 128 selected files, rejection at 129, nested module formatting, direct invocation, assets, output aliases and unchanged production C and cache hits after test edits.
+
+On Darwin arm64 under `caffeinate -i`, `make verify` in the tagged archive took 307.96 s. With candidate compiler sources from ed73f85, `make sanitize` took 411.15 s and the subsequent `make verify` took 330.46 s. The suite included the boundary checks added in 516d180. All passed 77 unit tests and reported three existing probe.c warnings about redefining memcpy. Profile comparisons matched 288 programs and 19 rejections on the tag and 289 programs and 20 rejections on the candidate. The additional test file cannot serve as a production build operand. These single monotonic wall times include build and shared host activity.
+
+On Apple Clang 21, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.18 s. Values are medians ± MAD in milliseconds over nine alternating pairs after warmup.
+
+| Workload | 0.99.42 | 0.99.43 |
+|---|---:|---:|
+| Check 4,000 bindings | 3.9950 ± 0.0287 | 4.1265 ± 0.0773 |
+| Format 4,000 bindings | 12.3781 ± 0.0998 | 12.3579 ± 0.2665 |
+| Native build | 34.2196 ± 0.2261 | 34.2384 ± 0.0926 |
+| Run recurrence | 9.6730 ± 0.1995 | 9.6465 ± 0.2483 |
+
+Both validated outputs and produced 10,657 bytes of C and 33,432-byte executables. Check doubling ratios were 1.392 and 1.430. Peak RSS fell by 32,768 bytes for checking and 16,384 bytes for execution. Both runtime series had slow early samples. The raw report had no timing warnings. These workloads omit project discovery and establish no speedup.
+
 ## 0.99.42 Pure interface implementations
 
 Both v0.99.41 drivers accepted pure-only and effectful-only controls. The [silent sink](./history.html#09942--pure-interface-implementations) regression from 8c5d1ab produced E017 at the pure WRITE on both. At ce12d86 both drivers passed the unchanged script under default and compatibility names plus `python3 tests/interface_effects.py` with each compiler in 1.44 s total. Generated C under ASan and UBSan evaluated the receiver before the argument and finished with zero live ARC allocations.
