@@ -1,7 +1,9 @@
 // Sets use map storage. Each table has one element type, so native integer
 // bytes and the original string or bytes buffer suffice as private keys.
 static Map set_add(Map a, String *key, void *item, size_t width, int type) {
-    if (!map_find(a,(MapKey){.text=key})) return map_put(a,key,item,width,type);
+    MapKey k = {.text=key};
+    size_t hash = map_hash(k,0);
+    if (!map_search(a,k,hash)) return map_update_hashed(a,k,item,width,type,0,0,hash);
     arcMap(a,1);
     return a;
 }

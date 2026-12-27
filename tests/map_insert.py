@@ -70,7 +70,9 @@ static void check(int set) {
 int main(void) {
     if (program()) return 2;
     check(0);
+    assert(!arc_live && !arc_bytes);
     check(1);
+    assert(!arc_live && !arc_bytes);
 }
 """
 

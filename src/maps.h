@@ -37,9 +37,9 @@ static uint64_t map_mix(uint64_t x) {
     return x ^ (x >> 31);
 }
 
-static size_t map_bucket(Table *s, MapKey key) {
-    size_t hash = 5381, mask = 2*s->capacity-1;
-    if (s->integers) {
+static size_t map_hash(MapKey key, int integers) {
+    size_t hash = 5381;
+    if (integers) {
         hash = map_mix((uint64_t)key.number);
     } else {
         for (size_t i=0; i<key.text->length; ++i)
@@ -48,6 +48,11 @@ static size_t map_bucket(Table *s, MapKey key) {
         if (key.text->length && key.text->bytes[0] >= '0' && key.text->bytes[0] <= '9')
             hash = map_mix(hash);
     }
+    return hash;
+}
+
+static size_t map_bucket(Table *s, MapKey key, size_t hash) {
+    size_t mask = 2*s->capacity-1;
     size_t b = hash & mask;
     while (s->slots[b]) {
         MapKey stored = s->keys[s->slots[b]-1];
@@ -58,10 +63,14 @@ static size_t map_bucket(Table *s, MapKey key) {
     return b;
 }
 
-static size_t map_find(Map m, MapKey key) {
+static size_t map_search(Map m, MapKey key, size_t hash) {
     if (!m.length) return 0;
-    size_t pos = m.store->slots[map_bucket(m.store,key)];
+    size_t pos = m.store->slots[map_bucket(m.store,key,hash)];
     return pos <= (size_t)m.length ? pos : 0;
+}
+
+static size_t map_find(Map m, MapKey key) {
+    return m.length ? map_search(m,key,map_hash(key,m.store->integers)) : 0;
 }
 
 static int map_get(Map m, MapKey key, void *out) {
@@ -71,25 +80,44 @@ static int map_get(Map m, MapKey key, void *out) {
 }
 
 // IR: maps
-static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type, int integers) {
+// Above four entries, keep text hashes in dense order after the buckets.
+// The first growth seeds the cache. Integer mixing costs constant time.
+static size_t map_words(size_t capacity, size_t width, int integers) {
+    size_t words = !integers && capacity > 4 ? 3 : 2;
     if (capacity > SIZE_MAX/width || capacity > SIZE_MAX/sizeof(MapKey) ||
-        capacity > SIZE_MAX/sizeof(size_t)/2) abort();
+        capacity > SIZE_MAX/sizeof(size_t)/words) abort();
+    return capacity*words;
+}
+
+static size_t map_stored(Table *s, size_t i) {
+    if (!s->integers && s->capacity > 4) return s->slots[2*s->capacity+i];
+    return map_hash(s->keys[i],s->integers);
+}
+
+static void map_index(Table *s, size_t i, size_t hash) {
+    if (!s->integers && s->capacity > 4) s->slots[2*s->capacity+i] = hash;
+    s->slots[map_bucket(s,s->keys[i],hash)] = i+1;
+}
+
+static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type, int integers) {
+    size_t words = map_words(capacity,width,integers);
     if (!m.store || capacity > m.store->capacity) map_growth();
     Table *s = malloc(sizeof *s);
     if (!s) abort();
     size_t count = (size_t)m.length - (skip != 0);
     *s = (Table){1,count,capacity,width,type,integers,malloc(capacity*sizeof(MapKey)),
-                 malloc(capacity*width),calloc(2*capacity,sizeof(size_t))};
+                 malloc(capacity*width),calloc(words,sizeof(size_t))};
     if (!s->keys || !s->items || !s->slots) abort();
     size_t prefix = skip ? skip-1 : count;
     if (prefix) memcpy(s->items,m.store->items,prefix*width);
     if (prefix < count)
         memcpy(s->items+prefix*width,m.store->items+skip*width,(count-prefix)*width);
     for (size_t i=0; i<s->used; ++i) {
-        MapKey key = s->keys[i] = m.store->keys[i+(i>=prefix)];
+        size_t old = i+(i>=prefix);
+        MapKey key = s->keys[i] = m.store->keys[old];
         if (!integers) arc(key.text,1);
         element_arc(type,s->items+i*width,1);
-        s->slots[map_bucket(s,key)] = i+1;
+        map_index(s,i,map_stored(m.store,old));
     }
     return (Map){s,(int64_t)count};
 }
@@ -105,13 +133,37 @@ static Map map_delete(Map m, MapKey key) {
     return map_copy(m,pos,s->capacity,s->width,s->type,s->integers);
 }
 
-static Map map_update(Map m, MapKey key, void *item, size_t width, int type, int integers, int replace) {
-    size_t pos = map_find(m,key);
+// IR: maps
+// Unique full tables keep ownership of the dense arrays. An incoming
+// item can point into the old value array, so preserve its byte offset.
+static void *map_grow(Table *s, void *item) {
+    if (s->capacity > SIZE_MAX/2) abort();
+    size_t capacity = 2*s->capacity;
+    size_t words = map_words(capacity,s->width,s->integers);
+    uintptr_t offset = (uintptr_t)item - (uintptr_t)s->items;
+    s->keys = realloc(s->keys,capacity*sizeof(MapKey));
+    s->items = realloc(s->items,capacity*s->width);
+    if (!s->keys || !s->items) abort();
+    if (offset < s->used*s->width) item = s->items+offset;
+    Table old = *s;
+    s->slots = calloc(words,sizeof(size_t));
+    if (!s->slots) abort();
+    s->capacity = capacity;
+    for (size_t i=0; i<s->used; ++i) map_index(s,i,map_stored(&old,i));
+    free(old.slots);
+    map_growth();
+    return item;
+}
+
+static Map map_update_hashed(Map m, MapKey key, void *item, size_t width, int type,
+                             int integers, int replace, size_t hash) {
+    size_t pos = map_search(m,key,hash);
     if (!pos && m.length == INT64_MAX) abort();
     Table *s = m.store;
     // Replacement needs a dead input. Appending preserves its visible prefix.
     if (s && s->refs == 1 && s->used == (size_t)m.length &&
-        (pos ? replace : s->used < s->capacity)) {
+        (!pos || replace)) {
+        if (!pos && s->used == s->capacity) item = map_grow(s,item);
         arcMap(m,1);
     } else {
         size_t capacity = 4;
@@ -129,12 +181,16 @@ static Map map_update(Map m, MapKey key, void *item, size_t width, int type, int
     } else {
         if (!integers) arc(key.text,1);
         s->keys[s->used] = key;
+        map_index(s,s->used,hash);
         pos = ++s->used;
-        s->slots[map_bucket(s,key)] = pos;
         ++m.length;
     }
     memcpy(s->items+(pos-1)*width,item,width);
     return m;
+}
+
+static Map map_update(Map m, MapKey key, void *item, size_t width, int type, int integers, int replace) {
+    return map_update_hashed(m,key,item,width,type,integers,replace,map_hash(key,integers));
 }
 
 static Map map_put(Map m, String *key, void *item, size_t width, int type) {

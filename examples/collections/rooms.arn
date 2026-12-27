@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    LIQUID METAL ROOMS = {"a": 10, "i": 20, "q": 30, "y": 40}
+    STAY HERE MORNING = ROOMS
+    ROOMS = map.put(ROOMS, "e", 50)
+    ROOMS = map.put(ROOMS, "i", 25)
+    TALK TO THE HAND map.length(MORNING)
+    REPEAT CODE, ROOM in ROOMS
+        TALK TO THE HAND "{CODE} {ROOM}"
