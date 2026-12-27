@@ -122,7 +122,7 @@ static const char *jsonString(JsonReader *r, Map *keys) {
         if (c == 34) {
             String *s = jsonToken(r,b.data,b.used);
             if (!keys) break;
-            if (map_find(*keys,s)) {
+            if (map_find(*keys,(MapKey){.text=s})) {
                 r->pos = opening;
                 error = "duplicate key";
                 break;

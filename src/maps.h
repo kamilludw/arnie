@@ -1,11 +1,12 @@
 // IR: maps
 // Dense insertion order is independent of the linear-probing index.
 // Zero denotes a free bucket. Other entries are one-based dense positions.
+typedef union { String *text; int64_t number; } MapKey;
 typedef struct {
     RefCount refs;
     size_t used, capacity, width;
-    int type;
-    String **keys;
+    int type, integers;
+    MapKey *keys;
     unsigned char *items;
     size_t *slots;
 } Table;
@@ -20,7 +21,7 @@ static void arcMap(Map m, int retain) {
         while (s->used) {
             size_t i = --s->used;
             element_arc(s->type,s->items+i*s->width,0);
-            arc(s->keys[i],0);
+            if (!s->integers) arc(s->keys[i].text,0);
         }
         free(s->keys);
         free(s->items);
@@ -29,35 +30,49 @@ static void arcMap(Map m, int retain) {
     }
 }
 
-static size_t map_bucket(Table *s, String *key) {
+static size_t map_bucket(Table *s, MapKey key) {
     size_t hash = 5381, mask = 2*s->capacity-1;
-    for (size_t i=0; i<key->length; ++i) hash = hash*33 + (unsigned char)key->bytes[i];
+    if (s->integers) {
+        // Mix all 64 bits before masking, including for keys with a common low word.
+        uint64_t x = (uint64_t)key.number;
+        x = (x ^ (x >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
+        x = (x ^ (x >> 27)) * UINT64_C(0x94d049bb133111eb);
+        hash = x ^ (x >> 31);
+    } else {
+        for (size_t i=0; i<key.text->length; ++i)
+            hash = hash*33 + (unsigned char)key.text->bytes[i];
+    }
     size_t b = hash & mask;
-    while (s->slots[b] && !same(s->keys[s->slots[b]-1],key)) b = (b+1) & mask;
+    while (s->slots[b]) {
+        MapKey stored = s->keys[s->slots[b]-1];
+        if (s->integers ? stored.number == key.number : same(stored.text,key.text)) break;
+        b = (b+1) & mask;
+    }
     map_probe(((b-hash) & mask)+1);
     return b;
 }
 
-static size_t map_find(Map m, String *key) {
+static size_t map_find(Map m, MapKey key) {
     if (!m.length) return 0;
     size_t pos = m.store->slots[map_bucket(m.store,key)];
     return pos <= (size_t)m.length ? pos : 0;
 }
 
-static int map_get(Map m, String *key, void *out) {
+static int map_get(Map m, MapKey key, void *out) {
     size_t pos = map_find(m,key);
     if (pos) memcpy(out,m.store->items+(pos-1)*m.store->width,m.store->width);
     return pos != 0;
 }
 
-static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type) {
-    if (capacity > SIZE_MAX/width || capacity > SIZE_MAX/sizeof(String *) ||
+// IR: maps
+static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type, int integers) {
+    if (capacity > SIZE_MAX/width || capacity > SIZE_MAX/sizeof(MapKey) ||
         capacity > SIZE_MAX/sizeof(size_t)/2) abort();
     if (!m.store || capacity > m.store->capacity) map_growth();
     Table *s = malloc(sizeof *s);
     if (!s) abort();
     size_t count = (size_t)m.length - (skip != 0);
-    *s = (Table){1,count,capacity,width,type,malloc(capacity*sizeof(String *)),
+    *s = (Table){1,count,capacity,width,type,integers,malloc(capacity*sizeof(MapKey)),
                  malloc(capacity*width),calloc(2*capacity,sizeof(size_t))};
     if (!s->keys || !s->items || !s->slots) abort();
     size_t prefix = skip ? skip-1 : count;
@@ -65,15 +80,15 @@ static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type)
     if (prefix < count)
         memcpy(s->items+prefix*width,m.store->items+skip*width,(count-prefix)*width);
     for (size_t i=0; i<s->used; ++i) {
-        String *key = s->keys[i] = m.store->keys[i+(i>=prefix)];
-        arc(key,1);
+        MapKey key = s->keys[i] = m.store->keys[i+(i>=prefix)];
+        if (!integers) arc(key.text,1);
         element_arc(type,s->items+i*width,1);
         s->slots[map_bucket(s,key)] = i+1;
     }
     return (Map){s,(int64_t)count};
 }
 
-static Map map_delete(Map m, String *key) {
+static Map map_delete(Map m, MapKey key) {
     size_t pos = map_find(m,key);
     if (!pos) {
         arcMap(m,1);
@@ -81,10 +96,10 @@ static Map map_delete(Map m, String *key) {
     }
     if (m.length == 1) return (Map){0};
     Table *s = m.store;
-    return map_copy(m,pos,s->capacity,s->width,s->type);
+    return map_copy(m,pos,s->capacity,s->width,s->type,s->integers);
 }
 
-static Map map_update(Map m, String *key, void *item, size_t width, int type, int replace) {
+static Map map_update(Map m, MapKey key, void *item, size_t width, int type, int integers, int replace) {
     size_t pos = map_find(m,key);
     if (!pos && m.length == INT64_MAX) abort();
     Table *s = m.store;
@@ -98,7 +113,7 @@ static Map map_update(Map m, String *key, void *item, size_t width, int type, in
             if (capacity > SIZE_MAX/2) abort();
             capacity *= 2;
         }
-        m = map_copy(m,0,capacity,width,type);
+        m = map_copy(m,0,capacity,width,type,integers);
         s = m.store;
     }
     // A replacement can borrow the old value. Retain before dropping it.
@@ -106,7 +121,7 @@ static Map map_update(Map m, String *key, void *item, size_t width, int type, in
     if (pos) {
         element_arc(type,s->items+(pos-1)*width,0);
     } else {
-        arc(key,1);
+        if (!integers) arc(key.text,1);
         s->keys[s->used] = key;
         pos = ++s->used;
         s->slots[map_bucket(s,key)] = pos;
@@ -117,5 +132,5 @@ static Map map_update(Map m, String *key, void *item, size_t width, int type, in
 }
 
 static Map map_put(Map m, String *key, void *item, size_t width, int type) {
-    return map_update(m,key,item,width,type,0);
+    return map_update(m,(MapKey){.text=key},item,width,type,0,0);
 }

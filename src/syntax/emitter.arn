@@ -340,18 +340,18 @@ DO IT LEARN IT WELL emitMap(row: Instruction, base: int) void
         TALK TO THE HAND "{dest} = map_put({source},{key},&{cOperand(base + 2, t)},{info});"
         TAKE IT BACK
     WHAT IF THIS IS A DREAM row.op == "map.delete"
-        TALK TO THE HAND "{dest} = map_delete({source},{key});"
+        TALK TO THE HAND "{dest} = map_delete({source},(MapKey)\{.text={key}\});"
         TAKE IT BACK
     WHAT IF THIS IS A DREAM row.op == "map.length"
         TALK TO THE HAND "{dest} = {source}.length;"
         TAKE IT BACK
     # Stage the optional before overwriting the source cell.
     WHAT IF THIS IS A DREAM row.op == "map.get"
-        TALK TO THE HAND "\{ {cType(row.push)} found = \{0\}; found.Apresent = map_get({source},{key},&found.Avalue); {dest} = found; \}"
+        TALK TO THE HAND "\{ {cType(row.push)} found = \{0\}; found.Apresent = map_get({source},(MapKey)\{.text={key}\},&found.Avalue); {dest} = found; \}"
     I GUESS NOT
         TALK TO THE HAND "if ({index} < 0 || {index} >= {source}.length) abort();"
         WHAT IF THIS IS A DREAM row.op == "map.key"
-            TALK TO THE HAND "{dest} = {source}.store->keys[{index}];"
+            TALK TO THE HAND "{dest} = {source}.store->keys[{index}].text;"
         I GUESS NOT
             TALK TO THE HAND "{dest} = (({cType(t)} *){source}.store->items)[{index}];"
     TALK TO THE HAND arcCall(row.push, dest, "1")

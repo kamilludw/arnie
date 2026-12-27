@@ -49,8 +49,11 @@ static void write_type(FILE *out, Type t) {
     bool list = t >= LIST && t < MAP;
     if (list) t = list_element(t);
     bool map = t >= MAP;
-    if (map) t -= MAP;
-    fprintf(out,"\"%s%s",list ? "[" : "",map ? "{string: " : "");
+    fprintf(out,"\"%s",list ? "[" : "");
+    if (map) {
+        fprintf(out,"{%s: ",type_name(map_key(t)));
+        t = map_value(t);
+    }
     if (t >= RECORD && t != io_error) {
         const char *owner = symbol_module(records[t-RECORD].decl);
         if (strcmp(owner,".")) fprintf(out,"%s.",owner);

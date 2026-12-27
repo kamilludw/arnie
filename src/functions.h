@@ -276,22 +276,23 @@ static bool interface_type(Type t) {
 
 static Type parse_type(bool result) {
     bool list = take("[");
+    Type key = VOID;
     bool map = take("{");
     if (map) {
-        Type key = scalar_type();
+        key = scalar_type();
         if (!list && key < FLOAT && take("}")) {
             if (take("?")) fail(17,"optional sets are unsupported");
             return SET+key;
         }
-        if (key != STR || !take(":")) fail(17,"expected set element or string map key type");
+        if ((key != STR && key != INT) || !take(":")) fail(17,"expected set element or string or int map key type");
     }
     Type t = scalar_type();
     if (t == VOID && (capital() || qualified_type())) t = record_type();
     if (interface_type(t) && (list || map || take("?"))) fail(17,"expected a concrete element type");
     if (map) {
         if (t == VOID || (t >= RECORD && records[t-RECORD].enumeration) || !take("}") || take("?"))
-            fail(17,"expected {string: T} with scalar or record values");
-        t += MAP;
+            fail(17,"expected {string: T} or {int: T} with scalar or record values");
+        t += key == INT ? INT_MAP : MAP;
     }
     if (list) {
         if (t == VOID || !take("]") || take("?")) fail(17,"expected [T] with scalar, record, enum or map elements");

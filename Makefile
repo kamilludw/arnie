@@ -61,7 +61,7 @@ build/bootstrap: src/frozen.py src/provenance.py tools/migrate_names.py src/bind
 	awk -v chunks=25 -f src/embed.awk src/fixtures.h > build/fixtures.inc
 	awk -f src/embed.awk src/io.h > build/io.inc
 	awk -f src/embed.awk src/map_stats.h > build/map_stats.inc
-	awk -f src/embed.awk src/maps.h > build/maps.inc
+	awk -v chunks=32 -f src/embed.awk src/maps.h > build/maps.inc
 	awk -f src/embed.awk src/sets.h > build/sets.inc
 	awk -f src/embed.awk src/order.h > build/order.inc
 	awk -v chunks=25 -f src/embed.awk src/task_trace.h > build/task_trace.inc
@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.57.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.57.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/integer_maps.py build/arnie
+	python3 -B tests/integer_maps.py build/bootstrap
+	build/arnie fmt examples/collections/stations.arn --check
+	build/arnie run examples/collections/stations.arn | cmp - tests/output/stations.txt
+	build/bootstrap run examples/collections/stations.arn | cmp - tests/output/stations.txt
 	sh tests/milestones/0.99.56.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.56.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/string_order.py build/arnie

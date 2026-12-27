@@ -551,9 +551,12 @@ static void name(char *buf) { identifier(buf,false,false); }
 typedef int Type;
 // Optional T is encoded as -1-T. void? is reserved for untyped absence.
 enum { INT, BOOL, STR, BYTES, FLOAT, VOID, RECORD, LIST = 1<<28, MAP_LIST = LIST+LIST/2,
-       MAP = 1<<29, SET = MAP+LIST, CALLBACK = 1<<30, ABSENT = -1-VOID };
-// Reserve the upper half of the list range for string maps. The low bits
-// identify the value type, including nominal types in imported modules.
+       MAP = 1<<29, INT_MAP = MAP+LIST/4, SET = MAP+LIST, CALLBACK = 1<<30, ABSENT = -1-VOID };
+// The map offset survives conversion to a list element. Bit 26 selects
+// integer keys, leaving the low bits for scalar and nominal value types.
+static Type map_key(Type t) { return t >= INT_MAP ? INT : STR; }
+static Type map_value(Type t) { return t - (t >= INT_MAP ? INT_MAP : MAP); }
+static const char *key_field(Type key) { return key == INT ? "number" : "text"; }
 static Type list_type(Type item) { return item >= MAP ? MAP_LIST+(item-MAP) : LIST+item; }
 static Type list_element(Type t) { return t >= MAP_LIST ? MAP+(t-MAP_LIST) : t-LIST; }
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
@@ -1950,8 +1953,9 @@ static void iteration(int indent, Span at, Handles handles) {
     if (pair && first.name[0] != '_') {
         Value key = index;
         if (input.type >= MAP && input.type < SET) {
-            key = (Value){.type=STR,.id=++temp};
-            emit("String *v%d = v%d.store->keys[v%d];\n",key.id,snapshot.id,index.id);
+            key = (Value){.type=map_key(input.type),.id=++temp};
+            emit("%s v%d = v%d.store->keys[v%d].%s;\n",
+                 ctype_name(key.type),key.id,snapshot.id,index.id,key_field(key.type));
         }
         iteration_binding(first,key);
     }

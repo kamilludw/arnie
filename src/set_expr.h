@@ -10,8 +10,8 @@ static Value set_update(Value a, Value item, SetOp op) {
         emit("String *v%d = build_string((&(Part){(const char *)&v%d,sizeof v%d}),1,%d,%d,%zu,%zu);\n",
              key,item.id,item.id,item.at.line,item.at.column,item.at.start,item.at.end);
     }
-    if (op == SET_CONTAINS) emit("int64_t v%d = map_find(v%d,v%d) != 0;\n",out.id,a.id,key);
-    else if (op == SET_DELETE) emit("Map v%d = map_delete(v%d,v%d);\n",out.id,a.id,key);
+    if (op == SET_CONTAINS) emit("int64_t v%d = map_find(v%d,(MapKey){.text=v%d}) != 0;\n",out.id,a.id,key);
+    else if (op == SET_DELETE) emit("Map v%d = map_delete(v%d,(MapKey){.text=v%d});\n",out.id,a.id,key);
     else emit("Map v%d = set_add(v%d,v%d,&v%d,sizeof v%d,%d);\n",out.id,a.id,key,item.id,item.id,item.type);
     if (key != item.id) emit("arc(v%d,0);\n",key);
     return out;

@@ -73,8 +73,11 @@ static const char *type_name(Type t) {
         static int slot;
         char *name = names[slot ^= 1];
         if (t >= SET) snprintf(name,76,"{%s}",type_name(t-SET));
-        else if (t >= MAP) snprintf(name,76,"{string: %s}",type_name(t-MAP));
-        else if (t >= MAP_LIST) snprintf(name,76,"[{string: %s}]",type_name(t-MAP_LIST));
+        else if (t >= MAP_LIST) {
+            Type map = t >= MAP ? t : list_element(t);
+            snprintf(name,76,t >= MAP ? "{%s: %s}" : "[{%s: %s}]",
+                     type_name(map_key(map)),type_name(map_value(map)));
+        }
         else snprintf(name,76,"[%s]",type_name(t-LIST));
         return name;
     }
@@ -439,8 +442,8 @@ static void order_records(void) {
                 Type t = f->type;
                 if (t < 0) t = wrapped(t);
                 else if (t >= SET) t -= SET;
-                else if (t >= MAP) t -= MAP;
-                else if (t >= MAP_LIST) t -= MAP_LIST;
+                else if (t >= MAP) t = map_value(t);
+                else if (t >= MAP_LIST) t = map_value(list_element(t));
                 else if (t >= LIST) t -= LIST;
                 if (t < RECORD) continue;
                 Record *child = &records[t-RECORD];
@@ -635,13 +638,16 @@ static void collect_records(void) {
     }
     if (has_maps || has_lists) {
         emit("static void element_arc(int,void *,int);\n");
-        if (has_maps) emit("%s%s%s",
+        if (has_maps) {
+            static const char *const chunks[] = {
 #include "../build/map_stats.inc"
-        ,
+                ,
 #include "../build/maps.inc"
-        ,
+                ,
 #include "../build/sets.inc"
-        );
+            };
+            for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+        }
         if (has_lists) emit("%s",
 #include "../build/lists.inc"
         );

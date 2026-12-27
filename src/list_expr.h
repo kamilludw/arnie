@@ -150,7 +150,7 @@ static Value list_builtin(Type context, char *start) {
 }
 
 static Value list_item(Value a, int index) {
-    Type item = a.type >= SET ? a.type-SET : a.type >= MAP ? a.type-MAP : list_element(a.type);
+    Type item = a.type >= SET ? a.type-SET : a.type >= MAP ? map_value(a.type) : list_element(a.type);
     Value v = {.type=item,.id=++temp};
     emit("%s v%d; memcpy(&v%d,v%d.store->items+v%d*sizeof v%d,sizeof v%d);\n",
          ctype_name(v.type),v.id,v.id,a.id,index,v.id,v.id);
