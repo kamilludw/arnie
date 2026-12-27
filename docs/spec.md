@@ -447,6 +447,8 @@ The mixed compiler and bootstrap provide four pure field operations. `bytes.read
 
 Require width W from 1 through 8 and zero-based offset O from 0 through `bytes.length(B) - W`. Values are unsigned and must fit both W octets and a nonnegative int. Invalid fields, truncated ranges and unrepresentable values return `NO CHANCE`. Other bytes are ignored on read. The caller tracks O for a field error, uses the buffer length for the first missing byte and compares the final cursor with that length to detect trailing data. The independent compiler and public IR exclude these four operations.
 
+Bytes retain value semantics. On both native drivers, assigning `bytes.concat(B, X)` directly to B can reuse exclusive storage, including when X is B. The result uses both original operands. A direct binding of a write result followed immediately by a presence check and assignment back to B as the first success statement can reuse exclusive storage after validation. Failed writes leave B unchanged. Other reads before assignment, shared values and decoded strings keep their original contents. These optimizations carry no guarantee of allocation size or reuse.
+
 The mixed compiler and bootstrap support the pure call `bytes.readScalar(B, O, FINAL)`. Evaluate bytes B, int O and bool FINAL once each from left to right. Bind directly to two targets of types `int?` and `int`. Start at zero-based byte offset O without looking behind it. The second result counts consumed bytes.
 
 | Input at O | Scalar | Consumed |

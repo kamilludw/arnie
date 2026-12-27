@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Owned byte buffers
+
+For a complete byte concatenation assigned to its first local, src/arnie.c emits append_bytes. In src/strings.h a growing allocation has one extra size_t between the String header and the bytes. Ordinary strings still start their payload immediately after the header. Growth reserves the larger of twice the old length and the required length, subject to allocation bounds. A sole owner with enough space moves the suffix before changing the length and restoring the trailing zero. Self-concatenation therefore reads the original range. Growth and shared inputs copy both operands before normal assignment cleanup.
+
+The native emitter initially writes a zero reuse flag for each endian write. A direct binding keeps the flag position and source identity for one statement in the same block. Only a complete `RESULT != NO CHANCE` guard followed by an immediate `SOURCE = RESULT` in the true arm can patch the flag in the seekable C output. The ordinary checker still checks both statements. Other conditions, intervening reads and different targets retain the copy path. In src/fields.h range and value checks finish before any store. Both helpers retain a reused result through assignment cleanup. Static data has zero references and aliases have more than one, so neither permits mutation.
+
+Repeated single-byte appends to an exclusive local copy linear total payload. A successful exclusive field replacement writes only the field. Shared buffers, retained earlier results or other control flow can still cost one full copy per operation.
+
 ## Root project tests
 
 The native driver selects the entry, one test or all tests in src/inputs.h. A directory probe lets the loader filter manifest root tests before counting or opening sources. It still checks regular files and protects output aliases by inode. Manifest validation follows source selection to preserve diagnostic paths. Directory tests put main.arn first and sort the remaining files by bytes. Direct operands keep the requested stream first, including the formatter's temporary candidate. Library formatting first looks for an ancestor project to preserve sibling lookup inside imported modules.

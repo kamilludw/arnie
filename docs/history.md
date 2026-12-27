@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.49 · Owned byte buffers
+
+[Build a byte buffer](./guide.html#build-a-byte-buffer) on the mixed compiler or bootstrap. Direct appends can grow exclusive storage geometrically. An immediate presence guard and assignment back to the source can avoid a full copy for checked big-endian and little-endian writes. Shared inputs, snapshots and intervening reads preserve their values and may require copies. Generated C and allocation counts change within the [compatibility proposal](./spec.html#release-candidate-one). Syntax, CLI forms, purity, evaluation order, diagnostics, public IR and independent compilation keep their contracts.
+
+Run `make`, `sh tests/milestones/0.99.49.sh "$PWD/build/arnie"`, `python3 -B tests/owned_bytes.py build/arnie` and `build/arnie run examples/binary/header.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09949-owned-byte-buffers).
+
 ## 0.99.48 · Removing the last list item
 
 [Remove the last list item](./guide.html#remove-the-last-list-item) by assigning a shorter prefix to the same local. On both native drivers an exclusive buffer with no hidden elements can release just the removed slots and keep its capacity. Shared and static buffers still require copies. Empty input still needs a guard before subtracting one. Generated C, allocation and release counts change within the [compatibility proposal](./spec.html#release-candidate-one). Syntax, diagnostics, purity, evaluation order, CLI forms, public IR and independent builds keep their existing contracts.
