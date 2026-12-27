@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Immutable record updates
+
+In src/records.h the constructor distinguishes an initial named field by looking for a single equals sign after the first identifier. Otherwise it checks a base expression before parsing replacements. The same declaration-indexed array tracks initialized fields in both forms. The emitter evaluates expressions in source order and builds one C aggregate in declaration order. Each slot reads either a replacement temporary or a field of the saved base. Ordinary expression lifetimes keep both sources alive until the result acquires ownership. No intermediate owned copy needs to release overwritten fields.
+
+The compiler uses one integer slot per field within the existing declaration budget. The generated initializer has one entry per field, even for a single replacement. Managed storage can remain shared. Public IR and independent builds still require full constructors.
+
 ## Structural equality
 
 In src/records.h the ownership traversal marks comparable types in dependency order. A map field or a noncomparable child prevents generation of that record's comparison helper. Only a comparison in emitted code queues a helper. A declaration at the call site lets the emitter write definitions at the end of each module, including helpers for nested types discovered while draining the queue. A module suffix keeps these definitions independent across cache entries and parallel workers. Each record helper borrows pointers to both values, skips absent payloads and compares fields individually. Typed list helpers scan visible elements in order. They cannot skip shared storage because a float or an enum payload may contain NaN. The generated set helper checks counts and probes the right table for every visible key on the left.

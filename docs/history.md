@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.59 · Immutable record updates
+
+[Extend a booking](./guide.html#extend-a-booking) with the mixed compiler or bootstrap. Write `BOOKING(FIRST, NIGHTS = 3)` to copy the other fields. The base must have the same record type. Supply at least one named replacement. The original stays unchanged. This extends the [native source contract](./spec.html#release-candidate-one) without changing previously accepted programs. Public IR and independent builds still require full constructors.
+
+Run `make`, `sh tests/milestones/0.99.59.sh "$PWD/build/arnie"`, `python3 -B tests/record_updates.py build/arnie` and `build/arnie run examples/collections/booking.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09959-immutable-record-updates).
+
 ## 0.99.58 · Structural equality
 
 [Compare two trips](./guide.html#compare-two-trips) with the mixed compiler and bootstrap. The native drivers now accept `==` and `!=` for compatible lists, records and sets. List order matters and set order does not. A nested map prevents equality. Public IR and independent builds omit the new comparisons. Previously accepted programs keep their [native compatibility guarantees](./spec.html#release-candidate-one).
