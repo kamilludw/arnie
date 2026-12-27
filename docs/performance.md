@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.63 Numeric string keys
+
+For [numeric string keys](./history.html#09963--numeric-string-keys), extract v0.99.62 under build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. Those workloads omit table lookups. Run `python3 -B tests/numeric_keys.py build/arnie` and repeat with build/bootstrap for probe counts and sanitizer checks.
+
 ## 0.99.62 PNG input compatibility
 
 For [PNG input compatibility](./history.html#09962--png-input-compatibility), extract v0.99.61 into build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads do not decode PNGs. Run `python3 -B tests/png.py build/arnie` and repeat with build/bootstrap for exact RGBA output, malformed chunks, wire budgets and a 4,096 × 4,096 indexed image with zero live ARC bytes after cleanup.

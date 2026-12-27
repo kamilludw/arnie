@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.63.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.63.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/numeric_keys.py build/arnie
+	python3 -B tests/numeric_keys.py build/bootstrap
+	build/arnie fmt examples/collections/numeric_keys.arn --check
+	build/arnie run examples/collections/numeric_keys.arn | cmp - tests/output/numeric_keys.txt
+	build/bootstrap run examples/collections/numeric_keys.arn | cmp - tests/output/numeric_keys.txt
 	sh tests/milestones/0.99.62.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.62.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/png.py build/arnie

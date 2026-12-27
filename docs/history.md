@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.63 · Numeric string keys
+
+[Keep leading zeros in route codes](./guide.html#keep-leading-zeros-in-route-codes) with maps and sets. The mixed compiler and bootstrap now spread sequential and zero-padded decimal keys across more buckets on the measured workloads. The [native compatibility proposal](./spec.html#release-candidate-one) stays intact. Syntax, exact byte equality, insertion order and errors are unchanged. Generated C and internal probe counts can differ. Collisions can still make a lookup linear.
+
+Run `make`, `sh tests/milestones/0.99.63.sh "$PWD/build/arnie"`, `python3 -B tests/numeric_keys.py build/arnie` and `build/arnie run examples/collections/numeric_keys.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09963-numeric-string-keys).
+
 ## 0.99.62 · PNG input compatibility
 
 [Read a transparent palette](./guide.html#read-a-transparent-palette) with the mixed compiler or bootstrap. Under the [native compatibility proposal](./spec.html#release-candidate-one), this changes an observable error result. Valid RGB8, grayscale, grayscale with alpha, indexed PNGs and RGBA8 with supported ancillary chunks can now succeed where 0.99.61 returned Encoding. Programs relying on that rejection must check input formats separately. Existing RGBA8 pixels, the writer, syntax and error guards stay unchanged. Public IR and the independent compiler still omit PNG calls.

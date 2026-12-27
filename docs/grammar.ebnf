@@ -305,6 +305,7 @@ fields      = name, "=", expr, { ",", name, "=", expr } ;
    and any following items. *)
 (* Native list.put requires an int index and an element of the input list type. *)
 (* Native maps use string or int keys and non-optional scalar or record values.
+   Decimal string keys retain all bytes, including leading zeros.
    The first pair fixes both types. Public IR and independent builds require string keys. *)
 (* M = map.put(M, KEY, VALUE) uses ordinary assignment and call syntax. *)
 mapCall     = "map", ".", "length", "(", expr, ")"

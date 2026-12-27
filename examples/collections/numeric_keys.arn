@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    LIQUID METAL ROUTES = {"7": "east", "007": "north"}
+    STAY HERE CODES = {"7", "007", "7"}
+    ROUTES = map.delete(ROUTES, "7")
+    ROUTES = map.put(ROUTES, "7", "west")
+    REPEAT CODE, DESTINATION in ROUTES
+        TALK TO THE HAND "{CODE} {DESTINATION}"
+    TALK TO THE HAND set.length(CODES)
