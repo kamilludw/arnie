@@ -152,6 +152,10 @@ The stream keeps only a diagnostic reason and absolute byte position. Each call 
 
 The dotted-call scan selects `src/fields.h`. The two-target binding shares the varint reader's result layout and pure call checker. The generated helper borrows the buffer, checks the offset before indexing and examines at most four bytes. Restrictions on the second byte of E0, ED, F0 and F4 distinguish impossible prefixes before the sequence is complete. The helper allocates nothing and retains no state between calls.
 
+## HMAC authentication
+
+The dotted-call scan selects `src/hmac_sha256.h` for native emission. The C checker uses the two-buffer built-in signature and passes the source location for allocation diagnostics. The helper borrows the key and message and calls macOS CommonCrypto's `CCHmac` with `kCCHmacAlgSHA256` and both size_t lengths. The string builder copies the 32-byte stack result into fresh ARC-managed storage. No key or message logging is involved.
+
 ## SHA-256 digests
 
 The dotted-call scan selects `src/sha256.h` for native C emission. The built-in table marks the result as an allocation and passes its source location to the helper. Each invocation borrows the input and uses a local CommonCrypto context from macOS libSystem. Updates consume at most 65,536 bytes so the length fits the 32-bit CC_LONG even for larger buffers. Finalization writes to a stack buffer. The normal string builder copies the 32 digest bytes into an ARC-managed result.

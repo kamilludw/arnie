@@ -122,6 +122,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.33.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.33.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/hmac_sha256.py build/arnie
+	python3 tests/hmac_sha256.py build/bootstrap
+	build/arnie fmt examples/binary/hmac_sha256.arn --check
+	build/arnie run examples/binary/hmac_sha256.arn | cmp - tests/output/hmac_sha256.txt
+	build/bootstrap run examples/binary/hmac_sha256.arn | cmp - tests/output/hmac_sha256.txt
 	sh tests/milestones/0.99.32.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.32.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/sha256.py build/arnie

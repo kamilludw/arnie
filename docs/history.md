@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.33 · HMAC authentication
+
+[Compute an HMAC tag](./guide.html#compute-an-hmac-tag) with bytes.hmacSha256 on the mixed compiler and bootstrap. macOS CommonCrypto processes an in-memory key and message and returns 32 raw bytes. Existing programs and CLI behavior under the proposed native contracts are unchanged. Independent builds and public IR retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.33.sh "$PWD/build/arnie"`, `python3 tests/hmac_sha256.py build/arnie` and `build/arnie run examples/binary/hmac_sha256.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09933-hmac-authentication).
+
 ## 0.99.32 · SHA-256 digests
 
 [Compute a SHA-256 digest](./guide.html#compute-a-sha-256-digest) on the native mixed compiler and bootstrap. The pure call bytes.sha256 accepts one in-memory byte buffer and returns 32 raw bytes using macOS CommonCrypto. Existing source and CLI behavior under the proposed native contracts is unchanged. The independent compiler and public IR retain their previous scope.

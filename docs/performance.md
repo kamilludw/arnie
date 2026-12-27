@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.33 HMAC authentication
+
+At 6238a64 both tagged drivers accepted a bytes.concat control and rejected bytes.hmacSha256 with E004 at 4:27. Run the [history checks](./history.html#09933-hmac-authentication) on both drivers, check formatting and compare the example with tests/output/hmac_sha256.txt. Together these took 1.53 s. The generated ASan/UBSan programs matched RFC 4231 cases 1, 2 and 6 plus Python hmac for empty and binary buffers up to 65,537 message bytes. Each reported zero live ARC bytes.
+
 ## 0.99.32 SHA-256 digests
 
 At 93b9285 both tagged drivers emitted the unchanged control bytes and rejected bytes.sha256 at 2:30 with E004. At f7403c5 run `sh tests/milestones/0.99.32.sh "$PWD/build/arnie"`, `python3 tests/sha256.py build/arnie` and check formatting and output for examples/binary/sha256.arn. Repeat with build/bootstrap. Both sets together took 1.45 s. Each driver matched the [RFC 6234 vectors](https://www.rfc-editor.org/rfc/rfc6234.html) for abc, a 56-byte input and one million copies of a. The comparison with Python hashlib also covers empty and binary inputs through 65,537 bytes. Each generated ASan/UBSan program reported zero live ARC bytes.
