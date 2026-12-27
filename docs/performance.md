@@ -34,6 +34,20 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [decimal float parsing](./history.html#09951--decimal-float-parsing), build v0.99.50 in build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads measure compiler and integer program costs. They do not measure parsing throughput.
 
+On Darwin arm64 with Apple Clang 21, nine alternating pairs after warmup gave the following median ± MAD in milliseconds. The harness verified the generated output and integer result. No timing warning fired. Both builds emitted 11,974 C bytes and a 33,432-byte executable. Peak RSS for checking 4,000 bindings was 2,768,896 bytes on both.
+
+| Workload | 0.99.50 | 0.99.51 |
+|---|---:|---:|
+| Check 500 | 2.019 ± 0.076 | 2.064 ± 0.093 |
+| Check 1,000 | 2.231 ± 0.056 | 2.295 ± 0.068 |
+| Check 2,000 | 2.867 ± 0.066 | 2.791 ± 0.047 |
+| Check 4,000 | 4.021 ± 0.034 | 4.085 ± 0.049 |
+| Format 4,000 | 12.257 ± 0.264 | 12.365 ± 0.348 |
+| Native build | 34.351 ± 0.117 | 34.242 ± 0.332 |
+| Integer runtime | 9.562 ± 0.064 | 9.627 ± 0.245 |
+
+Monotonic wall times for single runs were 273.55 s for tagged verification, 415.20 s for candidate `make sanitize`, 343.59 s for the following `make verify` and 2.10 s for the paired benchmark. These suite times include host load and do not isolate the change. All three suites reported the same three `memcpy` macro redefinition warnings in existing probes. The focused checks on both drivers, including compatibility replay, formatting and the example, took 1.50 s together.
+
 ## 0.99.50 Read-only record arguments
 
 For [read-only record arguments](./history.html#09950--read-only-record-arguments), build v0.99.49 under build/base and run `python3 -B tools/bench_records.py build/base/build/arnie build/arnie`. Repeat with build/bootstrap in each tree. The harness took 5.32 s for the mixed compiler and 2.58 s for the bootstrap on Darwin arm64 with Apple Clang 21.
