@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.57 · Integer map keys
+
+[Look up readings by station number](./guide.html#look-up-readings-by-station-number) on the mixed compiler and bootstrap. Maps now accept the full signed integer range as keys. Choose one key type per map. Lookups remain optional, replacement preserves insertion order and deletion followed by reinsertion moves the key to the end. Shared updates may copy the table. Public IR and independent builds still require string keys. Existing programs retain the [native compatibility contract](./spec.html#release-candidate-one).
+
+Run `make`, `sh tests/milestones/0.99.57.sh "$PWD/build/arnie"`, `python3 -B tests/integer_maps.py build/arnie` and `build/arnie run examples/collections/stations.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09957-integer-map-keys).
+
 ## 0.99.56 · String ordering
 
 [Sort names and find the first match](./guide.html#sort-names-and-find-the-first-match) on the mixed compiler and bootstrap. Strings support `<`, `<=`, `>` and `>=` in unsigned UTF-8 byte order, including embedded zeros. Stable `sortby` and `lowerbound` accept pure string keys on scalar lists. Search requires ascending keys and a matching target type. No locale rules or normalization apply. Sorting holds all keys through the merge. Scalar IR supports string comparisons. The list operations remain outside public IR and independent builds. Existing valid programs retain the [native compatibility contract](./spec.html#release-candidate-one).
