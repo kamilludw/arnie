@@ -139,7 +139,7 @@ IT'S SHOWTIME
     assert invoke("run") == b"Moon\n"
 
     if Path(sys.argv[1]).name == "arnie":
-        for base in ("X", "A(N = 1)", "[X][0]"):
+        for base in ("X", "A(N = X.N)", "[X][0]"):
             source.write_text(types + entry + "A(" + base + ", N = 2)\n")
             invoke("check")
             for command in ("ir", "ir-opt", "emit-ir"):
