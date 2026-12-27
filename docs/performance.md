@@ -34,6 +34,19 @@ The harness warms up once and alternates execution order over nine timed samples
 
 At 6238a64 both tagged drivers accepted a bytes.concat control and rejected bytes.hmacSha256 with E004 at 4:27. Run the [history checks](./history.html#09933-hmac-authentication) on both drivers, check formatting and compare the example with tests/output/hmac_sha256.txt. Together these took 1.53 s. The generated ASan/UBSan programs matched RFC 4231 cases 1, 2 and 6 plus Python hmac for empty and binary buffers up to 65,537 message bytes. Each reported zero live ARC bytes.
 
+On Darwin arm64, extract `git archive v0.99.32` under build/base and run `make verify` there (302.56 s). At 5c64710, `make sanitize` took 381.81 s and the following `make verify` took 285.16 s. Both matched 279 programs and 19 rejections across profiles, one program more than the tag. Each suite passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. Times are single monotonic wall measurements including builds under `caffeinate -i` on a shared host.
+
+On Apple Clang 21 at 5c64710, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.18 s. Nine alternating pairs in build/performance.json yielded these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.32 | 0.99.33 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0269 ± 0.0648 | 3.9677 ± 0.0225 |
+| Format 4,000 bindings | 10.8940 ± 0.0848 | 10.9239 ± 0.0533 |
+| Native build | 35.0985 ± 0.2679 | 34.8940 ± 0.0920 |
+| Run recurrence | 9.7412 ± 0.0998 | 9.6839 ± 0.1744 |
+
+Both outputs validated. Generated C stayed at 10,512 bytes and executables at 33,432 bytes. The last check doubling ratios were 1.350 and 1.382. The report contained no timing warnings. The slowest runtime samples were 20.3741 and 14.7248 ms. These workloads omit HMAC and cannot measure tag throughput.
+
 ## 0.99.32 SHA-256 digests
 
 At 93b9285 both tagged drivers emitted the unchanged control bytes and rejected bytes.sha256 at 2:30 with E004. At f7403c5 run `sh tests/milestones/0.99.32.sh "$PWD/build/arnie"`, `python3 tests/sha256.py build/arnie` and check formatting and output for examples/binary/sha256.arn. Repeat with build/bootstrap. Both sets together took 1.45 s. Each driver matched the [RFC 6234 vectors](https://www.rfc-editor.org/rfc/rfc6234.html) for abc, a 56-byte input and one million copies of a. The comparison with Python hashlib also covers empty and binary inputs through 65,537 bytes. Each generated ASan/UBSan program reported zero live ARC bytes.
