@@ -2012,7 +2012,13 @@ static bool suite(int indent, Loop *loop_exit) {
             }
             emit("for (;;) {\n");
             Loop exits = {.base=count,.handles=facts.handles};
-            if (conditional) {
+            char *condition = cur;
+            if (take("AFFIRMATIVE") && !more()) {
+                conditional = false;
+                // Keep both source outcomes, but only the true edge can run.
+                if (at.line) emit("covHits[%d]=1;\n",cover_pair(at));
+            } else if (conditional) {
+                cur = condition;
                 Value cond = read_value(expr(1));
                 expect(cond,BOOL);
                 prove_path(cond,true);
