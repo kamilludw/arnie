@@ -124,6 +124,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.36.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.36.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/runtime_locations.py build/arnie
+	python3 tests/runtime_locations.py build/bootstrap
+	build/arnie fmt examples/runtime_locations.arn --check
+	build/arnie run examples/runtime_locations.arn | cmp - tests/output/runtime_locations.txt
+	build/bootstrap run examples/runtime_locations.arn | cmp - tests/output/runtime_locations.txt
 	sh tests/milestones/0.99.35.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.35.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/password.py build/arnie
