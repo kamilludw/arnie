@@ -183,8 +183,10 @@ static Value subscript(Value a, char *start) {
     }
     Type item = list_element(a.type);
     Value v = {.type=a.type,.id=++temp};
-    emit("List v%d = list_copy(v%d,v%d,v%d,v%d-v%d,sizeof(%s),%d);\n",
-         v.id,a.id,lo.id,hi.id,hi.id,lo.id,ctype_name(item),item);
+    if (start == assignment_rhs && a.id == assignment_id && !more())
+        emit("List v%d = list_reassign(v%d,v%d,v%d);\n",v.id,a.id,lo.id,hi.id);
+    else emit("List v%d = list_copy(v%d,v%d,v%d,v%d-v%d,sizeof(%s),%d);\n",
+              v.id,a.id,lo.id,hi.id,hi.id,lo.id,ctype_name(item),item);
     temporary(v);
     return v;
 }

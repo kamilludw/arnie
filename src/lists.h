@@ -89,3 +89,16 @@ static List list_put(List a, int64_t index, void *item, int replace) {
     memcpy(slot,item,s->width);
     return a;
 }
+
+// IR: -
+// Only a checked slice assigned directly back to its source may drop slots.
+static List list_reassign(List a, int64_t lo, int64_t hi) {
+    Storage *s = a.store;
+    if (!s) return (List){0};
+    if (lo || hi == a.length || s->refs != 1 || s->used != (size_t)a.length)
+        return list_copy(a,lo,hi,hi-lo,s->width,s->type);
+    while (s->used > (size_t)hi) element_arc(s->type,s->items + --s->used*s->width,0);
+    a.length = hi;
+    arcList(a,1);
+    return a;
+}
