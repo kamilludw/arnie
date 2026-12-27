@@ -78,7 +78,7 @@ with tempfile.TemporaryDirectory() as directory:
     path.write_text(driver("fmt", "--stdout"))
     driver("fmt", "--check")
     assert driver("fmt", "--stdout") == path.read_text()
-    driver("build", "--release", "-o", exe)
+    driver("build", "-o", exe, "--release")
     assert subprocess.check_output([exe], text=True) == expected
     c = driver("emit-c")
     entry = "int main(void){"
