@@ -1386,13 +1386,15 @@ static Value expected_expr(int min, Type context) {
             }
             a = read_value(a);
             b = read_value(b);
-            if (i > 3 && a.type != INT && a.type != FLOAT) mismatch(10,a,INT,none,"incompatible comparison");
+            if (i > 3 && a.type != INT && a.type != FLOAT && a.type != STR) mismatch(10,a,INT,none,"incompatible comparison");
             if (a.type >= LIST) fail(10,"incompatible comparison");
             if (a.type >= RECORD && !records[a.type-RECORD].enumeration) fail(10,"incompatible comparison");
             if (a.type != b.type) mismatch(10,b,a.type,none,"incompatible comparison");
             int id = ++temp;
             if (a.type >= RECORD)
                 emit("int64_t v%d = %sequal%s(v%d,v%d);\n",id,*op == '!' ? "!" : "",ctype_name(a.type),a.id,b.id);
+            else if (i > 3 && a.type == STR)
+                emit("int64_t v%d = string_order(v%d,v%d) %s 0;\n",id,a.id,b.id,op);
             else if (buffer_type(a.type)) emit("int64_t v%d = %ssame(v%d,v%d);\n",id,*op == '!' ? "!" : "",a.id,b.id);
             else emit("int64_t v%d = v%d %s v%d;\n",id,a.id,op,b.id);
             if (evaluating) {

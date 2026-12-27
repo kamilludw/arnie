@@ -917,7 +917,14 @@ static void check_callback_effect(Span at, bool effect, Function *expected) {
                                 : "Pass a pure callback.");
 }
 
-static Value lambda_argument(Type t, char *start, bool effect, bool mapping) {
+typedef enum { FIXED_RESULT, MAP_RESULT, SORT_RESULT } CallbackResult;
+
+static bool infer_result(CallbackResult mode, Type result) {
+    return (mode == MAP_RESULT && result >= INT && result < VOID) ||
+           (mode == SORT_RESULT && result == STR);
+}
+
+static Value lambda_argument(Type t, char *start, bool effect, CallbackResult mode) {
     Function *expected = &callbacks[t-CALLBACK];
     Function fn = {.decl=expression(start),.effect=effect,.id=-1,.result=expected->result};
     check_callback_effect(fn.decl,effect,expected);
@@ -958,7 +965,7 @@ static Value lambda_argument(Type t, char *start, bool effect, bool mapping) {
     if (count != expected->arity) fail(21,"too few lambda parameters");
     Type result = scalar_type();
     if (result == VOID || take("?")) fail(17,"expected scalar lambda result");
-    if (mapping) {
+    if (infer_result(mode,result)) {
         t = unary_shape[expected->params[0].type][result];
         fn.result = result;
     }
@@ -1024,11 +1031,11 @@ static Value lambda_argument(Type t, char *start, bool effect, bool mapping) {
     return closure;
 }
 
-static Value callback_argument(Type t, bool mapping) {
+static Value callback_argument(Type t, CallbackResult mode) {
     spaces();
     char *start = cur, key[64];
     bool marked = take("DO IT");
-    if (take("(")) return lambda_argument(t,start,marked,mapping);
+    if (take("(")) return lambda_argument(t,start,marked,mode);
     if (marked || !isalpha((unsigned char)*cur)) fail(10,"expected a callback name or typed lambda");
     name(key);
     Span use = expression(start);
@@ -1075,7 +1082,7 @@ static Value callback_argument(Type t, bool mapping) {
         } while (take("=>"));
     }
     check_callback_effect(use,effect,expected);
-    if (mapping && last->result >= INT && last->result < VOID) {
+    if (infer_result(mode,last->result)) {
         t = unary_shape[expected->params[0].type][last->result];
         expected = &callbacks[t-CALLBACK];
     }
@@ -1139,7 +1146,7 @@ static Value logging_call(Span use) {
     for (int i=0; i<logger.arity; i++) {
         if ((i && !take(",")) || take(")")) diagnostic(21,use,none,"ioLog needs five arguments before fields");
         Type t = logger.params[i].type;
-        Value arg = t >= CALLBACK ? callback_argument(t,false) : read_value(expr(1));
+        Value arg = t >= CALLBACK ? callback_argument(t,FIXED_RESULT) : read_value(expr(1));
         expect(arg,t);
         args[i] = arg.id;
     }
@@ -1188,7 +1195,7 @@ static int *call_arguments(Function *f, Span use, Value receiver) {
                     diagnostic(21,use,f->decl,"too few arguments");
             }
             Type t = f->params[n].type;
-            Value arg = t >= CALLBACK ? callback_argument(t,false) : contextual(expected_expr(1,t),t);
+            Value arg = t >= CALLBACK ? callback_argument(t,FIXED_RESULT) : contextual(expected_expr(1,t),t);
             if (arg.type != f->params[n].type)
                 mismatch(10,arg,f->params[n].type,f->params[n].decl,"argument type does not match parameter");
             args[n++] = arg.id;
@@ -1394,7 +1401,7 @@ static void return_statement(void) {
     for (int i=0; i<n; i++) {
         if ((i && !take(",")) || !more()) fail(22,"too few return values");
         Type t = current->result_count ? current->results[i] : current->result;
-        Value v = t >= CALLBACK ? callback_argument(t,false) : expected_expr(1,t);
+        Value v = t >= CALLBACK ? callback_argument(t,FIXED_RESULT) : expected_expr(1,t);
         tail_start = NULL;
         if (tail_call == current) return;
         if (!tail_call) v = contextual(v,t);

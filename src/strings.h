@@ -92,6 +92,13 @@ static Part decimal(char *buf, int64_t n) {
     return (Part){buf,(size_t)len};
 }
 // IR: same
+static int string_order(const String *a, const String *b) {
+    size_t n = a->length < b->length ? a->length : b->length;
+    int cmp = memcmp(a->bytes,b->bytes,n);
+    if (cmp) return cmp;
+    return (a->length > b->length) - (a->length < b->length);
+}
+
 static int same(String *a, String *b) {
     return a->length == b->length && !memcmp(a->bytes,b->bytes,a->length);
 }

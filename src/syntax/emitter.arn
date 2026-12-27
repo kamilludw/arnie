@@ -190,6 +190,9 @@ DO IT LEARN IT WELL cOperation(row: Instruction, base: int, minimum: bool) void
     STAY HERE unary = row.op == "unary"
     LIQUID METAL t = row.push
     WHAT IF THIS IS A DREAM row.pop == " string string" || row.pop == " bytes bytes"
+        WHAT IF THIS IS A DREAM op != "==" && op != "!="
+            TALK TO THE HAND "{dest} = string_order(s{base}.p,s{base + 1}.p) {op} 0;"
+            TAKE IT BACK
         LIQUID METAL negate = ""
         WHAT IF THIS IS A DREAM op == "!="
             negate = "!"
