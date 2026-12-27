@@ -189,6 +189,8 @@ static Function *callable(const char *s) {
         {.name="ioOptions",.arity=2,.params=schema,.results=options,.result_count=6},
         {.name="ioRunInput",.arity=4,.params=input_command,.results=capture,.result_count=4},
         {.name="ioRunTimedInput",.arity=5,.params=input_command,.results=capture,.result_count=4},
+        {.name="ioRunInherit",.arity=3,.params=command,.results=capture,.result_count=4},
+        {.name="ioRunTimedInherit",.arity=4,.params=command,.results=capture,.result_count=4},
         {.name="ioRunTimed",.arity=4,.params=command,.results=capture,.result_count=4},
         {.name="ioRun",.arity=3,.params=command,.results=capture,.result_count=4},
         {.name="ioArgument",.arity=1,.params=index,.results=argument,.result_count=2},

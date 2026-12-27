@@ -1,6 +1,7 @@
 // The Darwin spawn extension closes descriptors outside the file actions.
 #define _DARWIN_C_SOURCE 1
 #include <spawn.h>
+#include <crt_externs.h>
 #include <poll.h>
 #include <signal.h>
 #include <errno.h>
@@ -144,7 +145,30 @@ static IoCapture ioCapture(char **args, char **env, String *input, size_t limit,
     return (IoCapture){code,build_string(&p,1,0,0,0,0),cut,{0}};
 }
 
-static IoCapture ioRunChecked(List command, List environment, String *input, int64_t limit, int64_t ms) {
+// Borrow the parent's strings without changing its environment. Drop every
+// overridden occurrence, including when the new value is empty.
+static char **ioInheritedEnvironment(char **overrides, size_t count) {
+    char **parent = *_NSGetEnviron();
+    size_t n = 0;
+    while (parent[n]) ++n;
+    char **merged = calloc(count+n+1,sizeof *merged);
+    if (!merged) abort();
+    memcpy(merged,overrides,count*sizeof *merged);
+    size_t used = count;
+    for (size_t i=0; i<n; ++i) {
+        const char *eq = strchr(parent[i],'=');
+        size_t j = 0;
+        if (eq) {
+            size_t length = (size_t)(eq-parent[i])+1;
+            while (j<count && strncmp(parent[i],overrides[j],length)) ++j;
+            if (j<count) continue;
+        }
+        merged[used++] = parent[i];
+    }
+    return merged;
+}
+
+static IoCapture ioRunChecked(List command, List environment, String *input, int64_t limit, int64_t ms, int inherit) {
     IoCapture invalid = {0,&ioEmpty,0,ioArgumentError};
     if (input && input->length > 1048576) return invalid;
     if (!command.length || environment.length > 256 || limit < 0 || limit > 65536)
@@ -170,27 +194,38 @@ static IoCapture ioRunChecked(List command, List environment, String *input, int
         }
         args[i] = (char *)s->bytes;
     }
-    IoCapture result = ioCapture(args,env,input,(size_t)limit,ms);
+    char **merged = inherit && ms != 0 ? ioInheritedEnvironment(env,(size_t)environment.length) : NULL;
+    IoCapture result = ioCapture(args,merged ? merged : env,input,(size_t)limit,ms);
+    free(merged);
     free(args);
     return result;
 }
 
 static IoCapture ioRun(List command, List environment, int64_t limit) {
-    return ioRunChecked(command,environment,NULL,limit,-1);
+    return ioRunChecked(command,environment,NULL,limit,-1,0);
+}
+
+static IoCapture ioRunInherit(List command, List overrides, int64_t limit) {
+    return ioRunChecked(command,overrides,NULL,limit,-1,1);
 }
 
 static IoCapture ioRunInput(List command, List environment, String *input, int64_t limit) {
-    return ioRunChecked(command,environment,input,limit,-1);
+    return ioRunChecked(command,environment,input,limit,-1,0);
 }
 
 #ifdef ARNIE_TIMED_CAPTURE
+static IoCapture ioRunTimedInherit(List command, List overrides, int64_t limit, int64_t ms) {
+    if (ms < 0 || ms > INT32_MAX) return (IoCapture){0,&ioEmpty,0,ioArgumentError};
+    return ioRunChecked(command,overrides,NULL,limit,ms,1);
+}
+
 static IoCapture ioRunTimedInput(List command, List environment, String *input, int64_t limit, int64_t ms) {
     if (ms < 0 || ms > INT32_MAX) return (IoCapture){0,&ioEmpty,0,ioArgumentError};
-    return ioRunChecked(command,environment,input,limit,ms);
+    return ioRunChecked(command,environment,input,limit,ms,0);
 }
 
 static IoCapture ioRunTimed(List command, List environment, int64_t limit, int64_t ms) {
     if (ms < 0 || ms > INT32_MAX) return (IoCapture){0,&ioEmpty,0,ioArgumentError};
-    return ioRunChecked(command,environment,NULL,limit,ms);
+    return ioRunChecked(command,environment,NULL,limit,ms,0);
 }
 #endif
