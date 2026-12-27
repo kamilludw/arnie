@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.44 UTC range handling
+
+Both v0.99.43 drivers returned zero at epoch and NO CHANCE one millisecond earlier in [the UTC regression](./history.html#09944--utc-range-handling) from b603a2b. With the fix in 7f4f875, the unchanged default and compatibility replays, UTC example, tests/zones.py and 0.41.0 transition fixture took 2.22 s together across both drivers. A separate 2.23 s audit on the sanitized drivers checked all 597 names. Only the eight UTC names returned values at both signed extremes and for local dates one millisecond below and above the table range.
+
+On Darwin arm64 under `caffeinate -i`, `make verify` in the v0.99.43 archive took 260.86 s. At cb461bb, `make sanitize` took 406.47 s and the subsequent `make verify` took 307.21 s. Each passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. Profile comparisons matched 289 programs on the tag and 290 on the candidate, with 20 matching rejections each. These single monotonic wall times include build costs and shared host activity.
+
+On Apple Clang 21, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.09 s. Values are medians ± MAD in milliseconds over nine alternating pairs after warmup.
+
+| Workload | 0.99.43 | 0.99.44 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0610 ± 0.0380 | 4.1815 ± 0.1159 |
+| Format 4,000 bindings | 12.2617 ± 0.1234 | 12.1463 ± 0.1508 |
+| Native build | 34.4896 ± 0.2636 | 34.8728 ± 0.2631 |
+| Run recurrence | 9.6593 ± 0.0675 | 9.7255 ± 0.2461 |
+
+Both validated outputs and produced 10,657 bytes of C and 33,432-byte executables. Check doubling ratios were 1.404 and 1.439. Check peak RSS was unchanged and execution peak RSS fell by 16,384 bytes. Both runtime series had slow early samples. The raw report had no timing warnings. These workloads omit zone calls and establish no speedup.
+
 ## 0.99.43 Root project tests
 
 Both native v0.99.42 drivers passed the directory fixture before adding arnie.mod. With the manifest both rejected [the same project](./history.html#09943--root-project-tests) with E007 in the unchanged b806e19 regression. At 516d180 the default and compatibility replays, project example and tests/root_tests.py together took 2.98 s on both drivers. The checks include 128 selected files, rejection at 129, nested module formatting, direct invocation, assets, output aliases and unchanged production C and cache hits after test edits.
