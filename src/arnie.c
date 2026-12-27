@@ -17,7 +17,7 @@ static const char *path;
 static char *line, *cur;
 static size_t cap;
 static int row, level, temp, depth;
-enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64 };
+enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64, MAX_EXPR_DEPTH = 128 };
 static bool native_profile, execution_trace, has_exit, has_listener, has_parallel_server;
 #define CONSTANT_KEYWORD "JUDGMENT DAY IS INEVITABLE"
 #define EXIT_KEYWORD "HASTA LA VISTA, BABY"
@@ -1020,6 +1020,24 @@ static Value builtin(Type scope, char *start) {
 
 #include "set_expr.h"
 #include "map_expr.h"
+
+static int64_t integer_literal(bool minus) {
+    errno = 0;
+    uint64_t n = strtoull(cur, &cur, 10);
+    if (errno || n > (uint64_t)INT64_MAX + minus) fail(11, "integer literal out of range");
+    if (n > INT64_MAX) return INT64_MIN;
+    return minus ? -(int64_t)n : (int64_t)n;
+}
+
+static double float_literal(bool minus, char *dot) {
+    char *end = dot + 1 + strspn(dot+1,"0123456789");
+    if (end == dot+1) fail(5,"expected digits after decimal point");
+    double x = strtod(cur,&cur);
+    if (cur != end) fail(5,"expected decimal float without exponent");
+    if (!isfinite(x)) fail(11,"float literal out of range");
+    return minus ? -x : x;
+}
+
 #include "list_expr.h"
 
 static bool task_prefix(void) {
@@ -1080,20 +1098,12 @@ static Value atom(Type context) {
         char *dot = cur + strspn(cur,"0123456789");
         if (*dot == '.' && dot[1] != '.') {
             if (evaluating) fail(10,"expected an int or bool constant");
-            char *end = dot + 1 + strspn(dot+1,"0123456789");
-            if (end == dot+1) fail(5,"expected digits after decimal point");
-            double x = strtod(cur,&cur);
-            if (cur != end) fail(5,"expected decimal float without exponent");
-            if (!isfinite(x)) fail(11,"float literal out of range");
+            double x = float_literal(minus,dot);
             Value v = {.type=FLOAT,.id=++temp};
-            emit("double v%d = %a;\n",v.id,minus ? -x : x);
+            emit("double v%d = %a;\n",v.id,x);
             return v;
         }
-        errno = 0;
-        uint64_t n = strtoull(cur, &cur, 10);
-        if (errno || n > (uint64_t)INT64_MAX + minus) fail(11, "integer literal out of range");
-        if (n > INT64_MAX) return number(INT64_MIN, INT);
-        return number(minus ? -(int64_t)n : (int64_t)n, INT);
+        return number(integer_literal(minus),INT);
     }
     if (minus) {
         Value a = read_value(expr(6));
@@ -1280,7 +1290,7 @@ static Value logical_chain(Value a, const char *op, int precedence) {
 }
 
 static Value expected_expr(int min, Type context) {
-    if (++depth > 128) fail(8, "expression nesting exceeds bootstrap limit");
+    if (++depth > MAX_EXPR_DEPTH) fail(8, "expression nesting exceeds bootstrap limit");
     spaces();
     char *start = cur;
     Value a = atom(context);

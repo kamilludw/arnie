@@ -3,9 +3,64 @@ static Type map_context(Type list) {
     return list >= MAP_LIST && list < MAP ? list_element(list) : VOID;
 }
 
+// Look ahead without reporting errors. A later expression or a different
+// type sends the whole list back through the ordinary left-to-right parser.
+static Type scalar_item(bool write) {
+    bool yes = take("AFFIRMATIVE");
+    if (yes || take("NEGATIVE")) {
+        if (write) emit("%d,",yes);
+        return BOOL;
+    }
+    bool minus = take("-");
+    spaces();
+    if (!isdigit((unsigned char)*cur)) return VOID;
+    char *dot = cur + strspn(cur,"0123456789");
+    if (*dot == '.') {
+        if (!isdigit((unsigned char)dot[1])) return VOID;
+        if (write) emit("%a,",float_literal(minus,dot));
+        else cur = dot + 1 + strspn(dot+1,"0123456789");
+        return FLOAT;
+    }
+    if (write) {
+        int64_t x = integer_literal(minus);
+        if (x == INT64_MIN) emit("INT64_MIN,");
+        else emit("%" PRId64 ",",x);
+    } else cur = dot;
+    return INT;
+}
+
+static bool scalar_list(Value *a) {
+    char *start = cur;
+    Type type = scalar_item(false);
+    size_t n = 1;
+    while (type != VOID && take(",")) {
+        if (scalar_item(false) != type) type = VOID;
+        ++n;
+    }
+    bool eligible = type != VOID && n >= 64 && take("]");
+    cur = start;
+    if (!eligible) return false;
+
+    a->type = list_type(type);
+    emit("static const %s items%d[] = {\n",ctype_name(type),a->id);
+    for (size_t i=0; i<n; i++) {
+        if (i) take(",");
+        scalar_item(true);
+        if (i%16 == 15) emit("\n");
+    }
+    take("]");
+    emit("};\nList v%d = list_copy((List){0},0,0,%zu,sizeof items%d[0],%d);\n",
+         a->id,n,a->id,type);
+    emit("memcpy(v%d.store->items,items%d,sizeof items%d);\n",a->id,a->id,a->id);
+    emit("v%d.length = v%d.store->used = %zu;\n",a->id,a->id,n);
+    temporary(*a);
+    return true;
+}
+
 static Value list_literal(Type context) {
     int slot = -1;
     Value a = {.type=context,.id=++temp};
+    if (output && depth < MAX_EXPR_DEPTH && scalar_list(&a)) return a;
     emit("List v%d = {0};\n",a.id);
     if (take("]")) {
         if (context < LIST || context >= MAP) fail(10,"empty list requires a list type");
