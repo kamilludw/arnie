@@ -30,6 +30,30 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.67 List concatenation and filling
+
+For [list concatenation and filling](./history.html#09967--list-concatenation-and-filling), extract v0.99.66 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.67.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.67.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The tag reports E019 on list.concat and the candidate prints 2. Run `python3 -B tests/list_build.py build/arnie` and repeat with build/bootstrap for checked errors, synthetic overflow, contextual typing, managed values and shared inputs.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/list_build_pair.py build/base/build/arnie build/arnie`. The standard kernel omits lists. The extra pairs compare tagged append loops with candidate constructors in release builds. Each executable builds and sums 1,000 lists of 4,096 integers. Fill repeats the round number and must print 2045952000. Concatenation joins two copies of 0 through 2,047 and must print 4192256000. All timed runs required exact stdout and empty stderr. Values show median ± MAD in milliseconds over nine alternating pairs after one warmup on Darwin arm64 with Apple Clang 21 at 7739876.
+
+| Workload | 0.99.66 | 0.99.67 |
+|---|---:|---:|
+| Check 500 | 1.9574 ± 0.0898 | 2.0056 ± 0.1051 |
+| Check 1,000 | 2.2757 ± 0.0775 | 2.2700 ± 0.0773 |
+| Check 2,000 | 2.9152 ± 0.1372 | 2.8735 ± 0.0522 |
+| Check 4,000 | 4.0160 ± 0.1455 | 3.9257 ± 0.0943 |
+| Format 4,000 | 12.5250 ± 0.0812 | 12.3611 ± 0.1667 |
+| Native build | 34.8768 ± 0.2729 | 35.1968 ± 0.1890 |
+| Integer runtime | 9.6176 ± 0.1354 | 9.6107 ± 0.1957 |
+| Fill | 8.7200 ± 0.6380 | 3.2696 ± 0.1456 |
+| Concatenate | 5.6090 ± 0.2241 | 2.8502 ± 0.2357 |
+
+Separate builds with ARNIE_LIST_STATS counted zero list-to-list copies for both fill workloads. Capacity changes fell from 13,000 to 1,000. For concatenation both builds counted 1,012 capacity changes including 12 for setup. The append loop copied its shared prefix once per round (16,384,000 bytes total) and wrote the second half one item at a time. Concatenation copied both ranges in bulk (32,768,000 bytes total). The counter excludes individual writes and any data moved inside realloc. Both constructors took less time in all nine pairs. Some early samples were slower on both sides. Times include startup, allocation and summation and cannot predict costs for managed values or shorter lists.
+
+Neither comparison flagged a timing regression. Standard kernel size held at 12,229 generated C bytes and 33,432 executable bytes. Compiler size grew from 2,003,176 to 2,019,672 bytes. Peak resident bytes changed from 2,834,432 to 2,818,048 for checking 4,000 bindings and from 1,474,560 to 1,458,176 for execution. The last check doubling ratios were 1.378 and 1.366.
+
+Single monotonic wall times were 344.11 s for tagged verification, 403.04 s for `make sanitize`, 357.70 s for the following `make verify`, 3.76 s for the seven new test-recent commands run separately, 2.32 s for `make bench` and 2.23 s for the list pairs including compilation. Both candidate suites matched 313 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.66 Scalar list cleanup
 
 For [scalar list cleanup](./history.html#09966--scalar-list-cleanup), extract v0.99.65 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.66.sh "$PWD/build/base/build/arnie"` and `sh tests/milestones/0.99.66.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. A slice of two integers from a static literal required two element retains and two element releases on the tag. Both counts fell to zero. The probe checks the value and zero live ARC bytes.
