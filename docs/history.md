@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.68 · Map insertion work
+
+[Update a room directory](./guide.html#update-a-room-directory) in insertion order. Maps and sets reuse incoming hashes. Larger text tables cache one word per capacity slot. Growth of unique, fully visible tables preserves the dense arrays through realloc. The allocator may move them, and shared or shorter inputs can still need a full copy. The [native compatibility proposal](./spec.html#release-candidate-one), errors, purity, evaluation order and snapshot semantics remain unchanged. Public IR and the independent compiler retain their string-keyed map subset.
+
+Run `make build/arnie build/independent`, `sh tests/milestones/0.99.68.sh "$PWD/build/arnie"`, `python3 -B tests/map_insert.py build/arnie --ir` and `build/arnie run examples/collections/rooms.arn`. Repeat with build/bootstrap without --ir. See the [paired measurements](./performance.html#09968-map-insertion-work).
+
 ## 0.99.67 · List concatenation and filling
 
 [Fill open places on a roster](./guide.html#fill-open-places-on-a-roster) with two new pure calls on the mixed compiler and bootstrap. `list.concat(XS, YS)` joins lists of the same type. `list.fill(N, X)` evaluates X once, even for zero items. Negative counts and length or byte-size overflow produce a checked list range error. Available memory still limits allocation. These additions preserve the [native compatibility proposal](./spec.html#release-candidate-one) and existing legacy receiver methods. The independent compiler and public IR omit both calls.
