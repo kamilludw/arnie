@@ -316,6 +316,8 @@ mapCall     = "map", ".", "length", "(", expr, ")"
             | "map", ".", "put", "(", expr, ",", expr, ",", expr, ")" ;
 listCall    = "list", ".", "length", "(", expr, ")"
             | "list", ".", "append", "(", expr, ",", expr, ")"
+            | "list", ".", "concat", "(", expr, ",", expr, ")"
+            | "list", ".", "fill", "(", expr, ",", expr, ")"
             | "list", ".", "put", "(", expr, ",", expr, ",", expr, ")" ;
 (* Native sets accept int, bool, string or bytes. *)
 setCall     = "set", ".", "length", "(", expr, ")"

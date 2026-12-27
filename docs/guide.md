@@ -218,7 +218,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.66 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.67 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -231,12 +231,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.65 | tar -xf - -C "$previous"
+git archive v0.99.66 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.66, installs 0.99.65 and checks that an install over the occupied name fails. It then removes 0.99.65, installs 0.99.66, checks that the compiler refuses to overwrite itself and restores 0.99.65. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.67, installs 0.99.66 and checks that an install over the occupied name fails. It then removes 0.99.66, installs 0.99.67, checks that the compiler refuses to overwrite itself and restores 0.99.66. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -289,16 +289,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.66). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.67). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.66.tar.gz alongside provenance-0.99.66.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.67.tar.gz alongside provenance-0.99.67.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.66.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.67.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.66.json
+build/arnie provenance . --verify ../provenance-0.99.67.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -306,8 +306,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.66.json
-build/arnie provenance . --verify ../provenance-0.99.66.json
+build/arnie provenance . > ../provenance-0.99.67.json
+build/arnie provenance . --verify ../provenance-0.99.67.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -319,7 +319,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.66.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.67.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -2546,6 +2546,22 @@ IT'S SHOWTIME
 
 Start empty with `LIQUID METAL SYMBOLS: {string: int} = {}`. Assign the result of `map.put` to keep the update. Use `map.length(SYMBOLS)` to count distinct keys. A single loop binding receives the value. For record values, bind the lookup and check presence before reading a field.
 
+## Fill open places on a roster
+
+Two teammates have signed up for a team of four. Use `list.fill` to make two open places, then join the lists with `list.concat`. Run `build/arnie run examples/collections/roster.arn`.
+
+```text
+IT'S SHOWTIME
+    STAY HERE TEAM = ["Ada", "Leo"]
+    STAY HERE OPEN = list.fill(2, "open")
+    LIQUID METAL ROSTER = list.concat(TEAM, OPEN)
+    ROSTER = list.put(ROSTER, 2, "Kai")
+    TALK TO THE HAND string.join(ROSTER, ", ")
+    TALK TO THE HAND OPEN[0]
+```
+
+The first line prints `Ada, Leo, Kai, open`. The second prints `open` because the change affects only ROSTER. Both lists must have the same element type. A count of zero still evaluates the item once and returns an empty list. Check a user-supplied count before calling `list.fill`. A negative count stops execution with `list range out of bounds`.
+
 ## Correct a sensor reading
 
 Run `build/arnie run examples/collections/readings.arn`. The last sensor reading was 16. Keep the original log while correcting that reading to 22 in a three-sample window.
@@ -3599,6 +3615,8 @@ The mixed compiler and bootstrap accept one key type per map, either string or s
 Sorting and lower-bound search require a scalar list and a pure key function returning int or string. The search target must have that same type. Sort uses linear extra storage plus the retained keys. String comparisons can inspect the entire shared prefix, including embedded zero bytes. Search assumes keys already ascend under the supplied function. It does no validation pass. Both operations run separately from fused stages and are unavailable in the independent compiler and public IR.
 
 List chains in the mixed compiler and bootstrap support scalar elements only. The compiler can combine up to eight adjacent stages per pass. Before the final stage it needs inline lambdas using just names, integer or boolean literals, comparisons and boolean operators without grouping. A following stage must use a direct name or lambda and any fold seed there must be a nonnegative decimal integer literal. Arithmetic, indexing and calls in an earlier callback force a pass boundary. Intermediate lists at boundaries can stay alive through the statement. Use a `REPEAT` loop for records, enums, maps or effectful work. The independent compiler and experimental IR do not implement list chains.
+
+The mixed compiler and bootstrap support `list.fill` and `list.concat`. The independent compiler and public IR omit both. Each nonempty result needs storage proportional to its length. Repeatedly concatenating a growing list can copy a quadratic number of slots. Prefer `list.append` in a loop that adds one item per step. A length or storage size outside the signed 64-bit range fails before allocation. A representable size can still exhaust available memory.
 
 Lists hold one scalar, record or enum type. The mixed compiler and bootstrap also accept lists of maps with string or integer keys and non-optional scalar or record values. The independent compiler and public IR omit lists of maps. Nested lists, optional elements, direct list printing and user generics are unsupported. Slices copy except when the mixed compiler or bootstrap reuses an exclusively owned buffer for a shorter prefix assigned directly back to the same local. Reuse requires no hidden initialized slots and keeps the allocated capacity even at length zero. For elements without owned references, an exclusive prefix trim updates the length and initialized count in constant time. Copying still takes time proportional to the bytes copied. Removing managed elements releases each removed slot and any contents it owns. Repeated removals with a fresh alias each time can still cost quadratic work. On the mixed compiler and bootstrap, list.put requires an existing slot and an exact element type. Only direct replacement of a uniquely owned local can reuse its storage. The independent compiler and public IR omit list.put. On the mixed compiler and bootstrap, a complete assignment such as `XS = list.append(XS, X)` can transfer the list owner after evaluating X. The new slot still owns its item. Appending to a shared buffer or shorter prefix copies the visible elements each time, even with spare capacity. A retained prefix can keep later elements alive until its buffer is released. ARC counters cover contained strings and bytes, excluding the list buffer. Length is limited by signed int and available storage.
 

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.67 · List concatenation and filling
+
+[Fill open places on a roster](./guide.html#fill-open-places-on-a-roster) with two new pure calls on the mixed compiler and bootstrap. `list.concat(XS, YS)` joins lists of the same type. `list.fill(N, X)` evaluates X once, even for zero items. Negative counts and length or byte-size overflow produce a checked list range error. Available memory still limits allocation. These additions preserve the [native compatibility proposal](./spec.html#release-candidate-one) and existing legacy receiver methods. The independent compiler and public IR omit both calls.
+
+Run `make`, `sh tests/milestones/0.99.67.sh "$PWD/build/arnie"`, `python3 -B tests/list_build.py build/arnie` and `build/arnie run examples/collections/roster.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09967-list-concatenation-and-filling).
+
 ## 0.99.66 · Scalar list cleanup
 
 [Correct a sensor reading](./guide.html#correct-a-sensor-reading) while preserving the original list. The mixed compiler and bootstrap skip element ownership calls for integers, booleans, floats and unmanaged records and enums. Copying still moves the selected bytes. Managed lists still retain and release their contents. Syntax, evaluation order, bounds checks, alias behavior and the [native compatibility proposal](./spec.html#release-candidate-one) stay unchanged.
