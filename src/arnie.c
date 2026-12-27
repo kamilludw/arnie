@@ -16,7 +16,7 @@ static FILE *source, *output;
 static const char *path;
 static char *line, *cur;
 static size_t cap;
-static int row, level, temp, depth;
+static int row, level, temp, depth, repeat_depth;
 enum { WARMUPS = 2, SAMPLES = 9, BATCH = 64, MAX_EXPR_DEPTH = 128 };
 static bool native_profile, execution_trace, has_exit, has_listener, has_parallel_server;
 #define CONSTANT_KEYWORD "JUDGMENT DAY IS INEVITABLE"
@@ -1990,10 +1990,12 @@ static void iteration(int indent, Span at, Handles handles) {
     }
     if (item.name[0] != '_') iteration_binding(item,list_item(snapshot,index.id));
     end();
+    repeat_depth++;
     if (!suite(indent+1,&exits)) {
         merge_handles(handles);
         drop_locals(exits.base);
     }
+    repeat_depth--;
     leave_scope(exits.base);
     emit("}\n");
     if (exits.label) emit("exit%d: ;\n",exits.label);
@@ -2132,6 +2134,7 @@ static bool suite(int indent, Loop *loop_exit) {
             }
             emit("for (;;) {\n");
             Loop exits = {.base=count,.handles=facts.handles};
+            repeat_depth++;
             char *condition = cur;
             if (take("AFFIRMATIVE") && !more()) {
                 conditional = false;
@@ -2148,6 +2151,7 @@ static bool suite(int indent, Loop *loop_exit) {
             }
             end();
             if (!suite(indent+1,&exits)) merge_handles(facts.handles);
+            repeat_depth--;
             finish_loop(facts,conditional);
             stopped = !conditional && !exits.label;
             emit("}\n");

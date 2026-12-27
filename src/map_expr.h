@@ -16,7 +16,7 @@ static Value map_insert(Value m, Value key, Value item, const char *start) {
     return result;
 }
 
-static Value map_literal(Type context) {
+static Value build_table(Type context) {
     int slot = -1;
     Value m = {.type=VOID,.id=++temp};
     emit("Map v%d = {0};\n",m.id);
@@ -42,6 +42,56 @@ static Value map_literal(Type context) {
     }
     if (slot < 0) temporary(m);
     return m;
+}
+
+// Look ahead without diagnostics. The ordinary parser still checks every
+// entry, including escapes, ranges, depth and matching key/value types.
+static Type scalar_item(bool write);
+
+static bool table_item(void) {
+    if (!take("\"")) return scalar_item(false) != VOID;
+    while (*cur && *cur != '"') {
+        if (*cur == '{' || *cur == '}') return false;
+        if (*cur == '\\' && literal_decode(*++cur) < 0) return false;
+        cur++;
+    }
+    return take("\"");
+}
+
+static bool constant_table(void) {
+    do {
+        if (!table_item() || (take(":") && !table_item())) return false;
+    } while (take(","));
+    return take("}");
+}
+
+static Value map_literal(Type context) {
+    if (!output || (!current && !repeat_depth)) return build_table(context);
+    char *start = cur;
+    bool eligible = constant_table();
+    cur = start;
+    if (!eligible) return build_table(context);
+
+    // The first owner stays with this site. Each evaluation gets a separate
+    // reference so even a last-use replacement must copy the shared table.
+    int id = ++temp;
+    emit("static Map table%d;\n",id);
+    if (has_tasks) {
+        // Only literals can run under this lock. No call can reenter it.
+        emit("static _Atomic int ready%d;\nif (!ready%d) {\n",id,id);
+        emit("static pthread_mutex_t lock%d = PTHREAD_MUTEX_INITIALIZER;\n",id);
+        emit("if (pthread_mutex_lock(&lock%d)) abort();\n",id);
+    }
+    emit("if (!table%d.store) {\n",id);
+    Value result = build_table(context);
+    emit("table%d = v%d;\n",id,result.id);
+    if (has_tasks) emit("ready%d = 1;\n",id);
+    emit("}\n");
+    if (has_tasks) emit("if (pthread_mutex_unlock(&lock%d)) abort();\n}\n",id);
+    // Reuse the temporary owner slot registered by build_table.
+    emit("Map v%d = table%d;\n",result.id,id);
+    ownership(result,true);
+    return result;
 }
 
 static Value map_builtin(Type context, bool put, bool del, const char *start) {
