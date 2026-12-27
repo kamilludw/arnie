@@ -350,7 +350,8 @@ static void next_line(void) {
                 if (!strncmp(p,"workers",7)) has_workers = has_tasks = has_lists = true;
                 if (!strncmp(p,"wait",4)) has_timers = has_clocks = has_optional = true;
                 if (!strncmp(p,"deadline",8)) has_deadlines = true;
-                if (!has_bits && (!strncmp(p,"onesCount",9) || !strncmp(p,"leadingZeros",12) ||
+                if (!has_bits && (!strncmp(p,"toBits",6) || !strncmp(p,"fromBits",8) ||
+                    !strncmp(p,"onesCount",9) || !strncmp(p,"leadingZeros",12) ||
                     !strncmp(p,"trailingZeros",13) || !strncmp(p,"rotateLeft",10) ||
                     !strncmp(p,"bitAnd",6) || !strncmp(p,"bitOr",5) ||
                     !strncmp(p,"bitXor",6) || !strncmp(p,"bitNot",6))) has_bits = true;
@@ -914,6 +915,8 @@ static Value builtin(Type scope, char *start) {
         {STR,"fromInt","from_int",STR,{INT},1,false,true},
         {FLOAT,"parse","parse_float",-1-FLOAT,{STR},1,false,false},
         {FLOAT,"fromInt","to_float",FLOAT,{INT},1,false,false},
+        {FLOAT,"toBits","float_to_bits",INT,{FLOAT},1,false,false},
+        {FLOAT,"fromBits","float_from_bits",FLOAT,{INT},1,false,false},
         {INT,"fromFloat","to_int",-1-INT,{FLOAT},1,false,false},
         {FLOAT,"fromIntExact","exact_float",-1-FLOAT,{INT},1,false,false},
         {INT,"fromFloatExact","exact_int",-1-INT,{FLOAT},1,false,false},

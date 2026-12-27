@@ -33,3 +33,16 @@ static int64_t bit_xor(int64_t x, int64_t y) {
 static int64_t bit_not(int64_t x) {
     return ~x;
 }
+
+// Copy binary64 object representations without evaluating a signaling NaN.
+static int64_t float_to_bits(double x) {
+    int64_t bits;
+    memcpy(&bits,&x,sizeof bits);
+    return bits;
+}
+
+static double float_from_bits(int64_t bits) {
+    double x;
+    memcpy(&x,&bits,sizeof x);
+    return x;
+}
