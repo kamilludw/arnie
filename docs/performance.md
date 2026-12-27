@@ -30,6 +30,26 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.62 PNG input compatibility
+
+For [PNG input compatibility](./history.html#09962--png-input-compatibility), extract v0.99.61 into build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads do not decode PNGs. Run `python3 -B tests/png.py build/arnie` and repeat with build/bootstrap for exact RGBA output, malformed chunks, wire budgets and a 4,096 × 4,096 indexed image with zero live ARC bytes after cleanup.
+
+At 85c8c66 on Darwin arm64 with Apple Clang 21, nine alternating pairs after warmup gave these medians ± MAD in milliseconds. All output checks passed and the raw report had no warnings. Integer runtime peaked at 14.08 ms on the tag and 11.93 ms on the candidate. These measurements do not establish a speedup.
+
+| Workload | 0.99.61 | 0.99.62 |
+|---|---:|---:|
+| Check 500 | 2.0253 ± 0.0633 | 1.9994 ± 0.0699 |
+| Check 1,000 | 2.2420 ± 0.0426 | 2.2236 ± 0.1038 |
+| Check 2,000 | 2.9420 ± 0.0517 | 2.9242 ± 0.0408 |
+| Check 4,000 | 4.1103 ± 0.0702 | 4.1003 ± 0.0168 |
+| Format 4,000 | 12.4238 ± 0.1153 | 12.2260 ± 0.2830 |
+| Native build | 34.2769 ± 0.1420 | 34.8159 ± 0.1668 |
+| Integer runtime | 9.6054 ± 0.1577 | 9.5968 ± 0.1038 |
+
+Both compilers generated 12,229 bytes of C and a 33,432-byte integer executable. Peak resident bytes changed from 2,834,432 to 2,818,048 for the 4,000-binding check and from 1,474,560 to 1,458,176 for execution.
+
+Single monotonic wall times were 314.46 s for tagged verification, 395.76 s for `make sanitize`, 360.49 s for the following `make verify`, 2.55 s for the benchmark and 5.12 s for the seven PNG commands in test-recent run separately. Both candidate suites matched 308 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.61 Explicit child environments
 
 For [explicit child environments](./history.html#09961--explicit-child-environments), extract v0.99.60 into build/base and run `make verify` there. In the candidate checkout run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard workloads do not launch children from Arnie. Run `python3 -B tests/child_environments.py build/arnie` and repeat with build/bootstrap to check synthetic overrides, explicit defaults, timed setup, forwarded results, generated C sanitizers and zero live ARC bytes.
