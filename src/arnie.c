@@ -1083,7 +1083,9 @@ static double float_literal(bool minus, char *dot) {
 #include "list_expr.h"
 
 static bool task_prefix(void) {
-    return take("task") && !imported(module,"task") && !find("task") && take(".");
+    bool matched = take("task") && !imported(module,"task") && !find("task") && take(".");
+    if (matched && current) current->nested = true;
+    return matched;
 }
 
 static Local *queue_handle(void) {
@@ -2081,6 +2083,7 @@ static bool suite(int indent, Loop *loop_exit) {
             cover_point(at,STATEMENT);
         }
         if (take("HE HAD TO SPLIT")) {
+            if (current) current->nested = true;
             task_scope(indent+1);
             continue;
         }
@@ -2247,6 +2250,49 @@ static bool suite(int indent, Loop *loop_exit) {
 #include "target.h"
 #include "cache.h"
 
+// Buffer only candidate loops until the checker has seen every path. A
+// nested call could recurse, start tasks or observe cancellation. Never
+// hold a lock across such work, even on a path after an early return.
+static bool function_suite(void) {
+    if (!current->memo_candidate) return suite(current->contract ? 2 : 1,NULL);
+    FILE *saved = output;
+    char *body = NULL;
+    size_t size;
+    if (!(output = open_memstream(&body,&size))) { perror("function body"); exit(2); }
+    bool stopped = suite(1,NULL);
+    if (fclose(output)) { perror("function body"); exit(2); }
+    output = saved;
+
+    Type t = current->result;
+    const char *type = ctype_name(t);
+    if (!current->nested) {
+        emit("static %s cached;\n",type);
+        if (has_tasks)
+            emit("static _Atomic int ready;\n"
+                 "static pthread_mutex_t lock = PTHREAD_MUTEX_INITIALIZER;\n"
+                 "if (!ready) {\n"
+                 "if (pthread_mutex_lock(&lock)) abort();\n"
+                 "if (ready && pthread_mutex_unlock(&lock)) abort();\n"
+                 "}\n");
+        else emit("static int ready;\n");
+        emit("if (ready) {\n");
+        if (managed(t)) emit("arc%s(cached,1);\n",type);
+        emit("return cached;\n}\n");
+    }
+    emit("%s answer;\n",type);
+    if (fwrite(body,1,size,output) != size) { perror("function body"); exit(2); }
+    free(body);
+    emit("complete: ;\n");
+    if (!current->nested) {
+        // Preserve the caller's owned result and publish a second owner.
+        if (managed(t)) emit("arc%s(answer,1);\n",type);
+        emit("cached = answer; ready = 1;\n");
+        if (has_tasks) emit("if (pthread_mutex_unlock(&lock)) abort();\n");
+    }
+    emit("return answer;\n");
+    return stopped;
+}
+
 static void emit_bodies(void) {
     int index = 0, test_index = 0, active = -1;
     if (worker_module >= 0) {
@@ -2369,7 +2415,7 @@ static void emit_bodies(void) {
             if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             emit("restart: ;\n");
             next_line();
-            if (!suite(current->contract ? 2 : 1,NULL))
+            if (!function_suite())
                 diagnostic(22,current->decl,none,"function can reach its end. Add TAKE IT BACK on every path");
             while (count) {
                 Local *p = pop_local();

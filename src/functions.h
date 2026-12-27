@@ -6,7 +6,7 @@ typedef struct {
     int arity, id;
     Type contract;
     char method[64];
-    bool public, effect, uses_io, opens_handle;
+    bool public, effect, uses_io, opens_handle, memo_candidate, nested;
     int *callers, caller_count, caller_capacity;
     Type result, *results;
     int result_count, result_capacity;
@@ -735,6 +735,7 @@ static void collect(void) {
             }
             continue;
         }
+        Function *candidate = NULL;
         bool bench = take("LET'S KICK SOME ICE");
         if (!bench && take("IT'S SHOWTIME")) {
             if (module) fail(9,"entry point in imported module");
@@ -749,10 +750,21 @@ static void collect(void) {
             char *title = resize(NULL,0,(int)strlen(cur)+1,1);
             literal(title);
             if (!module && bench == benchmarking) test_names[test_count++] = title;
-        } else signature(NULL);
+        } else {
+            signature(NULL);
+            Function *f = &functions[function_count-1];
+            Type t = f->result;
+            if (output && !has_listener && !native_profile && !execution_trace && !testing && !benchmarking &&
+                !f->effect && !f->arity && !f->result_count &&
+                (t == INT || t == BOOL || t == LIST+INT || t == INT_MAP+INT))
+                candidate = f;
+        }
         end();
         if (level != 1) fail(2,"expected an indented block");
-        while (level > 0) next_line();
+        while (level > 0) {
+            if (candidate && take("REPEAT")) candidate->memo_candidate = true;
+            next_line();
+        }
     }
     evaluate_constants();
     validate_interfaces();
@@ -1035,6 +1047,7 @@ static Value lambda_argument(Type t, char *start, bool effect, CallbackResult mo
 }
 
 static Value callback_argument(Type t, CallbackResult mode) {
+    if (current) current->nested = true;
     spaces();
     char *start = cur, key[64];
     bool marked = take("DO IT");
@@ -1210,6 +1223,7 @@ static int *call_arguments(Function *f, Span use, Value receiver) {
 }
 
 static Value invoke(Function *f, const char *s, char *start, bool statement, int targets, Value receiver) {
+    if (current) current->nested = true;
     int col = (int)(start-line)+1;
     Span use = span(start,strlen(s));
     if (!f) diagnostic(19,use,none,"unknown function");
@@ -1431,6 +1445,7 @@ static void return_statement(void) {
             finish_return();
         }
         if (current->result_count) emit("result%d.r%d = v%d;\n",result,i,v.id);
+        else if (current->memo_candidate) emit("answer = v%d; goto complete;\n",v.id);
         else emit("return v%d;\n",v.id);
     }
     if (take(",")) fail(22,"too many return values");
