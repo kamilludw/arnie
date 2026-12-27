@@ -102,3 +102,7 @@ with tempfile.TemporaryDirectory() as directory:
             driver("check", error=code)
         path.write_text(f"IT'S SHOWTIME\n    {call}({valid})\n")
         driver("check", error="E020")
+
+        # Either call alone must select the required native runtime code.
+        path.write_text(f"IT'S SHOWTIME\n    TALK TO THE HAND {call}({valid})\n")
+        assert driver("run") == ("4607182418800017408\n" if name == "toBits" else "4.9406564584124654e-324\n")
