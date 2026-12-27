@@ -238,6 +238,9 @@ LEARN IT WELL rawExpr(f: Frame, env: {string: string}, begin: int, end: int, inp
         REPEAT i < end - 1
             STAY HERE stop = boundary(u, i, end - 1, ",")
             WHAT IF THIS IS A DREAM record
+                # A positional record base is unsupported. Do not skip its first two tokens.
+                WHAT IF THIS IS A DREAM i + 1 >= stop || tokenKind(u, i + 1) != "="
+                    TAKE IT BACK input, "!"
                 fields = "{fields} {lexeme(u, i)}"
                 i += 2
             LIQUID METAL wanted = ""
