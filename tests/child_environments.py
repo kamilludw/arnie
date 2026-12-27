@@ -73,6 +73,24 @@ IT'S SHOWTIME
 """)
     subprocess.run([compiler, "check", source], env=dict(fixture, ARNIE_NAMES="compat"), check=True)
 
+    # Check that an override removes the old entry even for children that
+    # enumerate a name more than once. Preserve opaque inherited value bytes.
+    child = r"""
+#include <string.h>
+int main(int argc, char **argv, char **env) {
+    int found = 0, raw = 0;
+    for (; *env; ++env) {
+        if (!strncmp(*env,"SAMPLE=",7)) {
+            ++found;
+            if (strcmp(*env,"SAMPLE=new")) return 2;
+        }
+        if (!strcmp(*env,"RAW=\xff")) ++raw;
+    }
+    return found!=1 || raw!=1;
+}
+"""
+    subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", "inspect"],
+                   input=child, cwd=root, env=fixture, text=True, check=True)
     program = """DO IT LEARN IT WELL MARK(A: string) string
     TALK TO THE HAND A
     TAKE IT BACK string.concat(A, "")
@@ -90,6 +108,11 @@ IT'S SHOWTIME
 """
     expected = ["/usr/bin/printenv", "SAMPLE=new=value", "3", "2147483647",
                 "0", "AFFIRMATIVE", "newAFFIRMATIVE"]
+    program += """    STAY HERE CODE, _, _, ERROR = ioRunInherit(["./inspect"], ["SAMPLE=new"], 0)
+    WHAT IF THIS IS A DREAM ERROR == NO CHANCE
+        TALK TO THE HAND CODE
+"""
+    expected.append("0")
     entries = ", ".join(f'"K{i}=v"' for i in range(256))
     for i, (name, key, overrides, value) in enumerate([
         ("ioRunInherit", "SAMPLE", "", "old"),
@@ -145,7 +168,7 @@ IT'S SHOWTIME
     subprocess.run(["cc", "-std=c17", "-O2", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "-x", "c", "-", "-o", "probe"],
                    cwd=root, env=fixture, input=invoke("emit-c"), text=True, check=True)
-    p = subprocess.run(["./probe"], cwd=root, env=fixture, timeout=10, text=True,
+    p = subprocess.run(["./probe"], cwd=root, env=dict(fixture, RAW=b"\xff"), timeout=10, text=True,
                        capture_output=True, check=True)
     assert " live=0 live_bytes=0 " in p.stderr and p.stderr.count("\n") == 1, p
     assert p.stdout.splitlines() == expected, p.stdout
