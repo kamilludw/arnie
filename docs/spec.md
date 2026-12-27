@@ -20,6 +20,12 @@ For compatibility testing, 0.98.0 freezes the following proposal for the mixed c
 
 For `fmt FILE --stdout` and `fmt FILE --check`, FILE may start with two hyphens. Both flags also work before FILE. If the first operand is exactly `--check` or `--stdout`, it selects the mode. Prefix a literal filename matching either flag with `./` to put it first.
 
+## Native built-in call diagnostics
+
+Under the default naming policy, the mixed compiler and bootstrap report E019 for an unresolved direct `io` call with an uppercase letter immediately after the prefix or an unknown lowercase-initial operation on `map`, `list`, `set`, `string`, `bytes`, `int`, `float`, `time`, `random` or `priority`. Require a call parenthesis. Ordinary user identifiers keep their spelling rules and E004. A well-spelled unknown user function still receives E019 with declaration advice.
+
+For these calls mark the callee, including the qualifier through the end of the member, excluding the parenthesis. Report E021 for the wrong argument count or number of binding targets. Distinguish the two in the suggestion. One list or optional value is one result. A standalone single-result qualified call gives E020. In a host call ending in a callback parameter, a final bare handler in an earlier argument position gives E021 before scalar lookup. Earlier syntax, type and effect checks may still fail first. See the [compatibility change](./history.html#09939--builtin-call-diagnostics).
+
 ## Restricted native bindings
 
 On the mixed compiler and bootstrap the following effectful host calls return `(int, IoError?)`. Ordinary guarded result and discard rules apply even for sign. Evaluate inputs once in source order. An int passes by value. A bytes argument remains owned by the caller and live until the synchronous call returns. C receives a read-only address with an explicit byte length, including any zeros. A binding cannot keep, modify, free or return the address. Only a copied scalar can leave the wrapper.

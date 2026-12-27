@@ -194,7 +194,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.38 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.39 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -207,12 +207,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.37 | tar -xf - -C "$previous"
+git archive v0.99.38 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.38, installs 0.99.37 and checks that an install over the occupied name fails. It then removes 0.99.37, installs 0.99.38, checks that the compiler refuses to overwrite itself and restores 0.99.37. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.39, installs 0.99.38 and checks that an install over the occupied name fails. It then removes 0.99.38, installs 0.99.39, checks that the compiler refuses to overwrite itself and restores 0.99.38. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -265,16 +265,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.38). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.39). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.38.tar.gz alongside provenance-0.99.38.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.39.tar.gz alongside provenance-0.99.39.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.38.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.39.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.38.json
+build/arnie provenance . --verify ../provenance-0.99.39.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -282,8 +282,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.38.json
-build/arnie provenance . --verify ../provenance-0.99.38.json
+build/arnie provenance . > ../provenance-0.99.39.json
+build/arnie provenance . --verify ../provenance-0.99.39.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -295,7 +295,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.38.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.39.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -1134,12 +1134,37 @@ E010 points to line 5, byte column 37. With LF endings, bytes 120 through 127 sp
 | E014 | Unused local or parameter |
 | E017 | Missing signature type or parameter list, unknown type or unsupported field or payload type |
 | E018 | Pure function attempted an effect |
-| E019 | Unknown function |
+| E019 | Unknown function or built-in call |
 | E020 | Unused result, unchecked error or void call used as a value |
 | E021 | Wrong argument or result target count |
 | E022 | Missing, misplaced or incorrectly typed return |
 | E023 | Redundant DO IT declaration |
 | E024 | Invalid variant or named construction, unknown field or unsupported method |
+
+### Diagnose a built-in call
+
+Run `build/arnie run examples/functions/builtin_calls.arn` to print `blue`. The call to `string.cut` returns one list. Check its length before reading either part. Square brackets look up a map key and return an optional value.
+
+```text
+IT'S SHOWTIME
+    STAY HERE PAIR = string.cut("team=blue", "=")
+    WHAT IF THIS IS A DREAM list.length(PAIR) == 2
+        STAY HERE LABELS = {PAIR[0]: PAIR[1]}
+        STAY HERE TEAM = LABELS["team"]
+        WHAT IF THIS IS A DREAM TEAM != NO CHANCE
+            TALK TO THE HAND TEAM
+```
+
+Try one edit at a time in a copy. Use `build/arnie check build/edit.arn --json` to see the byte range and suggestion.
+
+| Change | What to fix |
+|---|---|
+| Replace `LABELS["team"]` with `map.get(LABELS, "team")` | E019 underlines `map.get`. Restore the bracket lookup. |
+| Replace `PAIR =` with `KEY, VALUE =` | E021 underlines `string.cut`. Use one target for the entire list. |
+| Remove the second argument of `string.cut` | E021 asks for the argument count in the signature. Restore the separator. |
+| Rename the binding `PAIR` to `pair` | E004 asks for a user name in SCREAMING_SNAKE_CASE. |
+
+An unknown host call such as `ioMissing()` also gives E019. With `ioHttpServe(SERVER, 2, 10, REPLY)`, E021 identifies the call. Supply the missing timeout in milliseconds before the handler, as in `ioHttpServe(SERVER, 2, 10, 2000, REPLY)`.
 
 ## Bootstrap profile
 
@@ -2931,6 +2956,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+Native built-in diagnostics cover direct calls. A host spelling begins with `io` and an uppercase letter. A qualified built-in member starts with a lowercase letter. Misspelled namespaces, malformed expressions and earlier type errors can still produce other diagnostics. The independent compiler and experimental comparison checker have their own diagnostics.
 
 A directory and a missing file both yield `IoError.Open` from `ioReader`. The error alone cannot tell you which path problem occurred. Pipes can still block during open or read.
 

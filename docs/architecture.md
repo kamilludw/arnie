@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native built-in call diagnostics
+
+The shared C checker keeps the host lookup in src/functions.h. At an unresolved call it checks the `io` prefix and next letter before applying user naming rules. For host signatures ending in a callback, a bare word immediately before the closing parenthesis reveals a short argument list while there are still scalar slots to fill.
+
+In src/arnie.c the strict checker recognizes a qualified call by its namespace, member and opening parenthesis. Statement and multiple-target contexts reuse the expression checker for operation lookup and argument checking. The two byte readers still use the multiple-result invocation path. A helper trims the space before the opening parenthesis for both native diagnostic renderers. No runtime or public IR changes are required.
+
 ## Native recursion diagnostics
 
 The mixed driver and bootstrap emit src/stack.h once for a translation with named functions. On Darwin ARM64 a non-inlined helper samples the stack below the caller’s fixed locals. The distance between frame records estimates another similar call. Each thread caches its own pthread stack bottom plus 256 KiB. This estimates repeated large frames without a recursion counter or a return hook. A single larger call can still cross the boundary before its first check.

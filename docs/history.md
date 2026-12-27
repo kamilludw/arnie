@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.39 · Builtin call diagnostics
+
+[Diagnose a built-in call](./guide.html#diagnose-a-built-in-call) on either native driver. This changes primary codes and spans in version 2 diagnostics for rejected programs under the [proposed native contracts](./spec.html#release-candidate-one). Missing built-ins now give E019 instead of E004. Wrong result or argument counts give E021 at the callee, including a missing timeout before a named HTTP handler that previously gave E007. A standalone single-result qualified call gives E020. Ordinary naming errors retain E004. The scope is direct calls with recognized spellings. Accepted programs, syntax, CLI forms, exit status and JSON schema are unchanged. Independent builds and public IR retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.39.sh "$PWD/build/arnie"`, `python3 tests/builtin_calls.py build/arnie` and `build/arnie run examples/functions/builtin_calls.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09939-builtin-call-diagnostics).
+
 ## 0.99.38 · Recursion diagnostics
 
 [Keep recursion within the stack](./guide.html#keep-recursion-within-the-stack) on either native driver. Deep serial recursion now reports `stack exhausted` and exits 1 when a named function detects low space. Earlier output survives. Task diagnostics and direct self tail calls keep their existing behavior. The guard reserves space for another similar frame, so large frames can stop sooner. A much larger next frame or host call can still overrun the stack. No change to syntax, CLI forms, public IR or independent builds.
