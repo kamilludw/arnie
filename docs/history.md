@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.52 · Shortest float text
+
+[Write shortest float text](./guide.html#write-shortest-float-text) with the pure `string.fromFloatShortest(X)` on the mixed compiler and bootstrap. Finite floats round trip with the fewest significant digits, including subnormals and signed zero. Special values keep their existing spellings and cannot be parsed by `float.parse`. Printing, interpolation, `string.fromFloat`, diagnostics and the CLI retain their [compatibility contracts](./spec.html#release-candidate-one). Public IR and independent builds retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.52.sh "$PWD/build/arnie"`, `python3 -B tests/float_shortest.py build/arnie` and `build/arnie run examples/numeric/shortest.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09952-shortest-float-text).
+
 ## 0.99.51 · Decimal float parsing
 
 [Parse a decimal reading](./guide.html#parse-a-decimal-reading) with `float.parse(S)` on the mixed compiler and bootstrap. The new pure call accepts signed decimal text with an optional exponent in any locale. Guard the optional result before use. Invalid text and overflow yield `NO CHANCE`. Very small values can round to signed zero. This addition leaves source literal syntax, existing calls, the CLI and the [compatibility proposal](./spec.html#release-candidate-one) intact. Public IR and independent builds retain their previous scope.
