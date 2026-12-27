@@ -34,6 +34,22 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [float bit conversion](./history.html#09953--float-bit-conversion), build v0.99.52 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The workloads measure compiler costs and integer execution. They do not measure conversion throughput.
 
+On Darwin arm64 with Apple Clang 21 at 7eff740, the harness validated outputs and reported no warnings. Nine alternating pairs after warmup gave these medians ± MAD in milliseconds. Both runs generated 11,974 C bytes and 33,432 executable bytes, with 2,785,280 peak resident bytes for checking 4,000 bindings. The first runtime sample on each side was slower than the median (20.51 and 14.52 ms respectively).
+
+| Workload | 0.99.52 | 0.99.53 |
+|---|---:|---:|
+| Check 500 | 2.0599 ± 0.0782 | 1.9819 ± 0.1057 |
+| Check 1,000 | 2.2388 ± 0.0648 | 2.3123 ± 0.0819 |
+| Check 2,000 | 2.8950 ± 0.0825 | 2.7355 ± 0.0589 |
+| Check 4,000 | 4.1625 ± 0.0482 | 4.0918 ± 0.1485 |
+| Format 4,000 | 12.4060 ± 0.1377 | 12.3948 ± 0.0809 |
+| Native build | 34.7926 ± 0.2488 | 34.9345 ± 0.0872 |
+| Integer runtime | 9.6895 ± 0.1194 | 9.6958 ± 0.1229 |
+
+Single monotonic wall times were 277.57 s for tagged verification, 404.98 s for candidate `make sanitize`, 313.50 s for the following `make verify` and 2.17 s for `make bench`. All three suites reported the same three existing memcpy macro redefinition warnings. Each candidate suite matched 299 programs and 20 rejections across build profiles.
+
+The regression, compatibility replay, byte oracle, formatting and example checks took 2.31 s together across both native drivers. Run `python3 -B tests/float_bits.py build/arnie` and repeat with build/bootstrap. Each generated C probe checked 24 boundary patterns and 4,096 seeded random patterns per direction at both -O0 and -O2 with address and undefined behavior sanitizers. The oracle compared raw bytes and signed decimal integers independently to avoid quieting signaling NaNs during comparison.
+
 ## 0.99.52 Shortest float text
 
 For [shortest float text](./history.html#09952--shortest-float-text), build v0.99.51 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. These workloads measure the compiler and integer runtime. They do not measure float formatting throughput.
