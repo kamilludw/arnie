@@ -34,6 +34,24 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [integer map keys](./history.html#09957--integer-map-keys), build v0.99.56 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard benchmark exercises compiler workloads and an integer loop. Run `python3 -B tests/integer_maps.py build/arnie` and repeat with build/bootstrap to measure map probes and string allocations directly.
 
+On Darwin arm64 with Apple Clang 21 at ebb4059, nine alternating pairs after warmup gave these medians ± MAD in milliseconds. All outputs passed validation and the harness issued no warnings. Both compilers emitted 12,229 C bytes and 33,432 executable bytes. Peak resident bytes for checking 4,000 bindings went from 2,834,432 to 2,785,280. The largest integer runtime samples were 21.20 and 14.93 ms.
+
+| Workload | 0.99.56 | 0.99.57 |
+|---|---:|---:|
+| Check 500 | 1.9248 ± 0.0677 | 1.8533 ± 0.0848 |
+| Check 1,000 | 2.1840 ± 0.0273 | 2.1826 ± 0.0343 |
+| Check 2,000 | 2.7919 ± 0.0571 | 2.8137 ± 0.1058 |
+| Check 4,000 | 3.9929 ± 0.0551 | 3.9185 ± 0.0727 |
+| Format 4,000 | 11.9670 ± 0.0725 | 11.9876 ± 0.1407 |
+| Native build | 33.7574 ± 0.1550 | 33.9588 ± 0.1083 |
+| Integer runtime | 9.6215 ± 0.2130 | 9.6611 ± 0.1198 |
+
+Both drivers recorded zero ARC allocations, 12 table growths, 25,995 probes and a longest probe of 22 for the integer workload. It includes 4,096 keys spaced 2³² apart and a separate singleton deletion. ARC counts exclude table storage.
+
+For a larger comparison, take the growth program in tests/integer_maps.py through the missing-key check and raise the loop bound to 100,000. For the string variant, use `{string: int}`, insert with `"{I * 4294967296}"` and check `M["-1"]`. Build with `build/arnie build FILE -o PROGRAM --release`. After one warmup, reverse the order of the three executables on each of nine timed rounds. Each printed 9999900000 and AFFIRMATIVE with empty stderr. Median ± MAD in milliseconds was 10.50 ± 0.17 for 0.99.56 strings, 10.79 ± 0.27 for 0.99.57 strings and 3.91 ± 0.26 for 0.99.57 integers. The first timed round was slower in all three cases. These times include process startup, insertion, iteration and lookup. String insertion also formats the key. This comparison does not isolate hashing cost.
+
+Single monotonic wall times were 283.13 s for tagged verification, 424.54 s for `make sanitize`, 361.99 s for the following `make verify`, 2.15 s for the paired benchmark and 1.23 s for the seven new test-recent commands. Both candidate suites matched 303 programs and 20 rejections across build profiles. All three suites reported the same three existing memcpy macro warnings. An earlier sanitizer build stopped after 16.99 s to fix the unsupported IR diagnostic for an empty integer map.
+
 ## 0.99.56 String ordering
 
 For [string ordering](./history.html#09956--string-ordering), build v0.99.55 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The harness checks compiler workloads and an integer loop. It does not measure string sorting throughput.
