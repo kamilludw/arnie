@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.65 · Append ownership traffic
+
+[Plan a round trip](./guide.html#plan-a-round-trip) by appending to the same local. In a loop growing one unshared list through 128 integers, both native drivers now need zero list retains and one final release, down from 255 retains and 256 releases. Shared buffers and shorter prefixes still require copies. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, evaluation order, error checks and value semantics stay unchanged.
+
+Run `make`, `sh tests/milestones/0.99.65.sh "$PWD/build/arnie"`, `python3 -B tests/append_ownership.py build/arnie` and `build/arnie run examples/collections/round_trip.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09965-append-ownership-traffic).
+
 ## 0.99.64 · Small list growth
 
 [Save a short list](./guide.html#save-a-short-list) and append without changing the saved value. For eight integer appends, the mixed compiler and bootstrap now request storage three times instead of five. A dynamic singleton can retain 48 extra bytes. Elements wider than eight bytes keep the previous policy. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, evaluation order, ownership and bounds errors stay unchanged.

@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.65 Append ownership traffic
+
+For [append ownership traffic](./history.html#09965--append-ownership-traffic), extract v0.99.64 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.65.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.65.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The probe counts calls in arcList after the null and static storage checks. The standard ARC report counts strings and bytes separately.
+
 ## 0.99.64 Small list growth
 
 For [small list growth](./history.html#09964--small-list-growth), extract v0.99.63 into build/base and run `make verify` there. In the candidate checkout run `make` and `python3 -B tests/small_lists.py build/arnie`. Repeat the probe with build/bootstrap. The tagged runtime fails the allocation budget after passing the value and ownership checks.

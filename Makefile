@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.65.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.65.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/append_ownership.py build/arnie
+	python3 -B tests/append_ownership.py build/bootstrap
+	build/arnie fmt examples/collections/round_trip.arn --check
+	build/arnie run examples/collections/round_trip.arn | cmp - tests/output/round_trip.txt
+	build/bootstrap run examples/collections/round_trip.arn | cmp - tests/output/round_trip.txt
 	sh tests/milestones/0.99.64.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.64.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/small_lists.py build/arnie

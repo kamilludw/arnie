@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    LIQUID METAL STOPS: [string] = []
+    REPEAT NAME in ["Park", "Mill", "Pier"]
+        STOPS = list.append(STOPS, NAME)
+    STAY HERE OUTBOUND = STOPS
+    STOPS = list.append(STOPS, STOPS[0])
+    TALK TO THE HAND string.join(OUTBOUND, " -> ")
+    TALK TO THE HAND string.join(STOPS, " -> ")
