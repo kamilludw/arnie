@@ -30,17 +30,23 @@ static void arcMap(Map m, int retain) {
     }
 }
 
+// Spread high bits across the low bits used by the power-of-two index.
+static uint64_t map_mix(uint64_t x) {
+    x = (x ^ (x >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
+    x = (x ^ (x >> 27)) * UINT64_C(0x94d049bb133111eb);
+    return x ^ (x >> 31);
+}
+
 static size_t map_bucket(Table *s, MapKey key) {
     size_t hash = 5381, mask = 2*s->capacity-1;
     if (s->integers) {
-        // Mix all 64 bits before masking, including for keys with a common low word.
-        uint64_t x = (uint64_t)key.number;
-        x = (x ^ (x >> 30)) * UINT64_C(0xbf58476d1ce4e5b9);
-        x = (x ^ (x >> 27)) * UINT64_C(0x94d049bb133111eb);
-        hash = x ^ (x >> 31);
+        hash = map_mix((uint64_t)key.number);
     } else {
         for (size_t i=0; i<key.text->length; ++i)
             hash = hash*33 + (unsigned char)key.text->bytes[i];
+        // Consecutive decimal suffixes otherwise land in adjacent buckets.
+        if (key.text->length && key.text->bytes[0] >= '0' && key.text->bytes[0] <= '9')
+            hash = map_mix(hash);
     }
     size_t b = hash & mask;
     while (s->slots[b]) {
