@@ -55,18 +55,22 @@ static bool root_test(const char *file) {
 }
 
 static int compare_files(const void *a, const void *b) {
+    return strcmp(((const Input *)a)->file,((const Input *)b)->file);
+}
+
+static int compare_root_files(const void *a, const void *b) {
     const Input *x = a, *y = b;
-    if (!x->module && manifests[0]) {
-        int order = root_test(x->file) - root_test(y->file);
-        if (order) return order;
-    }
-    return strcmp(x->file,y->file);
+    int order = root_test(x->file) - root_test(y->file);
+    return order ? order : compare_files(a,b);
 }
 
 static void directory(int id, const char *skip) {
     char *dir = id ? read_identity(id) : modules[0].directory;
     DIR *d = opendir(dir);
     if (!d) fail(7,"cannot open imported module");
+    // Probe only for selection. Read the manifest after assigning the diagnostic path.
+    struct stat marker;
+    bool project = !id && (manifests[0] || (!skip && !fstatat(dirfd(d),"arnie.mod",&marker,0)));
     int first = input_count;
     for (;;) {
         errno = 0;
@@ -80,14 +84,14 @@ static void directory(int id, const char *skip) {
         char *file = join(dir,e->d_name);
         struct stat st;
         if (lstat(file,&st) || !S_ISREG(st.st_mode)) fail(7,"expected regular module source");
-        if (!id && manifests[0] && root_test(file) && root_mode != DISCOVER_TESTS) continue;
+        if (project && root_test(file) && root_mode != DISCOVER_TESTS) continue;
         if (input_count == file_limit)
             fail(8,file_limit == 128 ? "module graph exceeds 128 files" : "module graph exceeds 10000 files");
         inputs[input_count++] = (Input){.file=file,.module=id,.base=INT_MAX};
     }
     closedir(d);
     if (!skip && first == input_count) fail(7,"empty module");
-    qsort(inputs+first,(size_t)(input_count-first),sizeof *inputs,compare_files);
+    qsort(inputs+first,(size_t)(input_count-first),sizeof *inputs,project ? compare_root_files : compare_files);
     // Native passes keep only the entry and current source open.
     for (int i=first; i<input_count && (!i || file_limit == 128); i++)
         inputs[i].stream = open_input(i);
@@ -98,7 +102,6 @@ static void start_inputs(bool folder) {
     discovering = true;
     if (folder) {
         modules[0].directory = (char *)path;
-        read_identity(0);
         directory(0,NULL);
         source = inputs[0].stream;
     } else {
@@ -112,7 +115,7 @@ static void start_inputs(bool folder) {
 }
 
 static void validate_root(bool folder) {
-    if (!folder) read_identity(0);
+    read_identity(0);
     if (!manifests[0]) return;
     if (!folder) {
         struct stat st;
