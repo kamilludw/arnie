@@ -34,6 +34,24 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [structural equality](./history.html#09958--structural-equality), extract v0.99.57 under build/base and run `make verify` there. Run `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. The standard benchmark omits structural comparisons. Run `python3 -B tests/structural_equality.py build/arnie` and repeat with build/bootstrap to exercise generated C under address and undefined behavior sanitizers with ARC counters.
 
+On Darwin arm64 with Apple Clang 21 at ea6d353, nine alternating pairs after one warmup gave these medians ± MAD in milliseconds. All outputs passed validation. The benchmark reported no warnings. The largest runtime samples were 14.30 ms on the tag and 12.49 ms on the candidate. These results do not establish a speedup.
+
+| Workload | 0.99.57 | 0.99.58 |
+|---|---:|---:|
+| Check 500 | 1.9337 ± 0.0544 | 1.8876 ± 0.0410 |
+| Check 1,000 | 2.2266 ± 0.1037 | 2.2714 ± 0.0887 |
+| Check 2,000 | 2.7898 ± 0.0745 | 2.8317 ± 0.0685 |
+| Check 4,000 | 4.0648 ± 0.0338 | 4.0731 ± 0.0472 |
+| Format 4,000 | 12.1052 ± 0.1832 | 12.0801 ± 0.3124 |
+| Native build | 34.5468 ± 0.0702 | 34.4470 ± 0.1432 |
+| Integer runtime | 9.5430 ± 0.0858 | 9.5708 ± 0.1457 |
+
+Both compilers generated 12,229 C bytes and 33,432 executable bytes for the recurrence. Peak resident bytes changed from 2,785,280 to 2,834,432 for the 4,000-binding check and from 1,474,560 to 1,458,176 for execution.
+
+The 500-record fixture in tests/structural_equality.py caught 220,470 C bytes in an early implementation that emitted unused helpers. After generating helpers on demand, printing `[1][0]` produced 36,803 bytes and printing `[1][0] == 1` produced 36,851. Both matched the tag byte for byte. Printing `[1] == [1]` produced 37,088 bytes on each candidate driver. A helper can appear once in each module using that type.
+
+Single monotonic wall times were 283.79 s for tagged verification, 362.13 s for `make sanitize`, 355.23 s for the following `make verify`, 2.09 s for the benchmark and 1.86 s for the seven new test-recent commands. Both candidate suites matched 304 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro warnings. Two preliminary sanitizer runs stopped during profile checks for the code size fix and a follow-up review.
+
 ## 0.99.57 Integer map keys
 
 For [integer map keys](./history.html#09957--integer-map-keys), build v0.99.56 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The standard benchmark exercises compiler workloads and an integer loop. Run `python3 -B tests/integer_maps.py build/arnie` and repeat with build/bootstrap to measure map probes and string allocations directly.
