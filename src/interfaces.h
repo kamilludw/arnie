@@ -92,7 +92,7 @@ static void validate_interfaces(void) {
             Function *f = &functions[b->first+j];
             Function *req = method(b->contract,b->contract,f->method);
             if (!req) diagnostic(24,f->decl,spec->decl,"undeclared method");
-            bool match = req->effect == f->effect && req->arity == f->arity &&
+            bool match = (!f->effect || req->effect) && req->arity == f->arity &&
                          req->result == f->result && req->result_count == f->result_count;
             for (int k=1; match && k<f->arity; k++) match = req->params[k].type == f->params[k].type;
             if (!match) diagnostic(17,f->decl,req->decl,"method signature mismatch");
