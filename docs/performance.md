@@ -30,6 +30,23 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.34 Constant-time comparison
+
+Both v0.99.33 drivers printed AFFIRMATIVE for a bytes.hasPrefix control and rejected bytes.equalConstantTime with E004 at 3:28 in 1bbfdc6. With f455de0, run the [history checks](./history.html#09934-constant-time-comparison) on both drivers, check formatting and compare the output with tests/output/equal_constant_time.txt. Together these took 1.09 s. Generated ASan/UBSan programs compared buffers through 65,537 bytes and reported zero live ARC bytes. At 5354710, compiling both drivers’ emitted example C with `cc -std=c17 -target arm64-apple-macos15.0 -O2 -S` showed two calls per program to _timingsafe_bcmp, each with length 32. The timing guarantee comes from the macOS library contract.
+
+On Darwin arm64, extract `git archive v0.99.33` under build/base and run `make verify` there (308.71 s). At 5354710, `make sanitize` took 369.87 s and the following `make verify` took 298.09 s. Both matched 280 programs and 19 rejections across profiles, one program more than the tag. Each suite passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. Times are single monotonic wall measurements including builds under `caffeinate -i` on a shared host.
+
+On Apple Clang 21 at 5354710, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.17 s. Nine alternating pairs in build/performance.json yielded these medians and median absolute deviations in milliseconds.
+
+| Workload | 0.99.33 | 0.99.34 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.1060 ± 0.0920 | 4.1155 ± 0.0930 |
+| Format 4,000 bindings | 11.0680 ± 0.2774 | 11.0339 ± 0.2869 |
+| Native build | 36.0439 ± 0.4617 | 36.0662 ± 0.4167 |
+| Run recurrence | 10.1750 ± 0.1282 | 10.1535 ± 0.0723 |
+
+Both outputs validated. Generated C stayed at 10,512 bytes and executables at 33,432 bytes. The last check doubling ratios were 1.416 and 1.445. The report contained no timing warnings. These workloads omit the new comparison and cannot measure its throughput or establish constant time.
+
 ## 0.99.33 HMAC authentication
 
 At 6238a64 both tagged drivers accepted a bytes.concat control and rejected bytes.hmacSha256 with E004 at 4:27. Run the [history checks](./history.html#09933-hmac-authentication) on both drivers, check formatting and compare the example with tests/output/hmac_sha256.txt. Together these took 1.53 s. The generated ASan/UBSan programs matched RFC 4231 cases 1, 2 and 6 plus Python hmac for empty and binary buffers up to 65,537 message bytes. Each reported zero live ARC bytes.
