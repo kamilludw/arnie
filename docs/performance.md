@@ -38,6 +38,28 @@ Run `python3 -B tests/integer_sets.py build/arnie` and repeat for build/bootstra
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/integer_set_pair.py build/base/build/arnie build/arnie`. The standard kernel uses no sets. The additional release builds each perform 524,288 lookups. Integer runs build a set of 0 through 4,095 and query either those members or −1 through −4,096. The expected counts are 524,288 and zero. Boolean and string runs alternate hits and misses against a singleton and require 262,144 hits. Each run checks exact output and empty stderr. Times include startup, setup and cleanup.
 
+The table shows median ± MAD in milliseconds for nine alternating pairs after one warmup on Darwin arm64 with Apple Clang 21 at 2b700297.
+
+| Workload | 0.99.68 | 0.99.69 |
+|---|---:|---:|
+| Check 500 | 1.9654 ± 0.0441 | 1.9872 ± 0.0432 |
+| Check 1,000 | 2.3005 ± 0.1735 | 2.2295 ± 0.0306 |
+| Check 2,000 | 2.9252 ± 0.1013 | 2.7807 ± 0.0910 |
+| Check 4,000 | 4.0822 ± 0.0988 | 3.9541 ± 0.0534 |
+| Format 4,000 | 12.1706 ± 0.0699 | 12.1190 ± 0.1983 |
+| Native build | 34.7732 ± 0.1760 | 34.7332 ± 0.4294 |
+| Integer runtime | 9.7408 ± 0.2853 | 9.5829 ± 0.2498 |
+| Integer hits | 8.9372 ± 0.6372 | 2.2194 ± 0.1245 |
+| Integer misses | 8.9526 ± 0.3651 | 2.4175 ± 0.2168 |
+| Boolean mix | 8.7878 ± 0.5906 | 1.9246 ± 0.1113 |
+| String mix | 3.2842 ± 0.4578 | 3.1081 ± 0.4976 |
+
+Early samples were slower on both sides. For integer and boolean lookups even the slowest candidate sample finished before the fastest tagged sample. String times overlapped. Numeric hashing changes bucket placement and can increase probe counts for other inputs. The longest probe in the integer correctness case rose from four to five. These timings do not predict the cost of frequent deletion or shared updates. Neither benchmark raised a regression warning.
+
+The compiler changed from 2,019,672 to 2,019,656 bytes. The standard kernel stayed at 12,229 generated C bytes and 33,432 executable bytes. Peak resident bytes held at 2,818,048 for checking 4,000 bindings and changed from 1,474,560 to 1,458,176 at runtime. The final check doubling ratio moved from 1.396 to 1.422.
+
+Single monotonic wall times were 347.34 s for tagged verification, 416.30 s for `make sanitize`, 363.25 s for the following `make verify`, 1.04 s for the seven new test-recent commands run separately, 2.11 s for `make bench` and 2.18 s for the lookup pairs including compilation. Both candidate suites matched 315 programs and 20 rejections across profiles, up one program from the tag. All three suites emitted the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.68 Map insertion work
 
 For [map insertion work](./history.html#09968--map-insertion-work), extract v0.99.67 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.68.sh "$PWD/build/base/build/arnie"` and `sh tests/milestones/0.99.68.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The five one-byte keys print in the same order. The tag visits 13 key bytes in the hash loop and copies 32 existing value bytes. The candidate visits nine and copies zero.
