@@ -732,6 +732,9 @@ static void collect(void) {
              "int64_t at=d->at;\n"
              "while ((d=d->parent)) if (d->at<at) at=d->at;\n"
              "return at; }\n");
+    if (function_count) emit("%s",
+#include "../build/stack.inc"
+    );
     if (has_tasks || has_queues) {
         static const char *const chunks[] = {
 #include "../build/task_trace.inc"

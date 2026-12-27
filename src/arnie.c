@@ -2128,21 +2128,23 @@ static void emit_bodies(void) {
             caller_start = current->decl.start;
             prototype(current,true);
             emit(" {\n");
-            if (has_tasks) {
+            {
                 Span at = current->decl;
-                emit("if (taskStackLow()) { ");
+                const char *message = has_tasks ? "task stack exhausted" : "stack exhausted";
+                emit("if (stackLow()) { ");
                 // No parameters have been retained and there is no frame to unwind.
                 if (has_listener) {
                     emit("if(handlerTrap()){");
                     dummy_return();
                     emit("}");
                 }
-                emit("flockfile(stderr); ");
                 if (testing || benchmarking)
-                    emit("fprintf(stderr,\"%d %d %zu %zu %d\\ntask stack exhausted\");",
-                         at.line,at.column,at.start,at.end,EXPLICIT_TRAP);
-                else emit("fprintf(stderr,\"line %d: task stack exhausted\\n\");",local_line(at.line));
-                emit(" exit(1); }\n");
+                    emit("flockfile(stderr); fprintf(stderr,\"%d %d %zu %zu %d\\n%s\"); exit(1);",
+                         at.line,at.column,at.start,at.end,EXPLICIT_TRAP,message);
+                else if (has_tasks)
+                    emit("flockfile(stderr); fprintf(stderr,\"line %d: %s\\n\"); exit(1);",local_line(at.line),message);
+                else emit("checkedFailure(%" PRIu64 ",\"%s\");",checked_site(at),message);
+                emit(" }\n");
             }
             if (native_profile)
                 emit("Profile *callerProfile=activeProfile; activeProfile=&profileRows[%d];\n",current->id);
