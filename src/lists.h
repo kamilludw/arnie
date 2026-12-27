@@ -1,6 +1,8 @@
 // IR: lists
-// Generated runtime. Values carry their own visible prefix length.
-// Each initialized element belongs to exactly one backing allocation.
+// IR has its own element tags.
+#ifndef LIST_MANAGED
+#define LIST_MANAGED(type) 1
+#endif
 typedef struct {
     RefCount refs;
     size_t used, capacity, width;
@@ -17,21 +19,26 @@ static size_t list_copied_bytes, list_capacity_changes;
 #endif
 #endif
 
+static void list_trim(Storage *s, size_t keep) {
+    if (LIST_MANAGED(s->type)) {
+        while (s->used > keep) element_arc(s->type,s->items + --s->used*s->width,0);
+    } else s->used = keep;
+}
+
 static void arcList(List a, int retain) {
     Storage *s = a.store;
-    // Static scalar literals have zero references and never qualify for in-place updates.
+    // Static literals have zero references.
     if (!s || !s->refs) return;
     if (retain) {
         if (s->refs++ == SIZE_MAX) abort();
     } else if (!--s->refs) {
-        while (s->used) element_arc(s->type,s->items + --s->used*s->width,0);
+        list_trim(s,0);
         free(s->items);
         free(s);
     }
 }
 
-// Reserve the first three growth steps together for small elements.
-// Logical capacity still controls append, exact copies and list statistics.
+// Reserve three growth steps without changing logical capacity.
 static size_t list_slots(size_t capacity, size_t width) {
     return width <= 8 && capacity < 7 ? 7 : capacity;
 }
@@ -48,7 +55,8 @@ static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t wi
     list_copied_bytes += s->used*width;
 #endif
     if (s->used) memcpy(s->items,a.store->items + lo*width,s->used*width);
-    for (size_t i=0; i<s->used; ++i) element_arc(type,s->items+i*width,1);
+    if (LIST_MANAGED(type))
+        for (size_t i=0; i<s->used; ++i) element_arc(type,s->items+i*width,1);
     return (List){s,hi-lo};
 }
 
@@ -77,7 +85,7 @@ static List list_extend(List a, void *item, size_t width, int type, int consume)
         s = a.store;
     }
     memcpy(s->items+n*width,item,width);
-    element_arc(type,item,1);
+    if (LIST_MANAGED(type)) element_arc(type,item,1);
     if (consume && old.store != s) arcList(old,0);
     ++s->used;
     ++a.length;
@@ -88,7 +96,7 @@ static List list_append(List a, void *item, size_t width, int type) {
     return list_extend(a,item,width,type,0);
 }
 
-// The emitter checks the index and materializes item before entering here.
+// The emitter checks the index first.
 static List list_put(List a, int64_t index, void *item, int replace) {
     Storage *s = a.store;
     if (replace && s->refs == 1) arcList(a,1);
@@ -98,20 +106,22 @@ static List list_put(List a, int64_t index, void *item, int replace) {
     }
     void *slot = s->items + index*s->width;
     // The replacement can borrow the element being dropped.
-    element_arc(s->type,item,1);
-    element_arc(s->type,slot,0);
+    if (LIST_MANAGED(s->type)) {
+        element_arc(s->type,item,1);
+        element_arc(s->type,slot,0);
+    }
     memcpy(slot,item,s->width);
     return a;
 }
 
 // IR: -
-// Only a checked slice assigned directly back to its source may drop slots.
+// Direct slice assignment only.
 static List list_reassign(List a, int64_t lo, int64_t hi) {
     Storage *s = a.store;
     if (!s) return (List){0};
     if (lo || hi == a.length || s->refs != 1 || s->used != (size_t)a.length)
         return list_copy(a,lo,hi,hi-lo,s->width,s->type);
-    while (s->used > (size_t)hi) element_arc(s->type,s->items + --s->used*s->width,0);
+    list_trim(s,(size_t)hi);
     a.length = hi;
     arcList(a,1);
     return a;

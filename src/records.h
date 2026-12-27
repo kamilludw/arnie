@@ -741,7 +741,7 @@ static void collect_records(void) {
             };
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
-        if (has_lists) emit("%s",
+        if (has_lists) emit("static int list_managed(int);\n#define LIST_MANAGED list_managed\n%s",
 #include "../build/lists.inc"
         );
         if (has_lists && has_sort) emit("%s",
@@ -752,6 +752,14 @@ static void collect_records(void) {
         if (has_optional || t == INT || t == STR || (t == BYTES && (has_fields || has_bases || asset_count || has_asset_call)) || (t == FLOAT && has_numeric)) optional_type(t);
     emit_assets();
     order_records();
+    if (has_lists) {
+        // Only skip known unmanaged types. Other tags keep element_arc dispatch.
+        emit("static int list_managed(int type){switch(type){\n");
+        emit("case %d: case %d: case %d:\n",INT,BOOL,FLOAT);
+        for (int i=0; i<record_count; ++i)
+            if (!records[i].managed) emit("case %d:\n",RECORD+i);
+        emit("return 0; default: return 1;}}\n");
+    }
     if (has_lists || has_maps) {
         emit("static void element_arc(int type,void *item,int retain){");
         if (has_maps && has_lists)
