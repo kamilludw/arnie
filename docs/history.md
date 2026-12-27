@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.60 · Partial variant inspection
+
+[Find a train platform](./guide.html#find-a-train-platform) with the mixed compiler or bootstrap. A final `I GUESS NOT` after a named arm covers all remaining variants without binding payloads. A fallback with no remaining variant is an error. Matches without one still require exhaustive coverage. This extends the [native source contract](./spec.html#release-candidate-one) while preserving existing programs. Public IR and independent builds still require named arms.
+
+Run `make`, `sh tests/milestones/0.99.60.sh "$PWD/build/arnie"`, `python3 -B tests/partial_matches.py build/arnie` and `build/arnie run examples/functions/platform.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09960-partial-variant-inspection).
+
 ## 0.99.59 · Immutable record updates
 
 [Extend a booking](./guide.html#extend-a-booking) with the mixed compiler or bootstrap. Write `BOOKING(FIRST, NIGHTS = 3)` to copy the other fields. The base must have the same record type. Supply at least one named replacement. The original stays unchanged. This extends the [native source contract](./spec.html#release-candidate-one) without changing previously accepted programs. Public IR and independent builds still require full constructors.

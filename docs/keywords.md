@@ -21,7 +21,7 @@ These are the selected spellings for the language design. Preserve case, commas 
 | False | `NEGATIVE` | [Terminator 2](https://en.wikiquote.org/wiki/T2) |
 | None | `NO CHANCE` | [Commando](https://en.wikiquote.org/wiki/Commando_%281985_film%29) |
 | If | `WHAT IF THIS IS A DREAM` | [Total Recall](https://en.wikiquote.org/wiki/Total_Recall) |
-| Else | `I GUESS NOT` | [Total Recall](https://en.wikiquote.org/wiki/Total_Recall) |
+| Else or native match fallback | `I GUESS NOT` | [Total Recall](https://en.wikiquote.org/wiki/Total_Recall) |
 | Match | `HOW DO I LOOK` | [Kindergarten Cop](https://en.wikiquote.org/wiki/Kindergarten_Cop) |
 | Loop | `REPEAT` | [Commando](https://en.wikiquote.org/wiki/Commando_%281985_film%29) |
 | Break | `ABORT MISSION` | [The Running Man](https://en.wikiquote.org/wiki/The_Running_Man_%281987_film%29) |

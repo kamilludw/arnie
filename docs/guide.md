@@ -218,7 +218,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.59 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.60 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -231,12 +231,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.58 | tar -xf - -C "$previous"
+git archive v0.99.59 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.59, installs 0.99.58 and checks that an install over the occupied name fails. It then removes 0.99.58, installs 0.99.59, checks that the compiler refuses to overwrite itself and restores 0.99.58. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.60, installs 0.99.59 and checks that an install over the occupied name fails. It then removes 0.99.59, installs 0.99.60, checks that the compiler refuses to overwrite itself and restores 0.99.59. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -289,16 +289,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.59). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.60). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.59.tar.gz alongside provenance-0.99.59.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.60.tar.gz alongside provenance-0.99.60.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.59.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.60.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.59.json
+build/arnie provenance . --verify ../provenance-0.99.60.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -306,8 +306,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.59.json
-build/arnie provenance . --verify ../provenance-0.99.59.json
+build/arnie provenance . > ../provenance-0.99.60.json
+build/arnie provenance . --verify ../provenance-0.99.60.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -319,7 +319,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.59.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.60.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -1030,7 +1030,32 @@ IT'S SHOWTIME
     TALK TO THE HAND PARCELS(DELIVERY.SENT("London", 3))
 ```
 
-Give each variant exactly one arm, in any order. The compiler checks coverage even for a known value. Names like `COUNT` are immutable and visible only inside their arm. You can write `COUNT: int` to check the declared payload type. Use a separate underscore for each unused payload.
+Without a fallback, give each variant exactly one arm, in any order. The compiler checks coverage even for a known value. Names like `COUNT` are immutable and visible only inside their arm. You can write `COUNT: int` to check the declared payload type. Use a separate underscore for each unused payload.
+
+### Find a train platform
+
+Run `build/arnie run examples/functions/platform.arn`. Only a boarding train has a platform. Ignore the train number with `_` and return the track. The delayed and cancelled trains both print `-`.
+
+```text
+WHAT THE HELL ARE YOU TRAIN
+    BOARDING(int, string)
+    DELAYED(int)
+    CANCELLED
+
+LEARN IT WELL PLATFORM(STATUS: TRAIN) string
+    HOW DO I LOOK STATUS
+        BOARDING(_, TRACK)
+            TAKE IT BACK TRACK
+        I GUESS NOT
+            TAKE IT BACK "-"
+
+IT'S SHOWTIME
+    TALK TO THE HAND PLATFORM(TRAIN.BOARDING(42, "4"))
+    TALK TO THE HAND PLATFORM(TRAIN.DELAYED(15))
+    TALK TO THE HAND PLATFORM(TRAIN.CANCELLED)
+```
+
+Put `I GUESS NOT` last, after at least one named arm. It handles every remaining variant without binding a payload. The compiler rejects a fallback when every variant already has an arm. Leave it out when a new variant should prompt a review of this match.
 
 ### Count match arms
 
@@ -3371,6 +3396,8 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
+Only the mixed compiler and bootstrap support [a final match fallback](#find-a-train-platform). Use a named arm for each variant whose payload you need. The independent compiler and public IR still require explicit variant names.
+
 The mixed compiler and bootstrap [compare lists, records and sets](#compare-two-trips) of the same type with `==` and `!=`. Two record declarations define distinct types even when their fields match. A map anywhere inside a record or list prevents comparison. Ordered comparisons remain unavailable for all three types. Public IR and independent builds omit structural equality for these types.
 
 The mixed compiler and bootstrap [build text from Unicode scalars](#build-text-from-unicode-scalars) in linear time. Each integer must be between 0 and 1,114,111 inclusive, excluding 55,296 through 57,343. The encoder temporarily holds a second copy of the output bytes. Public IR and the independent compiler omit this call.
@@ -3445,7 +3472,7 @@ Loopback servers accept GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Allow u
 
 The HTTP client supports loopback HTTP/1.1 GET only. Keep the target within 4,096 bytes and response headers within 8,192 bytes. Simple chunked responses are supported without extensions or trailers. A deadline covers the whole exchange after connecting. Cancellation takes effect between calls.
 
-TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. A restart cannot reserve a port between close and rebind. Handle Open if another listener gets there first. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every exhaustive IoError match in the program.
+TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. A restart cannot reserve a port between close and rebind. Handle Open if another listener gets there first. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every IoError match without a fallback.
 
 Task tracing is opt-in for native programs built by the mixed compiler or bootstrap. It writes synchronously to stderr and can change scheduling. Drain redirected output while the program runs. A crash can leave an incomplete trace.
 

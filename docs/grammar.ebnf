@@ -251,8 +251,10 @@ iteration   = loopTarget, [ ",", loopTarget ], "in", expr ;
 loopTarget  = name | "_" ;
 (* One dispatch per match, one branch per arm. Native IoError matches
    allow a Timeout unit arm even when the host cannot produce it. *)
-match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, DEDENT ;
-(* Exactly one arm per variant. Targets bind immutable payloads or discard with "_". *)
+match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, [ fallback ], DEDENT ;
+(* Only native matches allow a final fallback for one or more remaining variants.
+   Otherwise list every variant once. Targets bind immutable payloads or discard with "_". *)
+fallback    = "I GUESS NOT", block ;
 arm         = recordName, [ "(", target, { ",", target }, ")" ], block ;
 (* Thread stack limits, inline fallback and reporting one concurrent trap
    use the same parallel syntax. *)
