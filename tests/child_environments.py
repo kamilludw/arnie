@@ -49,6 +49,30 @@ with tempfile.TemporaryDirectory() as tmp:
             source.write_text(text)
             invoke("emit-c", error=error)
 
+    # Plain and quoted mentions leave the seventh variant unavailable.
+    six = "LEARN IT WELL CODE(E: IoError) int\n    HOW DO I LOOK E\n" + "".join(
+        f"        {variant}\n            TAKE IT BACK 0\n"
+        for variant in ("Argument", "Encoding", "Path", "Open", "Read", "Write"))
+    plain = """
+IT'S SHOWTIME
+    TALK TO THE HAND "ioRunTimedInherit("
+    STAY HERE _, _, _, _ = ioRunInherit(["/bin/echo"], [], 0)
+"""
+    source.write_text(six + plain)
+    invoke("check")
+    timed = plain.replace("ioRunInherit(", "ioRunTimedInherit(").replace("[], 0)", "[], 0, 1)")
+    source.write_text(six + timed)
+    invoke("check", error="E024: missing match arm")
+    source.write_text(six + """
+LEARN IT WELL ioRunTimedInherit() int
+    TAKE IT BACK 0
+
+IT'S SHOWTIME
+    STAY HERE RESULT = ioRunTimedInherit()
+    TALK TO THE HAND RESULT
+""")
+    subprocess.run([compiler, "check", source], env=dict(fixture, ARNIE_NAMES="compat"), check=True)
+
     program = """DO IT LEARN IT WELL MARK(A: string) string
     TALK TO THE HAND A
     TAKE IT BACK string.concat(A, "")
