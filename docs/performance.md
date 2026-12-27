@@ -34,6 +34,40 @@ The harness warms up once and alternates execution order over nine timed samples
 
 Run `python3 tools/bench_updates.py build/base/build/arnie build/arnie` to compare the [collection update regression](./history.html#09947--collection-updates-across-calls) with v0.99.46. Each generated program checks length and sum. Separate probes measure visible list bytes copied or map value bytes copied during table rebuilds. These counts exclude new writes, allocator movement, keys and buckets.
 
+The unchanged test from c129727 printed the correct sum of 255 but reported 65,024 copied bytes for 128 appends on each tagged driver. Both candidate drivers reported zero bytes with eight capacity changes. Default and compatibility replays, tests/call_updates.py and the example took 4.31 s together. The generated C passed ASan and UBSan with zero live ARC bytes for aliases, duplicate arguments, self-references, snapshots, guarded errors and explicit exit.
+
+The paired harness took 12.55 s on the mixed driver and 5.60 s on the bootstrap. Repeat with `python3 tools/bench_updates.py build/base/build/bootstrap build/bootstrap`. Each row uses N insertions into an empty collection. The last workload then updates every existing key with a new value. The probes agreed across drivers. The timed C17 builds use -O2 without counters. Each pair alternates order after a warmup. Times include process startup and show the median ± MAD over nine runs in milliseconds.
+
+| Workload | N | Bytes 0.99.46 | Bytes 0.99.47 | Mixed 0.99.46 | Mixed 0.99.47 | Bootstrap 0.99.46 | Bootstrap 0.99.47 |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| List | 512 | 1,046,528 | 0 | 2.4987 ± 0.5878 | 2.2820 ± 0.4347 | 1.8604 ± 0.1039 | 1.6040 ± 0.0868 |
+| List | 1024 | 4,190,208 | 0 | 2.8859 ± 0.8555 | 2.2470 ± 0.4964 | 1.8761 ± 0.1657 | 1.7103 ± 0.0722 |
+| List | 2048 | 16,769,024 | 0 | 3.3933 ± 0.7722 | 1.9391 ± 0.2832 | 2.3875 ± 0.1133 | 1.5762 ± 0.1990 |
+| List field | 512 | 1,046,528 | 0 | 2.4388 ± 0.4653 | 2.4154 ± 0.6129 | 1.7508 ± 0.1604 | 1.7338 ± 0.0807 |
+| List field | 1024 | 4,190,208 | 0 | 2.9699 ± 0.6567 | 2.3907 ± 0.5492 | 2.0768 ± 0.1565 | 1.6448 ± 0.1023 |
+| List field | 2048 | 16,769,024 | 0 | 3.9358 ± 0.8981 | 2.0408 ± 0.4130 | 2.9718 ± 0.3306 | 1.6478 ± 0.1168 |
+| Map | 512 | 1,046,528 | 4,064 | 4.8258 ± 0.5944 | 1.7712 ± 0.1898 | 4.0455 ± 0.3607 | 1.6173 ± 0.1148 |
+| Map | 1024 | 4,190,208 | 8,160 | 8.2635 ± 0.7737 | 1.6608 ± 0.1685 | 7.9468 ± 0.2747 | 1.6730 ± 0.1138 |
+| Map | 2048 | 16,769,024 | 16,352 | 14.1934 ± 0.5705 | 1.6658 ± 0.0572 | 13.5478 ± 0.1044 | 1.6473 ± 0.0433 |
+| Map then replace | 512 | 3,143,680 | 4,064 | 15.5119 ± 0.9012 | 1.5257 ± 0.0827 | 14.8709 ± 0.4177 | 1.6554 ± 0.0937 |
+| Map then replace | 1024 | 12,578,816 | 8,160 | 19.2867 ± 0.6946 | 1.7183 ± 0.1047 | 19.0832 ± 0.2216 | 1.6840 ± 0.0695 |
+| Map then replace | 2048 | 50,323,456 | 16,352 | 30.1376 ± 0.4866 | 1.7724 ± 0.0684 | 29.3665 ± 0.2212 | 1.7349 ± 0.1372 |
+
+The tag copied every prefix. The candidate copied map values only on geometric growth and never copied a visible list prefix in these loops. Startup and scheduling account for a substantial fraction of short timings. Shared inputs and static lists can still force full copies. No guarantee extends to indirect calls, multiple results or arbitrary expressions.
+
+On Darwin arm64 with Apple Clang 21 under `caffeinate -i`, a v0.99.46 archive took 325.01 s for `make verify`. At d2d117c, `make sanitize` took 401.02 s and the following `make verify` took 305.36 s. Each passed 77 unit tests and emitted the same three probe.c warnings about redefining memcpy. Profile checks matched 292 programs on the tag and 293 on the candidate with 20 matching rejections each. These are single monotonic wall times including builds on a shared host.
+
+A 3.93 s review ran callback composition, a capturing lambda, 1,024 tail steps and four concurrent tasks growing lists to 10,000 strings. Both drivers passed debug, release, profile and trace checks plus 40 sanitized executions with zero live ARC bytes. An additional 0.93 s comparison of imported helpers matched serial and two-worker C, checked cold and warm cache runs and measured zero list bytes copied for 512 appends.
+
+The general `make bench BASELINE="$PWD/build/base/build/arnie"` run took 2.16 s. The raw report had no review warnings. Generated C grew from 10,657 to 10,739 bytes and both executables were 33,432 bytes. Check doubling ratios were 1.424 and 1.414. Peak RSS increased by 32,768 bytes for the large check and fell by 16,384 bytes for execution.
+
+| Workload | 0.99.46 | 0.99.47 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0470 ± 0.0490 | 4.0901 ± 0.0698 |
+| Format 4,000 bindings | 12.1613 ± 0.1686 | 12.1912 ± 0.1396 |
+| Native build | 34.5978 ± 0.1314 | 34.3653 ± 0.2048 |
+| Run recurrence | 9.5651 ± 0.0228 | 9.6921 ± 0.1668 |
+
 ## 0.99.46 Constant list reuse
 
 The [repeated-return regression](./history.html#09946--constant-list-reuse) from 427b4c6 counted 120 malloc and realloc calls for 40 returns on both v0.99.45 native drivers. Both reported zero calls at 41f6d96. The unchanged default and compatibility replays, tests/constant_lists.py, large literal and task projection checks, and the price example took 6.52 s together. Generated C under ASan and UBSan preserved aliases, iteration snapshots, parallel reads, signed limits, negative zero and call order with zero live ARC bytes. Replacing one item or extending a three-int constant copied 24 bytes. A 0.41 s stress check ran four traced threads per driver, each replacing and appending 10,000 times. Both produced 201800000 and preserved the original item 45. A separate 15.11 s audit matched the tag on 132 comparisons of diagnostics, rejected emission or execution across both drivers, including lengths 63, 64 and 65.
