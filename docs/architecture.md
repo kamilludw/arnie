@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Root project tests
+
+The native driver selects the entry, one test or all tests in src/inputs.h. A directory probe lets the loader filter manifest root tests before counting or opening sources. It still checks regular files and protects output aliases by inode. Manifest validation follows source selection to preserve diagnostic paths. Directory tests put main.arn first and sort the remaining files by bytes. Direct operands keep the requested stream first, including the formatter's temporary candidate. Library formatting first looks for an ancestor project to preserve sibling lookup inside imported modules.
+
+The checker sees one root module. A test helper can satisfy a reference in main.arn during testing. A separate production check catches that dependency. Generated C, cache keys and build reports consume only the selected graph. The independent host defaults to the production graph.
+
 ## Unconditional true loops
 
 The C checker tries the single token `AFFIRMATIVE` after ruling out iteration headers. If the logical line continues, it restores the cursor and checks the whole expression normally. For the literal alone, the emitter writes the same infinite C loop as bare `REPEAT`. Coverage allocates the usual outcome pair and marks the true point on each visit without emitting a false exit.

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.43 · Root project tests
+
+[Keep tests beside main.arn](./guide.html#test-a-project) in a manifest project. Both native drivers discover regular `*_test.arn` siblings for directory tests and accept a single test file for testing, checking or formatting. Production builds and their caches exclude those sources. Project tests and formatting retain the 128-file limit. This extends the [native compatibility proposal](./spec.html#release-candidate-one) to previously rejected layouts. Syntax, CLI forms, diagnostic schemas and projects without manifests retain their previous rules. The independent compiler has no test runner.
+
+Run `make`, `sh tests/milestones/0.99.43.sh "$PWD/build/arnie"`, `python3 tests/root_tests.py build/arnie --manifest` and `build/arnie test examples/project_tests`. Repeat with build/bootstrap and omit --manifest. See the [measurements](./performance.html#09943-root-project-tests).
+
 ## 0.99.42 · Pure interface implementations
 
 [Use a silent sink](./guide.html#use-a-silent-sink) on either native driver. A pure method can now implement a DO IT requirement. Calls on interface values still require the declared effect. Concrete calls use the implementation's own effect. Pure requirements still reject effectful implementations. Methods retain one result or void. This extends accepted source under the [native compatibility proposal](./spec.html#release-candidate-one). Syntax, CLI forms, diagnostic schemas and the independent build are unchanged.

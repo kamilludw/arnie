@@ -61,6 +61,8 @@
 (* The 0.22.0 compiler subset is frozen in spec.md. parity, driver-c and fmt-driver
    are driver commands and add no source productions. *)
 (* Formatter previews from stdin validate the same unit as file previews. *)
+(* Root *_test.arn files use the ordinary test and declaration productions.
+   A manifest project's entry point belongs in main.arn. *)
 (* arnie.mod is separate from source. Root identities have one component.
    Import components match the source import including any legacy spelling. *)
 moduleManifest = "module ", upperName, { ".", moduleName }, ? LF byte ?, { requirement } ;
