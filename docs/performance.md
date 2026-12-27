@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.56 String ordering
+
+For [string ordering](./history.html#09956--string-ordering), build v0.99.55 under build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. The harness checks compiler workloads and an integer loop. It does not measure string sorting throughput.
+
+The seven new test-recent commands took 2.01 s together. Run `python3 -B tests/string_order.py build/arnie` and repeat with build/bootstrap. Sanitized C compares every pair of 13 strings against Python byte order, checks insertion positions and traces key evaluations. Both drivers reported zero live ARC strings.
+
 ## 0.99.55 Unicode scalar encoding
 
 For [Unicode scalar encoding](./history.html#09955--unicode-scalar-encoding), build v0.99.54 in build/base and run `make bench BASELINE="$PWD/build/base/build/arnie"`. This harness measures compiler workloads and integer execution. It does not measure UTF-8 encoding throughput.

@@ -308,9 +308,11 @@ The postfix checker selects a signature from the item type, seed and callback re
 
 ### Stable sorting and search
 
-Both operations end fusion and reuse the pure unary signature for the element type and int result. Discovery enables the `src/order.h` runtime only for a possible sort call. Generated C stores each integer key with its source index. Merge sort chooses the left index on ties and shares one scratch array across recursive calls. Once scratch is freed, a preallocated result list retains elements in index permutation order through ordinary append. The source owns its values throughout. For n items this costs O(n log n) comparisons, n key calls, O(n) auxiliary space and O(log n) recursion depth.
+Both operations end fusion and reuse the pure unary signature for the element type and int or string result. Discovery enables the `src/order.h` runtime only for a possible sort call. Generated C stores each signed integer or owned string pointer with its source index. Merge sort chooses the left index on ties and shares one scratch array across recursive calls. Once scratch is freed, a preallocated result list retains elements in index permutation order through ordinary append. The source owns its values throughout. For n items this costs O(n log n) comparisons, n key calls, O(n) auxiliary space and O(log n) recursion depth.
 
-Lower bound emits a half-open binary search loop over the original list with constant extra storage. Computing the midpoint from the remaining distance avoids overflowing the index. Both paths compare without subtraction to cover the full int range. Costs exclude work inside the key callback.
+Lower bound emits a half-open binary search loop over the original list with constant extra storage. Computing the midpoint from the remaining distance avoids overflowing the index. Both paths compare without subtraction to cover the full int range. Costs exclude work inside the key callback and storage for its results.
+
+The native emitter and scalar IR share a string comparison helper from src/strings.h. It borrows both operands, uses memcmp up to the shorter length and compares lengths on a tie. Each comparison takes time proportional to the common prefix plus one. Sort keeps one owner per string key through the merge. Scratch copies borrow those pointers. Normal completion releases every key, and a live handler trap releases all previously computed keys before unwinding. Search releases each midpoint key immediately after comparing it to the target.
 
 ## Native callback parameters
 

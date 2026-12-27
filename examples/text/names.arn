@@ -1,0 +1,10 @@
+LEARN IT WELL NAME(S: string) string
+    TAKE IT BACK S
+
+IT'S SHOWTIME
+    STAY HERE NAMES = ["李", "Ana", "Zoë", "Álvaro", "An", "Ana"]
+    STAY HERE SORTED = NAMES.sortby(NAME)
+    REPEAT PERSON in SORTED
+        TALK TO THE HAND PERSON
+    TALK TO THE HAND "An" < "Ana"
+    TALK TO THE HAND SORTED.lowerbound("Ana", NAME)

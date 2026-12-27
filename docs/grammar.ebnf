@@ -266,6 +266,7 @@ expr        = lambda | disjunction, [ "..", disjunction ] ;
 lambda      = [ "DO IT" ], "(", [ params ], ")", result, "=>", expr ;
 disjunction = conjunction, { "||", conjunction } ;
 conjunction = compare, { "&&", compare } ;
+(* Ordered operands share one type, int, float or string. *)
 compare     = sum, [ ( "==" | "!=" | "<" | "<=" | ">" | ">=" ), sum ] ;
 sum         = product, { ( "+" | "-" ), product } ;
 product     = unary, { ( "*" | "/" | "%" ), unary } ;
@@ -279,7 +280,9 @@ unary       = ( "!" | "-" ), unary | postfix ;
 (* Native task.workers(expr, expr, name) uses ordinary qualified call syntax.
    The second expression is a constant int in 1..32. *)
 
-(* Native scalar list stages reuse postfix calls and callback arguments. *)
+(* Native scalar list stages reuse postfix calls and callback arguments.
+   sortby and lowerbound take a pure int or string key function.
+   The lowerbound target must match the result type. *)
 (* Adjacent list stages can share a loop without a source annotation. *)
 listStage   = ".", ( ( "filter" | "map" | "sortby" ), "(", callbackArgument, ")"
                    | ( "fold" | "lowerbound" ), "(", expr, ",", callbackArgument, ")" ) ;

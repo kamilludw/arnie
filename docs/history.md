@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.56 · String ordering
+
+[Sort names and find the first match](./guide.html#sort-names-and-find-the-first-match) on the mixed compiler and bootstrap. Strings support `<`, `<=`, `>` and `>=` in unsigned UTF-8 byte order, including embedded zeros. Stable `sortby` and `lowerbound` accept pure string keys on scalar lists. Search requires ascending keys and a matching target type. No locale rules or normalization apply. Sorting holds all keys through the merge. Scalar IR supports string comparisons. The list operations remain outside public IR and independent builds. Existing valid programs retain the [native compatibility contract](./spec.html#release-candidate-one).
+
+Run `make`, `sh tests/milestones/0.99.56.sh "$PWD/build/arnie"`, `python3 -B tests/string_order.py build/arnie` and `build/arnie run examples/text/names.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09956-string-ordering).
+
 ## 0.99.55 · Unicode scalar encoding
 
 [Build text from Unicode scalars](./guide.html#build-text-from-unicode-scalars) on the mixed compiler and bootstrap. Pure `string.fromCodePoints(XS)` returns an optional string and preserves embedded zeros, noncharacters and combining sequences. A surrogate, negative integer or value above U+10FFFF yields `NO CHANCE`. Encoding takes linear time and temporary space. The [native compatibility proposal](./spec.html#release-candidate-one) remains unchanged. Public IR and the independent compiler omit the new call.
