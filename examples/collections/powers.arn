@@ -1,0 +1,13 @@
+LEARN IT WELL POWERS() [int]
+    LIQUID METAL XS = [1]
+    REPEAT list.length(XS) < 8
+        STAY HERE LAST = XS[list.length(XS) - 1]
+        XS = list.append(XS, 2 * LAST)
+    TAKE IT BACK XS
+
+LEARN IT WELL CAPACITY(BITS: int) int
+    TAKE IT BACK POWERS()[BITS]
+
+IT'S SHOWTIME
+    REPEAT BITS in [3, 7, 3]
+        TALK TO THE HAND "{BITS} bits hold {CAPACITY(BITS)} values"

@@ -125,6 +125,14 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.71.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.71.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/pure_calls.py build/arnie
+	python3 -B tests/pure_calls.py build/bootstrap
+	build/arnie fmt examples/collections/powers.arn --check
+	build/arnie run examples/collections/powers.arn | cmp - tests/output/powers.txt
+	build/bootstrap run examples/collections/powers.arn | cmp - tests/output/powers.txt
+	build/independent run examples/collections/powers.arn | cmp - tests/output/powers.txt
 	sh tests/milestones/0.99.70.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.70.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/constant_tables.py build/arnie

@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Repeated pure calls
+
+During signature collection src/functions.h marks parameterless pure functions with a REPEAT and one int, bool, [int] or {int: int} result. The C emitter in src/arnie.c buffers each candidate body until it has checked all paths. Calls through the function dispatcher, callback arguments, task scopes and task operations disqualify the body, including a recursive call after an early return. This avoids locking across nested user code. Programs with listener trap recovery and native profile, trace, test and benchmark runs bypass the optimization.
+
+The stack check precedes the lookup. A normal return acquires ownership and unwinds local temporaries before reaching a common completion label. One function-local static holds the result, with a separate ready flag for empty collections and zero values. The cache keeps its own reference until process exit. Each caller owns another reference, so updates copy shared storage. Neither eligible collection type holds managed elements.
+
+In task builds, a mutex serializes first use. A waiting caller checks the atomic flag again under the lock. Only the first thread runs the body. It publishes the fully initialized result before releasing the lock. Later readers skip the mutex and retain the published collection using the runtime's atomic reference counts.
+
 ## Constant table literals
 
 The native emitter tracks loop depth in src/arnie.c, including repeated conditions. In functions and loops src/map_expr.h scans ahead using the scalar list recognizer and skips escaped string bytes. It restores the cursor before ordinary parsing. This keeps the same diagnostics, insertion order and duplicate handling. An empty literal needs no table. Interpolations, calls and other expressions use ordinary construction each time.

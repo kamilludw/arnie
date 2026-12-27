@@ -976,6 +976,12 @@ Success uses NO CHANCE. Paths pass unchanged to the host. Embedded zeros yield P
 
 Signatures specify every input and result, including void. Parameters are immutable. An underscore parameter consumes one typed argument without binding a name. Calls are positional. No defaults, implicit returns or variadic arguments. All reachable function paths must return explicitly or terminate. A returned direct call to the same function must run in constant stack space. Parentheses surrounding the call preserve tail position. A void function uses bare TAKE IT BACK. Closures capture immutable values. Pure functions may use local mutation but cannot perform I/O, access time, invoke effectful code or mutate external state. DO IT marks an effectful signature. Entry and test suites allow effects. Reject a redundant DO IT when the compiler can prove there is no reachable effect.
 
+### Repeated pure calls
+
+The mixed compiler and bootstrap may reuse a successful result of a parameterless pure function containing a loop and returning a single int, bool, [int] or {int: int}. Each function has its own result. The first reached call evaluates the body normally. A skipped call performs no work. Traps and nontermination cannot publish a result. Each caller receives an immutable snapshot, including across tasks. Updating a returned collection leaves future calls unchanged.
+
+This optimization excludes recursive and other user calls within the body, callbacks, task operations, multiple results and optional results. Native stack checks still run per call. Reuse does not change evaluation order, error guards or effect checking. The compiler may retain one result per reached function for the life of the process.
+
 ### Named function values
 
 In native builds an ordinary top-level function parameter or single result can declare `(T, U) => R`, with zero or more comma-separated inputs and exactly one result. Each type must be int, bool, float, string or bytes. The declaration storage budget applies. Methods cannot declare these parameters.

@@ -128,7 +128,8 @@ path        = name, { ".", name } ;
 declaration = "IT'S SHOWTIME", block
             | [ "TURN IT ON" ], ( function | constant | record | enumeration | interface )
             | implementation | test ;
-(* Native stack checks at function entry require no syntax. *)
+(* Native stack checks and reuse of completed pure calls require no syntax.
+   A function without parameters still requires both parentheses. *)
 function    = signature, block ;
 signature   = [ "DO IT" ], "LEARN IT WELL", name, "(", [ params ], ")", result ;
 params      = parameter, { ",", parameter } ;

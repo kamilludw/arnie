@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.71 · Repeated pure calls
+
+[Build a table of powers](./guide.html#build-a-table-of-powers) once across repeated lookups. The mixed compiler and bootstrap reuse completed results of eligible parameterless pure loops, including across tasks. A reached function can retain one result until process exit and an update can copy the collection. The [native compatibility proposal](./spec.html#release-candidate-one), naming, formatting, errors and ownership rules are unchanged. Public IR and independent builds retain their existing behavior.
+
+Run `make`, `sh tests/milestones/0.99.71.sh "$PWD/build/arnie"`, `python3 -B tests/pure_calls.py build/arnie` and `build/arnie run examples/collections/powers.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09971-repeated-pure-calls).
+
 ## 0.99.70 · Constant table literals
 
 [Look up a fare](./guide.html#look-up-a-fare) with a map in a function and a set in a loop. The mixed compiler and bootstrap share each eligible scalar table after first use, including across tasks. Each reached site keeps its table until process exit. Updates may copy it. Dynamic entries still run in order on every visit. The [native compatibility proposal](./spec.html#release-candidate-one), purity, errors, formatting and snapshot semantics are unchanged. Public IR and independent builds retain their existing subset.

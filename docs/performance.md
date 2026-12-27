@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.71 Repeated pure calls
+
+For [repeated pure calls](./history.html#09971--repeated-pure-calls), extract v0.99.70 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.71.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.71.sh "$PWD/build/arnie"`. Repeat for build/bootstrap. Both tagged drivers entered SQUARES three times, twice via a helper and once directly. Both candidates entered once. All three results stayed at 2.
+
+Run `python3 -B tests/pure_calls.py build/arnie` and repeat with build/bootstrap. Under ASan and UBSan, two tasks plus one parent lookup went from seven table evaluations to one, both threaded and inline. Empty lists, integer maps and scalar loops fell from two to one. The probes check skipped calls, stack exhaustion, explicit traps, guarded errors, copy-on-write, formatting, diagnostics and zero live ARC bytes in instrumented runs. ARC reports buffers only. The cache keeps one result per reached eligible function until process exit.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/pure_call_pair.py build/base/build/arnie build/arnie`. The standard kernel has no repeated table builder. Each extra release program calls a lookup helper 16,384 times with cycling keys. It sums squares of 0 through 127 repeated 128 times, checks the independent Python total and requires empty stderr. The parameterized list control passes 128 as an argument.
+
 ## 0.99.70 Constant table literals
 
 For [constant table literals](./history.html#09970--constant-table-literals), extract v0.99.69 into build/base and run `make verify` there. Run `make` in the candidate tree. Compare `sh tests/milestones/0.99.70.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.70.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The two functions test a string set and look up a string key in a map. Both versions print the same hit and miss results. Singleton growths fell from four to two and probes from eight to six.
