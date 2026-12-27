@@ -933,7 +933,7 @@ Directory cleanup uses fdopendir, descriptor-relative lookup, O_NOFOLLOW and unl
 
 ## Timed child capture
 
-The record scan recognizes unshadowed ioRunTimed, ioRunTimedInherit and ioRunTimedInput initializers with the other timed calls. It enables IoError.Timeout and the existing monotonic clock helper. ioRunTimed shares the first three parameters of ioRun. ioRunTimedInput shares the first four parameters of ioRunInput. All six calls use the same results and validate the command and explicit entries alike.
+The record scan recognizes unshadowed ioRunTimed, ioRunTimedInherit and ioRunTimedInput initializers and direct returns, including parenthesized returns. It enables IoError.Timeout and the existing monotonic clock helper. ioRunTimed shares the first three parameters of ioRun. ioRunTimedInput shares the first four parameters of ioRunInput. All six calls use the same results and validate the command and explicit entries alike.
 
 For a timed call, src/capture.h sets the read end nonblocking and polls with the remaining budget before each block, including after truncation. Interruptions return to the clock check. After EOF, waitpid with WNOHANG checks for exit at intervals of up to two milliseconds. The runtime keeps the direct child unreaped until EOF or cancellation, so an inherited writer cannot force an unbounded drain. On expiry it closes the pipe, sends SIGKILL to that child and reaps it. No process group is created. Ordinary ioRun retains blocking reads and waits.
 

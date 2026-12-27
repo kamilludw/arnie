@@ -10,6 +10,8 @@ section: RELEASES
 
 [Inherit a child environment](./guide.html#inherit-a-child-environment) with `ioRunInherit` or set a deadline with `ioRunTimedInherit`. Each accepts up to 256 case-sensitive overrides, including empty values. Use only with children trusted to receive every inherited setting. Existing process calls keep their explicit environments under the [native compatibility proposal](./spec.html#release-candidate-one). The independent build and public IR omit the new calls.
 
+Directly returning the four results of `ioRunTimed` or `ioRunTimedInput` used to pass checking but could leave the generated C without a timed helper. Forwarded timed launches now enable Timeout just like bindings. A six-arm IoError match in such a program can now give E024. Add a Timeout arm or a final fallback.
+
 Run `make`, `sh tests/milestones/0.99.61.sh "$PWD/build/arnie"`, `python3 -B tests/child_environments.py build/arnie` and `env -i PATH=/usr/bin:/bin ARNIE_SAMPLE=spring build/arnie run examples/processes/inherit.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09961-explicit-child-environments).
 
 ## 0.99.60 · Partial variant inspection

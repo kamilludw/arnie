@@ -553,6 +553,7 @@ static bool has_interfaces;
 // IoError is declared before functions are collected. Remember possible
 // timed calls and shadowing declarations per module, including forward ones.
 static unsigned timed_calls[MAX_FILES], timed_declarations[MAX_FILES];
+static const unsigned timed_capture_mask = (1u<<11) | (1u<<19) | (1u<<24);
 
 static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
@@ -573,14 +574,18 @@ static void detect_host(const char *s, bool *host) {
         if (p == s) continue;
         if (p[-1] == 'I' && !strncmp(p+1,"Error",5)) *host = true;
         if (p[-1] != 'i') continue;
-        // TCP and timed calls return multiple results and must start the initializer.
+        // Timed child results can also be forwarded directly from a return.
         // A quoted example must not change IoError exhaustiveness.
         unsigned timed = p[1] == 'H' || p[1] == 'S' || p[1] == 'R' ? timed_name(p+1) : 0;
         if (timed && !level && p-s >= 2 && p[-2] == ' ' && s+strcspn(s,"(\"#") > p)
             timed_declarations[module] |= timed;
         if ((timed || !strncmp(p+1,"Tcp",3)) && s+strcspn(s,"\"#") > p) {
             const char *eq = strchr(s,'=');
-            if (eq && eq+1+strspn(eq+1," ") == p-1) {
+            static const char keyword[] = "TAKE IT BACK";
+            const size_t n = sizeof keyword-1;
+            bool forwarded = (timed & timed_capture_mask) && !strncmp(s,keyword,n) &&
+                             s+n+strspn(s+n," (") == p-1;
+            if (forwarded || (eq && eq+1+strspn(eq+1," ") == p-1)) {
                 if (timed) timed_calls[module] |= timed;
                 else *host = has_tcp = has_streams = true;
             }
@@ -661,9 +666,8 @@ static void collect_records(void) {
     for (int i=0; i<module_count; i++)
         if (timed_calls[i] & ~timed_declarations[i]) {
             unsigned calls = timed_calls[i] & ~timed_declarations[i];
-            const unsigned capture = (1u<<11) | (1u<<19) | (1u<<24);
-            if (calls & capture) has_timed_capture = has_clocks = true;
-            calls &= ~capture;
+            if (calls & timed_capture_mask) has_timed_capture = has_clocks = true;
+            calls &= ~timed_capture_mask;
             if (calls) host = has_streams = true;
             const unsigned header_values = 1u << 20;
             const unsigned server = 120u | (31u << 12) | (1u << 18) | header_values | (7u << 21);
