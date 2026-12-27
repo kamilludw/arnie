@@ -169,6 +169,16 @@ static bool format_source(FILE *dst) {
     return !standalone;
 }
 
+static void format_root(const char *leaf, bool siblings) {
+    struct stat marker;
+    if ((root_test(leaf) || !strcmp(leaf,"main.arn")) &&
+        !lstat(join(modules[0].directory,"arnie.mod"),&marker)) {
+        root_mode = SELECT_TEST;
+        validate_root(false);
+    } else if (siblings) directory(0,leaf);
+    else if (!strcmp(leaf,"main.arn")) read_identity(0);
+}
+
 // The candidate and its private siblings stay together. Only the import
 // base moves to the nearest project, independent of the caller's cwd.
 static void format_imports(const char *leaf) {
@@ -188,6 +198,7 @@ static void format_imports(const char *leaf) {
             exit(2);
         }
         if (!S_ISREG(st.st_mode)) break;
+        directory(0,leaf);
         modules[0].directory = owner;
         read_identity(0);
         directory_identity(dir,true);
@@ -195,7 +206,7 @@ static void format_imports(const char *leaf) {
         return;
     }
     free(dir);
-    if (!strcmp(leaf,"main.arn")) read_identity(0);
+    format_root(leaf,true);
 }
 
 static int format_file(bool check_only, bool to_stdout) {
@@ -209,16 +220,9 @@ static int format_file(bool check_only, bool to_stdout) {
     bool siblings = format_source(candidate);
     source = candidate;
     start_inputs(false);
-    const char *leaf = strrchr(path,'/');
-    leaf = leaf ? leaf+1 : path;
-    struct stat marker;
-    if ((root_test(leaf) || !strcmp(leaf,"main.arn")) && !lstat(join(modules[0].directory,"arnie.mod"),&marker)) {
-        root_mode = SELECT_TEST;
-        validate_root(false);
-    } else if (siblings && original != stdin) {
-        directory(0,leaf);
-        format_imports(leaf);
-    } else if (!strcmp(leaf,"main.arn")) read_identity(0);
+    const char *leaf = input_leaf(path);
+    if (siblings && original != stdin) format_imports(leaf);
+    else format_root(leaf,false);
     compile();
     rewind(candidate);
     int c;
