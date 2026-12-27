@@ -125,6 +125,14 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.43.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.43.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/root_tests.py build/arnie --manifest
+	python3 tests/root_tests.py build/bootstrap
+	build/arnie fmt examples/project_tests/main.arn --check
+	build/arnie fmt examples/project_tests/double_test.arn --check
+	build/arnie test examples/project_tests | cmp - tests/output/project_tests.txt
+	build/bootstrap test examples/project_tests/double_test.arn | cmp - tests/output/project_tests.txt
 	sh tests/milestones/0.99.42.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.42.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/interface_effects.py build/arnie
