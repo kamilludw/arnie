@@ -81,11 +81,11 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Discard unused loop values](docs/guide.md#discard-loop-values) with `REPEAT I, _ in GUESTS`. Run `build/arnie run examples/collections/discards.arn` with the mixed compiler or use build/bootstrap.
 
-**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.38 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
+**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.39 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.39.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.40.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -298,6 +298,7 @@ cc -std=c17 build/translated.c -o build/translated
 ./build/arnie run examples/enums.arn
 ./build/arnie run examples/match.arn
 ./build/arnie run examples/optional.arn
+./build/arnie run examples/functions/compound_proofs.arn
 ./build/arnie run examples/dispatch.arn
 ./build/arnie check examples/dispatch.arn --stats
 ./build/arnie layout examples/layout.arn
@@ -356,7 +357,7 @@ Declare multiple results with `(int, PROBLEM?)` and bind both positions with `ST
 
 For independent calls, run `./build/arnie run examples/provenance.arn`. An unsafe read identifies the error to check and the call that produced it. See [finding the right error](docs/guide.md#finding-the-right-error).
 
-Use `T?` for a scalar or enum that may be absent. Check against `NO CHANCE` before reading its value. If a branch invalidates a check, E010 points to the assignment or loop. Try [flow.arn](examples/flow.arn) and see [optional values](docs/guide.md#optional-values).
+Use `T?` for a scalar or enum that may be absent. Check against `NO CHANCE` before reading its value. To multiply two optional integers, [check both together](docs/guide.md#check-two-optionals-together) with `&&` or return early with `||`. If a branch invalidates a check, E010 points to the assignment or loop. Try [flow.arn](examples/flow.arn) and see [optional values](docs/guide.md#optional-values).
 
 Run `./build/arnie bench examples/benchmark.arn --json` for native batch timings, median, median absolute deviation and checksum.
 

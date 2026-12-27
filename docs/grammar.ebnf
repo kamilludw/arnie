@@ -135,6 +135,8 @@ result      = "void" | type | "(", type, ",", type, { ",", type }, ")" ;
 (* Bootstrap ? applies once to a scalar, record or enum in fields,
    local annotations and function signatures. NO CHANCE needs optional context
    or an optional operand on the other side of == or !=.
+   For ordinary optional guards, && carries presence on success and
+   || on failure. Negation swaps the paths. Bound errors keep direct checks.
    A lost proof is reported at an assignment name or REPEAT token. *)
 type        = base, [ "?" ] ;
 base        = "int" | "float" | "string" | "bool" | "bytes" | path

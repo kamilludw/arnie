@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Compound optional proofs
+
+The shared C checker in src/arnie.c parses each flat chain once. While checking the next operand it assumes all preceding operands succeeded for `&&` or failed for `||`. Each newly proven ordinary optional saves its one-based slot, previous flow and link to the preceding proof. The checker restores the saved flows at the end of the chain, including any earlier assignment or loop diagnostic location.
+
+The sign of Value.proofs selects the branch that can reuse this list. Negation flips the sign and a local read clears it. Nested expressions contribute only proofs for the required path. The checker applies them before a branch or loop body and uses the existing joins. Lists use indices across reallocations and share the declaration budget. A statement can reuse space after enclosing conditions, which stay live across both arms.
+
+Bound errors use the separate direct comparison and assertion rules. The emitter still evaluates the left operand once and releases temporaries inside the conditional block for each right operand.
+
 ## Native built-in call diagnostics
 
 The shared C checker keeps the host lookup in src/functions.h. At an unresolved call it checks the `io` prefix and next letter before applying user naming rules. For host signatures ending in a callback, a bare word immediately before the closing parenthesis reveals a short argument list while there are still scalar slots to fill.

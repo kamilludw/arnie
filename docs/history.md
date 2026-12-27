@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.40 · Compound optional proofs
+
+[Check two optionals together](./guide.html#check-two-optionals-together) on either native driver. Successful conjunctions and failed disjunctions now prove ordinary optional values present for later operands, branches and loop bodies. Some safe reads previously rejected with E010 now compile. Stored booleans convey no proof. Reassignment and loops still invalidate mutable proofs. Bound errors keep the direct check rules. This extends accepted source under the [native compatibility proposal](./spec.html#release-candidate-one). Syntax, evaluation order, CLI forms and diagnostic schema are unchanged. The independent build retains its previous scope.
+
+Run `make`, `sh tests/milestones/0.99.40.sh "$PWD/build/arnie"`, `python3 tests/compound_proofs.py build/arnie` and `build/arnie run examples/functions/compound_proofs.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09940-compound-optional-proofs).
+
 ## 0.99.39 · Builtin call diagnostics
 
 [Diagnose a built-in call](./guide.html#diagnose-a-built-in-call) on either native driver. This changes primary codes and spans in version 2 diagnostics for rejected programs under the [proposed native contracts](./spec.html#release-candidate-one). Missing built-ins now give E019 instead of E004. Wrong result or argument counts give E021 at the callee, including a missing timeout before a named HTTP handler that previously gave E007. A standalone single-result qualified call gives E020. Ordinary naming errors retain E004. The scope is direct calls with recognized spellings. Accepted programs, syntax, CLI forms, exit status and JSON schema are unchanged. Independent builds and public IR retain their previous scope.
