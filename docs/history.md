@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.37 · Directory reader errors
+
+[Check a reader open error](./guide.html#check-a-reader-open-error) on either native driver. Opening a directory directly or through a symbolic link now returns IoError.Open without a handle. Previously the open could succeed and a later read and close could report Read. A scoped reader now skips the callback in this case. Check the open error even if no read is planned. Empty files, live pipes, whole-file reads, source syntax and CLI forms keep their existing behavior.
+
+Run `make`, `sh tests/milestones/0.99.37.sh "$PWD/build/arnie"`, `python3 tests/directory_reader.py build/arnie` and `build/arnie run examples/streams/directory_reader.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09937-directory-reader-errors).
+
 ## 0.99.36 · File-local runtime diagnostics
 
 [Locate a runtime failure](./guide.html#locate-a-runtime-failure) in a multi-file native program. The mixed compiler and bootstrap now report checked arithmetic and bounds failures in the originating file, including after cached builds and source renames. Human diagnostics change. Single-file runs retain `line N`. Test JSON keeps its schema and counts lines within the file. Source semantics, CLI forms, stream selection and exit statuses are unchanged. Public IR and the independent build retain their previous scope.
