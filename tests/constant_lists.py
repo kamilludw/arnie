@@ -93,13 +93,16 @@ IT'S SHOWTIME
     assert error.returncode == 1 and b"E018" in error.stderr and not error.stdout, error
 
     large = ", ".join(map(str, range(64)))
-    exercise(f"""IT'S SHOWTIME
+    exercise(f"""DO IT LEARN IT WELL SHOW() int
     STAY HERE EMPTY: [int] = []
     TALK TO THE HAND list.length(EMPTY)
     TALK TO THE HAND [-9223372036854775808, 9223372036854775807][0]
     TALK TO THE HAND [-0.0, 3.5][0]
     TALK TO THE HAND [NEGATIVE][0]
-    TALK TO THE HAND [{large}][63]
+    TAKE IT BACK [{large}][63]
+
+IT'S SHOWTIME
+    TALK TO THE HAND SHOW()
 """, "0\n-9223372036854775808\n-0\nNEGATIVE\n63\n", (0, 0))
 
     exercise(values + """LEARN IT WELL QUEUE() [int]
@@ -115,3 +118,11 @@ IT'S SHOWTIME
     TALK TO THE HAND priority.length(Q)
     TALK TO THE HAND QUEUE()[1]
 """, "55\n8\n0\n1\n", (64, 2))
+
+    exercise(values + """IT'S SHOWTIME
+    STAY HERE ORIGINAL = VALUES()
+    STAY HERE EXTRA = list.append(ORIGINAL, 9)
+    TALK TO THE HAND list.length(ORIGINAL)
+    TALK TO THE HAND EXTRA[3]
+    TALK TO THE HAND list.length(VALUES())
+""", "3\n9\n3\n", (24, 1))
