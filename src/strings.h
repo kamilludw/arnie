@@ -98,11 +98,12 @@ static int same(String *a, String *b) {
 
 // IR: concat
 #ifdef ARNIE_ARC_STATS
-static String *build_string(const Part *parts, size_t count,
+#define build_string(parts,count,...) join_strings(parts,count,0,__VA_ARGS__)
+static String *join_strings(const Part *parts, size_t count, size_t capacity,
                             int line, int column, size_t start, size_t end) {
 #else
-#define build_string(parts,count,...) join_strings(parts,count)
-static String *join_strings(const Part *parts, size_t count) {
+#define build_string(parts,count,...) join_strings(parts,count,0)
+static String *join_strings(const Part *parts, size_t count, size_t capacity) {
 #endif
     size_t length = 0;
     for (size_t i=0; i<count; ++i) {
@@ -111,10 +112,17 @@ static String *join_strings(const Part *parts, size_t count) {
         length += n;
     }
     if (length > SIZE_MAX - sizeof(String) - 1) abort();
-    size_t size = sizeof(String) + length + 1;
+    // Only growing buffers have a capacity word between header and payload.
+    if (capacity > SIZE_MAX - sizeof(String) - sizeof(size_t) - 1) capacity = 0;
+    size_t size = sizeof(String) + (capacity ? sizeof(size_t) + capacity : length) + 1;
     String *s = malloc(size);
     if (!s) abort();
     char *p = (char *)(s+1);
+    if (capacity) {
+        if (length > capacity) abort();
+        *(size_t *)(s+1) = capacity;
+        p += sizeof(size_t);
+    }
     size_t offset = 0;
     for (size_t i=0; i<count; ++i) {
         size_t n = parts[i].length;
@@ -144,3 +152,25 @@ static String *join_strings(const Part *parts, size_t count) {
 }
 
 #define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)
+
+// IR: -
+static String *append_bytes(String *a, String *b, int line, int column, size_t start, size_t end) {
+    if (b->length > INT64_MAX-a->length || b->length > SIZE_MAX-a->length) abort();
+    size_t length = a->length + b->length;
+    if (a->refs == 1 && a->bytes != (const char *)(a+1) && length <= *(size_t *)(a+1)) {
+        char *p = (char *)a->bytes;
+        memmove(p+a->length,b->bytes,b->length);
+        p[length] = 0;
+        a->length = length;
+        arc(a,1);
+        return a;
+    }
+    size_t capacity = length;
+    if (a->length <= SIZE_MAX/2 && 2*a->length > length) capacity = 2*a->length;
+    Part parts[] = {view(a),view(b)};
+#ifdef ARNIE_ARC_STATS
+    return join_strings(parts,2,capacity,line,column,start,end);
+#else
+    return join_strings(parts,2,capacity);
+#endif
+}

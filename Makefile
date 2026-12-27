@@ -100,7 +100,7 @@ build/bootstrap: src/frozen.py src/provenance.py tools/migrate_names.py src/bind
 	awk -v chunks=32 -f src/embed.awk src/ip.h > build/ip.inc
 	awk -f src/embed.awk src/fields.h > build/fields.inc
 	awk -f src/embed.awk src/bytes.h > build/bytes.inc
-	awk -f src/embed.awk src/strings.h > build/strings.inc
+	awk -v chunks=32 -f src/embed.awk src/strings.h > build/strings.inc
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 
@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.49.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.49.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/owned_bytes.py build/arnie
+	python3 -B tests/owned_bytes.py build/bootstrap
+	build/arnie fmt examples/binary/header.arn --check
+	build/arnie run examples/binary/header.arn | cmp - tests/output/header.txt
+	build/bootstrap run examples/binary/header.arn | cmp - tests/output/header.txt
 	sh tests/milestones/0.99.48.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.48.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/list_tail.py build/arnie

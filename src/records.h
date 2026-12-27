@@ -585,9 +585,10 @@ static void collect_records(void) {
     checked_helpers();
     // Source discovery is complete. Choose ARC storage before emitting types.
     if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");
-    emit("%s",
+    static const char *const strings[] = {
 #include "../build/strings.inc"
-    );
+    };
+    for (size_t i=0; i<sizeof strings/sizeof *strings; ++i) emit("%s",strings[i]);
     int declared = record_count;
     if (host) add_io_error();
     rewind_records();

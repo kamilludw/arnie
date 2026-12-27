@@ -15,7 +15,7 @@ static OptInt read_field(String *s, int64_t offset, int64_t width, int little) {
 }
 
 static OptBytes write_field(String *s, int64_t offset, int64_t width, int64_t value,
-                            int little, int line, int column, size_t start, size_t end) {
+                            int little, int reuse, int line, int column, size_t start, size_t end) {
     if (!field_fits(s,offset,width) || value < 0) return (OptBytes){0};
     unsigned char field[8];
     for (int i=0; i<width; ++i) {
@@ -23,6 +23,11 @@ static OptBytes write_field(String *s, int64_t offset, int64_t width, int64_t va
         value >>= 8;
     }
     if (value) return (OptBytes){0};
+    if (reuse && s->refs == 1) {
+        memcpy((char *)s->bytes+offset,field,(size_t)width);
+        arc(s,1);
+        return (OptBytes){1,s};
+    }
     size_t after = (size_t)(offset+width);
     Part parts[] = {{s->bytes,(size_t)offset}, {(const char *)field,(size_t)width},
                     {s->bytes+after,s->length-after}};

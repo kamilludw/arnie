@@ -725,6 +725,11 @@ static size_t literal(char *dst) {
 static const char *assignment_rhs;
 static int assignment_id;
 
+// A field write starts in copying mode. Only the immediately following
+// presence guard and first assignment can authorize destructive reuse.
+typedef struct { int source, result; long flag; } FieldWrite;
+static FieldWrite last_write;
+
 #include "arc.h"
 #include "functions.h"
 
@@ -1007,8 +1012,18 @@ static Value builtin(Type scope, char *start) {
         advise(site,"V003: concatenating an empty string, use the other operand");
     if (op->checked && (testing || benchmarking))
         emit("location(%d,%zu,%zu);\n",site.column,site.start,site.end);
-    emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,op->runtime);
+    const char *runtime = op->runtime;
+    if (scope == BYTES && !strcmp(op->name,"concat") &&
+        start == assignment_rhs && args[0].id == assignment_id && !more())
+        runtime = "append_bytes";
+    emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,runtime);
     for (int i=0; i<op->arity; ++i) emit("%sv%d",i ? "," : "",args[i].id);
+    if (scope == BYTES && (!strcmp(op->name,"writeBE") || !strcmp(op->name,"writeLE"))) {
+        emit(",");
+        if (output && !captures)
+            last_write = (FieldWrite){args[0].id,v.id,ftell(output)};
+        emit("0");
+    }
     if (scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT)
         emit(",%d",start == assignment_rhs && args[0].id == assignment_id && !more());
     if (op->checked) emit(",%" PRIu64,checked_site(site));
@@ -1461,7 +1476,7 @@ static void destructure(bool mut, Parameter first) {
     resize(targets,capacity,0,sizeof *targets);
 }
 
-static void binding(bool mut) {
+static void binding(bool mut, FieldWrite *pending_write) {
     Parameter t = target();
     if (take(",")) { destructure(mut,t); return; }
     if (!take("=")) fail(3,"binding needs an initializer");
@@ -1516,6 +1531,7 @@ static void binding(bool mut) {
         }
     }
     cur = init;
+    last_write = (FieldWrite){0};
     Type annotation = t.type;
     Value v = expected_expr(1,annotation);
     if (mut && v.type >= CALLBACK) fail(10,"callbacks require immutable bindings");
@@ -1524,6 +1540,10 @@ static void binding(bool mut) {
     if (annotation != VOID && v.type != annotation) mismatch(10,v,annotation,decl,"initializer does not match type");
     int id = ++temp;
     emit("%s v%d = v%d;\n",ctype_name(v.type),id,v.id);
+    if (last_write.result == v.id && v.type == -1-BYTES) {
+        *pending_write = last_write;
+        pending_write->result = id;
+    }
     v.id = id;
     ownership(v,true);
     if (mut) v.known = false;
@@ -1960,12 +1980,38 @@ static bool trap_statement(void) {
     return true;
 }
 
+// Both lines must be complete. Even an extra guard operand could observe
+// the original bytes or skip the assignment after a successful write.
+static void enable_field_write(FieldWrite w) {
+    char *save = cur, name[64];
+    size_t n = 0;
+    while (word(cur[n])) n++;
+    if (!n || n >= sizeof name) return;
+    memcpy(name,cur,n);
+    name[n] = 0;
+    Local *target = find(name);
+    if (!target || !target->mut || target->v.id != w.source) return;
+    cur += n;
+    bool direct = take("=") && take(locals[count-1].name) && !more();
+    cur = save;
+    if (!direct) return;
+    long resume = ftell(output);
+    if (w.flag < 0 || resume < 0 || fseek(output,w.flag,SEEK_SET) ||
+        fputc('1',output) == EOF || fseek(output,resume,SEEK_SET)) {
+        perror("generated C");
+        exit(2);
+    }
+}
+
 static bool suite(int indent, Loop *loop_exit) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
     int start = count, proof_base = proof_count;
     bool stopped = false;
+    FieldWrite pending_write = {0};
     while (level >= indent) {
+        FieldWrite previous = pending_write;
+        pending_write = (FieldWrite){0};
         // Retain enclosing conditions until both arms have been checked.
         proof_count = proof_base;
         if (level != indent) fail(2,"unexpected indentation");
@@ -1983,12 +2029,18 @@ static bool suite(int indent, Loop *loop_exit) {
             if (vetting && ++vet_conditions >= 4)
                 advise(expression(cur-strlen("WHAT IF THIS IS A DREAM")),
                        "V002: deeply nested conditional, consider a guard or helper");
+            char *guard = cur;
+            bool direct = previous.result && take(locals[count-1].name) &&
+                          take("!=") && take("NO CHANCE") && !more();
+            cur = guard;
             Value cond = read_value(expr(1));
             expect(cond,BOOL);
             drop_temporaries(0);
             if (at.line) emit("if (covBranch(%d,v%d)) {\n",cover_pair(at),cond.id);
             else emit("if (v%d) {\n",cond.id);
             end();
+            if (direct && cond.fact == count && level == indent+1)
+                enable_field_write(previous);
             Branch facts = fork_facts();
             prove_path(cond,true);
             bool left = suite(indent+1,loop_exit);
@@ -2066,8 +2118,8 @@ static bool suite(int indent, Loop *loop_exit) {
                               keyword.line,keyword.column,keyword.start,keyword.end);
             exit_frame();
             stopped = true;
-        } else if (take("STAY HERE")) binding(false);
-        else if (take("LIQUID METAL")) binding(true);
+        } else if (take("STAY HERE")) binding(false,&pending_write);
+        else if (take("LIQUID METAL")) binding(true,&pending_write);
         else if (take("YOU'RE FIRED")) {
             emit("d%d.at = INT64_MIN;\n",deadline_handle());
         }

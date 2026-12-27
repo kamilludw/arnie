@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    LIQUID METAL FRAME = bytes.encode("")
+    REPEAT bytes.length(FRAME) < 8
+        FRAME = bytes.concat(FRAME, bytes.fromInt(0))
+    STAY HERE HEADER = bytes.writeBE(FRAME, 0, 2, 258)
+    WHAT IF THIS IS A DREAM HEADER != NO CHANCE
+        FRAME = HEADER
+        TALK TO THE HAND bytes.at(FRAME, 0)
+        TALK TO THE HAND bytes.at(FRAME, 1)
+    I GUESS NOT
+        TALK TO THE HAND "Header did not fit"
