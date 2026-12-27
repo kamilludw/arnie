@@ -100,6 +100,14 @@ TURN IT ON LEARN IT WELL VALUE(N: int) int
         self.assertEqual(self.command(compiler, "emit-c", self.main),
                          self.command(compiler, "emit-c", "main.arn"))
 
+    def test_root_directory(self):
+        self.main.write_text("IT'S SHOWTIME\n    TALK TO THE HAND DIVIDE(0)\n")
+        (self.root / "second.arn").write_text("""LEARN IT WELL DIVIDE(N: int) int
+    TAKE IT BACK 10 / N
+""")
+        self.assertEqual(self.command(compiler, "run", self.root, status=1),
+                         ("", "second.arn:2:18: division by zero\n"))
+
     def test_single(self):
         self.main.write_text("""LEARN IT WELL VALUE(N: int) int
     TAKE IT BACK 10 / N
