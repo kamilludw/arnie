@@ -34,6 +34,28 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [scalar list cleanup](./history.html#09966--scalar-list-cleanup), extract v0.99.65 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.66.sh "$PWD/build/base/build/arnie"` and `sh tests/milestones/0.99.66.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. A slice of two integers from a static literal required two element retains and two element releases on the tag. Both counts fell to zero. The probe checks the value and zero live ARC bytes.
 
+Run `python3 -B tests/scalar_cleanup.py build/arnie` and repeat with build/bootstrap. The probe counts element_arc calls during three writes, a shared slice, exclusive truncation, append, replacement and cleanup. The tag used seven retains and seven releases for each unmanaged case, including a record and enums with and without integer payloads. Both drivers now use zero. Strings, bytes and an enum containing a string still need seven of each. A record holding a list of those enums and a map with a string value each need eight of each, including the nested item. ASan and UBSan checked the programs. The integer case copied exactly two slots and reused the vacated slot on append.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/scalar_pair.py build/base/build/arnie build/arnie`. The standard integer kernel omits lists. The additional release builds copy 4,096 slots starting at alternating offsets 0 and 1, trim the copy to 2,048 and read slot 999. The 10,000 integer rounds summed to 9,995,000. The 1,000 string rounds summed the lengths to 3,500. Each run required the exact output and empty stderr. Results on Darwin arm64 with Apple Clang 21 at 2e786ae show median ± MAD in milliseconds over nine alternating pairs after one warmup.
+
+| Workload | 0.99.65 | 0.99.66 |
+|---|---:|---:|
+| Check 500 | 1.9546 ± 0.0244 | 1.9509 ± 0.0881 |
+| Check 1,000 | 2.2215 ± 0.0293 | 2.2700 ± 0.0765 |
+| Check 2,000 | 2.8603 ± 0.0485 | 2.7905 ± 0.0846 |
+| Check 4,000 | 3.9509 ± 0.1373 | 4.0354 ± 0.0587 |
+| Format 4,000 | 12.1351 ± 0.0558 | 12.0863 ± 0.1006 |
+| Native build | 34.6626 ± 0.0897 | 34.6069 ± 0.1734 |
+| Integer runtime | 9.6538 ± 0.0401 | 9.6511 ± 0.1307 |
+| Integer slices | 22.7022 ± 0.1229 | 4.3732 ± 0.1973 |
+| String slices | 5.9585 ± 0.1419 | 5.9961 ± 0.1558 |
+
+The slowest candidate integer slice run took 6.92 ms and the fastest tagged run took 22.42 ms. String samples overlapped. These measurements include startup, allocation and copying. They cannot predict gains for smaller slices or general programs. Neither comparison flagged a timing regression.
+
+Both standard kernels used 12,229 generated C bytes and 33,432 executable bytes. Compiler size grew from 1,969,928 to 2,003,176 bytes. Peak resident bytes changed from 2,818,048 to 2,834,432 for checking 4,000 bindings and from 1,474,560 to 1,441,792 for execution. The final check doubling ratios were 1.381 and 1.446.
+
+Single monotonic wall times were 338.37 s for tagged verification, 427.88 s for `make sanitize`, 372.59 s for the following `make verify`, 2.10 s for `make bench`, 1.40 s for the list pairs including compilation and 6.02 s for the seven new test-recent commands run separately after verification. Both candidate suites matched 312 programs and 20 rejections across profiles. All three suites reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.65 Append ownership traffic
 
 For [append ownership traffic](./history.html#09965--append-ownership-traffic), extract v0.99.64 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.65.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.65.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The probe counts calls in arcList after the null and static storage checks. The standard ARC report counts strings and bytes separately.
