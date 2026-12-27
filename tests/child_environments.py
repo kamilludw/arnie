@@ -1,0 +1,127 @@
+"""Use a synthetic environment for every child and probe only named fixture keys."""
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+compiler = Path(sys.argv[1]).resolve()
+fixture = {"PATH": "/usr/bin:/bin", "SAMPLE": "old", "Sample": "mixed", "EMPTY": ""}
+fixture.update({f"EXTRA{i}": "tail" for i in range(300)})
+
+
+def invoke(command, *args, error=None):
+    p = subprocess.run([compiler, command, source, *args], cwd=root, env=fixture,
+                       text=True, capture_output=True, timeout=15)
+    if error:
+        assert p.returncode == 1 and error in p.stderr and not p.stdout, p
+    else:
+        assert not p.returncode and not p.stderr, p
+    return p.stdout
+
+
+with tempfile.TemporaryDirectory() as tmp:
+    root = Path(tmp)
+    source = root / "main.arn"
+    for name, tail in [("ioRunInherit", ""), ("ioRunTimedInherit", ", 5000")]:
+        call = f'{name}(["/usr/bin/printenv", "SAMPLE"], [], 16{tail})'
+        statement = f'STAY HERE N, _, _, E = {call}'
+        body = "IT'S SHOWTIME\n    " + statement + "\n"
+        main = body + "    WHAT IF THIS IS A DREAM E == NO CHANCE\n        TALK TO THE HAND N\n"
+        source.write_text(main)
+        invoke("check")
+        assert ("#define ARNIE_TIMED_CAPTURE" in invoke("emit-c")) == bool(tail)
+        if compiler.name == "arnie":
+            for operation in ("ir", "ir-opt", "emit-ir"):
+                invoke(operation, error="unsupported IR body")
+        for text, error in [
+            (main.replace("[]", "[1]"), "E010"),
+            (main.replace("16", '"16"'), "E010"),
+            (main.replace(", 16", ""), "E021"),
+            (main.replace("_, _, E", "_, E"), "E021"),
+            (main.replace("_, _, E", "_, _, _"), "E020"),
+            (body + "    TALK TO THE HAND N\n", "E010"),
+            (main.replace("N,", "bad,"), "E004"),
+            (main.replace("Inherit", "Inheritt"), "E019"),
+            (main.replace("[], 16", "[] 16"), "E005"),
+            (f"LEARN IT WELL PURE() int\n    STAY HERE _, _, _, _ = {call}\n    TAKE IT BACK 0\n\n"
+             "IT'S SHOWTIME\n    TALK TO THE HAND PURE()\n", "E018"),
+        ]:
+            source.write_text(text)
+            invoke("emit-c", error=error)
+
+    program = """DO IT LEARN IT WELL MARK(A: string) string
+    TALK TO THE HAND A
+    TAKE IT BACK string.concat(A, "")
+
+DO IT LEARN IT WELL NUMBER(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+IT'S SHOWTIME
+    STAY HERE N, B, CUT, E = ioRunTimedInherit([MARK("/usr/bin/printenv"), "SAMPLE"], [MARK("SAMPLE=new=value")], NUMBER(3), NUMBER(2147483647))
+    WHAT IF THIS IS A DREAM E == NO CHANCE
+        TALK TO THE HAND N
+        TALK TO THE HAND CUT
+        TALK TO THE HAND ioStdout(B) == NO CHANCE
+"""
+    expected = ["/usr/bin/printenv", "SAMPLE=new=value", "3", "2147483647",
+                "0", "AFFIRMATIVE", "newAFFIRMATIVE"]
+    entries = ", ".join(f'"K{i}=v"' for i in range(256))
+    for i, (name, key, overrides, value) in enumerate([
+        ("ioRunInherit", "SAMPLE", "", "old"),
+        ("ioRunInherit", "SAMPLE", '"SAMPLE=new=value"', "new=value"),
+        ("ioRunTimedInherit", "SAMPLE", '"SAMPLE="', ""),
+        ("ioRunInherit", "Sample", '"SAMPLE=new"', "mixed"),
+        ("ioRunInherit", "EMPTY", "", ""),
+        ("ioRunTimedInherit", "EXTRA299", entries, "tail"),
+        ("ioRunInherit", "K255", entries, "v"),
+        ("ioRun", "SAMPLE", "", None),
+        ("ioRunTimed", "SAMPLE", '"OTHER=x"', None),
+    ]):
+        tail = ", 5000" if "Timed" in name else ""
+        program += f"""    STAY HERE N{i}, B{i}, _, E{i} = {name}(["/usr/bin/printenv", "{key}"], [{overrides}], 65536{tail})
+    WHAT IF THIS IS A DREAM E{i} == NO CHANCE
+        TALK TO THE HAND N{i}
+        TALK TO THE HAND ioStdout(B{i}) == NO CHANCE
+"""
+        expected.extend(["1"] if value is None else ["0", value])
+        expected.append("AFFIRMATIVE")
+    failures = [
+        ('ioRunInherit([], [], 1)', "Argument"),
+        ('ioRunInherit(["/bin/echo"], ["X"], 1)', "Argument"),
+        ('ioRunInherit(["/bin/echo"], ["=x"], 1)', "Argument"),
+        ('ioRunInherit(["/bin/echo"], ["SAMPLE=", "SAMPLE=x"], 1)', "Argument"),
+        (f'ioRunInherit(["/bin/echo"], [{entries}, "K256="], 1)', "Argument"),
+        ('ioRunTimedInherit(["/bin/echo"], ["bad"], 1, 0)', "Argument"),
+        ('ioRunTimedInherit([""], [], 0, 0)', "Path"),
+        ('ioRunTimedInherit(["./missing"], [], 65537, 0)', "Argument"),
+        ('ioRunTimedInherit(["./missing"], [], 0, -1)', "Argument"),
+        ('ioRunTimedInherit(["./missing"], [], 0, 2147483648)', "Argument"),
+        ('ioRunTimedInherit(["./missing"], [], 0, 0)', "Timeout"),
+        ('ioRunTimedInherit(["/bin/sleep", "2"], [], 0, 20)', "Timeout"),
+        ('ioRunInherit(["printenv"], ["PATH=/usr/bin"], 1)', "Open"),
+    ]
+    for i, (call, kind) in enumerate(failures):
+        program += f"""    STAY HERE _, _, _, ERR{i} = {call}
+    WHAT IF THIS IS A DREAM ERR{i} != NO CHANCE
+        TALK TO THE HAND ERR{i} == IoError.{kind}
+"""
+        expected.append("AFFIRMATIVE")
+    program += """    STAY HERE ZERO = string.decode(bytes.fromInt(0))
+    WHAT IF THIS IS A DREAM ZERO != NO CHANCE
+        STAY HERE _, _, _, INVALID = ioRunInherit(["/bin/echo"], [string.concat("KEY=", ZERO)], 1)
+        WHAT IF THIS IS A DREAM INVALID != NO CHANCE
+            TALK TO THE HAND INVALID == IoError.Argument
+"""
+    expected.append("AFFIRMATIVE")
+    source.write_text(program.replace("N, B, CUT", "N,B,CUT"))
+    assert invoke("fmt", "--stdout") == program
+    source.write_text(program)
+    invoke("fmt", "--check")
+    subprocess.run(["cc", "-std=c17", "-O2", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
+                    "-fno-sanitize-recover=all", "-x", "c", "-", "-o", "probe"],
+                   cwd=root, env=fixture, input=invoke("emit-c"), text=True, check=True)
+    p = subprocess.run(["./probe"], cwd=root, env=fixture, timeout=10, text=True,
+                       capture_output=True, check=True)
+    assert " live=0 live_bytes=0 " in p.stderr and p.stderr.count("\n") == 1, p
+    assert p.stdout.splitlines() == expected, p.stdout

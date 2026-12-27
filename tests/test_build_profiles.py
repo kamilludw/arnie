@@ -10,6 +10,22 @@ import build_profiles as runner
 
 
 class Corpus(unittest.TestCase):
+    def test_child_environment_example_uses_only_fixture_settings(self):
+        source = Path("examples/processes/inherit.arn")
+        success = (0, b"", b"")
+        error = (1, b"", b"diagnostic")
+        calls = []
+
+        def observe(*cmd, **kwargs):
+            calls.append(kwargs.get("env"))
+            return error if "run" in cmd else success
+
+        self.addCleanup(setattr, runner, "observe", runner.observe)
+        runner.observe = observe
+        for result in (success, error):
+            runner.compare_profile_runs(source, Path("build"), ["compiler"], result)
+        self.assertEqual(calls, [{"ARNIE_SAMPLE": "spring"}] * 3)
+
     def exercise(self, failure=None):
         sources = [Path(f"examples/{n:02}.arn") for n in range(49)]
         sources.extend(map(Path, ["examples/cli/greet.arn", "src/scanner.arn", "tests/legacy/bad.arn"]))
