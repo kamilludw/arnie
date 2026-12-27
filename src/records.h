@@ -1079,13 +1079,27 @@ static Value construct_enum(Type t, Record *r) {
     return out;
 }
 
+static bool starts_field(const char *p) {
+    while (word(*p)) p++;
+    p += strspn(p," ");
+    return *p == '=' && p[1] != '=';
+}
+
 static Value construct(void) {
     Type t = record_type();
     Record *r = &records[t-RECORD];
     if (r->enumeration) return construct_enum(t,r);
     if (!take("(")) fail(5,"expected '(' after record name");
     int *args = resize(NULL,0,r->size,sizeof(int));
+    int base = 0;
     if (!take(")")) {
+        if (!starts_field(cur)) {
+            Value v = expr(1);
+            if (!take(",")) fail(24,"record requires named fields");
+            v = read_value(v);
+            if (v.type != t) mismatch(10,v,t,r->decl,"record base type mismatch");
+            base = v.id;
+        }
         do {
             char s[64];
             spaces();
@@ -1107,8 +1121,9 @@ static Value construct(void) {
     Value out = {.type=t,.id=++temp};
     emit("%s v%d = {",r->ctype,out.id);
     for (int i=0; i<r->size; i++) {
-        if (!args[i]) fail(24,"missing field");
-        emit("%sv%d",i ? "," : "",args[i]);
+        if (args[i]) emit("%sv%d",i ? "," : "",args[i]);
+        else if (base) emit("%sv%d.f%d",i ? "," : "",base,i);
+        else fail(24,"missing field");
     }
     emit("};\n");
     resize(args,r->size,0,sizeof(int));
