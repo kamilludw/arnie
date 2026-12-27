@@ -321,9 +321,15 @@ static void next_line(void) {
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
             for (char *p=cur; (!has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_points || !has_text || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_sha256 || !has_hmac_sha256 || !has_equal_constant_time || !has_password || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
-                if (!has_priority || !has_zones || !has_random) {
+                if (!has_priority || !has_zones || !has_random || !has_numeric) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
+                    if (!has_numeric && end-cur >= 5 && !memcmp(end-5,"float",5) &&
+                        (end-cur == 5 || !word(end[-6]))) {
+                        const char *name = p+1;
+                        while (*name == ' ') ++name;
+                        if (!strncmp(name,"parse",5)) has_numeric = true;
+                    }
                     if (end-cur >= 8 && !memcmp(end-8,"priority",8) &&
                         (end-cur == 8 || !word(end[-9]))) has_priority = has_lists = true;
                     if (end-cur >= 6 && !memcmp(end-6,"random",6) &&
@@ -906,6 +912,7 @@ static Value builtin(Type scope, char *start) {
         {STR,"length","codepoints",INT,{STR},1,false,false},
         {STR,"decode","decode",-1-STR,{BYTES},1,false,false},
         {STR,"fromInt","from_int",STR,{INT},1,false,true},
+        {FLOAT,"parse","parse_float",-1-FLOAT,{STR},1,false,false},
         {FLOAT,"fromInt","to_float",FLOAT,{INT},1,false,false},
         {INT,"fromFloat","to_int",-1-INT,{FLOAT},1,false,false},
         {FLOAT,"fromIntExact","exact_float",-1-FLOAT,{INT},1,false,false},
