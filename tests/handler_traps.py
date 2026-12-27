@@ -17,6 +17,9 @@ LEARN IT WELL STRIPE(N: int) RESULT
 LEARN IT WELL WORK(N: int) int
     TAKE IT BACK LIB.READ(N)
 
+LEARN IT WELL ORDER_KEY(N: int) string
+    TAKE IT BACK "key {LIB.READ(N)}"
+
 DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
     WHAT IF THIS IS A DREAM PATH == "/ok"
         STAY HERE _, OLD = ioHttpCancelled(ID - 1)
@@ -48,6 +51,9 @@ DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
         STAY HERE _ = ["prefix {PATH}", "value {LIB.READ(1)}"]
     WHAT IF THIS IS A DREAM PATH == "/map"
         STAY HERE _ = [0, 1].map(WORK)
+    WHAT IF THIS IS A DREAM PATH == "/sort"
+        STAY HERE _ = [0, 0, 1].sortby(ORDER_KEY)
+        TALK TO THE HAND "continued after key failure"
     WHAT IF THIS IS A DREAM PATH == "/slice"
         STAY HERE _ = bytes.slice(bytes.encode(PATH), 0, 7)
     trap("private {PATH}")
@@ -62,7 +68,7 @@ DO IT LEARN IT WELL SERVE() int
     STAY HERE WRITE = ioStdout(bytes.encode("{PORT}\n"))
     WHAT IF THIS IS A DREAM WRITE != NO CHANCE
         TAKE IT BACK -3
-    STAY HERE N, ERR = ioHttpServeLimited(S, 1, 7, 5000, 0, 2, REPLY)
+    STAY HERE N, ERR = ioHttpServeLimited(S, 1, 8, 5000, 0, 2, REPLY)
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
         TAKE IT BACK -4
     TAKE IT BACK N
@@ -120,12 +126,12 @@ with tempfile.TemporaryDirectory() as tmp:
     generated.write_text(code.replace("restart: ;", "restart: if(handlerFailed)abort();"))
     subprocess.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
                     "-fno-sanitize-recover=all", "server.c", "-o", "server"], cwd=root, check=True)
-    paths = ["trap", "task", "import", "map", "slice", "workers", "ok"]
+    paths = ["trap", "task", "import", "map", "sort", "slice", "workers", "ok"]
     exercise(["exit"], 17, True)
     exercise(paths, 0, True)
     # Change only the live call and entry body. Keep declarations and source
     # offsets identical so the listener feature must invalidate LIB.
-    serve = "ioHttpServeLimited(S, 1, 7, 5000, 0, 2, REPLY)"
+    serve = "ioHttpServeLimited(S, 1, 8, 5000, 0, 2, REPLY)"
     plain = source.replace(serve, "ioHttpCancelled(S)".ljust(len(serve)))
     plain = plain.replace("TALK TO THE HAND SERVE()", "TALK TO THE HAND WORK(0)")
     assert len(plain) == len(source)
