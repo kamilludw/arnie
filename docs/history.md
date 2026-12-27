@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.34 · Constant-time comparison
+
+[Verify an HMAC tag](./guide.html#verify-an-hmac-tag) with `bytes.equalConstantTime` on the mixed compiler and bootstrap. Compare fixed-length bytes with macOS `timingsafe_bcmp`. Lengths are public and unequal lengths return immediately. Existing source and CLI behavior under the proposed native contracts is unchanged. Independent builds and public IR retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.34.sh "$PWD/build/arnie"`, `python3 tests/equal_constant_time.py build/arnie` and `build/arnie run examples/binary/equal_constant_time.arn`. Repeat with build/bootstrap. See the [measurements](./performance.html#09934-constant-time-comparison).
+
 ## 0.99.33 · HMAC authentication
 
 [Compute an HMAC tag](./guide.html#compute-an-hmac-tag) with bytes.hmacSha256 on the mixed compiler and bootstrap. macOS CommonCrypto processes an in-memory key and message and returns 32 raw bytes. Existing programs and CLI behavior under the proposed native contracts are unchanged. Independent builds and public IR retain their previous scope.

@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    STAY HERE KEY = bytes.encode("Jefe")
+    STAY HERE MESSAGE = bytes.encode("what do ya want for nothing?")
+    STAY HERE TAG = bytes.baseDecode("5bdcc146bf60754e6a042426089575c75a003f089d2739839dec58b964ec3843", "hex")
+    WHAT IF THIS IS A DREAM TAG != NO CHANCE
+        TALK TO THE HAND bytes.equalConstantTime(bytes.hmacSha256(KEY, MESSAGE), TAG)
+        TALK TO THE HAND bytes.equalConstantTime(bytes.hmacSha256(KEY, bytes.encode("changed")), TAG)

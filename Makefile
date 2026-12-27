@@ -123,6 +123,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.34.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.34.sh "$(CURDIR)/build/bootstrap"
+	python3 tests/equal_constant_time.py build/arnie
+	python3 tests/equal_constant_time.py build/bootstrap
+	build/arnie fmt examples/binary/equal_constant_time.arn --check
+	build/arnie run examples/binary/equal_constant_time.arn | cmp - tests/output/equal_constant_time.txt
+	build/bootstrap run examples/binary/equal_constant_time.arn | cmp - tests/output/equal_constant_time.txt
 	sh tests/milestones/0.99.33.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.33.sh "$(CURDIR)/build/bootstrap"
 	python3 tests/hmac_sha256.py build/arnie

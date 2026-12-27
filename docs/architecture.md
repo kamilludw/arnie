@@ -152,6 +152,12 @@ The stream keeps only a diagnostic reason and absolute byte position. Each call 
 
 The dotted-call scan selects `src/fields.h`. The two-target binding shares the varint reader's result layout and pure call checker. The generated helper borrows the buffer, checks the offset before indexing and examines at most four bytes. Restrictions on the second byte of E0, ED, F0 and F4 distinguish impossible prefixes before the sequence is complete. The helper allocates nothing and retains no state between calls.
 
+## Fixed-length comparison
+
+The C checker uses the two-bytes signature with a bool result. The dotted-call scan selects `src/equal_constant_time.h` for native emission. Its helper borrows both buffers without allocating, checks the public lengths and handles empty input before calling Darwin `timingsafe_bcmp` with the full size_t length. The generated C uses the SDK signature explicitly because _POSIX_C_SOURCE hides this extension in string.h.
+
+See `man 3 timingsafe_bcmp` on macOS for the content-independent timing contract and zero return on equality. The operation has been available since macOS 10.12.1. The generated program links the system primitive directly. Timing samples cannot establish this guarantee.
+
 ## HMAC authentication
 
 The dotted-call scan selects `src/hmac_sha256.h` for native emission. The C checker uses the two-buffer built-in signature and passes the source location for allocation diagnostics. The helper borrows the key and message and calls macOS CommonCrypto's `CCHmac` with `kCCHmacAlgSHA256` and both size_t lengths. The string builder copies the 32-byte stack result into fresh ARC-managed storage. No key or message logging is involved.
