@@ -637,7 +637,10 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
                 WHAT IF THIS IS A DREAM row.push == " int" && !minimumLiteral(g, i)
                     needs = map.put(needs, "calc", 1)
                 WHAT IF THIS IS A DREAM row.pop == " string string" || row.pop == " bytes bytes"
-                    needs = map.put(needs, "same", 1)
+                    WHAT IF THIS IS A DREAM row.name == "==" || row.name == "!="
+                        needs = map.put(needs, "same", 1)
+                    I GUESS NOT
+                        needs = map.put(needs, "order", 1)
             WHAT IF THIS IS A DREAM row.op == "print" && row.pop == " float"
                 needs = map.put(needs, "part", 1)
                 needs = map.put(needs, "float", 1)
