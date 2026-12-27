@@ -108,6 +108,23 @@ TURN IT ON LEARN IT WELL VALUE(N: int) int
         self.assertEqual(self.command(compiler, "run", self.root, status=1),
                          ("", "second.arn:2:18: division by zero\n"))
 
+    def test_locked_dependency(self):
+        self.source.parent.rmdir()
+        self.command(compiler, "new", ".", "DEMO")
+        with (self.root / "arnie.mod").open("a") as manifest:
+            manifest.write("require LIB >=1.0.0 <2.0.0\n")
+        package = self.root / "registry" / "LIB" / "1.0.0"
+        package.mkdir(parents=True)
+        (package / "arnie.mod").write_text("module LIB\n")
+        self.source = package / "value.arn"
+        self.fixture("10 / N", 0)
+        self.command(compiler, "lock", ".")
+        original = self.command(compiler, "emit-c", ".")
+        self.command(compiler, "vendor", ".")
+        self.assertEqual(original, self.command(compiler, "emit-c", "."))
+        self.assertEqual(self.command(compiler, "run", self.main, status=1),
+                         ("", "./LIB/value.arn:3:18: division by zero\n"))
+
     def test_single(self):
         self.main.write_text("""LEARN IT WELL VALUE(N: int) int
     TAKE IT BACK 10 / N
