@@ -30,6 +30,42 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.46 Constant list reuse
+
+The [repeated-return regression](./history.html#09946--constant-list-reuse) from 427b4c6 counted 120 malloc and realloc calls for 40 returns on both v0.99.45 native drivers. Both reported zero calls at 41f6d96. The unchanged default and compatibility replays, tests/constant_lists.py, large literal and task projection checks, and the price example took 6.52 s together. Generated C under ASan and UBSan preserved aliases, iteration snapshots, parallel reads, signed limits, negative zero and call order with zero live ARC bytes. Replacing one item or extending a three-int constant copied 24 bytes. A 0.41 s stress check ran four traced threads per driver, each replacing and appending 10,000 times. Both produced 201800000 and preserved the original item 45. A separate 15.11 s audit matched the tag on 132 comparisons of diagnostics, rejected emission or execution across both drivers, including lengths 63, 64 and 65.
+
+On Darwin arm64 with Apple Clang 21 under `caffeinate -i`, `make verify` in a v0.99.45 archive took 313.13 s. At fb35e79, `make sanitize` took 395.12 s and the following `make verify` took 301.29 s. All three passed 77 unit tests with three existing probe.c warnings about redefining memcpy. Profile comparisons matched 291 programs on the tag and 292 on the candidate with 20 matching rejections each. Times are single monotonic wall measurements including builds and shared host activity.
+
+Run `python3 tools/bench_reuse.py build/base/build/arnie build/arnie` with the tagged compiler first. The run took 2.57 s. Each program calls a function returning three literals 300,000 times, rotates through the indexes and counts matches with the middle item. Each must print 100000 with empty stderr. The harness checks stable C and uses a separate unoptimized probe to count malloc and realloc calls and require balanced frees. Each probe counted 900,000 allocation calls on the tag and zero on the candidate. Runtime includes process startup for uninstrumented C17 builds at -O2. After one warmup, nine pairs alternate execution order. Values are medians ± MAD in milliseconds.
+
+| Type | C bytes 0.99.45 | C bytes 0.99.46 | Runtime 0.99.45 | Runtime 0.99.46 |
+|---|---:|---:|---:|---:|
+| int | 15,403 | 15,386 | 19.0191 ± 1.2452 | 3.3126 ± 0.3521 |
+| float | 15,416 | 15,407 | 18.1755 ± 0.9612 | 3.2892 ± 0.2298 |
+| bool | 15,402 | 15,385 | 20.4943 ± 0.8754 | 3.6957 ± 0.2395 |
+
+Raw runtime samples in milliseconds, in pair order.
+
+```text
+int   0.99.45  18.1959 20.2643 20.4520 19.0191 19.5860 18.1940 17.7558 17.3554 20.3175
+int   0.99.46  3.3956 2.9311 3.8809 3.3788 2.9605 2.8167 3.3126 3.0033 3.8648
+float 0.99.45  18.0530 22.7084 19.1367 19.2258 18.1755 16.9973 18.7090 17.1624 17.7920
+float 0.99.46  3.5190 3.5522 3.2663 4.0887 3.2892 2.7343 3.1910 3.5480 3.0597
+bool  0.99.45  21.6699 21.6963 22.7403 20.4943 20.3558 19.8122 21.3697 20.2090 19.2012
+bool  0.99.46  3.9352 4.0531 3.8120 3.8773 3.6957 3.2521 3.1560 3.5492 3.2422
+```
+
+Median time fell by roughly 82% for these read-only loops. Each eligible site adds static storage. Updates still copy the visible list, and expressions or managed elements still use ordinary construction. These measurements do not predict performance for those cases or for entry blocks.
+
+The general `make bench BASELINE="$PWD/build/base/build/arnie"` run took 2.45 s. Both outputs passed validation with 10,657 bytes of C and 33,432-byte executables. The raw report had no review warnings. Check doubling ratios were 1.387 and 1.655. Check and execution peak RSS fell by 32,768 and 16,384 bytes respectively.
+
+| Workload | 0.99.45 | 0.99.46 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.9822 ± 0.2420 | 5.0061 ± 0.3452 |
+| Format 4,000 bindings | 15.1016 ± 0.3418 | 15.4931 ± 0.3668 |
+| Native build | 43.6018 ± 0.8402 | 42.7069 ± 0.4543 |
+| Run recurrence | 11.3845 ± 0.2482 | 11.0215 ± 0.4342 |
+
 ## 0.99.45 Large literal compilation
 
 The [multiline regression](./history.html#09945--large-literal-compilation) from b31141c ran correctly on both v0.99.44 drivers but each emitted 64 separate appends. At 9510d79 the unchanged default and compatibility replays, tests/large_literals.py and the example passed on both drivers in 1.51 s together. Generated C under ASan and UBSan preserved mixed call order, aliases and signed limits and released every counted allocation. A separate 2.66 s audit made 66 comparisons with the tag using the sanitized drivers, including malformed endings at lengths 63 and 64, comments and negative zero.
