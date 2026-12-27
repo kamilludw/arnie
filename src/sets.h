@@ -6,6 +6,13 @@ static Map set_add(Map a, String *key, void *item, size_t width, int type) {
     return a;
 }
 
+static int equalSet(Map a, Map b) {
+    if (a.length != b.length) return 0;
+    for (int64_t i=0; i<a.length; ++i)
+        if (!map_find(b,a.store->keys[i])) return 0;
+    return 1;
+}
+
 static Map set_union(Map a, Map b) {
     arcMap(a,1);
     for (int64_t i=0; i<b.length; ++i) {
