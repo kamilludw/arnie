@@ -30,6 +30,39 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.38 Recursion diagnostics
+
+The unchanged test from c4db7e8 stops generated code at a 64 KiB emergency floor. Both v0.99.37 drivers reached that floor in direct and mutual non-tail calls after printing 7, 8 and 42. At 47ea224 both reported `stack exhausted` before the stop, preserving the same output. The [history checks](./history.html#09938-recursion-diagnostics) and example comparisons took 2.10 s together on both drivers. They include cached imports, test and benchmark traps, and an injected 600 KiB local. A much larger next frame or host operation can still cross the boundary before the guard runs.
+
+The first sanitizer run stopped after 323.69 s when two million callback steps completed normally. Under Make the stack limit was 65,520 KiB, compared with 8,176 KiB in the shell. At 47ea224 the callback cases request ten million steps and pass under both limits.
+
+On Darwin arm64, `make verify` on v0.99.37 in build/base took about 303 s. At 47ea224 `make sanitize` took 385.86 s and the subsequent `make verify` took 317.07 s. Both matched 284 programs and 19 rejections across profiles, one additional program since the tag. All three suites passed 77 unit tests and printed three existing probe.c warnings about redefining memcpy. These are single monotonic wall times under `caffeinate -i` including builds and shared host activity.
+
+On Apple Clang 21, `make bench BASELINE="$PWD/build/base/build/arnie"` took 2.09 s. These are medians ± MAD in milliseconds over nine alternating pairs after warmup. The final two rows measure separate programs built with the same compilers and sampling procedure.
+
+| Workload | 0.99.37 | 0.99.38 |
+|---|---:|---:|
+| Check 4,000 bindings | 4.0380 ± 0.0493 | 4.0541 ± 0.1235 |
+| Format 4,000 bindings | 10.9046 ± 0.1381 | 12.3189 ± 0.1624 |
+| Native build | 34.4331 ± 0.2881 | 34.3863 ± 0.1701 |
+| Run recurrence | 9.6987 ± 0.2157 | 9.6394 ± 0.2203 |
+| Non-tail COUNT | 14.1169 ± 0.0573 | 17.3667 ± 0.0686 |
+| Tail COUNT_FROM | 2.5328 ± 0.5742 | 2.3380 ± 0.5470 |
+
+The standard recurrence produced the expected output with 10,657 bytes of generated C and a 33,432-byte executable in both builds. The check doubling ratios were 1.411 and 1.415. The slowest runtime samples were 20.0462 and 14.2606 ms. The standard suite issued no warnings in this run or three repeats, though formatting took 11–13% longer across the four runs.
+
+To exercise the guard directly, keep both functions in examples/functions/recursion.arn and replace the entry point with the following. Build a second program replacing `COUNT(1000)` with `COUNT_FROM(1000, 0)`. Require exit 0, stdout `3000000` followed by a newline and empty stderr on every run.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL SUM = 0
+    REPEAT SUM < 3000000
+        SUM += COUNT(1000)
+    TALK TO THE HAND SUM
+```
+
+All outputs passed. Checking space on each non-tail entry has a measurable cost. The first median increased 23%, and three repeats gave 14.197 → 17.464, 14.108 → 17.993 and 14.155 → 17.370 ms. This exceeds the timing review thresholds on this call-heavy workload. Direct self tail calls reuse a frame. Their timings include process startup and show no clear change.
+
 ## 0.99.37 Directory reader errors
 
 Both tagged v0.99.36 drivers reported Read on a directory and its symlink in 3e656b3. The empty file reached EOF and the missing file gave Open. At f6246f9 the [history checks](./history.html#09937--directory-reader-errors), formatter and example output checks took 0.74 s together. Both drivers reported Open for both directory cases. The generated ASan/UBSan probe replaces the symlink after fopen, verifies the descriptor was closed before the next open and checks that the callback was skipped and handle 1 remained available. The regression, probe, tests/lines.py and tests/live_streams.py together took 2.47 s across both drivers. The line test now injects a transfer fault with ioFixture to check Read through close.
