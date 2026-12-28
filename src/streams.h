@@ -145,11 +145,12 @@ static IoResult ioReadChunk(int64_t id, int64_t count) { return ioReceive(id,cou
 static IoResult ioReadSome(int64_t id, int64_t count) { return ioReceive(id,count,streamSome); }
 
 // IR: -
-// Stdio owns read-ahead so CSV, line and chunk calls share one cursor.
+// Each FILE is private to its I/O thread. Use the shared stdio cursor
+// without taking the stream lock for every buffered byte.
 static int ioReadByte(Stream *s) {
     if (s->offset == INT64_MAX) s->failed = 1;
     if (s->failed) return EOF;
-    int c = fgetc(s->file);
+    int c = getc_unlocked(s->file);
     if (c != EOF) ++s->offset;
     else if (ferror(s->file) || !feof(s->file)) s->failed = 1;
     return c;
