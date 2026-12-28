@@ -541,9 +541,12 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                     TALK TO THE HAND "{host};"
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM row.push == " IoError?"
-                        TALK TO THE HAND "#ifdef SIGPIPE\nvoid (*saved{i})(int) = signal(SIGPIPE,SIG_IGN);\n#endif"
+                        STAY HERE guard = ident == "ioWrite" || ident == "ioStdout" || ident == "ioStderr"
+                        WHAT IF THIS IS A DREAM guard
+                            TALK TO THE HAND "#ifdef SIGPIPE\nvoid (*saved{i})(int) = signal(SIGPIPE,SIG_IGN);\n#endif"
                         TALK TO THE HAND "{dest} = {host};"
-                        TALK TO THE HAND "#ifdef SIGPIPE\nif(!{dest}.Apresent && saved{i}!=SIG_ERR)signal(SIGPIPE,saved{i});\n#endif"
+                        WHAT IF THIS IS A DREAM guard
+                            TALK TO THE HAND "#ifdef SIGPIPE\nif(!{dest}.Apresent && saved{i}!=SIG_ERR)signal(SIGPIPE,saved{i});\n#endif"
                     I GUESS NOT
                         LIQUID METAL wrapper = "IoResult"
                         WHAT IF THIS IS A DREAM row.push == " __handle"

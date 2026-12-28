@@ -1291,11 +1291,9 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         tail_call = f;
     }
     Value v = {.type=f->result,.local_handle=vetting && forwarding && f->opens_handle};
-    // Only a checked output operation needs to convert a broken pipe to IoError.Write.
-    bool partial = f->id < 0 && (!strcmp(f->name,"ioWriteSome") || !strcmp(f->name,"ioCopy"));
-    bool writes = partial || (f->effect && f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioFixture") && strcmp(f->name,"ioReplace"));
-    // These operations protect SIGPIPE only when actually draining.
-    if (writes && (!strcmp(f->name,"ioStdoutFragment") || !strcmp(f->name,"ioStdoutFlush"))) writes = false;
+    // Stream writers suppress SIGPIPE at open. Fragment drains guard themselves.
+    bool writes = f->id < 0 && (!strcmp(f->name,"ioWrite") ||
+        !strcmp(f->name,"ioStdout") || !strcmp(f->name,"ioStderr"));
     bool trace_io = execution_trace && f->effect && f->id < 0 && !strncmp(f->name,"io",2);
     if (trace_io) emit("traceRecord(\"%s\",currentTask,0);\n",f->name);
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
@@ -1336,7 +1334,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         else emit(",NULL");
     }
     emit(");\n");
-    if (writes) emit("#ifdef SIGPIPE\nif(!v%d%s.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,partial ? ".r1" : "",v.id,v.id);
+    if (writes) emit("#ifdef SIGPIPE\nif(!v%d.present && handler%d!=SIG_ERR) signal(SIGPIPE,handler%d);\n#endif\n",v.id,v.id,v.id);
     if (trace_io) emit("traceRecord(\"return\",currentTask,0);\n");
     resize(args,n,0,sizeof(int));
     if (has_listener || (has_exit && f->effect)) {

@@ -1,4 +1,8 @@
 // IR: io
+#ifndef _DARWIN_C_SOURCE
+#define _DARWIN_C_SOURCE 1
+#endif
+#include <fcntl.h>
 #include <unistd.h>
 #include <sys/stat.h>
 typedef struct Stream Stream;
@@ -61,6 +65,11 @@ static IoHandle ioOpen(String *path, int writing) {
 #endif
         fopen(path->bytes,writing ? "wb" : "rb");
     if (!file) return (IoHandle){0,ioOpenError};
+    // Protect buffered submissions and the final flush without changing SIGPIPE.
+    if (writing && fcntl(fileno(file),F_SETNOSIGPIPE,1) < 0) {
+        fclose(file);
+        return (IoHandle){0,ioOpenError};
+    }
     int fd = writing ? -1 : fileno(file);
     int live = 0;
     if (fd >= 0) {
@@ -286,13 +295,5 @@ static OptIoError ioClose(int64_t id) {
 
 // Only explicit completion can return a close error to the caller.
 static void ioCleanup(int64_t mark) {
-    while (streams && streams->id > mark) {
-#ifdef SIGPIPE
-        void (*saved)(int) = signal(SIGPIPE,SIG_IGN);
-#endif
-        ioClose(streams->id);
-#ifdef SIGPIPE
-        if (saved != SIG_ERR) signal(SIGPIPE,saved);
-#endif
-    }
+    while (streams && streams->id > mark) ioClose(streams->id);
 }
