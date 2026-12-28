@@ -69,5 +69,5 @@ IT'S SHOWTIME
                     "-fno-sanitize-recover=all", "-x", "c", "-", "-o", exe], input=c, text=True, check=True)
     p = subprocess.run([exe], capture_output=True, text=True, check=True)
     assert p.stdout.splitlines() == expected, p
-    # Two octets and three concatenations. Encoding/decoding share storage.
-    assert p.stderr.startswith("ARC allocations=5 live=0 live_bytes=0 "), p.stderr
+    # The two octets use static storage. Three concatenations allocate.
+    assert p.stderr.startswith("ARC allocations=3 live=0 live_bytes=0 "), p.stderr

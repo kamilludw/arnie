@@ -130,4 +130,4 @@ with tempfile.TemporaryDirectory() as directory:
     sizes = list(map(int, execute(prefix + code + probe).split()))
     # 72-byte ARC headers plus payload and terminator. Replace and join also
     # request three 16-byte spans for the changed examples.
-    assert sizes == [0] * 7 + [123, 74, 74, 130], sizes
+    assert sizes == [0] * 7 + [123, 0, 0, 130], sizes

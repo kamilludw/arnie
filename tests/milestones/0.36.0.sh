@@ -32,4 +32,4 @@ PY
 cc -std=c17 -O2 -DARNIE_ARC_STATS main.c -o main || exit 2
 ./main >out 2>err || exit 2
 cmp expected out || exit 2
-grep -q '^ARC allocations=10009 live=0 live_bytes=0 ' err || { cat err >&2; exit 2; }
+grep -q '^ARC allocations=8 live=0 live_bytes=0 ' err || { cat err >&2; exit 2; }
