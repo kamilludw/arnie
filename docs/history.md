@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.97 · Text case conversion
+
+[Convert text case](./guide.html#convert-text-case) with pure `string.lower` and `string.upper` calls on the mixed compiler and bootstrap. Both use Unicode 17.0.0 full default mappings, including expansions and final sigma, independent of locale. Budget up to three input byte lengths of temporary storage plus the result.
+
+These additions preserve the [native compatibility proposal](./spec.html#release-candidate-one). Public IR and the independent compiler retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.97.sh "$PWD/build/arnie"`, `python3 -B tests/text_case.py build/arnie` and `build/arnie run examples/text/case.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09997-text-case-conversion).
+
 ## 0.99.96 · JSON record decoding
 
 [Decode a station reading](./guide.html#decode-a-station-reading) with the mixed compiler or bootstrap. Typed JSON calls read numbers and punctuation from the validated input and keep only decoded strings and their positions for the schema check. Syntax errors still take priority. The input, strings and temporary key maps must fit in memory. The limit remains 64 open containers.

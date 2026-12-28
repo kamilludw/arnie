@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Text case conversion
+
+The native feature scan selects `src/text_case.h` and `src/case_data.h` for lower and upper calls. The shared decoder in `src/next_scalar.h` reads validated UTF-8 by byte length. Binary searches select full UTF-8 replacements and classify sigma context. Lowercasing remembers the last significant input scalar's Cased flag. Lookahead skips case-ignorable scalars and stops by the next sigma, so those scans cover disjoint spans. With fixed tables, time is linear in input bytes.
+
+The generator checks that each replacement fits in six bytes and occupies at most three times its input width. The runtime checks multiplication before allocating that buffer, copies the result into an ARC string with the call location and frees the buffer. Ordinary native string length and allocation limits apply.
+
+Download UnicodeData.txt, SpecialCasing.txt and DerivedCoreProperties.txt from the [Unicode 17.0.0 database](https://www.unicode.org/Public/17.0.0/ucd/) into one directory. Run `python3 tools/text_case.py /path/to/ucd | cmp - src/case_data.h`. The generator verifies pinned SHA-256 digests and embeds the Unicode License v3 from tests/unicode/LICENSE. Builds and tests run offline.
+
 ## Small allocations
 
 In ordinary mixed and bootstrap output, src/strings.h keeps one malloc block per exact requested size from 25 through 96 bytes. The 72 pointers occupy 576 bytes on ARM64. Their blocks total at most 4,356 requested bytes, excluding allocator overhead. A miss calls malloc. A second release into an occupied slot goes straight to free.
@@ -602,7 +610,7 @@ For `string.fields`, the generated runtime uses `next_scalar` to scan once and r
 
 The native drivers discover `string.fromCodePoints` even in a call with an empty literal and no explicit types. They include list support and `src/code_points.h`. The encoder borrows the visible list prefix and checks signed 64-bit values before narrowing. Its first pass computes the exact UTF-8 length, bounded by four bytes per eight-byte item. Its second pass writes a temporary buffer. The ordinary string builder copies the explicit length into ARC storage with the call site, then the encoder frees the buffer. Both time and temporary space grow linearly.
 
-The mixed compiler and bootstrap recognise `string.graphemes` during source discovery to include list support and the Unicode runtime even without a list annotation. The shared decoder in `src/code_points.h` also fills the integer list for `string.codePoints` without needing the Unicode property table. In `src/graphemes.h` a forward scan over validated UTF-8 looks up each scalar by binary search. It tracks regional indicator parity, pictographic sequences and Indic conjuncts in constant space. Each boundary appends an owned slice to an ordinary ARC list. With a fixed table, time and output storage are linear in input bytes. Many single-byte clusters cost one string allocation each.
+The mixed compiler and bootstrap recognise `string.graphemes` during source discovery to include list support and the Unicode runtime even without a list annotation. The shared decoder in `src/next_scalar.h` also fills the integer list for `string.codePoints` without needing the Unicode property table. In `src/graphemes.h` a forward scan over validated UTF-8 looks up each scalar by binary search. It tracks regional indicator parity, pictographic sequences and Indic conjuncts in constant space. Each boundary appends an owned slice to an ordinary ARC list. With a fixed table, time and output storage are linear in input bytes. Many single-byte clusters cost one string allocation each.
 
 The checked-in table embeds the Unicode License v3 in emitted C. Reproduce it with `python3 tools/graphemes.py /path/to/ucd > /tmp/grapheme_data.h` and `cmp /tmp/grapheme_data.h src/grapheme_data.h`. The generator verifies SHA-256 digests of `auxiliary/GraphemeBreakProperty.txt`, `DerivedCoreProperties.txt` and `emoji/emoji-data.txt` from the [Unicode 17.0.0 database](https://www.unicode.org/Public/17.0.0/ucd/). The matching auxiliary GraphemeBreakTest fixture and license live under `tests/unicode`. Builds and tests work offline.
 

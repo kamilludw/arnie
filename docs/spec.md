@@ -340,6 +340,8 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `bytes.encode(S)` | UTF-8 bytes of string S |
 | `string.decode(B)` | string? containing the decoded bytes, or NO CHANCE for malformed, truncated, overlong, surrogate or out-of-range input |
 | `string.length(S)` | int count of Unicode code points, including U+0000 |
+| `string.lower(S)` | string with the full default lowercase mapping of string S |
+| `string.upper(S)` | string with the full default uppercase mapping of string S |
 | `string.codePoints(S)` | [int] of Unicode scalar values of string S, in order from the first code point to the last |
 | `string.fromCodePoints(XS)` | string? containing the UTF-8 encoding of the Unicode scalar values in [int] XS, or NO CHANCE for an invalid value |
 | `string.hasPrefix(S, Q)` | bool indicating whether string S begins with string Q |
@@ -408,6 +410,10 @@ First searches in text and bytes take linear time in the combined byte lengths, 
 Cuts remove exactly one matching separator and preserve the remaining bytes in two fields, including empty fields. Choose the smallest or largest starting byte offset among all matches, including overlaps. For `"ababa"` and `"aba"`, the first cut gives `["", "ba"]` and the last gives `["ab", ""]`. Empty Q always matches at offset zero for cut and at the byte length of S for cutLast.
 
 The first match follows [Go strings.Cut](https://pkg.go.dev/strings#Cut). Go returns two strings and a boolean, with the original input, an empty string and false on a miss. Arnie signals absence by list length zero and requires valid UTF-8. The last cut uses the position of [Go strings.LastIndex](https://pkg.go.dev/strings#LastIndex) and returns the fields directly.
+
+Both case conversions are pure native calls with one string argument. Apply [Unicode 17.0.0](https://www.unicode.org/Public/17.0.0/ucd/) full default mappings from UnicodeData and SpecialCasing to the original scalar sequence. Ignore locale tailoring and perform no normalization or case folding. Preserve unmapped scalars, including U+0000. Empty input yields empty output. Expansions include ß to SS and İ to i followed by U+0307 on lowercasing.
+
+For lowercase Σ, skip Case_Ignorable scalars on either side, including those also marked Cased. Use final ς when the nearest remaining preceding scalar is Cased and the nearest remaining following scalar is absent or uncased. Otherwise use σ. Properties come from DerivedCoreProperties. The mixed compiler and bootstrap support these operations. The independent compiler and public IR omit them.
 
 Fields returns an empty list for empty or all-whitespace input. Use the [Unicode 17.0.0 White_Space property](https://www.unicode.org/Public/17.0.0/ucd/PropList.txt), including nonbreaking spaces and both halves of CRLF. Preserve all other bytes, including combining marks, U+200B and U+FEFF. This matches [Go strings.Fields](https://pkg.go.dev/strings#Fields) on valid UTF-8 with the same whitespace set. Go strings can also hold malformed bytes. Arnie requires successful decoding of byte input and returns a list in place of a Go slice.
 

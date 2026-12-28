@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.97 Text case conversion
+
+For [text case conversion](./history.html#09997--text-case-conversion), extract `git archive v0.99.96` under build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/text_case_pair.py build/base/build/arnie build/arnie`. Repeat the paired script with both bootstrap paths.
+
 ## 0.99.96 JSON record decoding
 
 For [JSON record decoding](./history.html#09996--json-record-decoding), extract `git archive v0.99.95` into build/base and run `make verify` there. In the candidate tree run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/json_records_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
