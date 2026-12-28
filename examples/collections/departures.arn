@@ -1,0 +1,21 @@
+WHAT THE HELL ARE YOU STATUS
+    BOARDING(string)
+    DELAYED
+
+WHAT'S IN THIS FLIGHT
+    CITY: string
+    STATE: STATUS
+
+IT'S SHOWTIME
+    STAY HERE NUMBER = 4
+    STAY HERE OSLO = FLIGHT(CITY = "Oslo", STATE = STATUS.BOARDING("A{NUMBER}"))
+    STAY HERE LIMA = FLIGHT(CITY = "Lima", STATE = STATUS.DELAYED)
+    STAY HERE FLIGHTS = [OSLO, LIMA]
+    STAY HERE FIRST = FLIGHTS[0]
+    TALK TO THE HAND string.concat("Next flight to ", FIRST.CITY)
+    REPEAT TRIP in FLIGHTS
+        HOW DO I LOOK TRIP.STATE
+            BOARDING(GATE)
+                TALK TO THE HAND string.concat(TRIP.CITY, " boards at {GATE}")
+            DELAYED
+                TALK TO THE HAND string.concat(TRIP.CITY, " delayed")
