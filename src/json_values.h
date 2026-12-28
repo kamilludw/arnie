@@ -125,6 +125,20 @@ static int jsonAddKey(Map *keys, String *s) {
     return 1;
 }
 
+static String *jsonSaveString(JsonReader *r, JsonBuffer b) {
+    JsonStrings *strings = r->strings;
+    if (strings->count == strings->capacity) {
+        if (strings->capacity > SIZE_MAX/2/sizeof(JsonDecoded)) abort();
+        strings->capacity = strings->capacity ? 2*strings->capacity : 4;
+        strings->items = realloc(strings->items,strings->capacity*sizeof(JsonDecoded));
+        if (!strings->items) abort();
+    }
+    Part part = {b.used ? b.data : "",b.used};
+    String *s = build_string(&part,1,r->line,r->column,r->start,r->end);
+    strings->items[strings->count++] = (JsonDecoded){s,r->pos};
+    return s;
+}
+
 static const char *jsonString(JsonReader *r, Map *keys) {
     size_t opening = r->pos++;
     JsonStrings *strings = r->strings;
@@ -140,18 +154,7 @@ static const char *jsonString(JsonReader *r, Map *keys) {
         }
         ++r->pos;
         if (c == 34) {
-            String *s;
-            if (strings) {
-                if (strings->count == strings->capacity) {
-                    if (strings->capacity > SIZE_MAX/2/sizeof(JsonDecoded)) abort();
-                    strings->capacity = strings->capacity ? 2*strings->capacity : 4;
-                    strings->items = realloc(strings->items,strings->capacity*sizeof(JsonDecoded));
-                    if (!strings->items) abort();
-                }
-                Part part = {b.used ? b.data : "",b.used};
-                s = build_string(&part,1,r->line,r->column,r->start,r->end);
-                strings->items[strings->count++] = (JsonDecoded){s,r->pos};
-            } else s = jsonToken(r,b.data,b.used);
+            String *s = strings ? jsonSaveString(r,b) : jsonToken(r,b.data,b.used);
             if (keys && !jsonAddKey(keys,s)) {
                 r->pos = opening;
                 error = "duplicate key";
