@@ -71,6 +71,22 @@ IT'S SHOWTIME
         I += 1
 """.replace("ITEMS", ", ".join(map(str, range(32))))
 
+tree = """\
+LEARN IT WELL COUNT(N: int) int
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK 1
+    HE HAD TO SPLIT
+        STAY HERE L = COUNT(N - 1)
+        STAY HERE R = COUNT(N - 1)
+    TAKE IT BACK L + R
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE X = COUNT(7)
+        STAY HERE Y = COUNT(7)
+    TALK TO THE HAND X + Y
+"""
+
 probe = r"""
 #include <pthread.h>
 #include <stdio.h>
@@ -179,6 +195,12 @@ with tempfile.TemporaryDirectory() as directory:
             assert created <= 33, created
             assert modes == {(False, "call", "thread"): 3, (True, "stripe", "thread"): 93,
                              (True, "stripe", "inline"): 3}, modes
+
+    # At limited capacity the same two workers may each become a parent.
+    compile_case(tree, 4, "-fsanitize=thread")
+    created, modes = check("256\n")
+    assert created == 4 and sum(modes.values()) == 510, modes
+    assert modes[True, "call", "inline"] and modes[True, "call", "thread"], modes
 
     # Exit from a pooled worker must never try to join itself or its parent.
     compile_case(nested.replace("TAKE IT BACK 0, RESULT.BAD", 'trap("stopped")'))
