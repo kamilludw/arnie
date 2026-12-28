@@ -108,9 +108,37 @@ IT'S SHOWTIME
 """
 
 
+effects = rows + """DO IT LEARN IT WELL INDEX() int
+    TALK TO THE HAND "index"
+    TAKE IT BACK 0
+
+DO IT LEARN IT WELL STOP(ROWS: [ROW]) int
+    STAY HERE CURRENT = ROWS[INDEX()]
+    REPEAT ITEM in ROWS
+        HOW DO I LOOK ITEM.INFO
+            TEXT(S)
+                TALK TO THE HAND S
+                TALK TO THE HAND CURRENT.TAG.NAME
+                HASTA LA VISTA, BABY 0
+            EMPTY
+                GO ON
+    TAKE IT BACK -1
+
+IT'S SHOWTIME
+    TALK TO THE HAND STOP([MAKE(3)])
+"""
+
+
 def checks(compiler, path):
+    measure(compiler, path, effects, b"index\ninfo3\nrow3\n", True)
+    path.write_text(effects.replace("DO IT LEARN IT WELL STOP", "LEARN IT WELL STOP"))
+    p = subprocess.run([compiler, "check", path, "--json"], capture_output=True, timeout=60)
+    assert p.returncode == 1 and json.loads(p.stderr)["code"] == "E018", p
     # ARC counters force deterministic execution. Also run native task workers.
-    for program, expected in [(shared, b"9\n1\nab\n"), (escapes, b"row1\nrow1\nrow4\nrow5\ninfo7\nab\n5\n5\n2\n")]:
+    for program, expected in [
+        (shared, b"9\n1\nab\n"),
+        (escapes, b"row1\nrow1\nrow4\nrow5\ninfo7\nab\n5\n5\n2\n"),
+    ]:
         measure(compiler, path, program, expected, True)
         assert run(compiler, "run", path) == expected
     header = rows + """IT'S SHOWTIME
