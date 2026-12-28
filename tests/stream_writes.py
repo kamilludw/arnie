@@ -200,3 +200,21 @@ with tempfile.TemporaryDirectory() as tmp:
         (root / "input").write_bytes(b"\0x" * 40000)
         subprocess.run([exe, "input", "out"], cwd=root, check=True, timeout=10)
         assert (root / "out").read_bytes() == (root / "input").read_bytes()
+
+    for test, diagnostic in [
+        ('STAY HERE _ = ioWriteChunk(1, "x")', b"E010"),
+        ('ioWriteChunk(1, bytes.encode("x"))', b"E020"),
+        ('STAY HERE _, _ = ioWriteSome(1)', b"E021"),
+        ('STAY HERE _ = ioClose(MISSING)', b"E007"),
+    ]:
+        source.write_text("IT'S SHOWTIME\n    " + test + "\n")
+        p = subprocess.run([compiler, "check", source], capture_output=True)
+        assert p.returncode == 1 and diagnostic in p.stderr and not p.stdout, p
+    source.write_text("""LEARN IT WELL BAD(H: int) IoError?
+    TAKE IT BACK ioWriteChunk(H, bytes.encode("x"))
+
+IT'S SHOWTIME
+    TALK TO THE HAND 1
+""")
+    p = subprocess.run([compiler, "check", source], capture_output=True)
+    assert p.returncode == 1 and b"E018" in p.stderr and not p.stdout, p
