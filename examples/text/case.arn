@@ -1,0 +1,4 @@
+IT'S SHOWTIME
+    TALK TO THE HAND string.upper("Straße")
+    TALK TO THE HAND string.lower("ΟΣ")
+    TALK TO THE HAND string.lower("ΟΣΑ")

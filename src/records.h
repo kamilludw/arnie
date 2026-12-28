@@ -836,6 +836,15 @@ static void collect_records(void) {
     if (has_fields) emit("%s",
 #include "../build/fields.inc"
     );
+    if (has_points || has_graphemes || has_regex || has_text || has_case) emit("%s",
+#include "../build/next_scalar.inc"
+    );
+    if (has_case) {
+        static const char *const chunks[] = {
+#include "../build/text_case.inc"
+        };
+        for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
+    }
     if (has_points || has_graphemes || has_regex || has_text) emit("enum { SCALAR_INT = %d };\n%s",INT,
 #include "../build/code_points.inc"
     );
