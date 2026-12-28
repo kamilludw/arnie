@@ -34,6 +34,37 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [persistent list snapshots](./history.html#09972--persistent-list-snapshots), extract v0.99.71 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.72.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.72.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 8255. The 128 appends holding each preceding version through the update went from 65,024 to 1,976 explicitly copied bytes and from 128 to 8 logical capacity changes.
 
+Run `python3 -B tests/list_snapshots.py build/arnie` and repeat with build/bootstrap. Passing the tagged driver instead prints the old storage measurements before failing the task atomicity checks. The probe keeps every integer prefix alive and sums each distinct backing header and reserved item array once. It excludes list handles, the allocator's overhead and other process memory. The copy counter measures explicit prefix bytes. It excludes new slots and allocator moves. Both drivers gave the same results.
+
+| Versions | 0.99.71 retained bytes | 0.99.72 retained bytes | 0.99.71 copied bytes | 0.99.72 copied bytes |
+|---:|---:|---:|---:|---:|
+| 128 | 137,312 | 4,480 | 65,024 | 1,976 |
+| 256 | 536,672 | 8,616 | 261,120 | 4,016 |
+| 512 | 2,121,824 | 16,848 | 1,046,528 | 8,104 |
+| 1,024 | 8,437,856 | 33,272 | 4,190,208 | 16,288 |
+
+The first shared append forks. Later versions on that branch share spare slots. A full shared buffer, a shorter prefix or a losing writer needs another copy. The measurements cover a single growing history. Repeated branching can still cost quadratic work, and a retained prefix can keep later elements live. The probe checks all visible slots, a fork from version 513, reverse release, competing string appends, a concurrent reader, replacement, bounds and type errors, deterministic emission and formatter stability under both native drivers. ASan and UBSan cover the generated probes. The threaded run checks task traces. The inline run checks zero remaining ARC bytes for managed buffers.
+
+Compare `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/snapshot_pair.py build/base/build/arnie build/arnie`. Each extra release program builds 128 lists of 4,096 integers, adding up the previous lengths and last elements. One retains the preceding version through each append. The private control reads the new length minus one. Every run requires the independent Python total and empty stderr.
+
+Median ± MAD in milliseconds over nine alternating pairs after warmup on Darwin arm64 with Apple Clang 21 at 6a533dae, including process startup.
+
+| Workload | 0.99.71 | 0.99.72 |
+|---|---:|---:|
+| Check 500 | 2.1729 ± 0.1094 | 2.2524 ± 0.1346 |
+| Check 1,000 | 2.1259 ± 0.0573 | 2.1412 ± 0.0478 |
+| Check 2,000 | 3.6531 ± 0.1417 | 3.3295 ± 0.0970 |
+| Check 4,000 | 4.7983 ± 0.2118 | 5.0293 ± 0.2431 |
+| Format 4,000 | 13.8087 ± 0.5139 | 13.1849 ± 0.4706 |
+| Native build | 42.1193 ± 2.5289 | 39.8822 ± 2.0392 |
+| Integer runtime | 10.8383 ± 0.2146 | 10.8390 ± 0.0938 |
+| Live prefix | 112.9995 ± 1.8344 | 2.8217 ± 0.2612 |
+| Private list | 2.8077 ± 0.2272 | 2.5025 ± 0.0862 |
+
+Neither benchmark reported warnings. The slowest candidate live-prefix sample took 7.1392 ms and the fastest tagged sample took 103.0212 ms. Private samples overlapped. These timings exclude concurrent writers and managed payloads. The standard integer kernel uses no lists. Compiler size stayed at 2,020,280 bytes, generated C at 12,229 and the native kernel at 33,432. Peak resident bytes changed from 2,818,048 to 2,834,432 for checking 4,000 bindings and from 1,474,560 to 1,458,176 for execution. The final check doubling ratio changed from 1.313 to 1.511.
+
+Single monotonic wall times were 410.97 s for tagged verification, 438.81 s for `make sanitize`, 377.34 s for the following `make verify`, 1.71 s for the eight new test-recent commands separately, 2.32 s for `make bench` and 2.06 s for the additional pairs including compilation. The candidate suites matched 318 programs and 20 rejections across profiles, up one program from the tag. All three suites produced the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.71 Repeated pure calls
 
 For [repeated pure calls](./history.html#09971--repeated-pure-calls), extract v0.99.70 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.71.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.71.sh "$PWD/build/arnie"`. Repeat for build/bootstrap. Both tagged drivers entered SQUARES three times, twice via a helper and once directly. Both candidates entered once. All three results stayed at 2.
