@@ -38,6 +38,24 @@ Run `python3 -B tests/slice_iteration.py build/arnie` and repeat with build/boot
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/slice_pair.py build/base/build/arnie build/arnie`. Both additional release workloads initialize 131,072 consecutive integers and visit ranges with 1 through 256 items omitted at each end. One visits each entire range and one breaks on its first item. Both check the sum of each visited value times its one-based relative position against an independent Python formula and require empty stderr.
 
+Median ± MAD in milliseconds over nine alternating pairs after warmup, including startup, on Darwin arm64 with Apple Clang 21 at 392590e8.
+
+| Workload | 0.99.76 | 0.99.77 |
+|---|---:|---:|
+| Check 500 | 2.0427 ± 0.0620 | 1.9748 ± 0.0748 |
+| Check 1,000 | 2.3166 ± 0.0888 | 2.2356 ± 0.0759 |
+| Check 2,000 | 2.8409 ± 0.0435 | 2.8565 ± 0.1247 |
+| Check 4,000 | 4.0925 ± 0.1045 | 4.1154 ± 0.1124 |
+| Format 4,000 | 12.2780 ± 0.1265 | 12.2775 ± 0.1446 |
+| Native build | 34.8003 ± 0.2005 | 34.6509 ± 0.1895 |
+| Integer runtime | 9.6516 ± 0.1784 | 9.6558 ± 0.2361 |
+| Full slice traversal | 15.6962 ± 0.1761 | 11.7271 ± 0.1315 |
+| First item then break | 5.4921 ± 0.8167 | 2.2160 ± 0.2936 |
+
+Neither benchmark raised a warning. Each candidate slice run finished sooner than its paired tagged run, though the early samples were slower for both versions. These workloads include list initialization and cover integers without source updates. The standard kernel uses no lists. Both compilers were 1,937,688 bytes. Kernel C stayed at 12,229 bytes and the executable at 33,432. Peak resident bytes changed from 2,850,816 to 2,867,200 for the largest check and from 1,474,560 to 1,458,176 at runtime. Both final check doubling ratios were 1.441.
+
+Monotonic wall times were 373.60 s for tagged verification, 438.74 s for `make sanitize`, 365.07 s for the following `make verify`, 2.63 s for the eight new test-recent commands separately, 2.20 s for `make bench` and 1.42 s for the additional pairs including compilation. The candidate suites matched 323 programs and 20 rejections across profiles, up one program from the tag. Each full suite produced the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.76 List front removal
 
 For [list front removal](./history.html#09976--list-front-removal), extract v0.99.75 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.76.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.76.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed three sevens. The tagged runtime copied 24 bytes of surviving integers, the candidate zero.
