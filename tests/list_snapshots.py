@@ -120,6 +120,14 @@ with tempfile.TemporaryDirectory() as folder:
     build(b"#define main app\n" + code + probe, "-DARNIE_LIST_STATS")
     rows = [tuple(map(int, line.split())) for line in clean(exe).splitlines()]
     print("versions, retained bytes, copied bytes", rows)
+    # Statistics may be enabled during threaded execution without ARC tracing.
+    build(body + b"""
+#define ATOMIC_SIZE(ptr) _Generic((ptr), _Atomic size_t *: 1, default: 0)
+_Static_assert(ATOMIC_SIZE(&((Storage *)0)->used), "unprotected tail");
+_Static_assert(ATOMIC_SIZE(&list_capacity_changes), "unprotected growth");
+_Static_assert(ATOMIC_SIZE(&list_copied_bytes), "unprotected copy count");
+""", "-DARNIE_LIST_STATS")
+
     assert [n for n, _, _ in rows] == [128, 256, 512, 1024]
     for n, retained, copied in rows:
         assert retained <= 40*n and copied <= 16*n, rows
