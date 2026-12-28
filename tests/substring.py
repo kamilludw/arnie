@@ -48,10 +48,23 @@ for i, (s, q) in enumerate(cases):
     expected.extend([s.replace(q, "X"), "|".join(s.split(q) if q else s)])
 
 # Count KMP transitions and cumulative table bytes, including repeat scans.
+instrument = r'''
+#define _POSIX_C_SOURCE 200809L
+#include <string.h>
+static size_t skips;
+#undef memchr
+#define memchr(...) (++skips, memchr(__VA_ARGS__))
+'''
 probe = r'''
 #undef main
 #include <assert.h>
 int main(void) {
+    char dense[65536];
+    memset(dense,'a',sizeof dense);
+    String run = {.bytes=dense,.length=sizeof dense}, middle = {.bytes="abaa",.length=4};
+    assert(!byte_search(&run,&middle).present);
+    assert(!text_search(&run,&middle).present);
+    assert(skips <= 8);
     char raw[] = {0, -1, 0, -1, 0};
     String b = {.bytes=raw,.length=5}, key = {.bytes=raw+1,.length=3};
     OptInt first = byte_search(&b,&key);
@@ -119,5 +132,5 @@ with tempfile.TemporaryDirectory() as d:
     p = subprocess.run([exe], capture_output=True, check=True)
     assert p.stdout == ("\n".join(expected) + "\n").encode(), p
     assert b" live=0 live_bytes=0 " in p.stderr, p
-    subprocess.run([*cc, "-Dmain=app", "-DARNIE_MATCH_STATS"], input=code + probe.encode(), check=True)
+    subprocess.run([*cc, "-Dmain=app", "-DARNIE_MATCH_STATS"], input=instrument.encode() + code + probe.encode(), check=True)
     subprocess.run([exe], check=True, timeout=15)

@@ -10,11 +10,8 @@ if len(sys.argv) != 3:
     sys.exit("usage: substring_pair.py BASELINE CANDIDATE")
 
 
-def measure(kind, width, hit):
-    tail = "b" if hit else "a"
+def measure(kind, needle, tail, count):
     source = "a" * 65536 + tail
-    needle = "a" * (width - 1) + "b"
-    count = 16 if width > 16 else 128
     if kind == "bytes":
         args = "bytes.encode(S), bytes.encode(Q)"
         offset = source.encode().find(needle.encode())
@@ -47,12 +44,13 @@ def measure(kind, width, hit):
             if pair:
                 samples[i].append(elapsed)
     before, after = map(stats, samples)
-    print(kind, width, "late" if hit else "miss", before, after, "warning", slow(before, after))
+    print(kind, len(needle), "late" if offset >= 0 else "miss", before, after, "warning", slow(before, after))
 
 
 with tempfile.TemporaryDirectory() as directory:
     path = Path(directory) / "main.arn"
     for kind in ("string", "bytes"):
+        measure(kind, "abaa", "", 100)
         for width in (1, 8, 1024):
-            for hit in (False, True):
-                measure(kind, width, hit)
+            for tail in ("a", "b"):
+                measure(kind, "a" * (width - 1) + "b", tail, 16 if width > 16 else 128)
