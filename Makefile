@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.81.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.81.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/shared_list_reads.py build/arnie
+	python3 -B tests/shared_list_reads.py build/bootstrap
+	build/arnie fmt examples/tasks/labels.arn --check
+	build/arnie run examples/tasks/labels.arn | cmp - tests/output/labels.txt
+	build/bootstrap run examples/tasks/labels.arn | cmp - tests/output/labels.txt
 	sh tests/milestones/0.99.80.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.80.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/record_iteration.py build/arnie

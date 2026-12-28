@@ -54,6 +54,35 @@ IT'S SHOWTIME
 
 The first loop prints `5` and the second prints `8`. The inner `map.put` corrects the red team's score and `list.put` replaces the round at index zero. BEFORE keeps the original score. You can also start with `STAY HERE ROUNDS = [{"red": 5}, {}]`. The first round gives the empty second round its map type.
 
+## Count letters in parallel
+
+Run `build/arnie run examples/tasks/labels.arn`. Both tasks read the same list of tree labels. The first handles the labels before the midpoint and the second starts there. Each range excludes its upper bound.
+
+```text
+LEARN IT WELL WIDTH(LABELS: [string], I: int) int
+    STAY HERE LABEL = LABELS[I]
+    TAKE IT BACK string.length(LABEL)
+
+LEARN IT WELL TOTAL(LABELS: [string], START: int, STOP: int) int
+    LIQUID METAL I = START
+    LIQUID METAL SUM = 0
+    REPEAT I < STOP
+        SUM += WIDTH(LABELS, I)
+        I += 1
+    TAKE IT BACK SUM
+
+IT'S SHOWTIME
+    STAY HERE LABELS = ["Oak", "Maple", "Ash", "Pine"]
+    STAY HERE N = list.length(LABELS)
+    HE HAD TO SPLIT
+        STAY HERE LEFT = TOTAL(LABELS, 0, N / 2)
+        STAY HERE RIGHT = TOTAL(LABELS, N / 2, N)
+    TALK TO THE HAND LEFT + RIGHT
+    TALK TO THE HAND LABELS[0]
+```
+
+The tasks count eight and seven letters. After both finish, the parent prints `15` and then `Oak`. Try a single label such as `["Elm"]`. The first range is empty and the second counts all three letters. The program prints `3` and `Elm`. An empty list would need a guard before printing its first label.
+
 ## Check two labels in parallel
 
 Run `build/arnie run examples/tasks/invariants.arn`. The two calls count the letters in the labels and the parent prints `7`.
@@ -218,7 +247,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.80 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.81 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -231,12 +260,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.79 | tar -xf - -C "$previous"
+git archive v0.99.80 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.80, installs 0.99.79 and checks that an install over the occupied name fails. It then removes 0.99.79, installs 0.99.80, checks that the compiler refuses to overwrite itself and restores 0.99.79. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.81, installs 0.99.80 and checks that an install over the occupied name fails. It then removes 0.99.80, installs 0.99.81, checks that the compiler refuses to overwrite itself and restores 0.99.80. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -289,16 +318,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.80). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.81). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.80.tar.gz alongside provenance-0.99.80.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.81.tar.gz alongside provenance-0.99.81.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.80.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.81.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.80.json
+build/arnie provenance . --verify ../provenance-0.99.81.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -306,8 +335,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.80.json
-build/arnie provenance . --verify ../provenance-0.99.80.json
+build/arnie provenance . > ../provenance-0.99.81.json
+build/arnie provenance . --verify ../provenance-0.99.81.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -319,7 +348,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.80.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.81.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -3780,6 +3809,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+When you [count letters in parallel](#count-letters-in-parallel), the mixed compiler and bootstrap can borrow the shared list and the indexed string until their owners leave scope. A returned or captured value still survives its caller. Growing a shared list can copy its contents. Tasks may run inline, and splitting small inputs can cost more than one loop. The independent build and public IR keep their existing limits.
 
 When you [read a departure board](#read-a-departure-board), the mixed compiler and bootstrap still copy records by value. Programs using tasks or parallel servers keep extra references for records containing collections. An indexed binding from a temporary or mutable list also keeps its own references. Replacing the source during iteration can require copying list storage. Public IR and the independent build retain their existing limits.
 

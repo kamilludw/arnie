@@ -1084,6 +1084,8 @@ The mixed compiler and bootstrap accept one to 32 bindings under `HE HAD TO SPLI
 
 Evaluate arguments once on the parent, left to right in source order, before launching any child. A mutable input contributes a value snapshot. Install bindings in declaration order in the enclosing block after every join. Both STAY HERE and LIQUID METAL follow ordinary result and error rules. A final optional enum guards only that call’s preceding results. Execution may be serial. No ordering of child completion is guaranteed. Runtime traps terminate the process outside live HTTP handlers. Independent compilation, experimental project checking and public IR exclude this suite.
 
+For native calls on the mixed compiler and bootstrap, the caller may keep a nonoptional list argument alive on behalf of its readers. An immutable string or bytes binding indexed from an immutable list can share that lifetime. A direct self tail call may preserve an unchanged list parameter. Secure replacement arguments before dropping any earlier owners. Returning, storing or capturing a borrowed value must preserve it independently. Concurrent growth must leave every existing reader’s items valid. These choices can change instrumented reference counts. Inline fallback observes the same input values as threaded execution.
+
 ### Native task stacks
 
 The stack check also applies to serial native programs.

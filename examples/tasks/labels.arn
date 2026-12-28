@@ -1,0 +1,20 @@
+LEARN IT WELL WIDTH(LABELS: [string], I: int) int
+    STAY HERE LABEL = LABELS[I]
+    TAKE IT BACK string.length(LABEL)
+
+LEARN IT WELL TOTAL(LABELS: [string], START: int, STOP: int) int
+    LIQUID METAL I = START
+    LIQUID METAL SUM = 0
+    REPEAT I < STOP
+        SUM += WIDTH(LABELS, I)
+        I += 1
+    TAKE IT BACK SUM
+
+IT'S SHOWTIME
+    STAY HERE LABELS = ["Oak", "Maple", "Ash", "Pine"]
+    STAY HERE N = list.length(LABELS)
+    HE HAD TO SPLIT
+        STAY HERE LEFT = TOTAL(LABELS, 0, N / 2)
+        STAY HERE RIGHT = TOTAL(LABELS, N / 2, N)
+    TALK TO THE HAND LEFT + RIGHT
+    TALK TO THE HAND LABELS[0]

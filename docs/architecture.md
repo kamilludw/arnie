@@ -34,6 +34,14 @@ In src/records.h the ownership traversal marks comparable types in dependency or
 
 The native emitter evaluates both expressions into temporaries before calling a helper. Helpers stop on the first mismatch and allocate no collection storage. Stack use follows the nesting depth. Work follows the elements and bytes inspected, including repeated visits to shared values. Set lookups can take quadratic total probes under collisions. Public IR lowering reserves its equal instruction for enums.
 
+## Shared list reads
+
+The C emitter borrows nonoptional list parameters from their callers, including task frames whose owners survive every join. A function that can take ownership of its first argument keeps the ordinary ownership protocol for every list parameter. A second argument can refer to the same storage after the caller's slot has been cleared.
+
+src/arnie.c marks borrowed parameter reads with PARAM_OWNER. src/list_expr.h pins that input across list.append so a concurrent writer cannot see a sole owner and relocate the items. A mutable local copy already owns a reference. The task projection rules still pin collection fields. An immutable binding of a string or bytes with INDEX_OWNER shares the enclosing list's lifetime. Temporary or mutable sources require independent ownership.
+
+Each borrowed parameter has its own generated ownership flag. At a direct tail jump src/functions.h recognizes an unchanged borrowed list by its local ID. It skips both the retain and the matching cleanup for that jump, preserving the flag. Other arguments acquire snapshots before unwind, including swapped lists and record aliases. This allows a single jump to forward one list and replace another without disturbing either lifetime.
+
 ## Record iteration ownership
 
 The C emitter in src/arnie.c marks reads of immutable locals with SCOPE_OWNER. Field projections preserve that lifetime. A list subscript with a stable owner gets INDEX_OWNER so a direct immutable record binding can borrow the element. Other expressions default to NO_OWNER. REPEAT already pins its input across every iteration. Both sites use src/arc.h to check eligibility. In serial code they can borrow a record containing a collection. Appends and new map entries preserve the original visible prefix, and destructive replacement requires an assignment target. Task and parallel server programs retain the extra reference for these records because another reader may observe the same backing store during growth. The separate parameter rule still excludes nested collections.
@@ -48,7 +56,7 @@ In src/records.h the existing postorder traversal marks records that hold a list
 
 An interface argument can borrow its tagged wrapper. The only way to read a field through that wrapper is to dispatch to a concrete implementation. The method applies the concrete record rule to self, retaining the receiver when it contains a collection. The existing task projection pins still protect nested stores.
 
-For other managed records src/arnie.c skips the entry retain. The caller keeps locals and temporary owners live while the callee runs, including until child tasks join. Escaping results, local bindings and captures still acquire references. Cleanup in src/arc.h skips the borrowed parameters while ownsRecords is zero. On a direct self return src/functions.h retains every snapshot before unwinding and sets ownsRecords before restarting. The next unwind releases those snapshots, even after a swap or an early exit. The C calling convention and by-value layout stay the same.
+For other managed records src/arnie.c skips the entry retain. The caller keeps locals and temporary owners live while the callee runs, including until child tasks join. Escaping results, local bindings and captures still acquire references. Cleanup in src/arc.h skips borrowed records until their ownership flags are set. On a direct self return src/functions.h retains every record snapshot before unwinding and sets its flag before restarting. The next unwind releases those snapshots, even after a swap or an early exit. The C calling convention and by-value layout stay the same.
 
 ## Owned byte buffers
 
