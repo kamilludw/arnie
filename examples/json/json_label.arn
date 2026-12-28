@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE TOKENS = ["\{", "s:label", ":", "s:雪\0A\nB", ",", "s:price", ":", "1.20", "\}"]
+    STAY HERE LABEL = string.jsonEncode(TOKENS)
+    WHAT IF THIS IS A DREAM LABEL != NO CHANCE
+        TALK TO THE HAND LABEL
+    I GUESS NOT
+        TALK TO THE HAND "Invalid tokens"
+        ioStatus(1)
