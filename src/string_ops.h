@@ -1,18 +1,3 @@
-// Both operands are validated UTF-8. A nonempty needle starts with a
-// leading byte, so exact byte matches always align with scalar boundaries.
-static size_t text_find(String *s, String *needle, size_t from) {
-    if (!needle->length) return from;
-    for (size_t i=from; needle->length <= s->length-i; ++i)
-        if (!memcmp(s->bytes+i,needle->bytes,needle->length)) return i;
-    return SIZE_MAX;
-}
-
-static OptInt text_search(String *s, String *needle) {
-    size_t pos = text_find(s,needle,0);
-    if (pos == SIZE_MAX) return (OptInt){0};
-    return (OptInt){1,utf8_length((const unsigned char *)s->bytes,pos)};
-}
-
 static size_t text_next(String *s, size_t i) {
     do ++i; while (i < s->length && (s->bytes[i] & 192) == 128);
     return i;
@@ -47,9 +32,11 @@ static size_t match_advance(String *sep, const size_t *prefix, size_t j, char c)
     return j + (c == sep->bytes[j]);
 }
 
-static size_t *match_table(String *s, String *sep) {
+enum { SHORT_PATTERN = 16 };
+
+static size_t *match_table(String *s, String *sep, int last) {
     size_t n = sep->length;
-    if (n < 2 || n > s->length) return NULL;
+    if (n < 2 || n > s->length || (!last && n <= SHORT_PATTERN)) return NULL;
     if (n > SIZE_MAX/sizeof(size_t)) abort();
     size_t *prefix = malloc(n*sizeof *prefix);
     if (!prefix) abort();
@@ -62,13 +49,31 @@ static size_t *match_table(String *s, String *sep) {
     return prefix;
 }
 
+// Only bounded patterns use this path. Skip missing first and last bytes
+// independently so a common prefix or suffix need not force a full compare.
+static size_t match_short(String *s, String *sep, size_t from) {
+    size_t tail = sep->length-1, limit = s->length-tail;
+    while (from < limit) {
+        const char *p = memchr(s->bytes+from,sep->bytes[0],limit-from);
+        if (!p) break;
+        from = (size_t)(p-s->bytes);
+        if (!tail) return from;
+        const char *end = memchr(p+tail,sep->bytes[tail],limit-from);
+        if (!end) break;
+        from = (size_t)(end-s->bytes)-tail;
+        if (!memcmp(s->bytes+from,sep->bytes,tail)) return from;
+        ++from;
+    }
+    return SIZE_MAX;
+}
+
 // KMP keeps the cursor moving forward even across overlapping matches.
 static size_t match_position(String *s, String *sep, const size_t *prefix, size_t from, int last) {
     size_t n = sep->length;
     if (!n) return last ? s->length : from;
     if (n > s->length-from) return SIZE_MAX;
+    if (!last && n <= SHORT_PATTERN) return match_short(s,sep,from);
     if (n == 1) {
-        if (!last) return text_find(s,sep,from);
         for (size_t i=s->length; i>from; --i)
             if (s->bytes[i-1] == sep->bytes[0]) return i-1;
         return SIZE_MAX;
@@ -85,31 +90,40 @@ static size_t match_position(String *s, String *sep, const size_t *prefix, size_
     return pos;
 }
 
-static size_t text_cut_position(String *s, String *sep, int last) {
-    size_t *prefix = match_table(s,sep);
+static size_t search_position(String *s, String *sep, int last) {
+    size_t *prefix = match_table(s,sep,last);
     size_t pos = match_position(s,sep,prefix,0,last);
     free(prefix);
     return pos;
 }
 
+// Exact matches of valid UTF-8 begin on scalar boundaries. Only string
+// search converts the matching prefix length to a code-point offset.
+static OptInt text_search(String *s, String *needle) {
+    size_t pos = search_position(s,needle,0);
+    if (pos == SIZE_MAX) return (OptInt){0};
+    return (OptInt){1,utf8_length((const unsigned char *)s->bytes,pos)};
+}
+
 static OptInt byte_search(String *s, String *sep) {
-    size_t pos = text_cut_position(s,sep,0);
+    size_t pos = search_position(s,sep,0);
     return pos == SIZE_MAX ? (OptInt){0} : (OptInt){1,(int64_t)pos};
 }
 
 static OptInt byte_search_last(String *s, String *sep) {
-    size_t pos = text_cut_position(s,sep,1);
+    size_t pos = search_position(s,sep,1);
     return pos == SIZE_MAX ? (OptInt){0} : (OptInt){1,(int64_t)pos};
 }
 
-static List byte_split(String *s, String *sep, int line, int column, size_t start, size_t end) {
+static List split_fields(int type, String *s, String *sep, int line, int column, size_t start, size_t end) {
     List result = {0};
-    size_t *prefix = match_table(s,sep);
+    size_t *prefix = match_table(s,sep,0);
     size_t lo = 0;
     while (sep->length || lo < s->length) {
-        size_t pos = sep->length ? match_position(s,sep,prefix,lo,0) : lo+1;
+        size_t pos = sep->length ? match_position(s,sep,prefix,lo,0) :
+                     type == TEXT_BYTES ? lo+1 : text_next(s,lo);
         size_t hi = pos == SIZE_MAX ? s->length : pos;
-        result = append_slice(TEXT_BYTES,result,s,lo,hi,line,column,start,end);
+        result = append_slice(type,result,s,lo,hi,line,column,start,end);
         if (pos == SIZE_MAX) break;
         lo = hi + sep->length;
     }
@@ -118,7 +132,7 @@ static List byte_split(String *s, String *sep, int line, int column, size_t star
 }
 
 static List text_cut_pair(String *s, String *sep, int last, int line, int column, size_t start, size_t end) {
-    size_t pos = text_cut_position(s,sep,last);
+    size_t pos = search_position(s,sep,last);
     if (pos == SIZE_MAX) return (List){0};
     List result = append_slice(TEXT_STRING,(List){0},s,0,pos,line,column,start,end);
     return append_slice(TEXT_STRING,result,s,pos+sep->length,s->length,line,column,start,end);
@@ -132,17 +146,12 @@ static List text_cut_last(String *s, String *sep, int line, int column, size_t s
     return text_cut_pair(s,sep,1,line,column,start,end);
 }
 
+static List byte_split(String *s, String *sep, int line, int column, size_t start, size_t end) {
+    return split_fields(TEXT_BYTES,s,sep,line,column,start,end);
+}
+
 static List text_split(String *s, String *sep, int line, int column, size_t start, size_t end) {
-    List result = {0};
-    size_t lo = 0;
-    while (sep->length || lo < s->length) {
-        size_t pos = sep->length ? text_find(s,sep,lo) : text_next(s,lo);
-        size_t hi = pos == SIZE_MAX ? s->length : pos;
-        result = append_slice(TEXT_STRING,result,s,lo,hi,line,column,start,end);
-        if (pos == SIZE_MAX) break;
-        lo = hi + sep->length;
-    }
-    return result;
+    return split_fields(TEXT_STRING,s,sep,line,column,start,end);
 }
 
 // Collect borrowed parts, then allocate and copy the owned result once.
@@ -166,24 +175,26 @@ static String *text_result(const Part *parts, size_t n, int line, int column, si
 
 static String *text_replace(String *s, String *old, String *replacement, int line, int column, size_t start, size_t end) {
     if (same(old,replacement)) return encode(s);
+    size_t *prefix = match_table(s,old,0);
     size_t matches = 0;
     if (!old->length) matches = (size_t)codepoints(s)+1;
     else {
         size_t pos = 0;
-        while ((pos = text_find(s,old,pos)) != SIZE_MAX) {
+        while ((pos = match_position(s,old,prefix,pos,0)) != SIZE_MAX) {
             ++matches;
             pos += old->length;
         }
     }
-    if (!matches) return encode(s);
+    if (!matches) { free(prefix); return encode(s); }
     Part *parts = text_parts(matches);
     size_t lo = 0, n = 0;
     for (size_t i=0; i<matches; ++i) {
-        size_t pos = old->length ? text_find(s,old,lo) : (i ? text_next(s,lo) : 0);
+        size_t pos = old->length ? match_position(s,old,prefix,lo,0) : (i ? text_next(s,lo) : 0);
         parts[n++] = (Part){s->bytes+lo,pos-lo};
         parts[n++] = view(replacement);
         lo = pos + old->length;
     }
+    free(prefix);
     parts[n++] = (Part){s->bytes+lo,s->length-lo};
     String *result = text_result(parts,n,line,column,start,end);
     free(parts);
