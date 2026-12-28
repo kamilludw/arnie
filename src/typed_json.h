@@ -7,7 +7,7 @@ static const JsonSchema *jsonSchema(int type);
 
 typedef struct {
     JsonReader reader;
-    String **next;
+    size_t next;
     JsonBuffer path;
     const char *error;
 } JsonCursor;
@@ -22,24 +22,37 @@ static int jsonIs(String *s, const char *text) {
 }
 
 static int jsonMember(const JsonSchema *schema, String *key) {
-    if (key->length < 2 || key->bytes[0] != 's') return -1;
     for (int i=0; i<schema->count; ++i) {
         const char *name = schema->members[i].name;
-        if (strlen(name) == key->length-2 && !memcmp(key->bytes+2,name,key->length-2)) return i;
+        if (strlen(name) == key->length && !memcmp(key->bytes,name,key->length)) return i;
     }
     return -1;
 }
 
 static int jsonGet(JsonCursor *, int, void *);
 
-// jsonRead has already checked punctuation, key uniqueness and depth.
+// Syntax, depth and key uniqueness have already been checked. Walk the
+// original bytes, jumping over strings without decoding their escapes again.
+static void jsonStep(JsonReader *r) {
+    ++r->pos;
+    jsonSpace(r);
+}
+
+static String *jsonDecoded(JsonCursor *c) {
+    JsonDecoded item = c->reader.strings->items[c->next++];
+    c->reader.pos = item.end;
+    jsonSpace(&c->reader);
+    return item.text;
+}
+
 static int jsonObject(JsonCursor *c, const JsonSchema *schema, char *out) {
     unsigned char *seen = calloc(schema->count,1);
     if (!seen) abort();
-    while (!jsonIs(*c->next,"}")) {
-        int i = jsonMember(schema,*c->next);
+    JsonReader *r = &c->reader;
+    while (jsonPeek(r) != '}') {
+        int i = jsonMember(schema,jsonDecoded(c));
         if (i < 0) { jsonFail(c,"unknown field"); break; }
-        c->next += 2;
+        jsonStep(r); // colon
         seen[i] = 1;
         const JsonMember *field = schema->members+i;
         size_t mark = c->path.used;
@@ -47,16 +60,18 @@ static int jsonObject(JsonCursor *c, const JsonSchema *schema, char *out) {
         jsonText(&c->path,field->name);
         JsonSlot s = field->slots[0];
         char *target = out+s.offset;
-        if (s.value && jsonIs(*c->next,"null")) ++c->next;
-        else {
+        if (s.value && jsonPeek(r) == 'n') {
+            r->pos += 4;
+            jsonSpace(r);
+        } else {
             if (s.value) *(int *)target = 1;
             if (!jsonGet(c,s.type,target+s.value)) break;
         }
         c->path.used = mark;
-        if (jsonIs(*c->next,",")) ++c->next;
+        if (jsonPeek(r) == ',') jsonStep(r);
     }
     if (!c->error) {
-        ++c->next;
+        jsonStep(r);
         for (int i=0; i<schema->count; ++i) if (!seen[i]) {
             jsonText(&c->path,".");
             jsonText(&c->path,schema->members[i].name);
@@ -69,12 +84,12 @@ static int jsonObject(JsonCursor *c, const JsonSchema *schema, char *out) {
 }
 
 static int jsonVariant(JsonCursor *c, const JsonSchema *schema, char *out) {
-    int index = jsonMember(schema,*c->next);
+    JsonReader *r = &c->reader;
+    int index = jsonPeek(r) == 34 ? jsonMember(schema,jsonDecoded(c)) : -1;
     if (index < 0) {
         jsonText(&c->path,"[0]");
         return jsonFail(c,"unknown variant");
     }
-    ++c->next;
     if (schema->tag == 1) *(uint8_t *)out = (uint8_t)index;
     else if (schema->tag == 2) *(uint16_t *)out = (uint16_t)index;
     else *(uint32_t *)out = (uint32_t)index;
@@ -84,47 +99,56 @@ static int jsonVariant(JsonCursor *c, const JsonSchema *schema, char *out) {
         char path[32];
         snprintf(path,sizeof path,"[%d]",j+1);
         jsonText(&c->path,path);
-        if (jsonIs(*c->next,",")) ++c->next;
+        if (jsonPeek(r) == ',') jsonStep(r);
         JsonSlot s = variant->slots[j];
         if (!jsonGet(c,s.type,out+s.offset)) return 0;
         c->path.used = mark;
     }
-    if (!jsonIs(*c->next,"]")) return jsonFail(c,"extra payload");
-    ++c->next;
+    if (jsonPeek(r) != ']') return jsonFail(c,"extra payload");
+    jsonStep(r);
     return 1;
 }
 
 static int jsonGet(JsonCursor *c, int type, void *out) {
-    String **token = c->next++;
-    String *s = *token;
-    if (type == J_INT) {
-        OptInt n = parse_int(s);
-        if (!n.present) return jsonFail(c,"expected int");
-        *(int64_t *)out = n.value;
+    JsonReader *r = &c->reader;
+    int ch = jsonPeek(r);
+    if (type == J_INT || type == J_FLOAT) {
+        const char *error = type == J_INT ? "expected int" : "expected float";
+        if (ch != '-' && (ch < '0' || ch > '9')) return jsonFail(c,error);
+        size_t from = r->pos;
+        jsonScanAtom(r);
+        String number = {.bytes=r->data+from,.length=r->pos-from};
+        if (type == J_INT) {
+            OptInt n = parse_int(&number);
+            if (!n.present) return jsonFail(c,error);
+            *(int64_t *)out = n.value;
+        } else {
+            // A numeric field always ends before whitespace or a delimiter.
+            char *end;
+            double n = strtod(number.bytes,&end);
+            if (end != r->data+r->pos || !isfinite(n)) return jsonFail(c,error);
+            *(double *)out = n;
+        }
+        jsonSpace(r);
     } else if (type == J_BOOL || type == J_BIT) {
-        int b = jsonIs(s,"true");
-        if (!b && !jsonIs(s,"false")) return jsonFail(c,"expected bool");
+        int b = ch == 't';
+        if (!b && ch != 'f') return jsonFail(c,"expected bool");
+        r->pos += b ? 4 : 5;
+        jsonSpace(r);
         if (type == J_BIT) *(uint8_t *)out = (uint8_t)b;
         else *(int64_t *)out = b;
-    } else if (type == J_FLOAT) {
-        char *end;
-        double n = strtod(s->bytes,&end);
-        if (end != s->bytes+s->length || !isfinite(n)) return jsonFail(c,"expected float");
-        *(double *)out = n;
     } else if (type == JSON_STRING) {
-        if (s->length < 2 || s->bytes[0] != 's') return jsonFail(c,"expected string");
-        // The private token list owns every decoded string until commit.
-        Part part = {s->bytes+2,s->length-2};
-        *token = build_string(&part,1,c->reader.line,c->reader.column,c->reader.start,c->reader.end);
-        arc(s,0);
-        *(String **)out = *token;
+        if (ch != 34) return jsonFail(c,"expected string");
+        *(String **)out = jsonDecoded(c);
     } else {
         const JsonSchema *schema = jsonSchema(type);
         if (schema->tag) {
-            if (!jsonIs(s,"[")) return jsonFail(c,"expected array");
+            if (ch != '[') return jsonFail(c,"expected array");
+            jsonStep(r);
             return jsonVariant(c,schema,out);
         }
-        if (!jsonIs(s,"{")) return jsonFail(c,"expected object");
+        if (ch != '{') return jsonFail(c,"expected object");
+        jsonStep(r);
         return jsonObject(c,schema,out);
     }
     return 1;
@@ -132,14 +156,16 @@ static int jsonGet(JsonCursor *c, int type, void *out) {
 
 #define CODEC_SITE int line, int column, size_t start, size_t end
 static OptString jsonLoad(String *source, int type, void *out, CODEC_SITE) {
-    JsonCursor c = {.reader={source->bytes,source->length,0,{0},line,column,start,end,NULL}};
+    JsonStrings strings = {0};
+    JsonCursor c = {.reader={source->bytes,source->length,0,{0},line,column,start,end,NULL,&strings}};
     const char *error = jsonRead(&c.reader);
     if (error) {
         char message[80];
         snprintf(message,sizeof message,"byte %zu: %s",c.reader.pos,error);
         jsonText(&c.path,message);
     } else {
-        c.next = (String **)c.reader.tokens.store->items;
+        c.reader.pos = 0;
+        jsonSpace(&c.reader);
         jsonText(&c.path,"$");
         if (!jsonGet(&c,type,out)) {
             jsonText(&c.path,": ");
@@ -149,7 +175,10 @@ static OptString jsonLoad(String *source, int type, void *out, CODEC_SITE) {
     Part part = {c.path.data,c.path.used};
     String *issue = error || c.error ? build_string(&part,1,line,column,start,end) : NULL;
     free(c.path.data);
-    arcList(c.reader.tokens,0);
+    // Only a complete result has retained its string fields.
+    for (size_t i=0; i<strings.count; ++i) arc(strings.items[i].text,0);
+    free(strings.items);
+    free(strings.scratch.data);
     return (OptString){issue != NULL,issue};
 }
 

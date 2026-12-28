@@ -5,6 +5,13 @@ typedef struct {
     void *source;
     int (*next)(void *);
 } JsonInput;
+// Typed reads keep only decoded strings and the offset after each closing quote.
+typedef struct { String *text; size_t end; } JsonDecoded;
+typedef struct {
+    JsonDecoded *items;
+    size_t count, capacity;
+    JsonBuffer scratch;
+} JsonStrings;
 #define JSON_SITE int line, int column, size_t start, size_t end
 typedef struct {
     const char *data;
@@ -12,6 +19,7 @@ typedef struct {
     List tokens;
     int line, column; size_t start, end;
     JsonInput *input;
+    JsonStrings *strings;
 } JsonReader;
 
 static int jsonPeek(JsonReader *r) {
@@ -47,7 +55,8 @@ static String *jsonToken(JsonReader *r, const char *data, size_t size) {
 }
 
 static void jsonPunctuation(JsonReader *r) {
-    jsonToken(r,r->data+r->pos++,1);
+    if (!r->strings) jsonToken(r,r->data+r->pos,1);
+    ++r->pos;
     jsonSpace(r);
 }
 
@@ -118,8 +127,10 @@ static int jsonAddKey(Map *keys, String *s) {
 
 static const char *jsonString(JsonReader *r, Map *keys) {
     size_t opening = r->pos++;
-    JsonBuffer b = {0};
-    jsonText(&b,"s:");
+    JsonStrings *strings = r->strings;
+    JsonBuffer b = strings ? strings->scratch : (JsonBuffer){0};
+    b.used = 0;
+    if (!strings) jsonText(&b,"s:");
     const char *error = NULL;
     for (;;) {
         int c = jsonPeek(r);
@@ -129,7 +140,18 @@ static const char *jsonString(JsonReader *r, Map *keys) {
         }
         ++r->pos;
         if (c == 34) {
-            String *s = jsonToken(r,b.data,b.used);
+            String *s;
+            if (strings) {
+                if (strings->count == strings->capacity) {
+                    if (strings->capacity > SIZE_MAX/2/sizeof(JsonDecoded)) abort();
+                    strings->capacity = strings->capacity ? 2*strings->capacity : 4;
+                    strings->items = realloc(strings->items,strings->capacity*sizeof(JsonDecoded));
+                    if (!strings->items) abort();
+                }
+                Part part = {b.used ? b.data : "",b.used};
+                s = build_string(&part,1,r->line,r->column,r->start,r->end);
+                strings->items[strings->count++] = (JsonDecoded){s,r->pos};
+            } else s = jsonToken(r,b.data,b.used);
             if (keys && !jsonAddKey(keys,s)) {
                 r->pos = opening;
                 error = "duplicate key";
@@ -152,7 +174,8 @@ static const char *jsonString(JsonReader *r, Map *keys) {
             jsonAppend(&b,r->data+from,width);
         } else jsonAppend(&b,r->data+r->pos-1,1);
     }
-    free(b.data);
+    if (strings) strings->scratch = b;
+    else free(b.data);
     return error;
 }
 
@@ -193,7 +216,7 @@ static const char *jsonAtom(JsonReader *r) {
     size_t from = r->pos;
     const char *error = jsonScanAtom(r);
     if (error) return error;
-    jsonToken(r,r->data+from,r->pos-from);
+    if (!r->strings) jsonToken(r,r->data+from,r->pos-from);
     return NULL;
 }
 
@@ -223,7 +246,10 @@ static const char *jsonValue(JsonReader *r, int depth) {
         jsonPunctuation(r);
     }
     arcMap(keys,0);
-    if (!error) jsonToken(r,r->data+r->pos++,1);
+    if (!error) {
+        if (!r->strings) jsonToken(r,r->data+r->pos,1);
+        ++r->pos;
+    }
     return error;
 }
 
@@ -236,14 +262,14 @@ static const char *jsonRead(JsonReader *r) {
 }
 
 static List jsonParse(String *s, JSON_SITE) {
-    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end,NULL};
+    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end,NULL,NULL};
     if (!jsonRead(&r)) return r.tokens;
     arcList(r.tokens,0);
     return (List){0};
 }
 
 static OptString jsonError(String *s, JSON_SITE) {
-    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end,NULL};
+    JsonReader r = {s->bytes,s->length,0,{0},line,column,start,end,NULL,NULL};
     const char *error = jsonRead(&r);
     arcList(r.tokens,0);
     if (!error) return (OptString){0};
