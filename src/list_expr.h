@@ -363,14 +363,16 @@ static Value list_order(Value a, bool search) {
         emit("if(less) v%d = v%d+1; else hi = v%d; }}\n",out.id,i,i);
     } else {
         emit("entries[v%d] = (OrderEntry){.%s=key,.index=v%d}; }\n",i,text ? "text" : "key",i);
-        emit("OrderEntry *scratch = order_entries(n); order_merge(entries,scratch,n,%d); free(scratch);\n",text);
+        emit("int sorted = order_sort(entries,n,%d);\n",text);
         if (text) emit("order_release(entries,n);\n");
-        emit("v%d = list_copy(v%d,0,0,n,sizeof(%s),%d);\n",out.id,a.id,ctype_name(item),item);
+        emit("if(sorted){ v%d = v%d;\n",out.id,a.id);
+        ownership(out,true);
+        emit("} else { v%d = list_copy(v%d,0,0,n,sizeof(%s),%d);\n",out.id,a.id,ctype_name(item),item);
         emit("for(int64_t j=0;j<n;j++){ int64_t v%d = entries[j].index;\n",i);
         Value y = list_item(a,i);
         emit("List next = list_append(v%d,&v%d,sizeof v%d,%d);\n",out.id,y.id,y.id,item);
         ownership(out,false);
-        emit("v%d = next; } free(entries); }\n",out.id);
+        emit("v%d = next; }} free(entries); }\n",out.id);
         temporary(out);
     }
     return out;
