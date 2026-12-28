@@ -2297,10 +2297,12 @@ static bool suite(int indent, Loop *loop_exit) {
             if (v.type >= RECORD) fail(10,"cannot print a record. Select a field");
             if (v.type == BYTES) fail(10,"decode bytes before printing");
             if (execution_trace) emit("traceRecord(\"print\",currentTask,0);\n");
+            if (has_fragments) emit("fragmentBeforePrint();\n");
             if (v.type == STR) emit("fwrite(v%d->bytes,1,v%d->length,stdout); putchar(10);\n",v.id,v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else if (v.type == FLOAT) emit("puts(float_part((char[32]){0},v%d).bytes);\n",v.id);
             else emit("puts(decimal((char[21]){0},v%d).bytes);\n",v.id);
+            if (has_fragments) emit("fragmentAfterPrint();\n");
             if (execution_trace) emit("traceRecord(\"return\",currentTask,0);\n");
         } else if (take("ABORT MISSION")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
@@ -2470,6 +2472,11 @@ static void emit_bodies(void) {
             if (!emit_suite(false) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
             if ((has_exit || has_listener) && !bench) emit("finish: ;\n");
+            if (has_fragments && !bench) {
+                if (in_test) emit("if(fragmentFinish())return 1;\n");
+                else if (has_exit) emit("if(fragmentFinish()){if(programExit==0)programExit=1;else if(!ioExit)ioExit=1;}\n");
+                else emit("if(fragmentFinish() && !ioExit)ioExit=1;\n");
+            }
             if (in_test && has_fixtures) emit("fixtureClear();\n");
             current = NULL;
             if (execution_trace) emit("traceReport();\n");

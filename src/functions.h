@@ -217,6 +217,8 @@ static Function *callable(const char *s) {
         {.name="ioReplace",.arity=2,.params=file},
         {.name="ioWrite",.arity=2,.params=file},
         {.name="ioStdout",.arity=1,.params=file+1},
+        {.name="ioStdoutFragment",.arity=1,.params=file+1},
+        {.name="ioStdoutFlush"},
         {.name="ioStderr",.arity=1,.params=file+1},
         {.name="ioStatus",.arity=1,.params=index,.result=VOID}
     };
@@ -1292,6 +1294,8 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
     // Only a checked output operation needs to convert a broken pipe to IoError.Write.
     bool partial = f->id < 0 && (!strcmp(f->name,"ioWriteSome") || !strcmp(f->name,"ioCopy"));
     bool writes = partial || (f->effect && f->id < 0 && f->result == wrapped(io_error) && strncmp(f->name,"ioSql",5) && strcmp(f->name,"ioFixture") && strcmp(f->name,"ioReplace"));
+    // These operations protect SIGPIPE only when actually draining.
+    if (writes && (!strcmp(f->name,"ioStdoutFragment") || !strcmp(f->name,"ioStdoutFlush"))) writes = false;
     bool trace_io = execution_trace && f->effect && f->id < 0 && !strncmp(f->name,"io",2);
     if (trace_io) emit("traceRecord(\"%s\",currentTask,0);\n",f->name);
     if (writes) emit("#ifdef SIGPIPE\nvoid (*handler%d)(int) = signal(SIGPIPE,SIG_IGN);\n#endif\n",temp+1);
@@ -1320,6 +1324,7 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         else emit("%s v%d = ",ctype_name(v.type),v.id);
     }
     if (!f->contract && receiver.id) emit("invoke%s(v%d",ctype_name(receiver.type),receiver.id);
+    else if (has_fragments && f->id < 0 && !strcmp(f->name,"ioStdout")) emit("ioOrderedStdout(");
     else if (f->id < 0) emit("%s(",f->name);
     else emit("fn%d(",f->id);
     for (int i=0; i<n; ++i) emit("%sv%d",i || receiver.type >= CALLBACK ? "," : "",args[i]);
