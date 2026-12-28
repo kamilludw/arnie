@@ -27,6 +27,10 @@ static int64_t at_byte(String *s, int64_t i, uint64_t line) {
 // IR: slice
 static String *slice(String *s, int64_t lo, int64_t hi, uint64_t at, SITE) {
     if (lo < 0 || hi < lo || hi > byte_length(s)) { bounds(at); return NULL; }
+    if (!lo && hi == byte_length(s)) {
+        arc(s,1);
+        return s;
+    }
     Part part = {s->bytes+lo,(size_t)(hi-lo)};
     return build_string(&part,1,line,column,start,end);
 }

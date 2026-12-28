@@ -155,6 +155,7 @@ static Part *text_parts(size_t pairs) {
 }
 
 static String *text_replace(String *s, String *old, String *replacement, int line, int column, size_t start, size_t end) {
+    if (same(old,replacement)) return encode(s);
     size_t matches = 0;
     if (!old->length) matches = (size_t)codepoints(s)+1;
     else {
@@ -164,6 +165,7 @@ static String *text_replace(String *s, String *old, String *replacement, int lin
             pos += old->length;
         }
     }
+    if (!matches) return encode(s);
     Part *parts = text_parts(matches);
     size_t lo = 0, n = 0;
     for (size_t i=0; i<matches; ++i) {
@@ -180,8 +182,9 @@ static String *text_replace(String *s, String *old, String *replacement, int lin
 
 static String *text_join(List list, String *sep, int line, int column, size_t start, size_t end) {
     if (!list.length) return build_string(NULL,0,line,column,start,end);
-    Part *parts = text_parts((size_t)list.length-1);
     String **items = (String **)list.store->items;
+    if (list.length == 1) return encode(items[0]);
+    Part *parts = text_parts((size_t)list.length-1);
     size_t n = 0;
     for (int64_t i=0; i<list.length; ++i) {
         if (i) parts[n++] = view(sep);
