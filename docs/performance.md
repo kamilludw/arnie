@@ -30,6 +30,45 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.73 Nested collection updates
+
+For [nested collection updates](./history.html#09973--nested-collection-updates), extract v0.99.72 under build/base and run `make verify` there. Run `make` in the candidate. Run `sh tests/milestones/0.99.73.sh "$PWD/build/base/build/arnie"` and repeat with "$PWD/build/arnie". Both programs printed 9. The nested list.put calls copied 32 bytes on the tag and 16 on the candidate. The first replacement preserves the original list and the second reuses the temporary.
+
+Run `python3 -B tests/nested_updates.py build/arnie` and repeat with build/bootstrap. The two drivers agreed. The tagged driver prints the previous counts and fails the cost assertion. Each probe runs 32 pairs assigned back to one local. The append and set probes add two items per iteration. The map inserts then replaces one entry. The list replacement writes both ends of an eight-element list. The queue pops then pushes one entry, including the cost of setting up the initial queue.
+
+| Explicit prefix copies | 0.99.72 | 0.99.73 |
+|---|---:|---:|
+| List append, bytes | 952 | 0 |
+| List replacement, bytes | 4,096 | 0 |
+| Map entries | 528 | 0 |
+| Set entries | 1,023 | 0 |
+| Queue bytes | 1,808 | 16 |
+
+The list counter includes heap storage. The table probe counts entries retained in map_copy. These counts exclude allocator moves, new slots and index reconstruction. ASan and UBSan cover generated C. Tests also check argument order, aliases, reads in interpolation, early exit, exact first fault spans, diagnostics, formatting, repeatable emission and zero live ARC bytes for managed buffers.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/nested_pair.py build/base/build/arnie build/arnie`. The extra release programs run 6,000 pairs of appends, 6,000 pairs of replacements on 8,192 integers, 2,500 map insertions with replacements, 1,500 pairs of set additions and 3,000 pairs of heap pushes respectively. Each run checks its result against an independent Python calculation and requires empty stderr.
+
+Median ± MAD in milliseconds over nine alternating pairs after warmup, including process startup, on Darwin arm64 with Apple Clang 21 at bbb5347f.
+
+| Workload | 0.99.72 | 0.99.73 |
+|---|---:|---:|
+| Check 500 | 1.8911 ± 0.0667 | 1.9420 ± 0.0740 |
+| Check 1,000 | 2.2471 ± 0.0643 | 2.3080 ± 0.0185 |
+| Check 2,000 | 2.8614 ± 0.0890 | 2.7731 ± 0.0534 |
+| Check 4,000 | 4.0860 ± 0.0339 | 4.1111 ± 0.0737 |
+| Format 4,000 | 12.0980 ± 0.0934 | 12.2159 ± 0.0555 |
+| Native build | 34.6247 ± 0.1535 | 34.2007 ± 0.0625 |
+| Integer runtime | 9.6159 ± 0.0888 | 9.6887 ± 0.1478 |
+| List append | 2.5180 ± 0.6927 | 2.5737 ± 0.7185 |
+| List replacement | 12.8486 ± 0.3409 | 1.5340 ± 0.1203 |
+| Map | 7.7839 ± 0.9304 | 1.6013 ± 0.0748 |
+| Set | 6.2420 ± 0.6247 | 1.7019 ± 0.1789 |
+| Heap | 8.7280 ± 0.9059 | 1.8317 ± 0.2490 |
+
+Neither benchmark raised a warning. Several early samples were slower. List append times overlapped, with no clear timing gain. For list replacement, map, set and heap the slowest candidate sample in each group was below its fastest tagged counterpart. These results cover private integer workloads. Aliases and later reads can force copies. The standard kernel uses no collections. The compiler grew from 2,020,280 to 2,020,488 bytes. Generated C stayed at 12,229 bytes and the kernel at 33,432. Peak resident bytes went from 2,834,432 to 2,899,968 for checking 4,000 bindings and from 1,474,560 to 1,458,176 at runtime. The final check doubling ratio went from 1.428 to 1.482.
+
+Single monotonic wall times were 359.66 s for tagged verification, 441.93 s for `make sanitize`, 384.07 s for the following `make verify`, 2.66 s for the seven new test-recent commands separately, 2.27 s for `make bench` and 3.10 s for the additional pairs including compilation. The candidate suites matched 319 programs and 20 rejections across profiles, up one program from the tag. All three suites produced the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.72 Persistent list snapshots
 
 For [persistent list snapshots](./history.html#09972--persistent-list-snapshots), extract v0.99.71 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.72.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.72.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 8255. The 128 appends holding each preceding version through the update went from 65,024 to 1,976 explicitly copied bytes and from 128 to 8 logical capacity changes.
