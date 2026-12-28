@@ -183,11 +183,11 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Return from a loop](docs/guide.md#return-from-a-loop) with `REPEAT AFFIRMATIVE`. Run `build/arnie run examples/functions/true_loops.arn` to count the digits in zero and a negative number.
 
-**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.98 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
+**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.99 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.99.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.100.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -336,6 +336,8 @@ Run `build/arnie run examples/compression/gzip.arn` to [compress a stream](docs/
 Run `build/arnie run examples/config/project.arn` to [read a project manifest](docs/guide.md#read-a-project-manifest) with checked TOML fields and byte ranges for errors.
 
 Run `build/arnie run examples/csv/rows.arn` to [read CSV records](docs/guide.md#read-csv-records) with quoted newlines and empty fields. Write checked rows with `ioCsvWrite`.
+
+Run `build/arnie run examples/text/character_slices.arn` to [slice a name by code point](docs/guide.md#slice-a-name-by-code-point). On the mixed compiler and bootstrap, `string.slice(NAME, 1, 3)` selects positions 1 and 2 without building a list.
 
 Run `build/arnie run examples/text/initial.arn` to [read a name one code point at a time](docs/guide.md#read-a-name-one-code-point-at-a-time). Direct native loops over `string.codePoints(NAME)` and `string.split(NAME, "")` can stop after the first character without building a list.
 

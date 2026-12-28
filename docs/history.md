@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.100 · Character slices
+
+[Slice a name by code point](./guide.html#slice-a-name-by-code-point) with pure `string.slice(S, LO, HI)`. Count from zero and exclude HI. Equal valid endpoints yield empty text. Negative, reversed and past-end ranges trap. The mixed compiler and bootstrap scan through HI without building a list. Combining marks count separately.
+
+This addition preserves the [native compatibility proposal](./spec.html#release-candidate-one). Byte slicing keeps its byte offsets. Public IR and the independent compiler retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.100.sh "$PWD/build/arnie"`, `python3 -B tests/character_slices.py build/arnie` and `build/arnie run examples/text/character_slices.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#099100-character-slices).
+
 ## 0.99.99 · Streaming character iteration
 
 [Read a name one code point at a time](./guide.html#read-a-name-one-code-point-at-a-time) with direct loops over `string.codePoints(S)` or `string.split(S, "")`. The mixed compiler and bootstrap retain S and visit only the required prefix without building a list. A multibyte string item can allocate. Stored lists and computed separators keep their existing costs.

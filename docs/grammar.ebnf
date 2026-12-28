@@ -366,7 +366,7 @@ builtin     = listCall | mapCall | setCall | priorityCall
             | "string", ".", ("quote" | "unquote"), "(", expr, ")"
             | "string", ".", "regexAll", "(", expr, ",", expr, ",", expr, ")"
             | "string", ".", ("search" | "cut" | "cutLast" | "split" | "join" | "regex"), "(", expr, ",", expr, ")"
-            | "string", ".", "replace", "(", expr, ",", expr, ",", expr, ")"
+            | "string", ".", ("replace" | "slice"), "(", expr, ",", expr, ",", expr, ")"
             | "string", ".", "trim", "(", expr, ")"
             | ("string" | "bytes"), ".", ("concat" | "hasPrefix" | "hasSuffix"), "(", expr, ",", expr, ")"
             | "string", ".", ("length" | "codePoints" | "fromCodePoints" | "graphemes" | "decode" | "fromInt" | "fromFloat" | "fromFloatShortest"), "(", expr, ")"

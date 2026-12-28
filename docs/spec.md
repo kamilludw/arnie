@@ -356,6 +356,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.fields(S)` | [string] of maximal nonempty runs of scalars outside Unicode 17.0.0 White_Space, in order |
 | `string.cut(S, Q)` | [string] before and after the first Q, or [] if absent |
 | `string.cutLast(S, Q)` | [string] before and after the last Q, or [] if absent |
+| `string.slice(S, LO, HI)` | string of Unicode scalars at zero-based positions from LO inclusive to HI exclusive |
 | `string.split(S, Q)` | [string] fields separated by Q, retaining empty fields. Empty Q gives one string per code point, hence no fields for empty S |
 | `string.replace(S, Q, R)` | string with all occurrences of Q replaced by R. Empty Q inserts R at every code-point boundary including both ends, once for empty S |
 | `string.trim(S)` | string with leading and trailing U+0009 through U+000D and U+0020 removed |
@@ -372,6 +373,10 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `int.parse(S)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
 
 **Integer formatting.** On the mixed compiler and bootstrap, pure `string.fromInt`, integer interpolation and direct integer printing spell every signed 64-bit value in ASCII decimal. Write zero as `0` and prefix only negative values with `-`. Omit leading zeros, padding and separators. The longest spelling occupies 20 bytes, including the sign. Only the print statement appends a newline. Conversion cannot fail for a valid int. Evaluate each expression once in source order with the usual effect and arithmetic checks.
+
+**Character slices.** On the mixed compiler and bootstrap, pure `string.slice` evaluates string S, int LO and int HI once each in that order. Require `0 <= LO <= HI <= string.length(S)`. A negative, reversed or past-end range traps with a checked character range error, including equal positions beyond the end. Equal valid positions yield an empty string. Count the same scalars as `string.codePoints`, including U+0000 and each combining mark. Preserve their UTF-8 bytes without normalization.
+
+The result can outlive S. The full range shares S. Partial slices use static storage for zero or one byte and copy longer results. The scan takes time linear in the prefix through HI and constant extra space apart from the result. Public IR and the independent compiler omit this call.
 
 **Short string storage.** On the mixed compiler and bootstrap, a partial `bytes.slice` of zero or one byte and every valid `bytes.fromInt` can use immutable static storage. The same applies to new empty and one-byte fields, trimmed text, joins, replacements and JSON tokens. A single zero byte remains distinct from the empty value. A non-ASCII scalar requires more than one UTF-8 byte. Byte range checks, optional decoding and independent value semantics still apply.
 
