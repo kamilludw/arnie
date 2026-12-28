@@ -46,6 +46,26 @@ The counter includes explicit moves of live slots and excludes writes of new ite
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/list_front_pair.py build/base/build/arnie build/arnie`. The extra release workloads drain 16,384 integers or rotate 4,096 integers 16,384 times. Both check the final length and position-weighted sum of removed and remaining values against Python and require empty stderr.
 
+Median ± MAD in milliseconds over nine alternating pairs after warmup, including startup, on Darwin arm64 with Apple Clang 21 at 79e503bb.
+
+| Workload | 0.99.75 | 0.99.76 |
+|---|---:|---:|
+| Check 500 | 1.9697 ± 0.0684 | 2.0827 ± 0.0374 |
+| Check 1,000 | 2.3327 ± 0.0960 | 2.2701 ± 0.0570 |
+| Check 2,000 | 2.8489 ± 0.0639 | 2.8565 ± 0.0455 |
+| Check 4,000 | 4.0859 ± 0.0910 | 3.9938 ± 0.1037 |
+| Format 4,000 | 12.0831 ± 0.3002 | 12.2974 ± 0.2517 |
+| Native build | 34.1153 ± 0.1284 | 33.9447 ± 0.1529 |
+| Integer runtime | 9.6577 ± 0.2061 | 9.6348 ± 0.1335 |
+| Drain | 20.6114 ± 0.7925 | 1.6078 ± 0.1470 |
+| Rotate | 12.3775 ± 0.3060 | 1.6094 ± 0.2616 |
+
+Neither benchmark raised a warning. Early runtime samples were slower on both versions. For each queue the slowest candidate run finished before the fastest tagged time. The extra timings cover private integer lists, excluding shared snapshots and managed cleanup. The standard kernel uses no lists. Compiler size changed from 2,036,952 to 1,937,688 bytes. Generated kernel C stayed at 12,229 bytes and the executable at 33,432. Peak resident bytes changed from 2,867,200 to 2,850,816 for the largest check and from 1,474,560 to 1,458,176 at runtime. The final check doubling ratio changed from 1.434 to 1.398.
+
+Monotonic wall times were 452.30 s for tagged verification, 458.01 s for `make sanitize`, 465.88 s for the following `make verify`, 2.22 s for the eight new test-recent commands separately, 2.12 s for `make bench` and 1.94 s for the additional pairs including compilation. The candidate suites matched 322 programs and 20 rejections across profiles, up one program from the tag. Each full suite produced the same three existing probe.c memcpy macro redefinition warnings.
+
+An earlier sanitizer attempt stopped after 325.88 s because the structural equality test caught generated C exceeding its 45,000-byte limit. Omitting whole-line comments from the native list embed brought the largest case from 45,639 to 44,762 bytes. The test and the public IR embed rules are unchanged.
+
 ## 0.99.75 Table deletion and set union
 
 For [table deletion and set union](./history.html#09975--table-deletion-and-set-union), extract v0.99.74 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.75.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.75.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 10 and 30. Removing the middle key copied both survivors on the tag and neither on the candidate.
