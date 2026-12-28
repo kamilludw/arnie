@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    LIQUID METAL ROUTE = ["Home"]
+    STAY HERE START = ROUTE
+    ROUTE = list.append(ROUTE, "Park")
+    STAY HERE WALK = ROUTE
+    ROUTE = list.append(ROUTE, "Cafe")
+    STAY HERE DETOUR = list.append(WALK, "Lake")
+    TALK TO THE HAND list.length(START)
+    TALK TO THE HAND WALK[1]
+    TALK TO THE HAND ROUTE[2]
+    TALK TO THE HAND DETOUR[2]

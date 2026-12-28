@@ -3,16 +3,19 @@
 #ifndef LIST_MANAGED
 #define LIST_MANAGED(type) 1
 #endif
+#ifdef ARNIE_PARALLEL
+#include <stdatomic.h>
+#endif
 typedef struct {
-    RefCount refs;
-    size_t used, capacity, width;
-    int type;
+    RefCount refs, used;
+    size_t capacity, width;
+    int type, snapshots;
     unsigned char *items;
 } Storage;
 typedef struct { Storage *store; int64_t length; } List;
 
 #ifdef ARNIE_LIST_STATS
-#ifdef ARNIE_HTTP_THREADS
+#if defined(ARNIE_HTTP_THREADS) || defined(ARNIE_PARALLEL)
 static _Atomic size_t list_copied_bytes, list_capacity_changes;
 #else
 static size_t list_copied_bytes, list_capacity_changes;
@@ -48,7 +51,7 @@ static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t wi
     if (capacity > SIZE_MAX/width) abort();
     Storage *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,malloc(list_slots(capacity,width)*width)};
+    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,0,malloc(list_slots(capacity,width)*width)};
     if (!s->items) abort();
 #ifdef ARNIE_LIST_STATS
     ++list_capacity_changes;
@@ -58,6 +61,20 @@ static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t wi
     if (LIST_MANAGED(type))
         for (size_t i=0; i<s->used; ++i) element_arc(type,s->items+i*width,1);
     return (List){s,hi-lo};
+}
+
+// IR: lists
+// Only a fork may share its spare tail. The caller holds an owner through
+// initialization and returns the first List long enough to see this slot.
+static int list_claim(Storage *s, size_t n) {
+    if (!s->snapshots || n >= s->capacity) return 0;
+#ifdef ARNIE_PARALLEL
+    return atomic_compare_exchange_strong(&s->used,&n,n+1);
+#else
+    if (n != s->used) return 0;
+    ++s->used;
+    return 1;
+#endif
 }
 
 static List list_extend(List a, void *item, size_t width, int type, int consume) {
@@ -79,15 +96,17 @@ static List list_extend(List a, void *item, size_t width, int type, int consume)
             ++list_capacity_changes;
 #endif
         }
-        if (!consume) arcList(a,1);
-    } else {
+        ++s->used;
+    } else if (!s || !list_claim(s,n)) {
         a = list_copy(a,0,a.length,capacity,width,type);
         s = a.store;
+        s->snapshots = old.store != NULL;
+        ++s->used;
     }
     memcpy(s->items+n*width,item,width);
     if (LIST_MANAGED(type)) element_arc(type,item,1);
     if (consume && old.store != s) arcList(old,0);
-    ++s->used;
+    if (!consume && old.store == s) arcList(a,1);
     ++a.length;
     return a;
 }
