@@ -14,6 +14,14 @@ prefix = rb"""
 #define _POSIX_C_SOURCE 200809L
 #define _DARWIN_C_SOURCE 1
 #include <signal.h>
+#include <libproc.h>
+#include <unistd.h>
+#include <stdlib.h>
+static int syscalls(void) {
+    struct proc_taskinfo info;
+    if (proc_pidinfo(getpid(),PROC_PIDTASKINFO,0,&info,sizeof info) != sizeof info) abort();
+    return info.pti_syscalls_unix;
+}
 #include <fcntl.h>
 static int signals, configs;
 #define signal(s,h) (signals += (s) == SIGPIPE, signal(s,h))
@@ -23,8 +31,10 @@ static int signals, configs;
 suffix = rb"""
 #undef main
 int main(int argc,char **argv) {
+    int start = syscalls();
     int status = program(argc,argv);
-    printf("%d %d\n",signals,configs);
+    int delta = syscalls() - start;
+    printf("%d %d %d\n",signals,configs,delta);
     return status;
 }
 """
@@ -63,11 +73,18 @@ with tempfile.TemporaryDirectory() as tmp:
             code = subprocess.check_output([compiler, "emit-c", source])
             subprocess.run(["cc", "-std=c17", "-O2", "-x", "c", "-", "-o", exe],
                            input=prefix + code + suffix, check=True)
-            output.unlink(missing_ok=True)
-            calls = b"0 1\n" if i else f"{2*(count+1)} 0\n".encode()
-            run([exe], calls)
-            assert output.read_bytes() == expected
-            print(call, size, i, calls.decode().strip(), len(code), flush=True)
+            counts = []
+            for _ in range(3):
+                output.unlink(missing_ok=True)
+                signals, configs, calls = map(int, subprocess.check_output([exe], timeout=30).split())
+                assert (signals, configs) == ((0, 1) if i else (2*(count+1), 0))
+                assert output.read_bytes() == expected
+                counts.append(calls)
+            print(call, size, i, signals, configs, counts, len(code), flush=True)
+            if not i:
+                baseline = counts
+            elif size == 4:
+                assert max(counts) < min(baseline) - count
             run([compiler, "build", source, "-o", exe, "--release"], b"")
             binaries.append(exe)
         samples = [[], []]
