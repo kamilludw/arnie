@@ -34,6 +34,30 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [text case conversion](./history.html#09997--text-case-conversion), extract `git archive v0.99.96` under build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/text_case_pair.py build/base/build/arnie build/arnie`. Repeat the paired script with both bootstrap paths.
 
+On Darwin arm64 with Apple Clang 21, both 0.99.96 compilers rejected `string.upper("ß")` with E019. Both candidates print SS. The sanitizer and ARC checks compare hashes over all 1,112,064 Unicode scalars separated by NUL, probe final sigma separately and require zero live ARC bytes.
+
+Each release program lowercases 32 repetitions of `Straße ÖL ΟΣ` with a NUL after each label, sums scalar lengths across 4,096 iterations and prints the checksum and one converted batch. We compare five fixed substitutions on 0.99.96 with `string.lower` on 0.99.97. The substitutions only work for this corpus. Every execution checks the exact bytes and empty stderr. These measurements include startup and cannot predict arbitrary casing costs.
+
+Times are median ± MAD in milliseconds over nine alternating pairs after warmup. The general benchmark uses the mixed compiler.
+
+| Workload | 0.99.96 | 0.99.97 |
+|---|---:|---:|
+| Mixed labels | 18.8492 ± 0.4312 | 15.7776 ± 0.9335 |
+| Bootstrap labels | 18.5432 ± 0.4673 | 16.8220 ± 1.3211 |
+| Check 500 | 2.0718 ± 0.0714 | 1.9899 ± 0.0177 |
+| Check 1,000 | 2.2530 ± 0.0800 | 2.1151 ± 0.0614 |
+| Check 2,000 | 2.9871 ± 0.0352 | 2.8304 ± 0.1033 |
+| Check 4,000 | 4.1641 ± 0.0341 | 4.1841 ± 0.0648 |
+| Format 4,000 | 12.4166 ± 0.1637 | 12.4283 ± 0.0434 |
+| Native build | 36.2204 ± 0.1393 | 36.0334 ± 0.1579 |
+| Integer runtime | 9.6876 ± 0.1776 | 9.7173 ± 0.2262 |
+
+No timing warnings fired. Both first arithmetic samples exceeded 14 ms. Check scaling moved from 1.394 to 1.478 and peak RSS from 2,867,200 to 2,883,584 bytes. The integer kernel retained 11,914 generated C bytes, a 50,280-byte executable and 1,490,944 bytes of peak RSS.
+
+The embedded tables increased mixed compiler size from 2,111,944 to 2,244,120 bytes and bootstrap size from 1,230,024 to 1,345,688. For labels, both compilers emitted 35,954 → 130,541 C bytes and 61,248 → 67,744 executable bytes. Separate `tools/bench.py` rss probes on those programs gave 1,523,712 → 1,556,480 bytes for mixed and 1,523,712 → 1,540,096 for bootstrap. Process startup and page accounting can mask small memory changes. Conversion reserves three times the input byte count in scratch space while building the result.
+
+Monotonic wall times include rebuilds and host activity. Tagged verification passed in 468.710 s. At c508a0ca, sanitizer verification passed in 545.101 s and regular verification in 452.469 s. Each suite reported the same three existing probe.c warnings about redefining memcpy. The general benchmark took 2.206 s. Paired label scripts took 0.805 s for mixed and 0.613 s for bootstrap.
+
 ## 0.99.96 JSON record decoding
 
 For [JSON record decoding](./history.html#09996--json-record-decoding), extract `git archive v0.99.95` into build/base and run `make verify` there. In the candidate tree run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/json_records_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
