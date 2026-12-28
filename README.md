@@ -183,11 +183,11 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Return from a loop](docs/guide.md#return-from-a-loop) with `REPEAT AFFIRMATIVE`. Run `build/arnie run examples/functions/true_loops.arn` to count the digits in zero and a negative number.
 
-**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.91 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
+**Release candidate two** protects the running compiler from accidental replacement during a native build. [Rehearse an upgrade from 0.99.92 and rollback](docs/guide.md#rehearse-an-upgrade-and-rollback) with both package formats. Check the [proposed compatibility rules](docs/spec.md#release-candidate-two) and report differences on your projects.
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.92.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.93.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -338,6 +338,8 @@ Run `build/arnie run examples/config/project.arn` to [read a project manifest](d
 Run `build/arnie run examples/csv/rows.arn` to [read CSV records](docs/guide.md#read-csv-records) with quoted newlines and empty fields. Write checked rows with `ioCsvWrite`.
 
 Run `build/arnie run examples/json/typed.arn` to [decode a typed ticket](docs/guide.md#decode-a-typed-ticket) with a tagged enum and a nullable field.
+
+Run `build/arnie run examples/json/json_label.arn` to [encode a JSON label](docs/guide.md#encode-a-json-label). The native encoder validates tokens as it writes, avoiding a second parse of the result.
 
 Run `build/arnie run examples/json/roundtrip.arn` to [round-trip JSON](docs/guide.md#round-trip-json) with exact number spellings and Unicode strings.
 

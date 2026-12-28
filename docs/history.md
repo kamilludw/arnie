@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.93 · JSON encoding passes
+
+[Encode a JSON label](./guide.html#encode-a-json-label) with the mixed compiler or bootstrap. `string.jsonEncode` validates the tokens while writing compact JSON and skips reparsing its output. Invalid lists still return NO CHANCE. Keep complete number spellings in single tokens, use unique keys within each object and stay within 64 nested containers.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Public IR and the independent compiler keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.93.sh "$PWD/build/arnie"`, `python3 -B tests/json_encoding.py build/arnie` and `build/arnie run examples/json/json_label.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09993-json-encoding-passes).
+
 ## 0.99.92 · Stream write overhead
 
 [Write a seat label](./guide.html#write-a-seat-label) with the mixed compiler or bootstrap. A stream writer now configures broken-pipe handling once at open. Writes and closes preserve the process SIGPIPE action even on failure. A setup failure returns Open. Duplicate descriptors can share the setting after close.
