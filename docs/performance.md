@@ -34,6 +34,35 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [JSON record decoding](./history.html#09996--json-record-decoding), extract `git archive v0.99.95` into build/base and run `make verify` there. In the candidate tree run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/json_records_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
 
+On Darwin arm64 with Apple Clang 21, both compilers printed 12345 for the original one-field regression. ARC string allocations fell from two to one. Across the diagnostic and round-trip corpus, calls to jsonToken fell from 899 to zero. Both versions agreed on escaped keys and values, duplicate key offsets, missing and invalid fields, partial payload failures and the 64-container boundary. The checks include generated C under ASan and UBSan with zero live ARC bytes at exit.
+
+Each memory probe decodes one record with 128 fields in reverse order, then verifies every field by encoding the result in declaration order. The meter samples just before encoding and checks for zero outstanding bytes after shutdown. It counts direct malloc, calloc and realloc requests in generated C, treating realloc as a replacement. Peak requested bytes include the result, key maps and any cached blocks. They exclude stack, input literals, allocator overhead and internal library allocations. Both compilers gave the same counts.
+
+| Record | Requests 0.99.95 → 0.99.96 | Peak bytes 0.99.95 → 0.99.96 |
+|---|---:|---:|
+| Five-digit integers | 543 → 159 | 21,626 → 11,360 |
+| Escaped strings | 1,055 → 288 | 22,820 → 18,162 |
+
+Release timings include startup and 1,000 decode, encode and compare iterations per run. Each cell gives median ± MAD in ms over nine alternating pairs after warmup. The general benchmark uses the mixed compiler.
+
+| Workload | 0.99.95 | 0.99.96 |
+|---|---:|---:|
+| Mixed integers | 40.0261 ± 0.3466 | 38.9963 ± 0.3468 |
+| Mixed strings | 49.5527 ± 0.2666 | 39.5405 ± 0.1807 |
+| Bootstrap integers | 39.8638 ± 0.2808 | 38.5613 ± 0.1827 |
+| Bootstrap strings | 49.8954 ± 0.3105 | 39.5684 ± 0.2372 |
+| Check 500 | 2.0842 ± 0.1393 | 2.0843 ± 0.1357 |
+| Check 1,000 | 2.4045 ± 0.0745 | 2.3375 ± 0.0185 |
+| Check 2,000 | 2.8239 ± 0.0695 | 2.9931 ± 0.0831 |
+| Check 4,000 | 4.0460 ± 0.1047 | 4.1014 ± 0.0796 |
+| Format 4,000 | 12.0642 ± 0.1721 | 12.1984 ± 0.1500 |
+| Native build | 36.3058 ± 0.0980 | 36.5900 ± 0.2136 |
+| Integer runtime | 9.6349 ± 0.0820 | 9.6427 ± 0.1525 |
+
+No timing warnings fired. Early runtime samples were slower on both sides. The integer record times overlap. These workloads include encoding and say little about a single very large string or a deeply nested object. Check scaling changed from 1.433 to 1.370. Check peak RSS moved from 2,883,584 to 2,867,200 bytes. Arithmetic runtime peak RSS stayed at 1,490,944 bytes with 11,914 generated C bytes and a 50,280-byte executable.
+
+Monotonic wall times include rebuilds and host activity. Tagged verification took 559.373 s. At e047b8d4, sanitizer verification took 549.591 s and regular verification 452.712 s. All three passed with three existing probe.c warnings each about the memcpy macro. The general benchmark took 2.254 s and the paired scripts took 5.882 s for mixed and 4.490 s for bootstrap.
+
 ## 0.99.95 Append and retain call overhead
 
 For [append and retain call overhead](./history.html#09995--append-and-retain-call-overhead), extract `git archive v0.99.94` into build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. For both native compilers run the following commands on Darwin arm64.
