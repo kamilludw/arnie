@@ -1756,7 +1756,7 @@ static void assign(void) {
         field_update = (RecordUpdate){.target=assignment_id};
     Value v = expected_expr(1,l->v.type);
     assignment_rhs = NULL;
-    if (field_update.record && field_update.record == v.id && field_update.reads == 2 && !op && !more())
+    if (field_update.record && field_update.record == v.id && !op && !more())
         enable_reuse(field_update.flag);
     field_update = (RecordUpdate){0};
     if (pending_update.result && pending_update.result == v.id && !op && !more()) enable_reuse(pending_update.flag);

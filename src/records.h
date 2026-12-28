@@ -1101,8 +1101,8 @@ static bool starts_field(const char *p) {
     return *p == '=' && p[1] != '=';
 }
 
-// A field may be overwritten only if the destination supplies the record
-// base and the projected list, with no other potentially aliasing reads.
+// Only the projected list and an optional constructor base may borrow
+// from the destination when a field is overwritten.
 typedef struct {
     int target, reads, input, index, replacement, record;
     long flag;
@@ -1150,8 +1150,9 @@ static Value construct(void) {
         else fail(24,"missing field");
     }
     emit("};\n");
-    if (field_update.replacement && base == field_update.target &&
-        field_update.index < r->size && args[field_update.index] == field_update.replacement)
+    if (field_update.replacement && (!base || base == field_update.target) &&
+        field_update.index < r->size && args[field_update.index] == field_update.replacement &&
+        field_update.reads == (base ? 2 : 1))
         field_update.record = out.id;
     resize(args,r->size,0,sizeof(int));
     return out;
@@ -1168,7 +1169,7 @@ static Value read_field(Value v, const char *s, char *start) {
     if (field_update.target && v.id == field_update.target) {
         // These projections cannot borrow from the list being replaced.
         if (out.type == INT || out.type == BOOL || out.type == FLOAT) field_update.reads--;
-        else if (out.type >= LIST && out.type < MAP && field_update.reads == 2) {
+        else if (out.type >= LIST && out.type < MAP && !field_update.input) {
             field_update.input = out.id;
             field_update.index = i;
         }
