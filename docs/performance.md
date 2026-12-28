@@ -38,6 +38,28 @@ Run `python3 -B tests/buffered_readers.py build/arnie` and repeat with build/boo
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/buffered_readers_pair.py build/base/build/arnie build/arnie`. Each additional release program reads 2,048 records with 1,024 copies of a per record. Lines end with CRLF. CSV includes an escaped quote and a second field. JSON strings end in a Unicode escape. The XML document contains empty elements with an escaped ampersand in each attribute. Each program checks every value, the final count, byte offset and close status. The harness requires exact stdout and empty stderr.
 
+Median ± MAD in milliseconds over nine alternating pairs after warmup at da20e3a7 on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.89 | 0.99.90 |
+|---|---:|---:|
+| Check 500 | 1.8906 ± 0.0660 | 1.9599 ± 0.0809 |
+| Check 1,000 | 2.3077 ± 0.0681 | 2.2619 ± 0.1120 |
+| Check 2,000 | 2.9170 ± 0.0845 | 2.8436 ± 0.0606 |
+| Check 4,000 | 4.0020 ± 0.1348 | 4.1205 ± 0.0931 |
+| Format 4,000 | 12.1015 ± 0.1389 | 12.0225 ± 0.1604 |
+| Native build | 35.1433 ± 0.0810 | 34.9029 ± 0.1106 |
+| Integer runtime | 9.6713 ± 0.2048 | 9.7266 ± 0.1469 |
+| Lines | 22.2577 ± 0.3075 | 2.9934 ± 0.0909 |
+| CSV | 23.9819 ± 0.2341 | 6.4768 ± 0.1990 |
+| JSON | 26.3168 ± 0.2753 | 7.9289 ± 0.2729 |
+| XML | 25.1295 ± 0.2630 | 6.2153 ± 0.0618 |
+
+The candidate finished sooner in all 36 reader pairs. Neither harness flagged a regression. The first timed pair was slower than the median in each reader workload on both versions. These timings include process startup, parsing, result validation and close on repeated regular files of about 2 MiB. Short records, slower devices and pipes can give different results. The pipe probe checks delivery while the writer stays open and gives no latency estimate.
+
+The final checker doubling ratio rose from 1.372 to 1.449. Both compilers measured 1,962,904 bytes. Each integer workload emitted 11,940 C bytes and produced a 33,544-byte executable. Peak RSS stayed at 2,899,968 bytes for checking 4,000 bindings and 1,458,176 bytes for the integer program.
+
+Monotonic seconds under `caffeinate -i` were 471.312 for tagged verification, 572.728 for candidate `make sanitize`, 510.775 for the following `make verify`, 2.180 for the seven added checks separately, 178.802 for a separate `make test-history`, 6.232 for `python3 tools/release.py --gate`, 2.109 for the standard benchmark and 4.053 for the reader pairs. Each full suite passed 78 unit tests and printed the same three existing probe.c memcpy redefinition warnings. Profile comparisons matched 335 programs on the tag and 336 on the candidate, each with 20 matching rejections. Suite times are single observations with varying host load.
+
 ## 0.99.89 Single regex match
 
 For [single regex match](./history.html#09989--single-regex-match), extract v0.99.88 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.89.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.89.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both versions return [0, 1] for the first a in abcdefgh. The tag decodes the pattern and all eight input scalars. The candidate decodes the pattern and two input scalars including lookahead.
