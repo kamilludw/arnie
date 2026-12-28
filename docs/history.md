@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.87 · Byte and text search
+
+[Compare search offsets](./guide.html#compare-search-offsets) on the mixed compiler and bootstrap. First searches count code points in text and octets in bytes. Patterns through 16 bytes skip the prefix table. Longer patterns that fit the input use one machine word per pattern byte. Search, split and replacement now share linear matching even for repeated prefixes. Building the result can still allocate.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Pure calls retain argument order, ownership, errors, naming and formatting. The independent compiler and public IR keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.87.sh "$PWD/build/arnie"`, `python3 -B tests/substring.py build/arnie` and `build/arnie run examples/text/search_offsets.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09987-byte-and-text-search).
+
 ## 0.99.86 · Integer formatting
 
 [Report a stock change](./guide.html#report-a-stock-change) with the mixed compiler or bootstrap. Direct printing, interpolation and `string.fromInt` now share a decimal conversion that handles every signed 64-bit value in at most 20 characters. Printing adds a newline. Building a string can still allocate.

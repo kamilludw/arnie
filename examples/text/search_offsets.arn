@@ -1,0 +1,9 @@
+IT'S SHOWTIME
+    STAY HERE ROUTE = "Łódź → Toruń"
+    STAY HERE STOP = "Toruń"
+    STAY HERE LETTER = string.search(ROUTE, STOP)
+    STAY HERE OFFSET = bytes.search(bytes.encode(ROUTE), bytes.encode(STOP))
+    WHAT IF THIS IS A DREAM LETTER != NO CHANCE
+        TALK TO THE HAND LETTER
+    WHAT IF THIS IS A DREAM OFFSET != NO CHANCE
+        TALK TO THE HAND OFFSET
