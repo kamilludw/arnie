@@ -50,12 +50,17 @@ expected = "AFFIRMATIVE\nAFFIRMATIVE\nA\0é🦋\n1\n2\n255\n65\nAFFIRMATIVE\n65\
 probe = r"""
 #undef main
 #include <assert.h>
+static size_t previous;
+static size_t allocated(void) {
+    size_t count = arc_allocations - previous;
+    previous = arc_allocations;
+    return count;
+}
 static void measure(List items, size_t n) {
     assert(items.length == (int64_t)n);
-    printf("%zu %zu\n",arc_allocations,arc_bytes);
+    printf("%zu %zu\n",allocated(),arc_bytes);
     arcList(items,0);
     assert(!arc_live && !arc_bytes);
-    arc_allocations = 0;
 }
 int main(void) {
     String empty = {.bytes=""}, a = {.bytes="A",.length=1};
@@ -76,8 +81,7 @@ int main(void) {
         arc(x,0);
         arc(y,0);
     }
-    printf("%zu\n",arc_allocations);
-    arc_allocations = 0;
+    printf("%zu\n",allocated());
     String *e = &empty;
     List one = list_append((List){0},&e,sizeof e,TEXT_STRING);
     List two = list_append(one,&e,sizeof e,TEXT_STRING);
@@ -96,7 +100,8 @@ int main(void) {
         assert(same(results[i],i == 3 ? &json : &empty));
         arc(results[i],0);
     }
-    printf("%zu\n",arc_allocations);
+    printf("%zu\n",allocated());
+    assert(arc_allocations + arc_retains == arc_releases);
     return arc_report();
 }
 """
