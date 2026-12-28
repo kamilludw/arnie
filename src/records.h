@@ -691,6 +691,7 @@ static void collect_records(void) {
     checked_helpers();
     // Source discovery is complete. Choose ARC storage before emitting types.
     if (has_tasks) emit("#define ARNIE_PARALLEL 1\n");
+    if (!testing && !benchmarking && !native_profile) emit("#define ARNIE_REUSE 1\n");
     static const char *const strings[] = {
 #include "../build/strings.inc"
     };

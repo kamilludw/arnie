@@ -102,7 +102,7 @@ build/bootstrap: src/frozen.py src/provenance.py tools/migrate_names.py src/bind
 	awk -f src/embed.awk src/fields.h > build/fields.inc
 	awk -f src/embed.awk src/bytes.h > build/bytes.inc
 	awk -f src/embed.awk src/short_strings.h > build/short_strings.inc
-	awk -v chunks=32 -f src/embed.awk src/strings.h > build/strings.inc
+	sed -e '/^[[:space:]]*\/\//d' -e 's/^ *//' src/strings.h | awk -v chunks=32 -f src/embed.awk > build/strings.inc
 	awk -f src/embed.awk src/benchmark.h > build/benchmark.inc
 	$(CC) $(CFLAGS) $(NATIVE_TARGET) -std=c17 src/arnie.c -o $@
 

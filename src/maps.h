@@ -45,7 +45,10 @@ static void arcMap(Map m, int retain) {
             element_arc(s->type,s->items+i*s->width,0);
             if (!s->integers) arc(s->keys[i].text,0);
         }
-        free(s->keys);
+        // Four is the initial capacity. Growth doubles it and shrinking
+        // builds a new table, so this block has never been resized.
+        if (s->capacity == 4) dropSmall(s->keys,4*sizeof(MapKey));
+        else free(s->keys);
         free(s->items);
         free(s->slots);
         free(s);
@@ -127,7 +130,9 @@ static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type,
     Table *s = malloc(sizeof *s);
     if (!s) abort();
     size_t count = (size_t)m.length - (skip != 0);
-    *s = (Table){1,count,capacity,width,type,integers,0,malloc(capacity*sizeof(MapKey)),
+    MapKey *keys = capacity == 4 ? takeSmall(4*sizeof(MapKey)) : NULL;
+    if (!keys) keys = malloc(capacity*sizeof(MapKey));
+    *s = (Table){1,count,capacity,width,type,integers,0,keys,
                  malloc(capacity*width),calloc(words,sizeof(size_t))};
     if (!s->keys || !s->items || !s->slots) abort();
     size_t prefix = skip ? skip-1 : count;

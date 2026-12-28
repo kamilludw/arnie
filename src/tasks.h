@@ -19,9 +19,11 @@ static void tracedCall(Task *t, const char *mode) {
 }
 
 static void *threadCall(void *data) {
+    startSmall();
     Task *t = data;
     if (t->trace.id) tracedCall(t,"thread");
     else t->fn(t->data);
+    finishSmall();
     return NULL;
 }
 

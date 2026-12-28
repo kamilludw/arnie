@@ -48,6 +48,39 @@ static int arc_report(void) {
 }
 #endif
 
+// IR: -
+// Only generated entry points and real worker calls install a cache. Final
+// release may run on another thread, so every block remains malloc storage.
+#ifdef ARNIE_REUSE
+static _Thread_local void **spare;
+// Formatting can reenter the mixed driver before its outer call returns.
+#define startSmall() void **outer=spare,*slots[72]={0}; spare=slots
+#define finishSmall() drainSmall(outer)
+static void drainSmall(void **previous) {
+    for (size_t i=0; i<72; ++i) if (spare[i]) free(spare[i]);
+    spare = previous;
+}
+
+static void *takeSmall(size_t n) {
+    if (!spare || n<25 || n>96) return NULL;
+    void *p = spare[n-25];
+    spare[n-25] = NULL;
+    return p;
+}
+
+static void dropSmall(void *p, size_t n) {
+    if (spare && n>=25 && n<=96 && !spare[n-25]) spare[n-25] = p;
+    else free(p);
+}
+#endif
+// IR: base
+#ifndef ARNIE_REUSE
+#define startSmall() ((void)0)
+#define finishSmall() ((void)0)
+#define takeSmall(n) NULL
+#define dropSmall(p,n) free(p)
+#endif
+
 // IR: arc
 static void arc(String *s, int retain) {
     // A transferred record leaves null string and bytes fields at cleanup.
@@ -72,7 +105,10 @@ static void arc(String *s, int retain) {
 #if defined(ARNIE_ARC_STATS) || defined(main)
         --arc_live;
 #endif
-        free(s);
+        // Inline payloads have immutable length. Never infer the allocation
+        // size of a growing buffer from its current length.
+        if (s->bytes == (const char *)(s+1)) dropSmall(s,sizeof *s+s->length+1);
+        else free(s);
     }
 #ifdef ARNIE_ARC_STATS
     ARC_UNLOCK();
@@ -130,7 +166,8 @@ static String *join_strings(const Part *parts, size_t count, size_t capacity) {
     // Only growing buffers have a capacity word between header and payload.
     if (capacity > SIZE_MAX - sizeof(String) - sizeof(size_t) - 1) capacity = 0;
     size_t size = sizeof(String) + (capacity ? sizeof(size_t) + capacity : length) + 1;
-    String *s = malloc(size);
+    String *s = capacity ? NULL : takeSmall(size);
+    if (!s) s = malloc(size);
     if (!s) abort();
     char *p = (char *)(s+1);
     if (capacity) {

@@ -39,7 +39,7 @@ static void arcList(List a, int retain) {
     } else if (!--s->refs) {
         list_trim(s,0);
         free(s->items - s->head*s->width);
-        free(s);
+        dropSmall(s,sizeof *s);
     }
 }
 
@@ -51,7 +51,8 @@ static size_t list_slots(size_t capacity, size_t width) {
 static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t width, int type) {
     if (!capacity) return (List){0};
     if (capacity > SIZE_MAX/width) abort();
-    Storage *s = malloc(sizeof *s);
+    Storage *s = takeSmall(sizeof *s);
+    if (!s) s = malloc(sizeof *s);
     if (!s) abort();
     *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,0,0,malloc(list_slots(capacity,width)*width)};
     if (!s->items) abort();

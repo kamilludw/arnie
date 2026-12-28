@@ -2463,7 +2463,7 @@ static void emit_bodies(void) {
             }
             else {
                 emit(io_error ? "int main(int argc,char **argv){\n" : "int main(void){\n");
-                emit("if(!runtimeCompatible())return 1;\n");
+                emit("if(!runtimeCompatible())return 1;\nstartSmall();\n");
                 if (io_error) emit("ioCount=argc-1;ioArgs=argv+1;\n");
             }
             if (execution_trace) emit("traceBegin();\n");
@@ -2481,6 +2481,7 @@ static void emit_bodies(void) {
             current = NULL;
             if (execution_trace) emit("traceReport();\n");
             if (native_profile) emit("profileEnd(profileRows,%d);\n",function_count+1);
+            if (!bench && !in_test) emit("finishSmall();\n");
             if (!bench && !in_test && has_priority)
                 emit("#ifdef ARNIE_PRIORITY_STATS\nfprintf(stderr,\"PRIORITY comparisons=%%zu%%c\","
                      "priority_comparisons,10);\n#endif\n");
