@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.79.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.79.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/stream_cleanup.py build/arnie
+	python3 -B tests/stream_cleanup.py build/bootstrap
+	build/arnie fmt examples/streams/file_header.arn --check
+	build/arnie run examples/streams/file_header.arn | cmp - tests/output/file_header.txt
+	build/bootstrap run examples/streams/file_header.arn | cmp - tests/output/file_header.txt
 	sh tests/milestones/0.99.78.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.78.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/adaptive_sort.py build/arnie

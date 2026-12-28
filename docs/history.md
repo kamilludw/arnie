@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.79 · Stream cleanup scope
+
+[Read a file header](./guide.html#read-a-file-header) with the mixed compiler or bootstrap. Only bodies that directly acquire file, TCP or SQLite handles save a stream mark and run automatic cleanup. Conditional acquisitions still require a mark. Explicit close errors, ownership, purity, evaluation order, naming, grammar, formatting and the [native compatibility proposal](./spec.html#release-candidate-one) are unchanged. Independent builds and public IR retain their existing behavior.
+
+Run `make`, `sh tests/milestones/0.99.79.sh "$PWD/build/arnie"`, `python3 -B tests/stream_cleanup.py build/arnie` and `build/arnie run examples/streams/file_header.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09979-stream-cleanup-scope).
+
 ## 0.99.78 · Adaptive sorting
 
 [Group parcels by zone](./guide.html#group-parcels-by-zone) with the mixed compiler or bootstrap. Stable `sortby` can share an ordered list or reverse strictly decreasing keys without merge scratch. Mixed inputs use at most half a list of scratch entries. Every sort still stores the keys, and a later update to shared storage can copy the list. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, selector order, purity, errors and ownership rules are unchanged. Public IR and independent builds still omit this operation.

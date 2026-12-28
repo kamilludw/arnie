@@ -596,7 +596,11 @@ The record pass detects host names conservatively and builds IoError with the or
 
 In src/streams.h, ioOpen uses the existing fstat result on the opened reader descriptor to reject directories before allocation or ID assignment. This avoids a second path lookup even if the name changes during open. On rejection it calls fclose and returns Open. The scoped wrapper receives the same error before invoking its callback. Other nonregular descriptors and failed metadata queries retain live stream handling. Descriptorless fixture readers and writers skip the check.
 
-For streaming calls the compiler also embeds src/streams.h. A newest-first list links open stdio files by increasing integer ID. Lookup scans live streams. Each function saves the last issued ID on entry. Unwinding closes the newer prefix, even when the caller closed a stream out of order. Explicit close removes its node before calling fclose. A read copies at most 64 KiB of stack scratch into one ARC byte value. A writer borrows the supplied bytes through fwrite and records transfer failures until close.
+For streaming calls the compiler also embeds src/streams.h. A newest-first list links open stdio files by increasing integer ID. Lookup scans live streams. Only a body that directly opens a handle saves the last issued ID on entry. Unwinding closes the newer prefix, even when the caller closed a stream out of order. Explicit close removes its node before calling fclose. A read copies at most 64 KiB of stack scratch into one ARC byte value. A writer borrows the supplied bytes through fwrite and records transfer failures until close.
+
+In stream-enabled projects, src/arnie.c buffers one effectful function, entry or test body at a time during C generation. The checker in src/functions.h identifies direct file, TCP and SQLite acquisitions by the resolved host function’s opens_handle flag, including forwarded results. A user call owns its acquisitions in the callee. Scalar lambdas cannot bind or forward multi-result opens. The separately emitted lambda bodies need no stream mark.
+
+The buffer holds generated text with a NUL separator at each unwind site. Source string bytes are escaped. Once the checker has seen the full body, the emitter writes the mark before the restart label and expands each separator to a cleanup call only for an owner. A return above an open in a loop can run after that open on the next iteration. Entry and tests also clean up on fallthrough. The pass takes linear time and temporary space in the generated body size.
 
 The embedded src/io.h borrows argv and stream handles, copies successful arguments and reads into ARC strings and closes each opened file synchronously. Failed reads supply an inaccessible static empty buffer so discard and cleanup remain safe. Allocation failure aborts. On hosts with SIGPIPE the generated code ignores it around checked writes. After a failed write it leaves the signal ignored because stdio can retry at exit. Normal completion reports ARC leaks before returning the selected status.
 
@@ -837,7 +841,7 @@ Host detection selects src/archives.h with list storage and system zlib for ZIP 
 
 ## Scoped streams
 
-The record scan selects stream support and src/scope.h. Intern the effectful callback before checking bodies and reuse the final optional error guard for the three results. The host opens before entering the callback, so its stream ID falls within the callback's initial cleanup mark. The borrowed flag blocks explicit closes including through aliases. Clear it after return and close with SIGPIPE suppressed. Nested calls use one stack frame and one stream each. Lookup scans active streams newest first. Physical close errors and latched failures share the ordinary close path.
+The record scan selects stream support and src/scope.h. Intern the effectful callback before checking bodies and reuse the final optional error guard for the three results. The host opens before entering the callback, so any cleanup mark in the callback already includes the borrowed ID. The borrowed flag blocks explicit closes including through aliases. Clear it after return and close with SIGPIPE suppressed. Nested calls use one stack frame and one stream each. Lookup scans active streams newest first. Physical close errors and latched failures share the ordinary close path.
 
 ## Task scopes
 

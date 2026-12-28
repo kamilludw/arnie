@@ -1,0 +1,16 @@
+LEARN IT WELL LABEL(N: int) string
+    TAKE IT BACK "Header bytes: {N}"
+
+DO IT LEARN IT WELL HEADER(PATH: string) string
+    STAY HERE FILE, OPEN = ioReader(PATH)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK "Cannot open"
+    STAY HERE DATA, READ = ioReadChunk(FILE, 4)
+    WHAT IF THIS IS A DREAM READ != NO CHANCE
+        TAKE IT BACK "Cannot read"
+    WHAT IF THIS IS A DREAM ioClose(FILE) != NO CHANCE
+        TAKE IT BACK "Cannot close"
+    TAKE IT BACK LABEL(bytes.length(DATA))
+
+IT'S SHOWTIME
+    TALK TO THE HAND HEADER("VERSION")

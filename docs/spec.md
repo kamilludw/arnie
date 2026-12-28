@@ -954,6 +954,8 @@ The mixed compiler and bootstrap evaluate ioReadExact and ioCopy arguments once 
 
 ioCopy stops successfully at EOF or the limit without consuming the next byte. A failed write may leave the reader ahead by up to one 65,536-byte block. Inspect both offsets for actual progress. Device errors and stalls without EOF latch Read or Write through close. The error guards all earlier results. Neither operation is available in public IR or independent compilation.
 
+On the mixed compiler and bootstrap, a direct handle acquisition belongs to the invocation that performs it, including a multi-result return that forwards the open. Calling another function or using an existing handle creates no cleanup obligation in the caller. The native emitter can omit the stream mark and cleanup in such bodies. ioWithStream manages its own borrowed stream.
+
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. Except for the borrowed handle above, a callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 
 ### In-memory file tests

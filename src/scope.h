@@ -1,4 +1,4 @@
-// The callback's cleanup mark includes the borrowed stream.
+// Any cleanup mark taken by the callback includes the borrowed stream.
 
 static IoScope ioWithStream(String *path, int writing, StreamBody body) {
     IoHandle opened = ioOpen(path,writing);
