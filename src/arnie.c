@@ -748,6 +748,15 @@ static FieldWrite last_write, pending_update;
 #include "arc.h"
 #include "functions.h"
 
+static const char *reuse_flag(int id, long *position) {
+    static char flag[32];
+    snprintf(flag,sizeof flag,"move%d",id);
+    emit("int %s = ",flag);
+    *position = ftell(output);
+    emit("0;\n");
+    return flag;
+}
+
 // Start in copying mode when an inner call takes the assignment target.
 // The final result must descend from that call through first arguments only.
 // A later reference to the target, including in interpolation, cancels reuse.
@@ -755,12 +764,18 @@ static const char *update_mode(Value a, Value result, const char *start) {
     if (a.update_slot) return "1";
     if (!output || !assignment_rhs || captures || a.id != assignment_id) return "0";
     if (start == assignment_rhs) return more() ? "0" : "1";
-    static char flag[32];
-    snprintf(flag,sizeof flag,"move%d",result.id);
-    emit("int %s = ",flag);
-    pending_update = (FieldWrite){a.id,result.id,ftell(output)};
-    emit("0;\n");
-    return flag;
+    pending_update = (FieldWrite){a.id,result.id,0};
+    return reuse_flag(result.id,&pending_update.flag);
+}
+
+// Field reads borrow storage. Leave both the source record and the returned
+// owner live through subsequent replacements and normal statement cleanup.
+static const char *replacement_mode(Value a, Value result, const char *start) {
+    if (field_update.input && a.id == field_update.input) {
+        field_update.replacement = result.id;
+        return reuse_flag(result.id,&field_update.flag);
+    }
+    return update_mode(a,result,start);
 }
 
 static void enable_reuse(long flag) {
@@ -1068,7 +1083,7 @@ static Value builtin(Type scope, char *start) {
         start == assignment_rhs && args[0].id == assignment_id && !more())
         runtime = "append_bytes";
     bool heap_update = scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT;
-    const char *replace = heap_update ? update_mode(args[0],v,start) : NULL;
+    const char *replace = heap_update ? replacement_mode(args[0],v,start) : NULL;
     emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,runtime);
     for (int i=0; i<op->arity; ++i) emit("%sv%d",i ? "," : "",args[i].id);
     if (scope == BYTES && (!strcmp(op->name,"writeBE") || !strcmp(op->name,"writeLE"))) {
@@ -1286,6 +1301,7 @@ static Value atom(Type context) {
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
+    if (l->v.id == field_update.target) field_update.reads++;
     if (l->v.id == pending_update.source) pending_update = (FieldWrite){0};
     v.assertion_guard = v.proofs = 0;
     v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
@@ -1736,8 +1752,13 @@ static void assign(void) {
     spaces();
     assignment_rhs = cur;
     assignment_id = l->v.id;
+    if (output && !captures && !has_tasks && l->v.type >= RECORD && l->v.type < LIST)
+        field_update = (RecordUpdate){.target=assignment_id};
     Value v = expected_expr(1,l->v.type);
     assignment_rhs = NULL;
+    if (field_update.record && field_update.record == v.id && field_update.reads == 2 && !op && !more())
+        enable_reuse(field_update.flag);
+    field_update = (RecordUpdate){0};
     if (pending_update.result && pending_update.result == v.id && !op && !more()) enable_reuse(pending_update.flag);
     pending_update = (FieldWrite){0};
     if (op) {

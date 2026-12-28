@@ -1101,6 +1101,14 @@ static bool starts_field(const char *p) {
     return *p == '=' && p[1] != '=';
 }
 
+// A field may be overwritten only if the destination supplies the record
+// base and the projected list, with no other potentially aliasing reads.
+typedef struct {
+    int target, reads, input, index, replacement, record;
+    long flag;
+} RecordUpdate;
+static RecordUpdate field_update;
+
 static Value construct(void) {
     Type t = record_type();
     Record *r = &records[t-RECORD];
@@ -1142,6 +1150,9 @@ static Value construct(void) {
         else fail(24,"missing field");
     }
     emit("};\n");
+    if (field_update.replacement && base == field_update.target &&
+        field_update.index < r->size && args[field_update.index] == field_update.replacement)
+        field_update.record = out.id;
     resize(args,r->size,0,sizeof(int));
     return out;
 }
@@ -1154,6 +1165,14 @@ static Value read_field(Value v, const char *s, char *start) {
     if (i < 0) fail(24,"unknown field");
     binding_site(span(start,strlen(s)),r->fields[i].decl,false);
     Value out = {.type=r->fields[i].type,.id=++temp};
+    if (field_update.target && v.id == field_update.target) {
+        // These projections cannot borrow from the list being replaced.
+        if (out.type == INT || out.type == BOOL || out.type == FLOAT) field_update.reads--;
+        else if (out.type >= LIST && out.type < MAP && field_update.reads == 2) {
+            field_update.input = out.id;
+            field_update.index = i;
+        }
+    }
     emit("%s v%d = v%d.f%d;\n",ctype_name(out.type),out.id,v.id,i);
     return out;
 }
