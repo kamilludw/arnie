@@ -165,6 +165,23 @@ IT'S SHOWTIME
         I += 1
     TALK TO THE HAND R.XS[{index}] + R.N
 """, (list(map(str, range(32))) if shared else []) + ["64"])
+    costs["constructor"] = execute(row + """IT'S SHOWTIME
+    LIQUID METAL R = ROW(XS = list.fill(32, 0), N = 0)
+    REPEAT R.N < 32
+        R = ROW(XS = list.put(R.XS, R.N, 1), N = R.N + 1)
+    TALK TO THE HAND R.XS[0] + R.XS[31] + R.N
+    R = ROW(XS = list.put(R.XS, 0, 2), N = R.XS[0])
+    TALK TO THE HAND R.N
+    R = ROW(N = R.XS[0], XS = list.put(R.XS, 0, 3))
+    TALK TO THE HAND R.N
+""", ["34", "1", "2"])
+    costs["queue constructor"] = execute(row + """IT'S SHOWTIME
+    LIQUID METAL R = ROW(XS = priority.push(priority.new(2), 9, 0), N = 1)
+    R = ROW(XS = priority.pop(R.XS), N = R.N - 1)
+    R = ROW(N = R.N + 1, XS = priority.push(R.XS, R.N, 0))
+    TALK TO THE HAND R.XS[2] + R.N
+""", ["1"])
     print("Explicit copy bytes by (heap, shared)", costs)
-    assert costs == {"exit": 0, (False, False): 0, (False, True): 2048,
+    assert costs == {"constructor": 512, "queue constructor": 16, "exit": 0,
+                     (False, False): 0, (False, True): 2048,
                      (True, False): 16, (True, True): 16 + 32 * 40}
