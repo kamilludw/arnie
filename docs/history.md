@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.84 · Unchanged text results
+
+[Print a train ticket](./guide.html#print-a-train-ticket) with the mixed compiler or bootstrap. A replacement miss, identical search and replacement strings, unchanged trim, single-item join or full byte slice can reuse the original storage. Shorter byte slices still copy. Argument evaluation and creating the input list can still allocate.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. The calls retain their pure value semantics, evaluation order, error checks, naming and formatting. Allocation counts can fall. Public IR and independent compilation keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.84.sh "$PWD/build/arnie"`, `python3 -B tests/unchanged_text.py build/arnie` and `build/arnie run examples/text/ticket.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09984-unchanged-text-results).
+
 ## 0.99.83 · Integer shifts and wrapping
 
 [Follow a counter across the sign bit](./guide.html#follow-a-counter-across-the-sign-bit) on the mixed compiler and bootstrap. The five new pure calls accept two ints and return one int. `int.wrappingAdd`, `int.wrappingSub` and `int.wrappingMul` keep the low 64 bits. `int.shiftLeft` and `int.shiftRight` shift in zeros. A count outside 0 through 63 gives E011 when statically known and a checked failure at runtime otherwise.

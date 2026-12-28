@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE CITY = string.concat("Łó", "dź")
+    STAY HERE NAME = string.replace(string.trim(CITY), "_", " ")
+    STAY HERE LABEL = string.join([NAME], " → ")
+    STAY HERE DATA = bytes.encode(LABEL)
+    STAY HERE COPY = bytes.slice(DATA, 0, bytes.length(DATA))
+    STAY HERE STOP = string.decode(COPY)
+    WHAT IF THIS IS A DREAM STOP != NO CHANCE
+        TALK TO THE HAND STOP
+    TALK TO THE HAND string.join([LABEL, "Kutno"], " → ")
+    TALK TO THE HAND CITY
