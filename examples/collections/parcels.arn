@@ -1,0 +1,7 @@
+LEARN IT WELL ZONE(PARCEL: string) string
+    TAKE IT BACK string.cut(PARCEL, " ")[0]
+
+IT'S SHOWTIME
+    STAY HERE PARCELS = ["East 9", "West 6", "East 2", "West 1"]
+    REPEAT PARCEL in PARCELS.sortby(ZONE)
+        TALK TO THE HAND PARCEL

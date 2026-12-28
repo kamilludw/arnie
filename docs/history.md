@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.78 · Adaptive sorting
+
+[Group parcels by zone](./guide.html#group-parcels-by-zone) with the mixed compiler or bootstrap. Stable `sortby` can share an ordered list or reverse strictly decreasing keys without merge scratch. Mixed inputs use at most half a list of scratch entries. Every sort still stores the keys, and a later update to shared storage can copy the list. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, selector order, purity, errors and ownership rules are unchanged. Public IR and independent builds still omit this operation.
+
+Run `make`, `sh tests/milestones/0.99.78.sh "$PWD/build/arnie"`, `python3 -B tests/adaptive_sort.py build/arnie` and `build/arnie run examples/collections/parcels.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09978-adaptive-sorting).
+
 ## 0.99.77 · Slice iteration
 
 [Number a batch of postcards](./guide.html#number-a-batch-of-postcards) with the mixed compiler or bootstrap. A bounded list slice ending a loop header can use the original storage. The loop fixes both bounds before the first visit and numbers items from zero. It can retain the whole source until exit. Intermediate slices can still copy. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, evaluation order, purity, errors and ownership rules are unchanged. Public IR and independent builds keep their existing subsets.

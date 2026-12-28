@@ -1,0 +1,4 @@
+East 9
+East 2
+West 6
+West 1

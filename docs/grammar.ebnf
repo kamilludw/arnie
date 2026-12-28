@@ -296,6 +296,7 @@ unary       = ( "!" | "-" ), unary | postfix ;
 
 (* Native scalar list stages reuse postfix calls and callback arguments.
    sortby and lowerbound take a pure int or string key function.
+   Stable adaptive sorting uses the same callback argument syntax.
    The lowerbound target must match the result type. *)
 (* Adjacent list stages can share a loop without a source annotation. *)
 listStage   = ".", ( ( "filter" | "map" | "sortby" ), "(", callbackArgument, ")"
