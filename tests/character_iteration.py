@@ -89,7 +89,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert invoke("fmt", "--stdout") == formatted
     code = invoke("emit-c")
     assert invoke("emit-c") == code
-    subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined", "-DARNIE_ARC_STATS",
+    subprocess.run(["cc", "-std=c17", "-Werror=unused-variable", "-fsanitize=address,undefined", "-DARNIE_ARC_STATS",
                     "-fno-sanitize-recover=all", "-x", "c", "-", "-o", exe],
                    input=code, check=True)
     p = subprocess.run([exe], capture_output=True, timeout=30, check=True)
