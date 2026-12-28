@@ -115,19 +115,37 @@ IT'S SHOWTIME
     TALK TO THE HAND READ({literal(text)}) == NO CHANCE
 """
         expected.extend([issue, "AFFIRMATIVE"])
-    code = generate(compiler, path, source)
+    schema = ''.join(f"WHAT'S IN THIS ROW{i}\n    X: ROW{i+1}\n\n" for i in range(63))
+    text = '{"X":'*64 + '"ok"' + '}'*64
+    schema += """WHAT'S IN THIS ROW63
+    X: string
+
+"""
+    entry = f"""    STAY HERE DEEP = string.jsonDecode({literal(text)}, ROW0)
+    WHAT IF THIS IS A DREAM DEEP != NO CHANCE
+        STAY HERE S = string.jsonWrite(DEEP)
+        WHAT IF THIS IS A DREAM S != NO CHANCE
+            TALK TO THE HAND S == {literal(text)}
+"""
+    expected.append("AFFIRMATIVE")
+    code = generate(compiler, path, schema + source + entry)
+    marker = b"static String *jsonToken(JsonReader *r, const char *data, size_t size) {"
+    assert code.count(marker) == 1
+    code = code.replace(marker, marker + b' fputc(84,stderr);')
     exe = path.with_suffix("")
     sp.run(["cc", "-std=c17", "-DARNIE_ARC_STATS", "-fsanitize=address,undefined",
             "-fno-sanitize-recover=all", "-x", "c", "-", "-o", exe], input=code, check=True)
     p = sp.run([exe], capture_output=True, text=True, check=True)
     assert p.stdout.splitlines() == expected and " live=0 live_bytes=0 " in p.stderr, p
+    return p.stderr.index("ARC allocations=")
 
 
 if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as tmp:
         path = Path(tmp) / "main.arn"
         compiler = sys.argv[1]
-        semantics(compiler, path)
+        calls = semantics(compiler, path)
+        assert calls == 0, calls
         rows = [probe(compiler, path, strings) for strings in (False, True)]
         print("128 fields (requests, peak bytes)", rows)
         # Leave headroom below the original 543/1055 requests and 21626/22820 bytes.

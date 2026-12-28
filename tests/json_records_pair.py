@@ -12,8 +12,9 @@ if len(sys.argv) != 3:
     sys.exit("usage: json_records_pair.py BASELINE CANDIDATE")
 with tempfile.TemporaryDirectory() as tmp:
     path = Path(tmp) / "main.arn"
-    for compiler in sys.argv[1:]:
-        semantics(compiler, path)
+    calls = [semantics(c, path) for c in sys.argv[1:]]
+    print("token calls", calls)
+    assert calls[0] > 0 and calls[1] == 0, calls
     for strings in (False, True):
         rows = [probe(c, path, strings) for c in sys.argv[1:]]
         print("strings" if strings else "integers", "(requests, peak bytes)", rows)
