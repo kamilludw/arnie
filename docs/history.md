@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.95 · Append and retain call overhead
+
+[Keep the original route](./guide.html#keep-the-original-route) while appending stops. The mixed compiler and bootstrap can fill a spare slot directly when assigning an append back to the same list. Only the final release traverses and destroys the storage. Shared snapshots still use atomic reservations in parallel programs.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Growth and copies still check size and allocation failures. A shorter prefix can require a copy even with one owner. No call count or runtime bound is guaranteed. Public IR and independent builds keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.95.sh "$PWD/build/arnie"`, `python3 -B tests/append_calls.py build/arnie` and `build/arnie run examples/collections/route_copy.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09995-append-and-retain-call-overhead).
+
 ## 0.99.94 · Small allocation costs
 
 [Print gate labels](./guide.html#print-gate-labels) with the mixed compiler or bootstrap. After final release, the native runtime can reuse exact-size blocks for short strings, list headers and initial map keys. Each active entry or task worker call can retain up to 4,356 requested bytes plus its pointer slots until return.

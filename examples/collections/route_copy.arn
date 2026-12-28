@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE DEPOT = string.concat("Gate ", "9")
+    LIQUID METAL ROUTE = [DEPOT]
+    STAY HERE ORIGINAL = ROUTE
+    ROUTE = list.append(ROUTE, "Market")
+    ROUTE = list.append(ROUTE, ROUTE[0])
+    TALK TO THE HAND string.join(ORIGINAL, " -> ")
+    TALK TO THE HAND string.join(ROUTE, " -> ")
