@@ -49,21 +49,27 @@ static size_t *match_table(String *s, String *sep, int last) {
     return prefix;
 }
 
-// Only bounded patterns use this path. Skip missing first and last bytes
-// independently so a common prefix or suffix need not force a full compare.
+// On a mismatch at j, every later start needs sep[j] at that same
+// displacement. Limit probes when those bytes are densely interleaved.
 static size_t match_short(String *s, String *sep, size_t from) {
-    size_t tail = sep->length-1, limit = s->length-tail;
-    while (from < limit) {
-        const char *p = memchr(s->bytes+from,sep->bytes[0],limit-from);
-        if (!p) break;
-        from = (size_t)(p-s->bytes);
-        if (!tail) return from;
-        const char *end = memchr(p+tail,sep->bytes[tail],limit-from);
-        if (!end) break;
-        from = (size_t)(end-s->bytes)-tail;
-        if (!memcmp(s->bytes+from,sep->bytes,tail)) return from;
-        ++from;
+    size_t n = sep->length;
+    if (n == 1) {
+        const char *p = memchr(s->bytes+from,sep->bytes[0],s->length-from);
+        return p ? (size_t)(p-s->bytes) : SIZE_MAX;
     }
+    size_t limit = s->length-n+1;
+    for (int probes=0; probes<4 && from<limit; ++probes) {
+        size_t j = 0;
+        while (j<n && s->bytes[from+j] == sep->bytes[j]) ++j;
+        if (j == n) return from;
+        ++from;
+        const char *p = memchr(s->bytes+from+j,sep->bytes[j],limit-from);
+        if (!p) return SIZE_MAX;
+        from = (size_t)(p-s->bytes)-j;
+    }
+    // Each comparison examines at most SHORT_PATTERN bytes.
+    for (; from<limit; ++from)
+        if (!memcmp(s->bytes+from,sep->bytes,n)) return from;
     return SIZE_MAX;
 }
 
