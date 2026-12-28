@@ -907,6 +907,89 @@ static Function *byte_reader(void) {
 
 static const char shift_error[] = "shift count must be in 0..63";
 
+// Inspect checked arguments only. Parentheses are transparent, interpolation
+// and every other expression keep their ordinary runtime calls.
+static bool split_literal(Span at, unsigned char *bytes, size_t *length) {
+    const char *p = line+(at.start-line_start), *end = p+(at.end-at.start);
+    while (p < end && (*p == '(' || *p == ' ')) ++p;
+    if (p == end || *p++ != '"') return false;
+    size_t n = 0;
+    while (p < end && *p != '"') {
+        if (*p == '{') return false;
+        unsigned char c = *p++;
+        if (c == '\\') c = (unsigned char)literal_decode(*p++);
+        bytes[n++] = c;
+    }
+    if (p == end) return false;
+    ++p;
+    while (p < end && (*p == ')' || *p == ' ')) ++p;
+    *length = n;
+    return p == end;
+}
+
+static void split_field(const unsigned char *s, size_t lo, size_t hi) {
+    emit("{0,\"");
+    for (size_t i=lo; i<hi; ++i) emit("\\%03o",(unsigned)s[i]);
+    emit("\",%zu},\n",hi-lo);
+}
+
+static bool constant_split(Value v, Value text, Value separator) {
+    size_t width = text.at.end-text.at.start;
+    size_t total = width + (separator.at.end-separator.at.start);
+    // Scratch is bounded by the logical line. If it cannot fit, use the
+    // runtime path without changing which programs the compiler accepts.
+    if (total > STORAGE_BYTES-used_bytes) return false;
+    unsigned char *s = resize(NULL,0,(int)total,1), *q = s+width;
+    size_t n, m;
+    if (!split_literal(text.at,s,&n) || !split_literal(separator.at,q,&m) ||
+        m > (STORAGE_BYTES-used_bytes)/sizeof(size_t)) {
+        resize(s,(int)total,0,1);
+        return false;
+    }
+    emit("(void)v%d; (void)v%d;\n",text.id,separator.id);
+    size_t count = 0;
+    if (n || m) {
+        emit("static String fields%d[] = {\n",v.id);
+        size_t lo = 0;
+        if (!m) {
+            while (lo < n) {
+                size_t hi = lo+1;
+                while (hi < n && (s[hi]&192) == 128) ++hi;
+                split_field(s,lo,hi);
+                ++count;
+                lo = hi;
+            }
+        } else {
+            // KMP failure links preserve linear matching on long, periodic inputs.
+            size_t *prefix = resize(NULL,0,(int)m,sizeof *prefix);
+            for (size_t i=1, j=0; i<m; ++i) {
+                while (j && q[i] != q[j]) j = prefix[j-1];
+                prefix[i] = j += q[i] == q[j];
+            }
+            for (size_t i=0, j=0; i<n; ++i) {
+                while (j && s[i] != q[j]) j = prefix[j-1];
+                j += s[i] == q[j];
+                if (j != m) continue;
+                split_field(s,lo,i+1-m);
+                ++count;
+                lo = i+1;
+                j = 0;
+            }
+            resize(prefix,(int)m,0,sizeof *prefix);
+            split_field(s,lo,n);
+            ++count;
+        }
+        emit("};\nstatic String *const items%d[] = {\n",v.id);
+        for (size_t i=0; i<count; ++i) emit("&fields%d[%zu],\n",v.id,i);
+        emit("};\nstatic Storage store%d = {0,%zu,%zu,sizeof items%d[0],%d,0,0,(unsigned char *)items%d};\n",
+             v.id,count,count,v.id,STR,v.id);
+        emit("List v%d = {&store%d,%zu};\n",v.id,v.id,count);
+    } else emit("List v%d = {0};\n",v.id);
+    resize(s,(int)total,0,1);
+    temporary(v);
+    return true;
+}
+
 static Value builtin(Type scope, char *start) {
     typedef struct {
         Type scope;
@@ -1093,6 +1176,8 @@ static Value builtin(Type scope, char *start) {
         diagnostic(11,args[1].at,none,shift_error);
     Value v = {.type=op->result,.id=++temp};
     Span site = expression(start);
+    if (output && scope == STR && !strcmp(op->name,"split") && constant_split(v,args[0],args[1]))
+        return v;
     if (vetting && scope == STR && !strcmp(op->name,"concat") &&
         (empty_literal(args[0].at) || empty_literal(args[1].at)))
         advise(site,"V003: concatenating an empty string, use the other operand");
