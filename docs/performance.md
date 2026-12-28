@@ -30,6 +30,45 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.88 Search from an offset
+
+For [search from an offset](./history.html#09988--search-from-an-offset), extract v0.99.87 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.88.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.88.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The tag reports E019. Both new drivers find the second a in aba at absolute byte offset 2 when starting at 1.
+
+Run `python3 -B tests/search_from.py build/arnie` and `python3 -B tests/search_from_pair.py build/arnie`. Repeat with build/bootstrap. Generated programs under address and undefined behavior sanitizers matched a Python byte oracle, including overlapping matches, non-UTF-8 bytes, starts inside a scalar, empty patterns and invalid positions. The tests check argument order, optional guards, diagnostic codes, formatter stability, cumulative allocation and zero live ARC bytes.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/search_from_pair.py build/base/build/arnie build/arnie`. The tag searches slices and adds each slice origin. The candidate passes the origin directly to `bytes.searchFrom`. Each 32-byte block contains 31 copies of a and a final b. Each needle matches the last one or 17 bytes of every block. Both release programs print every absolute offset, advance by the pattern length and must match expected stdout with empty stderr. The 17-byte candidate also probes four invalid or undersized starts after the scan.
+
+Cumulative generated C malloc calls and requested bytes in separate instrumented runs, including ARC headers and pattern tables. These counts exclude process and system library allocations.
+
+| Pattern bytes | Matches | 0.99.87 calls | 0.99.87 bytes | 0.99.88 calls | 0.99.88 bytes |
+|---:|---:|---:|---:|---:|---:|
+| 1 | 512 | 511 | 4,223,415 | 0 | 0 |
+| 1 | 1,024 | 1,023 | 16,835,511 | 0 | 0 |
+| 17 | 512 | 1,023 | 4,293,047 | 512 | 69,632 |
+| 17 | 1,024 | 2,047 | 16,974,775 | 1,024 | 139,264 |
+
+Each old scan shares the first full slice and copies progressively shorter suffixes. New scans allocate no slices. A fitting 17-byte pattern still needs a fresh 136-byte table per call on this host. Total matching steps for this case stayed within twice the input bytes plus twice the sum of the pattern lengths across successful calls. Overlapping searches can revisit bytes.
+
+Median ± MAD in milliseconds after warmup over nine alternating pairs at e0b95d2a on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.87 | 0.99.88 |
+|---|---:|---:|
+| Check 500 | 1.9833 ± 0.0578 | 2.0392 ± 0.1166 |
+| Check 1,000 | 2.3394 ± 0.0193 | 2.2696 ± 0.1173 |
+| Check 2,000 | 2.8993 ± 0.1268 | 2.8330 ± 0.0561 |
+| Check 4,000 | 4.1384 ± 0.1079 | 4.1514 ± 0.1046 |
+| Format 4,000 | 12.2383 ± 0.1286 | 12.4172 ± 0.2045 |
+| Native build | 35.9981 ± 0.2228 | 36.2500 ± 0.5016 |
+| Integer runtime | 9.7371 ± 0.1568 | 9.6613 ± 0.0743 |
+| 1 byte, 512 matches | 1.5372 ± 0.0430 | 1.5982 ± 0.1596 |
+| 1 byte, 1,024 matches | 1.6856 ± 0.1172 | 1.5435 ± 0.0778 |
+| 17 bytes, 512 matches | 1.6979 ± 0.1166 | 1.6250 ± 0.0813 |
+| 17 bytes, 1,024 matches | 1.7244 ± 0.0682 | 1.5972 ± 0.1095 |
+
+Neither benchmark flagged a regression. The smaller one-byte median rose slightly. Startup, printing and host load contribute to these short runs, so the timings do not establish a general speedup. The check doubling ratio changed from 1.427 to 1.465. Both compilers measured 1,962,904 bytes. Generated C for the integer workload measured 11,940 bytes and the executable 33,544 bytes on both. Peak RSS stayed at 2,932,736 bytes for the largest check and 1,458,176 for the integer program.
+
+Monotonic elapsed seconds with `caffeinate -i` were 512.001 for tagged verification, 478.601 for candidate `make sanitize`, 424.883 for candidate `make verify`, 6.007 for `python3 tools/release.py --gate`, 2.166 for the standard benchmark and 3.482 for the paired scan harness. Each full suite passed 78 unit tests and emitted the same three existing probe.c warnings about redefining memcpy. The profile comparison passed 334 programs and 20 rejections on the candidate, adding the separator example. Suite runs had different host loads and are single observations.
+
 ## 0.99.87 Byte and text search
 
 For [byte and text search](./history.html#09987--byte-and-text-search), extract v0.99.86 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.87.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.87.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both versions reported two misses correctly. For two 16-byte inputs the tag called memcmp 32 times and the candidate made zero calls.
