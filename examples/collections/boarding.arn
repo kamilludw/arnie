@@ -1,0 +1,15 @@
+WHAT'S IN THIS BOARD
+    GATES: [string]
+    WAITING: [int]
+    CHANGES: int
+
+IT'S SHOWTIME
+    LIQUID METAL B = BOARD(GATES = ["A2", "B4"], WAITING = priority.new(2), CHANGES = 0)
+    B = BOARD(B, WAITING = priority.push(B.WAITING, 1, 0))
+    B = BOARD(B, GATES = list.put(B.GATES, 1, "C3"), CHANGES = B.CHANGES + 1)
+    STAY HERE NEXT = priority.peek(B.WAITING)
+    WHAT IF THIS IS A DREAM NEXT != NO CHANCE
+        TALK TO THE HAND B.GATES[NEXT]
+        B = BOARD(B, WAITING = priority.pop(B.WAITING))
+    TALK TO THE HAND B.CHANGES
+    TALK TO THE HAND priority.length(B.WAITING)

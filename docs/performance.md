@@ -30,6 +30,26 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.74 Record field updates
+
+For [record field updates](./history.html#09974--record-field-updates), extract v0.99.73 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.74.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.74.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 10. Replacing the first integer and a scalar sibling copied 16 list bytes on the tag and zero on the candidate.
+
+Run `python3 -B tests/record_field_updates.py build/arnie` and repeat with build/bootstrap. Both drivers matched. The tagged compiler prints the previous counts before the cost assertion fails. Each loop replaces the last of eight integers or pops and pushes a one-entry queue 32 times. The shared cases keep each previous record through the update. The full constructor replaces each of 32 integers once, then borrows the old list before and after the replacement in two separate assignments. The full queue constructor pops once and pushes once. The exit case replaces a managed string before the next field exits.
+
+| Explicit list storage copies in bytes | 0.99.73 | 0.99.74 |
+|---|---:|---:|
+| Private list | 2,048 | 0 |
+| Shared list | 2,048 | 2,048 |
+| Private queue | 1,808 | 16 |
+| Shared queue | 1,808 | 1,296 |
+| Full list constructor | 8,704 | 512 |
+| Full queue constructor | 72 | 16 |
+| Early exit | 8 | 0 |
+
+The counter includes queue setup and excludes allocator moves and new slots. Shared pops copy the old queue, leaving the following push a private buffer. Generated C runs under ASan and UBSan. The tests check zero live ARC bytes, threaded and inline task sharing, earlier and later reads, aliases, nested fields, exact fault spans, diagnostics, formatting and repeatable emission.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/record_field_pair.py build/base/build/arnie build/arnie`. The additional release workloads replace all 8,192 slots of a list and push then pop 8,192 queue entries. Each update to the list and each push also increments a sibling counter. The programs check the sum of the list and an order-sensitive queue checksum against independent Python calculations and require empty stderr.
+
 ## 0.99.73 Nested collection updates
 
 For [nested collection updates](./history.html#09973--nested-collection-updates), extract v0.99.72 under build/base and run `make verify` there. Run `make` in the candidate. Run `sh tests/milestones/0.99.73.sh "$PWD/build/base/build/arnie"` and repeat with "$PWD/build/arnie". Both programs printed 9. The nested list.put calls copied 32 bytes on the tag and 16 on the candidate. The first replacement preserves the original list and the second reuses the temporary.

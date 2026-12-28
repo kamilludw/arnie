@@ -414,6 +414,12 @@ In `src/interfaces.h`, `validate_interfaces` rejects an implementation that adds
 
 When a file contains TRUST ME, collect interface names and explicit receiver pairs after concrete layouts. Emit a tagged union per interface. Collect signatures before checking bodies, including an implicit immutable first parameter for each implementation. Validate the full method set before generating dispatch functions. Known receivers use the concrete function directly. An interface parameter uses a switch on the stored tag to call the same function with the active union member. The union lives by value. ARC visits only the active receiver and uses the existing call and scope cleanup rules. Lookups scan implementation blocks, so dispatch generation and validation can cost more with many implementations.
 
+## Record field updates
+
+For a whole-record assignment, the native emitter counts reads of the target local, excluding direct numeric and boolean projections. It permits a single list projection and an optional use of the target as the constructor base. It records the projection ID and field index, emits a disabled reuse flag for list.put, priority.push or priority.pop and checks that the result replaces that same field. Only assignment of the completed constructor enables the flag. Another read of the list, a whole-record borrow or a nested field access prevents this optimization. This also protects an earlier replacement that borrowed an element whose storage could otherwise be freed.
+
+The runtime still requires a single storage owner and enough queue capacity. A saved record or two fields sharing storage can force a copy. Task programs retain their existing projection pins. The source record and returned list each keep their normal ownership until statement cleanup, including an exit from a later replacement. No field is cleared during expression evaluation.
+
 ## Nested collection updates
 
 The native emitter records a one-based cleanup slot on the result of list.append, list.put, map.put, set.add, priority.push and priority.pop. Binding a local clears this marker. A directly enclosing update keeps the first argument alive through later arguments, bounds checks and the runtime call. Once the call returns an owner, src/arc.h releases the previous temporary and redirects its cleanup slot to the result. This also balances a duplicate set insertion or an unchanged queue. Runtime reference counts still protect shared inputs.

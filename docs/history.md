@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.74 · Record field updates
+
+[Change a boarding gate](./guide.html#change-a-boarding-gate) with the mixed compiler or bootstrap. Whole-record assignments with or without a constructor base can reuse storage for list.put, priority.push and priority.pop on a direct field. Shared storage, nested fields, additional reads and queue growth can still require copies. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, evaluation order, purity, error checks and ownership rules are unchanged. Public IR and independent builds keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.74.sh "$PWD/build/arnie"`, `python3 -B tests/record_field_updates.py build/arnie` and `build/arnie run examples/collections/boarding.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09974-record-field-updates).
+
 ## 0.99.73 · Nested collection updates
 
 [Change a route in two steps](./guide.html#change-a-route-in-two-steps) with the mixed compiler or bootstrap. Nested list.append, list.put, map.put, set.add, priority.push and priority.pop can reuse a temporary between calls. Shared inputs, growth and later reads of the destination can still require copies. The [native compatibility proposal](./spec.html#release-candidate-one), purity, evaluation order, fault locations, ownership, naming and formatting are unchanged. Public IR and independent builds keep their existing subsets.
