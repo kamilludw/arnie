@@ -1,4 +1,5 @@
 """Compare direct loops with stored collections and check snapshot lifetimes."""
+import json
 from pathlib import Path
 import subprocess
 import sys
@@ -117,6 +118,20 @@ IT'S SHOWTIME
     TALK TO THE HAND BAD()
 """)
     invoke("check", error="E018")
+    source.write_text(r"""LEARN IT WELL SCORE(S: string) int
+    LIQUID METAL TOTAL = 0
+    REPEAT CH in string.split(S, "")
+        REPEAT CP in string.codePoints(CH)
+            TOTAL += CP
+    TAKE IT BACK TOTAL
+
+COME OVER AND FIND OUT "mixed"
+    NO FEAR SCORE("é😀\0") == 129382
+""")
+    result = subprocess.run([sys.argv[1], "test", source, "--coverage"], capture_output=True,
+                            timeout=30, check=True)
+    assert not result.stderr
+    assert json.loads(result.stdout)["coverage"]["branches"] == {"covered": 4, "total": 4}
     # Even repeatable literal sites need no permanent field array.
     source.write_text("""LEARN IT WELL PICK() string
     REPEAT X in string.split("é😀", "")
