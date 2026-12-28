@@ -126,6 +126,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.90.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.90.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/buffered_readers.py build/arnie
+	python3 -B tests/buffered_readers.py build/bootstrap
+	build/arnie fmt examples/streams/station.arn --check
+	build/arnie run examples/streams/station.arn | cmp - tests/output/station.txt
+	build/bootstrap run examples/streams/station.arn | cmp - tests/output/station.txt
 	sh tests/milestones/0.99.89.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.89.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/regex_first.py build/arnie

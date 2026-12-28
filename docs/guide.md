@@ -247,7 +247,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.89 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.90 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -260,12 +260,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.88 | tar -xf - -C "$previous"
+git archive v0.99.89 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.89, installs 0.99.88 and checks that an install over the occupied name fails. It then removes 0.99.88, installs 0.99.89, checks that the compiler refuses to overwrite itself and restores 0.99.88. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.90, installs 0.99.89 and checks that an install over the occupied name fails. It then removes 0.99.89, installs 0.99.90, checks that the compiler refuses to overwrite itself and restores 0.99.89. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -318,16 +318,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.89). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.90). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.89.tar.gz alongside provenance-0.99.89.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.90.tar.gz alongside provenance-0.99.90.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.89.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.90.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.89.json
+build/arnie provenance . --verify ../provenance-0.99.90.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -335,8 +335,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.89.json
-build/arnie provenance . --verify ../provenance-0.99.89.json
+build/arnie provenance . > ../provenance-0.99.90.json
+build/arnie provenance . --verify ../provenance-0.99.90.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -348,7 +348,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.89.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.90.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -3321,6 +3321,36 @@ To copy the following payload, call `ioCopy(R, W, LIMIT)` before closing the rea
 
 Go’s [ReadFull](https://pkg.go.dev/io#ReadFull) uses a caller buffer and reports EOF or ErrUnexpectedEOF with a count. Arnie returns owned bytes and a presence flag on success. Unlike Go’s [CopyN](https://pkg.go.dev/io#CopyN), ioCopy takes the reader first and accepts early EOF as success. Both Arnie calls use file handles and retry positive short transfers.
 
+## Read a station list
+
+Run `build/arnie run examples/streams/station.arn` from the repository root. It prints `Łódź, Central`. The station name contains a comma, so the CSV file quotes the whole field.
+
+```text
+DO IT LEARN IT WELL FIRST_STATION() string
+    STAY HERE R, OPEN = ioReader("examples/streams/stations.csv")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK "Open failed"
+    STAY HERE HEADER, PRESENT, FIRST = ioReadLine(R, 64)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TAKE IT BACK "Header failed"
+    WHAT IF THIS IS A DREAM PRESENT == NEGATIVE || HEADER != bytes.encode("station,zone")
+        TAKE IT BACK "Unexpected header"
+    STAY HERE ROW, SECOND = ioCsvRead(R)
+    STAY HERE CLOSED = ioClose(R)
+    WHAT IF THIS IS A DREAM SECOND != NO CHANCE
+        TAKE IT BACK "Read failed"
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK "Close failed"
+    WHAT IF THIS IS A DREAM list.length(ROW) != 2
+        TAKE IT BACK "Expected two fields"
+    TAKE IT BACK ROW[0]
+
+IT'S SHOWTIME
+    TALK TO THE HAND FIRST_STATION()
+```
+
+The first call checks the header as raw bytes. The next call starts at the first station, even when both lines arrived together. The CSV reader handles quotes and UTF-8 across buffer boundaries. The returned fields remain valid after close.
+
 ## Read a bounded line
 
 Run `build/arnie run examples/streams/lines.arn` from the repository root. It prints 12 for the first line, excluding the newline. A blank line gives 0, EOF gives −2 and an error gives −1.
@@ -3939,6 +3969,8 @@ IT'S SHOWTIME
 Add a semicolon after the closing quote. At E003, preview **Remove trailing semicolon**. Only that character should disappear. Accept the edit and save. The diagnostic clears and the action disappears. Run `build/arnie run examples/fixes.arn` to print 😀. To replay the exchange, run `sh tests/milestones/0.78.0.sh "$PWD/build/arnie"`.
 
 ## Current limits
+
+When you [read a station list](#read-a-station-list), the line limit applies to the header alone. A line can hold at most 65,536 payload bytes. A CSV record must fit in memory and can span several lines. Reading from a pipe can block until the reader has enough input to recognize a complete record or reaches EOF.
 
 When you [report a stock change](#report-a-stock-change), the calculation must fit a signed 64-bit integer. All values from −9223372036854775808 to 9223372036854775807 fit in at most 20 decimal characters including the sign. Interpolation and conversion can still allocate result strings. Use `string.fromIntBase` for other bases.
 

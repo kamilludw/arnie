@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Buffered readers
+
+The native mixed compiler and bootstrap emit `ioReadByte` from src/streams.h for line, CSV, JSON and XML reads. Each file handle owns its FILE. Pure worker tasks cannot do I/O and parallel HTTP handlers have thread-local stream stacks. This lets the reader use `getc_unlocked` on its private stream. Darwin expands the buffered path to a count check and a byte load with cursor advancement. Stdio still refills an exhausted buffer and reports EOF and errors.
+
+Using the existing stdio buffer keeps `ungetc` lookahead, chunk reads and codecs on the same cursor. A pipe can supply a short prefix without waiting to fill another buffer. The runtime still counts consumed bytes, checks offset overflow and latches transfer failures. No new stream storage or cleanup is needed.
+
 ## Integer formatting
 
 The C emitter and public IR use `decimal` in src/strings.h. The caller supplies 21 bytes. Converting a negative value to uint64_t and subtracting it from unsigned zero gives its magnitude even for −2⁶³. The helper writes a terminator at index 20, then fills digits backwards at least once, followed by a minus sign if needed. At most 19 digits and one sign fit before the terminator.

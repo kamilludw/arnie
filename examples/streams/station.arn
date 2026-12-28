@@ -1,0 +1,21 @@
+DO IT LEARN IT WELL FIRST_STATION() string
+    STAY HERE R, OPEN = ioReader("examples/streams/stations.csv")
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK "Open failed"
+    STAY HERE HEADER, PRESENT, FIRST = ioReadLine(R, 64)
+    WHAT IF THIS IS A DREAM FIRST != NO CHANCE
+        TAKE IT BACK "Header failed"
+    WHAT IF THIS IS A DREAM PRESENT == NEGATIVE || HEADER != bytes.encode("station,zone")
+        TAKE IT BACK "Unexpected header"
+    STAY HERE ROW, SECOND = ioCsvRead(R)
+    STAY HERE CLOSED = ioClose(R)
+    WHAT IF THIS IS A DREAM SECOND != NO CHANCE
+        TAKE IT BACK "Read failed"
+    WHAT IF THIS IS A DREAM CLOSED != NO CHANCE
+        TAKE IT BACK "Close failed"
+    WHAT IF THIS IS A DREAM list.length(ROW) != 2
+        TAKE IT BACK "Expected two fields"
+    TAKE IT BACK ROW[0]
+
+IT'S SHOWTIME
+    TALK TO THE HAND FIRST_STATION()

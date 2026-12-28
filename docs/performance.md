@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.90 Buffered readers
+
+For [buffered readers](./history.html#09990--buffered-readers), extract v0.99.89 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.90.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.90.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers return the same eight bytes before LF. The generated program called locking fgetc nine times on the tag and zero times on the candidate.
+
+Run `python3 -B tests/buffered_readers.py build/arnie` and repeat with build/bootstrap. A single input mixes a binary header, multiline CSV with doubled quotes, escaped JSON, numeric lookahead, a byte read and XML with entities. The probes use stdio buffer sizes 1, 2, 3, 4, 7, 16 and 128 bytes. A pipe test waits for each response before sending the next record. The tag made 84 fgetc calls per run and the candidate made zero. Both produced the expected values and offsets under address and undefined behavior sanitizers with zero live ARC bytes. Four fixtures inject transfer failures partway through records and check Read through close.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/buffered_readers_pair.py build/base/build/arnie build/arnie`. Each additional release program reads 2,048 records with 1,024 copies of a per record. Lines end with CRLF. CSV includes an escaped quote and a second field. JSON strings end in a Unicode escape. The XML document contains empty elements with an escaped ampersand in each attribute. Each program checks every value, the final count, byte offset and close status. The harness requires exact stdout and empty stderr.
+
 ## 0.99.89 Single regex match
 
 For [single regex match](./history.html#09989--single-regex-match), extract v0.99.88 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.89.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.89.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both versions return [0, 1] for the first a in abcdefgh. The tag decodes the pattern and all eight input scalars. The candidate decodes the pattern and two input scalars including lookahead.

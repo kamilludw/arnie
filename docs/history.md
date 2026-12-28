@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.90 · Buffered readers
+
+[Read a station list](./guide.html#read-a-station-list) with a line read followed by a CSV read. The mixed compiler and bootstrap now consume buffered bytes without locking each byte separately. Line, CSV, JSON and XML reads share the same cursor with byte reads.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Existing limits, lookahead, offsets, guarded errors and ownership still apply. Pipes can block while a record is incomplete. Public IR and the independent compiler retain their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.90.sh "$PWD/build/arnie"`, `python3 -B tests/buffered_readers.py build/arnie` and `build/arnie run examples/streams/station.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09990-buffered-readers).
+
 ## 0.99.89 · Single regex match
 
 [Find the first gate](./guide.html#find-the-first-gate) with `string.regex`. The mixed compiler and bootstrap now scan forward as for `string.regexAll` with a limit of one. They can stop before the end of the input. A miss or a competing longer match can still require the full scan.

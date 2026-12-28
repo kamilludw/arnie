@@ -1,6 +1,7 @@
 (* Arnie 0.1 draft. ISO-style EBNF. See spec for lexical tokens and constraints.
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
+(* Buffered readers use the existing effectful calls and guarded result bindings. *)
 (* A single regex search keeps its two arguments. Only regexAll takes a limit. *)
 (* Byte and text search retain the existing qualified built-in call syntax. *)
 (* Integer formatting uses the existing string.fromInt, interpolation and print syntax. *)
