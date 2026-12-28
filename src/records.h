@@ -780,6 +780,9 @@ static void collect_records(void) {
     emit("%s",
 #include "../build/bytes.inc"
     );
+    if (has_short_bytes || has_text || has_graphemes || has_json) emit("%s",
+#include "../build/short_strings.inc"
+    );
     if (has_random) emit("%s",
 #include "../build/random.inc"
     );
