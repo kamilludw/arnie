@@ -30,6 +30,29 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.83 Integer shifts and wrapping
+
+For [integer shifts and wrapping](./history.html#09983--integer-shifts-and-wrapping), extract v0.99.82 into build/base and run `make verify` there. Run `make` in the candidate checkout. Run `sh tests/milestones/0.99.83.sh "$PWD/build/base/build/arnie"` and repeat with "$PWD/build/arnie". Both tagged drivers rejected `int.shiftRight(-1, 1)` with E019 at 2:22. Both candidate drivers printed 9223372036854775807.
+
+Run `python3 -B tests/integer_shifts.py build/arnie` and `python3 -B tests/handler_traps.py build/arnie` and repeat with build/bootstrap. The integer test compares five operations on 576 input triples against Python integers reduced to signed 64-bit results. It covers every legal count and both signed limits, checks argument order and diagnostics, and runs optimized emitted C with address and undefined behavior sanitizers. Nine consecutive failed shifts in live handlers produced nine HTTP 500 responses. The next request succeeded and ARC reported no live allocations.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/integer_pair.py build/base/build/arnie build/arnie`. The extra workload computes two million steps using all five calls on the candidate. The tag uses checked arithmetic and rotations with masking. Keeping the state below 2³² makes the two expressions equivalent without overflow. Both release executables returned the Python result 994434341 with empty stderr on every run. Median ± MAD in milliseconds over nine alternating pairs after warmup at ac5dc65f on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.82 | 0.99.83 |
+|---|---:|---:|
+| Check 500 | 1.9533 ± 0.0739 | 2.0172 ± 0.0584 |
+| Check 1,000 | 2.2868 ± 0.0455 | 2.2515 ± 0.1265 |
+| Check 2,000 | 2.8392 ± 0.0491 | 2.9132 ± 0.0979 |
+| Check 4,000 | 4.1625 ± 0.0350 | 4.1640 ± 0.1030 |
+| Format 4,000 | 12.4552 ± 0.0486 | 12.4655 ± 0.0747 |
+| Native build | 34.3188 ± 0.2575 | 34.6383 ± 0.3970 |
+| Integer runtime | 9.6438 ± 0.1072 | 9.6184 ± 0.0923 |
+| Bounded recurrence | 3.8825 ± 0.6309 | 4.3697 ± 0.8878 |
+
+Neither comparison raised a timing warning. The bounded recurrence includes process startup and uses fixed shift counts. The sample ranges overlap, and these timings do not establish a speed difference or measure trap costs. The standard kernel uses ordinary arithmetic. Both compilers generated 12,229 C bytes and 33,432-byte executables. Peak RSS for 4,000 bindings was 2,867,200 bytes on both. Runtime peak RSS changed from 1,474,560 to 1,458,176 bytes. The candidate’s last doubling ratio was 1.429.
+
+Monotonic elapsed times were 398.96 s for tagged verification, 553.59 s for `make sanitize`, 493.58 s for the following `make verify`, 2.44 s for the seven new test-recent checks measured separately, 147.44 s for standalone `make test-history`, 2.15 s for `make bench` and 0.74 s for the extra pairs including compilation. The tagged profile comparison matched 328 programs and 20 rejections. Both full candidate suites matched 329 programs and 20 rejections. Each full suite and standalone replay reported the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.82 Bounded task scheduling
 
 For [bounded task scheduling](./history.html#09982--bounded-task-scheduling), extract v0.99.81 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh -x tests/milestones/0.99.82.sh "$PWD/build/base/build/arnie"` with the same command using "$PWD/build/arnie". Repeat for build/bootstrap. Both drivers produced 2, 6, 10, 14, 18, 22, 26 and 30. Eight pairs of calls took 16 successful pthread launches on the tag and four on the candidate. The first pair used two direct threads. Two reusable workers handled the remaining seven pairs.
