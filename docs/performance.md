@@ -36,6 +36,37 @@ For [streaming character iteration](./history.html#09999--streaming-character-it
 
 Each release program doubles a five-scalar seed 16 times, producing 720,896 UTF-8 bytes. The seed contains 猫, e, a combining acute accent, 😀 and U+0000. One loop sums code points, the other sums the scalar lengths of string items. Each runs to completion or breaks after the first item. The harness checks the expected checksum and empty stderr, compares two C emissions, warms each program, measures peak resident bytes in a fresh child and alternates order for nine timed pairs. Timings include startup, input construction and output. Peak memory includes the input and temporary copies from doubling.
 
+The first-item regression prints 65 and A on both native compilers. The two loops together grew lists four times on 0.99.98 and zero times on 0.99.99. ASan and UBSan checks compare both streams with stored results, including combining marks, emoji, embedded zeros and empty input. Nested loops, reassignments, skips, breaks and escaping strings leave zero live ARC bytes.
+
+On Darwin arm64 with Apple Clang 21, the following table gives median ± MAD in milliseconds. Each RSS column reports one peak in bytes. The full string loop can still allocate individual multibyte items. Neither timing nor RSS isolates that cost.
+
+| Traversal | 0.99.98 | 0.99.99 | Prior RSS | New RSS |
+|---|---:|---:|---:|---:|
+| Mixed code points, full | 2.4463 ± 0.1253 | 2.2567 ± 0.0514 | 7,815,168 | 2,998,272 |
+| Mixed code points, first | 2.4348 ± 0.1194 | 1.5991 ± 0.1036 | 7,815,168 | 3,014,656 |
+| Mixed strings, full | 5.9198 ± 0.0701 | 3.0077 ± 0.0604 | 14,139,392 | 3,014,656 |
+| Mixed strings, first | 5.4725 ± 0.0537 | 1.6487 ± 0.0620 | 14,139,392 | 3,014,656 |
+| Bootstrap code points, full | 2.4078 ± 0.0559 | 2.0379 ± 0.0773 | 7,815,168 | 3,014,656 |
+| Bootstrap code points, first | 2.2849 ± 0.0684 | 1.5228 ± 0.0905 | 7,815,168 | 3,014,656 |
+| Bootstrap strings, full | 6.0744 ± 0.1379 | 2.8787 ± 0.0646 | 14,139,392 | 2,998,272 |
+| Bootstrap strings, first | 5.4918 ± 0.0678 | 1.6552 ± 0.0975 | 14,139,392 | 3,014,656 |
+
+The general benchmark used the mixed compiler on the same machine.
+
+| Workload | 0.99.98 | 0.99.99 |
+|---|---:|---:|
+| Check 500 | 2.0297 ± 0.0546 | 2.0489 ± 0.0355 |
+| Check 1,000 | 2.2530 ± 0.1125 | 2.2751 ± 0.0786 |
+| Check 2,000 | 2.8900 ± 0.0224 | 2.9306 ± 0.0486 |
+| Check 4,000 | 4.2473 ± 0.0765 | 4.1716 ± 0.0716 |
+| Format 4,000 | 12.5864 ± 0.3576 | 12.8870 ± 0.3605 |
+| Native build | 36.9642 ± 0.7367 | 36.6342 ± 0.8607 |
+| Integer runtime | 10.0013 ± 0.3676 | 9.7361 ± 0.2035 |
+
+Neither benchmark raised timing warnings. Check doubling moved from 1.470 to 1.423 and peak RSS from 2,899,968 to 2,932,736 bytes. Both integer programs used 11,914 C bytes, 50,280 executable bytes and 1,490,944 peak resident bytes. Individual samples varied, including a 15.46 ms candidate format run. These small samples describe this workload only.
+
+Monotonic wall times were 501.29 s for the tagged verification, 534.74 s for candidate sanitizers, 478.27 s for candidate verification and 5.68 s for the combined benchmarks. Each full suite emitted the same three pre-existing probe.c warnings about redefining memcpy. The suite timings include host and build load and are single runs.
+
 ## 0.99.98 Constant string splitting
 
 For [constant string splitting](./history.html#09998--constant-string-splitting), extract `git archive v0.99.97` into build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/constant_split_pair.py build/base/build/arnie build/arnie`. Repeat the paired script with both bootstrap paths.
