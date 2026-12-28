@@ -129,7 +129,40 @@ IT'S SHOWTIME
 """
 
 
+collections = """WHAT'S IN THIS BATCH
+    TITLE: string
+    LABELS: [string]
+    VALUES: {string: int}
+
+IT'S SHOWTIME
+    STAY HERE BATCHES = [BATCH(TITLE = string.concat("a", "b"), LABELS = ["first"], VALUES = {"first": 1})]
+    STAY HERE START = BATCHES[0]
+    REPEAT B in BATCHES
+        STAY HERE MORE = list.append(B.LABELS, "second")
+        STAY HERE EXTRA = map.put(B.VALUES, "second", 2)
+        STAY HERE CHANGE = list.put(B.LABELS, 0, "updated")
+        STAY HERE UPDATED = map.put(B.VALUES, "first", 3)
+        TALK TO THE HAND MORE[1]
+        TALK TO THE HAND map.length(EXTRA)
+        TALK TO THE HAND CHANGE[0]
+        TALK TO THE HAND map.length(UPDATED)
+        TALK TO THE HAND B.TITLE
+    TALK TO THE HAND START.LABELS[0]
+    TALK TO THE HAND list.length(START.LABELS)
+    TALK TO THE HAND map.length(START.VALUES)
+    TALK TO THE HAND BATCHES[0].TITLE
+    REPEAT VALUE in START.VALUES
+        TALK TO THE HAND VALUE
+"""
+
+
 def checks(compiler, path):
+    code, retains, _ = measure(compiler, path, collections,
+                               b"second\n2\nupdated\n1\nab\nfirst\n1\n1\nab\n1\n", True)
+    # One dynamic title retained at construction. Both projected stores
+    # must preserve their original keys and elements after growth and updates.
+    assert retains == 1, retains
+    assert b"arcRecord0(" not in code.split(b"int main(void){", 1)[1]
     measure(compiler, path, effects, b"index\ninfo3\nrow3\n", True)
     path.write_text(effects.replace("DO IT LEARN IT WELL STOP", "LEARN IT WELL STOP"))
     p = subprocess.run([compiler, "check", path, "--json"], capture_output=True, timeout=60)
