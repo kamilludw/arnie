@@ -1,6 +1,7 @@
 """Native stdout ordering, write boundaries, errors and normal exit."""
 import json
 import os
+import select
 from pathlib import Path
 import subprocess
 import sys
@@ -183,3 +184,38 @@ int main(void) {
         code = b"#define _POSIX_C_SOURCE 200809L\n#include <stdio.h>\n" + fault + compile_source("emit-c")
         subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", exe], input=code, check=True)
         check(b"!" if b"fwrite" in fault else b"a", 7)
+
+
+    # Wait on stderr while the child blocks on stdin at each boundary.
+    source.write_text(r"""IT'S SHOWTIME
+    STAY HERE R, OPEN = ioReader("/dev/stdin")
+    WHAT IF THIS IS A DREAM OPEN == NO CHANCE
+        STAY HERE _ = ioStdoutFragment(bytes.encode("first\n"))
+        STAY HERE _ = ioStderr(bytes.encode("1"))
+        STAY HERE _, _ = ioReadChunk(R, 1)
+        STAY HERE _ = ioStdoutFlush()
+        STAY HERE _ = ioStderr(bytes.encode("2"))
+        STAY HERE _, _ = ioReadChunk(R, 1)
+        STAY HERE _ = ioStdoutFragment(bytes.encode("next"))
+        STAY HERE _ = ioStdout(bytes.encode("!"))
+        STAY HERE _ = ioStderr(bytes.encode("3"))
+        STAY HERE _, _ = ioReadChunk(R, 1)
+        STAY HERE _ = ioClose(R)
+""")
+    compile_source("build", "-o", exe)
+    with subprocess.Popen([exe], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                          stderr=subprocess.PIPE, bufsize=0) as child:
+        try:
+            for marker, expected in [(b"1", b""), (b"2", b"first\n"), (b"3", b"next!")]:
+                assert select.select([child.stderr], [], [], 10)[0]
+                assert child.stderr.read(1) == marker
+                if expected:
+                    assert select.select([child.stdout], [], [], 10)[0]
+                    assert child.stdout.read(len(expected)) == expected
+                assert not select.select([child.stdout], [], [], 0)[0]
+                child.stdin.write(b"x")
+            assert child.communicate(timeout=10) == (b"", b"")
+            assert child.returncode == 0
+        finally:
+            if child.poll() is None:
+                child.kill()
