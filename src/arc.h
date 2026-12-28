@@ -35,7 +35,7 @@ static void drop_locals(int base) {
         if (l->scope_borrow) continue;
         if (l->queue) emit("queueClose(&q%d);\n",l->v.id);
         else {
-            if (l->borrowed) emit("if (ownsRecords) ");
+            if (l->borrowed) emit("if (owns%d) ",l->v.id);
             ownership(l->v,false);
         }
     }

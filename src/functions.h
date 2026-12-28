@@ -1260,16 +1260,21 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         int first = temp+1;
         for (int i=0; i<n; i++)
             emit("%s v%d = v%d;\n",ctype_name(f->params[i].type),++temp,args[i]);
-        for (int i=0; i<n; i++)
-            ownership((Value){.type=f->params[i].type,.id=first+i},true);
+        for (int i=0; i<n; i++) {
+            Local *p = &locals[i];
+            // Only borrowed lists exclude transfers. A record may alias the
+            // transferred first argument and needs a snapshot even if unchanged.
+            if (p->borrowed && p->v.type >= LIST && args[i] == p->v.id)
+                p->scope_borrow = true;
+            else ownership((Value){.type=f->params[i].type,.id=first+i},true);
+        }
         unwind();
         for (int i=0; i<n; i++) {
-            if (locals[i].borrowed) {
-                emit("ownsRecords = 1;\n");
-                break;
-            }
+            Local *p = &locals[i];
+            if (p->borrowed && !p->scope_borrow) emit("owns%d = 1;\n",p->v.id);
+            p->scope_borrow = false;
+            emit("v%d = v%d;\n",p->v.id,first+i);
         }
-        for (int i=0; i<n; i++) emit("v%d = v%d;\n",locals[i].v.id,first+i);
         emit("goto restart;\n");
         resize(args,n,0,sizeof(int));
         tail_call = f;

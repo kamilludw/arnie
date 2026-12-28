@@ -204,8 +204,12 @@ static Value list_builtin(Type context, char *start) {
         v.consumes_target = true;
         return v;
     } else if (update) {
+        // The parent may be the only counted owner even with many readers.
+        // Prevent growth from moving its items while the parameter is borrowed.
+        if (a.owner == PARAM_OWNER) ownership(a,true);
         emit("List v%d = list_append(v%d,&v%d,sizeof v%d,%d);\n",
              v.id,a.id,item.id,item.id,item.type);
+        if (a.owner == PARAM_OWNER) ownership(a,false);
     } else emit("int64_t v%d = v%d.length;\n",v.id,a.id);
     if (update) update_owner(a,&v);
     return v;

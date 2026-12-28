@@ -563,7 +563,7 @@ static Type list_element(Type t) { return t >= MAP_LIST ? MAP+(t-MAP_LIST) : t-L
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 // Only immutable locals and their projections outlive statement cleanup.
-enum { NO_OWNER, SCOPE_OWNER, INDEX_OWNER };
+enum { NO_OWNER, SCOPE_OWNER, INDEX_OWNER, PARAM_OWNER };
 typedef struct { Type type; int id; bool known, local_handle, consumes_target; unsigned char owner; int assertion_guard, update_slot; int64_t value; Span at; int fact, proofs; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
@@ -1305,7 +1305,7 @@ static Value atom(Type context) {
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
-    v.owner = l->mut ? NO_OWNER : SCOPE_OWNER;
+    v.owner = l->mut ? NO_OWNER : l->borrowed ? PARAM_OWNER : SCOPE_OWNER;
     if (l->v.id == field_update.target) field_update.reads++;
     if (l->v.id == pending_update.source) pending_update = (FieldWrite){0};
     v.assertion_guard = v.proofs = 0;
@@ -1630,7 +1630,7 @@ static void binding(bool mut, FieldWrite *pending_write) {
         pending_write->result = id;
     }
     v.id = id;
-    bool borrow = !mut && v.owner == INDEX_OWNER && borrow_record(v.type,true);
+    bool borrow = !mut && v.owner == INDEX_OWNER && (buffer_type(v.type) || borrow_record(v.type,true));
     if (!borrow) ownership(v,true);
     if (mut) v.known = false;
     v.at = decl;
@@ -2507,14 +2507,16 @@ static void emit_bodies(void) {
             // Take the caller's reference only after the stack check. A later
             // exit can unwind both frames normally, including duplicate arguments.
             if (transferable(current)) emit("if (source) *source = (%s){0}; else ",ctype_name(current->result));
-            bool borrows = false;
             for (int i=0; i<count; i++) {
                 Local *p = &locals[i];
-                if ((i || !transferable(current)) && borrow_record(p->v.type,false))
-                    borrows = p->borrowed = true;
-                else ownership(p->v,true);
+                Type t = p->v.type;
+                // A transferred first argument may alias another argument.
+                bool list = t >= LIST && t < MAP && !transferable(current);
+                if (list || ((i || !transferable(current)) && borrow_record(t,false))) {
+                    p->borrowed = true;
+                    emit("int owns%d = 0;\n",p->v.id);
+                } else ownership(p->v,true);
             }
-            if (borrows) emit("int ownsRecords = 0;\n");
             next_line();
             if (!emit_suite(true))
                 diagnostic(22,current->decl,none,"function can reach its end. Add TAKE IT BACK on every path");
