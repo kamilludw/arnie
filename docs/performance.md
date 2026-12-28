@@ -30,6 +30,34 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.80 Record iteration ownership
+
+For [record iteration ownership](./history.html#09980--record-iteration-ownership), extract v0.99.79 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.80.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.80.sh "$PWD/build/arnie"` and repeat with build/bootstrap. The same string field now costs one retain and two releases including construction, down from two and three. Both versions print north7 and finish with zero live bytes.
+
+Run `python3 -B tests/record_iteration.py build/arnie` and repeat with build/bootstrap. The emitted C runs under address and undefined behavior sanitizers with ARC accounting. Relative to construction and direct projection, reading a nested row by loop or immutable index added three retains each on the tag. Matching its enum field added two. All three cases now add zero. A separate batch with a list and map keeps its original contents while updates grow or replace entries. Retains for its title fell from three to one. The tests also exercise captures, tail calls, jumps, explicit exit, mutable source replacement and task sharing. Task programs keep extra references for records containing collections. The task checks run again without ARC accounting to allow parallel execution.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/iteration_pair.py build/base/build/arnie build/arnie`. Each additional run constructs 512 records with one or eight dynamic strings, then adds the length of the last field over 1,024 traversals. Each sample must match Python's checksum and produce empty stderr.
+
+Median ± MAD in milliseconds over nine alternating pairs after warmup on Darwin arm64 with Apple Clang 21 at dc2a0bf5. Timings include startup and row construction. Historical checks were running on the same host.
+
+| Workload | 0.99.79 | 0.99.80 |
+|---|---:|---:|
+| Check 500 | 2.3957 ± 0.1680 | 2.5168 ± 0.1648 |
+| Check 1,000 | 2.6803 ± 0.1864 | 2.5184 ± 0.1574 |
+| Check 2,000 | 3.5570 ± 0.3312 | 3.4942 ± 0.2072 |
+| Check 4,000 | 4.9374 ± 0.2123 | 4.8170 ± 0.3292 |
+| Format 4,000 | 14.7516 ± 1.0507 | 14.4209 ± 0.7319 |
+| Native build | 41.3654 ± 3.6971 | 41.2839 ± 3.6201 |
+| Integer runtime | 10.4794 ± 0.3877 | 10.8720 ± 0.5612 |
+| 1 string, debug | 6.9218 ± 0.3241 | 5.7424 ± 0.1829 |
+| 1 string, release | 2.5365 ± 0.0870 | 2.3875 ± 0.1729 |
+| 8 strings, debug | 18.5479 ± 0.7443 | 7.3913 ± 0.3408 |
+| 8 strings, release | 6.3195 ± 0.2623 | 2.9497 ± 0.2475 |
+
+Neither benchmark raised a timing warning. The eight-field traversals finished sooner in every pair for both profiles. The one-field release samples overlap. These workloads measure traversal and exclude escaping rows and concurrent updates. The standard compiler benchmark generated 12,229 C bytes and a 33,432-byte executable in both versions. Peak RSS checking 4,000 bindings was 2,867,200 bytes for each. The candidate's last doubling ratio was 1.379.
+
+Monotonic wall times were 449.56 s for tagged verification, 467.45 s for `make sanitize`, 399.93 s for the following `make verify`, 4.48 s for the seven new test-recent commands separately, 2.40 s for `make bench` and 1.76 s for the extra pairs including compilation. Both candidate suites matched 326 programs and 20 rejections across profiles, up one program from the tag. Each full suite reported three existing probe.c memcpy macro redefinition warnings. An earlier standalone historical replay stopped at an assertion after 103.30 s while compiler inputs were changing. The affected part passed in 36.27 s on fixed inputs, followed by complete historical replay in both full suites.
+
 ## 0.99.79 Stream cleanup scope
 
 For [stream cleanup scope](./history.html#09979--stream-cleanup-scope), extract v0.99.78 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.79.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.79.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged compilers emit a stream mark and cleanup in DOUBLE even though only entry opens a reader. Both candidates omit them and still print 2 when the fixture runs alongside its source.
