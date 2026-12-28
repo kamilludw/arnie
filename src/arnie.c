@@ -933,6 +933,41 @@ static void split_field(const unsigned char *s, size_t lo, size_t hi) {
     emit("\",%zu},\n",hi-lo);
 }
 
+static size_t split_fields(const unsigned char *s, size_t n, const unsigned char *q, size_t m) {
+    size_t count = 0;
+    size_t lo = 0;
+    if (!m) {
+        while (lo < n) {
+            size_t hi = lo+1;
+            while (hi < n && (s[hi]&192) == 128) ++hi;
+            split_field(s,lo,hi);
+            ++count;
+            lo = hi;
+        }
+    } else {
+        // KMP failure links preserve linear matching on long, periodic inputs.
+        size_t *prefix = resize(NULL,0,(int)m,sizeof *prefix);
+        for (size_t i=1, j=0; i<m; ++i) {
+            while (j && q[i] != q[j]) j = prefix[j-1];
+            if (q[i] == q[j]) ++j;
+            prefix[i] = j;
+        }
+        for (size_t i=0, j=0; i<n; ++i) {
+            while (j && s[i] != q[j]) j = prefix[j-1];
+            if (s[i] == q[j]) ++j;
+            if (j != m) continue;
+            split_field(s,lo,i+1-m);
+            ++count;
+            lo = i+1;
+            j = 0;
+        }
+        resize(prefix,(int)m,0,sizeof *prefix);
+        split_field(s,lo,n);
+        ++count;
+    }
+    return count;
+}
+
 static bool constant_split(Value v, Value text, Value separator) {
     size_t width = text.at.end-text.at.start;
     size_t total = width + (separator.at.end-separator.at.start);
@@ -947,38 +982,9 @@ static bool constant_split(Value v, Value text, Value separator) {
         return false;
     }
     emit("(void)v%d; (void)v%d;\n",text.id,separator.id);
-    size_t count = 0;
     if (n || m) {
         emit("static String fields%d[] = {\n",v.id);
-        size_t lo = 0;
-        if (!m) {
-            while (lo < n) {
-                size_t hi = lo+1;
-                while (hi < n && (s[hi]&192) == 128) ++hi;
-                split_field(s,lo,hi);
-                ++count;
-                lo = hi;
-            }
-        } else {
-            // KMP failure links preserve linear matching on long, periodic inputs.
-            size_t *prefix = resize(NULL,0,(int)m,sizeof *prefix);
-            for (size_t i=1, j=0; i<m; ++i) {
-                while (j && q[i] != q[j]) j = prefix[j-1];
-                prefix[i] = j += q[i] == q[j];
-            }
-            for (size_t i=0, j=0; i<n; ++i) {
-                while (j && s[i] != q[j]) j = prefix[j-1];
-                j += s[i] == q[j];
-                if (j != m) continue;
-                split_field(s,lo,i+1-m);
-                ++count;
-                lo = i+1;
-                j = 0;
-            }
-            resize(prefix,(int)m,0,sizeof *prefix);
-            split_field(s,lo,n);
-            ++count;
-        }
+        size_t count = split_fields(s,n,q,m);
         emit("};\nstatic String *const items%d[] = {\n",v.id);
         for (size_t i=0; i<count; ++i) emit("&fields%d[%zu],\n",v.id,i);
         emit("};\nstatic Storage store%d = {0,%zu,%zu,sizeof items%d[0],%d,0,0,(unsigned char *)items%d};\n",
