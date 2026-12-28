@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.76 List front removal
+
+For [list front removal](./history.html#09976--list-front-removal), extract v0.99.75 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.76.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.76.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed three sevens. The tagged runtime copied 24 bytes of surviving integers, the candidate zero.
+
+Run `python3 -B tests/list_front.py build/arnie` and repeat with build/bootstrap. Both drivers matched. Empty a list of 64 integers, refill it with consecutive numbers, then remove the first item and append a new number 1,024 times. The first two rows use cumulative counters. Rotation resets the counters and starts from the refilled queue.
+
+| Stage | Copied bytes 0.99.75 → 0.99.76 | Capacity changes | Bytes retained |
+|---|---:|---:|---:|
+| Drain | 16,128 → 0 | 64 → 1 | 0 → 560 |
+| Refill | 16,128 → 0 | 71 → 1 | 1,064 → 560 |
+| Rotate | 516,096 → 8,064 | 2,048 → 1 | 1,064 → 1,064 |
+
+The counter includes explicit moves of live slots and excludes writes of new items and allocator moves. Retained bytes count requested header and array storage. A private drain can retain the entire buffer at length zero. The probe checks immediate string release, final cleanup, aliases, overlapping slices, growth and hidden suffixes under ASan and UBSan. Public IR retains its copying slice path.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/list_front_pair.py build/base/build/arnie build/arnie`. The extra release workloads drain 16,384 integers or rotate 4,096 integers 16,384 times. Both check the final length and position-weighted sum of removed and remaining values against Python and require empty stderr.
+
 ## 0.99.75 Table deletion and set union
 
 For [table deletion and set union](./history.html#09975--table-deletion-and-set-union), extract v0.99.74 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.75.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.75.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 10 and 30. Removing the middle key copied both survivors on the tag and neither on the candidate.

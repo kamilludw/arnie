@@ -311,7 +311,8 @@ fields      = name, "=", expr, { ",", name, "=", expr } ;
    An empty map element requires a list context or a preceding map element. *)
 (* Bootstrap list subscripts accept an int or lo..hi with both bounds.
    XS = XS[0..LAST] uses ordinary assignment to remove the item at LAST
-   and any following items. *)
+   and any following items. XS = XS[1..list.length(XS)] removes
+   the first item of a nonempty list with the same syntax. *)
 (* Native list.put requires an int index and an element of the input list type. *)
 (* Native maps use string or int keys and non-optional scalar or record values.
    Map growth and hash caching leave mapCall and setCall unchanged.

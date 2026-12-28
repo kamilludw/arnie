@@ -636,6 +636,8 @@ Evaluate the sequence and then each int bound once in order. For `XS[I]` require
 
 For a nonempty list, `XS = XS[0..list.length(XS) - 1]` removes exactly the final element. A singleton becomes empty. On an empty list the negative upper bound fails the ordinary slice check. The mixed compiler and bootstrap may reuse storage for a shorter prefix assigned directly to its source local when the local owns the entire initialized buffer exclusively. Existing aliases and slices keep their values.
 
+For a nonempty list, `XS = XS[1..list.length(XS)]` removes the first element and preserves the order of the rest. A singleton becomes empty. On an empty list the lower bound exceeds the upper bound and the ordinary slice check fails. The same exclusive ownership rule permits reuse for a shorter suffix. Removed slots release their managed contents. Any other owners of those values remain valid.
+
 ### Random sources
 
 The mixed compiler and bootstrap evaluate the two int arguments of pure `random.at(S, I)` once from left to right. The seed and index each span the full signed int range. Index zero gives the first SplitMix64 draw. Compute X = S + (I + 1) × 0x9e3779b97f4a7c15 modulo 2⁶⁴. Replace X by (X xor (X >> 30)) × 0xbf58476d1ce4e5b9, then by (X xor (X >> 27)) × 0x94d049bb133111eb, both modulo 2⁶⁴. Return (X xor (X >> 31)) >> 1 as int. Shifts are logical. This reproducible sequence is unsuitable for secrets.

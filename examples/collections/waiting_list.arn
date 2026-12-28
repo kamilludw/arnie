@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    LIQUID METAL WAITING = ["Ana", "Bo", "Cy"]
+    TALK TO THE HAND WAITING[0]
+    WAITING = WAITING[1..list.length(WAITING)]
+    WAITING = list.append(WAITING, "Dee")
+    REPEAT list.length(WAITING) > 0
+        TALK TO THE HAND WAITING[0]
+        WAITING = WAITING[1..list.length(WAITING)]
