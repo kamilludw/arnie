@@ -34,6 +34,14 @@ In src/records.h the ownership traversal marks comparable types in dependency or
 
 The native emitter evaluates both expressions into temporaries before calling a helper. Helpers stop on the first mismatch and allocate no collection storage. Stack use follows the nesting depth. Work follows the elements and bytes inspected, including repeated visits to shared values. Set lookups can take quadratic total probes under collisions. Public IR lowering reserves its equal instruction for enums.
 
+## Record iteration ownership
+
+The C emitter in src/arnie.c marks reads of immutable locals with SCOPE_OWNER. Field projections preserve that lifetime. A list subscript with a stable owner gets INDEX_OWNER so a direct immutable record binding can borrow the element. Other expressions default to NO_OWNER. REPEAT already pins its input across every iteration. Both sites use src/arc.h to check eligibility. In serial code they can borrow a record containing a collection. Appends and new map entries preserve the original visible prefix, and destructive replacement requires an assignment target. Task and parallel server programs retain the extra reference for these records because another reader may observe the same backing store during growth. The separate parameter rule still excludes nested collections.
+
+For HOW DO I LOOK the emitter keeps a synthetic owner for a managed temporary or mutable subject before dropping expression temporaries. An immutable subject can supply its own lifetime. The arm's scalar payload bindings borrow from that subject. Native enum payloads are limited to scalar types.
+
+The scope_borrow flag skips local releases on every exit. It is separate from parameter borrowing because a direct tail jump turns parameter snapshots into owners. Assignment, return, capture and tail argument emission still secure escaping values before cleanup. Task arguments remain live until join. Existing field pins protect collection stores during parallel updates.
+
 ## Read-only record arguments
 
 In src/records.h the existing postorder traversal marks records that hold a list, map or set, even through optional and nested fields. These records keep the extra owner that prevents an update from treating shared storage as exclusive. The first argument of a transferable call keeps its existing protocol, including when the caller passes a null source.

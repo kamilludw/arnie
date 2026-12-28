@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.80 · Record iteration ownership
+
+[Read a departure board](./guide.html#read-a-departure-board) with the mixed compiler or bootstrap. Managed records can borrow their fields from a loop snapshot or an immutable list when bound by subscript. Match arms borrow payloads while the subject stays live. Escaping values retain ownership. Records still copy by value. With tasks or parallel servers, records containing collections retain their references. Syntax, naming, formatting, purity, evaluation order, explicit errors and the [native compatibility proposal](./spec.html#release-candidate-one) are unchanged. Independent builds and public IR keep their existing behavior.
+
+Run `make`, `sh tests/milestones/0.99.80.sh "$PWD/build/arnie"`, `python3 -B tests/record_iteration.py build/arnie` and `build/arnie run examples/collections/departures.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09980-record-iteration-ownership).
+
 ## 0.99.79 · Stream cleanup scope
 
 [Read a file header](./guide.html#read-a-file-header) with the mixed compiler or bootstrap. Only bodies that directly acquire file, TCP or SQLite handles save a stream mark and run automatic cleanup. Conditional acquisitions still require a mark. Explicit close errors, ownership, purity, evaluation order, naming, grammar, formatting and the [native compatibility proposal](./spec.html#release-candidate-one) are unchanged. Independent builds and public IR retain their existing behavior.
