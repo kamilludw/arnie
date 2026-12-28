@@ -1188,6 +1188,7 @@ static Value builtin(Type scope, char *start, IterationSource *iteration) {
         (!strcmp(op->name,"codePoints") ||
          (!strcmp(op->name,"split") && empty_literal(args[1].at)))) {
         iteration->text = args[0].id;
+        if (op->arity == 2) emit("(void)v%d;\n",args[1].id);
         return v;
     }
     // Only sites that can repeat justify permanent storage.
