@@ -30,6 +30,43 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.85 Short string storage
+
+For [short string storage](./history.html#09985--short-string-storage), extract v0.99.84 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.85.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.85.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged drivers allocated twice for the two copies of A. Both candidate drivers allocated zero strings and printed the same result.
+
+Run `python3 -B tests/short_strings.py build/arnie` and repeat with build/bootstrap. The ARC probe counts live result bytes including 72-byte instrumented headers and terminators. It excludes static storage, temporary spans, inputs and list buffers. The fixed table holds 257 headers and 513 bytes of payload including terminators. In an ordinary ARM64 build that is 6,681 bytes before alignment and linker optimizations.
+
+| Probe | 0.99.84 allocations | 0.99.85 allocations |
+|---|---:|---:|
+| Split 4,096 ASCII bytes, including NUL | 4,096 (303,104 bytes) | 0 |
+| Split 1,024 four-byte Unicode scalars | 1,024 (78,848 bytes) | 1,024 (78,848 bytes) |
+| Parse the five tokens of `[0,1]` | 5 (370 bytes) | 0 |
+| Construct and slice all 256 octets sixteen times | 8,192 | 0 |
+| Six joins, replacements and slices, including one longer replacement | 6 | 1 |
+
+Cumulative retains plus allocations matched releases with no live bytes. The task probe checked escaped fields and byte updates under thread, address and undefined behavior sanitizers in separate runs. In `ARNIE_NAMES=compat python3 -B tests/strings_ir.py build/arnie` the mixed-operation case fell from eight allocations to four in C and public IR. Interpolation stayed at seven. The 0.36.0 join and split regression fell from 10,009 to eight.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/short_strings_pair.py build/base/build/arnie build/arnie`. The additional release builds each split 256 repeated characters 4,096 times and compare the field count and every value. ASCII and UTF-8 split on the empty separator and returned 1,048,576. Splitting commas on a comma returned 1,052,672 empty fields in total. Each process had empty stderr. Median ± MAD in milliseconds over nine alternating pairs after warmup at f1b414cd on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.84 | 0.99.85 |
+|---|---:|---:|
+| Check 500 | 2.0190 ± 0.1418 | 1.9116 ± 0.0791 |
+| Check 1,000 | 2.3411 ± 0.0279 | 2.3895 ± 0.0730 |
+| Check 2,000 | 3.0644 ± 0.0259 | 2.9143 ± 0.0725 |
+| Check 4,000 | 4.0756 ± 0.0842 | 4.1018 ± 0.1491 |
+| Format 4,000 | 12.3820 ± 0.1651 | 12.4191 ± 0.1839 |
+| Native build | 35.1645 ± 0.3535 | 35.4558 ± 0.3508 |
+| Integer runtime | 10.1495 ± 0.2715 | 10.2422 ± 0.1182 |
+| ASCII split | 18.7964 ± 0.1476 | 6.9765 ± 0.0809 |
+| Empty fields | 6.9834 ± 0.5101 | 6.8229 ± 0.4478 |
+| Four-byte scalars | 19.5658 ± 0.0750 | 19.6982 ± 0.1609 |
+
+Neither benchmark raised a warning. ASCII finished sooner in every pair. Empty split fields already shared storage on the tag. Their early runs varied considerably, and both controls had overlapping ranges. These samples include startup, list construction and comparisons on repetitive data. They do not predict performance for arbitrary text.
+
+The compiler grew from 1,921,128 to 1,962,824 bytes. The integer workload emitted 11,724 C bytes, down from 12,310 because slice and octet helpers are now conditional. Both native executables were 33,432 bytes. Peak RSS stayed at 2,867,200 bytes for checking 4,000 bindings and changed from 1,474,560 to 1,458,176 bytes for the runtime. The final checker doubling ratio was 1.407.
+
+Monotonic elapsed times were 485.03 s for tagged verification, 567.08 s for `make sanitize`, 506.47 s for the following `make verify`, 2.32 s for the seven new test-recent commands measured separately, 2.17 s for `make bench` and 2.02 s for the additional pairs including compilation. The tag matched 330 programs and 20 rejections across profiles. Both candidate suites matched 331 programs and 20 rejections. Each full suite passed 78 unit tests and reported three existing probe.c memcpy macro redefinition warnings. An early standalone historical replay encountered a missing generated include during the header change. After rebuilding, both full suites passed historical replay.
+
 ## 0.99.84 Unchanged text results
 
 For [unchanged text results](./history.html#09984--unchanged-text-results), extract v0.99.83 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.84.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.84.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged drivers allocated 78 bytes for a replacement miss on café. Both candidate drivers requested zero result bytes for that miss. Replacing é with e cost 77 bytes in both versions.
