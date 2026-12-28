@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    REPEAT PART in ["Gate ", "B", "12", "\n"]
+        WHAT IF THIS IS A DREAM ioStdoutFragment(bytes.encode(PART)) != NO CHANCE
+            HASTA LA VISTA, BABY 1
+    WHAT IF THIS IS A DREAM ioStdoutFlush() != NO CHANCE
+        ioStatus(1)

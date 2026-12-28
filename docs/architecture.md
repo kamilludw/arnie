@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Buffered output fragments
+
+The native feature scan in src/records.h selects src/fragments.h for `ioStdoutFragment` and `ioStdoutFlush`. The feature bit participates in the shared body cache key because imported print sites can need different code. Programs using only immediate writes keep the existing generated calls.
+
+Each append copies into a static 8 KiB array under stdout’s recursive stream lock. A full block, explicit flush, immediate stdout write or print drains pending bytes. The drain clears the pending count before submitting data, guards the transfer against SIGPIPE and checks both stdio operations. A print has no result, so its failure remains pending until a checked drain or final cleanup. The common entry epilogue also runs after explicit exit. See [buffered stdout](./spec.html#buffered-stdout).
+
 ## Buffered readers
 
 The native mixed compiler and bootstrap emit `ioReadByte` from src/streams.h for line, CSV, JSON and XML reads. Each file handle owns its FILE. Pure worker tasks cannot do I/O and parallel HTTP handlers have thread-local stream stacks. This lets the reader use `getc_unlocked` on its private stream. Darwin expands the buffered path to a count check and a byte load with cursor advancement. Stdio still refills an exhausted buffer and reports EOF and errors.

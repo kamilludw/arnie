@@ -880,7 +880,19 @@ On the native mixed compiler and bootstrap, an IoError match may always list all
 | ioWriteChunk(int, bytes) | IoError? | Submit all bytes to the buffered writer. Short writes yield Write. Empty input is allowed. |
 | ioClose(int) | IoError? | Flush output and close, invalidating the handle even on failure. Report Read for input and Write for output, including prior transfer errors. |
 | ioStdout(bytes), ioStderr(bytes) | IoError? | Write exact bytes without a newline and flush the stream. |
+| ioStdoutFragment(bytes) | IoError? | Append exact bytes to buffered standard output. |
+| ioStdoutFlush() | IoError? | Drain pending fragments and flush stdout, even when empty. |
 | ioStatus(int) | void | Select status on normal program completion. Default zero, last call wins, values outside 0 through 255 select 1. Execution continues. |
+
+### Buffered stdout
+
+The mixed compiler and bootstrap support both effectful calls. Evaluate the bytes argument once. Copy its contents in order without retaining the value or adding a newline. Empty input is allowed. NUL and LF are ordinary bytes. Each full 8,192-byte block goes to stdout immediately and any remainder stays buffered. The buffer is shared across tasks and handlers. Each call holds the stdout lock, so calls from other producers can intervene between fragments.
+
+`ioStdout` drains earlier fragments before its immediate write. `TALK TO THE HAND` drains them before printing and flushes its line once fragment output is active. `ioStderr` continues to flush stderr independently. A short write, broken pipe or flush failure gives `IoError.Write` on the checked operation. A failed print after fragment output starts is reported at the next drain. A prefix may have escaped. Discard the attempted block and any unaccepted suffix without retry.
+
+Normal entry completion, explicit exit and successful test completion drain outstanding output. An unreported failure there changes a successful status to 1 and preserves a nonzero status. Handle errors directly with `ioStdoutFlush` when delivery matters. Traps and abnormal termination do not guarantee a drain. Public IR and the independent compiler omit these calls.
+
+### TCP
 
 TCP is available in the native mixed compiler and bootstrap. Evaluate each argument once from left to right. Guard the first result by checking the error for absence. Using a TCP builtin adds Timeout after Write to IoError throughout the program, including imported modules. Matches without a fallback must include this variant. Comments and literal text alone leave the six original variants unchanged.
 

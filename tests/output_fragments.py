@@ -219,3 +219,23 @@ int main(void) {
         finally:
             if child.poll() is None:
                 child.kill()
+
+    # Reuse an imported body across projects that differ only in whether the
+    # entry point needs fragments. A cached print must use the correct path.
+    helper = source.parent / "DISPLAY"
+    helper.mkdir()
+    (helper / "show.arn").write_text("""## Print a line.
+TURN IT ON DO IT LEARN IT WELL SHOW() void
+    TALK TO THE HAND "end"
+    TAKE IT BACK
+""")
+    for buffered in (False, True, True, False):
+        operation = "ioStdoutFragment" if buffered else "ioStdout"
+        source.write_text(f"""I HAVE DETAILED FILES DISPLAY
+
+IT'S SHOWTIME
+    STAY HERE _ = {operation}(bytes.encode("first"))
+    DISPLAY.SHOW()
+""")
+        compile_source("build", "-o", exe, "--cache", source.parent / "cache", "--jobs", "2")
+        check(b"firstend\n")

@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.91 · Buffered output fragments
+
+[Print a gate in parts](./guide.html#print-a-gate-in-parts) with `ioStdoutFragment(bytes)` and `ioStdoutFlush()`. The mixed compiler and bootstrap share one 8,192-byte stdout buffer. Both calls return `IoError?`. Check the flush to catch delayed write failures. Normal completion and explicit exit drain pending bytes and preserve nonzero status.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Existing immediate writes still flush. A failed transfer can leave a partial result. Public IR and the independent compiler keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.91.sh "$PWD/build/arnie"`, `python3 -B tests/output_fragments.py build/arnie` and `build/arnie run examples/streams/gate.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09991-buffered-output-fragments).
+
 ## 0.99.90 · Buffered readers
 
 [Read a station list](./guide.html#read-a-station-list) with a line read followed by a CSV read. The mixed compiler and bootstrap now consume buffered bytes without locking each byte separately. Line, CSV, JSON and XML reads share the same cursor with byte reads.
