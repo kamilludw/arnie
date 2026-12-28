@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    STAY HERE TOP_BIT = int.shiftLeft(1, 63)
+    STAY HERE BEFORE = int.wrappingSub(TOP_BIT, 1)
+    STAY HERE AFTER = int.wrappingAdd(BEFORE, 1)
+    TALK TO THE HAND BEFORE
+    TALK TO THE HAND AFTER
+    TALK TO THE HAND int.shiftRight(AFTER, 63)
+    TALK TO THE HAND int.wrappingMul(AFTER, 2)

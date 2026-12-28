@@ -58,6 +58,13 @@ static void checked_helpers(void) {
 #include "../build/benchmark.inc"
         );
     }
+    if (has_bits) {
+        emit("static void shiftRange(uint64_t site){");
+        if (has_listener) emit("if(handlerTrap())return;");
+        if (testing || benchmarking) emit("failure((int)site,%d);",SHIFT_RANGE);
+        else emit("checkedFailure(site,\"%s\");",shift_error);
+        emit("}\n");
+    }
     emit("static void bounds(uint64_t site){");
     if (has_listener) emit("if(handlerTrap())return;");
     if (testing || benchmarking) emit("failure((int)site,3);");

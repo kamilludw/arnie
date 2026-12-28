@@ -355,6 +355,7 @@ static void next_line(void) {
                 if (!has_bits && (!strncmp(p,"toBits",6) || !strncmp(p,"fromBits",8) ||
                     !strncmp(p,"onesCount",9) || !strncmp(p,"leadingZeros",12) ||
                     !strncmp(p,"trailingZeros",13) || !strncmp(p,"rotateLeft",10) ||
+                    !strncmp(p,"wrapping",8) || !strncmp(p,"shiftLeft",9) || !strncmp(p,"shiftRight",10) ||
                     !strncmp(p,"bitAnd",6) || !strncmp(p,"bitOr",5) ||
                     !strncmp(p,"bitXor",6) || !strncmp(p,"bitNot",6))) has_bits = true;
                 if (!has_numeric && numeric_call(p,false)) has_numeric = true;
@@ -901,6 +902,8 @@ static Function *byte_reader(void) {
     return NULL;
 }
 
+static const char shift_error[] = "shift count must be in 0..63";
+
 static Value builtin(Type scope, char *start) {
     typedef struct {
         Type scope;
@@ -999,6 +1002,11 @@ static Value builtin(Type scope, char *start) {
         {INT,"bitOr","bit_or",INT,{INT,INT},2,false,false},
         {INT,"bitXor","bit_xor",INT,{INT,INT},2,false,false},
         {INT,"bitNot","bit_not",INT,{INT},1,false,false},
+        {INT,"wrappingAdd","wrapping_add",INT,{INT,INT},2,false,false},
+        {INT,"wrappingSub","wrapping_sub",INT,{INT,INT},2,false,false},
+        {INT,"wrappingMul","wrapping_mul",INT,{INT,INT},2,false,false},
+        {INT,"shiftLeft","shift_left",INT,{INT,INT},2,true,false},
+        {INT,"shiftRight","shift_right",INT,{INT,INT},2,true,false},
         {INT,"rotateLeft","rotate_left",INT,{INT,INT},2,false,false},
         {INT,"parseBase","parse_base",-1-INT,{STR,INT},2,false,false},
         {STR,"fromIntBase","from_int_base",-1-STR,{INT,INT},2,false,true},
@@ -1075,6 +1083,8 @@ static Value builtin(Type scope, char *start) {
         expect(args[i],op->args[i]);
     }
     if (!take(")")) builtin_arity(start,"expected ')' after built-in arguments");
+    if (scope == INT && op->checked && args[1].known && (uint64_t)args[1].value >= 64)
+        diagnostic(11,args[1].at,none,shift_error);
     Value v = {.type=op->result,.id=++temp};
     Span site = expression(start);
     if (vetting && scope == STR && !strcmp(op->name,"concat") &&
@@ -2083,7 +2093,7 @@ static void iteration(int indent, Span at, Handles handles) {
     leave_scope(base);
 }
 
-enum { EXPLICIT_TRAP = 6 };
+enum { EXPLICIT_TRAP = 6, SHIFT_RANGE = 7 };
 
 // Leave legacy function calls, assignments and qualified names to assign().
 static bool trap_statement(void) {

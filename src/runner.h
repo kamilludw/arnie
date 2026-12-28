@@ -87,6 +87,7 @@ static int execute_case(const char *dest, int value, FILE *capture, FILE *detail
         if (kind == EXPLICIT_TRAP && fgetc(details) != '\n') return 2;
         message = kind == EXPLICIT_TRAP ? "trap: " :
                   kind == 0 ? "expected AFFIRMATIVE, received NEGATIVE" :
+                  kind == SHIFT_RANGE ? shift_error :
                   kind == 5 ? "nonzero explicit exit" :
                   kind == 4 ? "list range out of bounds" :
                   kind == 3 ? "byte range out of bounds" :
@@ -163,7 +164,7 @@ static int run_case(const char *dest, int i, FILE *capture, FILE *details) {
     bool passed = !result;
     Span at = error.at;
     int kind = error.kind;
-    bool checked = kind >= 1 && kind <= 4;
+    bool checked = (kind >= 1 && kind <= 4) || kind == SHIFT_RANGE;
     int line_number = checked || kind == EXPLICIT_TRAP ? local_line(at.line) : at.line;
     if (documenting) {
         if (!passed) {

@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.83.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.83.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/integer_shifts.py build/arnie
+	python3 -B tests/integer_shifts.py build/bootstrap
+	build/arnie fmt examples/binary/counter.arn --check
+	build/arnie run examples/binary/counter.arn | cmp - tests/output/counter.txt
+	build/bootstrap run examples/binary/counter.arn | cmp - tests/output/counter.txt
 	sh tests/milestones/0.99.82.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.82.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/task_scheduling.py build/arnie
