@@ -50,6 +50,24 @@ The counter includes queue setup and excludes allocator moves and new slots. Sha
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/record_field_pair.py build/base/build/arnie build/arnie`. The additional release workloads replace all 8,192 slots of a list and push then pop 8,192 queue entries. Each update to the list and each push also increments a sibling counter. The programs check the sum of the list and an order-sensitive queue checksum against independent Python calculations and require empty stderr.
 
+Median ± MAD in milliseconds over nine alternating pairs after warmup, including startup, on Darwin arm64 with Apple Clang 21 at d925956b.
+
+| Workload | 0.99.73 | 0.99.74 |
+|---|---:|---:|
+| Check 500 | 2.0036 ± 0.1121 | 1.9688 ± 0.1058 |
+| Check 1,000 | 2.1707 ± 0.0420 | 2.3027 ± 0.0187 |
+| Check 2,000 | 3.0111 ± 0.1121 | 2.8890 ± 0.0699 |
+| Check 4,000 | 4.1541 ± 0.0447 | 4.0630 ± 0.0061 |
+| Format 4,000 | 12.2020 ± 0.2179 | 12.1476 ± 0.1889 |
+| Native build | 34.9219 ± 0.1106 | 35.0015 ± 0.0832 |
+| Integer runtime | 9.7007 ± 0.1144 | 9.6841 ± 0.1330 |
+| List field | 8.1690 ± 0.9555 | 1.8259 ± 0.3794 |
+| Queue field | 25.3228 ± 0.1766 | 1.9228 ± 0.1139 |
+
+Neither benchmark raised a warning. Early samples were slower on both drivers. For each field workload the slowest candidate sample was faster than the fastest tagged sample. These private integer workloads exclude shared records, nested projections and tasks. The standard kernel uses no records. The compiler went from 2,020,488 to 2,020,440 bytes. Generated C stayed at 12,229 bytes and the kernel at 33,432. Peak resident bytes stayed at 2,899,968 for checking 4,000 bindings and went from 1,474,560 to 1,458,176 at runtime. The final check doubling ratio went from 1.380 to 1.406.
+
+Single monotonic wall times were 430.07 s for tagged verification, 434.59 s for `make sanitize`, 358.69 s for the following `make verify`, 3.66 s for the seven new test-recent commands separately, 2.15 s for `make bench` and 1.53 s for the additional pairs including compilation. The candidate suites matched 320 programs and 20 rejections across profiles, up one program from the tag. All three suites produced the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.73 Nested collection updates
 
 For [nested collection updates](./history.html#09973--nested-collection-updates), extract v0.99.72 under build/base and run `make verify` there. Run `make` in the candidate. Run `sh tests/milestones/0.99.73.sh "$PWD/build/base/build/arnie"` and repeat with "$PWD/build/arnie". Both programs printed 9. The nested list.put calls copied 32 bytes on the tag and 16 on the candidate. The first replacement preserves the original list and the second reuses the temporary.
