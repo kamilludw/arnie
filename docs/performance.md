@@ -49,6 +49,25 @@ The private deletion workloads shrink once at 16 survivors. Generated C runs und
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/table_pair.py build/base/build/arnie build/arnie`. Each additional release workload starts with 4,096 consecutive integer keys. Delete the even keys in order or perform 2,048 unions with one existing member and one new member. Check the count and position-weighted sum against Python and require empty stderr.
 
+Median ± MAD in milliseconds over nine alternating pairs after warmup, including startup, on Darwin arm64 with Apple Clang 21 at c9bdc071.
+
+| Workload | 0.99.74 | 0.99.75 |
+|---|---:|---:|
+| Check 500 | 2.0817 ± 0.0644 | 2.0400 ± 0.1307 |
+| Check 1,000 | 2.3105 ± 0.0385 | 2.3078 ± 0.0267 |
+| Check 2,000 | 2.9678 ± 0.1045 | 2.8372 ± 0.0408 |
+| Check 4,000 | 4.1295 ± 0.0480 | 4.0485 ± 0.0855 |
+| Format 4,000 | 12.4625 ± 0.1246 | 12.2466 ± 0.2109 |
+| Native build | 34.0688 ± 0.2209 | 34.2087 ± 0.0965 |
+| Integer runtime | 9.5905 ± 0.0996 | 9.5642 ± 0.1444 |
+| Map deletion | 16.9817 ± 0.3967 | 1.6520 ± 0.1085 |
+| Set deletion | 16.1683 ± 0.2850 | 1.5683 ± 0.0843 |
+| Overlapping union | 26.1325 ± 0.9120 | 1.8158 ± 0.0459 |
+
+Neither benchmark raised a warning. Early integer runtime and table samples were slower on both versions. For each table workload the slowest candidate sample was faster than the fastest tagged sample. The standard kernel uses no tables. The additional timings cover private integer updates and exclude shared snapshots, long text keys and deliberately clustered inputs. The compiler grew from 2,020,440 to 2,036,952 bytes. Generated C stayed at 12,229 bytes and the kernel at 33,432. Peak resident bytes fell from 2,899,968 to 2,867,200 for the largest check and from 1,474,560 to 1,458,176 at runtime. The last check doubling ratio went from 1.391 to 1.427.
+
+Single monotonic wall times were 363.60 s for tagged verification, 454.16 s for `make sanitize`, 401.15 s for the following `make verify`, 3.44 s for the seven new test-recent commands separately, 2.22 s for `make bench` and 2.22 s for the additional pairs including compilation. The candidate suites matched 321 programs and 20 rejections across profiles, up one program from the tag. Each full suite produced the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.74 Record field updates
 
 For [record field updates](./history.html#09974--record-field-updates), extract v0.99.73 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.74.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.74.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 10. Replacing the first integer and a scalar sibling copied 16 list bytes on the tag and zero on the candidate.
