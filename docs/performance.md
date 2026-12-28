@@ -38,6 +38,28 @@ Run `python3 -B tests/stream_writes_pair.py build/base/build/arnie build/arnie` 
 
 For both compilers, 65,536 four-byte writes with either ioWriteChunk or ioWriteSome and one close made 131,074 signal calls on the tag. With one F_SETNOSIGPIPE at open the candidate made none. Total Unix calls fell from 131,147 to 74 in all three runs per case. Four 65,536-byte chunks reduced the count from 26 to 17. These counts include measurement overhead. They do not predict latency on pipes or storage devices.
 
+On Darwin arm64 with Apple Clang 21 at 32c28028, tagged verification took 532.433 s, candidate sanitization 599.332 s and candidate verification 533.262 s by monotonic clock. Each complete run passed with three existing memcpy macro warnings in probe.c. An earlier sanitizer run was stopped during build profiles to fix the public IR stdout guard. The complete run started clean. These single suite times include rebuilds and other machine activity. The general benchmark took 2.200 s. The paired stream scripts took 3.934 s for mixed and 3.652 s for bootstrap.
+
+The table gives median ± MAD in milliseconds for nine alternating pairs after a warmup. The stream timings use uninstrumented release executables and include process startup, reading the input block, writing and closing the file. There were no timing warnings.
+
+| Workload | 0.99.91 | 0.99.92 |
+|---|---:|---:|
+| Check 500 | 2.0082 ± 0.0561 | 1.9240 ± 0.1013 |
+| Check 1,000 | 2.2482 ± 0.0834 | 2.2418 ± 0.0570 |
+| Check 2,000 | 2.8680 ± 0.0882 | 2.8071 ± 0.0388 |
+| Check 4,000 | 4.1780 ± 0.0498 | 4.1867 ± 0.1071 |
+| Format 4,000 | 12.0879 ± 0.0495 | 12.1108 ± 0.0507 |
+| Native build | 34.8170 ± 0.1768 | 35.0207 ± 0.2828 |
+| Integer runtime | 9.6614 ± 0.0407 | 9.6639 ± 0.1100 |
+| Mixed ioWriteChunk, 4 bytes | 18.2421 ± 0.1759 | 3.1847 ± 0.1880 |
+| Mixed ioWriteSome, 4 bytes | 18.2036 ± 0.2175 | 3.0440 ± 0.1931 |
+| Mixed ioWriteChunk, 65,536 bytes | 2.4726 ± 0.4874 | 2.5934 ± 0.6076 |
+| Bootstrap ioWriteChunk, 4 bytes | 18.2153 ± 0.1223 | 3.2098 ± 0.2576 |
+| Bootstrap ioWriteSome, 4 bytes | 18.4203 ± 0.2591 | 3.1591 ± 0.1787 |
+| Bootstrap ioWriteChunk, 65,536 bytes | 2.4548 ± 0.5299 | 2.3971 ± 0.4653 |
+
+Short writes improved on both compilers. The large transfers showed no clear timing change. The mixed compiler grew by 96 bytes. Both arithmetic programs emitted 11,940 C bytes and built 33,544-byte executables. Peak RSS was unchanged at 2,916,352 bytes for the large check and 1,458,176 for execution. The candidate check doubling ratio was 1.491. See tests/stream_writes.py for custom signal actions, closed pipes, injected interruptions, short writes, independent concurrent writers and immediate output checks.
+
 ## 0.99.91 Buffered output fragments
 
 For [buffered output fragments](./history.html#09991--buffered-output-fragments), extract `git archive v0.99.90` into build/base. Run `make verify` there, then `make sanitize` and `make verify` in the candidate checkout. On Darwin arm64 with Apple Clang 21 at 19161d94 these single runs took 516.225, 515.858 and 419.992 seconds respectively by monotonic wall clock. Each passed with three existing warnings about the memcpy macro redefinition in probe.c. Concurrent activity and rebuilds affect these times.
