@@ -562,7 +562,9 @@ static Type list_type(Type item) { return item >= MAP ? MAP_LIST+(item-MAP) : LI
 static Type list_element(Type t) { return t >= MAP_LIST ? MAP+(t-MAP_LIST) : t-LIST; }
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
-typedef struct { Type type; int id; bool known, local_handle, consumes_target; int assertion_guard, update_slot; int64_t value; Span at; int fact, proofs; } Value;
+// Only immutable locals and their projections outlive statement cleanup.
+enum { NO_OWNER, SCOPE_OWNER, INDEX_OWNER };
+typedef struct { Type type; int id; bool known, local_handle, consumes_target; unsigned char owner; int assertion_guard, update_slot; int64_t value; Span at; int fact, proofs; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
 enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
@@ -571,7 +573,7 @@ enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
 static bool unchecked(Flow f) { return f == UNKNOWN || f == MAYBE_REPLACED; }
 static bool replaced(Flow f) { return f == REPLACED || f == NEW_PRESENT || f == MAYBE_REPLACED; }
 typedef struct { Span at; bool loop; } Witness;
-typedef struct { char name[64]; Value v; Flow flow; bool mut, read, deadline, queue, borrowed; int previous_optional, guard, error_origin; } Local;
+typedef struct { char name[64]; Value v; Flow flow; bool mut, read, deadline, queue, borrowed, scope_borrow; int previous_optional, guard, error_origin; } Local;
 
 static Witness *witnesses;
 static int witness_count, witness_capacity;
@@ -1303,6 +1305,7 @@ static Value atom(Type context) {
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
+    v.owner = l->mut ? NO_OWNER : SCOPE_OWNER;
     if (l->v.id == field_update.target) field_update.reads++;
     if (l->v.id == pending_update.source) pending_update = (FieldWrite){0};
     v.assertion_guard = v.proofs = 0;
@@ -1627,10 +1630,11 @@ static void binding(bool mut, FieldWrite *pending_write) {
         pending_write->result = id;
     }
     v.id = id;
-    ownership(v,true);
+    bool borrow = !mut && v.owner == INDEX_OWNER && borrow_record(v.type);
+    if (!borrow) ownership(v,true);
     if (mut) v.known = false;
     v.at = decl;
-    push_local(s,(Local){.v=v,.mut=mut});
+    push_local(s,(Local){.v=v,.mut=mut,.scope_borrow=borrow});
 }
 
 typedef struct {
@@ -1808,8 +1812,8 @@ static void pattern(Value subject, Field *f, int index) {
             if (annotation != v.type) mismatch(10,v,annotation,f->decl,"payload type mismatch");
         }
         emit("%s v%d = v%d.data.a%d.p%d;\n",ctype_name(v.type),v.id,subject.id,index,i);
-        ownership(v,true);
-        push_local(s,(Local){.v=v});
+        // The immutable subject or its snapshot protects every arm payload.
+        push_local(s,(Local){.v=v,.scope_borrow=true});
     }
     if (args && !take(")")) fail(24,"wrong binding count or missing ')'");
 }
@@ -1929,10 +1933,9 @@ static bool match(int indent, Loop *loop_exit) {
     bool stopped = true;
     Branch facts = fork_facts();
     match_dispatches++;
-    // All arms need the same scrutinee cleanup. Keep it in a synthetic
-    // local so jumps out of an arm follow ordinary scope unwinding.
+    // Mutable and temporary subjects need a snapshot through every arm.
     int subject_base = count;
-    if (managed(subject.type)) {
+    if (managed(subject.type) && !subject.owner) {
         int id = ++temp;
         emit("%s v%d = v%d;\n",ctype_name(subject.type),id,subject.id);
         subject.id = id;
@@ -2010,8 +2013,10 @@ static bool iteration_header(void) {
 static void iteration_binding(Parameter p, Value v) {
     check_name(p.name,p.decl);
     v.at = p.decl;
-    ownership(v,true);
-    push_local(p.name,(Local){.v=v});
+    // The hidden collection snapshot survives source reassignment.
+    bool borrow = borrow_record(v.type);
+    if (!borrow) ownership(v,true);
+    push_local(p.name,(Local){.v=v,.scope_borrow=borrow});
 }
 
 static void iteration(int indent, Span at, Handles handles) {

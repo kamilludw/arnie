@@ -1167,7 +1167,7 @@ static Value read_field(Value v, const char *s, char *start) {
     int i = field_index(r,s);
     if (i < 0) fail(24,"unknown field");
     binding_site(span(start,strlen(s)),r->fields[i].decl,false);
-    Value out = {.type=r->fields[i].type,.id=++temp};
+    Value out = {.type=r->fields[i].type,.id=++temp,.owner=v.owner ? SCOPE_OWNER : NO_OWNER};
     if (field_update.target && v.id == field_update.target) {
         // These projections cannot borrow from the list being replaced.
         if (out.type == INT || out.type == BOOL || out.type == FLOAT) field_update.reads--;

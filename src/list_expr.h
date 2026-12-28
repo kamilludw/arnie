@@ -236,6 +236,7 @@ static Value subscript(Value a, char *start, SliceBounds *range) {
     list_bounds(a,lo,hi,slice,at);
     if (!slice) {
         Value item = list_item(a,lo.id);
+        if (a.owner) item.owner = INDEX_OWNER;
         // A shared list owns each map once, even with many child readers.
         if (has_tasks && item.type >= MAP) {
             ownership(item,true);
