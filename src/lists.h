@@ -9,7 +9,9 @@
 typedef struct {
     RefCount refs, used;
     size_t capacity, width;
-    int type, snapshots;
+    int type;
+    // items addresses the first live slot. Capacity counts from there.
+    unsigned snapshots:1, head:31;
     unsigned char *items;
 } Storage;
 typedef struct { Storage *store; int64_t length; } List;
@@ -36,7 +38,7 @@ static void arcList(List a, int retain) {
         if (s->refs++ == SIZE_MAX) abort();
     } else if (!--s->refs) {
         list_trim(s,0);
-        free(s->items);
+        free(s->items - s->head*s->width);
         free(s);
     }
 }
@@ -51,7 +53,7 @@ static List list_copy(List a, int64_t lo, int64_t hi, size_t capacity, size_t wi
     if (capacity > SIZE_MAX/width) abort();
     Storage *s = malloc(sizeof *s);
     if (!s) abort();
-    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,0,malloc(list_slots(capacity,width)*width)};
+    *s = (Storage){1,(size_t)(hi-lo),capacity,width,type,0,0,malloc(list_slots(capacity,width)*width)};
     if (!s->items) abort();
 #ifdef ARNIE_LIST_STATS
     ++list_capacity_changes;
@@ -77,6 +79,18 @@ static int list_claim(Storage *s, size_t n) {
 #endif
 }
 
+// Move ownership with the bytes. The old slots outside used are now dead.
+static void list_recenter(Storage *s, size_t n) {
+    unsigned char *base = s->items - s->head*s->width;
+    if (n) memmove(base,s->items,n*s->width);
+#ifdef ARNIE_LIST_STATS
+    list_copied_bytes += n*s->width;
+#endif
+    s->items = base;
+    s->capacity += s->head;
+    s->head = 0;
+}
+
 static List list_extend(List a, void *item, size_t width, int type, int consume) {
     List old = a;
     if (a.length == INT64_MAX || (uint64_t)a.length >= SIZE_MAX/width) abort();
@@ -86,15 +100,20 @@ static List list_extend(List a, void *item, size_t width, int type, int consume)
     // A sole remaining shorter prefix can still have initialized slots after it.
     if (s && s->refs == 1 && n == s->used) {
         if (n == s->capacity) {
-            if (capacity > list_slots(n,width)) {
-                unsigned char *items = realloc(s->items,capacity*width);
-                if (!items) abort();
-                s->items = items;
-            }
-            s->capacity = capacity;
+            // Reclaim the front at exhaustion. Grow if fewer than n slots
+            // were reclaimed so a full FIFO does not move on every append.
+            if (s->head) list_recenter(s,n);
+            if (s->capacity-n < n && capacity > s->capacity) {
+                if (capacity > list_slots(s->capacity,width)) {
+                    unsigned char *items = realloc(s->items,capacity*width);
+                    if (!items) abort();
+                    s->items = items;
+                }
+                s->capacity = capacity;
 #ifdef ARNIE_LIST_STATS
-            ++list_capacity_changes;
+                ++list_capacity_changes;
 #endif
+            }
         }
         ++s->used;
     } else if (!s || !list_claim(s,n)) {
@@ -138,10 +157,19 @@ static List list_put(List a, int64_t index, void *item, int replace) {
 static List list_reassign(List a, int64_t lo, int64_t hi) {
     Storage *s = a.store;
     if (!s) return (List){0};
-    if (lo || hi == a.length || s->refs != 1 || s->used != (size_t)a.length)
+    if (s->refs != 1 || s->used != (size_t)a.length ||
+        (lo ? hi != a.length || lo > INT32_MAX-s->head : hi == a.length))
         return list_copy(a,lo,hi,hi-lo,s->width,s->type);
-    list_trim(s,(size_t)hi);
-    a.length = hi;
+    if (lo) {
+        if (LIST_MANAGED(s->type))
+            for (int64_t i=0; i<lo; ++i) element_arc(s->type,s->items+i*s->width,0);
+        s->items += lo*s->width;
+        s->head += lo;
+        s->capacity -= lo;
+        s->used -= lo;
+    } else list_trim(s,(size_t)hi);
+    a.length = hi-lo;
+    if (!a.length && s->head) list_recenter(s,0);
     arcList(a,1);
     return a;
 }

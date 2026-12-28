@@ -52,7 +52,7 @@ static bool scalar_list(Value *a) {
     emit("};\n");
     if (current) {
         // Zero references keep this site's scalar storage immutable across calls.
-        emit("static Storage store%d = {0,%zu,%zu,sizeof items%d[0],%d,0,(unsigned char *)items%d};\n",
+        emit("static Storage store%d = {0,%zu,%zu,sizeof items%d[0],%d,0,0,(unsigned char *)items%d};\n",
              a->id,n,n,a->id,type,a->id);
         emit("List v%d = {&store%d,%zu};\n",a->id,a->id,n);
     } else {
