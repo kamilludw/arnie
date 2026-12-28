@@ -405,6 +405,8 @@ For a nonempty separator, bytes.split consumes nonoverlapping matches from left 
 
 Search, cuts, fields, split, replace, trim and join are pure mixed-compiler and bootstrap calls. The independent compiler and public IR exclude them. S, Q and R are strings. Evaluate arguments once from left to right. Match exact UTF-8 bytes including U+0000, with case sensitivity and no normalization. For nonempty Q, split and replace resume after each match in S, skipping overlaps and never rescanning replacement text.
 
+The mixed compiler and bootstrap may precompute `string.split` when both arguments are plain string literals, optionally parenthesized. Each evaluation observes the same list value. Updating a list must preserve all previous results and future evaluations, including concurrent calls. This optimization adds no constant initializer syntax and leaves dynamic argument evaluation unchanged.
+
 First searches in text and bytes take linear time in the combined byte lengths, including code-point counting for a successful text search. Matching for split, cuts and replacement has the same bound, excluding result construction. Matching needs at most one temporary size_t per pattern byte. A first search with a pattern of 16 bytes or fewer needs no prefix table.
 
 Cuts remove exactly one matching separator and preserve the remaining bytes in two fields, including empty fields. Choose the smallest or largest starting byte offset among all matches, including overlaps. For `"ababa"` and `"aba"`, the first cut gives `["", "ba"]` and the last gives `["ab", ""]`. Empty Q always matches at offset zero for cut and at the byte length of S for cutLast.

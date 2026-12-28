@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.98 · Constant string splitting
+
+[Reuse a route with an empty stop](./guide.html#reuse-a-route-with-an-empty-stop) using `string.split` with two plain string literals. The mixed compiler and bootstrap can prepare the fields once per call site. The static data costs space proportional to the input and field count. Updating the list can copy all its slots.
+
+This preserves the [native compatibility proposal](./spec.html#release-candidate-one), including empty fields, Unicode boundaries and left-to-right dynamic argument evaluation. Public IR and the independent compiler retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.98.sh "$PWD/build/arnie"`, `python3 -B tests/constant_split.py build/arnie` and `build/arnie run examples/text/constant_split.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09998-constant-string-splitting).
+
 ## 0.99.97 · Text case conversion
 
 [Convert text case](./guide.html#convert-text-case) with pure `string.lower` and `string.upper` calls on the mixed compiler and bootstrap. Both use Unicode 17.0.0 full default mappings, including expansions and final sigma, independent of locale. Budget up to three input byte lengths of temporary storage plus the result.

@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Constant string splitting
+
+After the C checker validates the arguments of `string.split`, the emitter in `src/arnie.c` inspects their source spans. It accepts two plain literals with optional grouping and decodes escapes with explicit lengths, preserving embedded zeros. The compiler budgets scratch space for the two source spans and one size_t per decoded separator byte. It keeps the ordinary runtime call if either argument is dynamic or the scratch space would exceed the 64 MiB declaration budget.
+
+For a nonempty separator, the compiler builds a KMP prefix table and resets the matched length after every hit. The final field can be empty. For an empty separator it advances by UTF-8 scalar boundaries. Matching takes linear time in the combined lengths. Each nonempty result uses a static array of terminated String values, a pointer array and one Storage header at the call site. An empty list uses a null store. Generated data grows with input bytes and field count. Separate sites can duplicate data.
+
+Zero reference counts mark the fields and storage as immortal. The header has no spare slots or snapshot claims. Readers need no initialization lock. Append, direct append and replacement all copy before writing, so a task can change its local value without affecting any reader. Retrieving the original list takes constant time.
+
 ## Text case conversion
 
 The native feature scan selects `src/text_case.h` and `src/case_data.h` for lower and upper calls. The shared decoder in `src/next_scalar.h` reads validated UTF-8 by byte length. Binary searches select full UTF-8 replacements and classify sigma context. Lowercasing remembers the last significant input scalar's Cased flag. Lookahead skips case-ignorable scalars and stops by the next sigma, so those scans cover disjoint spans. With fixed tables, time is linear in input bytes.
