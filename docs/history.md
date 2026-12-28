@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.82 · Bounded task scheduling
+
+[Count orders in parallel](./guide.html#count-orders-in-parallel) with the mixed compiler or bootstrap. Parallel suites and worker stripes reuse threads within a shared limit of 32. Nested groups of two or more jobs can now use spare workers. Previously they always ran inline. Trace modes, available stack and completion order can change. Each worker can reserve 8 MiB until exit. Nested singletons, saturated launches, deterministic runs and live handlers stay inline. Queue producers and HTTP handlers have separate limits.
+
+Syntax, naming, formatting, argument order, ownership, cancellation snapshots, explicit error checks and the [native compatibility proposal](./spec.html#release-candidate-one) are unchanged. Public IR and independent builds keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.82.sh "$PWD/build/arnie"`, `python3 -B tests/task_scheduling.py build/arnie` and `ARNIE_TASK_TRACE=1 build/arnie run examples/tasks/orders.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09982-bounded-task-scheduling).
+
 ## 0.99.81 · Shared list reads
 
 [Count letters in parallel](./guide.html#count-letters-in-parallel) with the mixed compiler or bootstrap. Repeated helper calls can borrow the same list, including across direct tail steps. Immutable indexed strings and bytes can borrow from that list. Escaping values keep their own references. Appends can still copy shared storage. Syntax, naming, evaluation order, purity, explicit errors, formatting and the [native compatibility proposal](./spec.html#release-candidate-one) are unchanged. Public IR and independent builds retain their existing behavior.

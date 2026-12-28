@@ -1090,7 +1090,9 @@ For native calls on the mixed compiler and bootstrap, the caller may keep a nono
 
 The stack check also applies to serial native programs.
 
-On macOS ARM64 each new call or worker stripe thread requests an 8 MiB stack. If attribute setup or thread creation fails, execute that child inline. Calls and stripes nested inside a child also run inline. Inline execution uses the current stack. The launch policy leaves argument evaluation and joins unchanged.
+On macOS ARM64 the mixed compiler and bootstrap share a process limit of 32 task threads across parallel suites and worker stripes. Each thread requests an 8 MiB stack and can serve multiple jobs. Queue producers and HTTP server slots are separate. A nested group with multiple calls or stripes can use spare workers. A nested singleton runs inline. At capacity or on launch failure, execute the child inline on the current stack without waiting for a worker. Deterministic runs and live handlers remain inline. Argument evaluation, explicit errors, cancellation snapshots and joins are unchanged.
+
+Earlier versions ran all nested calls and stripes inline. The [scheduling change](./history.html#09982--bounded-task-scheduling) can change trace modes, interleaving and available stack space. Programs must tolerate serial execution.
 
 On entry to each named native function, including through a callback, check the current thread’s remaining stack. Reserve 256 KiB plus an estimate for another frame of the current size. On exhaustion fail the current live HTTP handler. Test and benchmark cases report a trap at the function name. Otherwise write one diagnostic to stderr and exit 1 without unwinding. For serial programs report `line N: stack exhausted` at the declaration, or `FILE:LINE:COLUMN: stack exhausted` at the declared name in multi-file programs, with checked arithmetic’s file and byte column conventions. Programs using parallel suites, worker stripes or parallel HTTP service retain `line N: task stack exhausted` and the corresponding task message in cases.
 
@@ -1100,7 +1102,7 @@ There is no fixed recursion count. Returned direct self-calls still use constant
 
 Native programs built by the mixed compiler and bootstrap enable tracing only when the environment variable `ARNIE_TASK_TRACE` equals `1` at the first task launch or queue open. Each record occupies one space-separated line on stderr. Decimal IDs are unique within the process, with 0 reserved for the initial caller. Match records by ID. Siblings can interleave.
 
-- `task start ID PARENT KIND MODE` begins a call, worker stripe or queue producer. KIND is `call`, `stripe` or `producer`. MODE is `thread` for a pthread, `inline` for a synchronous call or stripe, `pull` for on-demand queue delivery after a failed launch or `empty` for an empty input queue.
+- `task start ID PARENT KIND MODE` begins a call, worker stripe or queue producer. KIND is `call`, `stripe` or `producer`. MODE is `thread` for a new or reused pthread, `inline` for a synchronous call or stripe, `pull` for on-demand queue delivery after a failed launch or `empty` for an empty input queue.
 - `task finish ID` marks completion. A pull producer finishes at close. An empty producer finishes immediately.
 - `task join ID PARENT NS` reports elapsed time in the parent's join, zero without a native thread.
 - `task queue ID CAPACITY SENT RECEIVED PEAK FULL_COUNT FULL_NS EMPTY_COUNT EMPTY_NS` follows the producer join once. SENT counts enqueued or directly delivered items. SENT minus RECEIVED counts discarded items. PEAK is maximum buffered occupancy. FULL and EMPTY count condition waits for space and data respectively, including retries, and sum their durations through lock reacquisition.

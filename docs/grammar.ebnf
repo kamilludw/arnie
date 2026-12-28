@@ -270,8 +270,8 @@ match       = "HOW DO I LOOK", expr, NL, INDENT, arm, { arm }, [ fallback ], DED
    Otherwise list every variant once. Targets bind immutable payloads or discard with "_". *)
 fallback    = "I GUESS NOT", block ;
 arm         = recordName, [ "(", target, { ",", target }, ")" ], block ;
-(* Thread stack limits, inline fallback and reporting one concurrent trap
-   use the same parallel syntax. *)
+(* Worker reuse, bounded nested scheduling, inline fallback and reporting
+   one concurrent trap use the same parallel syntax. *)
 (* Native task bindings require a direct pure call in the current module
    as initializer. Shared data arguments use ordinary expressions,
    including field access after subscripting.
