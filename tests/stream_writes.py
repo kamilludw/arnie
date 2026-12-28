@@ -218,3 +218,20 @@ IT'S SHOWTIME
 """)
     p = subprocess.run([compiler, "check", source], capture_output=True)
     assert p.returncode == 1 and b"E018" in p.stderr and not p.stdout, p
+
+    # Immediate writes retain their guards in both native and public IR output.
+    source.write_text("""IT'S SHOWTIME
+    STAY HERE ERR = ioStdout(bytes.encode("ok"))
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == IoError.Write
+            ioStatus(42)
+""")
+    for command in sys.argv[2:]:
+        code = subprocess.check_output([compiler, command, source])
+        subprocess.run(["cc", "-std=c17", "-x", "c", "-", "-o", exe], input=code, check=True)
+        assert subprocess.check_output([exe], timeout=10) == b"ok"
+        r, w = os.pipe()
+        os.close(r)
+        with os.fdopen(w, "wb") as pipe:
+            p = subprocess.run([exe], stdout=pipe, stderr=subprocess.PIPE, timeout=10)
+            assert p.returncode == 42 and not p.stderr, (command, p)
