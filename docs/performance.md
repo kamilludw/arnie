@@ -34,6 +34,42 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [small allocation costs](./history.html#09994--small-allocation-costs), extract `git archive v0.99.93` into build/base and run `make verify` there. In the candidate tree run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/small_allocations_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
 
+On Darwin arm64 with Apple Clang 21, verification took 533.841 s at v0.99.93. At 2e5fb2af sanitization took 604.161 s and verification took 549.906 s. All three passed with three existing probe.c warnings about the memcpy macro per run. These monotonic wall times include rebuilding and other host activity. The general benchmark took 2.235 s. The paired scripts took 6.027 s for mixed and 3.318 s for bootstrap.
+
+Each workload checks a sum over 200,000 alternating values. The strings are the decimal forms of 9 and 10, the integer lists have one and nine elements and the maps have one and five entries. Separate sanitized executables count host requests, including calloc and realloc. Peak bytes count simultaneous outstanding requests, treating a resize as a replacement. Retained bytes are measured after the last loop release and before entry cleanup. All cases had zero outstanding bytes after return.
+
+Both compilers gave the same counts. Each cell shows 0.99.93 → 0.99.94. The byte counts exclude the host allocator's overhead, the meter's metadata and the 576 bytes of pointer slots per active cache.
+
+| Workload | Host requests | Peak bytes | Retained bytes | Mixed peak RSS bytes | Bootstrap peak RSS bytes |
+|---|---:|---:|---:|---:|---:|
+| Strings | 200,000 → 2 | 27 → 53 | 0 → 53 | 1,507,328 → 1,490,944 | 1,507,328 → 1,490,944 |
+| Lists | 400,000 → 200,001 | 120 → 120 | 0 → 48 | 1,556,480 → 1,507,328 | 1,540,096 → 1,507,328 |
+| Maps | 1,100,000 → 1,000,000 | 384 → 384 | 0 → 0 | 1,589,248 → 1,605,632 | 1,572,864 → 1,605,632 |
+
+The longer map consumes the previous four-key block and resizes it, leaving no reusable keys at loop end. Run `python3 -B tests/small_allocations.py build/arnie` and repeat with build/bootstrap. The full size sweep retained 4,356 requested bytes. The threaded probe dropped from 1,044 requests to 608. It checks worker cleanup and a final release on another thread. The ARC build also checks ownership balance. The one-megabyte string and growing byte buffer used the host allocator every time.
+
+The timings below are median ± MAD in milliseconds over nine alternating pairs after a warmup, including startup. The three allocation workloads use uninstrumented release builds. No timing warnings fired.
+
+| Workload | 0.99.93 | 0.99.94 |
+|---|---:|---:|
+| Check 500 | 1.8838 ± 0.0403 | 1.9543 ± 0.0495 |
+| Check 1,000 | 2.2887 ± 0.0395 | 2.2032 ± 0.0681 |
+| Check 2,000 | 2.8740 ± 0.0502 | 2.8337 ± 0.0606 |
+| Check 4,000 | 4.0785 ± 0.0385 | 4.0940 ± 0.0662 |
+| Format 4,000 | 12.3459 ± 0.0624 | 12.1541 ± 0.1691 |
+| Native build | 34.7380 ± 0.1194 | 35.5770 ± 0.2072 |
+| Integer runtime | 9.5535 ± 0.1425 | 9.6684 ± 0.1067 |
+| Mixed strings | 5.2085 ± 0.4814 | 2.6422 ± 0.3689 |
+| Mixed lists | 6.9020 ± 0.3770 | 4.8347 ± 0.2880 |
+| Mixed maps | 18.9322 ± 0.2249 | 19.1632 ± 0.4547 |
+| Bootstrap strings | 4.7547 ± 0.3479 | 2.4320 ± 0.1612 |
+| Bootstrap lists | 7.0318 ± 0.6654 | 4.9805 ± 0.4533 |
+| Bootstrap maps | 19.0590 ± 0.3576 | 18.7787 ± 0.1731 |
+
+String and list medians fell on both compilers. Map timings moved in opposite directions. Early samples were variable, including a 24.03 ms candidate map run. These results cover short lifetimes and few sizes. They do not establish a general speedup, a tail latency bound or lower process memory.
+
+The mixed compiler grew from 1,963,032 to 2,111,816 bytes. The integer program emitted 11,914 C bytes against 11,940 on the tag, but its executable grew from 33,544 to 50,280 bytes. Peak RSS changed from 2,916,352 to 2,883,584 bytes for the large check and from 1,458,176 to 1,490,944 for the integer run. The candidate check doubling ratio was 1.445.
+
 ## 0.99.93 JSON encoding passes
 
 For [JSON encoding passes](./history.html#09993--json-encoding-passes), extract `git archive v0.99.92` into build/base and run `make verify` there. In the candidate tree run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/json_encoding_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
