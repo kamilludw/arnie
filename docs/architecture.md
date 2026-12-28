@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Integer formatting
+
+The C emitter and public IR use `decimal` in src/strings.h. The caller supplies 21 bytes. Converting a negative value to uint64_t and subtracting it from unsigned zero gives its magnitude even for −2⁶³. The helper writes a terminator at index 20, then fills digits backwards at least once, followed by a minus sign if needed. At most 19 digits and one sign fit before the terminator.
+
+The returned Part borrows a suffix of the buffer. Direct print passes its terminated bytes to puts. The IR emitter selects both part and decimal even when printing is the only operation. Interpolation gives each integer separate storage until the join copies it. `string.fromInt` copies the same span into an owned result. Structured logging consumes the length and bytes before returning.
+
 ## Short string storage
 
 The native feature scan selects `src/short_strings.h` for slice and fromInt calls, text operations, graphemes and JSON. The public IR selects its table with the site fragment. One empty String and 256 single-byte Strings need 257 headers and 513 payload bytes including terminators. Each has a zero reference count, like a literal. Every payload has a trailing zero beyond the recorded length, even the one containing a zero byte. Static initialization completes before any task can read a value. The table has no entries keyed by input strings and needs no lock or eviction.

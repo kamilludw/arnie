@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.86 · Integer formatting
+
+[Report a stock change](./guide.html#report-a-stock-change) with the mixed compiler or bootstrap. Direct printing, interpolation and `string.fromInt` now share a decimal conversion that handles every signed 64-bit value in at most 20 characters. Printing adds a newline. Building a string can still allocate.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Purity, evaluation order, errors, ownership, naming and formatting remain the same. Public IR and the independent compiler keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.86.sh "$PWD/build/arnie"`, `python3 -B tests/integer_format.py build/arnie emit-c emit-ir` and `build/arnie run examples/text/stock_change.arn`. Repeat with build/bootstrap and omit emit-ir. See the [paired measurements](./performance.html#09986-integer-formatting).
+
 ## 0.99.85 · Short string storage
 
 [Read a booking code](./guide.html#read-a-booking-code) with the mixed compiler or bootstrap. ASCII fields, empty and one-byte partial slices, octets, short joins and replacements and JSON punctuation can share fixed storage. A zero byte remains distinct from empty text. Multibyte fields, list buffers and temporary arrays can still allocate.
