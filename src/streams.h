@@ -3,6 +3,10 @@
 #define _DARWIN_C_SOURCE 1
 #endif
 #include <fcntl.h>
+// A POSIX wrapper may already have included fcntl.h without Darwin extensions.
+#if defined(__APPLE__) && !defined(F_SETNOSIGPIPE)
+#define F_SETNOSIGPIPE 73
+#endif
 #include <unistd.h>
 #include <sys/stat.h>
 typedef struct Stream Stream;
