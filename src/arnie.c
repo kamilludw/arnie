@@ -743,10 +743,34 @@ static int assignment_id;
 // A field write starts in copying mode. Only the immediately following
 // presence guard and first assignment can authorize destructive reuse.
 typedef struct { int source, result; long flag; } FieldWrite;
-static FieldWrite last_write;
+static FieldWrite last_write, pending_update;
 
 #include "arc.h"
 #include "functions.h"
+
+// Start in copying mode when an inner call takes the assignment target.
+// The final result must descend from that call through first arguments only.
+// A later reference to the target, including in interpolation, cancels reuse.
+static const char *update_mode(Value a, Value result, const char *start) {
+    if (a.update_slot) return "1";
+    if (!output || !assignment_rhs || captures || a.id != assignment_id) return "0";
+    if (start == assignment_rhs) return more() ? "0" : "1";
+    static char flag[32];
+    snprintf(flag,sizeof flag,"move%d",result.id);
+    emit("int %s = ",flag);
+    pending_update = (FieldWrite){a.id,result.id,ftell(output)};
+    emit("0;\n");
+    return flag;
+}
+
+static void enable_reuse(long flag) {
+    long resume = ftell(output);
+    if (flag < 0 || resume < 0 || fseek(output,flag,SEEK_SET) ||
+        fputc('1',output) == EOF || fseek(output,resume,SEEK_SET)) {
+        perror("generated C");
+        exit(2);
+    }
+}
 
 // Save part ids across nested expressions. Every effect runs in a separate
 // statement before the final array of borrowed byte pointers is assembled.
@@ -1043,6 +1067,8 @@ static Value builtin(Type scope, char *start) {
     if (scope == BYTES && !strcmp(op->name,"concat") &&
         start == assignment_rhs && args[0].id == assignment_id && !more())
         runtime = "append_bytes";
+    bool heap_update = scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT;
+    const char *replace = heap_update ? update_mode(args[0],v,start) : NULL;
     emit("%s%sv%d = %s(",ctype_name(v.type),buffer_type(v.type) ? "" : " ",v.id,runtime);
     for (int i=0; i<op->arity; ++i) emit("%sv%d",i ? "," : "",args[i].id);
     if (scope == BYTES && (!strcmp(op->name,"writeBE") || !strcmp(op->name,"writeLE"))) {
@@ -1051,9 +1077,7 @@ static Value builtin(Type scope, char *start) {
             last_write = (FieldWrite){args[0].id,v.id,ftell(output)};
         emit("0");
     }
-    bool heap_update = scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT;
-    if (heap_update)
-        emit(",%d",args[0].update_slot || (start == assignment_rhs && args[0].id == assignment_id && !more()));
+    if (heap_update) emit(",%s",replace);
     if (op->checked) emit(",%" PRIu64,checked_site(site));
     if (op->allocates) emit(",%d,%d,%zu,%zu",site.line,site.column,site.start,site.end);
     emit(");\n");
@@ -1262,6 +1286,7 @@ static Value atom(Type context) {
     check_result(l,span(start,strlen(s)),"check that the error is NO CHANCE before reading a result");
     l->read = true;
     Value v = l->v;
+    if (l->v.id == pending_update.source) pending_update = (FieldWrite){0};
     v.assertion_guard = v.proofs = 0;
     v.fact = v.type < 0 ? (int)(l-locals)+1 : 0;
     return v;
@@ -1713,6 +1738,8 @@ static void assign(void) {
     assignment_id = l->v.id;
     Value v = expected_expr(1,l->v.type);
     assignment_rhs = NULL;
+    if (pending_update.result == v.id && !op && !more()) enable_reuse(pending_update.flag);
+    pending_update = (FieldWrite){0};
     if (op) {
         check_result(l,span(start,strlen(s)),"unchecked result");
         l->read = true;
@@ -2059,12 +2086,7 @@ static void enable_field_write(FieldWrite w) {
     bool direct = take("=") && take(locals[count-1].name) && !more();
     cur = save;
     if (!direct) return;
-    long resume = ftell(output);
-    if (w.flag < 0 || resume < 0 || fseek(output,w.flag,SEEK_SET) ||
-        fputc('1',output) == EOF || fseek(output,resume,SEEK_SET)) {
-        perror("generated C");
-        exit(2);
-    }
+    enable_reuse(w.flag);
 }
 
 static bool suite(int indent, Loop *loop_exit) {

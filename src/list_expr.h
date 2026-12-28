@@ -193,10 +193,10 @@ static Value list_builtin(Type context, char *start) {
         if (item.type != list_element(a.type)) mismatch(10,item,list_element(a.type),none,"wrong element type");
     }
     if (!take(")")) builtin_arity(start,"expected ')' after list arguments");
+    const char *replace = update ? update_mode(a,v,start) : NULL;
     if (put) {
         list_bounds(a,index,index,false,expression(start));
-        emit("List v%d = list_put(v%d,v%d,&v%d,%d);\n",
-             v.id,a.id,index.id,item.id,a.update_slot || (start == assignment_rhs && a.id == assignment_id && !more()));
+        emit("List v%d = list_put(v%d,v%d,&v%d,%s);\n",v.id,a.id,index.id,item.id,replace);
     } else if (update && start == assignment_rhs && a.id == assignment_id && !more()) {
         // The destination supplies one owner and takes the result directly.
         emit("List v%d = list_extend(v%d,&v%d,sizeof v%d,%d,1);\n",

@@ -50,6 +50,13 @@ static void temporary(Value v) {
 // slot. Leave it live through argument evaluation and the runtime call.
 static void update_owner(Value input, Value *result) {
     if (!output) return;
+    if (input.id == pending_update.result) pending_update.result = result->id;
+    else if (result->id == pending_update.result) {
+        // The runtime returned an owner. Clear the old slot for early exits.
+        emit("if (move%d) {\n",result->id);
+        ownership(input,false);
+        emit("v%d = (%s){0}; }\n",input.id,ctype_name(input.type));
+    }
     if (input.update_slot) {
         ownership(input,false);
         result->update_slot = input.update_slot;

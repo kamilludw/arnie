@@ -10,9 +10,10 @@ static Value map_insert(Value m, Value key, Value item, const char *start) {
     if (start && !take(")")) builtin_arity(start,"expected ')' after map arguments");
     bool last_use = start && start == tail_start && current && transferable(current) &&
                     m.id == locals[0].v.id;
-    emit("Map v%d = map_update(v%d,(MapKey){.%s=v%d},&v%d,sizeof v%d,%d,%d,%d);\n",
+    const char *replace = start ? update_mode(m,result,start) : "0";
+    emit("Map v%d = map_update(v%d,(MapKey){.%s=v%d},&v%d,sizeof v%d,%d,%d,%s);\n",
          result.id,m.id,key_field(key.type),key.id,item.id,item.id,item.type,key.type == INT,
-         m.update_slot || (start && (last_use || (start == assignment_rhs && m.id == assignment_id)) && !more()));
+         last_use && !more() ? "1" : replace);
     return result;
 }
 
