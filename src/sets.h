@@ -16,20 +16,28 @@ static Map set_add_number(Map a, int64_t item, int type) {
 }
 
 static Map set_union(Map a, Map b) {
-    arcMap(a,1);
-    for (int64_t i=0; i<b.length; ++i) {
+    // Borrow the left prefix until an insertion actually detaches it.
+    // Drop each redundant owner before the following append tests uniqueness.
+    int owned = 0;
+    size_t cursor = 0;
+    for (int64_t n=0; n<b.length; ++n) {
         Table *s = b.store;
+        size_t i = map_row(s,&cursor);
         Map next = set_add_hashed(a,s->keys[i],s->items+i*s->width,s->width,s->type,s->integers,map_stored(s,i));
-        arcMap(a,0);
+        if (owned || a.store == next.store) arcMap(a,0);
+        else owned = 1;
         a = next;
     }
+    if (!owned) arcMap(a,1);
     return a;
 }
 
 static Map set_filter(Map a, Map b, int present) {
     Map out = {0};
-    for (int64_t i=0; i<a.length; ++i) {
+    size_t cursor = 0;
+    for (int64_t n=0; n<a.length; ++n) {
         Table *s = a.store;
+        size_t i = map_row(s,&cursor);
         MapKey key = s->keys[i];
         size_t hash = map_stored(s,i);
         if ((map_search(b,key,hash) != 0) == present) {

@@ -106,18 +106,19 @@ static Value map_builtin(Type context, bool put, bool del, const char *start) {
         expect(key,map_key(m.type));
         if (del) {
             result = (Value){.type=m.type,.id=++temp};
-            emit("Map v%d = map_delete(v%d,(MapKey){.%s=v%d});\n",result.id,m.id,key_field(key.type),key.id);
+            if (!take(")")) builtin_arity(start,"expected ')' after map arguments");
+            emit("Map v%d = map_remove(v%d,(MapKey){.%s=v%d},%s);\n",
+                 result.id,m.id,key_field(key.type),key.id,update_mode(m,result,start));
         } else {
             if (!take(",")) builtin_arity(start,"expected value after map key");
             result = map_insert(m,key,read_value(expr(1)),start);
         }
-        if (put) update_owner(m,&result);
-        else temporary(result);
+        update_owner(m,&result);
     } else {
         result = (Value){.type=INT,.id=++temp};
         emit("int64_t v%d = v%d.length;\n",result.id,m.id);
     }
-    if (!put && !take(")")) builtin_arity(start,"expected ')' after map arguments");
+    if (!put && !del && !take(")")) builtin_arity(start,"expected ')' after map arguments");
     return result;
 }
 

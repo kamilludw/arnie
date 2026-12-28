@@ -368,8 +368,10 @@ static void emit_comparisons(int owner) {
         emit("int equal%s_%d_%d(const %s *a,const %s *b){\n",type,t,owner,type,type);
         if (t < LIST) record_equality(&records[t-RECORD],owner);
         else {
-            emit("if(a->length!=b->length)return 0;\nfor(int64_t i=0;i<a->length;++i){\n");
-            if (t == SET) emit("if(!map_find(*b,a->store->keys[i]))return 0;\n");
+            emit("if(a->length!=b->length)return 0;\n");
+            if (t == SET) emit("size_t cursor=0;\n");
+            emit("for(int64_t i=0;i<a->length;++i){\n");
+            if (t == SET) emit("if(!map_find(*b,a->store->keys[map_row(a->store,&cursor)]))return 0;\n");
             else {
                 Type item = list_element(t);
                 const char *element = ctype_name(item);

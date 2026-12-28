@@ -2028,20 +2028,26 @@ static void iteration(int indent, Span at, Handles handles) {
     drop_temporaries(0);
     Loop exits = {.base=count,.handles=handles};
     Value index = {.type=INT,.id=++temp};
+    if (input.type >= MAP) emit("size_t cursor%d=0;\n",snapshot.id);
     if (coverage && output && current)
         emit("for (int64_t v%d=0; covBranch(%d,v%d<v%d.length); ++v%d) {\n",
              index.id,cover_pair(at),index.id,snapshot.id,index.id);
     else emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
+    int slot = index.id;
+    if (input.type >= MAP) {
+        slot = ++temp;
+        emit("size_t v%d = map_row(v%d.store,&cursor%d);\n",slot,snapshot.id,snapshot.id);
+    }
     if (pair && first.name[0] != '_') {
         Value key = index;
         if (input.type >= MAP && input.type < SET) {
             key = (Value){.type=map_key(input.type),.id=++temp};
             emit("%s v%d = v%d.store->keys[v%d].%s;\n",
-                 ctype_name(key.type),key.id,snapshot.id,index.id,key_field(key.type));
+                 ctype_name(key.type),key.id,snapshot.id,slot,key_field(key.type));
         }
         iteration_binding(first,key);
     }
-    if (item.name[0] != '_') iteration_binding(item,list_item(snapshot,index.id));
+    if (item.name[0] != '_') iteration_binding(item,list_item(snapshot,slot));
     end();
     repeat_depth++;
     if (!suite(indent+1,&exits)) {

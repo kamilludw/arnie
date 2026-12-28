@@ -1,16 +1,37 @@
 // IR: maps
-// Dense insertion order is independent of the linear-probing index.
-// Zero denotes a free bucket. Other entries are one-based dense positions.
+// Insertion order is independent of the linear-probing index.
+// Zero denotes a free bucket. Other entries are one-based physical positions.
 typedef union { String *text; int64_t number; } MapKey;
 typedef struct {
     RefCount refs;
     size_t used, capacity, width;
-    int type, integers;
+    int type;
+    unsigned short integers, sparse;
     MapKey *keys;
     unsigned char *items;
     size_t *slots;
 } Table;
 typedef struct { Table *store; int64_t length; } Map;
+
+// Only a private, fully visible table may acquire holes. Every surviving
+// prefix therefore includes all holes, even after an append is discarded.
+// Leave dense tables unchanged. Sparse indexes end in a count and byte flags.
+static size_t *map_gaps(Table *s) {
+    return s->slots + s->capacity * (!s->integers && s->capacity > 4 ? 3 : 2);
+}
+
+static unsigned char *map_flags(Table *s) {
+    return (unsigned char *)(map_gaps(s)+1);
+}
+
+static size_t map_limit(Map m) {
+    return (size_t)m.length + (m.store->sparse ? *map_gaps(m.store) : 0);
+}
+
+static size_t map_row(Table *s, size_t *cursor) {
+    if (s->sparse) while (map_flags(s)[*cursor]) ++*cursor;
+    return (*cursor)++;
+}
 
 static void arcMap(Map m, int retain) {
     Table *s = m.store;
@@ -20,6 +41,7 @@ static void arcMap(Map m, int retain) {
     } else if (!--s->refs) {
         while (s->used) {
             size_t i = --s->used;
+            if (s->sparse && map_flags(s)[i]) continue;
             element_arc(s->type,s->items+i*s->width,0);
             if (!s->integers) arc(s->keys[i].text,0);
         }
@@ -66,7 +88,7 @@ static size_t map_bucket(Table *s, MapKey key, size_t hash) {
 static size_t map_search(Map m, MapKey key, size_t hash) {
     if (!m.length) return 0;
     size_t pos = m.store->slots[map_bucket(m.store,key,hash)];
-    return pos <= (size_t)m.length ? pos : 0;
+    return pos <= map_limit(m) ? pos : 0;
 }
 
 static size_t map_find(Map m, MapKey key) {
@@ -105,15 +127,23 @@ static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type,
     Table *s = malloc(sizeof *s);
     if (!s) abort();
     size_t count = (size_t)m.length - (skip != 0);
-    *s = (Table){1,count,capacity,width,type,integers,malloc(capacity*sizeof(MapKey)),
+    *s = (Table){1,count,capacity,width,type,integers,0,malloc(capacity*sizeof(MapKey)),
                  malloc(capacity*width),calloc(words,sizeof(size_t))};
     if (!s->keys || !s->items || !s->slots) abort();
     size_t prefix = skip ? skip-1 : count;
-    if (prefix) memcpy(s->items,m.store->items,prefix*width);
-    if (prefix < count)
-        memcpy(s->items+prefix*width,m.store->items+skip*width,(count-prefix)*width);
+    size_t cursor = 0;
+    if (count && !m.store->sparse) {
+        if (prefix) memcpy(s->items,m.store->items,prefix*width);
+        if (prefix < count)
+            memcpy(s->items+prefix*width,m.store->items+skip*width,(count-prefix)*width);
+    }
     for (size_t i=0; i<s->used; ++i) {
         size_t old = i+(i>=prefix);
+        if (m.store->sparse) {
+            old = map_row(m.store,&cursor);
+            if (old+1 == skip) old = map_row(m.store,&cursor);
+            memcpy(s->items+i*width,m.store->items+old*width,width);
+        }
         MapKey key = s->keys[i] = m.store->keys[old];
         if (!integers) arc(key.text,1);
         element_arc(type,s->items+i*width,1);
@@ -122,15 +152,58 @@ static Map map_copy(Map m, size_t skip, size_t capacity, size_t width, int type,
     return (Map){s,(int64_t)count};
 }
 
-static Map map_delete(Map m, MapKey key) {
-    size_t pos = map_find(m,key);
-    if (!pos) {
+// IR: maps
+// Shift only entries whose probe path crosses the vacated bucket. Distances
+// wrap modulo the bucket count. Surviving keys and values stay in place.
+static void map_erase(Table *s, size_t hole) {
+    size_t mask = 2*s->capacity-1;
+    size_t i = s->slots[hole]-1;
+    for (size_t b=(hole+1)&mask; s->slots[b]; b=(b+1)&mask) {
+        size_t hash = map_stored(s,s->slots[b]-1);
+        if (((hole-hash)&mask) < ((b-hash)&mask)) {
+            s->slots[hole] = s->slots[b];
+            hole = b;
+        }
+    }
+    s->slots[hole] = 0;
+    if (!s->sparse) {
+        size_t words = map_words(s->capacity,s->width,s->integers);
+        if (words >= (SIZE_MAX-s->capacity)/sizeof(size_t)) abort();
+        s->slots = realloc(s->slots,(words+1)*sizeof(size_t)+s->capacity);
+        if (!s->slots) abort();
+        *map_gaps(s) = 0;
+        memset(map_flags(s),0,s->capacity);
+        s->sparse = 1;
+    }
+    ++*map_gaps(s);
+    map_flags(s)[i] = 1;
+    element_arc(s->type,s->items+i*s->width,0);
+    if (!s->integers) arc(s->keys[i].text,0);
+}
+
+static Map map_remove(Map m, MapKey key, int reuse) {
+    Table *s = m.store;
+    if (!m.length) return (Map){0};
+    size_t bucket = map_bucket(s,key,map_hash(key,s->integers));
+    size_t pos = s->slots[bucket];
+    if (!pos || pos > map_limit(m)) {
         arcMap(m,1);
         return m;
     }
     if (m.length == 1) return (Map){0};
-    Table *s = m.store;
-    return map_copy(m,pos,s->capacity,s->width,s->type,s->integers);
+    size_t capacity = s->capacity;
+    if (capacity > 4 && (size_t)m.length-1 <= capacity/4) capacity /= 2;
+    else if (reuse && s->refs == 1 && s->used == map_limit(m)) {
+        map_erase(s,bucket);
+        --m.length;
+        arcMap(m,1);
+        return m;
+    }
+    return map_copy(m,pos,capacity,s->width,s->type,s->integers);
+}
+
+static Map map_delete(Map m, MapKey key) {
+    return map_remove(m,key,0);
 }
 
 // IR: maps
@@ -161,17 +234,23 @@ static Map map_update_hashed(Map m, MapKey key, void *item, size_t width, int ty
     if (!pos && m.length == INT64_MAX) abort();
     Table *s = m.store;
     // Replacement needs a dead input. Appending preserves its visible prefix.
-    if (s && s->refs == 1 && s->used == (size_t)m.length &&
-        (!pos || replace)) {
+    int compact = !pos && s && s->sparse && s->used == s->capacity;
+    if (s && s->refs == 1 && s->used == map_limit(m) &&
+        !compact && (!pos || replace)) {
         if (!pos && s->used == s->capacity) item = map_grow(s,item);
         arcMap(m,1);
     } else {
         size_t capacity = 4;
-        while (capacity < (size_t)m.length + !pos) {
+        // Leave spare space after compaction, even under alternating
+        // deletion and insertion at nearly full capacity.
+        size_t need = (size_t)m.length + !pos;
+        if (compact) need += (size_t)m.length/2;
+        while (capacity < need) {
             if (capacity > SIZE_MAX/2) abort();
             capacity *= 2;
         }
         m = map_copy(m,0,capacity,width,type,integers);
+        if (pos && s->sparse) pos = map_search(m,key,hash);
         s = m.store;
     }
     // A replacement can borrow the old value. Retain before dropping it.
