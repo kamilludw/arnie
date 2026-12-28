@@ -257,6 +257,7 @@ branch      = "WHAT IF THIS IS A DREAM", expr, block, [ "I GUESS NOT", block ] ;
    entire loop expression has the same exits as an omitted expression. *)
 
 loop        = "REPEAT", [ iteration | expr ], block ;
+(* Slice iteration uses the existing expr with both subscript bounds. *)
 iteration   = loopTarget, [ ",", loopTarget ], "in", expr ;
 loopTarget  = name | "_" ;
 (* One dispatch per match, one branch per arm. Native IoError matches

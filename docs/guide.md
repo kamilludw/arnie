@@ -218,7 +218,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.76 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.77 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -231,12 +231,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.75 | tar -xf - -C "$previous"
+git archive v0.99.76 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.76, installs 0.99.75 and checks that an install over the occupied name fails. It then removes 0.99.75, installs 0.99.76, checks that the compiler refuses to overwrite itself and restores 0.99.75. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.77, installs 0.99.76 and checks that an install over the occupied name fails. It then removes 0.99.76, installs 0.99.77, checks that the compiler refuses to overwrite itself and restores 0.99.76. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -289,16 +289,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.76). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.77). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.76.tar.gz alongside provenance-0.99.76.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.77.tar.gz alongside provenance-0.99.77.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.76.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.77.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.76.json
+build/arnie provenance . --verify ../provenance-0.99.77.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -306,8 +306,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.76.json
-build/arnie provenance . --verify ../provenance-0.99.76.json
+build/arnie provenance . > ../provenance-0.99.77.json
+build/arnie provenance . --verify ../provenance-0.99.77.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -319,7 +319,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.76.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.77.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -621,6 +621,24 @@ IT'S SHOWTIME
 Run `build/arnie run examples/functions/lambda.arn` to print `42`. Remove the `int` after `(N: int)` to see E017. Each parameter and the result need explicit scalar types. Use `_` for an ignored parameter, keeping its type annotation.
 
 For an effectful callback, write `DO IT(N: int) int => TRACE(N)` with an effectful `TRACE` like the one above. The expression runs only when the callback is called. A lambda cannot serve as a stage in a named chain.
+
+## Number a batch of postcards
+
+Run `build/arnie run examples/collections/postcards.arn` to pick two cities from the middle of a list.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL CARDS = ["Lima", "Oslo", "Rome", "Kyoto"]
+    REPEAT I, CITY in CARDS[1..3]
+        TALK TO THE HAND I
+        TALK TO THE HAND CITY
+        CARDS = ["Cairo"]
+    TALK TO THE HAND CARDS[0]
+```
+
+The slice starts at position 1 and stops before position 3. The loop numbers its own items from zero, so you see `0`, `Oslo`, `1` and `Rome` on separate lines. Replacing CARDS during the first visit leaves Rome in the current batch. Reading CARDS after the loop prints `Cairo`.
+
+The mixed compiler and bootstrap can read this range directly. They keep the original list alive through the loop, even for a small batch. Both bounds must be in range and the start cannot exceed the end. Equal bounds give an empty batch.
 
 ## Serve a waiting list
 

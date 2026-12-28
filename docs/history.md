@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.77 · Slice iteration
+
+[Number a batch of postcards](./guide.html#number-a-batch-of-postcards) with the mixed compiler or bootstrap. A bounded list slice ending a loop header can use the original storage. The loop fixes both bounds before the first visit and numbers items from zero. It can retain the whole source until exit. Intermediate slices can still copy. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, evaluation order, purity, errors and ownership rules are unchanged. Public IR and independent builds keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.77.sh "$PWD/build/arnie"`, `python3 -B tests/slice_iteration.py build/arnie` and `build/arnie run examples/collections/postcards.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09977-slice-iteration).
+
 ## 0.99.76 · List front removal
 
 [Serve a waiting list](./guide.html#serve-a-waiting-list) with the mixed compiler or bootstrap. A private list can drop its first element without copying the rest. An append can reclaim space at the front. Empty lists can retain capacity, and shared lists or very large offsets can still require a copy. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, evaluation order, purity, errors and ownership rules are unchanged. Public IR and independent builds keep their existing subsets.

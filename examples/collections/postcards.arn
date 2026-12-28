@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    LIQUID METAL CARDS = ["Lima", "Oslo", "Rome", "Kyoto"]
+    REPEAT I, CITY in CARDS[1..3]
+        TALK TO THE HAND I
+        TALK TO THE HAND CITY
+        CARDS = ["Cairo"]
+    TALK TO THE HAND CARDS[0]

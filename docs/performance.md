@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.77 Slice iteration
+
+For [slice iteration](./history.html#09977--slice-iteration), extract v0.99.76 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.77.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.77.sh "$PWD/build/arnie"` and repeat with build/bootstrap. Both drivers print two sevens. The loop over two integers in a four-item list copied 16 bytes on the tag and zero on the candidate.
+
+Run `python3 -B tests/slice_iteration.py build/arnie` and repeat with build/bootstrap. The final assertion fails on the tag. Selecting 1,022 of 1,024 string slots and breaking on the first visit copied 8,176 bytes on the tag and zero on the candidate. ARC retains fell from 2,047 to 1,025 with zero live bytes at exit. Both probes went from two capacity changes to one, including construction. These counters measure explicit list storage copies, excluding item loads and allocator moves. The source can remain live in full, and later updates can require copies.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/slice_pair.py build/base/build/arnie build/arnie`. Both additional release workloads initialize 131,072 consecutive integers and visit ranges with 1 through 256 items omitted at each end. One visits each entire range and one breaks on its first item. Both check the sum of each visited value times its one-based relative position against an independent Python formula and require empty stderr.
+
 ## 0.99.76 List front removal
 
 For [list front removal](./history.html#09976--list-front-removal), extract v0.99.75 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.76.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.76.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed three sevens. The tagged runtime copied 24 bytes of surviving integers, the candidate zero.
