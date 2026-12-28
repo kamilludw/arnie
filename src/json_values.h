@@ -37,7 +37,8 @@ static void jsonSpace(JsonReader *r) {
 
 static String *jsonToken(JsonReader *r, const char *data, size_t size) {
     Part part = {data,size};
-    String *s = build_string(&part,1,r->line,r->column,r->start,r->end);
+    String *s = size == 1 ? &byte_strings[(unsigned char)data[0]] :
+                           build_string(&part,1,r->line,r->column,r->start,r->end);
     List next = list_append(r->tokens,&s,sizeof s,JSON_STRING);
     arcList(r->tokens,0);
     r->tokens = next;

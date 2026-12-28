@@ -161,6 +161,23 @@ static String *join_strings(const Part *parts, size_t count, size_t capacity) {
 
 #define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)
 
+// IR: site
+// Fixed, immortal results. Each byte, including zero, has a separate terminator.
+// Keep these out of general builders that may need writable storage.
+static String empty_string = {.bytes=""};
+#define SHORT_BYTE(n) {.bytes=(const char *)(const unsigned char[]){n,0},.length=1}
+#define SHORT_FOUR(n) SHORT_BYTE(n),SHORT_BYTE(n+1),SHORT_BYTE(n+2),SHORT_BYTE(n+3)
+#define SHORT_ROW(n) SHORT_FOUR(n),SHORT_FOUR(n+4),SHORT_FOUR(n+8),SHORT_FOUR(n+12)
+static String byte_strings[256] = {
+    SHORT_ROW(0), SHORT_ROW(16), SHORT_ROW(32), SHORT_ROW(48),
+    SHORT_ROW(64), SHORT_ROW(80), SHORT_ROW(96), SHORT_ROW(112),
+    SHORT_ROW(128), SHORT_ROW(144), SHORT_ROW(160), SHORT_ROW(176),
+    SHORT_ROW(192), SHORT_ROW(208), SHORT_ROW(224), SHORT_ROW(240)
+};
+#undef SHORT_ROW
+#undef SHORT_FOUR
+#undef SHORT_BYTE
+
 // IR: -
 static String *append_bytes(String *a, String *b, int line, int column, size_t start, size_t end) {
     if (b->length > INT64_MAX-a->length || b->length > SIZE_MAX-a->length) abort();

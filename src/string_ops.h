@@ -19,8 +19,7 @@ static size_t text_next(String *s, size_t i) {
 }
 
 static List append_slice(int type, List result, String *s, size_t lo, size_t hi, int line, int column, size_t start, size_t end) {
-    static String empty = {.bytes=""};
-    String *part = lo == hi ? &empty : slice(s,lo,hi,line,line,column,start,end);
+    String *part = lo == hi ? &empty_string : slice(s,lo,hi,line,line,column,start,end);
     List next = list_append(result,&part,sizeof part,type);
     arc(part,0);
     arcList(result,0);
@@ -154,6 +153,17 @@ static Part *text_parts(size_t pairs) {
     return parts;
 }
 
+static String *text_result(const Part *parts, size_t n, int line, int column, size_t start, size_t end) {
+    String *result = &empty_string;
+    for (size_t i=0; i<n; ++i) {
+        if (!parts[i].length) continue;
+        if (parts[i].length > 1 || result != &empty_string)
+            return build_string(parts,n,line,column,start,end);
+        result = &byte_strings[(unsigned char)parts[i].bytes[0]];
+    }
+    return result;
+}
+
 static String *text_replace(String *s, String *old, String *replacement, int line, int column, size_t start, size_t end) {
     if (same(old,replacement)) return encode(s);
     size_t matches = 0;
@@ -175,13 +185,13 @@ static String *text_replace(String *s, String *old, String *replacement, int lin
         lo = pos + old->length;
     }
     parts[n++] = (Part){s->bytes+lo,s->length-lo};
-    String *result = build_string(parts,n,line,column,start,end);
+    String *result = text_result(parts,n,line,column,start,end);
     free(parts);
     return result;
 }
 
 static String *text_join(List list, String *sep, int line, int column, size_t start, size_t end) {
-    if (!list.length) return build_string(NULL,0,line,column,start,end);
+    if (!list.length) return &empty_string;
     String **items = (String **)list.store->items;
     if (list.length == 1) return encode(items[0]);
     Part *parts = text_parts((size_t)list.length-1);
@@ -190,7 +200,7 @@ static String *text_join(List list, String *sep, int line, int column, size_t st
         if (i) parts[n++] = view(sep);
         parts[n++] = view(items[i]);
     }
-    String *result = build_string(parts,n,line,column,start,end);
+    String *result = text_result(parts,n,line,column,start,end);
     free(parts);
     return result;
 }

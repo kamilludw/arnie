@@ -31,15 +31,15 @@ static String *slice(String *s, int64_t lo, int64_t hi, uint64_t at, SITE) {
         arc(s,1);
         return s;
     }
+    if (lo == hi) return &empty_string;
+    if (hi-lo == 1) return &byte_strings[(unsigned char)s->bytes[lo]];
     Part part = {s->bytes+lo,(size_t)(hi-lo)};
     return build_string(&part,1,line,column,start,end);
 }
 // IR: octet
 static String *octet(int64_t n, uint64_t at, SITE) {
     if (n < 0 || n > 255) { bounds(at); return NULL; }
-    unsigned char c = (unsigned char)n;
-    Part part = {(const char *)&c,1};
-    return build_string(&part,1,line,column,start,end);
+    return &byte_strings[n];
 }
 // IR: from_int
 static String *from_int(int64_t n, SITE) {
