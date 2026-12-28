@@ -30,6 +30,46 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.87 Byte and text search
+
+For [byte and text search](./history.html#09987--byte-and-text-search), extract v0.99.86 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.87.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.87.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both versions reported two misses correctly. For two 16-byte inputs the tag called memcmp 32 times and the candidate made zero calls.
+
+Run `python3 -B tests/substring.py build/arnie` and repeat with build/bootstrap. Both drivers matched Python on first offsets, replacement and split results under address and undefined behavior sanitizers. Tests include empty and oversized patterns, embedded zeros, multibyte text and raw binary data. Generated C probes checked no prefix allocation through 16 bytes. On repetitive misses and late matches from 65,536 to 262,144 bytes, long searches and splits used one table of one size_t per pattern byte. Replacement reused that table across both passes on a hit. Each probe bounded KMP steps by twice the pattern length plus twice the total scanned input budget and ended with zero live ARC bytes.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/substring_pair.py build/base/build/arnie build/arnie`. The extra release programs search 65,536 copies of a followed by a or b. The pattern ends in b with all preceding bytes set to a. Each run checks 128 offsets for one and eight bytes or 16 offsets for 1,024 bytes. The four-byte case searches the original 65,536 copies of a for abaa 100 times. An earlier candidate probed both endpoints at every position and slowed this case down. The regression test now bounds memchr calls on this input. Every output line must match Python with empty stderr.
+
+Median ± MAD in milliseconds over nine alternating pairs after warmup at 5d367c27 on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.86 | 0.99.87 |
+|---|---:|---:|
+| Check 500 | 1.9857 ± 0.0272 | 2.0107 ± 0.0520 |
+| Check 1,000 | 2.2402 ± 0.0271 | 2.2969 ± 0.0559 |
+| Check 2,000 | 2.9027 ± 0.1038 | 2.8893 ± 0.1190 |
+| Check 4,000 | 4.1766 ± 0.0958 | 4.1250 ± 0.0924 |
+| Format 4,000 | 12.1270 ± 0.1393 | 12.1144 ± 0.0257 |
+| Native build | 34.9666 ± 0.0366 | 34.8589 ± 0.1336 |
+| Integer runtime | 9.6258 ± 0.0759 | 9.6296 ± 0.1363 |
+| Text, 4 bytes, miss | 10.5670 ± 0.7780 | 1.6133 ± 0.1403 |
+| Text, 1 byte, miss | 16.3595 ± 0.9429 | 1.6358 ± 0.0902 |
+| Text, 1 byte, late | 17.2307 ± 0.1224 | 3.3888 ± 0.1186 |
+| Text, 8 bytes, miss | 10.9008 ± 0.4701 | 1.7948 ± 0.2761 |
+| Text, 8 bytes, late | 12.3449 ± 0.1372 | 3.4460 ± 0.1269 |
+| Text, 1,024 bytes, miss | 17.6245 ± 0.3217 | 2.3953 ± 0.0937 |
+| Text, 1,024 bytes, late | 17.9560 ± 0.4559 | 2.4916 ± 0.2566 |
+| Binary, 4 bytes, miss | 5.2305 ± 0.6819 | 1.9404 ± 0.4182 |
+| Binary, 1 byte, miss | 4.3693 ± 0.7300 | 2.3222 ± 0.6045 |
+| Binary, 1 byte, late | 4.4335 ± 0.7757 | 2.4531 ± 0.6496 |
+| Binary, 8 bytes, miss | 7.7576 ± 0.9002 | 1.8085 ± 0.2205 |
+| Binary, 8 bytes, late | 7.8557 ± 0.9781 | 1.9515 ± 0.3604 |
+| Binary, 1,024 bytes, miss | 2.8895 ± 0.3620 | 2.9005 ± 0.5293 |
+| Binary, 1,024 bytes, late | 2.8340 ± 0.5427 | 2.9612 ± 0.4592 |
+
+Neither benchmark raised a warning. Every measured text and short binary pair finished sooner on the candidate. The 1,024-byte binary cases already used KMP and their medians rose slightly within the observed variation. Timings include startup, input construction, optional handling and output. Early samples were often slower on this shared host. Repeated ASCII data favors skipping to a rare mismatching byte. These results do not predict gains on arbitrary inputs or measure the cost of creating split fields and replacement output.
+
+Compiler size stayed at 1,962,904 bytes. The integer workload still emitted 11,940 C bytes and a 33,544-byte executable. Peak RSS for checking 4,000 bindings rose from 2,916,352 to 2,932,736 bytes. Runtime peak RSS stayed at 1,458,176 bytes. The final checker doubling ratio was 1.428.
+
+Monotonic elapsed times were 410.77 s for tagged verification, 570.88 s for `make sanitize`, 525.71 s for the following `make verify`, 1.28 s for the seven new test-recent commands measured separately, 2.20 s for `make bench` and 8.18 s for the search pairs including compilation. An early standalone `make test-history` took 133.19 s before the dense-pattern fix. Both full candidate suites replayed history after the fix. Profile comparisons matched 332 programs on the tag and 333 on the candidate, with 20 matching rejections in each run. All three full suites passed 78 unit tests and reported the same three probe.c memcpy macro redefinition warnings.
+
 ## 0.99.86 Integer formatting
 
 For [integer formatting](./history.html#09986--integer-formatting), extract v0.99.85 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.86.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.86.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. All printed the minimum integer correctly three times. The tag called snprintf twice and printf once. The candidate called neither.
