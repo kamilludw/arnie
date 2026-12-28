@@ -30,6 +30,34 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.81 Shared list reads
+
+For [shared list reads](./history.html#09981--shared-list-reads), extract v0.99.80 under build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.81.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.81.sh "$PWD/build/arnie"`. Repeat for build/bootstrap. Five indexed reads across two tasks print 20 on both versions. The tagged drivers retained the heap list 13 times and its string six times. Both candidate drivers retained each once at construction, with zero live bytes on exit.
+
+Run `python3 -B tests/shared_list_reads.py build/arnie` and repeat for build/bootstrap. The test checks 0, 1, 31 and 1,024 items with three passes each. The extra string retains fell from one per read to zero in both serial and two-task runs. ARC instrumentation forces inline execution. Separate address and undefined behavior sanitizer runs check trace records for actual threads and deterministic fallback. A reader observes the original list throughout 1,000 independent appends, including through a nested record. Transferred aliases, swapped tail arguments, captures, temporary values and byte elements exercise ownership boundaries.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/shared_list_pair.py build/base/build/arnie build/arnie`. The additional release builds construct a list of dynamic strings and sum the lengths of 262,144 indexed labels using one call or two tasks. Every run must match a Python checksum and have empty stderr. Timings include startup, construction and joins.
+
+Median ± MAD in milliseconds over nine alternating pairs after warmup at 502c07f0 on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.80 | 0.99.81 |
+|---|---:|---:|
+| Check 500 | 2.0034 ± 0.0229 | 2.0230 ± 0.0637 |
+| Check 1,000 | 2.4133 ± 0.1090 | 2.3407 ± 0.0863 |
+| Check 2,000 | 2.8730 ± 0.0386 | 2.9239 ± 0.0526 |
+| Check 4,000 | 4.1045 ± 0.0759 | 4.0742 ± 0.1044 |
+| Format 4,000 | 12.4286 ± 0.2023 | 12.2863 ± 0.3011 |
+| Native build | 35.4027 ± 0.3137 | 35.5542 ± 0.1499 |
+| Integer runtime | 10.1128 ± 0.4294 | 9.9294 ± 0.1775 |
+| 32 labels, serial | 2.5776 ± 0.0827 | 2.2785 ± 0.1354 |
+| 32 labels, two tasks | 27.9492 ± 1.2668 | 2.0745 ± 0.1658 |
+| 4,096 labels, serial | 3.0608 ± 0.2719 | 2.7342 ± 0.2574 |
+| 4,096 labels, two tasks | 27.1375 ± 0.5006 | 2.1867 ± 0.0412 |
+
+Neither benchmark raised a timing warning. Every two-task pair finished sooner on the candidate at both sizes. Serial ranges overlap. This measures repeated helper calls and unchanged list parameters across direct tail steps. It does not predict performance for a single scan, concurrent updates or functions accepting ownership transfers. The standard benchmark produced 12,229 generated C bytes and a 33,432-byte native binary on both versions. Both peaked at 2,867,200 bytes checking 4,000 bindings. Runtime peak RSS changed from 1,474,560 to 1,458,176 bytes. The candidate's last doubling ratio was 1.393.
+
+Monotonic elapsed times were 395.37 s for tagged verification, 541.34 s for `make sanitize`, 491.03 s for the following `make verify`, 12.60 s for the seven new test-recent commands measured separately, 135.51 s for a separate `make test-history`, 2.26 s for `make bench` and 2.34 s for the extra pairs including compilation. Both candidate suites matched 327 programs and 20 rejections across profiles, one more program than the tag. Each full suite and the standalone historical replay reported three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.80 Record iteration ownership
 
 For [record iteration ownership](./history.html#09980--record-iteration-ownership), extract v0.99.79 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.80.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.80.sh "$PWD/build/arnie"` and repeat with build/bootstrap. The same string field now costs one retain and two releases including construction, down from two and three. Both versions print north7 and finish with zero live bytes.
