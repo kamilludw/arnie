@@ -95,6 +95,11 @@ static void list_recenter(Storage *s, size_t n) {
     s->head = 0;
 }
 
+static inline void list_write(Storage *s, size_t n, void *item, size_t width, int type) {
+    memcpy(s->items+n*width,item,width);
+    if (LIST_MANAGED(type)) element_arc(type,item,1);
+}
+
 static List list_extend(List a, void *item, size_t width, int type, int consume) {
     List old = a;
     if (a.length == INT64_MAX || (uint64_t)a.length >= SIZE_MAX/width) abort();
@@ -126,8 +131,7 @@ static List list_extend(List a, void *item, size_t width, int type, int consume)
         s->snapshots = old.store != NULL;
         ++s->used;
     }
-    memcpy(s->items+n*width,item,width);
-    if (LIST_MANAGED(type)) element_arc(type,item,1);
+    list_write(s,n,item,width,type);
     if (consume && old.store != s) arcList(old,0);
     if (!consume && old.store == s) arcList(a,1);
     ++a.length;
@@ -136,23 +140,6 @@ static List list_extend(List a, void *item, size_t width, int type, int consume)
 
 static List list_append(List a, void *item, size_t width, int type) {
     return list_extend(a,item,width,type,0);
-}
-
-// Complete reassignment transfers a single owner. On a shared snapshot
-// list_claim advances used itself, even if the other owners then disappear.
-static inline List list_push(List a, void *item, size_t width, int type) {
-    Storage *s = a.store;
-    uint64_t n = a.length;
-    if (s && n < s->capacity && n < INT64_MAX && n < SIZE_MAX/width) {
-        if (s->refs == 1 && n == s->used) ++s->used;
-        else if (!list_claim(s,n)) goto slow;
-        memcpy(s->items+n*width,item,width);
-        if (LIST_MANAGED(type)) element_arc(type,item,1);
-        ++a.length;
-        return a;
-    }
-slow:
-    return list_extend(a,item,width,type,1);
 }
 
 // The emitter checks the index first.
@@ -174,6 +161,22 @@ static List list_put(List a, int64_t index, void *item, int replace) {
 }
 
 // IR: -
+// Complete reassignment transfers a single owner. On a shared snapshot
+// list_claim advances used itself, even if the other owners then disappear.
+static inline List list_push(List a, void *item, size_t width, int type) {
+    Storage *s = a.store;
+    uint64_t n = a.length;
+    if (s && n < s->capacity && n < INT64_MAX && n < SIZE_MAX/width) {
+        if (s->refs == 1 && n == s->used) ++s->used;
+        else if (!list_claim(s,n)) goto slow;
+        list_write(s,n,item,width,type);
+        ++a.length;
+        return a;
+    }
+slow:
+    return list_extend(a,item,width,type,1);
+}
+
 // Direct slice assignment only.
 static List list_reassign(List a, int64_t lo, int64_t hi) {
     Storage *s = a.store;
