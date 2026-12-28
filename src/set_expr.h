@@ -50,7 +50,8 @@ static Value set_builtin(Type context, SetOp op, const char *start) {
             if (op == SET_UNION) emit("Map v%d = set_union(v%d,v%d);\n",out.id,a.id,b.id);
             else emit("Map v%d = set_filter(v%d,v%d,%d);\n",out.id,a.id,b.id,op == SET_INTERSECTION);
         } else out = set_update(a,read_value(expr(1)),op);
-        temporary(out);
+        if (op == SET_ADD) update_owner(a,&out);
+        else temporary(out);
     }
     if (!take(")")) builtin_arity(start,"expected ')' after set arguments");
     return out;

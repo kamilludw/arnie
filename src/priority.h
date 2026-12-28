@@ -42,7 +42,7 @@ static List priority_update(List q, int push, int64_t id, int64_t key, int repla
         return q;
     }
 
-    // Only an assignment replacing its sole input owner may overwrite slots.
+    // Overwrite slots only for a dying input with one owner and enough room.
     size_t size = q.length + (push ? 3 : -3);
     if (replace && q.store->refs == 1 && q.store->capacity >= size) arcList(q,1);
     else {

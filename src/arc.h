@@ -46,6 +46,20 @@ static void temporary(Value v) {
     owners[owner_count++] = v;
 }
 
+// Only an update result used directly as the next input has this one-based
+// slot. Leave it live through argument evaluation and the runtime call.
+static void update_owner(Value input, Value *result) {
+    if (!output) return;
+    if (input.update_slot) {
+        ownership(input,false);
+        result->update_slot = input.update_slot;
+        owners[input.update_slot-1] = *result;
+    } else {
+        result->update_slot = owner_count+1;
+        temporary(*result);
+    }
+}
+
 static void drop_temporaries(int base) {
     while (owner_count > base) ownership(owners[--owner_count],false);
 }

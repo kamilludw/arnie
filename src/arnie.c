@@ -562,7 +562,7 @@ static Type list_type(Type item) { return item >= MAP ? MAP_LIST+(item-MAP) : LI
 static Type list_element(Type t) { return t >= MAP_LIST ? MAP+(t-MAP_LIST) : t-LIST; }
 static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
-typedef struct { Type type; int id; bool known, local_handle, consumes_target; int assertion_guard; int64_t value; Span at; int fact, proofs; } Value;
+typedef struct { Type type; int id; bool known, local_handle, consumes_target; int assertion_guard, update_slot; int64_t value; Span at; int fact, proofs; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
 enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
@@ -600,6 +600,7 @@ static int last_optional = -1, optional_count;
 static void push_local(const char *s, Local l) {
     if (count == local_capacity) locals = grow(locals,&local_capacity,sizeof *locals);
     declaration_site("push",module,s,l.v.at);
+    l.v.update_slot = 0;
     strcpy(l.name,s);
     if (l.v.type < 0) {
         l.previous_optional = last_optional;
@@ -1050,13 +1051,15 @@ static Value builtin(Type scope, char *start) {
             last_write = (FieldWrite){args[0].id,v.id,ftell(output)};
         emit("0");
     }
-    if (scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT)
-        emit(",%d",start == assignment_rhs && args[0].id == assignment_id && !more());
+    bool heap_update = scope == PRIORITY_SCOPE && op->args[0] == LIST+INT && v.type == LIST+INT;
+    if (heap_update)
+        emit(",%d",args[0].update_slot || (start == assignment_rhs && args[0].id == assignment_id && !more()));
     if (op->checked) emit(",%" PRIu64,checked_site(site));
     if (op->allocates) emit(",%d,%d,%zu,%zu",site.line,site.column,site.start,site.end);
     emit(");\n");
     if (has_listener && op->checked) propagate_exit();
-    temporary(v);
+    if (heap_update) update_owner(args[0],&v);
+    else temporary(v);
     return v;
 }
 

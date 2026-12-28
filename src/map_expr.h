@@ -12,7 +12,7 @@ static Value map_insert(Value m, Value key, Value item, const char *start) {
                     m.id == locals[0].v.id;
     emit("Map v%d = map_update(v%d,(MapKey){.%s=v%d},&v%d,sizeof v%d,%d,%d,%d);\n",
          result.id,m.id,key_field(key.type),key.id,item.id,item.id,item.type,key.type == INT,
-         start && (last_use || (start == assignment_rhs && m.id == assignment_id)) && !more());
+         m.update_slot || (start && (last_use || (start == assignment_rhs && m.id == assignment_id)) && !more()));
     return result;
 }
 
@@ -110,7 +110,8 @@ static Value map_builtin(Type context, bool put, bool del, const char *start) {
             if (!take(",")) builtin_arity(start,"expected value after map key");
             result = map_insert(m,key,read_value(expr(1)),start);
         }
-        temporary(result);
+        if (put) update_owner(m,&result);
+        else temporary(result);
     } else {
         result = (Value){.type=INT,.id=++temp};
         emit("int64_t v%d = v%d.length;\n",result.id,m.id);
