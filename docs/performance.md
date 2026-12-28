@@ -30,6 +30,32 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.91 Buffered output fragments
+
+For [buffered output fragments](./history.html#09991--buffered-output-fragments), extract `git archive v0.99.90` into build/base. Run `make verify` there, then `make sanitize` and `make verify` in the candidate checkout. On Darwin arm64 with Apple Clang 21 at 19161d94 these single runs took 516.225, 515.858 and 419.992 seconds respectively by monotonic wall clock. Each passed with three existing warnings about the memcpy macro redefinition in probe.c. Concurrent activity and rebuilds affect these times.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` (2.445 seconds) and `python3 -B tests/output_fragments_pair.py build/base/build/arnie build/arnie`. Repeat the Python command with both bootstrap paths. The table gives median ± MAD in milliseconds over nine alternating pairs after one warmup. All output checks passed and there were no timing warnings.
+
+| Workload | 0.99.90 | 0.99.91 |
+|---|---:|---:|
+| Check 500 | 1.9844 ± 0.0652 | 2.0151 ± 0.0296 |
+| Check 1,000 | 2.4056 ± 0.0762 | 2.1864 ± 0.0611 |
+| Check 2,000 | 2.9091 ± 0.0677 | 2.9066 ± 0.0732 |
+| Check 4,000 | 4.1621 ± 0.0666 | 4.1505 ± 0.0530 |
+| Format 4,000 | 12.0048 ± 0.1374 | 12.1444 ± 0.0982 |
+| Native build | 35.2714 ± 0.1207 | 35.1249 ± 0.3216 |
+| Integer runtime | 9.6215 ± 0.0911 | 9.5919 ± 0.1069 |
+| Immediate control, mixed | 48.0304 ± 0.5236 | 47.9738 ± 0.2952 |
+| Immediate to fragments, mixed | 47.9581 ± 0.4893 | 2.3777 ± 0.0909 |
+| Immediate control, bootstrap | 47.8425 ± 0.3908 | 47.5895 ± 0.4174 |
+| Immediate to fragments, bootstrap | 47.7245 ± 0.3167 | 2.4088 ± 0.0908 |
+
+Both standard workloads emitted 11,940 C bytes and 33,544 native bytes for the recurrence. The mixed compiler grew from 1,962,904 to 1,962,936 bytes. Check peak RSS changed from 2,899,968 to 2,916,352 bytes and runtime peak RSS stayed at 1,458,176 bytes.
+
+Each output workload repeats four bytes including NUL 65,536 times and checks the entire 262,144-byte pipe capture. A separate instrumented build counts stdio calls. Immediate output used 65,536 calls each to fwrite and fflush on both versions and produced 16,069 C bytes. Switching the candidate to fragments and one explicit final flush produced 18,749 C bytes, 32 fwrite calls and 33 fflush calls. The last flush has an empty buffer. These counts measure library submissions, which can differ from kernel writes. Timings include startup and capture. The buffered program delays visibility, so this comparison applies only where such batching is acceptable.
+
+Run `python3 -B tests/output_fragments.py build/arnie` and repeat with build/bootstrap for live pipe barriers, boundary sizes, handler-style concurrency, failed writes, exit status, formatting and ownership. The generated ownership probe passed address and undefined behavior sanitizers with zero live ARC bytes.
+
 ## 0.99.90 Buffered readers
 
 For [buffered readers](./history.html#09990--buffered-readers), extract v0.99.89 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.90.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.90.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers return the same eight bytes before LF. The generated program called locking fgetc nine times on the tag and zero times on the candidate.
