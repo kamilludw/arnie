@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.92 Stream write overhead
+
+For [stream write overhead](./history.html#09992--stream-write-overhead), extract `git archive v0.99.91` into build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout.
+
+Run `python3 -B tests/stream_writes_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths. Each program writes 262,144 bytes to a regular file. Compare every byte after each run, including the embedded zeroes. An instrumented build counts signal and descriptor calls separately from the timing runs. Darwin's proc_pidinfo reports the change in pti_syscalls_unix across generated main, including file setup and input.
+
+For both compilers, 65,536 four-byte writes with either ioWriteChunk or ioWriteSome and one close made 131,074 signal calls on the tag. With one F_SETNOSIGPIPE at open the candidate made none. Total Unix calls fell from 131,147 to 74 in all three runs per case. Four 65,536-byte chunks reduced the count from 26 to 17. These counts include measurement overhead. They do not predict latency on pipes or storage devices.
+
 ## 0.99.91 Buffered output fragments
 
 For [buffered output fragments](./history.html#09991--buffered-output-fragments), extract `git archive v0.99.90` into build/base. Run `make verify` there, then `make sanitize` and `make verify` in the candidate checkout. On Darwin arm64 with Apple Clang 21 at 19161d94 these single runs took 516.225, 515.858 and 419.992 seconds respectively by monotonic wall clock. Each passed with three existing warnings about the memcpy macro redefinition in probe.c. Concurrent activity and rebuilds affect these times.

@@ -127,6 +127,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.92.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.92.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/stream_writes.py build/arnie emit-c emit-ir
+	python3 -B tests/stream_writes.py build/bootstrap emit-c
+	build/arnie fmt examples/streams/seat_label.arn --check
+	build/arnie run examples/streams/seat_label.arn | cmp - tests/output/seat_label.txt
+	build/bootstrap run examples/streams/seat_label.arn | cmp - tests/output/seat_label.txt
 	sh tests/milestones/0.99.91.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.91.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/output_fragments.py build/arnie

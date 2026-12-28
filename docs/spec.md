@@ -994,6 +994,12 @@ On the mixed compiler and bootstrap, a direct handle acquisition belongs to the 
 
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. Except for the borrowed handle above, a callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 
+### Stream writers
+
+On macOS ARM64, the mixed compiler and bootstrap protect a file stream against broken pipes when opening it for output. Failure to configure the writer closes the file and returns Open. Creation or truncation can already have occurred. Writing to the stream and closing it leave the process SIGPIPE action unchanged, including on failure. Duplicates of the same open file description, including a writer opened through `/dev/fd/N`, share broken-pipe suppression while any duplicate remains open.
+
+A buffered write can succeed before the reader closes its pipe. A failed transfer or flush yields Write. Inspect the offset for accepted bytes after a transfer error and check the explicit close separately. A positive short transfer without a device error succeeds for ioWriteSome and fails for ioWriteChunk. An interrupted submission with no progress on nonempty input latches Write. Immediate stdout and stderr still flush on each call.
+
 ### In-memory file tests
 
 The native mixed compiler and bootstrap accept effectful `ioFixture(path, data, chunk, failure, closeError)` only in a test block. Evaluate string, bytes, int, int and bool once from left to right and return IoError?. The first attempt, even if invalid, switches file lookups to a fresh read-only tree through test completion. Library functions see the same tree. A new test process starts with ordinary disk access.

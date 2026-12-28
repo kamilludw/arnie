@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Stream writes
+
+In src/streams.h, ioOpen sets Darwin `F_SETNOSIGPIPE` once on each output file description before issuing a handle. Failure closes the new file. Darwin can then report EPIPE through stdio without delivering SIGPIPE. The setting covers buffered submissions, explicit closes, borrowed stream completion and automatic cleanup. No per-write signal action or extra stream storage is needed.
+
+The C emitter in src/functions.h and the public IR emitter in src/syntax/emitter.arn retain signal guards for ioWrite, ioStdout and ioStderr. Fragment drains keep their own guards. See [stream writers](./spec.html#stream-writers) for the limitation on duplicated descriptors.
+
 ## Buffered output fragments
 
 The native feature scan in src/records.h selects src/fragments.h for `ioStdoutFragment` and `ioStdoutFlush`. The feature bit participates in the shared body cache key because imported print sites can need different code. Programs using only immediate writes keep the existing generated calls.
@@ -324,7 +330,7 @@ The shared C driver opens and checks the project with emission disabled. The che
 
 ## Exact records and bounded copies
 
-The native host table selects IoLine for ioReadExact and IoHandle for ioCopy. The emitter uses the same SIGPIPE handling as ioWriteSome. In src/streams.h, ioReceiveBytes updates offsets and LF counts for chunks, exact reads and copies. Each new operation has a single 65,536-byte stack buffer. Successful nonempty exact reads produce owned bytes. Copies drain each span through ioSubmitBytes before refilling, with no per-block ARC allocation. Time is linear in bytes transferred plus handle lookup.
+The native host table selects IoLine for ioReadExact and IoHandle for ioCopy. Copies share the destination writer’s broken-pipe protection. In src/streams.h, ioReceiveBytes updates offsets and LF counts for chunks, exact reads and copies. Each new operation has a single 65,536-byte stack buffer. Successful nonempty exact reads produce owned bytes. Copies drain each span through ioSubmitBytes before refilling, with no per-block ARC allocation. Time is linear in bytes transferred plus handle lookup.
 
 ## Buffered line reads
 
@@ -650,7 +656,7 @@ In stream-enabled projects, src/arnie.c buffers one effectful function, entry or
 
 The buffer holds generated text with a NUL separator at each unwind site. Source string bytes are escaped. Once the checker has seen the full body, the emitter writes the mark before the restart label and expands each separator to a cleanup call only for an owner. A return above an open in a loop can run after that open on the next iteration. Entry and tests also clean up on fallthrough. The pass takes linear time and temporary space in the generated body size.
 
-The embedded src/io.h borrows argv and stream handles, copies successful arguments and reads into ARC strings and closes each opened file synchronously. Failed reads supply an inaccessible static empty buffer so discard and cleanup remain safe. Allocation failure aborts. On hosts with SIGPIPE the generated code ignores it around checked writes. After a failed write it leaves the signal ignored because stdio can retry at exit. Normal completion reports ARC leaks before returning the selected status.
+The embedded src/io.h borrows argv and stream handles, copies successful arguments and reads into ARC strings and closes each opened file synchronously. Failed reads supply an inaccessible static empty buffer so discard and cleanup remain safe. Allocation failure aborts. On hosts with SIGPIPE the generated code ignores it around ioWrite, ioStdout and ioStderr. After a failed write it leaves the signal ignored because stdio can retry at exit. Normal completion reports ARC leaks before returning the selected status.
 
 ## Declaration reports
 
@@ -823,7 +829,7 @@ The record pass scans all host prefixes, including calls after stream use. A dir
 
 ## Partial stream transfers
 
-The record scan enables the existing stream runtime. Native signatures reuse guarded byte and integer pairs. The emitter checks the second result of ioWriteSome for broken-pipe handling. In src/streams.h each handle carries a signed byte count. Update it from the number of bytes transferred before inspecting errors. The chunk and partial calls share this path with different short transfer rules. Reads use a 65,536-byte scratch array and copy the returned prefix into ARC storage. Partial writes borrow up to that many bytes directly. Each lookup scans open handles newest first. Storage excludes caller-retained data and stdio buffers.
+The record scan enables the existing stream runtime. Native signatures reuse guarded byte and integer pairs. ioWriteSome returns a guarded count and uses the protection installed at open. In src/streams.h each handle carries a signed byte count. Update it from the number of bytes transferred before inspecting errors. The chunk and partial calls share this path with different short transfer rules. Reads use a 65,536-byte scratch array and copy the returned prefix into ARC storage. Partial writes borrow up to that many bytes directly. Each lookup scans open handles newest first. Storage excludes caller-retained data and stdio buffers.
 
 At open, fstat identifies nonregular input descriptors. Only a positive ioReadSome on these handles uses ioAvailable. It takes one byte through fgetc, then caps fread at the smaller of the remaining request and the Darwin FILE field `_r`, the unread count used by getc. This depends on the macOS stdio layout. Reading the descriptor directly could skip data already buffered by a line, chunk or codec call. The same FILE retains the unused suffix. Regular files and descriptorless fixtures keep their existing fread behavior, including partial device errors. Chunk reads and callers that retry transfers keep their existing fill semantics. Public IR and the independent compiler do not expose ioReadSome.
 
@@ -887,7 +893,7 @@ Host detection selects src/archives.h with list storage and system zlib for ZIP 
 
 ## Scoped streams
 
-The record scan selects stream support and src/scope.h. Intern the effectful callback before checking bodies and reuse the final optional error guard for the three results. The host opens before entering the callback, so any cleanup mark in the callback already includes the borrowed ID. The borrowed flag blocks explicit closes including through aliases. Clear it after return and close with SIGPIPE suppressed. Nested calls use one stack frame and one stream each. Lookup scans active streams newest first. Physical close errors and latched failures share the ordinary close path.
+The record scan selects stream support and src/scope.h. Intern the effectful callback before checking bodies and reuse the final optional error guard for the three results. The host opens before entering the callback, so any cleanup mark in the callback already includes the borrowed ID. The borrowed flag blocks explicit closes including through aliases. Clear it after return and close with the original writer protection. Nested calls use one stack frame and one stream each. Lookup scans active streams newest first. Physical close errors and latched failures share the ordinary close path.
 
 ## Task scopes
 

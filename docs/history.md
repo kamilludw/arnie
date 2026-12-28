@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.92 · Stream write overhead
+
+[Write a seat label](./guide.html#write-a-seat-label) with the mixed compiler or bootstrap. A stream writer now configures broken-pipe handling once at open. Writes and closes preserve the process SIGPIPE action even on failure. A setup failure returns Open. Duplicate descriptors can share the setting after close.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Check each transfer and the final close. A failure can leave partial output. Immediate stdout and stderr still flush. Public IR and the independent compiler retain their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.92.sh "$PWD/build/arnie"`, `python3 -B tests/stream_writes.py build/arnie emit-c emit-ir` and `build/arnie run examples/streams/seat_label.arn`. Repeat with build/bootstrap and omit emit-ir. See the [paired measurements](./performance.html#09992-stream-write-overhead).
+
 ## 0.99.91 · Buffered output fragments
 
 [Print a gate in parts](./guide.html#print-a-gate-in-parts) with `ioStdoutFragment(bytes)` and `ioStdoutFlush()`. The mixed compiler and bootstrap share one 8,192-byte stdout buffer. Both calls return `IoError?`. Check the flush to catch delayed write failures. Normal completion and explicit exit drain pending bytes and preserve nonzero status.
