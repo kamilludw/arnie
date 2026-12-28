@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.73 · Nested collection updates
+
+[Change a route in two steps](./guide.html#change-a-route-in-two-steps) with the mixed compiler or bootstrap. Nested list.append, list.put, map.put, set.add, priority.push and priority.pop can reuse a temporary between calls. Shared inputs, growth and later reads of the destination can still require copies. The [native compatibility proposal](./spec.html#release-candidate-one), purity, evaluation order, fault locations, ownership, naming and formatting are unchanged. Public IR and independent builds keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.73.sh "$PWD/build/arnie"`, `python3 -B tests/nested_updates.py build/arnie` and `build/arnie run examples/collections/reroute.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09973-nested-collection-updates).
+
 ## 0.99.72 · Persistent list snapshots
 
 [Keep a route snapshot](./guide.html#keep-a-route-snapshot) while extending a list. The first shared append copies the prefix. Subsequent appends can fill spare slots in that copy while earlier versions remain live. An old snapshot can retain later items. Branches from shorter versions still copy. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, names, formatting, errors and ownership rules are unchanged.

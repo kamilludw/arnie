@@ -1,0 +1,7 @@
+IT'S SHOWTIME
+    LIQUID METAL ROUTE = ["Park", "Lake"]
+    STAY HERE ORIGINAL = ROUTE
+    ROUTE = list.append(list.put(ROUTE, 0, "Cafe"), ROUTE[0])
+    TALK TO THE HAND ORIGINAL[0]
+    REPEAT STOP in ROUTE
+        TALK TO THE HAND STOP

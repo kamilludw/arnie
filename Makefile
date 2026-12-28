@@ -125,6 +125,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.73.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.73.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/nested_updates.py build/arnie
+	python3 -B tests/nested_updates.py build/bootstrap
+	build/arnie fmt examples/collections/reroute.arn --check
+	build/arnie run examples/collections/reroute.arn | cmp - tests/output/reroute.txt
+	build/bootstrap run examples/collections/reroute.arn | cmp - tests/output/reroute.txt
 	sh tests/milestones/0.99.72.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.72.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/list_snapshots.py build/arnie

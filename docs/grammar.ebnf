@@ -3,6 +3,7 @@
    Uppercase phrases in quotes are single tokens. *)
 (* Constant table reuse uses the existing map and set literal syntax. *)
 (* Scalar list cleanup uses existing element types and slice syntax. *)
+(* Nested updates use the existing qualified calls and assignment syntax. *)
 (* List snapshots use ordinary bindings and list.append calls. *)
 (* Direct append uses the existing assignment and qualified call productions. *)
 (* Short list growth uses the existing list literal and list.append call syntax. *)
