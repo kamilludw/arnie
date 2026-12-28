@@ -54,12 +54,16 @@ static uint64_t traceElapsed(uint64_t start) {
     return start && end >= start ? end-start : 0;
 }
 
-static void traceJoin(TaskTrace t, pthread_t *thread) {
-    uint64_t start = t.id && thread ? traceNow() : 0;
-    if (thread && pthread_join(*thread,NULL)) abort();
+static void traceJoined(TaskTrace t, uint64_t start) {
 #ifdef ARNIE_EXEC_TRACE
     traceRecord("join",t.id,t.parent);
 #endif
     if (tracingTasks && t.id) fprintf(stderr,"task join %zu %zu %llu\\n",t.id,t.parent,
-                      (unsigned long long)(thread ? traceElapsed(start) : 0));
+                      (unsigned long long)traceElapsed(start));
+}
+
+static void traceJoin(TaskTrace t, pthread_t *thread) {
+    uint64_t start = t.id && thread ? traceNow() : 0;
+    if (thread && pthread_join(*thread,NULL)) abort();
+    traceJoined(t,start);
 }

@@ -542,7 +542,7 @@ static void worker_pool(void) {
          "List ys=list_copy(xs,0,0,n,width,type); Task jobs[32]; Stripe parts[32];\n"
          "for (size_t i=0;i<k;i++) {\n"
          "parts[i]=(Stripe){xs.store->items,ys.store->items,i,n,k};\n"
-         "launchTask(&jobs[i],fn,&parts[i],\"stripe\"); }\n"
+         "launchTask(&jobs[i],fn,&parts[i],\"stripe\",k); }\n"
          "for (size_t i=0;i<k;i++) joinTask(&jobs[i]);\n");
     if (has_listener) emit("if(handlerFailed)return ys;\n");
     emit("ys.length=xs.length; ys.store->used=n; return ys; }\n");
