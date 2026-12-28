@@ -71,8 +71,16 @@ static void drop_temporaries(int base) {
     while (owner_count > base) ownership(owners[--owner_count],false);
 }
 
+// A NUL separates generated text at each possible cleanup site. Resolve
+// these sites once the complete body is checked, including loop back edges.
+static FILE *stream_body;
+static bool stream_owner;
+
 static void unwind(void) {
-    if (has_streams) emit("ioCleanup(ioMark);\n");
+    if (output && output == stream_body && fputc(0,output) == EOF) {
+        perror("stream body");
+        exit(2);
+    }
     drop_temporaries(0);
     drop_locals(0);
 }

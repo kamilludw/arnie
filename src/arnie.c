@@ -2361,6 +2361,38 @@ static bool function_suite(void) {
     return stopped;
 }
 
+// Pure bodies (including benchmarks) cannot open handles. In a project
+// with streams, buffer one potential owner at a time, as for memoization.
+static bool emit_suite(bool named) {
+    FILE *saved = output;
+    char *body = NULL;
+    size_t size;
+    if (output && has_streams && (!current || current->effect)) {
+        stream_owner = false;
+        stream_body = open_memstream(&body,&size);
+        if (!stream_body) { perror("stream body"); exit(2); }
+        output = stream_body;
+    }
+    if (named) emit("restart: ;\n");
+    bool stopped = named ? function_suite() : suite(1,NULL);
+    if (!stream_body) return stopped;
+    if (fclose(stream_body)) { perror("stream body"); exit(2); }
+    stream_body = NULL;
+    output = saved;
+    if (stream_owner) emit("int64_t ioMark = ioSerial;\n");
+    for (char *p = body; p < body+size; ) {
+        size_t n = strlen(p);
+        if (fwrite(p,1,n,output) != n) { perror("generated C"); exit(2); }
+        p += n;
+        if (p == body+size) break;
+        if (stream_owner) emit("ioCleanup(ioMark);\n");
+        p++;
+    }
+    if (stream_owner && !named) emit("ioCleanup(ioMark);\n");
+    free(body);
+    return stopped;
+}
+
 static void emit_bodies(void) {
     int index = 0, test_index = 0, active = -1;
     if (worker_module >= 0) {
@@ -2417,11 +2449,9 @@ static void emit_bodies(void) {
             }
             if (execution_trace) emit("traceBegin();\n");
             if (native_profile) emit("profileStart(&profileRows[%d]);\n",function_count);
-            if (has_streams) emit("int64_t ioMark = ioSerial;\n");
             next_line();
-            if (!suite(1,NULL) && bench)
+            if (!emit_suite(false) && bench)
                 diagnostic(22,workload.decl,none,"benchmark must return an int checksum");
-            if (has_streams) emit("ioCleanup(ioMark);\n");
             if ((has_exit || has_listener) && !bench) emit("finish: ;\n");
             if (in_test && has_fixtures) emit("fixtureClear();\n");
             current = NULL;
@@ -2480,10 +2510,8 @@ static void emit_bodies(void) {
                 else ownership(p->v,true);
             }
             if (borrows) emit("int ownsRecords = 0;\n");
-            if (has_streams) emit("int64_t ioMark = ioSerial;\n");
-            emit("restart: ;\n");
             next_line();
-            if (!function_suite())
+            if (!emit_suite(true))
                 diagnostic(22,current->decl,none,"function can reach its end. Add TAKE IT BACK on every path");
             while (count) {
                 Local *p = pop_local();

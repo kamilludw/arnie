@@ -986,12 +986,10 @@ static Value lambda_argument(Type t, char *start, bool effect, CallbackResult mo
     }
     if (result != fn.result) diagnostic(10,fn.decl,expected->decl,"callback result mismatch");
     if (!take("=>")) fail(17,"expected => before lambda expression");
-    if (has_streams) emit("int64_t ioMark = ioSerial;\n");
     Value v = contextual(expected_expr(1,result),result);
     if (v.type != result) mismatch(22,v,result,fn.decl,"lambda result does not match signature");
     if (effect && !fn.uses_io) diagnostic(23,fn.decl,none,"unnecessary DO IT on lambda");
     ownership(v,true);
-    if (has_streams) emit("ioCleanup(ioMark);\n");
     drop_temporaries(base);
     emit("return v%d;\n}\n",v.id);
     if (saved) {
@@ -1130,7 +1128,6 @@ static void exit_frame(void) {
     if (!output) return;
     if (captures) {
         // Lambda parameters and captures are borrowed from the caller.
-        if (has_streams) emit("ioCleanup(ioMark);\n");
         drop_temporaries(captures->owner_base);
     } else unwind();
     if (native_profile && current && !captures) emit("activeProfile=callerProfile;\n");
@@ -1241,6 +1238,9 @@ static Value invoke(Function *f, const char *s, char *start, bool statement, int
         report(statement ? 20 : 21,use,f->decl,"bind exactly one target per result",
                NULL,NULL,"Add a name or _ for each result.");
     if (f->effect) require_effect(col);
+    // Only direct host opens create handles in this frame. Multi-result
+    // calls can be bound or forwarded, never used as a scalar lambda body.
+    if (f->opens_handle && output && output == stream_body) stream_owner = true;
     // Every declared effectful callee is independently checked for E023.
     // Lambdas have no call graph slot and never contribute edges to their parent.
     if (current && f->effect && (current->id < 0 || f->id < 0 || receiver.type >= CALLBACK || interface_type(receiver.type))) current->uses_io = true;
