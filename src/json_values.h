@@ -108,6 +108,14 @@ static const char *jsonEscape(JsonReader *r, JsonBuffer *b) {
     return NULL;
 }
 
+static int jsonAddKey(Map *keys, String *s) {
+    if (map_find(*keys,(MapKey){.text=s})) return 0;
+    Map next = map_put(*keys,s,&s,sizeof s,JSON_STRING);
+    arcMap(*keys,0);
+    *keys = next;
+    return 1;
+}
+
 static const char *jsonString(JsonReader *r, Map *keys) {
     size_t opening = r->pos++;
     JsonBuffer b = {0};
@@ -122,15 +130,10 @@ static const char *jsonString(JsonReader *r, Map *keys) {
         ++r->pos;
         if (c == 34) {
             String *s = jsonToken(r,b.data,b.used);
-            if (!keys) break;
-            if (map_find(*keys,(MapKey){.text=s})) {
+            if (keys && !jsonAddKey(keys,s)) {
                 r->pos = opening;
                 error = "duplicate key";
-                break;
             }
-            Map next = map_put(*keys,s,&s,sizeof s,JSON_STRING);
-            arcMap(*keys,0);
-            *keys = next;
             break;
         }
         if (c == 92) {
@@ -159,8 +162,7 @@ static int jsonDigits(JsonReader *r) {
     return r->pos != start;
 }
 
-static const char *jsonAtom(JsonReader *r) {
-    size_t from = r->pos;
+static const char *jsonScanAtom(JsonReader *r) {
     int c = jsonPeek(r);
     const char *word = c == 't' ? "true" : c == 'f' ? "false" : c == 'n' ? "null" : NULL;
     if (word) {
@@ -184,6 +186,13 @@ static const char *jsonAtom(JsonReader *r) {
             if (!jsonDigits(r)) return "digit";
         }
     }
+    return NULL;
+}
+
+static const char *jsonAtom(JsonReader *r) {
+    size_t from = r->pos;
+    const char *error = jsonScanAtom(r);
+    if (error) return error;
     jsonToken(r,r->data+from,r->pos-from);
     return NULL;
 }
@@ -245,22 +254,75 @@ static OptString jsonError(String *s, JSON_SITE) {
     return (OptString){1,build_string(&part,1,line,column,start,end)};
 }
 
-static OptString jsonEncode(List tokens, JSON_SITE) {
-    JsonBuffer b = {0};
-    for (int64_t i=0; i<tokens.length; ++i) {
-        String *s = ((String **)tokens.store->items)[i];
-        if (!s->length) { free(b.data); return (OptString){0}; }
-        if (s->length >= 2 && !memcmp(s->bytes,"s:",2)) {
-            String text = {.bytes=s->bytes+2,.length=s->length-2};
-            jsonQuote(&b,&text);
-        } else jsonAppend(&b,s->bytes,s->length);
+typedef struct {
+    List tokens;
+    int64_t pos;
+    JsonBuffer output;
+} JsonEncoder;
+
+static String *jsonCurrent(JsonEncoder *e) {
+    if (e->pos == e->tokens.length) return NULL;
+    return ((String **)e->tokens.store->items)[e->pos];
+}
+
+static int jsonTake(JsonEncoder *e, char c) {
+    String *s = jsonCurrent(e);
+    if (!s || s->length != 1 || s->bytes[0] != c) return 0;
+    jsonAppend(&e->output,&c,1);
+    ++e->pos;
+    return 1;
+}
+
+static int jsonTagged(String *s) {
+    return s && s->length >= 2 && !memcmp(s->bytes,"s:",2);
+}
+
+static void jsonEncodeString(JsonEncoder *e, String *s) {
+    String text = {.bytes=s->bytes+2,.length=s->length-2};
+    jsonQuote(&e->output,&text);
+    ++e->pos;
+}
+
+static int jsonEncodeValue(JsonEncoder *e, int depth) {
+    String *s = jsonCurrent(e);
+    if (!s) return 0;
+    if (jsonTagged(s)) {
+        jsonEncodeString(e,s);
+        return 1;
     }
-    // Reparse to check grammar, duplicate keys and exact token boundaries.
-    JsonReader r = {b.data,b.used,0,{0},line,column,start,end,NULL};
-    int valid = !jsonRead(&r) && r.tokens.length == tokens.length;
-    for (int64_t i=0; valid && i<tokens.length; ++i)
-        valid = same(((String **)tokens.store->items)[i],((String **)r.tokens.store->items)[i]);
-    arcList(r.tokens,0);
+    int object = jsonTake(e,'{');
+    if (!object && !jsonTake(e,'[')) {
+        // Scan exactly one token. Never skip space or join adjacent atoms.
+        JsonReader atom = {.data=s->bytes,.size=s->length};
+        if (jsonScanAtom(&atom) || atom.pos != atom.size) return 0;
+        jsonAppend(&e->output,s->bytes,s->length);
+        ++e->pos;
+        return 1;
+    }
+    if (depth == 64) return 0;
+    char close = object ? '}' : ']';
+    if (jsonTake(e,close)) return 1;
+    Map keys = {0};
+    int valid = 0;
+    for (;;) {
+        if (object) {
+            String *key = jsonCurrent(e);
+            if (!jsonTagged(key) || !jsonAddKey(&keys,key)) break;
+            jsonEncodeString(e,key);
+            if (!jsonTake(e,':')) break;
+        }
+        if (!jsonEncodeValue(e,depth+1)) break;
+        if (jsonTake(e,close)) { valid = 1; break; }
+        if (!jsonTake(e,',')) break;
+    }
+    arcMap(keys,0);
+    return valid;
+}
+
+static OptString jsonEncode(List tokens, JSON_SITE) {
+    JsonEncoder e = {.tokens=tokens};
+    int valid = jsonEncodeValue(&e,0) && e.pos == tokens.length;
+    JsonBuffer b = e.output;
     Part part = {b.data,b.used};
     String *out = valid ? build_string(&part,1,line,column,start,end) : NULL;
     free(b.data);
