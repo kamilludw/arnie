@@ -38,6 +38,31 @@ Run `python3 -B tests/regex_first.py build/arnie` and repeat with build/bootstra
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/regex_first_pair.py build/base/build/arnie build/arnie`. The extra C17 probes build emitted C at -O2. The parser batch checks the three instructions and group count for `(a)` 500,000 times. Other batches search 1,024 copies of a 2,048 times, checking every result and releasing each list. Late hits use b except for a final a. Misses use only b. Execution-only probes lift the operation buffer into static storage and parse once before timing. Full calls keep the generated parsing and matching code intact. Regex timers exclude process startup.
 
+Median ± MAD in milliseconds over nine alternating pairs after warmup at e24985b1 on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.88 | 0.99.89 |
+|---|---:|---:|
+| Check 500 | 1.9851 ± 0.1171 | 1.9507 ± 0.1051 |
+| Check 1,000 | 2.3738 ± 0.1097 | 2.2458 ± 0.0303 |
+| Check 2,000 | 2.8655 ± 0.0215 | 2.9324 ± 0.0737 |
+| Check 4,000 | 4.0715 ± 0.0432 | 4.1630 ± 0.0519 |
+| Format 4,000 | 12.0599 ± 0.2353 | 12.3382 ± 0.0773 |
+| Native build | 35.9664 ± 0.2017 | 36.2716 ± 0.2444 |
+| Integer runtime | 9.7027 ± 0.1594 | 9.7913 ± 0.2210 |
+| Parse only | 2.5960 ± 0.2830 | 2.6010 ± 0.2710 |
+| First match, full call | 37.7830 ± 0.0760 | 0.1280 ± 0.0010 |
+| Limit 1, full call | 0.1310 ± 0.0010 | 0.1290 ± 0.0020 |
+| Limit 16, full call | 1.3460 ± 0.0040 | 1.3360 ± 0.0080 |
+| Execute only, early | 37.8980 ± 0.1440 | 0.1360 ± 0.0010 |
+| Execute only, late | 33.2520 ± 0.0970 | 19.7070 ± 0.2980 |
+| Execute only, miss | 33.1750 ± 0.1000 | 19.6320 ± 0.3450 |
+
+Neither harness flagged a regression. The candidate finished sooner in every single-match pair. It brought early hits close to the limit-one control. Parsing stayed within the observed variation. These are short batches on repetitive ASCII data. Full scans still occur and timings can vary with pattern, input and host load. One tagged execution-only miss took 65.402 ms. The separate execution probe changes storage placement, so subtracting timings across probes would give an unreliable estimate of parsing cost.
+
+The final check doubling ratio went from 1.421 to 1.420. Both compilers measured 1,962,904 bytes. The integer workload emitted 11,940 C bytes and produced a 33,544-byte executable on each version. Peak RSS for the largest check fell from 2,932,736 to 2,899,968 bytes. Integer runtime peak RSS stayed at 1,458,176 bytes.
+
+Monotonic elapsed seconds with `caffeinate -i` were 503.663 for tagged verification, 490.980 for candidate `make sanitize`, 440.882 for the following `make verify`, 1.638 for the seven added checks separately, 6.423 for `python3 tools/release.py --gate`, 2.147 for the standard benchmark and 3.156 for the paired regex harness. All three full suites passed 78 unit tests and printed the same three existing probe.c memcpy redefinition warnings. Profile comparisons matched 334 programs on the tag and 335 on the candidate, each with 20 matching rejections. Suite times are single observations with varying host load.
+
 ## 0.99.88 Search from an offset
 
 For [search from an offset](./history.html#09988--search-from-an-offset), extract v0.99.87 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.88.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.88.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The tag reports E019. Both new drivers find the second a in aba at absolute byte offset 2 when starting at 1.
