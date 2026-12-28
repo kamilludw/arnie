@@ -30,6 +30,33 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.86 Integer formatting
+
+For [integer formatting](./history.html#09986--integer-formatting), extract v0.99.85 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.86.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.86.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. All printed the minimum integer correctly three times. The tag called snprintf twice and printf once. The candidate called neither.
+
+Run `python3 -B tests/integer_format.py build/arnie emit-c emit-ir` and `python3 -B tests/integer_format.py build/bootstrap emit-c`. On both versions, 245 values matched Python byte for byte under address and undefined behavior sanitizers, including both signed limits, neighbors of powers of ten and seeded random integers. The tag then failed the generated-code check. The candidate passed, with balanced ARC counters and zero live bytes. Separate minimal programs exercise each path without other decimal operations.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/integer_format_pair.py build/base/build/arnie build/arnie`. Each additional release program prints 13 signed values 20,000 times. Each execution must match Python's 260,000 lines exactly with empty stderr. Median ± MAD in milliseconds over nine alternating pairs after warmup at b3a14d82 on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.85 | 0.99.86 |
+|---|---:|---:|
+| Check 500 | 2.0457 ± 0.1044 | 2.0998 ± 0.1288 |
+| Check 1,000 | 2.1906 ± 0.0234 | 2.2079 ± 0.0384 |
+| Check 2,000 | 2.9996 ± 0.1194 | 2.9773 ± 0.1242 |
+| Check 4,000 | 4.5345 ± 0.1959 | 4.4573 ± 0.1763 |
+| Format 4,000 | 12.6516 ± 0.0619 | 12.7228 ± 0.7221 |
+| Native build | 36.2981 ± 1.1103 | 36.4163 ± 0.7438 |
+| Integer runtime | 10.5769 ± 0.4321 | 10.6870 ± 0.2555 |
+| Print string.fromInt | 18.6609 ± 0.3126 | 11.8884 ± 0.3098 |
+| Print interpolation | 18.7015 ± 0.4177 | 12.0518 ± 0.1879 |
+| Print integer directly | 11.3084 ± 0.3812 | 7.0903 ± 0.1607 |
+
+Neither benchmark raised a warning. The candidate finished sooner in every formatting workload pair. These measurements include process startup, list iteration, string construction where applicable and output through a pipe. The repeated inputs and shared host limit generalization to other workloads or output devices. The ordinary integer runtime prints only a final checksum.
+
+The compiler grew from 1,962,824 to 1,962,904 bytes. The integer workload emitted 11,940 C bytes, up from 11,724. Its native executable grew from 33,432 to 33,544 bytes. Peak RSS rose from 2,867,200 to 2,916,352 bytes for checking 4,000 bindings and fell from 1,474,560 to 1,458,176 bytes for the runtime. The final checker doubling ratio was 1.497.
+
+Monotonic elapsed times were 410.18 s for tagged verification, 556.43 s for `make sanitize`, 516.92 s for the following `make verify`, 3.46 s for the seven new test-recent commands measured separately, 172.47 s for an early standalone historical replay, 2.18 s for `make bench` and 1.98 s for the additional pairs including compilation. Profile comparisons matched 331 programs on the tag and 332 on the candidate, with 20 matching rejections in each run. Each full suite passed 78 unit tests and reported the same three probe.c memcpy macro redefinition warnings.
+
 ## 0.99.85 Short string storage
 
 For [short string storage](./history.html#09985--short-string-storage), extract v0.99.84 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.85.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.85.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged drivers allocated twice for the two copies of A. Both candidate drivers allocated zero strings and printed the same result.
