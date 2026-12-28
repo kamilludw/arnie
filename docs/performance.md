@@ -30,6 +30,31 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.84 Unchanged text results
+
+For [unchanged text results](./history.html#09984--unchanged-text-results), extract v0.99.83 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.84.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.84.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged drivers allocated 78 bytes for a replacement miss on café. Both candidate drivers requested zero result bytes for that miss. Replacing é with e cost 77 bytes in both versions.
+
+Run `python3 -B tests/unchanged_text.py build/arnie` and repeat with build/bootstrap. The probe includes temporary span arrays and instrumented ARC headers. It excludes operand construction and list storage. The tag requested 93 bytes for a miss, 125 for identical nonempty operands, 221 for two empty operands, 77 for unchanged trim, 93 for a one-item join and 77 and 73 for whole nonempty and empty byte slices. All seven fell to zero. Changed replacement, trim, partial slice and two-item join still requested 123, 74, 74 and 130 bytes respectively. The sanitizer checks cover nested calls, UTF-8, embedded zeros, escaping aliases and a later byte update. ARC showed zero live bytes. In `ARNIE_NAMES=compat python3 -B tests/strings_ir.py build/arnie` the existing mixed-operation fixture fell from nine to eight allocations on both C and IR paths.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/unchanged_text_pair.py build/base/build/arnie build/arnie`. Each additional release program trims, replaces, joins and slices 8,192 times. Each iteration compares all 1,537 result bytes against the expected UTF-8 value before adding the length. Every run returned 12,591,104 with empty stderr. Median ± MAD in milliseconds over nine alternating pairs after warmup at 64d8395a on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.83 | 0.99.84 |
+|---|---:|---:|
+| Check 500 | 1.9757 ± 0.0491 | 1.9522 ± 0.0952 |
+| Check 1,000 | 2.1746 ± 0.1033 | 2.2532 ± 0.0799 |
+| Check 2,000 | 2.7520 ± 0.0479 | 2.8079 ± 0.1382 |
+| Check 4,000 | 4.0481 ± 0.0926 | 4.1398 ± 0.0965 |
+| Format 4,000 | 12.4403 ± 0.0954 | 12.3873 ± 0.1782 |
+| Native build | 34.2340 ± 0.2320 | 34.4203 ± 0.1406 |
+| Integer runtime | 9.6785 ± 0.0841 | 9.7266 ± 0.1814 |
+| Unchanged, replacement miss | 6.0860 ± 0.5863 | 4.8573 ± 0.2808 |
+| Unchanged, identical replacement | 15.3576 ± 0.2854 | 1.8707 ± 0.1079 |
+| Changed at each step | 8.4599 ± 0.2217 | 8.4969 ± 0.2377 |
+
+Neither benchmark raised a timing warning. The miss finished sooner in eight pairs and identical replacement in all nine. The changed ranges overlap. Early samples were slower on both versions. These timings include startup, list construction and comparisons. They combine several operations on a repeated pattern and cannot isolate the cost of one call. The standard integer workload grew from 12,229 to 12,310 generated C bytes. The native executable stayed at 33,432 bytes. Peak RSS stayed at 2,867,200 bytes for 4,000 bindings and changed from 1,474,560 to 1,458,176 bytes at runtime. The candidate's final doubling ratio was 1.474.
+
+Monotonic elapsed times were 412.26 s for tagged verification, 558.88 s for `make sanitize`, 504.39 s for the following `make verify`, 154.93 s for standalone `make test-history`, 3.18 s for the seven new test-recent commands measured separately, 2.18 s for `make bench` and 2.15 s for the additional pairs including compilation. The tag matched 329 programs and 20 rejections across profiles. Both full candidate suites matched 330 programs and 20 rejections. Each full suite and standalone historical replay reported three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.83 Integer shifts and wrapping
 
 For [integer shifts and wrapping](./history.html#09983--integer-shifts-and-wrapping), extract v0.99.82 into build/base and run `make verify` there. Run `make` in the candidate checkout. Run `sh tests/milestones/0.99.83.sh "$PWD/build/base/build/arnie"` and repeat with "$PWD/build/arnie". Both tagged drivers rejected `int.shiftRight(-1, 1)` with E019 at 2:22. Both candidate drivers printed 9223372036854775807.
