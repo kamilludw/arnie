@@ -46,6 +46,31 @@ IT'S SHOWTIME
     XS = list.append(XS, BEFORE[0])
     TALK TO THE HAND XS[0]
 """
+managed = """LEARN IT WELL LOAD() [int]
+    LIQUID METAL XS = [1, 2, 3]
+    XS = XS[1..3]
+    TAKE IT BACK XS
+
+IT'S SHOWTIME
+    TALK TO THE HAND LOAD()[0]
+    TALK TO THE HAND LOAD()[0]
+    LIQUID METAL XS = [string.concat("a", "!"), string.concat("b", "!"), "c"]
+    STAY HERE FIRST = XS[0]
+    XS = XS[1..3]
+    XS = list.append(XS, XS[0])
+    XS = list.put(XS, 1, FIRST)
+    TALK TO THE HAND string.join(XS, ",")
+    XS = XS[1..3]
+    STAY HERE OLD = XS
+    XS = list.append(XS, FIRST)
+    TALK TO THE HAND string.join(XS, ",")
+    TALK TO THE HAND string.join(OLD, ",")
+    LIQUID METAL HEAP = [99, 98, 97, 10, 0]
+    HEAP = HEAP[3..5]
+    HEAP = priority.push(HEAP, 7, 3)
+    TALK TO THE HAND HEAP[2]
+"""
+
 # Measure requested bytes, including the storage header and allocator reserve.
 prefix = rb"""
 #include <stddef.h>
@@ -154,6 +179,9 @@ with tempfile.TemporaryDirectory() as folder:
         p = execute(emit(program, command))
         assert p.stdout == b"1\n4\nb!\nc\nc\nd\nc\n0\nb!\n", p
         assert b" live=0 live_bytes=0 " in p.stderr, p
+    p = execute(emit(managed))
+    assert p.stdout == b"2\n2\nb!,a!,b!\na!,b!,a!\na!,b!\n7\n", p
+    assert b" live=0 live_bytes=0 " in p.stderr, p
     for bad, diagnostic in [("NEGATIVE..1", b"E010"), ("1..", b"E004"), ("X..1", b"E007")]:
         source.write_text(program.replace("MARK(1)..MARK(4)", bad))
         p = run(compiler, "check", source, status=1)
