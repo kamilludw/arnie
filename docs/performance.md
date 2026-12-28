@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.94 Small allocation costs
+
+For [small allocation costs](./history.html#09994--small-allocation-costs), extract `git archive v0.99.93` into build/base and run `make verify` there. In the candidate tree run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/small_allocations_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
+
 ## 0.99.93 JSON encoding passes
 
 For [JSON encoding passes](./history.html#09993--json-encoding-passes), extract `git archive v0.99.92` into build/base and run `make verify` there. In the candidate tree run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/json_encoding_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.

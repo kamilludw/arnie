@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.94 · Small allocation costs
+
+[Print gate labels](./guide.html#print-gate-labels) with the mixed compiler or bootstrap. After final release, the native runtime can reuse exact-size blocks for short strings, list headers and initial map keys. Each active entry or task worker call can retain up to 4,356 requested bytes plus its pointer slots until return.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Growing byte buffers and large payloads still use the host allocator. Public IR and the independent compiler keep their existing behavior.
+
+Run `make`, `sh tests/milestones/0.99.94.sh "$PWD/build/arnie"`, `python3 -B tests/small_allocations.py build/arnie` and `build/arnie run examples/collections/gate_labels.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09994-small-allocation-costs).
+
 ## 0.99.93 · JSON encoding passes
 
 [Encode a JSON label](./guide.html#encode-a-json-label) with the mixed compiler or bootstrap. `string.jsonEncode` validates the tokens while writing compact JSON and skips reparsing its output. Invalid lists still return NO CHANCE. Keep complete number spellings in single tokens, use unique keys within each object and stay within 64 nested containers.

@@ -127,6 +127,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.94.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.94.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/small_allocations.py build/arnie
+	python3 -B tests/small_allocations.py build/bootstrap
+	build/arnie fmt examples/collections/gate_labels.arn --check
+	build/arnie run examples/collections/gate_labels.arn | cmp - tests/output/gate_labels.txt
+	build/bootstrap run examples/collections/gate_labels.arn | cmp - tests/output/gate_labels.txt
 	sh tests/milestones/0.99.93.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.93.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/json_encoding.py build/arnie

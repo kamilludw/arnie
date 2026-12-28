@@ -6,6 +6,16 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Small allocations
+
+In ordinary mixed and bootstrap output, src/strings.h keeps one malloc block per exact requested size from 25 through 96 bytes. The 72 pointers occupy 576 bytes on ARM64. Their blocks total at most 4,356 requested bytes, excluding allocator overhead. A miss calls malloc. A second release into an occupied slot goes straight to free.
+
+An inline string has a fixed length and a trailing zero. A growing byte buffer has a capacity word and bypasses the cache. src/lists.h reuses only the fixed Storage header. src/maps.h reuses only four-key arrays. Growth doubles capacity and shrinking creates another table, so a resized key array cannot enter this cache. List payloads, map values and hash indexes keep their original allocation paths.
+
+The final owner releases nested values and removes any ARC record before returning storage to the current thread. A worker can therefore release a value created elsewhere. src/arnie.c drains the slots on normal entry completion and explicit exit. Nested entries such as mixed formatting restore the enclosing slots. src/tasks.h drains each real task call before returning or accepting another job. Inline tasks share the caller's slots. Other threads without an active entry or task use the host allocator.
+
+Native test, benchmark and allocation profile commands keep direct host requests. Public IR and independent builds keep their existing allocation behavior. See [measurements](./performance.html#09994-small-allocation-costs).
+
 ## Stream writes
 
 In src/streams.h, ioOpen sets Darwin `F_SETNOSIGPIPE` once on each output file description before issuing a handle. Failure closes the new file. Darwin can then report EPIPE through stdio without delivering SIGPIPE. The setting covers buffered submissions, explicit closes, borrowed stream completion and automatic cleanup. No per-write signal action or extra stream storage is needed.

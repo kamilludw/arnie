@@ -1,0 +1,8 @@
+IT'S SHOWTIME
+    REPEAT N in [9, 10, 9, 10]
+        STAY HERE LABEL = string.concat("Gate ", string.fromInt(N))
+        STAY HERE ROW = [LABEL]
+        STAY HERE GATES = {N: ROW[0]}
+        STAY HERE FOUND = GATES[N]
+        WHAT IF THIS IS A DREAM FOUND != NO CHANCE
+            TALK TO THE HAND FOUND
