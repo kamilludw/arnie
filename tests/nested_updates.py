@@ -72,6 +72,18 @@ semantics = trace + """IT'S SHOWTIME
     TALK TO THE HAND Q[2]
     TALK TO THE HAND priority.length(priority.pop(priority.pop(Q)))
     TALK TO THE HAND priority.length(priority.pop(priority.push([], 1, 1)))
+    LIQUID METAL UNIQUE = priority.push(priority.new(2), 9, 5)
+    UNIQUE = priority.push(priority.pop(UNIQUE), priority.length(UNIQUE), 0)
+    TALK TO THE HAND UNIQUE[2]
+    LIQUID METAL NS: [int] = []
+    NS = list.append(list.append(NS, 3), list.length(NS))
+    TALK TO THE HAND NS[1]
+    LIQUID METAL WORDS = [string.concat("o", "ld")]
+    WORDS = list.put(list.put(WORDS, 0, "new"), 0, WORDS[0])
+    TALK TO THE HAND WORDS[0]
+    STAY HERE AGAIN = list.put(list.put(WORDS, 0, "different"), 0, "last")
+    TALK TO THE HAND WORDS[0]
+    TALK TO THE HAND AGAIN[0]
 """
 
 work = {
@@ -86,7 +98,8 @@ work = {
 with tempfile.TemporaryDirectory() as directory:
     source = Path(directory) / "nested.arn"
     execute(semantics, ["0", "1", "was old", "new", "new", "2", "3", "a", "size 0",
-                        "b", "yz", "1", "x", "y", "1", "42", "43", "0", "-1"])
+                        "b", "yz", "1", "x", "y", "1", "42", "43", "0", "-1",
+                        "1", "0", "old", "old", "last"])
     for expression, error in [("list.put(list.append([1], 2), 1)", "E021"),
                               ("set.add(set.add({1}, 2), NEGATIVE)", "E010"),
                               ("list.append(list.append([1], 2), MISSING)", "E007")]:
