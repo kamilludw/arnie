@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.72 Persistent list snapshots
+
+For [persistent list snapshots](./history.html#09972--persistent-list-snapshots), extract v0.99.71 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.72.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.72.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 8255. The 128 appends holding each preceding version through the update went from 65,024 to 1,976 explicitly copied bytes and from 128 to 8 logical capacity changes.
+
 ## 0.99.71 Repeated pure calls
 
 For [repeated pure calls](./history.html#09971--repeated-pure-calls), extract v0.99.70 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.71.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.71.sh "$PWD/build/arnie"`. Repeat for build/bootstrap. Both tagged drivers entered SQUARES three times, twice via a helper and once directly. Both candidates entered once. All three results stayed at 2.

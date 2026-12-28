@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.72 · Persistent list snapshots
+
+[Keep a route snapshot](./guide.html#keep-a-route-snapshot) while extending a list. The first shared append copies the prefix. Subsequent appends can fill spare slots in that copy while earlier versions remain live. An old snapshot can retain later items. Branches from shorter versions still copy. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, names, formatting, errors and ownership rules are unchanged.
+
+Run `make`, `sh tests/milestones/0.99.72.sh "$PWD/build/arnie"`, `python3 -B tests/list_snapshots.py build/arnie` and `build/arnie run examples/collections/snapshots.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09972-persistent-list-snapshots).
+
 ## 0.99.71 · Repeated pure calls
 
 [Build a table of powers](./guide.html#build-a-table-of-powers) once across repeated lookups. The mixed compiler and bootstrap reuse completed results of eligible parameterless pure loops, including across tasks. A reached function can retain one result until process exit and an update can copy the collection. The [native compatibility proposal](./spec.html#release-candidate-one), naming, formatting, errors and ownership rules are unchanged. Public IR and independent builds retain their existing behavior.
