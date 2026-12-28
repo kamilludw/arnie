@@ -30,6 +30,33 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.82 Bounded task scheduling
+
+For [bounded task scheduling](./history.html#09982--bounded-task-scheduling), extract v0.99.81 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh -x tests/milestones/0.99.82.sh "$PWD/build/base/build/arnie"` with the same command using "$PWD/build/arnie". Repeat for build/bootstrap. Both drivers produced 2, 6, 10, 14, 18, 22, 26 and 30. Eight pairs of calls took 16 successful pthread launches on the tag and four on the candidate. The first pair used two direct threads. Two reusable workers handled the remaining seven pairs.
+
+Run `python3 -B tests/task_scheduling.py build/arnie` and repeat for build/bootstrap. The test compares task IDs with actual pthread identities, counts physical launches and joins, and checks parent links and completion before publication. Five rounds of checked cancellation, shared string reads and ordered outcomes used ten outer calls, ten inner calls and twenty stripes. The tag ran all 30 nested jobs inline. Three candidate runs on the mixed driver each used ten pthreads for all 40 jobs, including all 30 nested jobs on threads distinct from their parents.
+
+Three rounds of 32 stripes under a parent gave 93 threaded stripes and three inline on the candidate. With only two successful launches permitted, one stripe ran on a worker and 95 inline. The tag ran all 96 inline in both cases. With a four-launch ceiling, a recursive tree returned 256 after 510 calls. The tag used two threads and ran 508 calls inline. Three candidate runs used four threads with 498 to 500 inline calls. Work distribution depends on scheduling. The tests also cover forced launch failure, deterministic execution, worker traps, thread sanitization and address and undefined behavior sanitization.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/task_schedule_pair.py build/base/build/arnie build/arnie`. The additional release builds perform one or 1,000 two-call splits. Each nested call splits again into two additions. Every execution checks the total against Python and requires empty stderr. Times include startup, joins and worker shutdown. Median ± MAD in milliseconds over nine alternating pairs after warmup at 0a615743 on Darwin arm64 with Apple Clang 21.
+
+| Workload | 0.99.81 | 0.99.82 |
+|---|---:|---:|
+| Check 500 | 2.4879 ± 0.0241 | 2.5015 ± 0.1095 |
+| Check 1,000 | 2.3379 ± 0.0740 | 2.3698 ± 0.0858 |
+| Check 2,000 | 3.0377 ± 0.0468 | 2.8989 ± 0.0274 |
+| Check 4,000 | 4.2368 ± 0.1038 | 4.3309 ± 0.0847 |
+| Format 4,000 | 13.6895 ± 0.5212 | 13.6196 ± 0.1867 |
+| Native build | 37.8344 ± 1.1226 | 38.2943 ± 1.3698 |
+| Integer runtime | 10.1885 ± 0.2112 | 10.2560 ± 0.2706 |
+| One split | 1.5229 ± 0.1257 | 1.4167 ± 0.0330 |
+| 1,000 splits | 26.9694 ± 0.3991 | 5.9335 ± 1.2107 |
+| 1,000 nested splits | 26.4770 ± 2.3478 | 13.3878 ± 1.5238 |
+
+Neither benchmark raised timing warnings. Both repeated workloads finished sooner in all nine pairs. The single split ranges overlap. These small arithmetic tasks measure scheduling overhead. Uneven workloads, contention and longer computations can give different results. Pooled stacks can retain up to 256 MiB of virtual address space plus platform overhead until exit. The standard benchmark has no tasks. It generated 12,229 C bytes and a 33,432-byte native executable on both versions. Peak RSS for 4,000 bindings was 2,867,200 bytes on both. Runtime peak RSS changed from 1,474,560 to 1,458,176 bytes. The candidate's final doubling ratio was 1.494.
+
+Monotonic elapsed times were 476.28 s for tagged verification, 486.76 s for `make sanitize`, 421.47 s for the following `make verify`, 3.23 s for the seven new test-recent checks measured separately, 182.53 s for standalone `make test-history`, 2.24 s for `make bench` and 1.97 s for the additional pairs including compilation. The tagged suite matched 327 programs and 20 rejections across profiles. Both full candidate suites matched 328 programs and 20 rejections. Each full suite and the standalone historical replay reported three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.81 Shared list reads
 
 For [shared list reads](./history.html#09981--shared-list-reads), extract v0.99.80 under build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.81.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.81.sh "$PWD/build/arnie"`. Repeat for build/bootstrap. Five indexed reads across two tasks print 20 on both versions. The tagged drivers retained the heap list 13 times and its string six times. Both candidate drivers retained each once at construction, with zero live bytes on exit.
