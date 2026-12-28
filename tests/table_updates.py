@@ -142,6 +142,7 @@ IT'S SHOWTIME
     TALK TO THE HAND set.length(S)
 """, ["stopped"])
     for expr, error in [('map.delete({1: 2}, "x")', b"E010"), ('set.delete({1}, NEGATIVE)', b"E010"),
+                        ('set.delete({1}, NEGATIVE, 2)', b"E010"),
                         ('set.union({1}, {"x"})', b"E010"), ('set.union({1})', b"E021"),
                         ('map.delete({1: 2}, MISSING)', b"E007")]:
         source.write_text(f"IT'S SHOWTIME\n    STAY HERE _ = {expr}\n")
