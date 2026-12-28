@@ -1,0 +1,156 @@
+"""Check local borrows against dynamic field counts and escaping snapshots."""
+import json
+from pathlib import Path
+import subprocess
+import sys
+import tempfile
+
+from call_updates import run
+from record_reads import measure
+
+
+rows = """WHAT'S IN THIS LABEL
+    NAME: string
+    RAW: bytes
+
+WHAT THE HELL ARE YOU NOTE
+    TEXT(string)
+    EMPTY
+
+WHAT'S IN THIS ROW
+    TAG: LABEL
+    INFO: NOTE
+
+LEARN IT WELL MAKE(N: int) ROW
+    TAKE IT BACK ROW(TAG = LABEL(NAME = "row{N}", RAW = bytes.encode("x{N}")), INFO = NOTE.TEXT("info{N}"))
+
+"""
+
+escapes = rows + """LEARN IT WELL KEEP(ROWS: [ROW]) () => string
+    STAY HERE FIRST = ROWS[0]
+    TAKE IT BACK () string => FIRST.TAG.NAME
+
+LEARN IT WELL PICK(ROWS: [ROW], DEFAULT: ROW, N: int) ROW
+    REPEAT ITEM in ROWS
+        WHAT IF THIS IS A DREAM N == 0
+            TAKE IT BACK ITEM
+        TAKE IT BACK PICK([MAKE(N)], ITEM, N - 1)
+    TAKE IT BACK DEFAULT
+
+LEARN IT WELL MESSAGE(R: ROW) string
+    HOW DO I LOOK R.INFO
+        TEXT(S)
+            TAKE IT BACK S
+        EMPTY
+            TAKE IT BACK ""
+
+LEARN IT WELL SIZE(R: ROW) int
+    TAKE IT BACK string.length(MESSAGE(R))
+
+IT'S SHOWTIME
+    STAY HERE F = KEEP([MAKE(1)])
+    TALK TO THE HAND F()
+    TALK TO THE HAND PICK([MAKE(2)], MAKE(3), 20).TAG.NAME
+    LIQUID METAL SOURCE = [MAKE(4), MAKE(5), MAKE(6)]
+    LIQUID METAL RESULT = MAKE(0)
+    STAY HERE ORIGINAL = SOURCE[0]
+    REPEAT I, ITEM in SOURCE
+        SOURCE = []
+        WHAT IF THIS IS A DREAM I == 0
+            GO ON
+        RESULT = ITEM
+        ABORT MISSION
+    TALK TO THE HAND ORIGINAL.TAG.NAME
+    TALK TO THE HAND RESULT.TAG.NAME
+    STAY HERE TEMP = [MAKE(7)][0]
+    TALK TO THE HAND MESSAGE(TEMP)
+    LIQUID METAL CHOICE = NOTE.TEXT(string.concat("a", "b"))
+    HOW DO I LOOK CHOICE
+        TEXT(S)
+            CHOICE = NOTE.EMPTY
+            TALK TO THE HAND S
+        EMPTY
+            TALK TO THE HAND "unexpected"
+    REPEAT R in SOURCE
+        TALK TO THE HAND R.TAG.NAME
+    STAY HERE ROWS = [MAKE(8)]
+    REPEAT R in ROWS[0..1]
+        HE HAD TO SPLIT
+            STAY HERE A = SIZE(R)
+            STAY HERE B = SIZE(R)
+        TALK TO THE HAND A
+        TALK TO THE HAND B
+        TALK TO THE HAND bytes.length(R.TAG.RAW)
+"""
+
+
+shared = """WHAT'S IN THIS BOX
+    DATA: [string]
+
+WHAT'S IN THIS OUTER
+    CHILD: BOX
+
+LEARN IT WELL GROW(B: OUTER, N: int) int
+    LIQUID METAL LOCAL = B.CHILD.DATA
+    LOCAL = list.append(LOCAL, "n{N}")
+    TAKE IT BACK list.length(LOCAL) + string.length(LOCAL[1])
+
+IT'S SHOWTIME
+    STAY HERE ITEMS = [OUTER(CHILD = BOX(DATA = [string.concat("a", "b")]))]
+    STAY HERE FIRST = ITEMS[0]
+    REPEAT ITEM in ITEMS
+        HE HAD TO SPLIT
+            STAY HERE A = GROW(FIRST, 1)
+            STAY HERE B = GROW(ITEM, 20)
+        TALK TO THE HAND A + B
+    TALK TO THE HAND list.length(FIRST.CHILD.DATA)
+    TALK TO THE HAND ITEMS[0].CHILD.DATA[0]
+"""
+
+
+def checks(compiler, path):
+    # ARC counters force deterministic execution. Also run native task workers.
+    for program, expected in [(shared, b"9\n1\nab\n"), (escapes, b"row1\nrow1\nrow4\nrow5\ninfo7\nab\n5\n5\n2\n")]:
+        measure(compiler, path, program, expected, True)
+        assert run(compiler, "run", path) == expected
+    header = rows + """IT'S SHOWTIME
+    STAY HERE ROWS = [MAKE(1)]
+"""
+    for before, after, code in [
+        ("ROWS[0]", "ROWS[0", "E005"),
+        ("ROWS[0]", "ROWS[AFFIRMATIVE]", "E010"),
+        ("TALK TO THE HAND R.TAG.NAME", "R = MAKE(2)", "E013"),
+        ("R.TAG.NAME", "MISSING.TAG.NAME", "E007"),
+    ]:
+        probe = header + """    STAY HERE R = ROWS[0]
+    TALK TO THE HAND R.TAG.NAME
+"""
+        path.write_text(probe.replace(before, after))
+        p = subprocess.run([compiler, "check", path, "--json"], capture_output=True, timeout=60)
+        assert p.returncode == 1 and json.loads(p.stderr)["code"] == code, p
+
+    # Compare with the cost of construction and a direct projection.
+    _, baseline, _ = measure(compiler, path, header + """    TALK TO THE HAND ROWS[0].TAG.NAME
+""", b"row1\n", True)
+    costs = {}
+    for name, body, expected in [
+        ("loop", """    REPEAT R in ROWS
+        TALK TO THE HAND R.TAG.NAME
+""", b"row1\n"),
+        ("index", """    STAY HERE R: ROW = ROWS[0]
+    TALK TO THE HAND R.TAG.NAME
+""", b"row1\n"),
+        ("arm", """    HOW DO I LOOK ROWS[0].INFO
+        TEXT(S)
+            TALK TO THE HAND S
+        EMPTY
+            TALK TO THE HAND "unexpected"
+""", b"info1\n"),
+    ]:
+        _, retains, _ = measure(compiler, path, header + body, expected, True)
+        costs[name] = retains - baseline
+    assert costs == {"loop": 0, "index": 0, "arm": 0}, costs
+
+
+with tempfile.TemporaryDirectory() as folder:
+    checks(Path(sys.argv[1]).resolve(), Path(folder) / "main.arn")
