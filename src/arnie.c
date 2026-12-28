@@ -402,7 +402,7 @@ static void next_line(void) {
                 if (!strncmp(p,"quote",5) || !strncmp(p,"unquote",7)) has_quote = true;
                 if (!strncmp(p,"slice",5) || !strncmp(p,"fromInt",7)) has_short_bytes = true;
                 if (!has_text) {
-                    static const char *const names[] = {"join","trim","fields","cut","cutLast","split","search","searchLast","replace"};
+                    static const char *const names[] = {"join","trim","fields","cut","cutLast","split","search","searchFrom","searchLast","replace"};
                     for (size_t i=0; i<sizeof names/sizeof *names; ++i) {
                         size_t n = strlen(names[i]);
                         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(')
@@ -1021,6 +1021,7 @@ static Value builtin(Type scope, char *start) {
         {BYTES,"hasPrefix","has_prefix",BOOL,{BYTES,BYTES},2,false,false},
         {BYTES,"hasSuffix","has_suffix",BOOL,{BYTES,BYTES},2,false,false},
         {BYTES,"search","byte_search",-1-INT,{BYTES,BYTES},2,false,false},
+        {BYTES,"searchFrom","byte_search_from",-1-INT,{BYTES,BYTES,INT},3,false,false},
         {BYTES,"searchLast","byte_search_last",-1-INT,{BYTES,BYTES},2,false,false},
         {BYTES,"split","byte_split",LIST+BYTES,{BYTES,BYTES},2,false,true},
         {BYTES,"concat","concat",BYTES,{BYTES,BYTES},2,false,true},

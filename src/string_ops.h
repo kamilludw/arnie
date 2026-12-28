@@ -96,9 +96,9 @@ static size_t match_position(String *s, String *sep, const size_t *prefix, size_
     return pos;
 }
 
-static size_t search_position(String *s, String *sep, int last) {
+static size_t search_position(String *s, String *sep, size_t from, int last) {
     size_t *prefix = match_table(s,sep,last);
-    size_t pos = match_position(s,sep,prefix,0,last);
+    size_t pos = match_position(s,sep,prefix,from,last);
     free(prefix);
     return pos;
 }
@@ -106,18 +106,24 @@ static size_t search_position(String *s, String *sep, int last) {
 // Exact matches of valid UTF-8 begin on scalar boundaries. Only string
 // search converts the matching prefix length to a code-point offset.
 static OptInt text_search(String *s, String *needle) {
-    size_t pos = search_position(s,needle,0);
+    size_t pos = search_position(s,needle,0,0);
     if (pos == SIZE_MAX) return (OptInt){0};
     return (OptInt){1,utf8_length((const unsigned char *)s->bytes,pos)};
 }
 
-static OptInt byte_search(String *s, String *sep) {
-    size_t pos = search_position(s,sep,0);
+static OptInt byte_search_from(String *s, String *sep, int64_t from) {
+    if (from < 0 || (uint64_t)from > s->length || sep->length > s->length-(size_t)from)
+        return (OptInt){0};
+    size_t pos = search_position(s,sep,(size_t)from,0);
     return pos == SIZE_MAX ? (OptInt){0} : (OptInt){1,(int64_t)pos};
 }
 
+static OptInt byte_search(String *s, String *sep) {
+    return byte_search_from(s,sep,0);
+}
+
 static OptInt byte_search_last(String *s, String *sep) {
-    size_t pos = search_position(s,sep,1);
+    size_t pos = search_position(s,sep,0,1);
     return pos == SIZE_MAX ? (OptInt){0} : (OptInt){1,(int64_t)pos};
 }
 
@@ -138,7 +144,7 @@ static List split_fields(int type, String *s, String *sep, int line, int column,
 }
 
 static List text_cut_pair(String *s, String *sep, int last, int line, int column, size_t start, size_t end) {
-    size_t pos = search_position(s,sep,last);
+    size_t pos = search_position(s,sep,0,last);
     if (pos == SIZE_MAX) return (List){0};
     List result = append_slice(TEXT_STRING,(List){0},s,0,pos,line,column,start,end);
     return append_slice(TEXT_STRING,result,s,pos+sep->length,s->length,line,column,start,end);
