@@ -117,6 +117,8 @@ with tempfile.TemporaryDirectory() as directory:
     src = Path(directory) / "main.arn"
     unit, exe = src.with_suffix(".c"), src.with_suffix("")
     compiler = sys.argv[1]
+    src.write_text("IT'S SHOWTIME\n    TALK TO THE HAND 1\n")
+    assert b"byte_strings" not in run(compiler, "emit-c", src)
     src.write_text(program.lstrip())
     run(compiler, "fmt", src, "--check")
     assert run(compiler, "fmt", src, "--stdout") == src.read_bytes()
