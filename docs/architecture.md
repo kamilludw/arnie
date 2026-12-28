@@ -8,7 +8,7 @@ The bootstrap is a host-native C17 program. It validates the root and its import
 
 ## Constant string splitting
 
-After the C checker validates the arguments of `string.split`, the emitter in `src/arnie.c` inspects their source spans. It accepts two plain literals with optional grouping and decodes escapes with explicit lengths, preserving embedded zeros. The compiler budgets scratch space for the two source spans and one size_t per decoded separator byte. It keeps the ordinary runtime call if either argument is dynamic or the scratch space would exceed the 64 MiB declaration budget.
+In functions and loops, the emitter in `src/arnie.c` inspects argument spans after the C checker validates `string.split`. One-time entry and test calls keep runtime splitting to avoid permanent storage and preserve allocation accounting. It accepts two plain literals with optional grouping and decodes escapes with explicit lengths, preserving embedded zeros. The compiler budgets scratch space for the two source spans and one size_t per decoded separator byte. It keeps the ordinary runtime call if either argument is dynamic or the scratch space would exceed the 64 MiB declaration budget.
 
 For a nonempty separator, the compiler builds a KMP prefix table and resets the matched length after every hit. The final field can be empty. For an empty separator it advances by UTF-8 scalar boundaries. Matching takes linear time in the combined lengths. Each nonempty result uses a static array of terminated String values, a pointer array and one Storage header at the call site. An empty list uses a null store. Generated data grows with input bytes and field count. Separate sites can duplicate data.
 

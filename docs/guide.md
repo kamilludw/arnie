@@ -4048,7 +4048,7 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
-When you [reuse a route with an empty stop](#reuse-a-route-with-an-empty-stop), the mixed compiler and bootstrap can store a precomputed list for each `string.split` call with two plain literals. Parentheses are fine. Names, interpolation and calls keep runtime splitting. Static fields cost space in the program for the lifetime of the process. The first update can copy the whole list. Public IR and the independent compiler omit this operation.
+When you [reuse a route with an empty stop](#reuse-a-route-with-an-empty-stop), the mixed compiler and bootstrap can store a precomputed list for each `string.split` call with two plain literals in a function or loop. Calls outside functions and loops still split at runtime. Parentheses are fine. Names, interpolation and calls keep runtime splitting. Static fields cost space in the program for the lifetime of the process. The first update can copy the whole list. Public IR and the independent compiler omit this operation.
 
 When you [convert text case](#convert-text-case), allow up to three times the input byte count for scratch space plus the input and result. The mixed compiler and bootstrap support both calls. Public IR and the independent compiler omit them. Locale tailoring, normalization and case folding are outside these operations.
 

@@ -8,7 +8,7 @@ section: RELEASES
 
 ## 0.99.98 · Constant string splitting
 
-[Reuse a route with an empty stop](./guide.html#reuse-a-route-with-an-empty-stop) using `string.split` with two plain string literals. The mixed compiler and bootstrap can prepare the fields once per call site. The static data costs space proportional to the input and field count. Updating the list can copy all its slots.
+[Reuse a route with an empty stop](./guide.html#reuse-a-route-with-an-empty-stop) using `string.split` with two plain string literals. The mixed compiler and bootstrap can prepare the fields once per call site in functions and loops. The static data costs space proportional to the input and field count. Updating the list can copy all its slots.
 
 This preserves the [native compatibility proposal](./spec.html#release-candidate-one), including empty fields, Unicode boundaries and left-to-right dynamic argument evaluation. Public IR and the independent compiler retain their previous scope.
 

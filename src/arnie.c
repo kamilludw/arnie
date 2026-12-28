@@ -1182,7 +1182,9 @@ static Value builtin(Type scope, char *start) {
         diagnostic(11,args[1].at,none,shift_error);
     Value v = {.type=op->result,.id=++temp};
     Span site = expression(start);
-    if (output && scope == STR && !strcmp(op->name,"split") && constant_split(v,args[0],args[1]))
+    // Only sites that can repeat justify permanent storage.
+    if (output && (current || repeat_depth) && scope == STR &&
+        !strcmp(op->name,"split") && constant_split(v,args[0],args[1]))
         return v;
     if (vetting && scope == STR && !strcmp(op->name,"concat") &&
         (empty_literal(args[0].at) || empty_literal(args[1].at)))

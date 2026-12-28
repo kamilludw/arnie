@@ -337,7 +337,7 @@ Run `build/arnie run examples/config/project.arn` to [read a project manifest](d
 
 Run `build/arnie run examples/csv/rows.arn` to [read CSV records](docs/guide.md#read-csv-records) with quoted newlines and empty fields. Write checked rows with `ioCsvWrite`.
 
-Run `build/arnie run examples/text/constant_split.arn` to [reuse a route with an empty stop](docs/guide.md#reuse-a-route-with-an-empty-stop). The native compilers can split two string literals at compile time.
+Run `build/arnie run examples/text/constant_split.arn` to [reuse a route with an empty stop](docs/guide.md#reuse-a-route-with-an-empty-stop). The native compilers can split two string literals at compile time inside functions and loops.
 
 Run `build/arnie run examples/text/case.arn` to [convert text to uppercase and lowercase](docs/guide.md#convert-text-case). The native compilers use Unicode 17.0.0 default mappings in every locale.
 
