@@ -1,10 +1,14 @@
 // A caller keeps record arguments alive until the call returns. Direct
 // tail jumps install owned snapshots in place of the initial parameters.
-static bool borrow_record(Type t) {
+static bool borrow_record(Type t, bool local) {
     if (t < 0) t = wrapped(t);
     if (t < RECORD || t >= LIST) return false;
     Record *r = &records[t-RECORD];
-    return r->managed && !r->enumeration && !r->has_collection;
+    // A serial local has a fixed backing container. Appends preserve its
+    // visible prefix. Keep the extra store reference for concurrent readers
+    // and for parameters that may participate in transfer or tail calls.
+    return r->managed && !r->enumeration &&
+           (!r->has_collection || (local && !has_tasks));
 }
 
 static bool managed(Type t) {

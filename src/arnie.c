@@ -1630,7 +1630,7 @@ static void binding(bool mut, FieldWrite *pending_write) {
         pending_write->result = id;
     }
     v.id = id;
-    bool borrow = !mut && v.owner == INDEX_OWNER && borrow_record(v.type);
+    bool borrow = !mut && v.owner == INDEX_OWNER && borrow_record(v.type,true);
     if (!borrow) ownership(v,true);
     if (mut) v.known = false;
     v.at = decl;
@@ -2014,7 +2014,7 @@ static void iteration_binding(Parameter p, Value v) {
     check_name(p.name,p.decl);
     v.at = p.decl;
     // The hidden collection snapshot survives source reassignment.
-    bool borrow = borrow_record(v.type);
+    bool borrow = borrow_record(v.type,true);
     if (!borrow) ownership(v,true);
     push_local(p.name,(Local){.v=v,.scope_borrow=borrow});
 }
@@ -2510,7 +2510,7 @@ static void emit_bodies(void) {
             bool borrows = false;
             for (int i=0; i<count; i++) {
                 Local *p = &locals[i];
-                if ((i || !transferable(current)) && borrow_record(p->v.type))
+                if ((i || !transferable(current)) && borrow_record(p->v.type,false))
                     borrows = p->borrowed = true;
                 else ownership(p->v,true);
             }
