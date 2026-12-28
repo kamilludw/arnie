@@ -226,7 +226,7 @@ DO IT LEARN IT WELL printValue(t: string, lit: string) void
     WHAT IF THIS IS A DREAM t == " float"
         TALK TO THE HAND "puts(float_part((char[32])\{0\},{lit}).bytes);"
         TAKE IT BACK
-    TALK TO THE HAND "printf(\"%lld\\n\",(long long){lit});"
+    TALK TO THE HAND "puts(decimal((char[21])\{0\},{lit}).bytes);"
     TAKE IT BACK
 
 # A record keeps declaration order even when arguments arrive in another
@@ -641,6 +641,9 @@ DO IT LEARN IT WELL emitProgram(graphs: [Graph], hosts: {string: string}, runtim
                         needs = map.put(needs, "same", 1)
                     I GUESS NOT
                         needs = map.put(needs, "order", 1)
+            WHAT IF THIS IS A DREAM row.op == "print" && row.pop == " int"
+                needs = map.put(needs, "part", 1)
+                needs = map.put(needs, "decimal", 1)
             WHAT IF THIS IS A DREAM row.op == "print" && row.pop == " float"
                 needs = map.put(needs, "part", 1)
                 needs = map.put(needs, "float", 1)

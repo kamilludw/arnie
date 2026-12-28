@@ -87,9 +87,16 @@ static Part view(String *s) { return (Part){s->bytes,s->length}; }
 static Part text_part(const char *s) { return (Part){s,strlen(s)}; }
 // IR: decimal
 static Part decimal(char *buf, int64_t n) {
-    int len = snprintf(buf,21,"%lld",(long long)n);
-    if (len < 0 || len >= 21) abort();
-    return (Part){buf,(size_t)len};
+    // Unsigned subtraction also covers INT64_MIN.
+    uint64_t magnitude = n < 0 ? 0 - (uint64_t)n : (uint64_t)n;
+    char *end = buf + 20, *p = end;
+    *end = 0;
+    do {
+        *--p = (char)('0' + magnitude % 10);
+        magnitude /= 10;
+    } while (magnitude);
+    if (n < 0) *--p = '-';
+    return (Part){p,(size_t)(end - p)};
 }
 // IR: order
 static int string_order(const String *a, const String *b) {

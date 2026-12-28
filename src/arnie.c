@@ -2299,7 +2299,7 @@ static bool suite(int indent, Loop *loop_exit) {
             if (v.type == STR) emit("fwrite(v%d->bytes,1,v%d->length,stdout); putchar(10);\n",v.id,v.id);
             else if (v.type == BOOL) emit("puts(v%d ? \"AFFIRMATIVE\" : \"NEGATIVE\");\n",v.id);
             else if (v.type == FLOAT) emit("puts(float_part((char[32]){0},v%d).bytes);\n",v.id);
-            else emit("printf(\"%%lld\\n\",(long long)v%d);\n",v.id);
+            else emit("puts(decimal((char[21]){0},v%d).bytes);\n",v.id);
             if (execution_trace) emit("traceRecord(\"return\",currentTask,0);\n");
         } else if (take("ABORT MISSION")) {
             if (!loop_exit) diagnostic(16,expression(cur-strlen("ABORT MISSION")),none,"ABORT MISSION requires REPEAT");
