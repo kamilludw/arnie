@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.85 · Short string storage
+
+[Read a booking code](./guide.html#read-a-booking-code) with the mixed compiler or bootstrap. ASCII fields, empty and one-byte partial slices, octets, short joins and replacements and JSON punctuation can share fixed storage. A zero byte remains distinct from empty text. Multibyte fields, list buffers and temporary arrays can still allocate.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Pure operations preserve argument order, ownership, diagnostics, naming and formatting. Allocation counts can fall. Independent builds and public IR share the byte helpers within their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.85.sh "$PWD/build/arnie"`, `python3 -B tests/short_strings.py build/arnie` and `build/arnie run examples/text/code_letters.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09985-short-string-storage).
+
 ## 0.99.84 · Unchanged text results
 
 [Print a train ticket](./guide.html#print-a-train-ticket) with the mixed compiler or bootstrap. A replacement miss, identical search and replacement strings, unchanged trim, single-item join or full byte slice can reuse the original storage. Shorter byte slices still copy. Argument evaluation and creating the input list can still allocate.

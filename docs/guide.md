@@ -247,7 +247,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.84 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.85 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -260,12 +260,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.83 | tar -xf - -C "$previous"
+git archive v0.99.84 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.84, installs 0.99.83 and checks that an install over the occupied name fails. It then removes 0.99.83, installs 0.99.84, checks that the compiler refuses to overwrite itself and restores 0.99.83. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.85, installs 0.99.84 and checks that an install over the occupied name fails. It then removes 0.99.84, installs 0.99.85, checks that the compiler refuses to overwrite itself and restores 0.99.84. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -318,16 +318,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.84). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.85). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.84.tar.gz alongside provenance-0.99.84.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.85.tar.gz alongside provenance-0.99.85.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.84.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.85.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.84.json
+build/arnie provenance . --verify ../provenance-0.99.85.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -335,8 +335,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.84.json
-build/arnie provenance . --verify ../provenance-0.99.84.json
+build/arnie provenance . > ../provenance-0.99.85.json
+build/arnie provenance . --verify ../provenance-0.99.85.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -348,7 +348,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.84.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.85.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -2385,6 +2385,21 @@ IT'S SHOWTIME
 
 An empty prefix or suffix always matches. Both arguments must have the same type. These checks compare bytes exactly, so a combining mark can match on its own at the end of a string.
 
+## Read a booking code
+
+Run `build/arnie run examples/text/code_letters.arn`. The first line spells out the code as `A · 7 · A`. Removing both letters leaves `7`. The last line prints `3` because é counts as one Unicode scalar even though it takes two UTF-8 bytes.
+
+```text
+IT'S SHOWTIME
+    STAY HERE CODE = string.trim(" A7A ")
+    STAY HERE LETTERS = string.split(CODE, "")
+    TALK TO THE HAND string.join(LETTERS, " · ")
+    TALK TO THE HAND string.replace(CODE, "A", "")
+    TALK TO THE HAND list.length(string.split("é7A", ""))
+```
+
+An empty separator splits text into Unicode scalars. The native runtime can reuse storage for both copies of A and for the digit. Each field has its own value and can outlive the code.
+
 ## Print a train ticket
 
 Run `build/arnie run examples/text/ticket.arn`. It prints Łódź, then Łódź → Kutno, then the original Łódź again.
@@ -3849,6 +3864,8 @@ Add a semicolon after the closing quote. At E003, preview **Remove trailing semi
 
 ## Current limits
 
+When you [read a booking code](#read-a-booking-code), splitting still needs list storage. Only empty and single-byte fields fit the fixed table. Multibyte fields can each require a separate allocation. Joining or replacing text can also need temporary arrays even when the result fits the table.
+
 When you [count letters in parallel](#count-letters-in-parallel), the mixed compiler and bootstrap can borrow the shared list and the indexed string until their owners leave scope. A returned or captured value still survives its caller. Growing a shared list can copy its contents. Tasks may run inline, and splitting small inputs can cost more than one loop. The independent build and public IR keep their existing limits.
 
 When you [read a departure board](#read-a-departure-board), the mixed compiler and bootstrap still copy records by value. Programs using tasks or parallel servers keep extra references for records containing collections. An indexed binding from a temporary or mutable list also keeps its own references. Replacing the source during iteration can require copying list storage. Public IR and the independent build retain their existing limits.
@@ -3989,7 +4006,7 @@ The mixed compiler and bootstrap support `hasPrefix` and `hasSuffix` for strings
 
 The mixed compiler and bootstrap provide `string.search`, `string.cut`, `string.cutLast`, `string.fields`, `string.split`, `string.replace`, `string.trim` and `string.join`. The independent compiler and public IR lack these operations. Trim removes only ASCII whitespace at the ends. Fields uses Unicode 17.0.0. Fields and split can share a field that spans the entire input. Joining two or more items needs temporary storage proportional to the item count. Building the input list can still allocate.
 
-A full `bytes.slice` shares its input. Shorter slices copy their bytes. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. Both traversal calls require the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
+A full `bytes.slice` shares its input. Shorter slices use static storage for zero or one byte and copy longer ranges. Code-point counts and decoding scan the input. Only `string.graphemes` segments clusters. Both traversal calls require the mixed compiler or bootstrap. No operation normalises text. Raw zeros are allowed in values and forbidden in source files.
 
 ARC reporting covers heap strings and bytes on normal entry completion. Traps bypass the report. Instrumented headers take extra space and byte totals depend on the host.
 
