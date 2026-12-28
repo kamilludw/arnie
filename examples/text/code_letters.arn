@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE CODE = string.trim(" A7A ")
+    STAY HERE LETTERS = string.split(CODE, "")
+    TALK TO THE HAND string.join(LETTERS, " · ")
+    TALK TO THE HAND string.replace(CODE, "A", "")
+    TALK TO THE HAND list.length(string.split("é7A", ""))
