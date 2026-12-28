@@ -30,6 +30,41 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.79 Stream cleanup scope
+
+For [stream cleanup scope](./history.html#09979--stream-cleanup-scope), extract v0.99.78 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.79.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.79.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both tagged compilers emit a stream mark and cleanup in DOUBLE even though only entry opens a reader. Both candidates omit them and still print 2 when the fixture runs alongside its source.
+
+Run `python3 -B tests/stream_cleanup.py build/arnie` and repeat with build/bootstrap. To reproduce the counts below, save the shell fixture or the Python test’s first program as main.arn. Compare `emit-c main.arn` across the two versions. Count occurrences of `ioMark = ioSerial;` and `ioCleanup(ioMark);` in generated C. Both native drivers agree.
+
+| Program | Marks | Cleanup sites | C bytes |
+|---|---:|---:|---:|
+| DOUBLE and entry | 2 → 1 | 2 → 1 | 26,870 → 26,824 |
+| Callback, borrower and two lambdas | 5 → 1 | 15 → 5 | 56,953 → 56,666 |
+
+These are static counts. The callback probe checks 64 tail jumps with a 32-descriptor limit, a failed open, borrowed and stale handles, and explicit exit with status 17. The harness checks the stream list and compares live descriptor counts before and after entry. Separate cases exercise loop back edges, direct result forwarding, SQLite and TCP. Buffering a potential owner during compilation takes temporary space proportional to its generated body. A conditional open still requires a mark even on paths that skip it.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/stream_pair.py build/base/build/arnie build/arnie`. The extra workload holds a reader open across 3,000,000 calls to a pure integer step, checks the close result and compares stdout with Python modular exponentiation. All measured commands require empty stderr.
+
+Median ± MAD in milliseconds over nine alternating pairs after warmup, including startup, on Darwin arm64 with Apple Clang 21 at dfb51f3a.
+
+| Workload | 0.99.78 | 0.99.79 |
+|---|---:|---:|
+| Check 500 | 1.9616 ± 0.1288 | 2.0445 ± 0.0671 |
+| Check 1,000 | 2.2053 ± 0.0373 | 2.2606 ± 0.0620 |
+| Check 2,000 | 2.9212 ± 0.1116 | 2.8904 ± 0.0570 |
+| Check 4,000 | 4.1457 ± 0.0513 | 4.0634 ± 0.1017 |
+| Format 4,000 | 12.3201 ± 0.1112 | 12.4377 ± 0.1627 |
+| Native build | 34.6948 ± 0.1978 | 34.6806 ± 0.1842 |
+| Integer runtime | 9.6758 ± 0.1997 | 9.6481 ± 0.1808 |
+| Reader and pure calls, debug | 41.0835 ± 0.1273 | 39.7933 ± 0.1202 |
+| Reader and pure calls, release | 9.9054 ± 0.1021 | 9.7093 ± 0.1107 |
+
+Neither comparison raised a warning. The reader workload finished sooner in eight debug pairs and seven release pairs. The first measured release pair took 14.82 and 20.78 ms. The small median difference and overlapping samples limit conclusions about optimized builds. This workload opens only once and does not measure file throughput.
+
+The standard kernel uses no streams. Its C stayed at 12,229 bytes and its executable at 33,432. Compiler size rose from 1,937,688 to 1,937,864 bytes. Peak resident bytes stayed at 2,867,200 on the largest check and changed from 1,474,560 to 1,458,176 at runtime. The final check doubling ratio changed from 1.419 to 1.406.
+
+Monotonic wall times were 453.92 s for tagged verification, 181.85 s for a separate candidate historical replay, 451.48 s for `make sanitize`, 392.78 s for the following `make verify`, 1.26 s for the seven new test-recent commands separately, 2.20 s for `make bench` and 2.34 s for the extra pairs including compilation. Candidate profiles matched 325 programs and 20 rejections, up one program from the tag. Each full suite produced the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.78 Adaptive sorting
 
 For [adaptive sorting](./history.html#09978--adaptive-sorting), extract v0.99.77 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.78.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.78.sh "$PWD/build/arnie"` and repeat with build/bootstrap. Both print the same four ordered strings in the instrumented program. The tag makes four key comparisons and the candidate three.
