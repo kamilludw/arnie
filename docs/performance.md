@@ -30,6 +30,14 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.89 Single regex match
+
+For [single regex match](./history.html#09989--single-regex-match), extract v0.99.88 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.89.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.89.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both versions return [0, 1] for the first a in abcdefgh. The tag decodes the pattern and all eight input scalars. The candidate decodes the pattern and two input scalars including lookahead.
+
+Run `python3 -B tests/regex_first.py build/arnie` and repeat with build/bootstrap. Sixteen cases check each offset against expected values for single and bounded calls under address and undefined behavior sanitizers. They include an empty capture, an absent required atom, the invalid optional group `(a)?`, greedy ties, non-ASCII text and pattern limits. Live ARC bytes returned to zero. Counting calls to next_scalar across these cases, including pattern decoding, gave 4,595 for the old single search and 498 for both bounded and new single searches. The two matching rows grew from 37,152 to 38,464 bytes on ARM64.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/regex_first_pair.py build/base/build/arnie build/arnie`. The extra C17 probes build emitted C at -O2. The parser batch checks the three instructions and group count for `(a)` 500,000 times. Other batches search 1,024 copies of a 2,048 times, checking every result and releasing each list. Late hits use b except for a final a. Misses use only b. Execution-only probes lift the operation buffer into static storage and parse once before timing. Full calls keep the generated parsing and matching code intact. Regex timers exclude process startup.
+
 ## 0.99.88 Search from an offset
 
 For [search from an offset](./history.html#09988--search-from-an-offset), extract v0.99.87 into build/base and run `make verify` there. Run `make` in the candidate checkout. Compare `sh tests/milestones/0.99.88.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.88.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The tag reports E019. Both new drivers find the second a in aba at absolute byte offset 2 when starting at 1.

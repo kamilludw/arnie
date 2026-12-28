@@ -424,6 +424,8 @@ Match Unicode scalars exactly, including NUL, without normalization or case fold
 
 Check pattern length first, returning `[-2]` above 128 code points including metacharacters. Parse left to right, returning `[-3]` at a ninth opening group or `[-1]` on malformed or unsupported syntax. Reject unbalanced parentheses, misplaced anchors, dangling or unknown escapes, quantified groups, stacked quantifiers, unescaped brackets, braces and vertical bars. This excludes classes, counted repetition, alternation, lookaround and backreferences.
 
+`string.regex(S, P)` gives the same list as `string.regexAll(S, P, 1)`, including pattern errors. The native scan can stop once it resolves the earliest start and the longest match there. It may still examine the entire input.
+
 The mixed compiler and bootstrap also provide pure `string.regexAll(S, P, N)`. Evaluate the two strings and int once from left to right. Parse P first, even when N is zero. Return the same pattern errors as above, then reject a negative limit with `[-4]`. Zero returns an empty list for a valid pattern. Flatten up to N successive nonoverlapping matches into one [int], appending each whole pair and its capture pairs in the same order as `string.regex`. A miss yields an empty list.
 
 Resume at the previous end. Ignore an empty match immediately following a nonempty match at that boundary. After any empty match advance one scalar or stop at end of input. Anchors and code-point offsets always refer to the original string. All groups participate because the dialect has neither optional groups nor alternatives. For example, `(a?)` can capture an empty range, while `(a)?` is malformed.

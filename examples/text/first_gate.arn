@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE LINE = "🚆 Gate 22 open, Gate 33 closed"
+    STAY HERE M = string.regex(LINE, "Gate (..)")
+    WHAT IF THIS IS A DREAM list.length(M) == 4
+        TALK TO THE HAND "First gate starts at {M[0]}"
+        TALK TO THE HAND "Number spans {M[2]} up to {M[3]}"
+    I GUESS NOT
+        WHAT IF THIS IS A DREAM list.length(M) == 1
+            TALK TO THE HAND "Pattern error {M[0]}"
+        I GUESS NOT
+            TALK TO THE HAND "No gate"

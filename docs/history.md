@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.89 · Single regex match
+
+[Find the first gate](./guide.html#find-the-first-gate) with `string.regex`. The mixed compiler and bootstrap now scan forward as for `string.regexAll` with a limit of one. They can stop before the end of the input. A miss or a competing longer match can still require the full scan.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. The same code-point offsets, greedy capture rules, pattern errors, 128-code-point pattern limit and eight-group limit apply. The independent compiler and public IR still omit both calls.
+
+Run `make`, `sh tests/milestones/0.99.89.sh "$PWD/build/arnie"`, `python3 -B tests/regex_first.py build/arnie` and `build/arnie run examples/text/first_gate.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09989-single-regex-match).
+
 ## 0.99.88 · Search from an offset
 
 [Find each separator](./guide.html#find-each-separator) with `bytes.searchFrom(B, Q, FROM)` on the mixed compiler and bootstrap. The result is an absolute byte offset. A miss or an offset outside zero through the input length gives `NO CHANCE`. An empty pattern matches at every valid starting offset, including the end. The search skips the prefix and avoids copying the suffix. A fitting pattern longer than 16 bytes needs one temporary machine word per pattern byte on each call.
