@@ -1,0 +1,11 @@
+IT'S SHOWTIME
+    STAY HERE ROW = bytes.encode("Łódź|猫|Oslo")
+    STAY HERE SEP = bytes.encode("|")
+    LIQUID METAL FROM = 0
+    REPEAT FROM < bytes.length(ROW)
+        STAY HERE POS = bytes.searchFrom(ROW, SEP, FROM)
+        WHAT IF THIS IS A DREAM POS != NO CHANCE
+            TALK TO THE HAND POS
+            FROM = POS + bytes.length(SEP)
+        I GUESS NOT
+            FROM = bytes.length(ROW)

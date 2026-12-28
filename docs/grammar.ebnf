@@ -375,7 +375,7 @@ builtin     = listCall | mapCall | setCall | priorityCall
             | "bytes", ".", "readScalar", "(", expr, ",", expr, ",", expr, ")" (* direct two-target binding only *)
             | "bytes", ".", "readVarint", "(", expr, ",", expr, ")" (* direct two-target binding only *)
             | "bytes", ".", "at", "(", expr, ",", expr, ")"
-            | "bytes", ".", ("slice" | "readBE" | "readLE"), "(", expr, ",", expr, ",", expr, ")"
+            | "bytes", ".", ("slice" | "readBE" | "readLE" | "searchFrom"), "(", expr, ",", expr, ",", expr, ")"
             | "bytes", ".", ("writeBE" | "writeLE"), "(", expr, ",", expr, ",", expr, ",", expr, ")"
             | "float", ".", ("parse" | "toBits" | "fromBits" | "fromInt" | "fromIntExact" | "abs" | "floor" | "ceil"
                           | "trunc" | "round" | "sqrt" | "log" | "exp" | "sin" | "cos"

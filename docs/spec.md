@@ -345,6 +345,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `string.hasPrefix(S, Q)` | bool indicating whether string S begins with string Q |
 | `string.hasSuffix(S, Q)` | bool indicating whether string S ends with string Q |
 | `bytes.search(B, Q)` | int? first byte offset of bytes Q in bytes B |
+| `bytes.searchFrom(B, Q, FROM)` | int? absolute byte offset of the first Q starting at or after int FROM in bytes B |
 | `bytes.searchLast(B, Q)` | int? last byte offset of bytes Q in bytes B |
 | `bytes.split(B, Q)` | [bytes] fields of bytes B separated by bytes Q |
 | `bytes.hasPrefix(B, Q)` | bool indicating whether bytes B begin with bytes Q |
@@ -394,7 +395,9 @@ The mixed compiler and bootstrap support two pure conversions with an explicit i
 - `int.parseBase(S, B)` returns int?. Read an optional ASCII minus and one or more ASCII digits. Values 0 through 9 use 0–9 and values 10 through 35 use a–z or A–Z. Each value must be below B. Ignore leading zeros and accept negative zero as zero. Reject other bytes including plus, spaces and underscores. No prefix receives special treatment. Return `NO CHANCE` for malformed input or signed 64-bit overflow.
 - `string.fromIntBase(N, B)` returns string? for an int N. Write the shortest lowercase representation of the magnitude with a minus only for negative values. Zero is `0`. Base 10 matches `int.parse` and `string.fromInt` for parsing and formatting respectively.
 
-The mixed compiler and bootstrap match bytes exactly, including zeros and malformed UTF-8. The independent compiler and public IR omit the three byte search and split calls. Both searches consider overlapping matches, count from zero and return NO CHANCE on a miss. An empty pattern matches first at zero and last at the input byte length. As with [Go Index and LastIndex](https://pkg.go.dev/bytes#Index), a match may start inside a UTF-8 sequence. Go signals absence with -1.
+The mixed compiler and bootstrap match bytes exactly, including zeros and malformed UTF-8. The independent compiler and public IR omit the byte search and split calls. All byte searches consider overlapping matches, count from zero and return NO CHANCE on a miss. An empty pattern matches first at zero and last at the input byte length. As with [Go Index and LastIndex](https://pkg.go.dev/bytes#Index), a match may start inside a UTF-8 sequence. Go signals absence with -1.
+
+For `bytes.searchFrom`, evaluate bytes B, bytes Q and int FROM once in that order. The call is pure. FROM is a zero-based byte offset. If FROM is negative or exceeds the byte length of B, return NO CHANCE even for empty Q. At any valid FROM an empty Q matches at FROM. At the byte length of B every nonempty Q misses. Positions and results can fall inside a UTF-8 sequence. Use `bytes.encode` once to continue searching encoded text. The call borrows both buffers and skips the input prefix without copying the suffix. Time is linear in the remaining bytes plus the pattern length. Each call builds its own table only when Q exceeds 16 bytes and fits in the remaining input.
 
 For a nonempty separator, bytes.split consumes nonoverlapping matches from left to right, preserving every empty field. No match yields one field containing the entire input, even for empty input. With an empty separator, [Go Split](https://pkg.go.dev/bytes#Split) splits after each UTF-8 sequence. Arnie returns one field per octet and an empty list for empty input. Fields may share immutable storage for the complete input or a single byte. Time is linear in the combined operand lengths. Temporary storage is bounded by one size_t per separator byte, excluding the result list and payloads.
 

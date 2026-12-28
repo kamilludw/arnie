@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.88 · Search from an offset
+
+[Find each separator](./guide.html#find-each-separator) with `bytes.searchFrom(B, Q, FROM)` on the mixed compiler and bootstrap. The result is an absolute byte offset. A miss or an offset outside zero through the input length gives `NO CHANCE`. An empty pattern matches at every valid starting offset, including the end. The search skips the prefix and avoids copying the suffix. A fitting pattern longer than 16 bytes needs one temporary machine word per pattern byte on each call.
+
+This addition preserves the [native compatibility proposal](./spec.html#release-candidate-one), including purity, argument order, ownership, error checks, naming and formatting. The independent compiler and public IR keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.88.sh "$PWD/build/arnie"`, `python3 -B tests/search_from.py build/arnie`, `python3 -B tests/search_from_pair.py build/arnie` and `build/arnie run examples/text/search_from.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09988-search-from-an-offset).
+
 ## 0.99.87 · Byte and text search
 
 [Compare search offsets](./guide.html#compare-search-offsets) on the mixed compiler and bootstrap. First searches count code points in text and octets in bytes. Patterns through 16 bytes skip the prefix table. Longer patterns that fit the input use one machine word per pattern byte. Search, split and replacement now share linear matching even for repeated prefixes. Building the result can still allocate.
