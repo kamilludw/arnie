@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.83 · Integer shifts and wrapping
+
+[Follow a counter across the sign bit](./guide.html#follow-a-counter-across-the-sign-bit) on the mixed compiler and bootstrap. The five new pure calls accept two ints and return one int. `int.wrappingAdd`, `int.wrappingSub` and `int.wrappingMul` keep the low 64 bits. `int.shiftLeft` and `int.shiftRight` shift in zeros. A count outside 0 through 63 gives E011 when statically known and a checked failure at runtime otherwise.
+
+These additions preserve the [native compatibility proposal](./spec.html#release-candidate-one). Ordinary arithmetic stays checked. Evaluation order, error guards, ownership, naming and formatting are unchanged. Public IR and independent builds retain their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.83.sh "$PWD/build/arnie"`, `python3 -B tests/integer_shifts.py build/arnie` and `build/arnie run examples/binary/counter.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09983-integer-shifts-and-wrapping).
+
 ## 0.99.82 · Bounded task scheduling
 
 [Count orders in parallel](./guide.html#count-orders-in-parallel) with the mixed compiler or bootstrap. Parallel suites and worker stripes reuse threads within a shared limit of 32. Nested groups of two or more jobs can now use spare workers. Previously they always ran inline. Trace modes, available stack and completion order can change. Each worker can reserve 8 MiB until exit. Nested singletons, saturated launches, deterministic runs and live handlers stay inline. Queue producers and HTTP handlers have separate limits.

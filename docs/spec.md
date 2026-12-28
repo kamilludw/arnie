@@ -514,10 +514,15 @@ Float literals require decimal digits on each side of the point and allow no exp
 
 ### Integer bit operations
 
-The mixed compiler and bootstrap accept eight pure calls. All arguments and results are int. Evaluate arguments once from left to right. Interpret X and Y as 64-bit two’s complement patterns, including the sign bit. Every int input is valid.
+The mixed compiler and bootstrap accept the following pure calls. All arguments and results are int. Evaluate arguments once from left to right. Interpret X and Y as 64-bit two’s complement patterns, including the sign bit. Only shift counts have a restricted range.
 
 | Call | Result |
 |---|---|
+| `int.wrappingAdd(X, Y)` | Low 64 bits of X + Y |
+| `int.wrappingSub(X, Y)` | Low 64 bits of X − Y |
+| `int.wrappingMul(X, Y)` | Low 64 bits of X × Y |
+| `int.shiftLeft(X, K)` | Discard the high K bits and fill the low K bits with zeros |
+| `int.shiftRight(X, K)` | Discard the low K bits and fill the high K bits with zeros, even for negative X |
 | `int.bitAnd(X, Y)` | Set each result bit when both input bits are set |
 | `int.bitOr(X, Y)` | Set each result bit when at least one input bit is set |
 | `int.bitXor(X, Y)` | Set each result bit when exactly one input bit is set |
@@ -527,7 +532,9 @@ The mixed compiler and bootstrap accept eight pure calls. All arguments and resu
 | `int.trailingZeros(X)` | Number of consecutive zeros starting at the least significant bit, 64 for zero |
 | `int.rotateLeft(X, K)` | Rotate left by K modulo 64, wrapping high bits into low positions. Negative K rotates right by its magnitude. Interpret the resulting pattern as signed. |
 
-Interpret each mask result as a signed pattern. In particular, `int.bitNot(0)` is −1 and complementing the smallest int gives the largest.
+For both shifts require 0 ≤ K ≤ 63. Zero preserves X. Reject a statically known invalid count with E011 on the count expression. Otherwise an invalid count raises a checked failure at the call site with the message `shift count must be in 0..63`. The usual test and live handler recovery rules apply. A right shift is logical, so `int.shiftRight(-1, 1)` returns 9223372036854775807. The independent compiler and public IR omit these five new calls.
+
+Wrapping arithmetic computes modulo 2⁶⁴. Interpret each wrapping, shift and mask result as a signed pattern. In particular, `int.bitNot(0)` is −1 and complementing the smallest int gives the largest.
 
 The counts and rotation match OnesCount64, LeadingZeros64, TrailingZeros64 and RotateLeft64 in [Go math/bits](https://pkg.go.dev/math/bits). Go uses uint64 for these operands and the rotated result, and machine-sized int for counts. Arnie has one signed width and makes no timing guarantee. Ordinary checked arithmetic rules are unchanged.
 

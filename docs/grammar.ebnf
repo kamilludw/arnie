@@ -378,6 +378,8 @@ builtin     = listCall | mapCall | setCall | priorityCall
                           | "asin" | "acos" | "atan" | "tan" | "cbrt"), "(", expr, ")"
             | "float", ".", ("hypot" | "atan2" | "pow"), "(", expr, ",", expr, ")"
             | "int", ".", ("onesCount" | "leadingZeros" | "trailingZeros" | "bitNot"), "(", expr, ")"
+            | "int", ".", ("wrappingAdd" | "wrappingSub" | "wrappingMul"), "(", expr, ",", expr, ")"
+            | "int", ".", ("shiftLeft" | "shiftRight"), "(", expr, ",", expr, ")"
             | "int", ".", ("rotateLeft" | "bitAnd" | "bitOr" | "bitXor"), "(", expr, ",", expr, ")"
             | "int", ".", "parseBase", "(", expr, ",", expr, ")"
             | "string", ".", "fromIntBase", "(", expr, ",", expr, ")"
