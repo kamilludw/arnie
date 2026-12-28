@@ -714,7 +714,9 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
 }
 
 static bool asserting;
-static Value expected_expr(int min, Type context);
+typedef struct { int lo, hi; } SliceBounds;
+static Value parse_expr(int min, Type context, SliceBounds *range);
+static Value expected_expr(int min, Type context) { return parse_expr(min,context,NULL); }
 static Value expr(int min) { return expected_expr(min,VOID); }
 #include "records.h"
 static size_t literal(char *dst) {
@@ -1378,13 +1380,13 @@ static Value logical_chain(Value a, const char *op, int precedence) {
     return a;
 }
 
-static Value expected_expr(int min, Type context) {
+static Value parse_expr(int min, Type context, SliceBounds *range) {
     if (++depth > MAX_EXPR_DEPTH) fail(8, "expression nesting exceeds bootstrap limit");
     spaces();
     char *start = cur;
     Value a = atom(context);
     while (!evaluating) {
-        if (take("[")) { a = subscript(a,start); continue; }
+        if (take("[")) { a = subscript(a,start,range); continue; }
         if (cur[0] != '.' || cur[1] == '.') break;
         cur++;
         a.at = span(start,(size_t)(cur-start-1));
@@ -2018,11 +2020,19 @@ static void iteration(int indent, Span at, Handles handles) {
     if (pair) item = target();
     if (first.type != VOID || item.type != VOID || !take("in"))
         fail(3,"expected one or two loop targets followed by in");
-    Value input = read_value(expr(1));
+    SliceBounds range = {0};
+    Value input = read_value(parse_expr(1,VOID,&range));
     if (input.type < LIST || input.type >= CALLBACK) diagnostic(10,input.at,none,"iteration requires a list, map or set");
     int base = count;
     Value snapshot = {.type=input.type,.id=++temp};
     emit("%s v%d = v%d;\n",ctype_name(input.type),snapshot.id,input.id);
+    int offset = 0;
+    if (range.lo) {
+        // Capture both bounds before the body can reassign either local.
+        offset = ++temp;
+        emit("int64_t v%d = v%d; v%d.length = v%d - v%d;\n",
+             offset,range.lo,snapshot.id,range.hi,offset);
+    }
     ownership(snapshot,true);
     push_local("_",(Local){.v=snapshot,.read=true});
     drop_temporaries(0);
@@ -2047,7 +2057,13 @@ static void iteration(int indent, Span at, Handles handles) {
         }
         iteration_binding(first,key);
     }
-    if (item.name[0] != '_') iteration_binding(item,list_item(snapshot,slot));
+    if (item.name[0] != '_') {
+        if (offset) {
+            slot = ++temp;
+            emit("int64_t v%d = v%d + v%d;\n",slot,offset,index.id);
+        }
+        iteration_binding(item,list_item(snapshot,slot));
+    }
     end();
     repeat_depth++;
     if (!suite(indent+1,&exits)) {

@@ -219,7 +219,7 @@ static Value list_item(Value a, int index) {
     return v;
 }
 
-static Value subscript(Value a, char *start) {
+static Value subscript(Value a, char *start, SliceBounds *range) {
     if (a.type >= CALLBACK) fail(10,"cannot subscript a callback");
     if (a.type >= SET) fail(10,"cannot subscript a set");
     if (a.type >= MAP) return map_lookup(a);
@@ -242,6 +242,12 @@ static Value subscript(Value a, char *start) {
             temporary(item);
         }
         return item;
+    }
+    // Only the final subscript of an iteration header may use the
+    // loop's hidden snapshot. Nested expressions still need list values.
+    if (range && !more()) {
+        *range = (SliceBounds){lo.id,hi.id};
+        return a;
     }
     Type item = list_element(a.type);
     Value v = {.type=a.type,.id=++temp};
