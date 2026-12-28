@@ -536,12 +536,13 @@ DO IT LEARN IT WELL emitBody(g: Graph, functions: {string: string}, main: bool, 
                 args = "{args},{row.site}"
             STAY HERE call = "{lookup(functions, ident)}({args})"
             WHAT IF THIS IS A DREAM layouts["runtime {ident}"] != NO CHANCE
-                STAY HERE host = "{lookup(layouts, "runtime {ident}")}({args})"
+                STAY HERE hostName = lookup(layouts, "runtime {ident}")
+                STAY HERE host = "{hostName}({args})"
                 WHAT IF THIS IS A DREAM row.push == ""
                     TALK TO THE HAND "{host};"
                 I GUESS NOT
                     WHAT IF THIS IS A DREAM row.push == " IoError?"
-                        STAY HERE guard = ident == "ioWrite" || ident == "ioStdout" || ident == "ioStderr"
+                        STAY HERE guard = hostName == "ioWrite" || hostName == "ioStdout" || hostName == "ioStderr"
                         WHAT IF THIS IS A DREAM guard
                             TALK TO THE HAND "#ifdef SIGPIPE\nvoid (*saved{i})(int) = signal(SIGPIPE,SIG_IGN);\n#endif"
                         TALK TO THE HAND "{dest} = {host};"
