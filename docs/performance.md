@@ -34,6 +34,30 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [constant string splitting](./history.html#09998--constant-string-splitting), extract `git archive v0.99.97` into build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/constant_split_pair.py build/base/build/arnie build/arnie`. Repeat the paired script with both bootstrap paths.
 
+On Darwin arm64 with Apple Clang 21, the original two calls printed 4 with all four compilers. Both tagged compilers took 80 matcher steps, four list growths and four ARC string allocations. Both candidates reduced each count to zero. The matcher counter measures KMP work for a 17-byte separator. The other tests exercise empty fields, overlapping separators, UTF-8 and embedded zeros, compare exact bytes after updates and check threaded and inline task execution under ASan and UBSan. Inline ARC statistics show zero live bytes at exit.
+
+The paired release programs split 16 copies of `north::東京:é\0nd:` on colons, including a NUL in each copy. Each program selects one of the 65 fields per iteration for 8,192 iterations. The harness checks the sum of the selected code point lengths, all joined fields and empty stderr. Times include process startup and output. The repeated literal is deliberately favorable to precomputation. Names and other dynamic operands retain runtime splitting.
+
+Median ± MAD in milliseconds over nine alternating pairs after warmup follow. The general benchmark uses the mixed compiler.
+
+| Workload | 0.99.97 | 0.99.98 |
+|---|---:|---:|
+| Mixed split | 9.4255 ± 0.3981 | 1.5633 ± 0.1305 |
+| Bootstrap split | 9.4889 ± 0.1411 | 1.5336 ± 0.0724 |
+| Check 500 | 1.9822 ± 0.0910 | 2.0280 ± 0.0462 |
+| Check 1,000 | 2.2188 ± 0.0922 | 2.2339 ± 0.0591 |
+| Check 2,000 | 2.7957 ± 0.0465 | 2.8574 ± 0.0505 |
+| Check 4,000 | 4.0275 ± 0.0672 | 4.0758 ± 0.0732 |
+| Format 4,000 | 12.1073 ± 0.0787 | 11.9926 ± 0.2014 |
+| Native build | 35.9065 ± 0.1931 | 35.8491 ± 0.1597 |
+| Integer runtime | 9.6183 ± 0.1495 | 9.5757 ± 0.0747 |
+
+No timing warnings fired. Both first timed integer samples exceeded 14 ms. The check doubling ratio moved from 1.441 to 1.426 and peak RSS from 2,883,584 to 2,899,968 bytes. Both integer builds produced 11,914 C bytes and 50,280 executable bytes with 1,490,944 bytes of peak RSS.
+
+For both split programs, generated C grew from 34,497 to 37,224 bytes and the executable changed from 61,192 to 61,048 bytes. Separate peak RSS probes gave 1,605,632 → 1,507,328 bytes for mixed and 1,622,016 → 1,507,328 for bootstrap. Page accounting and startup can mask small memory differences. Large field counts can increase executable size. The mixed compiler grew from 2,244,120 to 2,244,168 bytes and bootstrap from 1,345,688 to 1,345,720.
+
+Monotonic wall times include rebuilds and host activity. Tagged verification took 572.286 s. An initial sanitizer run failed after 446.373 s when folding a one-time entry call changed the 0.36.0 ARC count. Restricting precomputation to functions and loops preserved that test unchanged. At 576a3f5b, sanitizer verification passed in 527.010 s and regular verification in 591.937 s. All three successful suites reported the same three existing probe.c warnings about redefining memcpy. The general benchmark took 2.128 s. Paired runs took 0.892 s for mixed and 0.451 s for bootstrap.
+
 ## 0.99.97 Text case conversion
 
 For [text case conversion](./history.html#09997--text-case-conversion), extract `git archive v0.99.96` under build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/text_case_pair.py build/base/build/arnie build/arnie`. Repeat the paired script with both bootstrap paths.
