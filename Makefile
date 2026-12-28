@@ -69,7 +69,7 @@ build/bootstrap: src/frozen.py src/provenance.py tools/migrate_names.py src/bind
 	awk -f src/embed.awk src/stack.h > build/stack.inc
 	awk -v chunks=25 -f src/embed.awk src/tasks.h > build/tasks.inc
 	awk -v chunks=25 -f src/embed.awk src/queues.h > build/queues.inc
-	grep -v '^[[:space:]]*//' src/lists.h | awk -v chunks=25 -f src/embed.awk > build/lists.inc
+	sed -e '/^[[:space:]]*\/\//d' -e 's/^ *//' src/lists.h | awk -v chunks=25 -f src/embed.awk > build/lists.inc
 	awk -v ir=1 -f src/embed.awk src/runtime.h src/strings.h src/bytes.h src/short_strings.h src/lists.h src/map_stats.h src/maps.h src/io.h src/streams.h src/benchmark.h > build/ir.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/native_profile.h").read_bytes(), 0, sep=",")' > build/native_profile.inc
 	python3 -c 'import pathlib; print(*pathlib.Path("src/execution_trace.h").read_bytes(), 0, sep=",")' > build/execution_trace.inc

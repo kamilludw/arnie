@@ -199,7 +199,7 @@ static Value list_builtin(Type context, char *start) {
         emit("List v%d = list_put(v%d,v%d,&v%d,%s);\n",v.id,a.id,index.id,item.id,replace);
     } else if (update && start == assignment_rhs && a.id == assignment_id && !more()) {
         // The destination supplies one owner and takes the result directly.
-        emit("List v%d = list_extend(v%d,&v%d,sizeof v%d,%d,1);\n",
+        emit("List v%d = list_push(v%d,&v%d,sizeof v%d,%d);\n",
              v.id,a.id,item.id,item.id,item.type);
         v.consumes_target = true;
         return v;

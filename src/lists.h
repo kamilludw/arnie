@@ -30,17 +30,20 @@ static void list_trim(Storage *s, size_t keep) {
     } else s->used = keep;
 }
 
+// Keep the retain and non-final release small enough to inline.
+static __attribute__((noinline)) void list_destroy(Storage *s) {
+    list_trim(s,0);
+    free(s->items - s->head*s->width);
+    dropSmall(s,sizeof *s);
+}
+
 static void arcList(List a, int retain) {
     Storage *s = a.store;
     // Static literals have zero references.
     if (!s || !s->refs) return;
     if (retain) {
         if (s->refs++ == SIZE_MAX) abort();
-    } else if (!--s->refs) {
-        list_trim(s,0);
-        free(s->items - s->head*s->width);
-        dropSmall(s,sizeof *s);
-    }
+    } else if (!--s->refs) list_destroy(s);
 }
 
 // Reserve three growth steps without changing logical capacity.
@@ -133,6 +136,23 @@ static List list_extend(List a, void *item, size_t width, int type, int consume)
 
 static List list_append(List a, void *item, size_t width, int type) {
     return list_extend(a,item,width,type,0);
+}
+
+// Complete reassignment transfers a single owner. On a shared snapshot
+// list_claim advances used itself, even if the other owners then disappear.
+static inline List list_push(List a, void *item, size_t width, int type) {
+    Storage *s = a.store;
+    uint64_t n = a.length;
+    if (s && n < s->capacity && n < INT64_MAX && n < SIZE_MAX/width) {
+        if (s->refs == 1 && n == s->used) ++s->used;
+        else if (!list_claim(s,n)) goto slow;
+        memcpy(s->items+n*width,item,width);
+        if (LIST_MANAGED(type)) element_arc(type,item,1);
+        ++a.length;
+        return a;
+    }
+slow:
+    return list_extend(a,item,width,type,1);
 }
 
 // The emitter checks the index first.
