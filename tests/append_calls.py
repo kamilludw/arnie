@@ -45,6 +45,8 @@ def verify(compiler, path, shared):
     assert p.stdout == expected and b" live=0 live_bytes=0 " in p.stderr, p
     calls, stats = p.stderr.split(b"LIST ")
     assert stats.startswith(b"copied_bytes=%d capacity_changes=11\n" % (16288 if shared else 0)), stats
+    retains = 3061 if shared else 1025
+    assert stats.endswith(b"retains=%d releases=%d\n" % (retains, retains+1)), stats
     assert calls == b"E"*11, (shared, len(calls))
 
 
