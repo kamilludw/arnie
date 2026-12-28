@@ -8,6 +8,9 @@ import tempfile
 from call_updates import run
 
 
+marker = b"static List list_extend(List a, void *item, size_t width, int type, int consume) {"
+
+
 def workload(shared, n):
     pin = "        STAY HERE BEFORE = WORDS\n" if shared else ""
     length = "list.length(BEFORE)" if shared else "list.length(WORDS) - 1"
@@ -33,7 +36,6 @@ def verify(compiler, path, shared):
     assert run(compiler, "fmt", path, "--stdout") == path.read_bytes()
     code = run(compiler, "emit-c", path)
     assert code == run(compiler, "emit-c", path)
-    marker = b"static List list_extend(List a, void *item, size_t width, int type, int consume) {"
     assert code.count(marker) == 1
     code = code.replace(marker, marker + b' fputc(69,stderr);')
     unit = path.with_suffix(".c")
@@ -48,6 +50,40 @@ def verify(compiler, path, shared):
     retains = 3061 if shared else 1025
     assert stats.endswith(b"retains=%d releases=%d\n" % (retains, retains+1)), stats
     assert calls == b"E"*11, (shared, len(calls))
+
+
+def competing_writers(compiler, path):
+    path.write_text("""LEARN IT WELL ADD(XS: [string], ITEM: string) bool
+    LIQUID METAL NEXT = XS
+    NEXT = list.append(NEXT, ITEM)
+    TAKE IT BACK NEXT[2] == ITEM
+
+IT'S SHOWTIME
+    STAY HERE BASE = [string.fromInt(1)]
+    STAY HERE PIN = BASE
+    STAY HERE FORK = list.append(BASE, "b")
+    HE HAD TO SPLIT
+        STAY HERE LEFT = ADD(FORK, string.fromInt(2))
+        STAY HERE RIGHT = ADD(FORK, string.fromInt(3))
+    TALK TO THE HAND LEFT
+    TALK TO THE HAND RIGHT
+    TALK TO THE HAND list.length(PIN)
+    TALK TO THE HAND list.length(FORK)
+""")
+    run(compiler, "fmt", path, "--check")
+    code = run(compiler, "emit-c", path)
+    assert code.count(marker) == 1 and b"#define ARNIE_PARALLEL 1" in code
+    unit = path.with_suffix(".c")
+    unit.write_bytes(code.replace(marker, marker + b' if (consume) fputc(69,stderr);'))
+    exe = path.with_suffix("")
+    run("cc", "-std=c17", "-pthread", "-fsanitize=address,undefined",
+        "-fno-sanitize-recover=all", unit, "-o", exe)
+    # Both assignments target one snapshot's final slot. Exactly one writer
+    # can claim it. The other must copy even if the winner already returned.
+    for _ in range(8):
+        p = subprocess.run([exe], capture_output=True, timeout=30, check=True)
+        assert p.stdout == b"AFFIRMATIVE\nAFFIRMATIVE\n1\n2\n", p
+        assert p.stderr == b"E", p
 
 
 def errors(compiler, path):
@@ -111,6 +147,7 @@ if __name__ == "__main__":
     with tempfile.TemporaryDirectory() as folder:
         path = Path(folder) / "main.arn"
         errors(sys.argv[1], path)
+        competing_writers(sys.argv[1], path)
         boundaries(sys.argv[1], path)
         for shared in (False, True):
             verify(sys.argv[1], path, shared)
