@@ -3,6 +3,7 @@ typedef enum { SET_LENGTH, SET_ADD, SET_DELETE, SET_CONTAINS,
 
 static Value set_update(Value a, Value item, SetOp op, const char *start) {
     if (item.type != a.type-SET) mismatch(10,item,a.type-SET,none,"wrong set element type");
+    if (op == SET_DELETE && !take(")")) builtin_arity(start,"expected ')' after set arguments");
     Value out = {.type=op == SET_CONTAINS ? BOOL : a.type,.id=++temp};
     bool numeric = !buffer_type(item.type);
     const char *field = numeric ? "number" : "text";
@@ -52,7 +53,6 @@ static Value set_builtin(Type context, SetOp op, const char *start) {
             else emit("Map v%d = set_filter(v%d,v%d,%d);\n",out.id,a.id,b.id,op == SET_INTERSECTION);
         } else {
             Value item = read_value(expr(1));
-            if (op == SET_DELETE && !take(")")) builtin_arity(start,"expected ')' after set arguments");
             out = set_update(a,item,op,start);
         }
         if (op == SET_ADD || op == SET_DELETE || op == SET_UNION) {
