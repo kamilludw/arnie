@@ -53,7 +53,7 @@ def measure(path, width, count):
     REPEAT FROM < bytes.length(B)
         STAY HERE POS = {search}
         WHAT IF THIS IS A DREAM POS != NO CHANCE
-            STAY HERE OFFSET = {position}
+            STAY HERE OFFSET: int = {position}
             TALK TO THE HAND OFFSET
             FROM = OFFSET + bytes.length(Q)
         I GUESS NOT
