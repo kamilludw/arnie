@@ -69,7 +69,8 @@ with tempfile.TemporaryDirectory() as tmp:
             assert p.stderr.startswith(f"ARC allocations={allocations} live=0 live_bytes=0 ".encode()), p
             print(action, p.stderr.decode(), end="")
 
-    compare(library, "0\n6\n0\n0\n3\n\0é🦋\nAFFIRMATIVE\nAFFIRMATIVE\nAFFIRMATIVE\n-9223372036854775808\n1.5\n".encode(), 9)
+    compare(entry + "bytes.length(bytes.slice(bytes.fromInt(255), 0, 1))\n", b"1\n", 1)
+    compare(library, "0\n6\n0\n0\n3\n\0é🦋\nAFFIRMATIVE\nAFFIRMATIVE\nAFFIRMATIVE\n-9223372036854775808\n1.5\n".encode(), 8)
     compare(interpolation, '{🦋}\n1\n2\n1a2 NEGATIVE 1.5 3\t"\\\n1\n\n'.encode(), 7)
     for expr in ('bytes.at(bytes.encode(""), 0)', 'bytes.fromInt(-1)', 'bytes.fromInt(256)',
                  'bytes.slice(bytes.encode("a"), 1, 0)'):
