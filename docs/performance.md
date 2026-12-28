@@ -36,6 +36,28 @@ For [JSON encoding passes](./history.html#09993--json-encoding-passes), extract 
 
 Each workload checks every result against Python's compact JSON spelling. One encodes a string containing NUL, quotes, backslashes and Unicode. The other encodes an object with an array. Separate instrumented programs count calls to jsonRead. The timing runs use ordinary release builds.
 
+On Darwin arm64 with Apple Clang 21, verification at v0.99.92 took 433.566 s. At 82baccf0 sanitization took 498.959 s and verification took 429.561 s. All passed with three existing probe.c warnings about the memcpy macro per run. These monotonic wall times include rebuilds and other machine activity. The general benchmark took 2.189 s and the paired JSON scripts took 2.585 s for mixed and 1.893 s for bootstrap.
+
+Both compilers went from 20,000 full parser calls to zero for 20,000 encodes in each case. Numbers and literals still require scanning within each token. The table shows median ± MAD in milliseconds over nine alternating pairs after warmup, including process startup. No timing warnings fired.
+
+| Workload | 0.99.92 | 0.99.93 |
+|---|---:|---:|
+| Check 500 | 2.1508 ± 0.0938 | 2.1155 ± 0.0291 |
+| Check 1,000 | 2.1816 ± 0.0573 | 2.3007 ± 0.0845 |
+| Check 2,000 | 2.9337 ± 0.0828 | 2.9715 ± 0.1543 |
+| Check 4,000 | 4.2690 ± 0.0572 | 4.2802 ± 0.0626 |
+| Format 4,000 | 12.1249 ± 0.2218 | 12.4156 ± 0.5849 |
+| Native build | 36.1808 ± 0.4031 | 36.1180 ± 0.3717 |
+| Integer runtime | 9.6947 ± 0.2849 | 9.7826 ± 0.2139 |
+| Mixed escaped string | 17.6782 ± 0.1560 | 6.7892 ± 0.1351 |
+| Mixed object | 11.7312 ± 0.3287 | 5.5536 ± 0.1063 |
+| Bootstrap escaped string | 18.3202 ± 0.6267 | 7.3019 ± 0.2970 |
+| Bootstrap object | 12.9257 ± 0.5455 | 6.7865 ± 1.1470 |
+
+The JSON medians fell in all four comparisons. Two bootstrap string samples exceeded 16 ms on the candidate. These short repeated inputs do not predict tail latency or the cost of large key maps. The mixed compiler stayed at 1,963,032 bytes. Both arithmetic builds emitted 11,940 C bytes and produced 33,544-byte executables. Peak RSS was unchanged at 2,916,352 bytes for checking 4,000 bindings and 1,458,176 for execution. The candidate check doubling ratio was 1.44.
+
+Run `python3 -B tests/json_encoding.py build/arnie` and repeat with build/bootstrap. The probe counts just the two explicit reads, round-trips every ASCII control and Unicode through Python's JSON decoder, checks number spelling and rejects invalid tokens, repeated keys and depth 65. Generated programs run with address and undefined behavior sanitizers and must release all tracked allocations.
+
 ## 0.99.92 Stream write overhead
 
 For [stream write overhead](./history.html#09992--stream-write-overhead), extract `git archive v0.99.91` into build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout.
