@@ -72,6 +72,29 @@ IT'S SHOWTIME
 """
 
 
+transfer = """WHAT'S IN THIS CARD
+    S: string
+
+LEARN IT WELL MOVE(A: CARD, B: CARD, N: int) CARD
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK B
+    TAKE IT BACK MOVE(CARD(S = "new"), B, N - string.length(A.S))
+
+LEARN IT WELL KEEP(A: [string], B: [string], N: int) [string]
+    WHAT IF THIS IS A DREAM N == 0
+        TAKE IT BACK B
+    TAKE IT BACK KEEP([], B, N - list.length(A))
+
+IT'S SHOWTIME
+    LIQUID METAL X = [string.concat("b", "!")]
+    X = KEEP(X, X, 1)
+    TALK TO THE HAND X[0]
+    LIQUID METAL C = CARD(S = string.concat("a", "!"))
+    C = MOVE(C, C, 2)
+    TALK TO THE HAND C.S
+"""
+
+
 def stress(nested):
     books = 'list.fill(7, string.concat("a", "!"))'
     source = f"[ROOM(CASE = SHELF(BOOKS = {books}))]" if nested else books
@@ -130,6 +153,7 @@ def threads(path, expected):
 
 
 def checks(compiler, path):
+    measure(compiler, path, transfer, b"b!\na!\n", True)
     measure(compiler, path, aliases, b"0\n1000\nb!\nend\na!\nb!\nc!\n", True)
     expected = b"20000\n13890\na!\n7\n"
     costs = []
