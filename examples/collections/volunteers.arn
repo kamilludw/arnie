@@ -1,0 +1,12 @@
+IT'S SHOWTIME
+    LIQUID METAL CREW = {"Ana", "Bo", "Cy"}
+    LIQUID METAL ROLES = {"Ana": "desk", "Bo": "door", "Cy": "stage"}
+    CREW = set.delete(CREW, "Bo")
+    ROLES = map.delete(ROLES, "Bo")
+    CREW = set.union(CREW, {"Cy", "Dee", "Bo"})
+    REPEAT NAME in CREW
+        STAY HERE ROLE = ROLES[NAME]
+        WHAT IF THIS IS A DREAM ROLE != NO CHANCE
+            TALK TO THE HAND "{NAME} {ROLE}"
+        I GUESS NOT
+            TALK TO THE HAND "{NAME} reserve"

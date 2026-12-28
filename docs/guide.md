@@ -218,7 +218,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.74 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.75 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -231,12 +231,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.73 | tar -xf - -C "$previous"
+git archive v0.99.74 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.74, installs 0.99.73 and checks that an install over the occupied name fails. It then removes 0.99.73, installs 0.99.74, checks that the compiler refuses to overwrite itself and restores 0.99.73. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.75, installs 0.99.74 and checks that an install over the occupied name fails. It then removes 0.99.74, installs 0.99.75, checks that the compiler refuses to overwrite itself and restores 0.99.74. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -289,16 +289,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.74). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.75). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.74.tar.gz alongside provenance-0.99.74.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.75.tar.gz alongside provenance-0.99.75.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.74.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.75.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.74.json
+build/arnie provenance . --verify ../provenance-0.99.75.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -306,8 +306,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.74.json
-build/arnie provenance . --verify ../provenance-0.99.74.json
+build/arnie provenance . > ../provenance-0.99.75.json
+build/arnie provenance . --verify ../provenance-0.99.75.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -319,7 +319,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.74.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.75.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -621,6 +621,27 @@ IT'S SHOWTIME
 Run `build/arnie run examples/functions/lambda.arn` to print `42`. Remove the `int` after `(N: int)` to see E017. Each parameter and the result need explicit scalar types. Use `_` for an ignored parameter, keeping its type annotation.
 
 For an effectful callback, write `DO IT(N: int) int => TRACE(N)` with an effectful `TRACE` like the one above. The expression runs only when the callback is called. A lambda cannot serve as a stage in a named chain.
+
+## Update a volunteer roster
+
+Run `build/arnie run examples/collections/volunteers.arn`. Bo gives up the door shift, then signs up again as a reserve. Cy already has a place, so the union adds only Dee and Bo. The program prints Ana and Cy with their original roles, then Dee and Bo as reserves.
+
+```text
+IT'S SHOWTIME
+    LIQUID METAL CREW = {"Ana", "Bo", "Cy"}
+    LIQUID METAL ROLES = {"Ana": "desk", "Bo": "door", "Cy": "stage"}
+    CREW = set.delete(CREW, "Bo")
+    ROLES = map.delete(ROLES, "Bo")
+    CREW = set.union(CREW, {"Cy", "Dee", "Bo"})
+    REPEAT NAME in CREW
+        STAY HERE ROLE = ROLES[NAME]
+        WHAT IF THIS IS A DREAM ROLE != NO CHANCE
+            TALK TO THE HAND "{NAME} {ROLE}"
+        I GUESS NOT
+            TALK TO THE HAND "{NAME} reserve"
+```
+
+Assign the result of each call back to the same local to let the native compiler reuse private storage. Keep the old roster in another binding if you need to compare versions. It keeps its original order and membership.
 
 ## Ordered sets
 
@@ -3756,9 +3777,9 @@ Request 0 through 65,536 bytes per read. A zero request consumes nothing. On mac
 Interfaces accept records and enums as receivers. Use interface values in locals, parameters and results. Record fields, optional wrappers and collections require concrete types. Methods return one value or void. Only an interface method declared with DO IT permits a choice of implementation effect. Callback effects must still match exactly. For a void call use a receiver name or a qualified call. An interface value reserves space for its largest implementation in the file, so large receivers can increase stack use.
 
 
-In the mixed compiler and bootstrap, sets hold int, bool, string or bytes. Sets cannot be nested, optional, indexed or printed directly. Length is limited by signed int and available storage. Integer and boolean membership checks need no temporary strings. Creating and growing a table still needs storage. Deleting a member or adding to a shared set may copy every entry. The independent compiler and experimental IR do not support sets.
+In the mixed compiler and bootstrap, sets hold int, bool, string or bytes. Sets cannot be nested, optional, indexed or printed directly. Length is limited by signed int and available storage. Integer and boolean membership checks need no temporary strings. Creating and growing a table still needs storage. A private deletion can leave a gap, and union can append new members to a private left input. Sharing a set or compacting its storage can require a copy. The independent compiler and experimental IR do not support sets.
 
-The mixed compiler and bootstrap accept one key type per map, either string or signed 64-bit int. Public IR and independent builds support only string keys. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. On the mixed compiler and bootstrap, direct assignment back to the same local can replace an existing value without copying a uniquely owned, fully visible table. Other replacements and shared insertions copy the visible entries. Public IR still copies on replacement. Deleting a present key rebuilds the remaining entries. Repeated deletions can be expensive. Length is bounded by signed int and available storage.
+The mixed compiler and bootstrap accept one key type per map, either string or signed 64-bit int. Public IR and independent builds support only string keys. Values must share one scalar or record type. Maps cannot be compared, printed directly, directly nested or used as optional types. On the mixed compiler and bootstrap, direct assignment back to the same local can replace an existing value without copying a uniquely owned, fully visible table. Other replacements and shared insertions copy the visible entries. Public IR still copies on replacement. A direct deletion on a private, fully visible map can release just the removed entry. The first such deletion can allocate one flag byte per slot plus a count. Shrinking, compaction, aliases and active iteration can still require copying the survivors. Public IR keeps copying on successful deletion. Length is bounded by signed int and available storage.
 
 Sorting and lower-bound search require a scalar list and a pure key function returning int or string. The search target must have that same type. Sort uses linear extra storage plus the retained keys. String comparisons can inspect the entire shared prefix, including embedded zero bytes. Search assumes keys already ascend under the supplied function. It does no validation pass. Both operations run separately from fused stages and are unavailable in the independent compiler and public IR.
 

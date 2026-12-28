@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.75 · Table deletion and set union
+
+[Update a volunteer roster](./guide.html#update-a-volunteer-roster) with the mixed compiler or bootstrap. A private map or set can drop an entry in place, and union can extend its left input while preserving the original prefix. Shared tables, shrinking and compaction can still require copies. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, evaluation order, purity, error checks and ownership rules are unchanged. Public IR and independent builds keep their existing subsets.
+
+Run `make`, `sh tests/milestones/0.99.75.sh "$PWD/build/arnie"`, `python3 -B tests/table_updates.py build/arnie` and `build/arnie run examples/collections/volunteers.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09975-table-deletion-and-set-union).
+
 ## 0.99.74 · Record field updates
 
 [Change a boarding gate](./guide.html#change-a-boarding-gate) with the mixed compiler or bootstrap. Whole-record assignments with or without a constructor base can reuse storage for list.put, priority.push and priority.pop on a direct field. Shared storage, nested fields, additional reads and queue growth can still require copies. The [native compatibility proposal](./spec.html#release-candidate-one), syntax, naming, formatting, evaluation order, purity, error checks and ownership rules are unchanged. Public IR and independent builds keep their existing subsets.

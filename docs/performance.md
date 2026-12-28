@@ -30,6 +30,25 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.75 Table deletion and set union
+
+For [table deletion and set union](./history.html#09975--table-deletion-and-set-union), extract v0.99.74 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.75.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.75.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 10 and 30. Removing the middle key copied both survivors on the tag and neither on the candidate.
+
+Run `python3 -B tests/table_updates.py build/arnie` and repeat with build/bootstrap. Both drivers matched. Starting with 64 integer entries, delete the first 48 keys or perform 48 unions with one overlapping and one new member each. Shared cases keep the previous version through each update. The counter measures rows retained by map_copy, excluding flag initialization, allocator moves, bucket shifts and new slots.
+
+| Copied entries | 0.99.74 | 0.99.75 |
+|---|---:|---:|
+| Private map deletion | 1,896 | 16 |
+| Private set deletion | 1,896 | 16 |
+| Private union | 4,200 | 0 |
+| Shared map deletion | 1,896 | 1,896 |
+| Shared set deletion | 1,896 | 1,896 |
+| Shared union | 4,200 | 4,200 |
+
+The private deletion workloads shrink once at 16 survivors. Generated C runs under ASan and UBSan. Checks cover wrapped probe chains, missing keys, reinsertion, iteration, snapshots, set algebra, task sharing, early exit, zero live ARC bytes, rejection diagnostics, formatting and repeatable emission.
+
+Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/table_pair.py build/base/build/arnie build/arnie`. Each additional release workload starts with 4,096 consecutive integer keys. Delete the even keys in order or perform 2,048 unions with one existing member and one new member. Check the count and position-weighted sum against Python and require empty stderr.
+
 ## 0.99.74 Record field updates
 
 For [record field updates](./history.html#09974--record-field-updates), extract v0.99.73 under build/base and run `make verify` there. Run `make` in the candidate. Compare `sh tests/milestones/0.99.74.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.74.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. Both drivers printed 10. Replacing the first integer and a scalar sibling copied 16 list bytes on the tag and zero on the candidate.
