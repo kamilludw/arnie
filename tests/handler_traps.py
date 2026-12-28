@@ -62,6 +62,9 @@ DO IT LEARN IT WELL REPLY(PATH: string, ID: int) bytes
     WHAT IF THIS IS A DREAM PATH == "/large"
         STAY HERE _ = list.fill(9223372036854775807, string.concat(PATH, "!"))
         TALK TO THE HAND "continued after oversized length"
+    WHAT IF THIS IS A DREAM PATH == "/shift"
+        STAY HERE _ = int.shiftLeft(1, string.length(PATH) + 58)
+        TALK TO THE HAND "continued after invalid shift"
     trap("private {PATH}")
 
 DO IT LEARN IT WELL SERVE() int
@@ -135,6 +138,7 @@ with tempfile.TemporaryDirectory() as tmp:
     paths = ["trap", "task", "import", "map", "sort", "slice", "workers", "negative", "large", "ok"]
     exercise(["exit"], 17, True)
     exercise(paths, 0, True)
+    exercise(["shift", "ok"], 0, True)
     # Change only the live call and entry body. Keep declarations and source
     # offsets identical so the listener feature must invalidate LIB.
     serve = "ioHttpServeLimited(S, 1, 10, 5000, 0, 2, REPLY)"
