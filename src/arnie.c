@@ -1738,7 +1738,7 @@ static void assign(void) {
     assignment_id = l->v.id;
     Value v = expected_expr(1,l->v.type);
     assignment_rhs = NULL;
-    if (pending_update.result == v.id && !op && !more()) enable_reuse(pending_update.flag);
+    if (pending_update.result && pending_update.result == v.id && !op && !more()) enable_reuse(pending_update.flag);
     pending_update = (FieldWrite){0};
     if (op) {
         check_result(l,span(start,strlen(s)),"unchecked result");
