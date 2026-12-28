@@ -129,6 +129,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.99.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.99.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/character_iteration.py build/arnie
+	python3 -B tests/character_iteration.py build/bootstrap
+	build/arnie fmt examples/text/initial.arn --check
+	build/arnie run examples/text/initial.arn | cmp - tests/output/initial.txt
+	build/bootstrap run examples/text/initial.arn | cmp - tests/output/initial.txt
 	sh tests/milestones/0.99.98.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.98.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/constant_split.py build/arnie

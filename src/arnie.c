@@ -721,7 +721,8 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
 
 static bool asserting;
 typedef struct { int lo, hi; } SliceBounds;
-static Value parse_expr(int min, Type context, SliceBounds *range);
+typedef struct { SliceBounds range; int text; } IterationSource;
+static Value parse_expr(int min, Type context, IterationSource *iteration);
 static Value expected_expr(int min, Type context) { return parse_expr(min,context,NULL); }
 static Value expr(int min) { return expected_expr(min,VOID); }
 #include "records.h"
@@ -996,7 +997,7 @@ static bool constant_split(Value v, Value text, Value separator) {
     return true;
 }
 
-static Value builtin(Type scope, char *start) {
+static Value builtin(Type scope, char *start, IterationSource *iteration) {
     typedef struct {
         Type scope;
         const char *name, *runtime;
@@ -1182,6 +1183,13 @@ static Value builtin(Type scope, char *start) {
         diagnostic(11,args[1].at,none,shift_error);
     Value v = {.type=op->result,.id=++temp};
     Span site = expression(start);
+    // Only the outer call ending a loop header can omit the list.
+    if (iteration && scope == STR && !more() &&
+        (!strcmp(op->name,"codePoints") ||
+         (!strcmp(op->name,"split") && empty_literal(args[1].at)))) {
+        iteration->text = args[0].id;
+        return v;
+    }
     // Only sites that can repeat justify permanent storage.
     if (output && (current || repeat_depth) && scope == STR &&
         !strcmp(op->name,"split") && constant_split(v,args[0],args[1]))
@@ -1272,7 +1280,7 @@ static int deadline_handle(void) {
     return l->v.id;
 }
 
-static Value atom(Type context) {
+static Value atom(Type context, IterationSource *iteration) {
     if (!evaluating && take("{")) return map_literal(context);
     if (!evaluating && take("[")) return list_literal(context);
     if (take("(")) {
@@ -1371,23 +1379,23 @@ static Value atom(Type context) {
     cur = prefix;
     if (take("priority") && !imported(module,"priority") && !find("priority")) {
         spaces();
-        if (*cur == '.') return builtin(PRIORITY_SCOPE,prefix);
+        if (*cur == '.') return builtin(PRIORITY_SCOPE,prefix,NULL);
     }
     cur = prefix;
     if (take("random") && !imported(module,"random") && !find("random")) {
         spaces();
-        if (*cur == '.') return builtin(RANDOM_SCOPE,prefix);
+        if (*cur == '.') return builtin(RANDOM_SCOPE,prefix,NULL);
     }
     cur = prefix;
     if (take("time") && !imported(module,"time") && !find("time")) {
         spaces();
-        if (*cur == '.') return builtin(TIME_SCOPE,prefix);
+        if (*cur == '.') return builtin(TIME_SCOPE,prefix,NULL);
     }
     cur = prefix;
-    if (take("string")) return builtin(STR,prefix);
-    if (take("bytes")) return builtin(BYTES,prefix);
-    if (take("float")) return builtin(FLOAT,prefix);
-    if (take("int")) return builtin(INT,prefix);
+    if (take("string")) return builtin(STR,prefix,iteration);
+    if (take("bytes")) return builtin(BYTES,prefix,NULL);
+    if (take("float")) return builtin(FLOAT,prefix,NULL);
+    if (take("int")) return builtin(INT,prefix,NULL);
     if (qualified_builtin(prefix)) unknown_builtin(builtin_name(prefix));
     if (declared_type()) {
         char *save = cur;
@@ -1492,13 +1500,13 @@ static Value logical_chain(Value a, const char *op, int precedence) {
     return a;
 }
 
-static Value parse_expr(int min, Type context, SliceBounds *range) {
+static Value parse_expr(int min, Type context, IterationSource *iteration) {
     if (++depth > MAX_EXPR_DEPTH) fail(8, "expression nesting exceeds bootstrap limit");
     spaces();
     char *start = cur;
-    Value a = atom(context);
+    Value a = atom(context,iteration);
     while (!evaluating) {
-        if (take("[")) { a = subscript(a,start,range); continue; }
+        if (take("[")) { a = subscript(a,start,iteration ? &iteration->range : NULL); continue; }
         if (cur[0] != '.' || cur[1] == '.') break;
         cur++;
         a.at = span(start,(size_t)(cur-start-1));
@@ -1634,7 +1642,7 @@ static void bind_results(bool mut, Parameter *targets, int n, Function *f, Value
 
 static void check_builtin_use(char *start, bool statement) {
     if (!qualified_builtin(start)) return;
-    atom(VOID);
+    atom(VOID,NULL);
     single_result(builtin_name(start),statement);
 }
 
@@ -2119,12 +2127,12 @@ static bool iteration_header(void) {
     return *p == ',' || (!strncmp(p,"in",2) && !word(p[2]));
 }
 
-static void iteration_binding(Parameter p, Value v) {
+static void iteration_binding(Parameter p, Value v, bool owned) {
     check_name(p.name,p.decl);
     v.at = p.decl;
     // The hidden collection snapshot survives source reassignment.
     bool borrow = borrow_record(v.type,true);
-    if (!borrow) ownership(v,true);
+    if (!borrow && !owned) ownership(v,true);
     push_local(p.name,(Local){.v=v,.scope_borrow=borrow});
 }
 
@@ -2134,12 +2142,13 @@ static void iteration(int indent, Span at, Handles handles) {
     if (pair) item = target();
     if (first.type != VOID || item.type != VOID || !take("in"))
         fail(3,"expected one or two loop targets followed by in");
-    SliceBounds range = {0};
-    Value input = read_value(parse_expr(1,VOID,&range));
+    IterationSource source = {0};
+    Value input = read_value(parse_expr(1,VOID,&source));
+    SliceBounds range = source.range;
     if (input.type < LIST || input.type >= CALLBACK) diagnostic(10,input.at,none,"iteration requires a list, map or set");
     int base = count;
-    Value snapshot = {.type=input.type,.id=++temp};
-    emit("%s v%d = v%d;\n",ctype_name(input.type),snapshot.id,input.id);
+    Value snapshot = {.type=source.text ? STR : input.type,.id=++temp};
+    emit("%s v%d = v%d;\n",ctype_name(snapshot.type),snapshot.id,source.text ? source.text : input.id);
     int offset = 0;
     if (range.lo) {
         // Capture both bounds before the body can reassign either local.
@@ -2152,11 +2161,13 @@ static void iteration(int indent, Span at, Handles handles) {
     drop_temporaries(0);
     Loop exits = {.base=count,.handles=handles};
     Value index = {.type=INT,.id=++temp};
-    if (input.type >= MAP) emit("size_t cursor%d=0;\n",snapshot.id);
-    if (coverage && output && current)
-        emit("for (int64_t v%d=0; covBranch(%d,v%d<v%d.length); ++v%d) {\n",
-             index.id,cover_pair(at),index.id,snapshot.id,index.id);
-    else emit("for (int64_t v%d=0; v%d<v%d.length; ++v%d) {\n",index.id,index.id,snapshot.id,index.id);
+    if (source.text || input.type >= MAP) emit("size_t cursor%d=0;\n",snapshot.id);
+    bool covered = coverage && output && current;
+    emit("for (int64_t v%d=0; ",index.id);
+    if (covered) emit("covBranch(%d,",cover_pair(at));
+    if (source.text) emit("cursor%d<v%d->length",snapshot.id,snapshot.id);
+    else emit("v%d<v%d.length",index.id,snapshot.id);
+    emit("%s; ++v%d) {\n",covered ? ")" : "",index.id);
     int slot = index.id;
     if (input.type >= MAP) {
         slot = ++temp;
@@ -2169,14 +2180,30 @@ static void iteration(int indent, Span at, Handles handles) {
             emit("%s v%d = v%d.store->keys[v%d].%s;\n",
                  ctype_name(key.type),key.id,snapshot.id,slot,key_field(key.type));
         }
-        iteration_binding(first,key);
+        iteration_binding(first,key,false);
     }
-    if (item.name[0] != '_') {
+    if (source.text) {
+        // Advance before the body, even for discarded items and GO ON.
+        int id = snapshot.id;
+        bool named = item.name[0] != '_';
+        Value ch = {.type=list_element(input.type),.id=++temp};
+        if (ch.type == INT) {
+            if (named) emit("int64_t v%d = ",ch.id);
+            emit("next_scalar((const unsigned char *)v%d->bytes,&cursor%d);\n",id,id);
+        } else {
+            if (named) emit("size_t start%d = cursor%d;\n",id,id);
+            emit("cursor%d = text_next(v%d,cursor%d);\n",id,id,id);
+            if (named)
+                emit("String *v%d = slice(v%d,start%d,cursor%d,%d,%d,%d,%zu,%zu);\n",
+                     ch.id,id,id,id,input.at.line,input.at.line,input.at.column,input.at.start,input.at.end);
+        }
+        if (named) iteration_binding(item,ch,true);
+    } else if (item.name[0] != '_') {
         if (offset) {
             slot = ++temp;
             emit("int64_t v%d = v%d + v%d;\n",slot,offset,index.id);
         }
-        iteration_binding(item,list_item(snapshot,slot));
+        iteration_binding(item,list_item(snapshot,slot),false);
     }
     end();
     repeat_depth++;

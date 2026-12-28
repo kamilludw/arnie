@@ -1,0 +1,10 @@
+LEARN IT WELL INITIAL(NAME: string) string
+    REPEAT LETTER in string.split(NAME, "")
+        TAKE IT BACK LETTER
+    TAKE IT BACK "?"
+
+IT'S SHOWTIME
+    STAY HERE NAME = "Łódź"
+    TALK TO THE HAND INITIAL(NAME)
+    REPEAT I, POINT in string.codePoints(NAME)
+        TALK TO THE HAND "{I} {POINT}"
