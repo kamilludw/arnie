@@ -97,6 +97,13 @@ work = {
 
 with tempfile.TemporaryDirectory() as directory:
     source = Path(directory) / "nested.arn"
+    source.write_text("""IT'S SHOWTIME
+    LIQUID METAL MAYBE: int? = 9
+    MAYBE = NO CHANCE
+    TALK TO THE HAND MAYBE == NO CHANCE
+""")
+    invoke("check")
+    assert invoke("run").stdout == b"AFFIRMATIVE\n"
     execute(semantics, ["0", "1", "was old", "new", "new", "2", "3", "a", "size 0",
                         "b", "yz", "1", "x", "y", "1", "42", "43", "0", "-1",
                         "1", "0", "old", "old", "last"])
