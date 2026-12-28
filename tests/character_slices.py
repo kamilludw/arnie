@@ -74,6 +74,13 @@ long_input = r'''IT'S SHOWTIME
 
 with tempfile.TemporaryDirectory() as tmp:
     source = Path(tmp) / "main.arn"
+    source.write_text("""IT'S SHOWTIME
+    TALK TO THE HAND string . slice ("é", 1, 2)
+""")
+    assert invoke("run") == "́\n".encode()
+    if Path(sys.argv[1]).name == "arnie":
+        for command in ("ir", "ir-opt", "emit-ir"):
+            invoke(command, error="unsupported IR body")
     execute(program, expected)
     code, stats = execute(long_input, "e\ń😀\n😀\0\n\nAFFIRMATIVE\n")
     # Sixteen doublings and only the two multibyte partial results allocate.
