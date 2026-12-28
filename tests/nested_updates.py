@@ -137,3 +137,13 @@ with tempfile.TemporaryDirectory() as directory:
     print("Copied list bytes and table entries", costs)
     assert costs == {"append": (0, 0), "put": (0, 0), "map": (0, 0),
                      "set": (0, 0), "heap": (16, 0)}
+    # An exit in the last item must unwind just the latest owner.
+    assert execute("""DO IT LEARN IT WELL STOP() string
+    TALK TO THE HAND "stopped"
+    HASTA LA VISTA, BABY 0
+
+IT'S SHOWTIME
+    LIQUID METAL XS = [string.concat("a", "b")]
+    XS = list.append(list.append(list.put(XS, 0, XS[0]), string.concat("c", "d")), STOP())
+    TALK TO THE HAND XS[0]
+""", ["stopped"]) == (0, 0)

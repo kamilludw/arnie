@@ -15,7 +15,7 @@ def measure(root, name, initial, update, result, count, answer):
     REPEAT I < {count}
         {update}
         I += 1
-    TALK TO THE HAND {result}
+    {result}
 """)
     binaries = []
     for index, compiler in enumerate(sys.argv[1:]):
@@ -37,11 +37,20 @@ if len(sys.argv) != 3:
 with tempfile.TemporaryDirectory() as folder:
     root = Path(folder)
     measure(root, "list", "XS: [int] = []", "XS = list.append(list.append(XS, I), -I)",
-            "list.length(XS) + XS[200] + XS[11999]", 6000, 12000 + 100 - 5999)
+            "TALK TO THE HAND list.length(XS) + XS[200] + XS[11999]", 6000, 12000 + 100 - 5999)
+    measure(root, "put", "XS = list.fill(8192, 0)",
+            "XS = list.put(list.put(XS, 0, I), 8191, -I)",
+            "TALK TO THE HAND XS[0] - XS[8191]", 6000, 2 * 5999)
     measure(root, "map", "M: {int: int} = {}", "M = map.put(map.put(M, I, I), I, -I)",
-            "map.length(M)", 2500, 2500)
+            """LIQUID METAL TOTAL = map.length(M)
+    REPEAT VALUE in M
+        TOTAL += VALUE
+    TALK TO THE HAND TOTAL""", 2500, 2500 - sum(range(2500)))
     measure(root, "set", "S: {int} = {}", "S = set.add(set.add(S, I), I + 1500)",
-            "set.length(S)", 1500, 3000)
+            """LIQUID METAL TOTAL = set.length(S)
+    REPEAT VALUE in S
+        TOTAL += VALUE
+    TALK TO THE HAND TOTAL""", 1500, 3000 + sum(range(3000)))
     measure(root, "heap", "Q = priority.new(6000)",
             "Q = priority.push(priority.push(Q, I, -I), I, I)",
-            "priority.length(Q) + Q[2]", 3000, 6000 + 2999)
+            "TALK TO THE HAND priority.length(Q) + Q[2]", 3000, 6000 + 2999)
