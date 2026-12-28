@@ -836,8 +836,11 @@ static void collect_records(void) {
     if (has_fields) emit("%s",
 #include "../build/fields.inc"
     );
-    if (has_points || has_graphemes || has_regex || has_text || has_case) emit("%s",
+    if (has_points || has_graphemes || has_regex || has_text || has_case || has_character_slice) emit("%s",
 #include "../build/next_scalar.inc"
+    );
+    if (has_character_slice) emit("%s",
+#include "../build/character_slice.inc"
     );
     if (has_case) {
         static const char *const chunks[] = {

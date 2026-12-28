@@ -22,7 +22,7 @@ static bool native_profile, execution_trace, has_exit, has_listener, has_paralle
 #define CONSTANT_KEYWORD "JUDGMENT DAY IS INEVITABLE"
 #define EXIT_KEYWORD "HASTA LA VISTA, BABY"
 static bool has_asset_call, has_timers, has_queues, has_workers, has_deadlines, has_tasks, benchmarking, testing, in_test, json, has_optional, has_lists, has_maps, has_chains, has_sort;
-static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_case, has_points, has_text, has_short_bytes, has_table, has_quote, has_urls, has_media, has_cookies, has_mail, has_html, has_regex, has_fields, has_raster, has_ip, has_sha256, has_hmac_sha256, has_equal_constant_time, has_password, has_bases, has_clocks, has_zones, has_random;
+static bool has_toml, has_codec, has_json, has_numeric, has_priority, has_bits, has_decimal, has_graphemes, has_case, has_points, has_text, has_short_bytes, has_character_slice, has_table, has_quote, has_urls, has_media, has_cookies, has_mail, has_html, has_regex, has_fields, has_raster, has_ip, has_sha256, has_hmac_sha256, has_equal_constant_time, has_password, has_bases, has_clocks, has_zones, has_random;
 static uint64_t name_probes, emitted_bytes, match_dispatches, match_branches;
 
 static void emit(const char *fmt, ...) {
@@ -321,10 +321,16 @@ static void next_line(void) {
             if (!strncmp(cur,EXIT_KEYWORD,sizeof EXIT_KEYWORD-1)) has_exit = true;
             if (!strncmp(cur,"HE HAD TO SPLIT",15)) has_tasks = true;
             if (*cur == '\t' || (cur-line)%4) fail(2, "indent with four spaces per level");
-            for (char *p=cur; (!has_lists || !has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_case || !has_points || !has_text || !has_short_bytes || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_sha256 || !has_hmac_sha256 || !has_equal_constant_time || !has_password || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
-                if (!has_priority || !has_zones || !has_random || !has_numeric) {
+            for (char *p=cur; (!has_lists || !has_asset_call || !has_timers || !has_queues || !has_workers || !has_deadlines || !has_toml || !has_codec || !has_chains || !has_sort || !has_numeric || !has_bits || !has_decimal || !has_graphemes || !has_case || !has_points || !has_text || !has_short_bytes || !has_character_slice || !has_table || !has_quote || !has_urls || !has_media || !has_cookies || !has_mail || !has_html || !has_regex || !has_fields || !has_raster || !has_ip || !has_sha256 || !has_hmac_sha256 || !has_equal_constant_time || !has_password || !has_bases || !has_priority || !has_zones || !has_random) && (p=strchr(p,'.'));) {
+                if (!has_priority || !has_zones || !has_random || !has_numeric || !has_character_slice) {
                     const char *end = p;
                     while (end > cur && end[-1] == ' ') --end;
+                    if (!has_character_slice && end-cur >= 6 && !memcmp(end-6,"string",6) &&
+                        (end-cur == 6 || !word(end[-7]))) {
+                        const char *name = p+1;
+                        while (*name == ' ') ++name;
+                        if (!strncmp(name,"slice",5)) has_character_slice = true;
+                    }
                     if (!has_numeric && end-cur >= 5 && !memcmp(end-5,"float",5) &&
                         (end-cur == 5 || !word(end[-6]))) {
                         const char *name = p+1;
@@ -1053,6 +1059,7 @@ static Value builtin(Type scope, char *start, IterationSource *iteration) {
         {STR,"fields","text_fields",LIST+STR,{STR},1,false,true},
         {STR,"cut","text_cut",LIST+STR,{STR,STR},2,false,true},
         {STR,"cutLast","text_cut_last",LIST+STR,{STR,STR},2,false,true},
+        {STR,"slice","character_slice",STR,{STR,INT,INT},3,true,true},
         {STR,"split","text_split",LIST+STR,{STR,STR},2,false,true},
         {STR,"replace","text_replace",STR,{STR,STR,STR},3,false,true},
         {STR,"trim","text_trim",STR,{STR},1,false,true},
@@ -2220,7 +2227,7 @@ static void iteration(int indent, Span at, Handles handles) {
     leave_scope(base);
 }
 
-enum { EXPLICIT_TRAP = 6, SHIFT_RANGE = 7 };
+enum { EXPLICIT_TRAP = 6, SHIFT_RANGE = 7, CHARACTER_RANGE = 8 };
 
 // Leave legacy function calls, assignments and qualified names to assign().
 static bool trap_statement(void) {

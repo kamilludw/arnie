@@ -65,6 +65,13 @@ static void checked_helpers(void) {
         else emit("checkedFailure(site,\"%s\");",shift_error);
         emit("}\n");
     }
+    if (has_character_slice) {
+        emit("static void characterBounds(uint64_t site){");
+        if (has_listener) emit("if(handlerTrap())return;");
+        if (testing || benchmarking) emit("failure((int)site,%d);",CHARACTER_RANGE);
+        else emit("checkedFailure(site,\"character range out of bounds\");");
+        emit("}\n");
+    }
     emit("static void bounds(uint64_t site){");
     if (has_listener) emit("if(handlerTrap())return;");
     if (testing || benchmarking) emit("failure((int)site,3);");

@@ -1,0 +1,5 @@
+IT'S SHOWTIME
+    STAY HERE NAME = "Zoë😀"
+    TALK TO THE HAND string.slice(NAME, 1, 3)
+    TALK TO THE HAND string.slice(NAME, 3, 4)
+    TALK TO THE HAND string.length(string.slice(NAME, 4, 4))
