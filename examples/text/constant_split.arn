@@ -1,0 +1,9 @@
+LEARN IT WELL ROUTE() [string]
+    TAKE IT BACK string.split("north::south", ":")
+
+IT'S SHOWTIME
+    STAY HERE ORIGINAL = ROUTE()
+    TALK TO THE HAND string.join(ORIGINAL, "|")
+    STAY HERE DETOUR = list.put(ORIGINAL, 1, "east")
+    TALK TO THE HAND string.join(DETOUR, "|")
+    TALK TO THE HAND string.join(ROUTE(), "|")
