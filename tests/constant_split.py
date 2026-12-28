@@ -60,10 +60,13 @@ def literal(s):
     return json.dumps(s, ensure_ascii=False).replace(r"\u0000", r"\0").replace("{", r"\{").replace("}", r"\}")
 
 
+program += "    REPEAT PASS in [1, 2]\n        TALK TO THE HAND PASS\n"
+fields = []
 for text, sep in cases:
     parts = text.split(sep) if sep else list(text)
-    program += f'    TALK TO THE HAND string.join(string.split(({literal(text)}), {literal(sep)}), "|")\n'
-    expected.append("|".join(parts))
+    program += f'        TALK TO THE HAND string.join(string.split(({literal(text)}), {literal(sep)}), "|")\n'
+    fields.append("|".join(parts))
+expected += ["1", *fields, "2", *fields]
 
 compiler = Path(sys.argv[1]).resolve()
 with tempfile.TemporaryDirectory() as tmp:
@@ -109,3 +112,10 @@ IT'S SHOWTIME
     assert b"E018" in run(compiler, "emit-c", source, error=True)
     calls = code.count(b" = text_split(")
     assert calls == 4, f"expected only four dynamic splits, got {calls}"
+
+    # A one-shot entry call has no repeat work to save. Preserve runtime
+    # allocation accounting and avoid inflating the executable for it.
+    source.write_text("""IT'S SHOWTIME
+    TALK TO THE HAND string.join(string.split("é🦋", ""), "-")
+""")
+    assert run(compiler, "emit-c", source).count(b" = text_split(") == 1
