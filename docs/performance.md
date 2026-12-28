@@ -38,6 +38,27 @@ Run `python3 -B tests/pure_calls.py build/arnie` and repeat with build/bootstrap
 
 Run `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/pure_call_pair.py build/base/build/arnie build/arnie`. The standard kernel has no repeated table builder. Each extra release program calls a lookup helper 16,384 times with cycling keys. It sums squares of 0 through 127 repeated 128 times, checks the independent Python total and requires empty stderr. The parameterized list control passes 128 as an argument.
 
+The table gives median ± MAD in milliseconds for nine alternating pairs after one warmup on Darwin arm64 with Apple Clang 21 at 136c06ff. Timings include process startup.
+
+| Workload | 0.99.70 | 0.99.71 |
+|---|---:|---:|
+| Check 500 | 1.8910 ± 0.0737 | 1.8821 ± 0.0346 |
+| Check 1,000 | 2.3666 ± 0.0846 | 2.3981 ± 0.0351 |
+| Check 2,000 | 2.8168 ± 0.0823 | 2.8543 ± 0.0981 |
+| Check 4,000 | 4.1458 ± 0.0303 | 4.1279 ± 0.0659 |
+| Format 4,000 | 12.3749 ± 0.3416 | 12.4227 ± 0.2253 |
+| Native build | 35.3798 ± 0.3041 | 35.3405 ± 0.2297 |
+| Integer runtime | 10.1279 ± 0.1564 | 10.1079 ± 0.1562 |
+| Closed list | 8.5252 ± 1.7357 | 2.7357 ± 0.7231 |
+| Closed map | 19.2859 ± 0.6182 | 1.8358 ± 0.2481 |
+| Parameterized list | 6.2333 ± 0.0882 | 6.2056 ± 0.1049 |
+
+The list samples varied on both sides. The first candidate map run took 8.6445 ms. Even the slowest candidate sample for each closed builder finished before its fastest tagged sample. The parameterized control overlapped. Neither benchmark issued a regression warning. These short read-only runs do not measure contention, storage retained by larger tables or copy costs on subsequent updates.
+
+Compiler size rose from 2,020,120 to 2,020,280 bytes. The kernel stayed at 12,229 generated C bytes and 33,432 native bytes. Peak resident bytes changed from 2,834,432 to 2,818,048 for checking 4,000 bindings and from 1,474,560 to 1,458,176 for execution. The final check doubling ratio moved from 1.472 to 1.446.
+
+Single monotonic wall times were 427.13 s for tagged verification, 416.65 s for `make sanitize`, 389.60 s for the following `make verify`, 8.13 s for the eight new test-recent commands separately, 2.11 s for `make bench` and 1.78 s for the extra pairs including compilation. Both candidate suites matched 317 programs and 20 rejections across profiles, up one program from the tag. All three suites produced the same three existing probe.c memcpy macro redefinition warnings.
+
 ## 0.99.70 Constant table literals
 
 For [constant table literals](./history.html#09970--constant-table-literals), extract v0.99.69 into build/base and run `make verify` there. Run `make` in the candidate tree. Compare `sh tests/milestones/0.99.70.sh "$PWD/build/base/build/arnie"` with `sh tests/milestones/0.99.70.sh "$PWD/build/arnie"`. Repeat with build/bootstrap. The two functions test a string set and look up a string key in a map. Both versions print the same hit and miss results. Singleton growths fell from four to two and probes from eight to six.
