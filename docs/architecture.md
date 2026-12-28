@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Streaming character iteration
+
+The native checker passes an iteration context only to the outer expression in a collection header. After checking the arguments, a direct `string.codePoints` or `string.split` with a literal empty separator at the end of that header can supply its source string to the loop. This takes precedence over constant splitting. Nested calls, slices of the result and computed separators still use list values.
+
+The hidden loop local retains the original string before argument temporaries are released. A byte cursor advances by one scalar before the body, so `GO ON` and discarded items make progress. The separate index counts iterations. Integer items use `next_scalar`. String items use `text_next` and an owned byte slice. The ordinary scope cleanup releases each item on fallthrough, continue, break or return and drops the snapshot on loop exit. No runtime layout changes are needed.
+
 ## Constant string splitting
 
 In functions and loops, the emitter in `src/arnie.c` inspects argument spans after the C checker validates `string.split`. One-time entry and test calls keep runtime splitting to avoid permanent storage and preserve allocation accounting. It accepts two plain literals with optional grouping and decodes escapes with explicit lengths, preserving embedded zeros. The compiler budgets scratch space for the two source spans and one size_t per decoded separator byte. It keeps the ordinary runtime call if either argument is dynamic or the scratch space would exceed the 64 MiB declaration budget.

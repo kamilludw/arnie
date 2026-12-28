@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.99 · Streaming character iteration
+
+[Read a name one code point at a time](./guide.html#read-a-name-one-code-point-at-a-time) with direct loops over `string.codePoints(S)` or `string.split(S, "")`. The mixed compiler and bootstrap retain S and visit only the required prefix without building a list. A multibyte string item can allocate. Stored lists and computed separators keep their existing costs.
+
+This preserves the [native compatibility proposal](./spec.html#release-candidate-one), including evaluation order, ownership, zero-based indices and snapshot semantics. Public IR and the independent compiler retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.99.sh "$PWD/build/arnie"`, `python3 -B tests/character_iteration.py build/arnie` and `build/arnie run examples/text/initial.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09999-streaming-character-iteration).
+
 ## 0.99.98 · Constant string splitting
 
 [Reuse a route with an empty stop](./guide.html#reuse-a-route-with-an-empty-stop) using `string.split` with two plain string literals. The mixed compiler and bootstrap can prepare the fields once per call site in functions and loops. The static data costs space proportional to the input and field count. Updating the list can copy all its slots.

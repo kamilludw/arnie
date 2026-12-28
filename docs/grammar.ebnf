@@ -273,6 +273,7 @@ branch      = "WHAT IF THIS IS A DREAM", expr, block, [ "I GUESS NOT", block ] ;
 
 loop        = "REPEAT", [ iteration | expr ], block ;
 (* Borrowing uses ordinary iteration, binding, subscript and match syntax. *)
+(* Direct character iteration uses existing string calls as the iteration expression. *)
 (* Slice iteration uses the existing expr with both subscript bounds. *)
 iteration   = loopTarget, [ ",", loopTarget ], "in", expr ;
 loopTarget  = name | "_" ;

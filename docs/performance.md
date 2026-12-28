@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.99 Streaming character iteration
+
+For [streaming character iteration](./history.html#09999--streaming-character-iteration), extract `git archive v0.99.98` under build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/character_iteration_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
+
+Each release program doubles a five-scalar seed 16 times, producing 720,896 UTF-8 bytes. The seed contains 猫, e, a combining acute accent, 😀 and U+0000. One loop sums code points, the other sums the scalar lengths of string items. Each runs to completion or breaks after the first item. The harness checks the expected checksum and empty stderr, compares two C emissions, warms each program, measures peak resident bytes in a fresh child and alternates order for nine timed pairs. Timings include startup, input construction and output. Peak memory includes the input and temporary copies from doubling.
+
 ## 0.99.98 Constant string splitting
 
 For [constant string splitting](./history.html#09998--constant-string-splitting), extract `git archive v0.99.97` into build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/base/build/arnie"` and `python3 -B tests/constant_split_pair.py build/base/build/arnie build/arnie`. Repeat the paired script with both bootstrap paths.
