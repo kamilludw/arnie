@@ -875,7 +875,11 @@ The encoder borrows the list and consumes exactly one value. It checks punctuati
 
 During ownership ordering the C checker marks supported nominal types in postorder. When typed calls occur, the emitter writes constant field and variant tables for each supported declaration, indexed by nominal type identity. C17 offsetof follows the actual optional wrappers and enum union layouts. Enum bool payloads occupy one byte. Unsupported declarations remain usable outside codecs.
 
-The runtime in src/typed_json.h checks a private parse result, tracking object membership with a byte per declared field. It replaces string tokens with decoded owners in that list, retaining the complete result via element_arc only on success. On failure the list releases even partially decoded payloads. Output uses the existing quoting buffer. Member lookup scans declarations, so a wide object may cost quadratic time. Tables scale with declared fields and payloads. Input, tokens, path, result and temporary buffers can coexist. The public IR and independent compiler omit these operations.
+For typed input the shared reader validates the whole document first. Active objects still own maps for duplicate detection. Instead of emitting the public token list, the reader uses one reusable scratch buffer and saves each decoded string and its closing offset in a growing array. This includes keys, variant names and values. Syntax errors anywhere in the input take precedence over schema errors.
+
+The schema cursor in src/typed_json.h walks the same immutable bytes, skipping validated strings by offset and reading numbers, literals and delimiters directly. A byte per declared field tracks membership. On success element_arc retains the complete result. Releasing the array on every exit also frees partial payloads on failure. No source slice escapes.
+
+Member lookup scans declarations, so wide objects can take quadratic time. Up to 64 containers can be open. Input, decoded strings, offsets, temporary key maps, path and result all contribute to memory use. A large string can keep scratch capacity high until the call returns. Encoding uses the existing quoting buffer. The public IR and independent compiler omit these operations.
 
 ## CSV stream calls
 

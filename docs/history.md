@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.96 · JSON record decoding
+
+[Decode a station reading](./guide.html#decode-a-station-reading) with the mixed compiler or bootstrap. Typed JSON calls read numbers and punctuation from the validated input and keep only decoded strings and their positions for the schema check. Syntax errors still take priority. The input, strings and temporary key maps must fit in memory. The limit remains 64 open containers.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Public token operations, public IR and the independent compiler keep their existing behavior.
+
+Run `make`, `sh tests/milestones/0.99.96.sh "$PWD/build/arnie"`, `python3 -B tests/json_records.py build/arnie` and `build/arnie run examples/json/reading.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#09996-json-record-decoding).
+
 ## 0.99.95 · Append and retain call overhead
 
 [Keep the original route](./guide.html#keep-the-original-route) while appending stops. The mixed compiler and bootstrap can fill a spare slot directly when assigning an append back to the same list. Only the final release traverses and destroys the storage. Shared snapshots still use atomic reservations in parallel programs.

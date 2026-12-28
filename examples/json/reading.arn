@@ -1,0 +1,18 @@
+WHAT'S IN THIS READING
+    STATION: string
+    LEVEL: int
+
+DO IT LEARN IT WELL SHOW(SOURCE: string) void
+    STAY HERE R = string.jsonDecode(SOURCE, READING)
+    WHAT IF THIS IS A DREAM R != NO CHANCE
+        TALK TO THE HAND R.STATION
+        TALK TO THE HAND R.LEVEL
+    I GUESS NOT
+        STAY HERE ERR = string.jsonIssue(SOURCE, READING)
+        WHAT IF THIS IS A DREAM ERR != NO CHANCE
+            TALK TO THE HAND ERR
+    TAKE IT BACK
+
+IT'S SHOWTIME
+    SHOW("\{\"LEVEL\":42,\"STATION\":\"North\"\}")
+    SHOW("\{\"STATION\":\"South\"\}")

@@ -768,6 +768,8 @@ The native checker and bootstrap derive pure codecs for a concrete record or enu
 
 Use the JSON values grammar and limits above. Records are objects with exactly the declared keys, case sensitive and in any order. Every field is required. Only optional fields accept null, yielding NO CHANCE. Arrays represent enums, starting with the exact variant name as a string followed by the declared positional payloads. A unit variant uses a one-element array. Require JSON strings for string, booleans for bool, integral number spellings without exponent in signed 64-bit range for int and numbers converting to finite binary64 for float. Float conversion may round or underflow.
 
+Typed decoding validates the entire input before reporting a schema mismatch. The native decoder may read numeric spellings directly from the source and keep decoded keys and string values without building the public token list. Successful results remain valid after the source is released.
+
 Syntax errors use jsonError diagnostics. Otherwise report the first mismatch in input order with a path rooted at `$`, dot field names and zero-based array indices. Report unknown keys at the containing object. At object close report the first missing field in declaration order. For example, `$.STATE[1]: expected int` names the first payload.
 
 `string.jsonWrite(V)` evaluates a T once and returns string?. Emit compact JSON with declaration-order fields, explicit nulls, decimal integers and 17 significant digits for floats using C %g. Return NO CHANCE on nonfinite floats or depth over 64. Existing token operations remain available for exact number spelling.
