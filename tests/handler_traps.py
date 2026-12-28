@@ -138,7 +138,7 @@ with tempfile.TemporaryDirectory() as tmp:
     paths = ["trap", "task", "import", "map", "sort", "slice", "workers", "negative", "large", "ok"]
     exercise(["exit"], 17, True)
     exercise(paths, 0, True)
-    exercise(["shift", "ok"], 0, True)
+    exercise(["shift"] * 9 + ["ok"], 0, True)
     # Change only the live call and entry body. Keep declarations and source
     # offsets identical so the listener feature must invalidate LIB.
     serve = "ioHttpServeLimited(S, 1, 10, 5000, 0, 2, REPLY)"
