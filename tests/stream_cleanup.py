@@ -47,7 +47,7 @@ def run(*args, status=0):
     return p.stdout
 
 
-def probe(source, expected, status):
+def probe(source, expected, status, *libraries):
     (root / "main.arn").write_text(source)
     assert run(compiler, "fmt", "main.arn", "--stdout") == source
     code = run(compiler, "emit-c", "main.arn")
@@ -78,7 +78,7 @@ int main(int argc,char **argv) {
     return status;
 }
 """)
-    assert not run("cc", "-std=c17", "probe.c", "-o", "probe")
+    assert not run("cc", "-std=c17", "probe.c", "-o", "probe", *libraries)
     assert run("./probe", status=status) == expected
     return code
 
@@ -108,6 +108,30 @@ IT'S SHOWTIME
         TALK TO THE HAND ioClose(H) == NO CHANCE
 """, "AFFIRMATIVE\nAFFIRMATIVE\n", 0)
     assert loop.count("ioMark = ioSerial;") == 2
+    forwarded = probe("""DO IT LEARN IT WELL OPEN() (int, IoError?)
+    TAKE IT BACK ioReader("main.arn")
+
+DO IT LEARN IT WELL DATABASE() int
+    STAY HERE DB, ERR = ioSqlOpen(":memory:")
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK DB
+
+DO IT LEARN IT WELL LISTENER() int
+    STAY HERE SOCKET, ERR = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        TAKE IT BACK -1
+    TAKE IT BACK SOCKET
+
+IT'S SHOWTIME
+    STAY HERE H, ERR = OPEN()
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        REPEAT ID in [H, DATABASE(), LISTENER()]
+            STAY HERE OLD = ioClose(ID)
+            WHAT IF THIS IS A DREAM OLD != NO CHANCE
+                TALK TO THE HAND ID > 0 && OLD == IoError.Argument
+""", "AFFIRMATIVE\n" * 3, 0, "-lsqlite3")
+    assert forwarded.count("ioMark = ioSerial;") == 3
     for code in (normal, exiting):
         owner = code[code.index("static int64_t fn0(int64_t v"):code.index("static int64_t fn1(int64_t v")]
         assert "ioMark = ioSerial;" in owner and "goto restart;" in owner
