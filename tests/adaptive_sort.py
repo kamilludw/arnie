@@ -95,6 +95,30 @@ with tempfile.TemporaryDirectory() as tmp:
         assert [next(lines) for _ in items] == sorted(items, key=lambda x: x.split("-")[0])
         assert [next(lines) for _ in items] == items
     assert not list(lines)
+    # An already ordered result can share storage until one owner writes.
+    source.write_text("""LEARN IT WELL KEY(X: string) string
+    TAKE IT BACK string.concat(X, "!")
+
+IT'S SHOWTIME
+    LIQUID METAL XS = list.fill(3, string.concat("a", "!"))
+    STAY HERE KEEP = XS.sortby(KEY)
+    XS = list.put(XS, 0, "z")
+    TALK TO THE HAND XS[0]
+    TALK TO THE HAND KEEP[0]
+    LIQUID METAL YS = KEEP
+    REPEAT I, _ in KEEP
+        YS = YS.sortby(KEY)
+        TALK TO THE HAND YS[I]
+""")
+    run(compiler, "fmt", source, "--check")
+    code = run(compiler, "emit-c", source).stdout
+    run("cc", "-std=c17", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+        "-DARNIE_ARC_STATS", "-DARNIE_LIST_STATS", "-x", "c", "-", "-o", exe, input=code)
+    reused = run(exe)
+    assert reused.stdout == "z\n" + "a!\n"*4, reused
+    assert " live=0 live_bytes=0 " in reused.stderr, reused
+    assert "LIST copied_bytes=24 capacity_changes=2\n" in reused.stderr, reused
+
     for name in ("empty", "one", "sorted", "reversed", "equal"):
         assert counts[name] == (max(0, len(inputs[name])-1), 0, 0), name
     for name in ("descending_ties", "duplicates", "random"):
