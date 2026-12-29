@@ -1033,7 +1033,7 @@ The calling thread lends the handler a fresh serial for one invocation. The canc
 
 The native host scan tracks unshadowed ioHttpsGet calls separately from plain HTTP and server calls. It selects src/https.h and adds -lcurl to the link command and build manifest. A libcurl easy handle receives a fixed numeric loopback authority and a separate request target. Every option must succeed before transfer. Proxying and redirects are disabled. The caller supplies a CA file and the client clears the default CA directory. System libcurl performs TLS and HTTP framing.
 
-The write callback bounds each copy by remaining space in a 64 KiB stack buffer. A successful 2xx exchange copies the body into one immutable Arnie value. Every path after setup releases the easy handle. There is no persistent handle or pool. Each call pays for connection setup and certificate verification.
+The write callback bounds each copy by remaining space in a 64 KiB stack buffer. A successful 2xx exchange copies the body into one immutable Arnie value.
 
 ioHttpsRequest uses the same libcurl setup and transfer callbacks. The host scan also enables list storage for its request headers. The runtime validates the method, URL, fields and sizes before submission, owns a curl_slist for one transfer and borrows immutable upload bytes until curl_easy_perform returns. Separate counters bound response headers and payload. Empty CA input retains platform trust defaults. The three-result wrapper preserves HTTP statuses and guards both values with one error.
 

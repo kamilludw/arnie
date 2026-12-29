@@ -30,6 +30,30 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.105 HTTPS connection reuse
+
+For [HTTPS connection reuse](./history.html#099105--https-connection-reuse), run `make verify` at v0.99.104 and save build/arnie and build/bootstrap under build/tag. On the candidate run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Run `python3 -B tests/https_reuse.py build/tag/arnie` and `python3 -B tests/https_reuse.py build/arnie`, then repeat with both bootstrap paths. The tagged builds intentionally fail the session assertion after printing counts.
+
+The unchanged regression from e20ff159 checks two 200 responses and exact bodies. Both drivers reduced completed TLS handshakes from two to one. In the larger fixture the first nine GET and HEAD calls used nine handshakes on the tag and two on the candidate. Across all 30 HTTP requests each driver went from 30 to 17. Four consecutive requests spanning both APIs used one connection and preserved the query, target and next URL. The sanitized and ordinary runs agreed.
+
+Counts include the POST whose peer disconnects before a response, observed exactly once. They exclude verification failures that never reached HTTP. The fixture checks cookie and header isolation, changed ports, trust changes including replacement at one path, a 65,537-byte bundle, stale reconnect, zero budget, timeout, body overflow and socket closure. A separate worker-exit probe checks cleanup ownership. These loopback counts measure handshake avoidance. They cannot establish latency or throughput on another network. The slot costs about 72 KiB of static storage plus libcurl state, one idle socket and up to 64 KiB of additional stack during CA comparison. File access can block.
+
+On Darwin arm64 with Apple Clang 21 at a5ee996d, standard mixed-driver results below show milliseconds as median ± MAD over nine alternating pairs after warmup.
+
+| Workload | 0.99.104 | 0.99.105 |
+|---|---:|---:|
+| Check 500 | 1.8543 ± 0.0399 | 1.8858 ± 0.0982 |
+| Check 1,000 | 2.1966 ± 0.1029 | 2.2188 ± 0.0479 |
+| Check 2,000 | 2.8732 ± 0.1328 | 2.9673 ± 0.0476 |
+| Check 4,000 | 4.0142 ± 0.1169 | 4.0542 ± 0.0721 |
+| Format 4,000 | 12.2397 ± 0.1293 | 12.3261 ± 0.0471 |
+| Native build | 35.6152 ± 0.2501 | 35.4228 ± 0.2396 |
+| Integer runtime | 9.6289 ± 0.1302 | 9.9352 ± 0.3076 |
+
+The first runtime samples were high on both sides at 22.0468 and 15.0303 ms. No timing or memory warning fired. The last doubling changed from 1.397 to 1.366. Compiler size rose from 2,244,280 to 2,260,792 bytes. Both standard programs had 12,269 generated C bytes and 50,280 native bytes. Peak check and runtime RSS were unchanged at 2,883,584 and 1,490,944 bytes. The standard workload checks its integer output and does not exercise TLS.
+
+The tagged verify log spans about 657 s. Candidate sanitizers took 630.73 s, verification 571.88 s and the paired benchmark 2.11 s. These are single elapsed times on a shared host. Each full suite passed 78 unit tests and emitted three existing probe.c warnings about redefining memcpy. Profile comparisons matched 350 programs on the tag and 351 on the candidate, with 20 matching rejections on each.
+
 ## 0.99.104 Stack checks in nonrecursive helpers
 
 For [small integer helpers](./history.html#099104--stack-checks-in-nonrecursive-helpers) run `make verify` at v0.99.103 and save both production binaries under build/tag. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Run `python3 -B tests/stack_leaf.py build/tag/arnie build/arnie` and `python3 -B tests/task_branch.py build/tag/arnie build/arnie`. Repeat both probes with bootstrap in place of arnie.
