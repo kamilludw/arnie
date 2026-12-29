@@ -1420,6 +1420,7 @@ These native host calls require an effectful context. Evaluate arguments once fr
 | ioSqlBindInt(int, int, int), ioSqlBindText(int, int, string) | single | Bind a signed 64-bit integer or copied UTF-8 text by statement and one-based parameter index. |
 | ioSqlBindNull(int, int) | single | Bind SQL NULL at the given parameter index. |
 | ioSqlStep(int) | int pair | Advance a statement. Return 1 for a row and 0 for completion. |
+| ioSqlReset(int) | single | Rewind a live statement and clear all bindings for another execution on the same handle. |
 | ioSqlConstraint(int) | string pair | Read the last execution's constraint kind on a database or statement handle. |
 | ioSqlNull(int, int) | int pair | Test the current row at a zero-based column index. Return 1 for NULL, 0 otherwise. |
 | ioSqlType(int, int) | string pair | Return the current row's storage class at a zero-based column index as `"null"`, `"integer"`, `"real"`, `"text"` or `"blob"`. |
@@ -1441,7 +1442,13 @@ Return `"unique"`, `"foreign_key"` or `"check"` for SQLite's UNIQUE, FOREIGNKEY 
 
 A valid `ALTER TABLE ADD COLUMN` has no application result columns, including on STRICT tables and when the new column has a CHECK constraint. SQLite validates existing rows. A failed check during execution yields Write and leaves the original schema intact. Parameters and statements with result columns, including writes with `RETURNING` even when no rows match, yield Argument from ioSqlExec before stepping.
 
-Use trusted SQL with `?` slots for data. SQLite assigns the slot numbers. Bind all indices from 1 through the highest, at most 64, before stepping. Replacement is allowed before execution. After the first SQLite step, only a row allows further stepping and column access. Completion and execution errors are terminal. Prepare a new statement to execute again. A transaction follows SQLite semantics. Check the commit result and explicitly roll back when abandoning a transaction on a connection that stays open.
+Use trusted SQL with `?` slots for data. SQLite assigns the slot numbers. Bind all indices from 1 through the highest, at most 64, before stepping. Replacement is allowed before execution. After the first SQLite step, only a row allows further stepping and column access. Completion and execution errors block further binding and stepping until an explicit ioSqlReset.
+
+ioSqlReset accepts a live statement before stepping, during row iteration, after completion or after failure. Wrong and stale handles yield Argument. Reset discards the current row and remaining results, clears all bindings and requires every slot to be bound again. Previously copied values remain valid. Reset preserves the last ioSqlStep constraint detail until the next step attempt or close. It neither executes the statement again nor closes it.
+
+Check the reset result. SQLite can report the previous execution error again or a new completion failure, even after a row from a write with `RETURNING`. Use Read for a read-only statement and Write otherwise. The statement has rewound even when reporting that error. A failure clearing bindings yields Write unless an execution error takes precedence. All slots still require fresh bindings.
+
+A transaction follows SQLite semantics. Check the commit result and explicitly roll back when abandoning a transaction on a connection that stays open.
 
 Column reads require a current row and a zero-based index. The storage class describes the value in that row and may change on each step. ioSqlType accepts NULL. Returned strings and bytes remain valid after stepping or closing the statement. Blob reads copy the entire value up to SQLite's length limit. Bindings still cover only INTEGER, TEXT and NULL.
 

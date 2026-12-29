@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.101 · Reusable SQLite statements
+
+[Reuse a SQLite statement](./guide.html#reuse-a-sqlite-statement) with effectful `ioSqlReset(S)`. Check its error and bind every parameter again, up to 64. Reset discards unread rows and can report a prior step error or a delayed write failure. Only the caller can start another execution.
+
+This addition preserves the [native compatibility proposal](./spec.html#release-candidate-one). Without reset, completed and failed statements still reject further steps. Public IR and the independent compiler retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.101.sh "$PWD/build/arnie"`, `python3 -B tests/sqlite_reset.py build/arnie` and `build/arnie run examples/database/reservations.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#099101-reusable-sqlite-statements).
+
 ## 0.99.100 · Character slices
 
 [Slice a name by code point](./guide.html#slice-a-name-by-code-point) with pure `string.slice(S, LO, HI)`. Count from zero and exclude HI. Equal valid endpoints yield empty text. Negative, reversed and past-end ranges trap. The mixed compiler and bootstrap scan through HI without building a list. Combining marks count separately.

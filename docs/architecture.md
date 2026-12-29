@@ -1051,6 +1051,8 @@ ioSqlOpenStrict passes a flag to the shared opener. After sqlite3_open_v2 and be
 
 SQLite may report an internal quick_check result column while preparing ALTER TABLE. After SQLite compiles a single statement and the adapter checks its tail, ioSqlExec recognizes the leading ALTER keyword past whitespace, empty separators, comments and a UTF-8 byte order mark. Only that statement family bypasses the result column check. Stepping a write with RETURNING to inspect its first row could already change the database, so the adapter rejects it before stepping.
 
+ioSqlReset validates the stream and calls sqlite3_reset on its existing statement. It checks the result even after SQLITE_ROW because a write with RETURNING can fail during completion. It always calls sqlite3_clear_bindings, invalidates the row and restores the same unbound mask used at preparation. The last step constraint remains on the stream. No new handle is allocated. Finalization stays with ioClose and scope cleanup.
+
 A 64-bit mask tracks slots awaiting a binding, including explicit nulls. SQLite copies bound strings. A statement records its last step result to prevent implicit restarts and stale row reads. Typed accessors check the column class before conversion and copy validated text into ARC storage before the next step can invalidate SQLite's buffer. ioSqlExec finalizes its private statement on every path after preparation.
 
 ## SQLite pools

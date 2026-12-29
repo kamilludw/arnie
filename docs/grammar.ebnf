@@ -468,7 +468,7 @@ DEDENT      = ? pop one indentation level ? ;
 (* ioSqlPool, ioSqlRequest and ioSqlCheckout use guarded two-result calls. *)
 (* ioSqlOpen, ioSqlOpenStrict, ioSqlOpenWith, ioSqlPrepare, ioSqlStep, ioSqlConstraint, ioSqlNull,
    ioSqlType, ioSqlReal, ioSqlBlob, ioSqlInt and ioSqlText
-   use guarded two-result calls. ioSqlExec, ioSqlBindInt, ioSqlBindText
+   use guarded two-result calls. ioSqlExec, ioSqlReset, ioSqlBindInt, ioSqlBindText
    and ioSqlBindNull use ordinary single-result calls returning IoError?. *)
 
 (* migrate operates outside the grammar. Its output uses upperName for every user-defined identifier. *)
