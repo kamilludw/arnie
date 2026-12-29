@@ -712,16 +712,29 @@ static Function *property;
 static char **test_names;
 static int test_count, test_capacity;
 
-// A single short arithmetic return bounds both the frame and the work
-// below it. Exclude calls (including indirect ones), aggregates, indexing,
-// interpolation and member access. The ordinary body pass still checks it.
-static bool small_integer_return(Function *f) {
+// Only scalar arithmetic and comparisons. Exclude calls (including
+// indirect ones), indexing, aggregates, interpolation and member access.
+// Limit total expression bytes so even unoptimized temporaries are bounded.
+static bool small_expression_line(const char *keyword, size_t *remaining) {
+    if (!take(keyword)) return false;
+    size_t n = strspn(cur," ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_+-*/%<>=!");
+    if (n > *remaining || cur[n]) return false;
+    *remaining -= n;
+    next_line();
+    return true;
+}
+
+// This scan can consume a prefix. Collection skips any remaining lines.
+// The ordinary body pass always checks the full function from the start.
+static bool small_integer_leaf(Function *f) {
     if (f->effect || f->result_count || f->result != INT || !f->arity || f->arity > 8)
         return false;
     for (int i=0; i<f->arity; i++) if (f->params[i].type != INT) return false;
-    if (!take("TAKE IT BACK")) return false;
-    size_t n = strspn(cur," ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_+-*/%");
-    return n <= 128 && !cur[n];
+    size_t remaining = 128;
+    if (small_expression_line("WHAT IF THIS IS A DREAM",&remaining)) {
+        if (level != 2 || !small_expression_line("TAKE IT BACK",&remaining)) return false;
+    }
+    return level == 1 && small_expression_line("TAKE IT BACK",&remaining) && level <= 0;
 }
 
 static void collect(void) {
@@ -777,10 +790,7 @@ static void collect(void) {
         }
         end();
         if (level != 1) fail(2,"expected an indented block");
-        if (leaf && small_integer_return(leaf)) {
-            next_line();
-            leaf->small_leaf = level <= 0;
-        }
+        if (leaf) leaf->small_leaf = small_integer_leaf(leaf);
         while (level > 0) {
             if (candidate && take("REPEAT")) candidate->memo_candidate = true;
             next_line();
