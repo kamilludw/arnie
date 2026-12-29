@@ -179,7 +179,8 @@ IT'S SHOWTIME
         ('STAY HERE E = ioSqlReset("x")', "E010"),
         ("STAY HERE E = ioSqlReset()", "E021"),
         ("STAY HERE E = ioSqlReset(1, 2)", "E021"),
-        ("STAY HERE E = ioSqlReset(1)", "E020"),
+        ("STAY HERE E = ioSqlReset(1)", "E014"),
+        ("ioSqlReset(1)", "E020"),
         ("STAY HERE _ = ioSqlReset(1)", "E018"),
     ]:
         pure = code == "E018"
