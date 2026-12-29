@@ -30,6 +30,40 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.106 Shared field reads
+
+For [shared field reads](./history.html#099106--shared-field-reads), run `make verify` at v0.99.105 and save build/arnie and build/bootstrap under build/tag. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Run `python3 -B tests/shared_fields_pair.py build/tag/arnie build/arnie` and repeat with both bootstrap paths.
+
+Both tagged drivers returned 11 and 22 but retained the shared list field four times in the unchanged test from 0739ec08. Both candidates returned the same values with zero worker retains. For nested reads the probe traces actual pthreads and counts list increments and decrements separately from timing. Across 256 total iterations of `B.ROWS[0].ITEMS[I % list.length(B.ROWS[0].ITEMS)]`, each worker made 1,025, 513, 257 or 129 retain and release pairs at widths 1, 2, 4 or 8 on the tag. Both candidates made one pair per worker for the record argument. The four pairs per iteration disappeared.
+
+The 0.99.16 deterministic regression still recorded 32 copied bytes and five capacity changes. Sanitized threaded and inline probes exercised map lookup, length, set membership, nested updates, aliases, temporary records, returns and callback captures. Inline ARC checks reported zero live bytes. Separate checks covered the first invalid index, evaluation order, type diagnostics, stable formatting and repeated C emission.
+
+On Darwin arm64 with Apple Clang 21 at dab4a9d2, timings below are median ± MAD in milliseconds over nine alternating pairs after warmup. Each release program divides 1,048,576 iterations evenly among the indicated workers. Every timed run must print 4194304 with empty stderr and exit successfully. The first seven rows are the standard mixed benchmarks.
+
+| Workload | 0.99.105 | 0.99.106 |
+|---|---:|---:|
+| Check 500 | 2.0681 ± 0.0998 | 1.9661 ± 0.0539 |
+| Check 1,000 | 2.2444 ± 0.0587 | 2.2294 ± 0.0964 |
+| Check 2,000 | 2.7508 ± 0.0883 | 2.7444 ± 0.0626 |
+| Check 4,000 | 4.0158 ± 0.0359 | 3.9257 ± 0.0240 |
+| Format 4,000 | 11.8024 ± 0.0772 | 11.5874 ± 0.0684 |
+| Native build | 35.6510 ± 0.3439 | 35.8942 ± 0.5252 |
+| Integer runtime | 9.6299 ± 0.2131 | 9.6235 ± 0.0488 |
+| Mixed, 1 worker | 8.5399 ± 0.8274 | 2.2483 ± 0.1553 |
+| Mixed, 2 workers | 166.7820 ± 1.1917 | 2.3075 ± 0.1147 |
+| Mixed, 4 workers | 140.3233 ± 0.5153 | 1.8152 ± 0.1186 |
+| Mixed, 8 workers | 170.4570 ± 1.0678 | 1.8603 ± 0.1073 |
+| Bootstrap, 1 worker | 7.7967 ± 0.1217 | 2.1698 ± 0.1630 |
+| Bootstrap, 2 workers | 166.6428 ± 4.7269 | 2.2967 ± 0.1425 |
+| Bootstrap, 4 workers | 139.9749 ± 0.3826 | 1.7326 ± 0.1569 |
+| Bootstrap, 8 workers | 171.0098 ± 0.9694 | 1.9045 ± 0.2818 |
+
+The candidate finished sooner in every field-read pair. Two workers took slightly longer than one on the candidate. The first eight-worker bootstrap pair took 391.6161 and 4.1789 ms. Process startup, thread launches, scheduling and compiler optimizations all contribute to these times. The small shared arrays emphasize contention. Larger inputs and tasks with more work per read can scale differently.
+
+No timing or memory warning fired. Standard integer times reached 21.1068 and 14.7296 ms. The last check doubling changed from 1.46 to 1.43. Both mixed drivers occupied 2,260,792 bytes. Both integer programs had 12,269 generated C bytes and 50,280 native bytes. Peak check and runtime RSS were unchanged at 2,883,584 and 1,490,944 bytes.
+
+The tagged verification log spans about 598 s. Candidate sanitizers took 3,116.73 s elapsed and verification 3,047.84 s. Both included host interruptions, so these wall times do not measure a change in suite cost. The general benchmark took 2.17 s and the extra pairs took 29.89 s mixed and 24.81 s bootstrap. Each full suite passed 78 unit tests and showed three existing probe.c warnings about redefining memcpy. Profile comparisons matched 351 programs on the tag, 352 on the candidate and 20 rejections on each.
+
 ## 0.99.105 HTTPS connection reuse
 
 For [HTTPS connection reuse](./history.html#099105--https-connection-reuse), run `make verify` at v0.99.104 and save build/arnie and build/bootstrap under build/tag. On the candidate run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Run `python3 -B tests/https_reuse.py build/tag/arnie` and `python3 -B tests/https_reuse.py build/arnie`, then repeat with both bootstrap paths. The tagged builds intentionally fail the session assertion after printing counts.
