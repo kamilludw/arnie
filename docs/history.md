@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.107 · Iteration over list literals
+
+[Announce platform stops](./guide.html#announce-platform-stops) on the mixed compiler and C bootstrap. Direct loops over scalar constants can use static arrays. Small computed scalar lists and plain string literals can use up to 16 slots per loop and 64 per declaration. Larger computed lists and dynamic collections keep ordinary list storage. Every element still evaluates once in order before the body, including on early exit.
+
+The [native compatibility proposal](./spec.html#release-candidate-one), syntax, checked errors, purity, ownership, optional independent compiler and public IR are unchanged. Generated C and allocation counts can change.
+
+Run `make`, `build/arnie run examples/collections/platforms.arn`, `sh tests/milestones/0.99.107.sh "$PWD/build/arnie"` and `python3 -B tests/literal_iteration.py build/arnie`. Repeat with build/bootstrap. See [allocation counts and paired measurements](./performance.html#099107-iteration-over-list-literals).
+
 ## 0.99.106 · Shared field reads
 
 [Read a shared timetable](./guide.html#read-a-shared-timetable) on the mixed compiler and C bootstrap. Direct field subscripts, lengths and set membership can avoid a retain and release while the source remains live. Nested updates keep their protection and can still copy the collection. The [native compatibility proposal](./spec.html#release-candidate-one), task limits, purity, error checks, CLI, optional independent build and public IR are unchanged.

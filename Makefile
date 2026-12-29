@@ -130,6 +130,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.107.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.107.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/literal_iteration.py build/arnie
+	python3 -B tests/literal_iteration.py build/bootstrap
+	build/arnie fmt examples/collections/platforms.arn --check
+	build/arnie run examples/collections/platforms.arn | cmp - tests/output/platforms.txt
+	build/bootstrap run examples/collections/platforms.arn | cmp - tests/output/platforms.txt
 	sh tests/milestones/0.99.106.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.106.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/shared_fields.py build/arnie

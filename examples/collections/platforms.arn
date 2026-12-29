@@ -1,0 +1,4 @@
+IT'S SHOWTIME
+    REPEAT BASE in [2, 6]
+        REPEAT I, PLATFORM in [BASE, BASE + 1, BASE]
+            TALK TO THE HAND "Stop {I + 1} at platform {PLATFORM}"

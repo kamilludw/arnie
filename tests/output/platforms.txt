@@ -1,0 +1,6 @@
+Stop 1 at platform 2
+Stop 2 at platform 3
+Stop 3 at platform 2
+Stop 1 at platform 6
+Stop 2 at platform 7
+Stop 3 at platform 6

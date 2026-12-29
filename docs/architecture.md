@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Direct list iteration
+
+The outer expression of a collection header receives an IterationSource. In src/list_expr.h the scalar initializer can supply its static array and count when the closing bracket ends that header. For other direct literals the normal checker emits the expressions in order. It saves up to 16 value IDs and delays list appends. The emitter copies those values into one fixed array before the body. Only int, float, bool and pointers to plain static strings qualify. The 64-slot allowance resets at each top-level body and counts nested and sequential sites together.
+
+When a managed expression, a size limit or a postfix requires a list, the emitter appends saved values in order and uses the existing ownership path. No element expression is parsed twice to make this choice. For a direct array the hidden snapshot slot in src/arnie.c is borrowed. The loop uses its ordinary index, coverage branch, item binding and exit cleanup without retaining or releasing a list. Arrays stay local to generated code and never escape as list values.
+
 ## File read memory usage
 
 The mixed compiler and C bootstrap embed the same ioRead in src/io.h. For regular files, fstat on the open descriptor supplies a size hint. Without one, including on pipes and test fixtures, start at 8,192 bytes. Read into the payload after the String header. The spare trailing byte can receive the first byte beyond the hint, so an exact fit reaches EOF without growing. Check the payload limit before doubling. Positive short reads continue unless EOF or an error intervenes.
