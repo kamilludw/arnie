@@ -34,6 +34,38 @@ The harness warms up once and alternates execution order over nine timed samples
 
 For [file read memory usage](./history.html#099102--file-read-memory-usage), extract `git archive v0.99.101` under build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Run `python3 -B tests/file_read_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
 
+The unchanged regression returned 8192 on both tagged compilers but observed an input allocation, growth at EOF and a second full-size result. Both candidates made one allocation. ASan and UBSan probes compared every payload byte through 32,769 bytes, simulated short transfers, growth, truncation and read and close failures, and checked ARC links, exact sizes and zero live bytes after draining the cache. Other checks covered a pipe, missing path, binary fixtures, purity, guarded results and stable formatting and C emission.
+
+On Darwin arm64 with Apple Clang 21, a separate instrumented program measured peak live bytes requested by generated code. It counts realloc as replacement and excludes allocator metadata, transient relocation and internal stdio storage. The two compiler paths matched on requested bytes. Each candidate used one request for the file plus a 24-byte header and terminator. RSS comes from one fresh uninstrumented child per case and includes startup. Each pair below lists 0.99.101 then 0.99.102, in bytes.
+
+| File | Peak requested | Mixed peak RSS | Bootstrap peak RSS |
+|---:|---:|---:|---:|
+| 0 | 8,217 → 25 | 1,507,328 → 1,474,560 | 1,490,944 → 1,474,560 |
+| 8,191 | 16,408 → 8,216 | 1,523,712 → 1,490,944 | 1,523,712 → 1,507,328 |
+| 8,192 | 24,601 → 8,217 | 1,556,480 → 1,507,328 | 1,556,480 → 1,507,328 |
+| 8,193 | 24,602 → 8,218 | 1,556,480 → 1,490,944 | 1,556,480 → 1,507,328 |
+| 8,388,607 | 16,777,240 → 8,388,632 | 20,496,384 → 9,895,936 | 20,480,000 → 9,895,936 |
+| 8,388,608 | 25,165,849 → 8,388,633 | 20,496,384 → 9,895,936 | 20,480,000 → 9,895,936 |
+| 8,388,609 | 25,165,850 → 8,388,634 | 20,512,768 → 9,895,936 | 20,496,384 → 9,895,936 |
+
+The release programs read a repeating 0–255 sequence. Each run checks length, the last byte when present, status and empty stderr. After warmup the harness alternates nine pairs. Median ± MAD in milliseconds includes startup and output. This measures cached regular files. Streams and changing files can still grow or shrink their buffers, and the whole result must fit in memory.
+
+| Workload | 0.99.101 | 0.99.102 |
+|---|---:|---:|
+| Read 8 MiB, mixed | 2.6846 ± 0.0689 | 2.1956 ± 0.0984 |
+| Read 8 MiB, bootstrap | 2.5484 ± 0.0442 | 2.1300 ± 0.0448 |
+| Check 500 | 2.0980 ± 0.0368 | 1.9550 ± 0.0805 |
+| Check 1,000 | 2.2247 ± 0.0486 | 2.3037 ± 0.0590 |
+| Check 2,000 | 2.9765 ± 0.0459 | 2.9537 ± 0.0840 |
+| Check 4,000 | 4.0172 ± 0.1288 | 4.1440 ± 0.1033 |
+| Format 4,000 | 12.2809 ± 0.3501 | 12.3377 ± 0.1021 |
+| Native build | 36.1991 ± 0.1473 | 36.3311 ± 0.0836 |
+| Integer runtime | 9.6732 ± 0.0577 | 9.6376 ± 0.1813 |
+
+Both read workloads grew from 16,020 to 17,247 generated C bytes and 50,744 to 50,776 executable bytes. The general mixed benchmark recorded a final check doubling of 1.350 then 1.403 with peak RSS of 2,932,736 then 2,899,968 bytes. The integer program grew from 11,914 to 12,269 generated C bytes with 50,280 executable bytes and 1,490,944 peak resident bytes on both versions. Neither harness raised a timing warning.
+
+Single monotonic wall times were 519.38 s for tagged verification, 525.03 s for candidate sanitizers, 448.09 s for candidate verification and 5.27 s for the combined benchmarks. Host load can affect these times. All three full suites emitted the same three existing probe.c warnings about redefining memcpy.
+
 ## 0.99.101 Reusable SQLite statements
 
 For [reusable SQLite statements](./history.html#099101--reusable-sqlite-statements), extract `git archive v0.99.100` under build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Run `python3 -B tests/sqlite_reset_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
