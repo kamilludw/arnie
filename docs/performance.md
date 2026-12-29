@@ -30,6 +30,38 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.107 Iteration over list literals
+
+For [direct literal iteration](./history.html#099107--iteration-over-list-literals), run `make verify` at v0.99.106 and save build/arnie and build/bootstrap under build/tag. On the candidate run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/literal_iteration_pair.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
+
+The unchanged regression from 8dc854b7 printed 28 on both tagged drivers but recorded eight capacity changes across four loops. Both candidates printed 28 with zero changes. A separate ASan and UBSan probe counted generated allocation requests for 4,096 loops in the entry block. Each tagged case requested storage 4,097 times, peaked at 104 requested bytes and held 48 bytes in the cache before printing. Both candidates recorded zero for all three measures for direct `[2, 3, 2]` and `[N, N + 1, N]`. Storing the second list before each traversal preserved all three baseline counts. All cases drained to zero live bytes. This meter excludes allocator overhead and calls internal to linked libraries.
+
+The focused tests also check left-to-right calls, checked failures before the body, duplicate positions, reassignment, early returns, nested loops, managed strings, diagnostics, stable formatting and repeated emission. Computed arrays use up to 16 elements per loop and 64 slots per declaration. A 17-element computed header and a fifth consecutive 16-element loop used ordinary lists. A 512-element integer literal used static storage.
+
+On Darwin arm64 with Apple Clang 21 at 541739b7, medians ± MAD below are milliseconds over nine alternating pairs after warmup. The first seven rows use the mixed driver. Each extra release run totals three values per pass for 1,048,576 passes, checking the full sum, successful status and empty stderr. The stored control creates its list inside the outer loop.
+
+| Workload | 0.99.106 | 0.99.107 |
+|---|---:|---:|
+| Check 500 | 1.9560 ± 0.0670 | 2.0204 ± 0.0749 |
+| Check 1,000 | 2.2945 ± 0.0638 | 2.2105 ± 0.0972 |
+| Check 2,000 | 2.8550 ± 0.0809 | 2.7884 ± 0.0705 |
+| Check 4,000 | 3.9424 ± 0.0535 | 4.0086 ± 0.0509 |
+| Format 4,000 | 11.8263 ± 0.2644 | 11.8743 ± 0.1355 |
+| Native build | 36.2230 ± 0.4099 | 36.2183 ± 0.5521 |
+| Integer runtime | 10.1585 ± 0.2728 | 10.0502 ± 0.1734 |
+| Constant, mixed | 19.9476 ± 1.0381 | 1.5242 ± 0.0948 |
+| Computed, mixed | 19.7964 ± 0.2997 | 2.1527 ± 0.1187 |
+| Stored, mixed | 19.3461 ± 0.5649 | 20.0467 ± 0.3053 |
+| Constant, bootstrap | 20.1380 ± 0.1314 | 1.4390 ± 0.0877 |
+| Computed, bootstrap | 19.7051 ± 0.6412 | 2.1945 ± 0.0465 |
+| Stored, bootstrap | 20.2650 ± 0.2598 | 19.7533 ± 0.7339 |
+
+Direct loops finished sooner in every pair. Startup and any loop simplification by Clang contribute to these times. The first mixed constant pair took 36.9775 and 2.2504 ms. Stored results overlap. On both drivers the computed case shrank from 19,024 to 18,750 C bytes and from 50,808 to 50,520 executable bytes. The stored control kept 19,072 and 50,808 bytes respectively.
+
+No timing or memory warning fired. The last check doubling changed from 1.381 to 1.438. The mixed compiler grew from 2,260,792 to 2,260,824 bytes. Peak check RSS rose from 2,883,584 to 2,899,968 bytes. Both integer programs had 12,269 C bytes, 50,280 executable bytes and 1,490,944 peak resident bytes. Their first runs took 19.3265 and 14.4136 ms.
+
+Tagged verification took 3,000.76 s, candidate sanitizers 3,099.84 s and candidate verification 7,288.31 s. The general benchmark took 26.07 s and the extra pairs 3.37 s mixed and 1.98 s bootstrap. Host interruptions make these elapsed times unsuitable for comparing suite costs. An earlier sanitizer attempt stopped in the listener probe after 2,420.46 s. Earlier verification attempts stopped in timed process input after 1,359.41 s and listener retry after 2,474.60 s. Both listener failures recorded over 23 seconds for a single case. Immediate isolated retries and the full suites passed unchanged. All three successful suites passed 78 unit tests and emitted three existing probe.c warnings about redefining memcpy. Profiles matched 352 programs on the tag, 353 on the candidate and 20 rejections on each.
+
 ## 0.99.106 Shared field reads
 
 For [shared field reads](./history.html#099106--shared-field-reads), run `make verify` at v0.99.105 and save build/arnie and build/bootstrap under build/tag. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Run `python3 -B tests/shared_fields_pair.py build/tag/arnie build/arnie` and repeat with both bootstrap paths.
