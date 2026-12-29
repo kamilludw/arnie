@@ -731,6 +731,11 @@ typedef struct { SliceBounds range; int text; } IterationSource;
 static Value parse_expr(int min, Type context, IterationSource *iteration, bool read_only);
 static Value expected_expr(int min, Type context) { return parse_expr(min,context,NULL,false); }
 static Value expr(int min) { return expected_expr(min,VOID); }
+// Only the outer argument of a read-only operation may omit the field pin.
+// Nested calls choose their own context, including updates inside a read.
+static Value collection_argument(Type context, bool read_only) {
+    return read_value(parse_expr(1,read_only ? VOID : context,NULL,read_only));
+}
 #include "records.h"
 static size_t literal(char *dst) {
     size_t length = 0;
@@ -1532,11 +1537,11 @@ static Value parse_expr(int min, Type context, IterationSource *iteration, bool 
         }
         a = read_field(a,s,member);
         // Sharing an outer container does not increment its fields' counts.
-        // Immediate list reads finish before the enclosing owner is dropped.
+        // Immediate collection reads finish before the enclosing owner is dropped.
         // Keep the pin for updates so children cannot see a sole owner.
         Type field = a.type < 0 ? wrapped(a.type) : a.type;
-        if (field >= LIST && field < MAP && (read_only || *cur == '[')) continue;
         if (has_tasks && field >= LIST && field < CALLBACK) {
+            if (*cur == '[' || (read_only && (*cur == ')' || *cur == ','))) continue;
             ownership(a,true);
             temporary(a);
         }

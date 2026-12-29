@@ -37,7 +37,7 @@ static Value set_literal(Value a, Value item) {
 
 static Value set_builtin(Type context, SetOp op, const char *start) {
     if (take(")")) builtin_arity(start,"missing built-in argument");
-    Value a = read_value(expected_expr(1,op == SET_LENGTH || op == SET_CONTAINS ? VOID : context));
+    Value a = collection_argument(context,op == SET_LENGTH || op == SET_CONTAINS);
     if (a.type < SET || a.type >= CALLBACK) diagnostic(10,a.at,none,"expected a set");
     Value out;
     if (op == SET_LENGTH) {

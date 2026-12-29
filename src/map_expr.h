@@ -97,7 +97,7 @@ static Value map_literal(Type context) {
 
 static Value map_builtin(Type context, bool put, bool del, const char *start) {
     if (take(")")) builtin_arity(start,"missing built-in argument");
-    Value m = read_value(expected_expr(1,put || del ? context : VOID));
+    Value m = collection_argument(context,!put && !del);
     if (m.type < MAP || m.type >= SET) diagnostic(10,m.at,none,"expected a map");
     Value result;
     if (put || del) {
