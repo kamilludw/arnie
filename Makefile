@@ -130,6 +130,14 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.105.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.105.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/https_reuse.py build/arnie
+	python3 -B tests/https_reuse.py build/bootstrap
+	python3 -B tests/https_exit.py build/arnie
+	python3 -B tests/https_exit.py build/bootstrap
+	build/arnie fmt examples/network/reuse.arn --check
+	build/arnie run examples/network/reuse.arn | cmp - tests/output/https_reuse.txt
 	sh tests/milestones/0.99.104.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.104.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/stack_leaf.py build/arnie

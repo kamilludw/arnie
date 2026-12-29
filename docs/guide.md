@@ -247,7 +247,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.104 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.105 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -260,12 +260,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.103 | tar -xf - -C "$previous"
+git archive v0.99.104 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.104, installs 0.99.103 and checks that an install over the occupied name fails. It then removes 0.99.103, installs 0.99.104, checks that the compiler refuses to overwrite itself and restores 0.99.103. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.105, installs 0.99.104 and checks that an install over the occupied name fails. It then removes 0.99.104, installs 0.99.105, checks that the compiler refuses to overwrite itself and restores 0.99.104. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -318,16 +318,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.104). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.105). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.104.tar.gz alongside provenance-0.99.104.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.105.tar.gz alongside provenance-0.99.105.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.104.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.105.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.104.json
+build/arnie provenance . --verify ../provenance-0.99.105.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -335,8 +335,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.104.json
-build/arnie provenance . --verify ../provenance-0.99.104.json
+build/arnie provenance . > ../provenance-0.99.105.json
+build/arnie provenance . --verify ../provenance-0.99.105.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -348,7 +348,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.104.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.105.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -6093,6 +6093,32 @@ IT'S SHOWTIME
 ```
 
 The final two arguments allow three seconds and 1,024 response bytes in the live branch. Check ERR before reading STATUS or a named body. See [outbound limits](./spec.html#outbound-https).
+
+## Check two HTTPS paths
+
+Run `build/arnie run examples/network/reuse.arn`. Without arguments it prints `Timed out` and `0` without opening a socket. To check a local HTTP/1.1 service on port 8443, append `-- ca.pem`. Use a certificate covering 127.0.0.1 and put its issuing CA in ca.pem. Each path gets three seconds and up to 1,024 response bytes. A healthy service answering both requests with 200 prints 200 twice.
+
+```text
+DO IT LEARN IT WELL CHECK_PATH(URL: string, CA: string, MS: int) int
+    STAY HERE STATUS, _, ERR = ioHttpsRequest("GET", URL, [], bytes.encode(""), CA, MS, 1024)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == IoError.Timeout
+            TALK TO THE HAND "Timed out"
+        I GUESS NOT
+            TALK TO THE HAND "Request failed"
+        TAKE IT BACK 0
+    TAKE IT BACK STATUS
+
+IT'S SHOWTIME
+    STAY HERE CA, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING == NO CHANCE
+        TALK TO THE HAND CHECK_PATH("https://127.0.0.1:8443/health", CA, 3000)
+        TALK TO THE HAND CHECK_PATH("https://127.0.0.1:8443/ready", CA, 3000)
+    I GUESS NOT
+        TALK TO THE HAND CHECK_PATH("https://127.0.0.1:8443/health", "ca.pem", 0)
+```
+
+The second GET can reuse the first connection if the server keeps it open and the CA file is unchanged. Each call checks its own error. To count handshakes locally, run `python3 -B tests/https_reuse.py build/arnie`. The first nine reads use two handshakes because the client retires the first connection after eight transfers. See [outbound limits](./spec.html#outbound-https).
 
 ## Verify a loopback HTTPS peer
 

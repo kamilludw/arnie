@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.105 · HTTPS connection reuse
+
+[Check two HTTPS paths](./guide.html#check-two-https-paths) with one verified connection when the peer allows it. This changes the native [compatibility proposal](./spec.html#release-candidate-one) in one observable respect. The mixed compiler and C bootstrap previously closed every ioHttpsGet and ioHttpsRequest exchange. A peer may now see up to eight consecutive main-thread reads on one connection, and the program may retain one idle socket. The call syntax, evaluation order, purity, error guards, ownership, response limits and optional independent build are unchanged.
+
+Only header-free GET and HEAD calls with the same authority and explicit CA path and bytes qualify. Regular PEM files over 65,536 bytes and platform trust still use fresh connections. Reconnects verify the peer. A live connection does not repeat verification on every request. See [limits](./spec.html#outbound-https) and [handshake counts](./performance.html#099105-https-connection-reuse).
+
+Run `make`, `sh tests/milestones/0.99.105.sh "$PWD/build/arnie"`, `python3 -B tests/https_reuse.py build/arnie`, `python3 -B tests/https_exit.py build/arnie` and `build/arnie run examples/network/reuse.arn`. Repeat with build/bootstrap.
+
 ## 0.99.104 · Stack checks in nonrecursive helpers
 
 [Price two shipments](./guide.html#price-two-shipments) using a small integer helper inside each task. The mixed compiler and C bootstrap can skip a stack check for an arithmetic return with one optional conditional return, up to eight int inputs and 128 expression bytes in total. Serial programs, callbacks, larger bodies and every link that calls another function keep their checks. A frame too large to enter can still exhaust the stack before a check.

@@ -195,7 +195,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.104.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.105.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -306,6 +306,8 @@ Run `build/arnie run examples/database/ledger.arn` to [commit a SQLite transacti
 Run `build/arnie run examples/network/html.arn` to [render an HTML link](docs/guide.md#render-an-html-link) with typed values and context-aware escaping.
 
 Run `build/arnie run examples/network/routing.arn` to [route a request](docs/guide.md#route-a-request) through two wrappers to a typed handler.
+
+[Check two HTTPS paths](docs/guide.md#check-two-https-paths) with `build/arnie run examples/network/reuse.arn`. Append `-- ca.pem` to contact a local service on port 8443. Eligible GET and HEAD requests can share one verified connection for up to eight transfers.
 
 Run `build/arnie run examples/network/outbound.arn` to [send an HTTPS request](docs/guide.md#send-an-https-request). The example stays offline unless you supply a URL after `--`.
 

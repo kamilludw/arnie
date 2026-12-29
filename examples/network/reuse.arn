@@ -1,0 +1,17 @@
+DO IT LEARN IT WELL CHECK_PATH(URL: string, CA: string, MS: int) int
+    STAY HERE STATUS, _, ERR = ioHttpsRequest("GET", URL, [], bytes.encode(""), CA, MS, 1024)
+    WHAT IF THIS IS A DREAM ERR != NO CHANCE
+        WHAT IF THIS IS A DREAM ERR == IoError.Timeout
+            TALK TO THE HAND "Timed out"
+        I GUESS NOT
+            TALK TO THE HAND "Request failed"
+        TAKE IT BACK 0
+    TAKE IT BACK STATUS
+
+IT'S SHOWTIME
+    STAY HERE CA, MISSING = ioArgument(0)
+    WHAT IF THIS IS A DREAM MISSING == NO CHANCE
+        TALK TO THE HAND CHECK_PATH("https://127.0.0.1:8443/health", CA, 3000)
+        TALK TO THE HAND CHECK_PATH("https://127.0.0.1:8443/ready", CA, 3000)
+    I GUESS NOT
+        TALK TO THE HAND CHECK_PATH("https://127.0.0.1:8443/health", "ca.pem", 0)
