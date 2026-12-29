@@ -13,6 +13,8 @@ static struct {
 } httpsIdle;
 
 static void httpsDiscard(void) {
+    // exit() can run the registered handler on a worker during a main-thread transfer.
+    if (!pthread_main_np()) return;
     if (httpsIdle.handle) curl_easy_cleanup(httpsIdle.handle);
     httpsIdle.handle = NULL;
     httpsIdle.uses = 0;
@@ -157,7 +159,7 @@ static IoResult ioHttpsGet(int64_t port, String *path, String *ca, int64_t ms) {
             return (IoResult){&ioEmpty,ioArgumentError};
     }
     if (!ms) {
-        if (pthread_main_np()) httpsDiscard();
+        httpsDiscard();
         return (IoResult){&ioEmpty,ioTimeoutError};
     }
     char url[64];
@@ -209,7 +211,7 @@ static IoResponse ioHttpsRequest(String *method, String *url, List headers, Stri
         left -= s->length+2;
     }
     if (!ms) {
-        if (pthread_main_np()) httpsDiscard();
+        httpsDiscard();
         return (IoResponse){0,&ioEmpty,ioTimeoutError};
     }
     struct curl_slist *fields = NULL;
