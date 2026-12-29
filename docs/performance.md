@@ -30,6 +30,36 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.104 Stack checks in nonrecursive helpers
+
+For [small integer helpers](./history.html#099104--stack-checks-in-nonrecursive-helpers) run `make verify` at v0.99.103 and save both production binaries under build/tag. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Run `python3 -B tests/stack_leaf.py build/tag/arnie build/arnie` and `python3 -B tests/task_branch.py build/tag/arnie build/arnie`. Repeat both probes with bootstrap in place of arnie.
+
+The unchanged regression from 0a865cd1 prints 42 on both versions. The tag emits a stackLow call for STEP and the candidate omits it. A second regression from 9a7ce08d covers a conditional return. Both drivers keep the checks on calls in the condition or either return, serial functions, callback programs and all 256 intermediate links of a chain. With 64 KiB added to each link at -O0, the worker reports task stack exhaustion. Tests also cover mutual recursion, checked overflow, 8 versus 9 inputs, 128 versus 129 expression bytes, formatter round trips and the existing inline and threaded exhaustion cases.
+
+On Darwin arm64 with Apple Clang 21 at d563930c, each row shows milliseconds as median ± MAD over nine alternating pairs after warmup. Run times include process startup. The first seven rows use the mixed driver.
+
+| Workload | 0.99.103 | 0.99.104 |
+|---|---:|---:|
+| Check 500 | 1.9527 ± 0.0644 | 2.0032 ± 0.0856 |
+| Check 1,000 | 2.3738 ± 0.0413 | 2.2593 ± 0.0528 |
+| Check 2,000 | 2.9739 ± 0.0519 | 2.9255 ± 0.0716 |
+| Check 4,000 | 4.0457 ± 0.0620 | 3.9727 ± 0.0581 |
+| Format 4,000 | 12.3338 ± 0.1342 | 12.4310 ± 0.0650 |
+| Native build | 36.5764 ± 0.4290 | 36.6399 ± 0.4049 |
+| Integer runtime | 9.6535 ± 0.0362 | 9.6422 ± 0.0807 |
+| STEP mixed | 6.7648 ± 0.7210 | 1.6613 ± 0.1250 |
+| STEP bootstrap | 6.0874 ± 0.1156 | 1.3667 ± 0.0562 |
+| BUMP mixed | 5.9041 ± 0.3856 | 2.3168 ± 0.2266 |
+| BUMP bootstrap | 5.7023 ± 0.2478 | 2.2038 ± 0.1195 |
+| Non-tail COUNT mixed | 18.2235 ± 0.3183 | 18.0325 ± 0.1345 |
+| Non-tail COUNT bootstrap | 17.8516 ± 0.0932 | 17.7885 ± 0.0829 |
+
+STEP increments a running total three million times in a task. BUMP uses one stripe of task.workers in a `--release` build. It adds three at multiples of seven and one otherwise. Every five steps advance seven, so three million steps must return 4,200,000. The [serial recursion control](#09938-recursion-diagnostics) adds COUNT(1000) until the sum reaches three million. Both default builds of STEP and COUNT printed 3000000. BUMP printed AFFIRMATIVE for the expected result. Every timed run required exit 0 and empty stderr.
+
+Both task loops finished sooner in every pair on both drivers. These runs include any inlining or loop simplification enabled by removing a call. They do not isolate the cost of the stack probe. The first mixed STEP sample was 12.7709 ms on the tag and 2.8898 ms on the candidate, well above both medians. COUNT and formatter results overlap. No timing or memory warnings fired. The final check doubling changed from 1.360 to 1.358. Peak RSS for checking changed from 2,899,968 to 2,883,584 bytes. Both standard programs had 12,269 generated C bytes, 50,280 executable bytes and 1,490,944 peak resident bytes.
+
+The tagged verification log spans about 3,747 s including host sleep. Candidate sanitizers took 1,466.84 s, verification 592.29 s and the standard benchmark 2.12 s. The two extra probes together took 3.21 s mixed and 1.81 s bootstrap. These are single elapsed times on a shared host with interruptions. Each full suite passed 78 unit tests and emitted the same three existing probe.c warnings about redefining memcpy. Profile comparisons matched 349 programs on the tag, 350 on the candidate and 20 rejections on both.
+
 ## 0.99.103 Listener burst capacity
 
 For [listener burst capacity](./history.html#099103--listener-burst-capacity), extract `git archive v0.99.102` under build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/listener_burst.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
