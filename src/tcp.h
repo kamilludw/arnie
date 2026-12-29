@@ -46,7 +46,7 @@ static IoHandle ioTcpListen(int64_t port) {
     // Allow restart during TIME_WAIT while keeping active listeners exclusive.
     int reuse = 1;
     if (!tcpPrepare(fd) || setsockopt(fd,SOL_SOCKET,SO_REUSEADDR,&reuse,sizeof reuse) ||
-        bind(fd,(struct sockaddr *)&a,sizeof a) || listen(fd,16))
+        bind(fd,(struct sockaddr *)&a,sizeof a) || listen(fd,SOMAXCONN))
         return tcpFail(fd,ioOpenError);
     return tcpOwn(fd,1);
 }
