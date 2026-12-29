@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE SOURCE, ERR = ioRead("examples/hello.arn")
+    WHAT IF THIS IS A DREAM ERR == NO CHANCE
+        TALK TO THE HAND bytes.length(SOURCE)
+    I GUESS NOT
+        ioStatus(1)

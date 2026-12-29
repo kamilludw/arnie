@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.102 · File read memory usage
+
+[Measure a source file](./guide.html#measure-a-source-file) with `ioRead`. The native runtime now fills the result allocation directly. For a stable regular file with an accurate size hint, the runtime needs one allocation for the header, contents and trailing zero. Changing files and streams can still require reallocations. The whole input must fit in memory.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Reads continue through EOF, preserve embedded zeros and discard partial results on read or close failure. The call remains effectful and its error still guards the bytes.
+
+Run `make`, `sh tests/milestones/0.99.102.sh "$PWD/build/arnie"`, `python3 -B tests/file_read.py build/arnie` and `build/arnie run examples/streams/source_size.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#099102-file-read-memory-usage).
+
 ## 0.99.101 · Reusable SQLite statements
 
 [Reuse a SQLite statement](./guide.html#reuse-a-sqlite-statement) with effectful `ioSqlReset(S)`. Check its error and bind every parameter again, up to 64. Reset discards unread rows and can report a prior step error or a delayed write failure. Only the caller can start another execution.

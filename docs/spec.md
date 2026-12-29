@@ -861,7 +861,7 @@ On the native mixed compiler and bootstrap, an IoError match may always list all
 | ioRun([string], [string], int) | (int, bytes, bool, IoError?) | Run a child synchronously and return status, merged output prefix and truncation flag. |
 | ioLookupEnv(string) | (string, bool, IoError?) | Look up one case-sensitive process environment name. Check the error before reading either result. |
 | ioArgument(int) | (string, IoError?) | Zero-based user argument. Argument for missing or negative index, Encoding for invalid UTF-8. |
-| ioRead(string) | (bytes, IoError?) | Read through EOF. Read covers input and close failures. |
+| ioRead(string) | (bytes, IoError?) | Return owned bytes through EOF, including zeros. A size hint does not bound the result. Retry positive short reads until EOF or error. Input or close failure yields Read without partial data. |
 | ioWrite(string, bytes) | IoError? | Open in binary truncate mode and close after writing. |
 | ioDirectory(string) | ([string], IoError?) | Immediate UTF-8 entry names in unsigned byte order, including hidden names but omitting `.` and `..`. Invalid names yield Encoding. Enumeration or close failures yield Read. No partial result. |
 | ioGlob(string, string, int, int) | ([string], IoError?) | Match paths relative to a root within depth and visit limits. |

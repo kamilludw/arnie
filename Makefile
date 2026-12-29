@@ -130,6 +130,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.102.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.102.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/file_read.py build/arnie
+	python3 -B tests/file_read.py build/bootstrap
+	build/arnie fmt examples/streams/source_size.arn --check
+	build/arnie run examples/streams/source_size.arn | cmp - tests/output/source_size.txt
+	build/bootstrap run examples/streams/source_size.arn | cmp - tests/output/source_size.txt
 	sh tests/milestones/0.99.101.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.101.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/sqlite_reset.py build/arnie

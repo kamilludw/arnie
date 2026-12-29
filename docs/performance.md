@@ -30,6 +30,10 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.102 File read memory usage
+
+For [file read memory usage](./history.html#099102--file-read-memory-usage), extract `git archive v0.99.101` under build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Run `python3 -B tests/file_read_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
+
 ## 0.99.101 Reusable SQLite statements
 
 For [reusable SQLite statements](./history.html#099101--reusable-sqlite-statements), extract `git archive v0.99.100` under build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Run `python3 -B tests/sqlite_reset_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.

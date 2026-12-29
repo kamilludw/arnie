@@ -255,7 +255,7 @@ simple      = binding | assignment | callStatement
 
 (* ioArgument, ioRead, ioReader, ioWriter, ioSize, ioKind,
    ioReadSome, ioWriteSome, ioOffset, ioDirectory, ioWalk and ioReadChunk use direct
-   two-target calls. ioReadSome binds bytes and a guarding IoError?.
+   two-target calls. ioRead and ioReadSome bind bytes and a guarding IoError?.
    ioWalk takes a callbackArgument last. ioJoin is a pure string call.
    ioReplace, ioWrite, ioWriteChunk, ioClose, ioStdout
    and ioStderr return IoError? via ordinary expressions. ioStatus is

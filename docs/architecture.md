@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## File read memory usage
+
+The mixed compiler and C bootstrap embed the same ioRead in src/io.h. For regular files, fstat on the open descriptor supplies a size hint. Without one, including on pipes and test fixtures, start at 8,192 bytes. Read into the payload after the String header. The spare trailing byte can receive the first byte beyond the hint, so an exact fit reaches EOF without growing. Check the payload limit before doubling. Positive short reads continue unless EOF or an error intervenes.
+
+Before publishing a result, close the input and resize any mismatched allocation to the exact header, payload and terminator size. This keeps the inline size inferred by the per-thread cache accurate. The shared finalizer in src/strings.h writes the terminator and registers one owned value only after the address is stable. A read or close failure discards the unregistered buffer, returning reused storage to the cache if eligible. The allocator can move storage during resizing. No second full-file copy is required by the runtime.
+
 ## Character slices
 
 The C checker registers `string.slice` as a pure, checked call with an allocation site. Native feature discovery selects the scalar decoder and byte slicing helpers without requiring lists. The runtime walks validated UTF-8 with `next_scalar`, recording the byte offset at the lower bound and stopping at the upper bound. It checks for exhaustion before reading another scalar.
