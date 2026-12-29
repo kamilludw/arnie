@@ -30,6 +30,37 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.103 Listener burst capacity
+
+For [listener burst capacity](./history.html#099103--listener-burst-capacity), extract `git archive v0.99.102` under build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/listener_burst.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
+
+The unchanged regression accepted four control connections on each compiler. With 32 attempted before accepting, the tag accepted 16 and the candidate accepted 32. The HTTP probe starts nonblocking loopback clients under one 250 ms deadline. It watches for resets after connect and closes pending clients before releasing the server through a pipe. A two-slot parallel server must submit exactly one response per remaining client, then close and immediately rebind the port. Each client checks framing, its own path and EOF. Existing tests also exercise slot saturation, handler stop, invalid ports, guarded errors, purity and handle cleanup.
+
+Totals below combine three alternating pairs on each of the mixed and bootstrap paths. Each cell lists accepted with a verified response / refused or reset / timed out across six bursts. Both tagged drivers accepted exactly 16 per burst. The split between resets and timeouts varied. The candidate accepted every client in these trials. The SDK's SOMAXCONN and the host's kern.ipc.somaxconn were both 128. The effective queue depends on kernel policy and available resources. These counts measure local burst capacity with acceptance deliberately paused. They give no throughput or latency guarantee.
+
+| Clients per burst | 0.99.102 | 0.99.103 |
+|---:|---:|---:|
+| 16 | 96 / 0 / 0 | 96 / 0 / 0 |
+| 17 | 96 / 6 / 0 | 102 / 0 / 0 |
+| 32 | 96 / 33 / 63 | 192 / 0 / 0 |
+| 64 | 96 / 32 / 256 | 384 / 0 / 0 |
+
+General mixed benchmark medians ± MAD in milliseconds over nine pairs on Darwin arm64 with Apple Clang 21 follow.
+
+| Workload | 0.99.102 | 0.99.103 |
+|---|---:|---:|
+| Check 500 | 1.8772 ± 0.0615 | 2.0453 ± 0.0429 |
+| Check 1,000 | 2.2672 ± 0.0414 | 2.2591 ± 0.0389 |
+| Check 2,000 | 2.8599 ± 0.0455 | 2.8710 ± 0.0907 |
+| Check 4,000 | 4.1892 ± 0.0286 | 4.1914 ± 0.0646 |
+| Format 4,000 | 12.2324 ± 0.0797 | 12.3386 ± 0.1278 |
+| Native build | 35.9378 ± 0.0545 | 36.1797 ± 0.1639 |
+| Integer runtime | 9.6230 ± 0.0892 | 9.6759 ± 0.1109 |
+
+No timing warning fired. The final check doubling was 1.465 then 1.460. Both versions used 2,899,968 peak resident bytes for the large check and 1,490,944 for the integer program, with 12,269 generated C bytes and a 50,280-byte executable. Individual runtime samples reached 20.3625 ms on the tag and 14.4714 ms on the candidate.
+
+Single monotonic wall times were 548.78 s for tagged verification, 637.19 s for candidate sanitizers, 512.11 s for candidate verification and 2.17 s for the general benchmark. The HTTP pairs took 6.95 s mixed and 6.73 s bootstrap. Host load can affect these costs. All three full suites emitted the same three existing probe.c warnings about redefining memcpy.
+
 ## 0.99.102 File read memory usage
 
 For [file read memory usage](./history.html#099102--file-read-memory-usage), extract `git archive v0.99.101` under build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Run `python3 -B tests/file_read_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
