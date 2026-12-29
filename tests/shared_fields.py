@@ -59,3 +59,66 @@ with tempfile.TemporaryDirectory() as directory:
     body = code.split("restart: ;", 1)[1].split("\n}", 1)[0]
     assert "map_get(" in body, body
     assert "arcMap(" not in body, body
+
+    lifetime = """WHAT'S IN THIS ROW
+    NAMES: [string]
+
+LEARN IT WELL BOX(S: string) ROW
+    TAKE IT BACK ROW(NAMES = [string.concat(S, " city")])
+
+LEARN IT WELL FIRST(R: ROW) string
+    TAKE IT BACK R.NAMES[0]
+
+LEARN IT WELL SAVE(R: ROW) () => string
+    STAY HERE NAME = R.NAMES[0]
+    TAKE IT BACK () string => NAME
+
+LEARN IT WELL CHANGE(P: [ROW], S: string) bool
+    STAY HERE N = list.length(list.append(P[0].NAMES, S))
+    STAY HERE NEW = list.put(P[0].NAMES, 0, S)
+    TAKE IT BACK N == 2 && NEW[0] == S && P[0].NAMES[0] == "Old city"
+
+IT'S SHOWTIME
+    STAY HERE F = SAVE(BOX("Long forgotten"))
+    STAY HERE TEMP = BOX("Temporary").NAMES[0]
+    STAY HERE RETURNED = FIRST(BOX("Returned"))
+    LIQUID METAL R = BOX("Original")
+    STAY HERE BEFORE = R.NAMES[0]
+    R = ROW(NAMES = [])
+    STAY HERE P = [BOX("Old")]
+    HE HAD TO SPLIT
+        STAY HERE A = CHANGE(P, "east")
+        STAY HERE B = CHANGE(P, "west")
+    TALK TO THE HAND A && B
+    TALK TO THE HAND P[0].NAMES[0]
+    TALK TO THE HAND BEFORE
+    TALK TO THE HAND list.length(R.NAMES)
+    TALK TO THE HAND TEMP
+    TALK TO THE HAND RETURNED
+    TALK TO THE HAND F()
+"""
+    check(emit(lifetime), "AFFIRMATIVE\nOld city\nOriginal city\n0\nTemporary city\n"
+                          "Returned city\nLong forgotten city\n")
+
+    order = """WHAT'S IN THIS ROW
+    XS: [int]
+
+DO IT LEARN IT WELL TRACE(N: int) int
+    TALK TO THE HAND N
+    TAKE IT BACK N
+
+LEARN IT WELL ID(X: int) int
+    TAKE IT BACK X
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE I = ID(1)
+    TALK TO THE HAND ROW(XS = [TRACE(42)]).XS[TRACE(I)]
+"""
+    path.write_text(order)
+    bad = subprocess.run([driver, "run", path], capture_output=True, text=True)
+    assert (bad.returncode, bad.stdout, bad.stderr) == (
+        1, "42\n1\n", "line 14: list range out of bounds\n"), bad
+    path.write_text(order.replace("TRACE(I)", "I == 1"))
+    bad = subprocess.run([driver, "check", path], capture_output=True, text=True)
+    assert bad.returncode == 1 and "E010: expected int" in bad.stderr, bad
