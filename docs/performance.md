@@ -30,6 +30,32 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.101 Reusable SQLite statements
+
+For [reusable SQLite statements](./history.html#099101--reusable-sqlite-statements), extract `git archive v0.99.100` under build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Run `python3 -B tests/sqlite_reset_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
+
+The unchanged regression failed at ioSqlReset on both tagged compilers and passed on both candidates. The lifecycle probe counted five preparations and five finalizations including setup and automatic cleanup. Eight resets cleared bindings. ASan and UBSan checks covered copied text with an embedded zero, a 64-slot statement and retries after errors. ARC reported zero live bytes. A separate reader held a shared lock while INSERT RETURNING produced a row. Reset reported Write and the table stayed empty.
+
+The paired programs insert integers 1 through 20,000 in one transaction on a private in-memory database. A separate instrumented build counted 20,000 calls to sqlite3_prepare_v2 for the insert on the tag and one with explicit reset. Both programs check the row count through HAVING and print 200010000. The harness checks exact output, empty stderr and stable C emission, then times nine alternating pairs of warmed release programs without instrumentation.
+
+Median ± MAD in milliseconds on Darwin arm64 with Apple Clang 21 follow. Timings include process startup, table creation, transaction, query and cleanup. The comparison includes opening and closing statement handles. It excludes disk latency and competing writers. SQLite may internally recompile statements.
+
+| Workload | 0.99.100 | 0.99.101 |
+|---|---:|---:|
+| Inserts, mixed | 9.0331 ± 0.1468 | 5.1371 ± 0.1506 |
+| Inserts, bootstrap | 8.8640 ± 0.1434 | 5.1741 ± 0.1546 |
+| Check 500 | 2.0300 ± 0.0356 | 1.9488 ± 0.1133 |
+| Check 1,000 | 2.3081 ± 0.0408 | 2.2890 ± 0.0707 |
+| Check 2,000 | 2.8711 ± 0.0457 | 2.8799 ± 0.0768 |
+| Check 4,000 | 4.1125 ± 0.0285 | 4.2015 ± 0.1046 |
+| Format 4,000 | 12.3529 ± 0.1538 | 12.1170 ± 0.1405 |
+| Native build | 36.1790 ± 0.1212 | 36.2876 ± 0.0959 |
+| Integer runtime | 9.5617 ± 0.1271 | 9.6548 ± 0.2033 |
+
+Both insert comparisons measured peak RSS of 2,244,608 then 2,179,072 bytes in separate children. Generated C grew from 39,636 to 40,499 bytes and executables from 52,424 to 52,552 bytes. The general mixed benchmark recorded a final check doubling of 1.432 then 1.459 and 2,932,736 peak bytes for both. Integer runtime peak RSS went from 1,490,944 to 1,474,560 bytes with 11,914 C bytes and 50,280 executable bytes on both versions. Neither harness raised a timing warning.
+
+Single monotonic wall times were 423.40 s for tagged verification, 498.27 s for candidate sanitizers, 415.34 s for candidate verification and 4.01 s for the combined benchmarks. Host load can affect these measurements. All three full suites emitted the same three existing probe.c warnings about redefining memcpy.
+
 ## 0.99.100 Character slices
 
 For [character slices](./history.html#099100--character-slices), extract `git archive v0.99.99` into build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Then run `python3 -B tests/character_slices_pair.py build/base/build/arnie build/arnie` and repeat with the two bootstrap paths.
