@@ -727,7 +727,7 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
 
 static bool asserting;
 typedef struct { int lo, hi; } SliceBounds;
-typedef struct { SliceBounds range; int text; } IterationSource;
+typedef struct { SliceBounds range; int text; size_t items; } IterationSource;
 static Value parse_expr(int min, Type context, IterationSource *iteration, bool read_only);
 static Value expected_expr(int min, Type context) { return parse_expr(min,context,NULL,false); }
 static Value expr(int min) { return expected_expr(min,VOID); }
@@ -930,7 +930,8 @@ static bool split_literal(Span at, unsigned char *bytes, size_t *length) {
         if (*p == '{') return false;
         unsigned char c = *p++;
         if (c == '\\') c = (unsigned char)literal_decode(*p++);
-        bytes[n++] = c;
+        if (bytes) bytes[n] = c;
+        ++n;
     }
     if (p == end) return false;
     ++p;
@@ -1295,7 +1296,7 @@ static int deadline_handle(void) {
 
 static Value atom(Type context, IterationSource *iteration) {
     if (!evaluating && take("{")) return map_literal(context);
-    if (!evaluating && take("[")) return list_literal(context);
+    if (!evaluating && take("[")) return list_literal(context,iteration);
     if (take("(")) {
         Value v = expected_expr(1,context);
         if (!take(")")) fail(5, "missing closing parenthesis");
@@ -2163,7 +2164,8 @@ static void iteration(int indent, Span at, Handles handles) {
     if (input.type < LIST || input.type >= CALLBACK) diagnostic(10,input.at,none,"iteration requires a list, map or set");
     int base = count;
     Value snapshot = {.type=source.text ? STR : input.type,.id=++temp};
-    emit("%s v%d = v%d;\n",ctype_name(snapshot.type),snapshot.id,source.text ? source.text : input.id);
+    if (!source.items)
+        emit("%s v%d = v%d;\n",ctype_name(snapshot.type),snapshot.id,source.text ? source.text : input.id);
     int offset = 0;
     if (range.lo) {
         // Capture both bounds before the body can reassign either local.
@@ -2171,8 +2173,8 @@ static void iteration(int indent, Span at, Handles handles) {
         emit("int64_t v%d = v%d; v%d.length = v%d - v%d;\n",
              offset,range.lo,snapshot.id,range.hi,offset);
     }
-    ownership(snapshot,true);
-    push_local("_",(Local){.v=snapshot,.read=true});
+    if (!source.items) ownership(snapshot,true);
+    push_local("_",(Local){.v=snapshot,.read=true,.scope_borrow=source.items != 0});
     drop_temporaries(0);
     Loop exits = {.base=count,.handles=handles};
     Value index = {.type=INT,.id=++temp};
@@ -2181,6 +2183,7 @@ static void iteration(int indent, Span at, Handles handles) {
     emit("for (int64_t v%d=0; ",index.id);
     if (covered) emit("covBranch(%d,",cover_pair(at));
     if (source.text) emit("cursor%d<v%d->length",snapshot.id,snapshot.id);
+    else if (source.items) emit("v%d<%zu",index.id,source.items);
     else emit("v%d<v%d.length",index.id,snapshot.id);
     emit("%s; ++v%d) {\n",covered ? ")" : "",index.id);
     int slot = index.id;
@@ -2213,6 +2216,12 @@ static void iteration(int indent, Span at, Handles handles) {
                      ch.id,id,id,id,input.at.line,input.at.line,input.at.column,input.at.start,input.at.end);
         }
         if (named) iteration_binding(item,ch,true);
+    } else if (source.items) {
+        if (item.name[0] != '_') {
+            Value v = {.type=list_element(input.type),.id=++temp};
+            emit("%s v%d = items%d[v%d];\n",ctype_name(v.type),v.id,input.id,index.id);
+            iteration_binding(item,v,false);
+        }
     } else if (item.name[0] != '_') {
         if (offset) {
             slot = ++temp;
@@ -2587,6 +2596,7 @@ static void emit_bodies(void) {
         if (take("TRUST ME")) { skip_record(); continue; }
         if (take("YOU ARE JOHN CONNOR")) { next_line(); continue; }
         witness_count = proof_count = 0;
+        iteration_slots = 0;
         bool bench = take("LET'S KICK SOME ICE");
         if (bench || row == entry_line || take("COME OVER AND FIND OUT")) {
             Function workload = {.result=INT,.decl=expression(line)};

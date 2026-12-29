@@ -29,7 +29,7 @@ static Type scalar_item(bool write) {
     return INT;
 }
 
-static bool scalar_list(Value *a) {
+static bool scalar_list(Value *a, IterationSource *iteration) {
     char *start = cur;
     Type type = scalar_item(false);
     size_t n = 1;
@@ -37,7 +37,9 @@ static bool scalar_list(Value *a) {
         if (scalar_item(false) != type) type = VOID;
         ++n;
     }
-    bool eligible = type != VOID && (current || n >= 64) && take("]");
+    bool complete = type != VOID && take("]");
+    bool direct = complete && iteration && !more();
+    bool eligible = complete && (direct || current || n >= 64);
     cur = start;
     if (!eligible) return false;
 
@@ -50,6 +52,10 @@ static bool scalar_list(Value *a) {
     }
     take("]");
     emit("};\n");
+    if (direct) {
+        iteration->items = n;
+        return true;
+    }
     if (current) {
         // Zero references keep this site's scalar storage immutable across calls.
         emit("static Storage store%d = {0,%zu,%zu,sizeof items%d[0],%d,0,0,(unsigned char *)items%d};\n",
@@ -70,29 +76,64 @@ static void check_list_element(Type type) {
     if (interface_type(type)) fail(10,"expected a concrete element type");
 }
 
-static Value list_literal(Type context) {
+// Bound all automatic iteration arrays in one declaration, including
+// nested loops. A scalar constant array above uses static storage instead.
+enum { ITERATION_ITEMS = 16, ITERATION_SLOTS = 64 };
+static int iteration_slots;
+
+static void append_literal(Value *a, int id, int *slot) {
+    int next = ++temp;
+    emit("List v%d = list_append(v%d,&v%d,sizeof v%d,%d);\n",
+         next,a->id,id,id,list_element(a->type));
+    ownership(*a,false);
+    a->id = next;
+    literal_owner(slot,*a);
+}
+
+static Value list_literal(Type context, IterationSource *iteration) {
     int slot = -1;
     Value a = {.type=context,.id=++temp};
-    if (output && depth < MAX_EXPR_DEPTH && scalar_list(&a)) return a;
-    emit("List v%d = {0};\n",a.id);
+    if (output && depth < MAX_EXPR_DEPTH && scalar_list(&a,iteration)) return a;
+    // Delay only the appends. The normal checker emits each expression
+    // once, in order. A postfix or a full buffer needs a real list.
+    int ids[ITERATION_ITEMS], n = 0;
+    bool direct = output && iteration;
+    if (!direct) emit("List v%d = {0};\n",a.id);
     if (take("]")) {
         if (context < LIST || context >= MAP) fail(10,"empty list requires a list type");
     } else {
-        bool first = true;
+        bool first = true, again;
         do {
             Value item = read_value(expected_expr(1,map_context(a.type)));
             check_list_element(item.type);
             if (first) a.type = list_type(item.type);
             if (a.type != list_type(item.type)) mismatch(10,item,list_element(a.type),none,"inconsistent list element");
-            int next = ++temp;
-            emit("List v%d = list_append(v%d,&v%d,sizeof v%d,%d);\n",
-                 next,a.id,item.id,item.id,item.type);
-            ownership(a,false);
-            a.id = next;
-            literal_owner(&slot, a);
+            again = take(",");
+            if (!again && !take("]")) fail(5,"expected ']' after elements");
+            size_t length;
+            bool plain = item.type == INT || item.type == BOOL || item.type == FLOAT ||
+                         (direct && item.type == STR && split_literal(item.at,NULL,&length));
+            if (direct && plain && n < ITERATION_ITEMS && iteration_slots+n < ITERATION_SLOTS &&
+                (again || !more())) {
+                ids[n++] = item.id;
+            } else {
+                if (direct) {
+                    emit("List v%d = {0};\n",a.id);
+                    for (int i=0; i<n; ++i) append_literal(&a,ids[i],&slot);
+                    direct = false;
+                }
+                append_literal(&a,item.id,&slot);
+            }
             first = false;
-        } while (take(","));
-        if (!take("]")) fail(5,"expected ']' after elements");
+        } while (again);
+        if (direct) {
+            iteration->items = n;
+            iteration_slots += n;
+            emit("%s const items%d[] = {",ctype_name(list_element(a.type)),a.id);
+            for (int i=0; i<n; ++i) emit("v%d,",ids[i]);
+            emit("};\n");
+            return a;
+        }
     }
     if (slot < 0) temporary(a);
     return a;
