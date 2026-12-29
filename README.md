@@ -307,7 +307,7 @@ Run `build/arnie run examples/network/html.arn` to [render an HTML link](docs/gu
 
 Run `build/arnie run examples/network/routing.arn` to [route a request](docs/guide.md#route-a-request) through two wrappers to a typed handler.
 
-[Check two HTTPS paths](docs/guide.md#check-two-https-paths) with `build/arnie run examples/network/reuse.arn`. Append `-- ca.pem` to contact a local service on port 8443. Eligible GET and HEAD requests can share one verified connection for up to eight transfers.
+[Check two HTTPS paths](docs/guide.md#check-two-https-paths) with `build/arnie run examples/network/reuse.arn`. Append `-- ca.pem` to contact a local service on port 8443. Eligible GET and HEAD requests can share one verified connection for up to eight transfers. Before reuse, libcurl checks that the connection is at most 30 seconds old. An idle socket can stay open longer.
 
 Run `build/arnie run examples/network/outbound.arn` to [send an HTTPS request](docs/guide.md#send-an-https-request). The example stays offline unless you supply a URL after `--`.
 
