@@ -247,7 +247,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.103 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.104 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -260,12 +260,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.102 | tar -xf - -C "$previous"
+git archive v0.99.103 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.103, installs 0.99.102 and checks that an install over the occupied name fails. It then removes 0.99.102, installs 0.99.103, checks that the compiler refuses to overwrite itself and restores 0.99.102. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.104, installs 0.99.103 and checks that an install over the occupied name fails. It then removes 0.99.103, installs 0.99.104, checks that the compiler refuses to overwrite itself and restores 0.99.103. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -318,16 +318,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.103). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.104). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.103.tar.gz alongside provenance-0.99.103.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.104.tar.gz alongside provenance-0.99.104.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.103.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.104.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.103.json
+build/arnie provenance . --verify ../provenance-0.99.104.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -335,8 +335,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.103.json
-build/arnie provenance . --verify ../provenance-0.99.103.json
+build/arnie provenance . > ../provenance-0.99.104.json
+build/arnie provenance . --verify ../provenance-0.99.104.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -348,7 +348,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.103.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.104.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -4271,7 +4271,7 @@ Optionals cannot nest or appear in enum payloads. Check a named value directly. 
 
 Optional diagnostics identify one continuing path. A loop can invalidate a check even if its body never executes. The bootstrap checker stops at the first error. Some parser errors mark a zero-width position. Suggestions are text for readers and cannot be applied as patches.
 
-Native named functions check for room for another similar frame and a 256 KiB reserve. Low space normally stops the process with `stack exhausted`. Programs with task calls or worker stripes retain `task stack exhausted`. This applies to ordinary and inline calls too. Parallel suites and worker stripes share up to 32 threads. Each can reserve 8 MiB of virtual address space until process exit. A nested group with only one child runs inline. Queue producers and HTTP handlers have separate limits. Frame sizes depend on the C compiler and local values. Very large frames or host calls can exhaust the stack before the check.
+Native named functions check for room for another similar frame and a 256 KiB reserve. In task programs a [small integer helper](#price-two-shipments) with no calls can omit this check. Low space normally stops the process with `stack exhausted`. Programs with task calls or worker stripes retain `task stack exhausted`. This applies to ordinary and inline calls too. Parallel suites and worker stripes share up to 32 threads. Each can reserve 8 MiB of virtual address space until process exit. A nested group with only one child runs inline. Queue producers and HTTP handlers have separate limits. Frame sizes depend on the C compiler and local values. Very large frames or host calls can exhaust the stack before the check.
 
 Write one statement per logical line, four spaces per level, with ASCII local, field and type names of at most 63 bytes. The bootstrap limits a physical line to 65,536 bytes including its newline and expression and block nesting to 128 levels. Functions, enums, variants, payload types, records, fields, parameters and locals grow within a shared 64 MiB budget that includes indexes, spare capacity, call graph data, argument slots, result lists, binding targets, producing call spans, optional flow facts, compound guard lists and coverage tables for active matches. If E008 reports `declaration storage exhausted`, reduce the number of declarations or keep fewer locals active at once. Layout calculations reject sizes beyond the host size_t range with E008. Only a direct call can forward a complete result list on the mixed compiler and bootstrap. Only direct self-calls guarantee constant stack space. Host C tools can impose additional limits on native builds. The C checker caps a logical line at 64 MiB including line endings. Continuation offsets share the declaration budget. Some planned pedantic checks remain unimplemented.
 
@@ -5174,6 +5174,31 @@ IT'S SHOWTIME
 ```
 
 Run again with `ARNIE_TASK_TRACE=1 build/arnie run examples/tasks/orders.arn`. Find each outer call with parent 0. Its ID links it to two inner calls. A `thread` record can refer to a reused worker. If all workers are busy, the caller executes the child inline. The parent always waits for both counts before adding them. For small jobs the scheduling itself can cost more than the arithmetic.
+
+## Price two shipments
+
+Each box holds one more item than the last, starting with one item. Each item costs 12 cents. Run `build/arnie run examples/tasks/cost.arn`. The eastern shipment costs 72 cents and the western shipment costs 120. The program prints their sum, 192.
+
+```text
+LEARN IT WELL COST(QUANTITY: int) int
+    TAKE IT BACK QUANTITY * 12
+
+LEARN IT WELL TOTAL(BOXES: int) int
+    LIQUID METAL SUM = 0
+    LIQUID METAL N = 1
+    REPEAT N <= BOXES
+        SUM += COST(N)
+        N += 1
+    TAKE IT BACK SUM
+
+IT'S SHOWTIME
+    HE HAD TO SPLIT
+        STAY HERE EAST = TOTAL(3)
+        STAY HERE WEST = TOTAL(4)
+    TALK TO THE HAND EAST + WEST
+```
+
+TOTAL checks the available stack when each task starts. COST only multiplies two integers and returns. The mixed compiler and bootstrap can skip its stack check on every trip around the loop. Multiplication and addition still check for overflow. Use `build/arnie emit-c examples/tasks/cost.arn` to compare the two function bodies.
 
 ## Compare recursion in a task and its parent
 

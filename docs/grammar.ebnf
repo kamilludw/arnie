@@ -287,6 +287,8 @@ fallback    = "I GUESS NOT", block ;
 arm         = recordName, [ "(", target, { ",", target }, ")" ], block ;
 (* Worker reuse, bounded nested scheduling, inline fallback and reporting
    one concurrent trap use the same parallel syntax. *)
+(* Small integer helpers use ordinary function, branch and return syntax.
+   Stack check selection is a native implementation detail. *)
 (* Native task bindings require a direct pure call in the current module
    as initializer. Shared data arguments use ordinary expressions,
    including field access after subscripting.

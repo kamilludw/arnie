@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.104 · Stack checks in nonrecursive helpers
+
+[Price two shipments](./guide.html#price-two-shipments) using a small integer helper inside each task. The mixed compiler and C bootstrap can skip a stack check for an arithmetic return with one optional conditional return, up to eight int inputs and 128 expression bytes in total. Serial programs, callbacks, larger bodies and every link that calls another function keep their checks. A frame too large to enter can still exhaust the stack before a check.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. Overflow checks, explicit errors, ownership, scheduling and exhaustion diagnostics retain their existing rules. Public IR and the optional independent build retain their previous scope.
+
+Run `make`, `sh tests/milestones/0.99.104.sh "$PWD/build/arnie"`, `python3 -B tests/stack_leaf.py build/arnie`, `python3 -B tests/task_branch.py build/arnie` and `build/arnie run examples/tasks/cost.arn`. Repeat with build/bootstrap. See the [paired timings](./performance.html#099104-stack-checks-in-nonrecursive-helpers).
+
 ## 0.99.103 · Listener burst capacity
 
 [Queue an HTTP burst](./guide.html#queue-an-http-burst) before accepting requests. The mixed compiler and C bootstrap now request SOMAXCONN instead of 16 for loopback listeners. The operating system can still limit the queue, delay connections or reject them.

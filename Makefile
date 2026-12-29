@@ -130,6 +130,15 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.104.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.104.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/stack_leaf.py build/arnie
+	python3 -B tests/stack_leaf.py build/bootstrap
+	python3 -B tests/task_branch.py build/arnie
+	python3 -B tests/task_branch.py build/bootstrap
+	build/arnie fmt examples/tasks/cost.arn --check
+	build/arnie run examples/tasks/cost.arn | cmp - tests/output/task_cost.txt
+	build/bootstrap run examples/tasks/cost.arn | cmp - tests/output/task_cost.txt
 	sh tests/milestones/0.99.103.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.103.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/listener_burst.py build/arnie
