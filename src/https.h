@@ -1,6 +1,71 @@
-// Each exchange owns one easy handle and one bounded binary response.
+// Each exchange owns one bounded binary response.
 #include <curl/curl.h>
 #include <strings.h>
+
+#include <pthread.h>
+
+// Only the main thread owns this slot. No user strings or callbacks survive a call.
+static struct {
+    CURL *handle;
+    char authority[4097], path[4097], pem[65536];
+    size_t size;
+    unsigned uses;
+} httpsIdle;
+
+static void httpsDiscard(void) {
+    if (httpsIdle.handle) curl_easy_cleanup(httpsIdle.handle);
+    httpsIdle.handle = NULL;
+    httpsIdle.uses = 0;
+}
+
+static size_t httpsSnapshot(const char *path, char *pem) {
+    struct stat st;
+    if (stat(path,&st) || !S_ISREG(st.st_mode) || st.st_size <= 0 ||
+        st.st_size > (off_t)sizeof httpsIdle.pem) return 0;
+    FILE *file = fopen(path,"rb");
+    if (!file) return 0;
+    size_t n = fread(pem,1,sizeof httpsIdle.pem,file);
+    int ok = n == (size_t)st.st_size && fgetc(file) == EOF && !ferror(file);
+    return fclose(file) || !ok ? 0 : n;
+}
+
+static CURL *httpsAcquire(const char *url, const char *method, struct curl_slist *fields,
+                          String *ca, int *cached) {
+    static int registered;
+    if (!pthread_main_np()) return curl_easy_init();
+    char pem[sizeof httpsIdle.pem];
+    size_t n = 0;
+    if (!fields && (!method || !strcmp(method,"GET") || !strcmp(method,"HEAD")) &&
+        ca->length && ca->length < sizeof httpsIdle.path)
+        n = httpsSnapshot(ca->bytes,pem);
+    size_t authority = strcspn(url+8,"/?");
+    if (httpsIdle.handle && (!n || n != httpsIdle.size || memcmp(httpsIdle.pem,pem,n) ||
+        strcmp(httpsIdle.path,ca->bytes) || strlen(httpsIdle.authority) != authority ||
+        memcmp(httpsIdle.authority,url+8,authority))) httpsDiscard();
+    if (!n) return curl_easy_init();
+    if (!registered && atexit(httpsDiscard)) return curl_easy_init();
+    registered = 1;
+    if (!httpsIdle.handle) {
+        if (!(httpsIdle.handle = curl_easy_init())) return NULL;
+        memcpy(httpsIdle.authority,url+8,authority);
+        httpsIdle.authority[authority] = 0;
+        memcpy(httpsIdle.path,ca->bytes,ca->length+1);
+        memcpy(httpsIdle.pem,pem,n);
+        httpsIdle.size = n;
+    }
+    // Verify against exactly the snapshot compared above, even on a stale reconnect.
+    CURL *curl = httpsIdle.handle;
+    struct curl_blob bundle = {httpsIdle.pem,n,CURL_BLOB_NOCOPY};
+    if (curl_easy_setopt(curl,CURLOPT_CAINFO_BLOB,&bundle) ||
+        curl_easy_setopt(curl,CURLOPT_MAXCONNECTS,1L) ||
+        curl_easy_setopt(curl,CURLOPT_MAXLIFETIME_CONN,30L) ||
+        curl_easy_setopt(curl,CURLOPT_SSL_SESSIONID_CACHE,0L)) {
+        httpsDiscard();
+        return curl_easy_init();
+    }
+    *cached = 1;
+    return curl;
+}
 
 typedef struct { size_t used, limit, headers; char data[65536]; } HttpsBody;
 
@@ -25,7 +90,8 @@ static size_t httpsHeader(char *data, size_t size, size_t count, void *context) 
 static IoResponse httpsTransfer(const char *url, const char *target, const char *method,
                                 struct curl_slist *fields, String *upload, String *ca,
                                 int64_t ms, size_t limit) {
-    CURL *curl = curl_easy_init();
+    int cached = 0;
+    CURL *curl = httpsAcquire(url,method,fields,ca,&cached);
     IoResponse result = {0,&ioEmpty,ioOpenError};
     if (!curl) return result;
     HttpsBody body;
@@ -73,7 +139,9 @@ static IoResponse httpsTransfer(const char *url, const char *target, const char 
         }
     }
 done:
-    curl_easy_cleanup(curl);
+    if (!cached) curl_easy_cleanup(curl);
+    else if (!result.r0 || ++httpsIdle.uses == 8) httpsDiscard();
+    else curl_easy_reset(curl);
     return result;
 }
 
@@ -88,7 +156,10 @@ static IoResult ioHttpsGet(int64_t port, String *path, String *ca, int64_t ms) {
         if (c <= 32 || c >= 127 || c == '#' || c == 92)
             return (IoResult){&ioEmpty,ioArgumentError};
     }
-    if (!ms) return (IoResult){&ioEmpty,ioTimeoutError};
+    if (!ms) {
+        if (pthread_main_np()) httpsDiscard();
+        return (IoResult){&ioEmpty,ioTimeoutError};
+    }
     char url[64];
     snprintf(url,sizeof url,"https://127.0.0.1:%d/",(int)port);
     IoResponse r = httpsTransfer(url,path->bytes,NULL,NULL,NULL,ca,ms,65536);
@@ -137,7 +208,10 @@ static IoResponse ioHttpsRequest(String *method, String *url, List headers, Stri
         if (s->length+2 > left || !httpsField(s)) return invalid;
         left -= s->length+2;
     }
-    if (!ms) return (IoResponse){0,&ioEmpty,ioTimeoutError};
+    if (!ms) {
+        if (pthread_main_np()) httpsDiscard();
+        return (IoResponse){0,&ioEmpty,ioTimeoutError};
+    }
     struct curl_slist *fields = NULL;
     for (int64_t i=0; i<headers.length; i++) {
         String *s = ((String **)headers.store->items)[i];
