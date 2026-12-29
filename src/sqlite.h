@@ -1,3 +1,9 @@
+// sqlCompile accepts at most 64 slots. Avoid shifting by the word size.
+static uint64_t sqlSlots(sqlite3_stmt *stmt) {
+    int n = sqlite3_bind_parameter_count(stmt);
+    return n == 64 ? UINT64_MAX : (UINT64_C(1)<<n)-1;
+}
+
 // Both resource kinds share the stream stack. A statement always has a
 // greater serial than its database, so cleanup finalizes children first.
 static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
@@ -13,8 +19,7 @@ static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
     s->statement = stmt;
     if (stmt) {
         s->writing = !sqlite3_stmt_readonly(stmt);
-        int n = sqlite3_bind_parameter_count(stmt);
-        s->unbound = n == 64 ? UINT64_MAX : (UINT64_C(1)<<n)-1;
+        s->unbound = sqlSlots(stmt);
     }
     s->next = streams;
     streams = s;
@@ -135,6 +140,20 @@ static IoHandle ioSqlStep(int64_t id) {
         return (IoHandle){s->step == SQLITE_ROW,{0}};
     s->constraint = sqlConstraintCode(s->statement,s->step);
     return (IoHandle){0,s->writing ? ioWriteError : ioReadError};
+}
+
+static OptIoError ioSqlReset(int64_t id) {
+    Stream *s = *ioFind(id);
+    if (!s || !s->statement) return ioArgumentError;
+    // Reset rewinds even when it reports the previous execution's failure.
+    // A RETURNING row may still have a pending commit. Preserve the step snapshot.
+    int rc = sqlite3_reset(s->statement);
+    int clear = sqlite3_clear_bindings(s->statement);
+    s->step = 0;
+    s->unbound = sqlSlots(s->statement);
+    if (rc != SQLITE_OK) return s->writing ? ioWriteError : ioReadError;
+    if (clear != SQLITE_OK) return ioWriteError;
+    return (OptIoError){0};
 }
 
 // SQLite can expose an internal quick_check column for ALTER TABLE.

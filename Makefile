@@ -130,6 +130,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.101.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.101.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/sqlite_reset.py build/arnie
+	python3 -B tests/sqlite_reset.py build/bootstrap
+	build/arnie fmt examples/database/reservations.arn --check
+	build/arnie run examples/database/reservations.arn | cmp - tests/output/reservations.txt
+	build/bootstrap run examples/database/reservations.arn | cmp - tests/output/reservations.txt
 	sh tests/milestones/0.99.100.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.100.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/character_slices.py build/arnie

@@ -133,6 +133,7 @@ static Function *callable(const char *s) {
         {.name="ioSqlBindText",.arity=3,.params=bind_text},
         {.name="ioSqlBindNull",.arity=2,.params=chunk},
         {.name="ioSqlConstraint",.arity=1,.params=index,.results=argument,.result_count=2},
+        {.name="ioSqlReset",.arity=1,.params=index},
         {.name="ioSqlStep",.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioSqlType",.arity=2,.params=chunk,.results=argument,.result_count=2},
         {.name="ioSqlReal",.arity=2,.params=chunk,.results=real,.result_count=2},
