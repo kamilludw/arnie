@@ -30,6 +30,39 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.100 Character slices
+
+For [character slices](./history.html#099100--character-slices), extract `git archive v0.99.99` into build/base and run `make verify` there. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"` in the candidate checkout. Then run `python3 -B tests/character_slices_pair.py build/base/build/arnie build/arnie` and repeat with the two bootstrap paths.
+
+Both tagged compilers rejected the middle emoji slice with E019 at 2:22. The unchanged regression prints 😀 on both candidates. ASan and UBSan checks cover every valid pair of endpoints in a six-scalar string, including a combining accent and U+0000. Seven invalid ranges trap, including an empty range beyond the end. The long-input check recorded 18 ARC string allocations, 16 to double the input and two for partial multibyte results. No live bytes remained.
+
+The release programs double a five-scalar seed 16 times to 720,896 bytes. The seed contains 猫, e, a combining acute accent, 😀 and U+0000. Each program prints three scalars starting at position 2 or 327,677. The tagged version splits the dynamic input, slices the list and joins the result. The candidate calls `string.slice`. The harness compares exact output bytes against Python, checks empty stderr and stable C emission, warms both programs and alternates execution order for nine pairs.
+
+Median ± MAD in milliseconds on Darwin arm64 with Apple Clang 21 follow. Each RSS figure is a single fresh child's peak in bytes. Timings include startup, input construction and output. The late slice scans all 327,680 scalars. These results compare two ways to extract one range and do not measure repeated lookups on a previously split list.
+
+| Range | 0.99.99 | 0.99.100 | Prior RSS | New RSS |
+|---|---:|---:|---:|---:|
+| Mixed, early | 5.4866 ± 0.0724 | 1.5340 ± 0.1058 | 14,123,008 | 3,014,656 |
+| Mixed, late | 5.4414 ± 0.0839 | 2.1307 ± 0.0577 | 14,139,392 | 3,014,656 |
+| Bootstrap, early | 5.4198 ± 0.0611 | 1.6038 ± 0.1206 | 14,123,008 | 3,014,656 |
+| Bootstrap, late | 5.4895 ± 0.1314 | 2.0068 ± 0.0538 | 14,139,392 | 3,014,656 |
+
+The general benchmark used the mixed compiler on the same host.
+
+| Workload | 0.99.99 | 0.99.100 |
+|---|---:|---:|
+| Check 500 | 2.1048 ± 0.0638 | 2.0442 ± 0.0726 |
+| Check 1,000 | 2.4226 ± 0.0692 | 2.3822 ± 0.0824 |
+| Check 2,000 | 2.9373 ± 0.0457 | 2.9601 ± 0.0554 |
+| Check 4,000 | 4.2039 ± 0.0860 | 4.1944 ± 0.0529 |
+| Format 4,000 | 12.5855 ± 0.0360 | 12.6323 ± 0.1654 |
+| Native build | 37.7709 ± 0.5599 | 37.8033 ± 0.7342 |
+| Integer runtime | 10.0966 ± 0.1340 | 10.2602 ± 0.2088 |
+
+Neither benchmark raised timing warnings. The last check doubling changed from 1.431 to 1.417 with peak RSS of 2,932,736 bytes on both builds. Both integer programs used 11,914 C bytes, 50,280 executable bytes and 1,490,944 peak resident bytes.
+
+Single monotonic wall times were 510.80 s for tagged verification, 484.39 s for candidate sanitizers, 441.50 s for candidate verification and 3.85 s for the combined benchmarks. Host load can affect each run. Each full suite emitted the same three existing probe.c warnings about redefining memcpy.
+
 ## 0.99.99 Streaming character iteration
 
 For [streaming character iteration](./history.html#09999--streaming-character-iteration), extract `git archive v0.99.98` under build/base and run `make verify` there. In the candidate checkout run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/base/build/arnie"`. Run `python3 -B tests/character_iteration_pair.py build/base/build/arnie build/arnie` and repeat with both bootstrap paths.
