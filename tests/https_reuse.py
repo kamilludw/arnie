@@ -98,6 +98,21 @@ def exercise(compiler, first, second):
     request(None, "replaced", error="Open")
     request(14, "last", ca="copy.pem")
 
+    for i, target in enumerate(("/one?q=1", "/two")):
+        source.extend([
+            f'    STAY HERE DATA_{i}, ERR_{i} = ioHttpsGet({first}, "{target}", "copy.pem", 3000)',
+            f'    WHAT IF THIS IS A DREAM ERR_{i} != NO CHANCE',
+            '        TALK TO THE HAND NEGATIVE',
+            '    I GUESS NOT',
+            f'        TALK TO THE HAND DATA_{i} == bytes.encode("ok")',
+        ])
+        output.append("AFFIRMATIVE\n")
+        expected.append(("GET", target, b"", None, None, None))
+        groups.append(14)
+    request(14, "reset", ca="copy.pem")
+    request(15, "big", ca="big.pem")
+    request(16, "big", ca="big.pem")
+
     path = root/"main.arn"
     path.write_text("\n".join(source)+"\n")
     subprocess.run([compiler, "fmt", path, "--check"], check=True)
@@ -110,6 +125,7 @@ def exercise(compiler, first, second):
     assert seen == expected, seen
     assert all(event.wait(2) for event in sessions), "open socket after exit"
     print(f"{len(seen)} requests, {len(sessions)} TLS handshakes, first nine used {len(set(ids[:9]))}")
+    assert len(set(ids[-6:-2])) == 1, ids[-6:-2]
     assert ids == groups, ids
 
 
@@ -130,6 +146,7 @@ basicConstraints = critical,CA:TRUE
                         "-subj", "/CN=test", "-config", "config", "-extensions", "tls",
                         "-out", name+".pem"], cwd=root, check=True)
     (root/"copy.pem").write_bytes((root/"ca.pem").read_bytes())
+    (root/"big.pem").write_bytes((root/"ca.pem").read_bytes().ljust(65537, b"\n"))
     context = ssl.SSLContext(ssl.PROTOCOL_TLS_SERVER)
     context.load_cert_chain(root/"ca.pem", root/"ca.key")
     server = http.server.ThreadingHTTPServer
