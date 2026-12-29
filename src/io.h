@@ -1,6 +1,7 @@
 // IR: io
 // Embedded after the language's generated IoError declaration.
 #include <signal.h>
+#include <sys/stat.h>
 typedef struct { String *r0; OptIoError r1; } IoResult;
 static int ioCount;
 #ifdef ARNIE_HTTP_THREADS
@@ -43,22 +44,43 @@ static IoResult ioRead(String *path) {
 #endif
         fopen(path->bytes,"rb");
     if (!file) return (IoResult){&ioEmpty,ioOpenError};
+    const size_t overhead = sizeof(String)+1;
+    const size_t limit = SIZE_MAX-overhead < INT64_MAX ? SIZE_MAX-overhead : INT64_MAX;
     size_t used = 0, capacity = 8192;
-    char *buffer = malloc(capacity);
-    if (!buffer) abort();
+    struct stat info;
+    int fd = fileno(file);
+    if (fd>=0 && !fstat(fd,&info) && S_ISREG(info.st_mode) &&
+        info.st_size>=0 && (uintmax_t)info.st_size<=limit)
+        capacity = (size_t)info.st_size;
+    String *data = takeSmall(overhead+capacity);
+    int reused = data != NULL;
+    if (!data) data = malloc(overhead+capacity);
+    if (!data) abort();
     for (;;) {
-        used += fread(buffer+used,1,capacity-used,file);
-        if (used < capacity) break;
-        if (capacity > SIZE_MAX/2) abort();
-        buffer = realloc(buffer,capacity *= 2);
-        if (!buffer) abort();
+        // The terminator slot doubles as a one-byte probe for more input.
+        size_t n = fread((char *)(data+1)+used,1,capacity-used+1,file);
+        used += n;
+        if (!n || ferror(file) || feof(file)) break;
+        if (used<=capacity) continue;
+        if (used>limit) abort();
+        capacity = used>limit/2 ? limit : 2*used;
+        data = realloc(data,overhead+capacity);
+        if (!data) abort();
     }
     int failed = ferror(file) || !feof(file);
     if (fclose(file)) failed = 1;
-    Part p = {buffer,used};
-    String *data = failed ? &ioEmpty : build_string(&p,1,0,0,0,0);
-    free(buffer);
-    return (IoResult){data,failed ? ioReadError : (OptIoError){0}};
+    if (failed) {
+        if (reused) dropSmall(data,overhead+capacity);
+        else free(data);
+        return (IoResult){&ioEmpty,ioReadError};
+    }
+    if (used>limit) abort();
+    if (used!=capacity) {
+        data = realloc(data,overhead+used);
+        if (!data) abort();
+    }
+    data = finish_string(data,(char *)(data+1),used,overhead+used,0,0,0,0);
+    return (IoResult){data,{0}};
 }
 
 static OptIoError ioSend(FILE *file, String *data, int close_file) {

@@ -148,6 +148,36 @@ static int same(String *a, String *b) {
 }
 
 // IR: concat
+// Register only a finished allocation. No ARC link may survive realloc.
+#ifdef ARNIE_ARC_STATS
+static String *finish_string(String *s, char *p, size_t length, size_t size,
+                             int line, int column, size_t start, size_t end) {
+#else
+#define finish_string(s,p,length,...) finish_bytes(s,p,length)
+static String *finish_bytes(String *s, char *p, size_t length) {
+#endif
+    p[length] = 0;
+    *s = (String){.refs=1,.bytes=p,.length=length};
+#ifdef ARNIE_ARC_STATS
+    s->line = line;
+    s->column = column;
+    s->start = start;
+    s->end = end;
+    s->size = size;
+    ARC_LOCK();
+    arc_bytes += size;
+    s->next = arc_head;
+    if (arc_head) arc_head->prev = s;
+    arc_head = s;
+    ARC_UNLOCK();
+#endif
+#if defined(ARNIE_ARC_STATS) || defined(main)
+    ++arc_live;
+    ++arc_allocations;
+#endif
+    return s;
+}
+
 #ifdef ARNIE_ARC_STATS
 #define build_string(parts,count,...) join_strings(parts,count,0,__VA_ARGS__)
 static String *join_strings(const Part *parts, size_t count, size_t capacity,
@@ -181,26 +211,7 @@ static String *join_strings(const Part *parts, size_t count, size_t capacity) {
         memcpy(p+offset,parts[i].bytes,n);
         offset += n;
     }
-    p[offset] = 0;
-    *s = (String){.refs=1,.bytes=p,.length=offset};
-#ifdef ARNIE_ARC_STATS
-    s->line = line;
-    s->column = column;
-    s->start = start;
-    s->end = end;
-    s->size = size;
-    ARC_LOCK();
-    arc_bytes += size;
-    s->next = arc_head;
-    if (arc_head) arc_head->prev = s;
-    arc_head = s;
-    ARC_UNLOCK();
-#endif
-#if defined(ARNIE_ARC_STATS) || defined(main)
-    ++arc_live;
-    ++arc_allocations;
-#endif
-    return s;
+    return finish_string(s,p,length,size,line,column,start,end);
 }
 
 #define concat(a,b,...) build_string(((Part[]){view(a),view(b)}),2,__VA_ARGS__)
