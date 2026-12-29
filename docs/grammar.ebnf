@@ -13,6 +13,7 @@
 (* Integer formatting uses the existing string.fromInt, interpolation and print syntax. *)
 (* Short string storage uses existing string and bytes calls. *)
 (* Unchanged text results use existing string and bytes calls. *)
+(* Shared collection reads use existing field selections, subscripts and qualified calls. *)
 (* Shared list reads use existing parameters, task bindings and subscripts. *)
 (* Stream cleanup uses existing calls, result bindings and returns. *)
 (* Table deletion and set union use existing qualified calls and assignments. *)

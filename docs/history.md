@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.106 · Shared field reads
+
+[Read a shared timetable](./guide.html#read-a-shared-timetable) on the mixed compiler and C bootstrap. Direct field subscripts, lengths and set membership can avoid a retain and release while the source remains live. Nested updates keep their protection and can still copy the collection. The [native compatibility proposal](./spec.html#release-candidate-one), task limits, purity, error checks, CLI, optional independent build and public IR are unchanged.
+
+Run `make`, `build/arnie run examples/tasks/timetable.arn`, `sh tests/milestones/0.99.106.sh "$PWD/build/arnie"`, `sh tests/milestones/0.99.16.sh "$PWD/build/arnie"` and `python3 -B tests/shared_fields.py build/arnie`. Repeat with build/bootstrap. See [worker counts and timings](./performance.html#099106-shared-field-reads).
+
 ## 0.99.105 · HTTPS connection reuse
 
 [Check two HTTPS paths](./guide.html#check-two-https-paths) with one verified connection when the peer allows it. This changes the native [compatibility proposal](./spec.html#release-candidate-one) in one observable respect. The mixed compiler and C bootstrap previously closed every ioHttpsGet and ioHttpsRequest exchange. A peer may now see up to eight consecutive main-thread reads on one connection, and the program may retain one idle socket. The call syntax, evaluation order, purity, error guards, ownership, response limits and optional independent build are unchanged.
