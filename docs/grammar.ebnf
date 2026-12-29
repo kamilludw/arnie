@@ -221,6 +221,7 @@ simple      = binding | assignment | callStatement
    task.snapshot(name) is an int expression.
    task.wait(name, expr) is an effectful bool? expression with an int delay. *)
 (* A named local becomes visible after its initializer until the enclosing DEDENT. *)
+(* The host selects the effective backlog. ioTcpListen keeps one port argument. *)
 (* ioTcpListen, ioTcpPort, ioTcpConnect, ioTcpAccept, ioTcpRead and ioTcpWrite
    use ordinary guarded two-result bindings. ioClose accepts socket handles.
    Restart uses another ioTcpListen call with the saved port. *)

@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.103 · Listener burst capacity
+
+[Queue an HTTP burst](./guide.html#queue-an-http-burst) before accepting requests. The mixed compiler and C bootstrap now request SOMAXCONN instead of 16 for loopback listeners. The operating system can still limit the queue, delay connections or reject them.
+
+The [native compatibility proposal](./spec.html#release-candidate-one) is unchanged. HTTP slot and accept limits, handler shutdown, ownership and port reuse retain their existing rules. The independent build retains its previous scope.
+
+Run `make`, `sh tests/milestones/0.99.103.sh "$PWD/build/arnie"`, `python3 -B tests/listener_burst.py build/arnie` and `build/arnie run examples/network/backlog.arn`. Repeat with build/bootstrap. See the [paired measurements](./performance.html#099103-listener-burst-capacity).
+
 ## 0.99.102 · File read memory usage
 
 [Measure a source file](./guide.html#measure-a-source-file) with `ioRead`. The native runtime now fills the result allocation directly. For a stable regular file with an accurate size hint, the runtime needs one allocation for the header, contents and trailing zero. Changing files and streams can still require reallocations. The whole input must fit in memory.
