@@ -84,13 +84,16 @@ IT'S SHOWTIME
     REPEAT S in ["a", "b", "a"]
         TALK TO THE HAND S
 """, b"1\n2\n3\n1\n7\n0\n7\n2\n4\n5\n-0.5\n1.5\nAFFIRMATIVE\nNEGATIVE\na\nb\na\n")
-    assert b" = list_append(v" not in code and b" = list_copy((List)" not in code
+    # Exclude the shared list_fill definition, which always calls list_copy.
+    assert b"List v" not in code and b" = list_append(v" not in code
+    assert b" = list_copy((List)" not in code.split(b"int main(void){")[1]
     for n in (16, 17, 128):
         result = f"{n * 6 + 2 * n * (n - 1)}\n".encode()
         code = run(total(", ".join(["N"] * n)), result)
         assert (b" = list_append(v" in code) == (n > 16)
     code = run(total(", ".join(["0"] * 512)), b"523264\n")
-    assert b"static const int64_t items" in code and b" = list_copy((List)" not in code
+    assert b"static const int64_t items" in code and b"List v" not in code
+    assert b" = list_copy((List)" not in code.split(b"int main(void){")[1]
 
     code = run("""IT'S SHOWTIME
     LIQUID METAL XS: [int] = []
