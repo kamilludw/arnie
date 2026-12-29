@@ -728,8 +728,8 @@ static Value arithmetic(Value a, char op, Value b, const char *start) {
 static bool asserting;
 typedef struct { int lo, hi; } SliceBounds;
 typedef struct { SliceBounds range; int text; } IterationSource;
-static Value parse_expr(int min, Type context, IterationSource *iteration);
-static Value expected_expr(int min, Type context) { return parse_expr(min,context,NULL); }
+static Value parse_expr(int min, Type context, IterationSource *iteration, bool read_only);
+static Value expected_expr(int min, Type context) { return parse_expr(min,context,NULL,false); }
 static Value expr(int min) { return expected_expr(min,VOID); }
 #include "records.h"
 static size_t literal(char *dst) {
@@ -1508,7 +1508,7 @@ static Value logical_chain(Value a, const char *op, int precedence) {
     return a;
 }
 
-static Value parse_expr(int min, Type context, IterationSource *iteration) {
+static Value parse_expr(int min, Type context, IterationSource *iteration, bool read_only) {
     if (++depth > MAX_EXPR_DEPTH) fail(8, "expression nesting exceeds bootstrap limit");
     spaces();
     char *start = cur;
@@ -1532,8 +1532,10 @@ static Value parse_expr(int min, Type context, IterationSource *iteration) {
         }
         a = read_field(a,s,member);
         // Sharing an outer container does not increment its fields' counts.
-        // Pin projected collections so child updates cannot see a sole owner.
+        // Immediate list reads finish before the enclosing owner is dropped.
+        // Keep the pin for updates so children cannot see a sole owner.
         Type field = a.type < 0 ? wrapped(a.type) : a.type;
+        if (field >= LIST && field < MAP && (read_only || *cur == '[')) continue;
         if (has_tasks && field >= LIST && field < CALLBACK) {
             ownership(a,true);
             temporary(a);
@@ -2151,7 +2153,7 @@ static void iteration(int indent, Span at, Handles handles) {
     if (first.type != VOID || item.type != VOID || !take("in"))
         fail(3,"expected one or two loop targets followed by in");
     IterationSource source = {0};
-    Value input = read_value(parse_expr(1,VOID,&source));
+    Value input = read_value(parse_expr(1,VOID,&source,false));
     SliceBounds range = source.range;
     if (input.type < LIST || input.type >= CALLBACK) diagnostic(10,input.at,none,"iteration requires a list, map or set");
     int base = count;

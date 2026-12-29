@@ -178,7 +178,7 @@ static Value list_builtin(Type context, char *start) {
     if (take(")")) builtin_arity(start,"missing built-in argument");
     if (fill) return list_fill_call(context,start);
     if (concat) return list_concat_call(context,start);
-    Value a = read_value(expected_expr(1,update ? context : VOID));
+    Value a = read_value(parse_expr(1,update ? context : VOID,NULL,!update));
     if (a.type < LIST || a.type >= MAP) diagnostic(10,a.at,none,"expected a list");
     Value v = {.type=update ? a.type : INT,.id=++temp};
     Value index = {0}, item = {0};
