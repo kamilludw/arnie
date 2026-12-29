@@ -6,7 +6,7 @@ typedef struct {
     int arity, id;
     Type contract;
     char method[64];
-    bool public, effect, uses_io, opens_handle, memo_candidate, nested;
+    bool public, effect, uses_io, opens_handle, memo_candidate, nested, small_leaf;
     int *callers, caller_count, caller_capacity;
     Type result, *results;
     int result_count, result_capacity;
@@ -712,6 +712,18 @@ static Function *property;
 static char **test_names;
 static int test_count, test_capacity;
 
+// A single short arithmetic return bounds both the frame and the work
+// below it. Exclude calls (including indirect ones), aggregates, indexing,
+// interpolation and member access. The ordinary body pass still checks it.
+static bool small_integer_return(Function *f) {
+    if (f->effect || f->result_count || f->result != INT || !f->arity || f->arity > 8)
+        return false;
+    for (int i=0; i<f->arity; i++) if (f->params[i].type != INT) return false;
+    if (!take("TAKE IT BACK")) return false;
+    size_t n = strspn(cur," ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_+-*/%");
+    return n <= 128 && !cur[n];
+}
+
 static void collect(void) {
     collect_records();
     if (has_interfaces) collect_interfaces();
@@ -738,7 +750,7 @@ static void collect(void) {
             }
             continue;
         }
-        Function *candidate = NULL;
+        Function *candidate = NULL, *leaf = NULL;
         bool bench = take("LET'S KICK SOME ICE");
         if (!bench && take("IT'S SHOWTIME")) {
             if (module) fail(9,"entry point in imported module");
@@ -757,6 +769,7 @@ static void collect(void) {
             signature(NULL);
             Function *f = &functions[function_count-1];
             Type t = f->result;
+            if (has_tasks && !cache_dir && !native_profile && !execution_trace) leaf = f;
             if (output && !has_listener && !native_profile && !execution_trace && !testing && !benchmarking &&
                 !f->effect && !f->arity && !f->result_count &&
                 (t == INT || t == BOOL || t == LIST+INT || t == INT_MAP+INT))
@@ -764,6 +777,10 @@ static void collect(void) {
         }
         end();
         if (level != 1) fail(2,"expected an indented block");
+        if (leaf && small_integer_return(leaf)) {
+            next_line();
+            leaf->small_leaf = level <= 0;
+        }
         while (level > 0) {
             if (candidate && take("REPEAT")) candidate->memo_candidate = true;
             next_line();

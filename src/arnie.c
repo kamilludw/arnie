@@ -2636,7 +2636,8 @@ static void emit_bodies(void) {
             caller_start = current->decl.start;
             prototype(current,true);
             emit(" {\n");
-            {
+            // Callback shapes are complete only after collecting every signature.
+            if (!current->small_leaf || callback_count) {
                 Span at = current->decl;
                 const char *message = has_tasks ? "task stack exhausted" : "stack exhausted";
                 emit("if (stackLow((uintptr_t)__builtin_frame_address(0))) { ");
