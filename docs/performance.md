@@ -30,6 +30,26 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.115 Diagnostic priority
+
+Run `make verify` at v0.99.114. Copy build/arnie and build/bootstrap into build/tag in the candidate tree. Run `make test-build-diagnostics`, `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Replay `sh tests/milestones/0.99.115.sh "$PWD/build/tag/arnie"` on the saved binaries. Both tagged drivers returned usage instead of E010, producing the expected RED line. The [candidate tests](./history.html#099115--diagnostic-priority) compare source errors, preserve disposable compiler links and inputs, interpose a recording cc and exercise corrected programs.
+
+On Darwin arm64 with Apple Clang 21, nine alternating mixed compiler pairs after warmup at 65eeeaa8 gave these medians ± MAD in milliseconds.
+
+| Workload | 0.99.114 | 0.99.115 |
+|---|---:|---:|
+| Check 500 | 1.9701 ± 0.0722 | 2.0766 ± 0.1163 |
+| Check 1,000 | 2.3841 ± 0.0991 | 2.3171 ± 0.0536 |
+| Check 2,000 | 2.9158 ± 0.0675 | 2.9115 ± 0.0185 |
+| Check 4,000 | 4.1787 ± 0.0629 | 4.1257 ± 0.1527 |
+| Format 4,000 | 12.2753 ± 0.0917 | 12.3739 ± 0.0829 |
+| Native build | 35.6071 ± 0.2511 | 35.6626 ± 0.1667 |
+| Integer runtime | 9.6043 ± 0.1365 | 9.7145 ± 0.2440 |
+
+Both outputs validated. No warning fired. The last check doubling changed from 1.433 to 1.417 and peak check RSS from 2,899,968 to 2,916,352 bytes. Runtime RSS stayed at 1,490,944 bytes. Both compilers occupied 2,297,432 bytes and produced 12,269 C bytes and a 50,280-byte executable. Runtime samples reached 20.4836 and 14.5142 ms respectively. These workloads omit error rendering and cannot establish the cost of the new flag.
+
+Tagged verification took 573.722 s. An initial sanitizer build stopped after 18.662 s because the independent host lacked the production JSON helpers. After isolating the renderer, clean independent compilation passed the ten frozen cases and the original 0.99.0 alias test. The complete sanitizer rerun took 638.333 s, optimized verification 575.706 s and paired benchmarking 2.383 s. All three completed suites passed 79 unit tests with three existing probe.c warnings about redefining memcpy. Profiles matched 360 programs on the tag, 361 on the candidate and 20 rejections on each. Single wall times include other host activity.
+
 ## 0.99.114 Independent diagnostics
 
 At v0.99.113 run `make verify` and save build/arnie and build/independent under build/tag in the candidate tree. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. The [replay](./history.html#099114--independent-diagnostics) translates each compiler's own roots. On the previous tag plain check succeeded but adding --json gave usage and status 2. Both production drivers now report zero divergences for `conformance --frozen build/independent` across ten cases. Run `python3 -B tests/independent_json.py build/arnie build/bootstrap build/independent` for escaped paths, imports, byte offsets, guard locations and unsupported input.
