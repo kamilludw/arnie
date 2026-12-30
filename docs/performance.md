@@ -30,6 +30,44 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.108 Zero-budget TCP reads
+
+For [immediate TCP reads](./history.html#099108--zero-budget-tcp-reads), run `make verify` at v0.99.107 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/tcp_immediate.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
+
+The unchanged test from ac66577a returned Timeout on both versions. The tagged runtime polled the idle socket, while the candidate tried one nonblocking receive. The separate ASan and UBSan probe counted calls from emitted C on loopback. Each cell gives clock_gettime, poll and recv counts in that order. Both drivers agreed. These are calls to library functions. The host can serve clock queries without entering the kernel.
+
+| One ioTcpRead | 0.99.107 | 0.99.108 |
+|---|---:|---:|
+| Idle connection | 3, 1, 0 | 0, 0, 1 |
+| Available byte, binary prefix or EOF | 2, 1, 1 | 0, 0, 1 |
+| Interrupted receive or lost readiness | 3, 1, 1 | 0, 0, 1 |
+| Receive failure | 2, 1, 1 | 0, 0, 1 |
+| Invalid argument or zero count | 0, 0, 0 | 0, 0, 0 |
+| Interrupted poll and receive at 5 ms deadline | 5, 2, 1 | 5, 2, 1 |
+| Retry after EAGAIN with maximum positive budget | 4, 2, 2 | 4, 2, 2 |
+
+The probe injects EINTR and EWOULDBLOCK on a readable socket and checks Timeout without consuming data. Injected ECONNRESET produces Read. It checks embedded zero bytes, the 65,536 byte limit, stale handles, unchanged descriptor mode and cleanup. A scripted monotonic clock verifies that the 5 ms budget shrinks across interruptions.
+
+On Darwin arm64 with Apple Clang 21 at 71ab880e, medians ± MAD below are milliseconds over nine alternating pairs after warmup. The first seven rows use the mixed compiler. The two extra release programs each make 100,000 idle reads on a single connection. Each run must report exactly 100000 timeouts, exit successfully and leave stderr empty. The timed programs use ordinary sockets without instrumentation.
+
+| Workload | 0.99.107 | 0.99.108 |
+|---|---:|---:|
+| Check 500 | 1.9424 ± 0.0858 | 1.9564 ± 0.0606 |
+| Check 1,000 | 2.2273 ± 0.0713 | 2.2737 ± 0.0591 |
+| Check 2,000 | 2.7472 ± 0.0586 | 2.8502 ± 0.0674 |
+| Check 4,000 | 3.9709 ± 0.1066 | 4.0443 ± 0.0778 |
+| Format 4,000 | 12.0051 ± 0.1263 | 12.0031 ± 0.2251 |
+| Native build | 35.8614 ± 0.2901 | 35.7034 ± 0.1461 |
+| Integer runtime | 9.6752 ± 0.1899 | 9.7316 ± 0.1913 |
+| Idle reads, mixed | 543.9276 ± 32.4370 | 19.8528 ± 1.0378 |
+| Idle reads, bootstrap | 1304.3302 ± 247.3685 | 39.9920 ± 19.7868 |
+
+The candidate finished sooner in all 18 idle pairs. These times include startup, connection setup and host scheduling. Tagged bootstrap runs ranged from 542.6550 to 1551.6987 ms and candidate runs from 19.0030 to 71.2078 ms. The variation limits comparisons between drivers. These results cover repeated idle probes only. On each driver the idle program grew from 35,002 to 35,136 generated C bytes and retained its 51,832 byte executable.
+
+No timing or memory warning fired. The final check doubling changed from 1.445 to 1.419. Both mixed drivers occupied 2,260,824 bytes. The integer programs kept 12,269 generated C bytes and 50,280 executable bytes. Peak check and runtime RSS stayed at 2,899,968 and 1,490,944 bytes respectively.
+
+Tagged verification took 3,955.67 s, candidate sanitizers 2,603.87 s and candidate verification 3,794.56 s. Interruptions on the host make elapsed suite costs difficult to compare. Two previous tagged attempts stopped in outbound HTTP and the 0.64.0 bootstrap response check after about 3,158 s and 1,679.17 s respectively. Both isolated retries passed unchanged in 1.41 s and 0.57 s. Each successful suite passed 78 unit tests and emitted three existing probe.c warnings about redefining memcpy. Profiles matched 353 programs on the tag, 354 on the candidate and 20 rejections on each. The standard benchmark took 2.10 s and extra comparisons took 27.64 s mixed and 33.25 s bootstrap.
+
 ## 0.99.107 Iteration over list literals
 
 For [direct literal iteration](./history.html#099107--iteration-over-list-literals), run `make verify` at v0.99.106 and save build/arnie and build/bootstrap under build/tag. On the candidate run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/literal_iteration_pair.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
