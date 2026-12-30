@@ -130,6 +130,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.111.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.111.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/bounded_append.py build/arnie
+	python3 -B tests/bounded_append.py build/bootstrap
+	build/arnie fmt examples/collections/fahrenheit.arn --check
+	build/arnie run examples/collections/fahrenheit.arn | cmp - tests/output/fahrenheit.txt
+	build/bootstrap run examples/collections/fahrenheit.arn | cmp - tests/output/fahrenheit.txt
 	sh tests/milestones/0.99.110.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.110.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/entropy.py build/arnie

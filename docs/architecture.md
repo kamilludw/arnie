@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Bounded list appends
+
+In src/arnie.c the native checker records the first logical row, index and captured list length or literal count for an iteration. A slice already has its checked snapshot length. The direct assignment path in src/list_expr.h keeps the item ID until the next logical line confirms the end of the body. Only a single direct append back to its first argument qualifies. Branches, extra statements, text cursors, maps, sets and condition loops retain normal growth.
+
+On the first turn, after the item expression, src/lists.h checks the projected length and byte size with list_fits. It skips hints over 64 MiB or when the count is at most one or no larger than the existing length. A shared, static, shifted or partially visible buffer stays on its existing path. A failed speculative allocation leaves the original list intact. A successful request for a fresh list allows direct writes at the loop index if the item does not read the target. Each write retains managed contents and advances both initialized and visible lengths. Other cases use list_push with its normal ownership and capacity checks. A later fault can leave some reserved space unused.
+
 ## Stream handle lookup
 
 In src/streams.h each live Stream belongs to both a newest-first list and a binary digital search tree. The list has a reverse link for constant-time removal and preserves scope cleanup and SQL queue order. The tree starts at ioRoot. Parallel HTTP handlers keep both roots thread-local and share the atomic serial counter.

@@ -30,6 +30,12 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.111 Bounded append loops
+
+Build v0.99.110 with `make verify` and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/bounded_append.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
+
+The unchanged [bounded append](./history.html#099111--bounded-append-loops) regression from ca889c4a checks the length and final value after converting 16 floats. Both drivers reduced output capacity changes from five to one, with zero explicit bytes copied on each version. The input fill contributes one more change. A separate 4,097-element probe counted zero calls to list_push after reservation and 4,097 when the probe forced a decline.
+
 ## 0.99.110 Entropy call overhead
 
 For [entropy reads](./history.html#099110--entropy-call-overhead), run `make verify` at v0.99.109 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/entropy.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.

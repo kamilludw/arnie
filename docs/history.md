@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.111 · Bounded append loops
+
+[Convert a list of temperatures](./guide.html#convert-a-list-of-temperatures) on the mixed compiler or C bootstrap. A single append per list item can reserve output once. Fresh output can skip repeated capacity checks. Shared storage, unproven counts, allocation failure and requests over 64 MiB can still take the ordinary growth path.
+
+The [native compatibility proposal](./spec.html#release-candidate-one), syntax, purity, explicit errors, ownership, evaluation order and snapshots are unchanged. Public IR and the optional independent build keep their existing behavior.
+
+Run `make`, `build/arnie run examples/collections/fahrenheit.arn`, `sh tests/milestones/0.99.111.sh "$PWD/build/arnie"` and `python3 -B tests/bounded_append.py build/arnie`. Repeat with build/bootstrap. See [growth counts and peak memory](./performance.html#099111-bounded-append-loops).
+
 ## 0.99.110 · Entropy call overhead
 
 [Count seeds](./guide.html#count-seeds) on the mixed compiler and C bootstrap. Each successful `random.entropy()` consumes a separate word from macOS. A thread can retain 31 unused words after a draw. A forked child discards them. A buffered success no longer implies a host call at that instant. A failed refill or unavailable fork protection yields NO CHANCE without a substitute.

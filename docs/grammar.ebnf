@@ -4,6 +4,7 @@
 (* Batched entropy uses the existing zero-argument random.entropy call. *)
 (* Stream handle lookup uses the existing integer arguments and effectful calls. *)
 (* Immediate TCP reads use the existing ioTcpRead call and guarded results. *)
+(* Bounded appends use ordinary list iteration, assignment and list.append. *)
 (* Direct literal iteration uses the existing REPEAT header and list expressions. *)
 (* Constant splitting uses the existing string.split call and literal syntax. *)
 (* string.lower and string.upper use the existing qualified call syntax. *)

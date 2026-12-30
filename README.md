@@ -11,6 +11,8 @@ IT'S SHOWTIME
 
 Arnie is experimental. The design targets a C17 bootstrap compiler, native executables, explicit effects and checked errors.
 
+[Convert a list of temperatures](docs/guide.md#convert-a-list-of-temperatures) with `build/arnie run examples/collections/fahrenheit.arn`. The native compilers can reserve the output once when each input produces one append.
+
 [Compare two readers](docs/guide.md#compare-two-readers) with `build/arnie run examples/streams/cursors.arn`. Each reader keeps its own position. Native handle lookup checks at most 64 stream IDs.
 
 [Check a connection without waiting](docs/guide.md#check-a-connection-without-waiting) with `build/arnie run examples/network/check_peer.arn`. A zero millisecond read can distinguish an idle peer from an orderly close.
@@ -203,7 +205,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.110.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.111.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
