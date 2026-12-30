@@ -574,7 +574,7 @@ static bool buffer_type(Type t) { return t == STR || t == BYTES; }
 static Type wrapped(Type t) { return -1-t; }
 // Only immutable locals and their projections outlive statement cleanup.
 enum { NO_OWNER, SCOPE_OWNER, INDEX_OWNER, PARAM_OWNER };
-typedef struct { Type type; int id; bool known, local_handle, consumes_target; unsigned char owner; int assertion_guard, update_slot; int64_t value; Span at; int fact, proofs; } Value;
+typedef struct { Type type; int id; bool known, local_handle; unsigned char owner; int append_item, assertion_guard, update_slot; int64_t value; Span at; int fact, proofs; } Value;
 // A positive flow is a one-based witness index, shared by nested snapshots.
 typedef int Flow;
 enum { UNKNOWN = 0, PRESENT = -1, CLEAR = -2, CHECKED = -3,
@@ -1849,7 +1849,9 @@ static void require_checked(Local *l) {
                   "unchecked error. Test against NO CHANCE or return it",NULL,NULL,NULL);
 }
 
-static void assign(void) {
+typedef struct { int target, result, item; Type type; } Push;
+
+static void assign(Push *push) {
     char *start = cur;
     if (has_queues && task_prefix() && take("close")) {
         emit("queueClose(&q%d);\n",queue_handle()->v.id);
@@ -1913,10 +1915,12 @@ static void assign(void) {
     if (l->error_origin) l->flow = REPLACED;
     else if (l->flow == PRESENT) l->flow = save_witness(span(start,strlen(s)),false);
     if (v.type != l->v.type) mismatch(10,v,l->v.type,l->v.at,"assignment changes type");
-    if (!v.consumes_target) {
-        ownership(v,true);
-        ownership(l->v,false);
+    if (v.append_item) {
+        *push = (Push){l->v.id,v.id,v.append_item,list_element(v.type)};
+        return;
     }
+    ownership(v,true);
+    ownership(l->v,false);
     l->v.local_handle = v.local_handle;
     emit("v%d = v%d;\n",l->v.id,v.id);
 }
@@ -1973,7 +1977,12 @@ static void join_handles(Handles h, bool include_entry) {
     if (h.slots) resize(h.slots,h.size,0,sizeof *h.slots);
 }
 
-typedef struct { int base, label; Handles handles; } Loop;
+typedef struct {
+    int base, label;
+    Handles handles;
+    int first_row, index, snapshot;
+    size_t items;
+} Loop;
 
 static void check_exit(int base) {
     for (int i=last_optional; i>=base; i=locals[i].previous_optional)
@@ -2230,6 +2239,12 @@ static void iteration(int indent, Span at, Handles handles) {
         iteration_binding(item,list_item(snapshot,slot),false);
     }
     end();
+    if (!source.text && input.type < MAP) {
+        exits.first_row = row;
+        exits.index = index.id;
+        exits.snapshot = snapshot.id;
+        exits.items = source.items;
+    }
     repeat_depth++;
     if (!suite(indent+1,&exits)) {
         merge_handles(handles);
@@ -2304,6 +2319,7 @@ static bool suite(int indent, Loop *loop_exit) {
     bool stopped = false;
     FieldWrite pending_write = {0};
     while (level >= indent) {
+        Push push = {0};
         FieldWrite previous = pending_write;
         pending_write = (FieldWrite){0};
         // Retain enclosing conditions until both arms have been checked.
@@ -2473,8 +2489,25 @@ static bool suite(int indent, Loop *loop_exit) {
             if (!interface_type(t)) fail(3,"expected interface");
             qualified(t,true);
         }
-        else if (isalpha((unsigned char)*cur)) assign();
+        else if (isalpha((unsigned char)*cur)) assign(&push);
         else fail(3,"unknown or unsupported statement");
+        if (push.item) {
+            // The first statement must also be the last. A nested suite
+            // cannot start on its enclosing loop's first logical line.
+            bool first = loop_exit && loop_exit->index && row == loop_exit->first_row;
+            end();
+            if (first && level < indent) {
+                emit("if (!v%d) v%d = list_reserve(v%d,",loop_exit->index,push.target,push.target);
+                if (loop_exit->items) emit("%zu",loop_exit->items);
+                else emit("v%d.length",loop_exit->snapshot);
+                emit(",sizeof v%d,%d);\n",push.item,push.type);
+            }
+            emit("List v%d = list_push(v%d,&v%d,sizeof v%d,%d);\n",
+                 push.result,push.target,push.item,push.item,push.type);
+            emit("v%d = v%d;\n",push.target,push.result);
+            drop_temporaries(0);
+            continue;
+        }
         drop_temporaries(0);
         end();
     }
