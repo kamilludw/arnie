@@ -114,8 +114,87 @@ int main(void) {
     run([exe], b"")
 
 
+def pushes():
+    path.write_text("""LEARN IT WELL CONVERT(XS: [float], FACTOR: float) [float]
+    LIQUID METAL OUT: [float] = []
+    REPEAT VALUE in XS
+        OUT = list.append(OUT, VALUE * FACTOR - 0.5)
+    TAKE IT BACK OUT
+
+IT'S SHOWTIME
+    STAY HERE RESULT = CONVERT(list.fill(4097, 3.0), 2.0)
+    TALK TO THE HAND list.length(RESULT)
+    TALK TO THE HAND RESULT[4096]
+""")
+    code = subprocess.check_output([compiler, "emit-c", path])
+    push = b"static inline List list_push(List a, void *item, size_t width, int type) {"
+    reserve = b"static List list_reserve(List a, int64_t count, size_t width, int type) {"
+    assert code.count(push) == code.count(reserve) == 1
+    code = code.replace(push, push + b" fputc(80,stderr);")
+    exe = path.with_suffix("")
+    for declined in (True, False):
+        unit = code.replace(reserve, reserve + b" return a;") if declined else code
+        subprocess.run(["cc", "-std=c17", "-fsanitize=address,undefined", "-fno-sanitize-recover=all",
+                        "-x", "c", "-", "-o", exe], input=unit, check=True)
+        p = subprocess.run([exe], capture_output=True, check=True, timeout=30)
+        assert p.stdout == b"4097\n5.5\n", p
+        assert p.stderr == (b"P"*4097 if declined else b""), (declined, len(p.stderr))
+
+
+def compare(compilers):
+    # A power of two crosses the previous geometric capacity by one item.
+    path.write_text("""LEARN IT WELL SCALE(XS: [float], RATE: float) [float]
+    LIQUID METAL YS: [float] = []
+    REPEAT X in XS
+        YS = list.append(YS, X * RATE + 1.0)
+    TAKE IT BACK YS
+
+IT'S SHOWTIME
+    STAY HERE XS = list.fill(524288, 2.0)
+    STAY HERE YS = SCALE(XS, 3.0)
+    LIQUID METAL TOTAL = 0.0
+    REPEAT Y in YS
+        TOTAL += Y
+    TALK TO THE HAND list.length(YS)
+    TALK TO THE HAND TOTAL
+""")
+    expected = b"524288\n3670016\n"
+    binaries = []
+    for i, driver in enumerate(compilers):
+        exe = path.with_name(f"scale{i}")
+        run([driver, "build", path, "-o", exe, "--release"], b"")
+        run([exe], expected)
+        binaries.append(exe)
+        code = subprocess.check_output([driver, "emit-c", path], text=True)
+        unit = meter + code.replace("int main(void){", "int program(void){") + r"""
+int main(void) {
+    int rc = program();
+    assert(!live);
+    printf("%zu %zu\n",requests,peak);
+    return rc;
+}
+"""
+        probe = path.with_name("probe")
+        subprocess.run(["cc", "-std=c17", "-O2", "-DARNIE_LIST_STATS", "-x", "c",
+                        "-", "-o", probe], input=unit, text=True, check=True)
+        p = subprocess.run([probe], capture_output=True, check=True, timeout=30)
+        assert p.stdout.startswith(expected), p
+        assert p.stderr == b"LIST copied_bytes=0 capacity_changes=%d\n" % (21 if not i else 2), p
+        print(driver, "C bytes", len(code), "executable", exe.stat().st_size, "RSS", rss([exe]),
+              "requests, peak", p.stdout[len(expected):].strip(), p.stderr.strip())
+    samples = [[], []]
+    for pair in range(9):
+        for i in (pair % 2, 1 - pair % 2):
+            samples[i].append(run([binaries[i]], expected))
+    before, after = map(stats, samples)
+    print("scale", before, after, "warning", slow(before, after))
+
+
 with tempfile.TemporaryDirectory() as folder:
     path = Path(folder) / "main.arn"
     compiler = sys.argv[-1]
     cases()
     boundaries()
+    pushes()
+    if len(sys.argv) == 3:
+        compare(sys.argv[1:])
