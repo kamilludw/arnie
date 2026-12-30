@@ -30,6 +30,28 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.113 Strict SQLite pools
+
+Run `make verify` at v0.99.112 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Replay `sh tests/milestones/0.99.113.sh "$PWD/build/arnie"` on each driver and its saved predecessor. Run `python3 -B tests/strict_pool.py build/arnie` and `python3 -B tests/sqlite_adapter.py build/arnie` on both candidate drivers.
+
+In the unchanged [strict pool](./history.html#099113--strict-sqlite-pools) regression from a20eade0, default leases accepted a misspelled column on this host and ioSqlOpenStrict rejected it. Both tagged drivers then gave E019 at 26:28. Both candidates rejected the typo on simultaneous leases and after re-checkout. The ASan and UBSan probe tested invalid CHECK and UPDATE expressions and a valid quoted identifier across 32 connections twice. Repeating a unique insert required rollback on release. Injecting failure on the second open or either quoting setting closed both databases and left the stream stack and index empty.
+
+On Darwin arm64 with Apple Clang 21 at 7884249a, the mixed compilers produced these median ± MAD times in milliseconds over nine alternating pairs after warmup.
+
+| Workload | 0.99.112 | 0.99.113 |
+|---|---:|---:|
+| Check 500 | 1.9395 ± 0.0822 | 1.9835 ± 0.1024 |
+| Check 1,000 | 2.2350 ± 0.0836 | 2.3231 ± 0.0704 |
+| Check 2,000 | 2.9860 ± 0.0935 | 2.9716 ± 0.1185 |
+| Check 4,000 | 4.2606 ± 0.1124 | 4.2221 ± 0.0658 |
+| Format 4,000 | 12.3539 ± 0.2743 | 12.0122 ± 0.0462 |
+| Native build | 36.6252 ± 0.3028 | 36.9262 ± 0.3052 |
+| Integer runtime | 9.7391 ± 0.0340 | 9.8164 ± 0.1844 |
+
+Both compilers passed output validation. No timing or memory warning fired. The final check doubling changed from 1.427 to 1.421. Both compilers occupied 2,260,920 bytes. The integer program retained 12,269 generated C bytes and a 50,280 byte executable. Peak check and runtime RSS stayed at 2,932,736 and 1,490,944 bytes respectively. The first timed integer runs took 20.3313 and 14.2777 ms. These workloads omit SQLite and give no estimate of pool creation or checkout latency.
+
+Tagged verification took 558.53 s, candidate sanitizers 535.46 s, optimized verification 442.94 s and paired benchmarks 2.15 s. These are single wall times subject to concurrent host activity. Each suite passed 79 unit tests with three existing probe.c warnings about redefining memcpy. Profiles matched 358 programs on the tag, 359 on the candidate and 20 rejections on each.
+
 ## 0.99.112 Bulk byte construction
 
 Run `make verify` at v0.99.111 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/from_ints.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
