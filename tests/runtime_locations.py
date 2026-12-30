@@ -14,6 +14,7 @@ cases = [
     ('bytes.at(bytes.encode("x"), N)', 1, "byte range out of bounds"),
     ('bytes.length(bytes.slice(bytes.encode("x"), N, 1))', -1, "byte range out of bounds"),
     ("bytes.length(bytes.fromInt(N))", 256, "byte range out of bounds"),
+    ("bytes.length(bytes.fromInts([0, N]))", 256, "byte range out of bounds"),
     ("[7][N]", -1, "list range out of bounds"),
     ("list.length([7][0..N])", 2, "list range out of bounds"),
     ("list.length(list.put([7], N, 9))", 1, "list range out of bounds"),
