@@ -19,8 +19,36 @@ static FILE *source, *output;
 static char *line, *path;
 static size_t cap;
 static char **command_args;
+static bool structured;
+static int error_code;
+static const char *error_message;
+
+// Inventory failures precede scanning, so use a point at the start of the input.
+int64_t driverField(int64_t i) {
+    if (i<12) return i==0 || i==1;
+    if (i==12) return error_code;
+    if (i==15) return 0;
+    if (i!=13 && i!=14) { fputs("null",stderr); return 0; }
+    fputc('"',stderr);
+    const char *s = i==13 ? path : error_message;
+    for (; *s; ++s) {
+        unsigned char c = *s;
+        if (c<32) fprintf(stderr,"\\u%04x",c);
+        else {
+            if (c=='"' || c=='\\') fputc('\\',stderr);
+            fputc(c,stderr);
+        }
+    }
+    fputc('"',stderr);
+    return 0;
+}
 
 static _Noreturn void fail(int code, const char *message) {
+    if (structured) {
+        error_code = code;
+        error_message = message;
+        exit(arnie_driver(2,(char *[]){"arnie","render",NULL}));
+    }
     fprintf(stderr,"%s: E%03d %s\n",path,code,message);
     exit(1);
 }
@@ -100,9 +128,9 @@ int64_t driverResolve(void) {
 }
 int64_t driverCheck(void) {
     bool dump = !strcmp(command_args[1],"ir") || !strcmp(command_args[1],"ir-opt");
-    char *args[3 + 2*MAX_FILES] = {command_args[0],"check-arnie"};
+    char *args[3 + 2*MAX_FILES] = {command_args[0],structured ? "check-json" : "check-arnie"};
     int result = arnie_tokens(graph_files(args,!dump),args);
-    if (result && dump) exit(result);
+    if (result && (dump || structured)) exit(result);
     return result;
 }
 
@@ -175,7 +203,6 @@ UNSUPPORTED(driverLayout)
 UNSUPPORTED(driverFlush)
 UNSUPPORTED(driverParity)
 UNSUPPORTED(driverConformance)
-int64_t driverField(int64_t i) { (void)i; return driverUsage(); }
 
 // Each translated root needs a fresh driver and input inventory. Stage both
 // outputs in one stream so a rejected driver cannot publish half a rebuild.
@@ -217,7 +244,8 @@ int main(int argc, char **argv) {
     if (argc<3) return driverUsage();
     if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
     const char *action = argv[1];
-    bool valid = argc==4 && !strcmp(action,"check") && !strcmp(argv[3],"--json");
+    structured = argc==4 && !strcmp(action,"check") && !strcmp(argv[3],"--json");
+    bool valid = structured;
     if (!strcmp(action,"run")) {
         arguments = argv + (argc==3 ? 2 : 3);
         valid = true;

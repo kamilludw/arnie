@@ -3,7 +3,7 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
     LIQUID METAL hosts: {string: string} = {}
     WHAT IF THIS IS A DREAM driver
         hosts = driverHosts()
-    WHAT IF THIS IS A DREAM checkImports(units) != 0 || resolveProject(units, NEGATIVE, hosts) != 0
+    WHAT IF THIS IS A DREAM checkImports(units) != 0 || resolveProject(units, NEGATIVE, hosts, units[0].structured) != 0
         TAKE IT BACK 1
     LIQUID METAL table = collectLayouts(units, builtinSignatures(AFFIRMATIVE), AFFIRMATIVE)
     WHAT IF THIS IS A DREAM table["@unsupported"] != NO CHANCE
@@ -123,10 +123,14 @@ TURN IT ON DO IT LEARN IT WELL project(units: [Unit], driver: bool) int
         STAY HERE c = Context(u = u, declarations = {}, result = result, effects = effects, hosts = hosts, table = table)
         STAY HERE next, done, _ = block(c, env, end + 2, 0)
         WHAT IF THIS IS A DREAM next < 0
-            STAY HERE _ = ioStderr(bytes.encode("{u.path}\n"))
+            WHAT IF THIS IS A DREAM !u.structured
+                STAY HERE _ = ioStderr(bytes.encode("{u.path}\n"))
             TAKE IT BACK 1
         WHAT IF THIS IS A DREAM !done && (k == "LEARN IT WELL" || k == "LET'S KICK SOME ICE")
             TAKE IT BACK reject(u, i + 1, "missing return")
+    # Give initializer errors priority over unused bindings in structured checks.
+    WHAT IF THIS IS A DREAM units[0].structured && resolveProject(units, NEGATIVE, hosts, NEGATIVE) != 0
+        TAKE IT BACK 1
     TAKE IT BACK projectEffects(units, bodies, table)
 
 # Seed only observed effects. Revisit callers until the call graph stabilises.
@@ -223,6 +227,10 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
         WHAT IF THIS IS A DREAM stop > pos + 1
             STAY HERE annotation = resultType(u, pos + 2, stop, c.table)
             WHAT IF THIS IS A DREAM (!compatible(t, annotation) && c.table["implements {t} {annotation}"] == NO CHANCE) || (list.length(outputs) > 1 && t != annotation)
+                WHAT IF THIS IS A DREAM u.structured
+                    STAY HERE at = coordinates(u.data, u.tokens[pos].start, u.tokens[pos].end)
+                    diagnostic(u.path, u.data, "E010", u.tokens[eq + 1].start, u.tokens[end - 1].end, "initializer does not match type", "\{{at}\}", jsonQuote(annotation), jsonQuote(t))
+                    TAKE IT BACK initial, -1
                 TAKE IT BACK initial, problem(u, eq + 1, end, "E010")
             t = annotation
         WHAT IF THIS IS A DREAM ident != "_"

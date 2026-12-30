@@ -1,5 +1,6 @@
 ## A parsed file in module discovery order.
 TURN IT ON WHAT'S IN THIS Unit
+    structured: bool
     owner: string
     path: string
     data: bytes
@@ -33,6 +34,14 @@ LEARN IT WELL location(u: Unit, i: int) string
     TAKE IT BACK "{u.index}:{u.tokens[i].start}"
 
 DO IT LEARN IT WELL reject(u: Unit, i: int, reason: string) int
+    WHAT IF THIS IS A DREAM u.structured
+        STAY HERE codes = {"unused binding": "E014", "unused import": "E014", "duplicate binding": "E009", "duplicate definition": "E009", "E009 duplicate member": "E009", "E017 recursive record": "E017", "E023 redundant effect": "E023", "expected PascalCase type": "E004", "expected PascalCase variant": "E004", "method mismatch": "E010"}
+        LIQUID METAL code = "E007"
+        STAY HERE specific = codes[reason]
+        WHAT IF THIS IS A DREAM specific != NO CHANCE
+            code = specific
+        diagnostic(u.path, u.data, code, u.tokens[i].start, u.tokens[i].end, reason, "", "null", "null")
+        TAKE IT BACK 1
     STAY HERE _ = ioStderr(bytes.encode("{u.path} at byte {u.tokens[i].start}: {reason} {lexeme(u, i)}\n"))
     TAKE IT BACK 1
 
@@ -75,7 +84,7 @@ LEARN IT WELL builtin(s: string, next: string) bool
     TAKE IT BACK s == "ioArgument" || s == "ioRead" || s == "ioWrite" || s == "ioStdout" || s == "ioStderr" || s == "ioStatus" || s == "ioReader" || s == "ioWriter" || s == "ioReadChunk" || s == "ioWriteChunk" || s == "ioClose"
 
 # Walk each suite with a stack of live declarations. Publication follows the initializer.
-DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: bool, hosts: {string: string}) ({string: int}, int)
+DO IT LEARN IT WELL resolveBody(u: Unit, deferUnused: bool, globals: {string: Symbol}, listing: bool, hosts: {string: string}) ({string: int}, int)
     LIQUID METAL live: [Binding] = []
     LIQUID METAL locals: {string: int} = {}
     LIQUID METAL reads: {string: int} = {}
@@ -98,7 +107,7 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
                 STAY HERE last = live[list.length(live) - 1]
                 WHAT IF THIS IS A DREAM last.depth <= depth
                     ABORT MISSION
-                WHAT IF THIS IS A DREAM reads[location(u, last.token)] == NO CHANCE
+                WHAT IF THIS IS A DREAM !deferUnused && reads[location(u, last.token)] == NO CHANCE
                     TAKE IT BACK imports, reject(u, last.token, "unused binding")
                 locals = map.delete(locals, last.name)
                 live = live[0..list.length(live) - 1]
@@ -198,9 +207,9 @@ DO IT LEARN IT WELL resolveBody(u: Unit, globals: {string: Symbol}, listing: boo
 
 ## Index all headers before resolving any bodies.
 TURN IT ON DO IT LEARN IT WELL resolve(units: [Unit]) int
-    TAKE IT BACK resolveProject(units, AFFIRMATIVE, {})
+    TAKE IT BACK resolveProject(units, AFFIRMATIVE, {}, NEGATIVE)
 
-DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}) int
+DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string: string}, deferUnused: bool) int
     LIQUID METAL globals: {string: Symbol} = {}
     LIQUID METAL unused: {string: string} = {}
     REPEAT u in units
@@ -242,13 +251,18 @@ DO IT LEARN IT WELL resolveProject(units: [Unit], listing: bool, hosts: {string:
             WHAT IF THIS IS A DREAM listing
                 TALK TO THE HAND "{fieldLabel} {loc} {s} {declared}"
     REPEAT u in units
-        STAY HERE used, result = resolveBody(u, globals, listing, hosts)
+        STAY HERE used, result = resolveBody(u, deferUnused, globals, listing, hosts)
         WHAT IF THIS IS A DREAM result != 0
             TAKE IT BACK result
         REPEAT key, count in used
             STAY HERE _ = count
             unused = map.delete(unused, key)
     REPEAT key, loc in unused
+        WHAT IF THIS IS A DREAM units[0].structured
+            REPEAT u in units
+                REPEAT i, token in u.tokens
+                    WHAT IF THIS IS A DREAM token.tag == "NAME" && location(u, i) == loc
+                        TAKE IT BACK reject(u, i, "unused import")
         STAY HERE _ = ioStderr(bytes.encode("unused import {key} at {loc}\n"))
         TAKE IT BACK 1
     TAKE IT BACK 0

@@ -1,3 +1,54 @@
+## Original bytes and diagnostic destination for scanning and parsing a file.
+TURN IT ON WHAT'S IN THIS Origin
+    path: string
+    data: bytes
+    structured: bool
+
+# Copy complete UTF-8 runs. Only ASCII controls, quotes and backslashes need escaping.
+LEARN IT WELL jsonQuote(text: string) string
+    STAY HERE data = bytes.encode(text)
+    STAY HERE hex = bytes.encode("0123456789abcdef")
+    LIQUID METAL result = "\""
+    LIQUID METAL start = 0
+    LIQUID METAL i = 0
+    REPEAT i <= bytes.length(data)
+        LIQUID METAL c = 0
+        WHAT IF THIS IS A DREAM i < bytes.length(data)
+            c = bytes.at(data, i)
+        WHAT IF THIS IS A DREAM c < 32 || c == 34 || c == 92
+            STAY HERE part = string.decode(bytes.slice(data, start, i))
+            WHAT IF THIS IS A DREAM part != NO CHANCE
+                result = "{result}{part}"
+            WHAT IF THIS IS A DREAM i == bytes.length(data)
+                ABORT MISSION
+            STAY HERE digit = string.decode(bytes.slice(hex, c % 16, c % 16 + 1))
+            WHAT IF THIS IS A DREAM digit != NO CHANCE
+                result = "{result}\\u00{c / 16}{digit}"
+            start = i + 1
+        i += 1
+    TAKE IT BACK "{result}\""
+
+LEARN IT WELL coordinates(data: bytes, start: int, end: int) string
+    LIQUID METAL row = 1
+    LIQUID METAL first = 0
+    LIQUID METAL i = 0
+    REPEAT i < start
+        WHAT IF THIS IS A DREAM bytes.at(data, i) == 10
+            row += 1
+            first = i + 1
+        i += 1
+    TAKE IT BACK "\"line\":{row},\"column\":{start - first + 1},\"start\":{start},\"end\":{end}"
+
+DO IT LEARN IT WELL diagnostic(file: string, data: bytes, code: string, start: int, end: int, message: string, related: string, want: string, actual: string) void
+    STAY HERE at = coordinates(data, start, end)
+    STAY HERE _ = ioStderr(bytes.encode("\{\"version\":2,\"code\":\"{code}\",\"file\":{jsonQuote(file)},{at},\"message\":{jsonQuote(message)},\"related\":[{related}],\"expected\":{want},\"received\":{actual},\"suggestion\":null\}\n"))
+    TAKE IT BACK
+
+## Report the first lexical or grammatical error at an original byte offset.
+TURN IT ON DO IT LEARN IT WELL syntaxError(origin: Origin, code: string, pos: int, message: string) int
+    diagnostic(origin.path, origin.data, code, pos, pos, message, "", "null", "null")
+    TAKE IT BACK 1
+
 ## Significant token with a half-open original byte span.
 TURN IT ON WHAT'S IN THIS Token
     tag: string
@@ -5,6 +56,7 @@ TURN IT ON WHAT'S IN THIS Token
     end: int
 
 WHAT'S IN THIS Cursor
+    structured: bool
     tokens: [Token]
     pos: int
     count: int
@@ -23,12 +75,12 @@ LEARN IT WELL tag(p: Cursor) string
 LEARN IT WELL advance(p: Cursor) Cursor
     WHAT IF THIS IS A DREAM p.problem != "" || tag(p) == "EOF"
         TAKE IT BACK p
-    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos + 1, count = p.count, problem = "", errors = p.errors)
+    TAKE IT BACK Cursor(structured = p.structured, dump = p.dump, tokens = p.tokens, pos = p.pos + 1, count = p.count, problem = "", errors = p.errors)
 
 LEARN IT WELL expected(p: Cursor, what: string) Cursor
     WHAT IF THIS IS A DREAM p.problem != ""
         TAKE IT BACK p
-    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = what, errors = p.errors)
+    TAKE IT BACK Cursor(structured = p.structured, dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = what, errors = p.errors)
 
 LEARN IT WELL need(p: Cursor, wanted: string) Cursor
     WHAT IF THIS IS A DREAM tag(p) != wanted
@@ -43,7 +95,7 @@ DO IT LEARN IT WELL node(start: Cursor, p: Cursor, kind: string) Cursor
     STAY HERE hi = p.tokens[p.pos - 1].end
     WHAT IF THIS IS A DREAM p.dump
         TALK TO THE HAND "{p.count} {kind} {lo} {hi} {start.count}"
-    TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
+    TAKE IT BACK Cursor(structured = p.structured, dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count + 1, problem = "", errors = p.errors)
 
 DO IT LEARN IT WELL name(p: Cursor) Cursor
     TAKE IT BACK node(p, need(p, "NAME"), "NAME")
@@ -302,15 +354,15 @@ DO IT LEARN IT WELL member(start: Cursor, context: string, depth: int) Cursor
 
 # Skip a damaged header and its indented body, leaving sibling tokens intact.
 DO IT LEARN IT WELL recover(p: Cursor) Cursor
-    WHAT IF THIS IS A DREAM p.problem == "" || p.errors >= 16
+    WHAT IF THIS IS A DREAM p.structured || p.problem == "" || p.errors >= 16
         TAKE IT BACK p
     STAY HERE offset = p.tokens[p.pos].start
     STAY HERE _ = ioStderr(bytes.encode("expected {p.problem} at byte {offset}\n"))
     STAY HERE errors = p.errors + 1
     # Keep the last error pending so all enclosing suites unwind.
     WHAT IF THIS IS A DREAM errors == 16
-        TAKE IT BACK Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = p.problem, errors = errors)
-    LIQUID METAL q = Cursor(dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = "", errors = errors)
+        TAKE IT BACK Cursor(structured = p.structured, dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = p.problem, errors = errors)
+    LIQUID METAL q = Cursor(structured = p.structured, dump = p.dump, tokens = p.tokens, pos = p.pos, count = p.count, problem = "", errors = errors)
     # A missing INDENT already points to the next logical line.
     WHAT IF THIS IS A DREAM p.problem == "INDENT"
         TAKE IT BACK q
@@ -370,8 +422,8 @@ DO IT LEARN IT WELL declaration(start: Cursor) Cursor
     TAKE IT BACK expected(p, "declaration")
 
 ## Validate and optionally print indexed syntax rows for one file ending in an EOF token.
-TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token], dump: bool) int
-    LIQUID METAL p = Cursor(dump = dump, tokens = tokens, pos = 0, count = 0, problem = "", errors = 0)
+TURN IT ON DO IT LEARN IT WELL parse(origin: Origin, tokens: [Token], dump: bool) int
+    LIQUID METAL p = Cursor(structured = origin.structured, dump = dump, tokens = tokens, pos = 0, count = 0, problem = "", errors = 0)
     REPEAT tag(p) == "I HAVE DETAILED FILES"
         STAY HERE start = p
         p = path(advance(p))
@@ -380,6 +432,8 @@ TURN IT ON DO IT LEARN IT WELL parse(tokens: [Token], dump: bool) int
         p = recover(declaration(p))
         WHAT IF THIS IS A DREAM tag(p) == "DEDENT"
             p = recover(expected(advance(p), "top-level declaration"))
+    WHAT IF THIS IS A DREAM origin.structured && p.problem != ""
+        TAKE IT BACK syntaxError(origin, "E003", tokens[p.pos].start, "expected {p.problem}")
     WHAT IF THIS IS A DREAM p.errors > 0
         TAKE IT BACK 1
     STAY HERE size = tokens[p.pos].end
