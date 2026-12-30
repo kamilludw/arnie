@@ -640,10 +640,13 @@ static void detect_host(const char *s, bool *host) {
 }
 
 static void collect_records(void) {
-    bool host = false;
+    bool host = false, append = false;
     next_line();
     while (level >= 0) {
         detect_host(cur,&host);
+        // The preamble precedes body checking and cache lookup. Scan all
+        // modules for the member spelling, independent of surrounding spaces.
+        if (!append && strstr(cur,"append")) append = true;
         if (!level && take("TRUST ME")) { has_interfaces = true; next_line(); continue; }
         bool enumeration = !level && take("WHAT THE HELL ARE YOU");
         if (level || (!enumeration && !take("WHAT'S IN THIS"))) { next_line(); continue; }
@@ -752,6 +755,9 @@ static void collect_records(void) {
             emit("static int list_managed(int);\n#define LIST_MANAGED list_managed\n");
             for (size_t i=0; i<sizeof chunks/sizeof *chunks; ++i) emit("%s",chunks[i]);
         }
+        if (has_lists && append) emit("%s",
+#include "../build/list_reserve.inc"
+        );
         if (has_lists && has_sort) emit("%s",
 #include "../build/order.inc"
         );
