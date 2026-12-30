@@ -281,13 +281,26 @@ DO IT LEARN IT WELL bindValues(c: Context, initial: {string: string}, i: int, en
         pos = stop + 1
     TAKE IT BACK env, 0
 
+# Recover the full call lazily from the error target in the same binding.
+LEARN IT WELL guardedCall(u: Unit, index: int) string
+    STAY HERE end = lineEnd(u, index)
+    STAY HERE eq = boundary(u, index, end, "=")
+    TAKE IT BACK coordinates(u.data, u.tokens[eq + 1].start, u.tokens[end - 1].end)
+
+DO IT LEARN IT WELL unchecked(u: Unit, index: int) int
+    WHAT IF THIS IS A DREAM u.structured
+        STAY HERE call = guardedCall(u, index)
+        diagnostic(u.path, u.data, "E020", u.tokens[index].start, u.tokens[index].end, "unchecked error", "\{{call}\}", "null", "null")
+        TAKE IT BACK -1
+    TAKE IT BACK problem(u, index, index + 1, "E020")
+
 DO IT LEARN IT WELL obligations(u: Unit, env: {string: string}, start: int) int
     REPEAT ident, prior in env
         STAY HERE _ = prior
         STAY HERE index = int.parse(lookup(env, "pending {ident}"))
         WHAT IF THIS IS A DREAM index != NO CHANCE
             WHAT IF THIS IS A DREAM index >= start
-                TAKE IT BACK problem(u, index, index + 1, "E020")
+                TAKE IT BACK unchecked(u, index)
     TAKE IT BACK 0
 
 DO IT LEARN IT WELL block(c: Context, initial: {string: string}, start: int, loop: int) (int, bool, {string: string})

@@ -218,6 +218,8 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
         REPEAT boundary(u, tail, eq, ",") < eq
             tail = boundary(u, tail, eq, ",") + 1
         guard = lexeme(u, tail)
+        WHAT IF THIS IS A DREAM u.structured
+            env = map.put(env, "origin {guard}", "{tail}")
     REPEAT output in outputs
         WHAT IF THIS IS A DREAM pos >= eq
             TAKE IT BACK initial, problem(u, eq + 1, end, "E021")
@@ -235,7 +237,7 @@ DO IT LEARN IT WELL projectBind(c: Context, initial: {string: string}, i: int, e
             t = annotation
         WHAT IF THIS IS A DREAM ident != "_"
             WHAT IF THIS IS A DREAM guard == "_"
-                TAKE IT BACK initial, problem(u, eq - 1, eq, "E020")
+                TAKE IT BACK initial, unchecked(u, eq - 1)
             env = install(env, ident, t)
             WHAT IF THIS IS A DREAM tokenKind(u, i - 1) == "LIQUID METAL"
                 env = map.put(env, "mutable {ident}", ident)
@@ -382,6 +384,13 @@ DO IT LEARN IT WELL projectExpr(c: Context, env: {string: string}, i: int, end: 
     STAY HERE ident = lexeme(u, i)
     STAY HERE guard = lookup(env, "guard {ident}")
     WHAT IF THIS IS A DREAM guard != "" && lookup(env, "fact {guard}") != "absent"
+        WHAT IF THIS IS A DREAM u.structured
+            STAY HERE index = int.parse(lookup(env, "origin {guard}"))
+            WHAT IF THIS IS A DREAM index != NO CHANCE
+                STAY HERE binding = coordinates(u.data, u.tokens[index].start, u.tokens[index].end)
+                STAY HERE call = guardedCall(u, index)
+                diagnostic(u.path, u.data, "E010", u.tokens[i].start, u.tokens[end - 1].end, "check the error before reading a result", "\{{binding}\},\{{call}\}", "null", "null")
+                TAKE IT BACK ""
         TAKE IT BACK mismatch(u, i, end, "E010")
     STAY HERE t = lookup(env, ident)
     WHAT IF THIS IS A DREAM t == ""
