@@ -2316,6 +2316,37 @@ static void enable_field_write(FieldWrite w) {
     enable_reuse(w.flag);
 }
 
+static void emit_push(Push push, int indent, Loop *loop_exit) {
+    // The first statement must also be the last. A nested suite
+    // cannot start on its enclosing loop's first logical line.
+    bool first = loop_exit && loop_exit->index && row == loop_exit->first_row;
+    end();
+    bool bounded = first && level < indent;
+    // With no other read of the destination, fresh output cannot
+    // acquire aliases between the first and last writes.
+    bool direct = bounded && assignment_reads == 1;
+    if (bounded) {
+        int i = loop_exit->index, dst = push.target;
+        emit("if (!v%d) {\n",i);
+        if (direct) emit("filling%d = !v%d.store;\n",i,dst);
+        emit("v%d = list_reserve(v%d,",dst,dst);
+        if (loop_exit->items) emit("%zu",loop_exit->items);
+        else emit("v%d.length",loop_exit->snapshot);
+        emit(",sizeof v%d,%d);\n",push.item,push.type);
+        if (direct) emit("if (!v%d.store) filling%d = 0;\n",dst,i);
+        emit("}\n");
+        if (direct) {
+            emit("if (filling%d) {\n",i);
+            emit("list_write(v%d.store,v%d,&v%d,sizeof v%d,%d);\n",dst,i,push.item,push.item,push.type);
+            emit("v%d.store->used = ++v%d.length;\n} else {\n",dst,dst);
+        }
+    }
+    emit("List v%d = list_push(v%d,&v%d,sizeof v%d,%d);\n",
+         push.result,push.target,push.item,push.item,push.type);
+    emit("v%d = v%d;\n",push.target,push.result);
+    if (direct) emit("}\n");
+}
+
 static bool suite(int indent, Loop *loop_exit) {
     if (indent > 128) fail(8,"block nesting exceeds bootstrap limit");
     if (level != indent) fail(2,"expected an indented block");
@@ -2496,34 +2527,7 @@ static bool suite(int indent, Loop *loop_exit) {
         else if (isalpha((unsigned char)*cur)) assign(&push);
         else fail(3,"unknown or unsupported statement");
         if (push.item) {
-            // The first statement must also be the last. A nested suite
-            // cannot start on its enclosing loop's first logical line.
-            bool first = loop_exit && loop_exit->index && row == loop_exit->first_row;
-            end();
-            bool bounded = first && level < indent;
-            // With no other read of the destination, fresh output cannot
-            // acquire aliases between the first and last writes.
-            bool direct = bounded && assignment_reads == 1;
-            if (bounded) {
-                int i = loop_exit->index, dst = push.target;
-                emit("if (!v%d) {\n",i);
-                if (direct) emit("filling%d = !v%d.store;\n",i,dst);
-                emit("v%d = list_reserve(v%d,",dst,dst);
-                if (loop_exit->items) emit("%zu",loop_exit->items);
-                else emit("v%d.length",loop_exit->snapshot);
-                emit(",sizeof v%d,%d);\n",push.item,push.type);
-                if (direct) emit("if (!v%d.store) filling%d = 0;\n",dst,i);
-                emit("}\n");
-                if (direct) {
-                    emit("if (filling%d) {\n",i);
-                    emit("list_write(v%d.store,v%d,&v%d,sizeof v%d,%d);\n",dst,i,push.item,push.item,push.type);
-                    emit("v%d.store->used = ++v%d.length;\n} else {\n",dst,dst);
-                }
-            }
-            emit("List v%d = list_push(v%d,&v%d,sizeof v%d,%d);\n",
-                 push.result,push.target,push.item,push.item,push.type);
-            emit("v%d = v%d;\n",push.target,push.result);
-            if (direct) emit("}\n");
+            emit_push(push,indent,loop_exit);
             drop_temporaries(0);
             continue;
         }
