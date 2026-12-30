@@ -42,7 +42,7 @@ static bool discovering;
 #include "process.h"
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE --check|--stdout | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json] | build FILE [-o PATH] | run FILE [-- ARG...] | emit-c FILE | scanner-ir FILE | driver-project-ir FILE | fmt FILE --check|--stdout | fmt-driver FILE | rebuild-c | --build-info\n",stderr);
     return 2;
 }
 
@@ -217,7 +217,7 @@ int main(int argc, char **argv) {
     if (argc<3) return driverUsage();
     if (!strcmp(argv[1],"emit-ir")) argv[1]="scanner-ir";
     const char *action = argv[1];
-    bool valid = false;
+    bool valid = argc==4 && !strcmp(action,"check") && !strcmp(argv[3],"--json");
     if (!strcmp(action,"run")) {
         arguments = argv + (argc==3 ? 2 : 3);
         valid = true;
