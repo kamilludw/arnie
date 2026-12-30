@@ -30,6 +30,30 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.114 Independent diagnostics
+
+At v0.99.113 run `make verify` and save build/arnie and build/independent under build/tag in the candidate tree. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. The [replay](./history.html#099114--independent-diagnostics) translates each compiler's own roots. On the previous tag plain check succeeded but adding --json gave usage and status 2. Both production drivers now report zero divergences for `conformance --frozen build/independent` across ten cases. Run `python3 -B tests/independent_json.py build/arnie build/bootstrap build/independent` for escaped paths, imports, byte offsets, guard locations and unsupported input.
+
+On Darwin arm64 with Apple Clang 21 at ca0ea6ee the standard mixed builds gave these median ± MAD times in milliseconds over nine alternating pairs after warmup.
+
+| Workload | 0.99.113 | 0.99.114 |
+|---|---:|---:|
+| Check 500 | 1.9553 ± 0.0656 | 1.8980 ± 0.0740 |
+| Check 1,000 | 2.2767 ± 0.0510 | 2.2699 ± 0.0772 |
+| Check 2,000 | 2.8944 ± 0.0614 | 2.8033 ± 0.0623 |
+| Check 4,000 | 4.2960 ± 0.0392 | 4.1817 ± 0.1462 |
+| Format 4,000 | 12.3382 ± 0.0845 | 12.1818 ± 0.1729 |
+| Native build | 35.9164 ± 0.1792 | 35.9905 ± 0.1612 |
+| Integer runtime | 9.6259 ± 0.0576 | 9.7593 ± 0.2364 |
+
+Both compilers validated outputs. No timing or memory warning fired. The first timed integer runs took 21.9321 and 14.7089 ms. The final check doubling changed from 1.484 to 1.492. Peak check RSS changed from 2,932,736 to 2,899,968 bytes. Runtime RSS remained 1,490,944 bytes. The mixed compiler grew from 2,260,920 to 2,297,432 bytes. The integer workload retained 12,269 generated C bytes and a 50,280-byte executable. These standard workloads omit independent checking.
+
+For a separate independent check, generate an entry with 1,000 pairs of indented lines `STAY HERE X0 = 0` and `STAY HERE _ = X0`, replacing 0 with each index through 999. Rotate tagged plain, candidate plain and candidate JSON checks once per round, warm up once and time nine rounds with process startup and output capture. Check for status 0, empty stderr and either silence or the exact JSON success line. Median times were 18.563, 18.864 and 24.957 ms respectively. With just the first pair they were 1.556, 1.516 and 1.498 ms. JSON mode repeats resolution to defer unused bindings. This probe omits error rendering and excludes multi-file projects.
+
+Tagged verification took about 479 s from log creation to the last write. Candidate sanitizers took 637.68 s, optimized verification 570.98 s and paired benchmarks 2.45 s. These single wall times include concurrent work. All three suites passed 79 unit tests with three existing probe.c warnings about redefining memcpy. Profiles matched 359 programs on the tag, 360 on the candidate and 20 rejections on each.
+
+The optional `make independent-check` stopped at the first roots.c comparison on both revisions. The 0.23.14 seed embeds older runtime fragments, including different reference count declarations. For a separate [offline rebuild](./guide.html#rebuild-the-independent-compiler), generate the first roots.c using the saved 0.99.113 independent compiler on the candidate sources. Link twice with the candidate host, regenerating roots.c after each link. Both stages reproduced all 1,630,662 bytes and passed the frozen suite. This narrower check leaves the historical seed mismatch unresolved.
+
 ## 0.99.113 Strict SQLite pools
 
 Run `make verify` at v0.99.112 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. Replay `sh tests/milestones/0.99.113.sh "$PWD/build/arnie"` on each driver and its saved predecessor. Run `python3 -B tests/strict_pool.py build/arnie` and `python3 -B tests/sqlite_adapter.py build/arnie` on both candidate drivers.

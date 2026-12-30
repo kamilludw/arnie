@@ -4845,7 +4845,7 @@ build/next rebuild-c > build/next.c
 cmp build/roots.c build/next.c
 ```
 
-For the full rehearsal, run `make independent-check` with the 0.23.14 commit in local Git history. It uses temporary directories and leaves the default mixed compiler in place. Keep roots.c, independent.c and src/native.h together to repeat just the C link offline. Regenerating C also needs the compiler's Arnie source tree. See [what the comparison covers](./architecture.html#independent-fixed-point).
+The full rehearsal, `make independent-check`, needs the 0.23.14 commit in local Git history. On 0.99.113 and 0.99.114 it stops at the first [comparison of runtime fragments](./performance.html#099114-independent-diagnostics). It uses temporary directories and leaves the default mixed compiler in place. Keep roots.c, independent.c and src/native.h together to repeat just the C link offline. Regenerating C also needs the compiler's Arnie source tree. See [what the comparison covers](./architecture.html#independent-fixed-point).
 
 ## Write a structured log
 
