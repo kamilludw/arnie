@@ -46,6 +46,22 @@ The unchanged regression in 6ac58a06 alternates the oldest and newest file reade
 
 Both drivers agreed. With SQL pools and TCP enabled, each stream grew from 160 to 184 bytes. After permuted removal, 512 requests sharing 40 low bits and 100,000 open and close cycles spaced by 2^40 IDs, the remaining owner and request used 320 and 368 bytes respectively. The probe tracks generated C allocations and confirms zero remain after cleanup. These counts measure lookup work and live storage. They exclude scheduling, SQL queue scans and elapsed I/O time.
 
+On Darwin arm64 with Apple Clang 21 at 70998849, the standard mixed compiler benchmark returned the following medians ± MAD in milliseconds over nine alternating pairs after warmup.
+
+| Workload | 0.99.108 | 0.99.109 |
+|---|---:|---:|
+| Check 500 | 2.0157 ± 0.0764 | 2.0002 ± 0.1073 |
+| Check 1,000 | 2.3115 ± 0.1051 | 2.2569 ± 0.0665 |
+| Check 2,000 | 2.8324 ± 0.1238 | 2.9188 ± 0.0825 |
+| Check 4,000 | 4.0954 ± 0.1027 | 4.1706 ± 0.0756 |
+| Format 4,000 | 12.0626 ± 0.2162 | 12.1258 ± 0.1754 |
+| Native build | 36.1262 ± 0.1104 | 36.4175 ± 0.2249 |
+| Integer runtime | 9.6310 ± 0.1014 | 9.6782 ± 0.1044 |
+
+No timing or memory warning fired. The first integer runs reached 20.4315 ms on the tag and 14.6133 ms on the candidate. This benchmark checks general workloads and does not time stream lookup. The last check doubling changed from 1.446 to 1.429. Both compilers occupied 2,260,824 bytes. The integer program kept 12,269 generated C bytes and a 50,280 byte executable. Peak check and runtime RSS stayed at 2,899,968 and 1,490,944 bytes respectively.
+
+Tagged verification took about 502 s by log timestamps. Candidate sanitizers took 622.43 s, verification 565.18 s and the benchmark 2.18 s. All three suites passed on the first attempt with three existing probe.c warnings about redefining memcpy. The tag passed 78 unit tests and 354 matching programs. Both candidate suites passed 79 unit tests and 355 matching programs. All matched 20 rejections.
+
 ## 0.99.108 Zero-budget TCP reads
 
 For [immediate TCP reads](./history.html#099108--zero-budget-tcp-reads), run `make verify` at v0.99.107 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/tcp_immediate.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
