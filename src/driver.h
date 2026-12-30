@@ -186,7 +186,7 @@ static void compile(void) {
 static bool report_jobs;
 
 int64_t driverUsage(void) {
-    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--debug|--release] [--manifest|--verify-manifest JSON] | build FILE [-o PATH] --profile | build FILE [-o PATH] --trace | explain FILE --cache DIR | vet FILE | doc FILE | lsp | migrate SOURCE [--output DIR] | compat OLD NEW | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | conformance --frozen COMPILER | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | provenance ROOT [--verify JSON] | --version | --build-info\n",stderr);
+    fputs("usage: arnie check FILE [--json|--stats] | bench FILE [--json] | test FILE [--json|--coverage|--deterministic] | test FILE --property NAME --seed INT | run FILE [-- ARG...] | build FILE [-o PATH] [--cache DIR|--rebuild DIR] [--jobs N [--stats]] [--debug|--release] [--manifest|--verify-manifest JSON] | build FILE [-o PATH] --json | build FILE [-o PATH] --profile | build FILE [-o PATH] --trace | explain FILE --cache DIR | vet FILE | doc FILE | lsp | migrate SOURCE [--output DIR] | compat OLD NEW | describe FILE | context FILE | tokens FILE | parse FILE | ir FILE | ir-opt FILE | emit-ir FILE | scanner-ir FILE | driver-project-ir FILE | typecheck FILE | parity COMPILER FILE... | conformance [COMPILER] | conformance --frozen COMPILER | check-arnie FILE | check-driver FILE | resolve FILE | layout FILE | emit-c FILE [--jobs N] | fmt FILE [--check|--stdout] | lock FILE | vendor FILE | upgrade FILE | new [DIR [NAME]] | provenance ROOT [--verify JSON] | --version | --build-info\n",stderr);
     return 2;
 }
 
@@ -564,12 +564,10 @@ int main(int argc, char **argv) {
     bool check = ir || (argc>=3 && !strcmp(argv[1],"check"));
     bool run = argc>=3 && !strcmp(argv[1],"run");
     bool build = argc>=3 && !strcmp(argv[1],"build");
-    native_profile = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
-                     !strcmp(argv[argc-1],"--profile");
-    execution_trace = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
-                      !strcmp(argv[argc-1],"--trace");
-    bool build_json = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
-                      !strcmp(argv[argc-1],"--json");
+    bool single_option = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o")));
+    native_profile = single_option && !strcmp(argv[argc-1],"--profile");
+    execution_trace = single_option && !strcmp(argv[argc-1],"--trace");
+    bool build_json = single_option && !strcmp(argv[argc-1],"--json");
     if (native_profile || execution_trace || build_json) argc--;
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     profiling = argc==4 && (show || !strcmp(argv[1],"driver-c")) && !strcmp(argv[3],"--profile");

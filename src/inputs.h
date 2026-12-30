@@ -1,5 +1,6 @@
 // Append directories in import order, sorting files within each one.
 #include <dirent.h>
+#include <fcntl.h>
 #include <sys/stat.h>
 #ifdef __APPLE__
 #include <mach-o/dyld.h>
@@ -134,42 +135,61 @@ static void validate_root(bool folder) {
     if (!entry) fail(7,"project root requires main.arn");
 }
 
-static bool same_input(const char *dest) {
-    struct stat a,b;
-    if (stat(dest,&b)) return errno != ENOENT;
+// A failed identity check must block the link just like an actual alias.
+static bool same_file(const struct stat *a, const struct stat *b) {
+    return a->st_dev == b->st_dev && a->st_ino == b->st_ino;
+}
+
+static const char *input_conflict(int fd, const char *name, const struct stat *dest) {
+    struct stat input;
+    if (fstatat(fd,name,&input,0)) return "invalid";
+    return same_file(&input,dest) ? "input" : NULL;
+}
+
+static const char *output_conflict(const char *dest) {
+    struct stat target;
+    if (stat(dest,&target)) return errno == ENOENT ? NULL : "invalid";
 #ifdef __APPLE__
     // Linking over any installed hard link would invalidate its package receipt.
+    struct stat compiler;
     uint32_t size = 0;
     _NSGetExecutablePath(NULL,&size);
     char *executable = malloc(size);
-    if (!executable) return true;
-    bool collision = _NSGetExecutablePath(executable,&size) || stat(executable,&a) ||
-                     (a.st_dev == b.st_dev && a.st_ino == b.st_ino);
+    if (!executable) return "invalid";
+    bool failed = _NSGetExecutablePath(executable,&size) || stat(executable,&compiler);
     free(executable);
-    if (collision) return true;
+    if (failed) return "invalid";
+    if (same_file(&compiler,&target)) return "compiler";
 #endif
+    const char *reason = NULL;
     // Guard omitted test sources without adding them to the production graph.
     if (manifests[0]) {
         DIR *d = opendir(modules[0].directory);
-        if (!d) return true;
+        if (!d) return "invalid";
         struct dirent *e;
         while ((errno = 0, e = readdir(d))) {
-            if (root_test(e->d_name) && (fstatat(dirfd(d),e->d_name,&a,0) ||
-                (a.st_dev == b.st_dev && a.st_ino == b.st_ino))) break;
+            if (!root_test(e->d_name)) continue;
+            reason = input_conflict(dirfd(d),e->d_name,&target);
+            if (reason) break;
         }
-        bool unsafe = e || errno;
+        if (!e && errno) reason = "invalid";
         closedir(d);
-        if (unsafe) return true;
+        if (reason) return reason;
     }
     // The lock also covers sources in packages with no reachable import.
     for (int i=1; i<=package_count; i++)
-        for (int j=0; j<packages[i].file_count; j++)
-            if (stat(packages[i].files[j],&a) ||
-                (a.st_dev == b.st_dev && a.st_ino == b.st_ino)) return true;
+        for (int j=0; j<packages[i].file_count; j++) {
+            reason = input_conflict(AT_FDCWD,packages[i].files[j],&target);
+            if (reason) return reason;
+        }
     for (int i=0; i<manifest_count; i++)
-        if (manifests[i] && (stat(manifests[i],&a) ||
-            (a.st_dev == b.st_dev && a.st_ino == b.st_ino))) return true;
-    for (int i=0; i<input_count; i++)
-        if (stat(inputs[i].file,&a) || (a.st_dev == b.st_dev && a.st_ino == b.st_ino)) return true;
-    return false;
+        if (manifests[i]) {
+            reason = input_conflict(AT_FDCWD,manifests[i],&target);
+            if (reason) return reason;
+        }
+    for (int i=0; i<input_count; i++) {
+        reason = input_conflict(AT_FDCWD,inputs[i].file,&target);
+        if (reason) return reason;
+    }
+    return NULL;
 }

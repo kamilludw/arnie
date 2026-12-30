@@ -29,8 +29,17 @@ int64_t driverPublish(void) {
 }
 
 int64_t driverDestination(void) {
-    if (!same_input(destination)) return 0;
-    fputs("invalid output path or same file as source\n",stderr);
+    const char *reason = output_conflict(destination);
+    if (!reason) return 0;
+    if (json) {
+        fputs("{\"version\":2,\"code\":\"InvalidOutput\",\"output\":",stderr);
+        if (utf8_length((const unsigned char *)destination,strlen(destination)) < 0)
+            fputs("null",stderr);
+        else quote(destination);
+        fputs(",\"reason\":",stderr);
+        quote(reason);
+        fputs(",\"suggestion\":\"Choose a separate output file.\"}\n",stderr);
+    } else fputs("invalid output path or same file as source\n",stderr);
     return 2;
 }
 
