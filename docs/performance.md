@@ -36,6 +36,26 @@ Build v0.99.110 with `make verify` and save build/arnie and build/bootstrap unde
 
 The unchanged [bounded append](./history.html#099111--bounded-append-loops) regression from ca889c4a checks the length and final value after converting 16 floats. Both drivers reduced output capacity changes from five to one, with zero explicit bytes copied on each version. The input fill contributes one more change. A separate 4,097-element probe counted zero calls to list_push after reservation and 4,097 when the probe forced a decline.
 
+At a52dc3d9 on Darwin arm64 with Apple Clang 21, the table gives milliseconds as median ± MAD over nine alternating pairs after warmup. The first seven rows use the mixed compiler. Each float program fills 524,288 inputs with 2.0, multiplies by 3.0, adds 1.0 and sums the result. Every timed execution must print 524288 and 3670016 with success and empty stderr.
+
+| Workload | 0.99.110 | 0.99.111 |
+|---|---:|---:|
+| Check 500 | 1.9755 ± 0.1066 | 1.9949 ± 0.0307 |
+| Check 1,000 | 2.3827 ± 0.0742 | 2.3825 ± 0.0751 |
+| Check 2,000 | 3.0257 ± 0.0691 | 2.9490 ± 0.0432 |
+| Check 4,000 | 4.1413 ± 0.0765 | 4.1194 ± 0.0735 |
+| Format 4,000 | 13.0141 ± 0.5851 | 13.0947 ± 0.5149 |
+| Native build | 36.3046 ± 0.1142 | 36.0971 ± 0.1797 |
+| Integer runtime | 9.7780 ± 0.1089 | 9.6441 ± 0.1640 |
+| Float conversion, mixed | 2.8237 ± 0.1474 | 2.7337 ± 0.0636 |
+| Float conversion, bootstrap | 2.5251 ± 0.1150 | 2.3389 ± 0.0578 |
+
+Both float programs changed from 20 output growths to one with zero explicit copied bytes. Total allocator requests fell from 21 to four, including the input and headers. Peak live requested bytes fell from 12,583,000 to 8,388,704 and peak RSS from 12,107,776 to 9,912,320. The meter treats realloc as a replacement and excludes allocator overhead and internal moves. The power-of-two size crosses a geometric growth threshold by one element. Other counts can save less space, and a later failure can leave reserved slots unused. Timings include startup and summation. The mixed samples overlap. Generated C grew from 20,424 to 21,463 bytes and each executable from 51,096 to 51,144 bytes.
+
+No timing or memory warning fired. The first timed integer runs took 20.3229 and 14.3748 ms. The last check doubling changed from 1.369 to 1.397. Compiler bytes rose from 2,260,824 to 2,260,888 and peak check RSS from 2,899,968 to 2,932,736 bytes. The integer program retained 12,269 generated C bytes, 50,280 executable bytes and 1,490,944 bytes peak RSS.
+
+Tagged verification took 500.24 s. The first sanitizer run stopped after 382.72 s at the generated C size limit for structural equality. Omitting the unused reservation helper restored the existing budget. Sanitizers then passed in 636.97 s, verification in 575.15 s and the standard benchmark in 2.18 s. Extra probes and pairs took 4.41 s mixed and 2.03 s bootstrap. Each successful suite passed 79 unit tests and emitted three existing probe.c warnings about redefining memcpy. Profiles matched 356 programs on the tag, 357 on the candidate and 20 rejections on each.
+
 ## 0.99.110 Entropy call overhead
 
 For [entropy reads](./history.html#099110--entropy-call-overhead), run `make verify` at v0.99.109 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/entropy.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
