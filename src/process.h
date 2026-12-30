@@ -31,6 +31,7 @@ int64_t driverPublish(void) {
 int64_t driverDestination(void) {
     const char *reason = output_conflict(destination);
     if (!reason) return 0;
+#ifdef ARNIE_BUILD_JSON
     if (json) {
         fputs("{\"version\":2,\"code\":\"InvalidOutput\",\"output\":",stderr);
         if (utf8_length((const unsigned char *)destination,strlen(destination)) < 0)
@@ -39,7 +40,10 @@ int64_t driverDestination(void) {
         fputs(",\"reason\":",stderr);
         quote(reason);
         fputs(",\"suggestion\":\"Choose a separate output file.\"}\n",stderr);
-    } else fputs("invalid output path or same file as source\n",stderr);
+        return 2;
+    }
+#endif
+    fputs("invalid output path or same file as source\n",stderr);
     return 2;
 }
 

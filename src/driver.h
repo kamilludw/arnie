@@ -182,7 +182,9 @@ static void compile(void) {
     free(line);
 }
 
+#define ARNIE_BUILD_JSON
 #include "process.h"
+#undef ARNIE_BUILD_JSON
 static bool report_jobs;
 
 int64_t driverUsage(void) {
