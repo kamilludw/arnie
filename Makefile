@@ -130,6 +130,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.108.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.108.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/tcp_immediate.py build/arnie
+	python3 -B tests/tcp_immediate.py build/bootstrap
+	build/arnie fmt examples/network/check_peer.arn --check
+	build/arnie run examples/network/check_peer.arn | cmp - tests/output/check_peer.txt
+	build/bootstrap run examples/network/check_peer.arn | cmp - tests/output/check_peer.txt
 	sh tests/milestones/0.99.107.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.107.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/literal_iteration.py build/arnie

@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.108 · Zero-budget TCP reads
+
+[Check a connection without waiting](./guide.html#check-a-connection-without-waiting) on the mixed compiler and C bootstrap. For a valid request of 1 through 65,536 bytes with a zero millisecond budget, ioTcpRead tries one receive directly. Idle and interrupted reads yield Timeout. An orderly close returns empty bytes once all data has been read. Positive budgets keep one deadline across retries.
+
+The [native compatibility proposal](./spec.html#release-candidate-one), syntax, effect checks, guarded errors and handle ownership are unchanged. The independent compiler and public IR still omit TCP.
+
+Run `make`, `build/arnie run examples/network/check_peer.arn`, `sh tests/milestones/0.99.108.sh "$PWD/build/arnie"` and `python3 -B tests/tcp_immediate.py build/arnie`. Repeat with build/bootstrap. See [call counts and paired measurements](./performance.html#099108-zero-budget-tcp-reads).
+
 ## 0.99.107 · Iteration over list literals
 
 [Announce platform stops](./guide.html#announce-platform-stops) on the mixed compiler and C bootstrap. Direct loops over scalar constants can use static arrays. Small computed scalar lists and plain string literals can use up to 16 slots per loop and 64 per declaration. Larger computed lists and dynamic collections keep ordinary list storage. Every element still evaluates once in order before the body, including on early exit.

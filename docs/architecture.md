@@ -1005,7 +1005,7 @@ The shared TCP runtime in src/tcp.h passes the SDK constant SOMAXCONN to listen.
 
 ioTcpListen sets SO_REUSEADDR before bind so that completed connections in TIME_WAIT permit restart. It leaves SO_REUSEPORT disabled to keep active binds exclusive. Option, bind and listen failures close the new descriptor and return Open before stream registration.
 
-Sockets use nonblocking mode and close-on-exec. Each timed operation computes a monotonic deadline and polls for readiness, recomputing the remaining wait after interruptions. Connect checks SO_ERROR. Send suppresses SIGPIPE per operation. Reads use one 64 KiB stack buffer and copy only the received bytes into owned storage. A successful write returns after the first positive send.
+Sockets use nonblocking mode and close-on-exec. For a valid nonempty ioTcpRead with a zero budget, src/tcp.h calls recv directly on the nonblocking descriptor. It skips clock_gettime and poll. EINTR, EAGAIN and EWOULDBLOCK exhaust that attempt. Positive budgets use tcpWait with a monotonic deadline, recomputing the remaining wait after interruptions. Connect checks SO_ERROR. Send suppresses SIGPIPE per operation. Reads use one 64 KiB stack buffer and copy only the received bytes into owned storage. A successful write returns after the first positive send.
 
 ## URL references
 

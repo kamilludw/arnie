@@ -262,7 +262,7 @@ Run `build/arnie run examples/functions/multiline.arn` to print 70. Preview the 
 
 ## Rehearse an upgrade and rollback
 
-On Apple silicon running macOS 15 or newer, try the 0.99.107 compiler with this smoke test from examples/distribution/recovery.arn.
+On Apple silicon running macOS 15 or newer, try the 0.99.108 compiler with this smoke test from examples/distribution/recovery.arn.
 
 ```text
 IT'S SHOWTIME
@@ -275,12 +275,12 @@ From the trusted candidate checkout, use a fresh directory for the previous tag.
 make
 build/arnie run examples/distribution/recovery.arn
 previous=$(mktemp -d)
-git archive v0.99.106 | tar -xf - -C "$previous"
+git archive v0.99.107 | tar -xf - -C "$previous"
 python3 tests/recovery.py "$previous"
 python3 tests/candidate.py "$previous/build/arnie" build/arnie
 ```
 
-Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.107, installs 0.99.106 and checks that an install over the occupied name fails. It then removes 0.99.106, installs 0.99.107, checks that the compiler refuses to overwrite itself and restores 0.99.106. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
+Expect `Ready`, two passing package rows and nine passing project rows. The package test checks the tar.gz and ZIP checksums and uses a private temporary home for each format. It installs and removes 0.99.108, installs 0.99.107 and checks that an install over the occupied name fails. It then removes 0.99.107, installs 0.99.108, checks that the compiler refuses to overwrite itself and restores 0.99.107. Every installed version builds and runs the same program. The project checks also need loopback sockets. Delete the disposable previous source tree when finished.
 
 For an actual [native installation](#install-a-native-package), keep both extracted packages and the original private bin directory. Stop builds first. Run the old manager's `remove` before the new manager's `install`. For rollback, remove the new link with its manager and reinstall with the old manager. If installation failed and the bin entry is absent, reinstall the old package directly. If a receipt check fails, stop and inspect the paths. Verify `arnie --version` and run the smoke test after each switch. This procedure only switches the compiler. Back up project files and data separately.
 
@@ -333,16 +333,16 @@ The program prints 14. A compiler that evaluates strictly left to right would pr
 
 ## Verify a release rebuild
 
-Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.107). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
+Use the **Source code (tar.gz)** for the exact tag and the matching provenance JSON from the same [release](https://github.com/kamilludw/arnie/releases/tag/v0.99.108). Check that you trust the source and report before running any command. The build executes the supplied Makefile, generators and compilers. A matching report alone cannot establish who produced them.
 
-Save the archive as arnie-0.99.107.tar.gz alongside provenance-0.99.107.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
+Save the archive as arnie-0.99.108.tar.gz alongside provenance-0.99.108.json in a fresh directory. Use the same Apple Clang, SDK and target as the publisher on macOS ARM64.
 
 ```sh
 mkdir source
-tar -xzf arnie-0.99.107.tar.gz --strip-components=1 -C source
+tar -xzf arnie-0.99.108.tar.gz --strip-components=1 -C source
 cd source
 make
-build/arnie provenance . --verify ../provenance-0.99.107.json
+build/arnie provenance . --verify ../provenance-0.99.108.json
 ```
 
 Success is silent. The command builds again in a fresh directory and checks the exact bytes of both compilers and the generated scanner and driver C. An input mismatch can indicate a different release. An artifact mismatch can also reflect a different linker or SDK. Recompression and the extracted directory name do not matter.
@@ -350,8 +350,8 @@ Success is silent. The command builds again in a fresh directory and checks the 
 To **generate** the release attachment, use the same extraction and make steps in a new directory. Run these commands from source before attaching the JSON separately to the matching release. Keep the original downloaded report separate when reproducing a published build.
 
 ```sh
-build/arnie provenance . > ../provenance-0.99.107.json
-build/arnie provenance . --verify ../provenance-0.99.107.json
+build/arnie provenance . > ../provenance-0.99.108.json
+build/arnie provenance . --verify ../provenance-0.99.108.json
 ```
 
 With 0.97.0 or later, try this from the source root to distinguish malformed input from a mismatch.
@@ -363,7 +363,7 @@ build/arnie provenance . --verify build/invalid-report.json
 
 The verifier rejects the invalid number with status 2 before rebuilding. Replacing `NaN` with `2` gives a valid JSON object with a mismatched schema and status 1.
 
-For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.107.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
+For a quick syntax check, run `build/arnie run examples/distribution/release_report.arn -- "$(cat ../provenance-0.99.108.json)"`. This example prints AFFIRMATIVE for any valid JSON value. Use `provenance . --verify` to compare the rebuild.
 
 ```text
 IT'S SHOWTIME
@@ -4218,7 +4218,7 @@ Loopback servers accept GET, HEAD, POST, PUT, PATCH, DELETE and OPTIONS. Allow u
 
 The HTTP client supports loopback HTTP/1.1 GET only. Keep the target within 4,096 bytes and response headers within 8,192 bytes. Simple chunked responses are supported without extensions or trailers. A deadline covers the whole exchange after connecting. Cancellation takes effect between calls.
 
-TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. A restart cannot reserve a port between close and rebind. Handle Open if another listener gets there first. Budget each call separately and bound any retry loop. Adding TCP requires a Timeout arm in every IoError match without a fallback.
+TCP is synchronous and limited to 127.0.0.1 in the native mixed compiler and bootstrap. There is no name resolution, TLS or remote access. A restart cannot reserve a port between close and rebind. Handle Open if another listener gets there first. Budget each call separately and bound any retry loop. Request 0 through 65,536 bytes. A [zero millisecond read](#check-a-connection-without-waiting) makes at most one receive attempt. Adding TCP requires a Timeout arm in every IoError match without a fallback.
 
 Task tracing is opt-in for native programs built by the mixed compiler or bootstrap. It writes synchronously to stderr and can change scheduling. Drain redirected output while the program runs. A crash can leave an incomplete trace.
 
@@ -5405,6 +5405,39 @@ IT'S SHOWTIME
 ```
 
 Choose a constant count from 1 to 32. DOUBLE is a pure function in this module. Give each success or failure a separate variant so that only the success arm has a doubled value. The list keeps the original order, even if the last call finishes first. Items may contain strings, bytes and other reference-counted data. Outcomes must still need no reference counting.
+
+## Check a connection without waiting
+
+Run `build/arnie run examples/network/check_peer.arn`. The client stays connected without sending a byte, so the server prints `waiting`. The final argument to `ioTcpRead` gives the wait budget in milliseconds.
+
+```text
+DO IT LEARN IT WELL CHECK_PEER() string
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK "listen failed"
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK "port unavailable"
+    STAY HERE _, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK "connect failed"
+    STAY HERE PEER, ACCEPT = ioTcpAccept(SERVER, 2000)
+    WHAT IF THIS IS A DREAM ACCEPT != NO CHANCE
+        TAKE IT BACK "accept failed"
+    STAY HERE DATA, ISSUE = ioTcpRead(PEER, 1, 0)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        WHAT IF THIS IS A DREAM ISSUE == IoError.Timeout
+            TAKE IT BACK "waiting"
+        TAKE IT BACK "read failed"
+    WHAT IF THIS IS A DREAM bytes.length(DATA) == 0
+        TAKE IT BACK "closed"
+    TAKE IT BACK "received"
+
+IT'S SHOWTIME
+    TALK TO THE HAND CHECK_PEER()
+```
+
+Request at least one byte to detect an orderly close. A successful empty result then means end of stream. With zero time to wait, an idle or interrupted read returns `IoError.Timeout`. You can do other work and try again while the handle remains open. This function releases all three handles on return.
 
 ## Echo a byte over loopback
 

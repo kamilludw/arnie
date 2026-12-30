@@ -1,0 +1,24 @@
+DO IT LEARN IT WELL CHECK_PEER() string
+    STAY HERE SERVER, OPEN = ioTcpListen(0)
+    WHAT IF THIS IS A DREAM OPEN != NO CHANCE
+        TAKE IT BACK "listen failed"
+    STAY HERE PORT, QUERY = ioTcpPort(SERVER)
+    WHAT IF THIS IS A DREAM QUERY != NO CHANCE
+        TAKE IT BACK "port unavailable"
+    STAY HERE _, CONNECT = ioTcpConnect(PORT, 2000)
+    WHAT IF THIS IS A DREAM CONNECT != NO CHANCE
+        TAKE IT BACK "connect failed"
+    STAY HERE PEER, ACCEPT = ioTcpAccept(SERVER, 2000)
+    WHAT IF THIS IS A DREAM ACCEPT != NO CHANCE
+        TAKE IT BACK "accept failed"
+    STAY HERE DATA, ISSUE = ioTcpRead(PEER, 1, 0)
+    WHAT IF THIS IS A DREAM ISSUE != NO CHANCE
+        WHAT IF THIS IS A DREAM ISSUE == IoError.Timeout
+            TAKE IT BACK "waiting"
+        TAKE IT BACK "read failed"
+    WHAT IF THIS IS A DREAM bytes.length(DATA) == 0
+        TAKE IT BACK "closed"
+    TAKE IT BACK "received"
+
+IT'S SHOWTIME
+    TALK TO THE HAND CHECK_PEER()
