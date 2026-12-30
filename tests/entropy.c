@@ -27,6 +27,11 @@ static int source(void *out, size_t n) {
     }
     return 0;
 }
+static int refuse;
+static int install(void (*prepare)(void), void (*parent)(void), void (*child)(void)) {
+    return refuse ? -1 : pthread_atfork(prepare,parent,child);
+}
+#define pthread_atfork install
 #define getentropy source
 #define main program
 #include "main.c"
@@ -55,8 +60,20 @@ static void *interrupted(void *arg) {
 }
 
 int main(void) {
-    expect(0);
+    // Keep the failed once-initialization isolated from the other checks.
     pid_t pid = fork();
+    assert(pid >= 0);
+    if (!pid) {
+        refuse = 1;
+        assert(!random_entropy().present && !calls);
+        assert(!random_entropy().present && !calls);
+        _exit(0);
+    }
+    int status;
+    assert(waitpid(pid,&status,0) == pid && WIFEXITED(status) && !WEXITSTATUS(status));
+
+    expect(0);
+    pid = fork();
     assert(pid >= 0);
     if (!pid) {
         next = 100;
@@ -68,7 +85,6 @@ int main(void) {
         assert(calls == 3);
         _exit(0);
     }
-    int status;
     assert(waitpid(pid,&status,0) == pid && WIFEXITED(status) && !WEXITSTATUS(status));
     for (int i=1; i<64; i++) {
         expect(i);
