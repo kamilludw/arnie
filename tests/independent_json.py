@@ -77,3 +77,20 @@ with tempfile.TemporaryDirectory() as tmp:
     error = json.loads(run(independent, "check", file, "--json", status=1))
     assert (error["file"], error["code"], error["start"], error["end"]) == (
         str(helper), "E007", start, start + 7), error
+
+    guarded = b"""WHAT THE HELL ARE YOU FAULT
+    EMPTY
+
+LEARN IT WELL READ() (int, FAULT?)
+    TAKE IT BACK 42, NO CHANCE
+
+IT'S SHOWTIME
+    STAY HERE ANSWER, ERR = READ()
+"""
+    for suffix, code in [(b"    TALK TO THE HAND ANSWER\n", "E010"),
+                         (b"", "E020")]:
+        file.write_bytes(guarded + suffix)
+        native = json.loads(run(mixed, "check", file, "--json", status=1))
+        assert native["code"] == code and native["related"], native
+        observed = reject(file, code, native["start"], native["end"])
+        assert observed["related"] == native["related"], observed
