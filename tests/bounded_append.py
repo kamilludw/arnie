@@ -76,6 +76,29 @@ def cases():
         assert p.returncode == 1 and not p.stdout and error in p.stderr, p
 
 
+def imported():
+    lib = path.parent / "CONVERT"
+    lib.mkdir()
+    (lib / "apply.arn").write_text("""## Copy each number.
+TURN IT ON LEARN IT WELL COPY(XS: [int]) [int]
+    LIQUID METAL YS: [int] = []
+    REPEAT X in XS
+        YS = list . append (YS, X)
+    TAKE IT BACK YS
+""")
+    path.write_text("""I HAVE DETAILED FILES CONVERT
+
+IT'S SHOWTIME
+    TALK TO THE HAND CONVERT.COPY([4, 5, 6])[2]
+""")
+    assert b" = list_reserve(" in subprocess.check_output([compiler, "emit-c", path])
+    exe = path.with_suffix("")
+    for jobs in ("1", "2", "2"):
+        run([compiler, "build", path, "-o", exe, "--cache", path.parent / ("cache"+jobs),
+             "--jobs", jobs], b"")
+        run([exe], b"6\n")
+
+
 def boundaries():
     path.write_text(literal)
     code = subprocess.check_output([compiler, "emit-c", path])
@@ -198,5 +221,6 @@ with tempfile.TemporaryDirectory() as folder:
     cases()
     boundaries()
     pushes()
+    imported()
     if len(sys.argv) == 3:
         compare(sys.argv[1:])
