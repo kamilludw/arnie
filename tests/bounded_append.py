@@ -65,7 +65,7 @@ def cases():
     # A fault in the first item precedes any speculative storage request.
     path.write_text(literal.replace("XS, X)", "XS, XS[X])"))
     code = subprocess.check_output([compiler, "emit-c", path])
-    assert code.index(b" = list_reserve(") > code.rindex(b"failure(")
+    assert code.index(b" = list_reserve(") > code.rindex(b"checkedFailure(")
     p = subprocess.run([compiler, "run", path], capture_output=True, timeout=30)
     assert p.returncode == 1 and not p.stdout and p.stderr == b"line 4: list range out of bounds\n", p
     for replacement, error in [("NEGATIVE", b"E010"), ("X +", b"E004"), ("MISSING", b"E007")]:
