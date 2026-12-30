@@ -131,7 +131,18 @@ test: build/arnie build/independent
 # Python closes jobserver descriptors before invoking the package and legacy submakes.
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
-test-recent:
+.PHONY: test-build-diagnostics
+test-build-diagnostics: build/arnie
+	sh tests/milestones/0.99.115.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.115.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/build_diagnostics.py build/arnie build/bootstrap
+	build/arnie fmt examples/distribution/build_diagnostics.arn --check
+	build/arnie build examples/distribution/build_diagnostics.arn -o build/diagnostic_app --json
+	build/diagnostic_app | cmp - tests/output/build_diagnostics.txt
+	build/bootstrap build examples/distribution/build_diagnostics.arn -o build/diagnostic_app --json
+	build/diagnostic_app | cmp - tests/output/build_diagnostics.txt
+
+test-recent: test-build-diagnostics
 	sh tests/milestones/0.99.114.sh "$(CURDIR)/build/arnie"
 	python3 -B tests/independent_json.py build/arnie build/bootstrap build/independent
 	sh tests/milestones/0.99.113.sh "$(CURDIR)/build/arnie"
