@@ -78,7 +78,7 @@
 (* driver-ir and driver-project-ir enable private function lookup with ordinary call syntax. *)
 
 (* rebuild-c combines two translations without changing the input grammar. *)
-(* independent-host exports C for linking. Both builds share the source grammar. *)
+(* independent-host exports C for linking. Independent check FILE --json uses the same source grammar. *)
 (* --build-info is a standalone driver query outside the source grammar. *)
 (* string.jsonParse, string.jsonEncode and string.jsonError use ordinary built-in calls.
    The encoder checks token boundaries and JSON nesting at runtime. *)

@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.114 · Independent diagnostics
+
+[Check a program with the optional compiler](./guide.html#check-a-program-with-the-optional-compiler) using `make independent` and `build/independent check examples/distribution/independent_check.arn --json`. The flag now requests version 2 JSON. Previously it produced usage and status 2. Plain diagnostics, source syntax, the default mixed build and C bootstrap are unchanged.
+
+The [independent checker](./spec.html#independent-compiler) retains its smaller language. Run `build/arnie conformance --frozen build/independent`, `sh tests/milestones/0.99.114.sh "$PWD/build/arnie"` and `python3 -B tests/independent_json.py build/arnie build/bootstrap build/independent`. See [checks and costs](./performance.html#099114-independent-diagnostics).
+
 ## 0.99.113 · Strict SQLite pools
 
 [Use strict quoting in a pool](./guide.html#use-strict-quoting-in-a-pool) with `ioSqlPoolStrict(path, capacity)` on the mixed compiler and C bootstrap. Each of the 1–32 connections rejects unresolved double-quoted columns in queries, writes and schema expressions, including after reuse. A partial open closes all connections created by the call.

@@ -260,7 +260,7 @@ Run tests/candidate.py with previous and candidate compiler paths. Each pass bui
 
 Both native drivers embed src/frozen.py and launch it with isolated Python 3. It also runs standalone. The runner resolves one executable before switching child processes to a temporary directory, removes ARNIE_NAMES and restores the original source before every phase. The ten cases require 18 child invocations including four native runs. The expectations are literals independent of the invoking compiler.
 
-The mixed and bootstrap builds have different scanner paths but share the C checker, emitter and runtime. They can share bugs outside this sample. The optional build/independent has its own checker and emitter. It rejects `check FILE --json` with status 2. Its plain check can give text or a versionless diagnostic, so it cannot run this profile. No backend or build selection changes.
+The mixed and bootstrap builds have different scanner paths but share the C checker, emitter and runtime. They can share bugs outside this sample. The optional build/independent has its own checker and emitter. It can run this profile through `check FILE --json`. The independent link remains optional.
 
 ## Release provenance
 
@@ -813,6 +813,12 @@ tests/driver_project_ir.py links the IR-generated scanner with tests/scanner_hos
 The mixed build embeds a copy of src/independent.c with local includes expanded by src/host.py. Its independent-host command exports the same source, including runtime fragments. Make translates src/scanner.arn with scanner-ir and src/driver.arn with driver-project-ir. Only these two objects and the exported host enter the separate link. The milestone test repeats the link in a temporary directory and checks the symbol table before running a compiled program.
 
 The independent host shares the file inventory, formatter callbacks and process operations with the mixed host. It supplies owner/path pairs and runtime fragments to the generated scanner. For build and run it captures generated C in a temporary file in a child process. Only successful translation proceeds to cc. The generated driver controls execution and cleanup. No handwritten parser, resolver, checker or C emitter enters this link. The ordinary independent build uses the mixed compiler for its first translations.
+
+## Independent JSON checks
+
+The independent host recognizes a trailing `--json` only for check. Inventory errors use the translated driver's render command with the root path and a point at byte zero. The host selects a private check-json action for the translated scanner. A failed check exits before the driver writes its success record. The production checker, emitter and C bootstrap keep their existing paths.
+
+The scanner carries the original bytes and the offset of each interpolation. The parser stops at the first error in this mode. The project checker defers unused bindings during name resolution and repeats resolution after successful body checks to enforce them. This can add a second walk of the project. The error path counts LF bytes up to each reported location and quotes controls, double quotes and backslashes in JSON strings. Plain checks keep parser recovery and the earlier diagnostic order.
 
 ## Independent fixed point
 
