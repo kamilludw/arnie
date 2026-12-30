@@ -122,6 +122,7 @@ static Function *callable(const char *s) {
     static Function host[] = {
 #include "../build/native_calls.inc"
         {.name="ioSqlPool",.opens_handle=true,.arity=2,.params=pool,.results=handle,.result_count=2},
+        {.name="ioSqlPoolStrict",.opens_handle=true,.arity=2,.params=pool,.results=handle,.result_count=2},
         {.name="ioSqlRequest",.opens_handle=true,.arity=2,.params=chunk,.results=handle,.result_count=2},
         {.name="ioSqlCheckout",.opens_handle=true,.arity=1,.params=index,.results=handle,.result_count=2},
         {.name="ioSqlOpen",.opens_handle=true,.arity=1,.params=file,.results=handle,.result_count=2},

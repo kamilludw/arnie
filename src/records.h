@@ -561,7 +561,7 @@ static unsigned timed_name(const char *p) {
     static const char *names[] = {"HttpGet","HttpRead","HttpLocation","HttpServe","HttpStop","HttpCancelled","HttpUnavailable","HttpsGet",
                                   "SqlPool","SqlRequest","SqlCheckout","RunTimed",
                                   "HttpMethod","HttpHeader","HttpBody","HttpStatus","HttpAddHeader","HttpsRequest","HttpTest","RunTimedInput",
-                                  "HttpHeaderValues","HttpTestLimited","HttpServeLimited","HttpServeParallel","RunTimedInherit"};
+                                  "HttpHeaderValues","HttpTestLimited","HttpServeLimited","HttpServeParallel","RunTimedInherit","SqlPoolStrict"};
     for (unsigned i=0; i<sizeof names/sizeof *names; i++) {
         size_t n = strlen(names[i]);
         if (!strncmp(p,names[i],n) && p[n+strspn(p+n," ")] == '(') return 1u<<i;
@@ -679,7 +679,7 @@ static void collect_records(void) {
             const unsigned server = 120u | (31u << 12) | (1u << 18) | header_values | (7u << 21);
             if (calls & header_values) has_header_values = has_lists = true;
             if (calls & (7u | server | 128u)) has_tcp = true;
-            if (calls & (7u << 8)) has_pool = true;
+            if (calls & ((7u << 8) | (1u << 25))) has_pool = true;
             if (calls & 7u) has_http = true;
             if (calls & server) has_server = true;
             if (calls & (1u << 23)) has_parallel_server = has_listener = has_tasks = true;

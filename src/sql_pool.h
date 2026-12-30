@@ -13,7 +13,7 @@ static int64_t sqlNow(void) {
     return (int64_t)t.tv_sec*1000000000 + t.tv_nsec;
 }
 
-static IoHandle ioSqlPool(String *path, int64_t limit) {
+static IoHandle sqlPool(String *path, int64_t limit, int strict) {
     if (limit < 1 || limit > 32) return (IoHandle){0,ioArgumentError};
     SqlPool *pool = calloc(1,sizeof *pool);
     if (!pool) return (IoHandle){0,ioOpenError};
@@ -25,7 +25,7 @@ static IoHandle ioSqlPool(String *path, int64_t limit) {
     pool->owner = streams;
     streams->pool = pool;
     while (pool->idle < limit) {
-        IoHandle opened = ioSqlOpen(path);
+        IoHandle opened = strict ? ioSqlOpenStrict(path) : ioSqlOpen(path);
         if (opened.r1.present) {
             ioClose(handle.r0);
             return opened;
@@ -37,6 +37,14 @@ static IoHandle ioSqlPool(String *path, int64_t limit) {
     }
     pool->total = pool->idle;
     return handle;
+}
+
+static IoHandle ioSqlPool(String *path, int64_t limit) {
+    return sqlPool(path,limit,0);
+}
+
+static IoHandle ioSqlPoolStrict(String *path, int64_t limit) {
+    return sqlPool(path,limit,1);
 }
 
 static IoHandle ioSqlRequest(int64_t id, int64_t ms) {
