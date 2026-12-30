@@ -368,6 +368,7 @@ The following pure calls evaluate arguments once from left to right. Bytes suppo
 | `bytes.at(B, I)` | int from 0 through 255 at zero-based int index I |
 | `bytes.slice(B, LO, HI)` | bytes in the half-open interval from LO to HI, allowing empty slices and split UTF-8 sequences |
 | `bytes.fromInt(N)` | one octet with int value N |
+| `bytes.fromInts(XS)` | bytes containing one octet per element of the integer list XS |
 | `bytes.concat(A, B)` | bytes of A followed by bytes of B |
 | `string.fromInt(N)` | signed decimal string in interpolation format |
 | `int.parse(S)` | int? from an optional minus and one or more ASCII decimal digits, allowing leading zeros. Return NO CHANCE for other text or overflow |
@@ -448,6 +449,8 @@ Resume at the previous end. Ignore an empty match immediately following a nonemp
 Like [Go FindAllStringSubmatchIndex](https://pkg.go.dev/regexp#Regexp.FindAllStringSubmatchIndex), this skips adjacent empty matches after nonempty ones. Go returns nested byte indices, uses negative limits for all matches and can return −1 for absent captures. Arnie uses the smaller dialect above with leftmost-longest selection, flat code-point indices and explicit nonnegative limits. The independent compiler and public IR omit both calls.
 
 Require `0 <= I < bytes.length(B)`, `0 <= LO <= HI <= bytes.length(B)` and `0 <= N <= 255` for octet construction. Outside live HTTP handlers, violations terminate at runtime with exit 1 and the message `byte range out of bounds` with the [runtime location](#2-programs-and-scopes). The test and benchmark runners report the call span. Empty text and bytes round-trip. Lengths cannot exceed the positive int limit.
+
+**Bulk byte construction.** On the mixed compiler and C bootstrap, `bytes.fromInts(XS)` is pure. Evaluate XS once with expected type `[int]`, then convert its values in order in one pass. Return `bytes` of the same length, preserving all zeros. An empty list yields empty bytes. The input remains unchanged and the result can outlive it. Check each signed value against 0 through 255 inclusive before narrowing. On the first invalid value use the same checked failure as `bytes.fromInt` at the bulk call site. No partial result escapes. This call uses linear time and constant extra space beyond the output. Public IR and the optional independent compiler omit it.
 
 **Raster images.** The mixed compiler and bootstrap evaluate these pure calls once from left to right. Image and raw pixel arguments are bytes. Dimensions, strides and offsets are int. Invalid input returns NO CHANCE. Guard each optional before reading it. Public IR and the independent compiler omit these calls.
 

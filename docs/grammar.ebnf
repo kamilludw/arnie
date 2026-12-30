@@ -388,7 +388,7 @@ builtin     = listCall | mapCall | setCall | priorityCall
             | "bytes", ".", ("parseIP" | "parseCIDR"), "(", expr, ")"
             | "string", ".", ("formatIP" | "formatCIDR"), "(", expr, ")"
             | "bytes", ".", "ipContains", "(", expr, ",", expr, ")"
-            | "bytes", ".", ("length" | "asset" | "encode" | "fromInt" | "writeVarint" | "sha256"), "(", expr, ")"
+            | "bytes", ".", ("length" | "asset" | "encode" | "fromInt" | "fromInts" | "writeVarint" | "sha256"), "(", expr, ")"
             | "bytes", ".", ("hmacSha256" | "equalConstantTime" | "passwordHash" | "passwordVerify"), "(", expr, ",", expr, ")"
             | "bytes", ".", ("baseEncode" | "baseDecode" | "baseEncodeChunks" | "baseDecodeChunks"), "(", expr, ",", expr, ")"
             | "bytes", ".", "readScalar", "(", expr, ",", expr, ",", expr, ")" (* direct two-target binding only *)

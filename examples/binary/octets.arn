@@ -1,0 +1,6 @@
+IT'S SHOWTIME
+    STAY HERE CHANNELS = [255, 0, 128, 255]
+    STAY HERE PIXEL = bytes.fromInts(CHANNELS)
+    TALK TO THE HAND bytes.length(PIXEL)
+    TALK TO THE HAND bytes.at(PIXEL, 1)
+    TALK TO THE HAND bytes.at(PIXEL, 3) == CHANNELS[3]

@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.112 · Bulk byte construction
+
+[Pack a pixel](./guide.html#pack-a-pixel) with `bytes.fromInts(XS)` on the mixed compiler and C bootstrap. This pure call reads an integer list once and returns one byte per element. An empty list yields empty bytes. Values outside 0 through 255 trigger the checked byte range diagnostic.
+
+This addition preserves the [native compatibility proposal](./spec.html#release-candidate-one), scalar construction, ownership, evaluation order and error handling. Public IR and the optional independent build retain their previous scope.
+
+Run `make`, `build/arnie run examples/binary/octets.arn`, `sh tests/milestones/0.99.112.sh "$PWD/build/arnie"` and `python3 -B tests/from_ints.py build/arnie`. Repeat with build/bootstrap. See [allocations and throughput](./performance.html#099112-bulk-byte-construction).
+
 ## 0.99.111 · Bounded append loops
 
 [Convert a list of temperatures](./guide.html#convert-a-list-of-temperatures) on the mixed compiler or C bootstrap. A single append per list item can reserve output once. Fresh output can skip repeated capacity checks. Shared storage, unproven counts, allocation failure and requests over 64 MiB can still take the ordinary growth path.

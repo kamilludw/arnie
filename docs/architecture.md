@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Bulk byte construction
+
+The C checker registers `bytes.fromInts` as a checked, allocating call with an integer list argument. The native feature scan selects src/from_ints.h with list and short byte support. The helper borrows the visible list and returns the static empty value or delegates a singleton to octet. For longer lists, each eight-byte slot supplies one byte of the result. The signed list length fits the header, payload and terminator calculation on ARM64.
+
+The helper checks each integer before writing to the inline payload. A bad value discards the unpublished block before calling bounds, including when a live HTTP handler can recover. On success finish_string writes the terminator and registers ownership at the call site. The result retains no list storage.
+
 ## Bounded list appends
 
 In src/arnie.c the native checker records the first logical row, index and captured list length or literal count for an iteration. A slice already has its checked snapshot length. The direct assignment path in src/list_expr.h keeps the item ID until the next logical line confirms the end of the body. Only a single direct append back to its first argument qualifies. Branches, extra statements, text cursors, maps, sets and condition loops retain normal growth.

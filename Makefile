@@ -136,6 +136,9 @@ test-recent:
 	sh tests/milestones/0.99.112.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/from_ints.py build/arnie
 	python3 -B tests/from_ints.py build/bootstrap
+	build/arnie fmt examples/binary/octets.arn --check
+	build/arnie run examples/binary/octets.arn | cmp - tests/output/octets.txt
+	build/bootstrap run examples/binary/octets.arn | cmp - tests/output/octets.txt
 	sh tests/milestones/0.99.111.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.111.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/bounded_append.py build/arnie
