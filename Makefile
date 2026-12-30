@@ -132,6 +132,8 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.114.sh "$(CURDIR)/build/arnie"
+	python3 -B tests/independent_json.py build/arnie build/bootstrap build/independent
 	sh tests/milestones/0.99.113.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.113.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/strict_pool.py build/arnie

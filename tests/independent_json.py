@@ -94,3 +94,9 @@ IT'S SHOWTIME
         assert native["code"] == code and native["related"], native
         observed = reject(file, code, native["start"], native["end"])
         assert observed["related"] == native["related"], observed
+
+source = Path("examples/distribution/independent_check.arn")
+for compiler in mixed, bootstrap, independent:
+    assert run(compiler, "check", source, "--json") == b'{"version":2,"errors":[]}\n'
+    assert run(compiler, "fmt", source, "--stdout") == source.read_bytes()
+    assert run(compiler, "run", source) == Path("tests/output/independent_check.txt").read_bytes()
