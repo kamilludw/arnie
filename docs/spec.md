@@ -1021,6 +1021,10 @@ ioCopy stops successfully at EOF or the limit without consuming the next byte. A
 
 On the mixed compiler and bootstrap, a direct handle acquisition belongs to the invocation that performs it, including a multi-result return that forwards the open. Calling another function or using an existing handle creates no cleanup obligation in the caller. The native emitter can omit the stream mark and cleanup in such bodies. ioWithStream manages its own borrowed stream.
 
+#### Stream handle lookup
+
+The mixed compiler and C bootstrap resolve a stream ID with at most 64 ID comparisons. The bound applies to lookup alone. SQL pool queue and dependency checks can still inspect other live streams. Storage for the index is proportional to live handles, independent of the highest ID issued. Host resource limits still apply. If allocation of the stream record fails during ioReader or ioWriter, close the file and return Open. Creation or truncation may already have occurred.
+
 A stream handle is a positive process-local int. Unknown or closed handles, wrong directions and invalid counts yield Argument. Handles are never reused. Opening after exhausting the positive int range yields Open. Except for the borrowed handle above, a callee can use or close a caller's handle. Return (including a direct tail jump) closes remaining handles opened in that invocation, newest first. Entry and test completion also release streams. Automatic cleanup discards close errors. Check ioClose explicitly for successful completion.
 
 ### Stream writers

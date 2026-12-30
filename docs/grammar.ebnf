@@ -1,6 +1,7 @@
 (* Arnie 0.1 draft. ISO-style EBNF. See spec for lexical tokens and constraints.
    Comma concatenates. Braces repeat, brackets denote optional syntax.
    Uppercase phrases in quotes are single tokens. *)
+(* Stream handle lookup uses the existing integer arguments and effectful calls. *)
 (* Immediate TCP reads use the existing ioTcpRead call and guarded results. *)
 (* Direct literal iteration uses the existing REPEAT header and list expressions. *)
 (* Constant splitting uses the existing string.split call and literal syntax. *)

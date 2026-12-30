@@ -6,6 +6,14 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Stream handle lookup
+
+In src/streams.h each live Stream belongs to both a newest-first list and a binary digital search tree. The list has a reverse link for constant-time removal and preserves scope cleanup and SQL queue order. The tree starts at ioRoot. Parallel HTTP handlers keep both roots thread-local and share the atomic serial counter.
+
+At each node ioFind compares the full ID. On a mismatch the next low bit of the requested ID selects one of two children. After 63 edges the path specifies every bit of a positive signed ID, so even a miss visits at most 64 nodes. Sequential opens distribute across both branches. Sparse IDs can share long paths.
+
+Files, sockets and SQL handles enter the index on successful acquisition. A refused close keeps both links intact. On removal ioDetach promotes a descendant leaf into the vacated slot. It shares the path to that slot and preserves the depth of both remaining subtrees. This also removes temporary connections when a SQL pool takes ownership. No separate index allocation survives a close. On ARM64 each record adds three pointers and the root adds one pointer per stack.
+
 ## Direct list iteration
 
 The outer expression of a collection header receives an IterationSource. In src/list_expr.h the scalar initializer can supply its static array and count when the closing bracket ends that header. For other direct literals the normal checker emits the expressions in order. It saves up to 16 value IDs and delays list appends. The emitter copies those values into one fixed array before the body. Only int, float, bool and pointers to plain static strings qualify. The 64-slot allowance resets at each top-level body and counts nested and sequential sites together.

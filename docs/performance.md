@@ -30,6 +30,22 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.109 Stream handle lookup
+
+Build v0.99.108 with `make verify` and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. For the [stream lookup](./history.html#099109--stream-handle-lookup) measurements run `python3 -B tests/stream_lookup.py build/tag/arnie --measure` and `python3 -B tests/stream_lookup.py build/arnie`. Repeat with both bootstrap binaries. Measurement mode skips allocation failure injection because the tagged file opener aborts.
+
+The unchanged regression in 6ac58a06 alternates the oldest and newest file reader 16 times. At 8, 32 and 128 readers both drivers went from 144, 528 and 2,064 ID comparisons to 80, 112 and 144. The separate ASan and UBSan probe looks up every pending SQL request once, alternating from the two ends. Its byte counts include one pool owner and all request records as measured by sizeof(Stream). They exclude the pool object, SQLite, allocator overhead and the extra eight-byte index root per stack.
+
+| Requests | Comparisons before | Comparisons after | Live bytes before | Live bytes after |
+|---:|---:|---:|---:|---:|
+| 8 | 36 | 24 | 1,440 | 1,656 |
+| 32 | 528 | 140 | 5,280 | 6,072 |
+| 128 | 8,256 | 784 | 20,640 | 23,736 |
+| 512 | 131,328 | 4,116 | 82,080 | 94,392 |
+| 4,096 | 8,390,656 | 45,082 | 655,520 | 753,848 |
+
+Both drivers agreed. With SQL pools and TCP enabled, each stream grew from 160 to 184 bytes. After permuted removal, 512 requests sharing 40 low bits and 100,000 open and close cycles spaced by 2^40 IDs, the remaining owner and request used 320 and 368 bytes respectively. The probe tracks generated C allocations and confirms zero remain after cleanup. These counts measure lookup work and live storage. They exclude scheduling, SQL queue scans and elapsed I/O time.
+
 ## 0.99.108 Zero-budget TCP reads
 
 For [immediate TCP reads](./history.html#099108--zero-budget-tcp-reads), run `make verify` at v0.99.107 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/tcp_immediate.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
