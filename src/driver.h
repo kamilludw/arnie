@@ -568,7 +568,9 @@ int main(int argc, char **argv) {
                      !strcmp(argv[argc-1],"--profile");
     execution_trace = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
                       !strcmp(argv[argc-1],"--trace");
-    if (native_profile || execution_trace) argc--;
+    bool build_json = build && (argc==4 || (argc==6 && !strcmp(argv[3],"-o"))) &&
+                      !strcmp(argv[argc-1],"--json");
+    if (native_profile || execution_trace || build_json) argc--;
     bool show = argc>=3 && !strcmp(argv[1],"emit-c");
     profiling = argc==4 && (show || !strcmp(argv[1],"driver-c")) && !strcmp(argv[3],"--profile");
     if (profiling) argc--;
@@ -647,7 +649,7 @@ int main(int argc, char **argv) {
 #endif
     deterministic = argc==4 && !strcmp(argv[1],"test") && !strcmp(argv[3],"--deterministic");
     coverage = argc==4 && !strcmp(argv[1],"test") && !strcmp(argv[3],"--coverage");
-    json = coverage || ((check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json"));
+    json = build_json || coverage || ((check || testing || benchmarking) && argc==4 && !strcmp(argv[3],"--json"));
     bool stats = check && argc==4 && !strcmp(argv[3],"--stats");
     bool named = build && argc==5 && !strcmp(argv[3],"-o");
     if (!(resolve || inspect || explain || benchmarking || testing || check || run || build || show || layout || fmt) ||
