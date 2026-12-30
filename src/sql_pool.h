@@ -32,7 +32,7 @@ static IoHandle ioSqlPool(String *path, int64_t limit) {
         }
         Stream *connection = streams;
         pool->db[pool->idle++] = connection->database;
-        streams = connection->next;
+        ioDetach(ioFind(connection->id));
         free(connection);
     }
     pool->total = pool->idle;
@@ -100,7 +100,7 @@ static OptIoError sqlPoolClose(Stream **link) {
             if (sqlNow() >= s->deadline) result = ioTimeoutError;
         }
     }
-    *link = s->next;
+    ioDetach(link);
     free(s);
     return result;
 }

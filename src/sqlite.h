@@ -23,6 +23,7 @@ static IoHandle sqlOwn(sqlite3 *db, sqlite3_stmt *stmt) {
     }
     s->next = streams;
     streams = s;
+    ioIndex(s);
     return (IoHandle){s->id,{0}};
 }
 

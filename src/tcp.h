@@ -23,6 +23,7 @@ static IoHandle tcpOwn(int fd, int listener) {
     *s = (Stream){.next=streams,.id=ioNewId(),.fd=fd,.listener=listener};
     if (!s->id) { free(s); return tcpFail(fd,ioOpenError); }
     streams = s;
+    ioIndex(s);
     return (IoHandle){s->id,{0}};
 }
 

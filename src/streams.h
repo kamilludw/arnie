@@ -11,7 +11,7 @@
 #include <sys/stat.h>
 typedef struct Stream Stream;
 struct Stream {
-    Stream *next;
+    Stream *next, *newer, *child[2];
 #ifdef ARNIE_XML
     struct XmlReader *xml;
 #endif
@@ -39,7 +39,7 @@ struct Stream {
 typedef struct { int64_t r0; OptIoError r1; } IoHandle;
 #ifdef ARNIE_HTTP_THREADS
 // Handle stacks are private, but integers must never alias across stacks.
-static _Thread_local Stream *streams;
+static _Thread_local Stream *streams, *ioRoot;
 static _Atomic int64_t ioSerial;
 static int64_t ioNewId(void) {
     int64_t old = ioSerial;
@@ -49,7 +49,7 @@ static int64_t ioNewId(void) {
     return 0;
 }
 #else
-static Stream *streams;
+static Stream *streams, *ioRoot;
 static int64_t ioSerial;
 
 // Callers check exhaustion before acquiring the underlying resource.
@@ -59,6 +59,44 @@ static int64_t ioNewId(void) {
     return ioSerial;
 }
 #endif
+
+// IR: io
+// Each edge consumes one serial bit, low bit first to spread consecutive IDs.
+// Every node stores a live handle. Even sparse serials need at most 64 probes.
+static Stream **ioFind(int64_t id) {
+    Stream **p = &ioRoot;
+    uint64_t bits = (uint64_t)id;
+    while (*p && (*p)->id != id) {
+        p = &(*p)->child[bits & 1];
+        bits >>= 1;
+    }
+    return p;
+}
+
+static void ioIndex(Stream *s) {
+    *ioFind(s->id) = s;
+    if (s->next) s->next->newer = s;
+}
+
+static void ioDetach(Stream **slot) {
+    Stream *s = *slot;
+    if (s->newer) s->newer->next = s->next;
+    else streams = s->next;
+    if (s->next) s->next->newer = s->newer;
+
+    // Any descendant shares the path to this slot. Move a leaf here so
+    // the remaining subtrees keep their depth and test the same bits.
+    Stream **leaf = slot;
+    while ((*leaf)->child[0] || (*leaf)->child[1])
+        leaf = &(*leaf)->child[(*leaf)->child[0] == NULL];
+    Stream *replacement = *leaf;
+    *leaf = NULL;
+    if (replacement != s) {
+        replacement->child[0] = s->child[0];
+        replacement->child[1] = s->child[1];
+        *slot = replacement;
+    }
+}
 
 static IoHandle ioOpen(String *path, int writing) {
     if (memchr(path->bytes,0,path->length)) return (IoHandle){0,ioPathError};
@@ -86,10 +124,11 @@ static IoHandle ioOpen(String *path, int writing) {
         live = failed || !S_ISREG(info.st_mode);
     }
     Stream *s = malloc(sizeof *s);
-    if (!s) abort();
+    if (!s) { fclose(file); return (IoHandle){0,ioOpenError}; }
     *s = (Stream){.next=streams,.file=file,.id=ioNewId(),.writing=writing,.fd=-1,.line=1,.live=live};
     if (!s->id) { fclose(file); free(s); return (IoHandle){0,ioOpenError}; }
     streams = s;
+    ioIndex(s);
 #ifdef ARNIE_FIXTURES
     if (fixtureActive) s->chunk = (size_t)fixturePath(path,0)->chunk;
 #endif
@@ -97,12 +136,6 @@ static IoHandle ioOpen(String *path, int writing) {
 }
 static IoHandle ioReader(String *path) { return ioOpen(path,0); }
 static IoHandle ioWriter(String *path) { return ioOpen(path,1); }
-
-static Stream **ioFind(int64_t id) {
-    Stream **p = &streams;
-    while (*p && (*p)->id != id) p = &(*p)->next;
-    return p;
-}
 
 enum { streamExclusive = 2 };
 static Stream *ioFile(int64_t id) {
@@ -287,7 +320,7 @@ static OptIoError ioClose(int64_t id) {
     else
 #endif
         failed = s->file ? fclose(s->file) || s->failed : close(s->fd);
-    *p = s->next;
+    ioDetach(p);
     OptIoError error = s->writing ? ioWriteError : ioReadError;
     free(s->http);
 #ifdef ARNIE_XML
