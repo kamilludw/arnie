@@ -10,6 +10,16 @@ This document defines the intended language. The [bootstrap profile](./guide.htm
 
 0.99.0 retains the [proposed source and CLI contracts](#release-candidate-one) with one output restriction. On macOS ARM64, native `build` rejects a destination naming the running compiler, including hard links and symbolic links to it. Return 2 with an invalid output path diagnostic on stderr before invoking cc. A separate regular file containing identical bytes remains eligible. Require stable paths and exclusive access throughout the build. Other installed versions are separate files and receive no protection from this check.
 
+## Native build diagnostic priority
+
+On the mixed compiler and bootstrap, `build FILE [-o PATH] --json` requests structured diagnostics. Use the final flag by itself after the operands. A literal `-o --json` still names an output. Other combinations with this flag are usage errors. The default output is a.out.
+
+With or without the flag, validate the source graph before testing the destination. A source rejection takes priority even for an alias of the running compiler. Return 1 with the usual source diagnostic, including the version 2 code and byte ranges in JSON mode. After successful translation, reject protected destinations with status 2. Neither failure invokes cc or modifies the destination. Both leave stdout empty.
+
+For a rejected destination in JSON mode, write one LF-terminated object on stderr. Its fields are `version` (2), `code` (`InvalidOutput`), `output` (the destination spelling, or null for invalid UTF-8), `reason` and `suggestion` (human advice). Reason `compiler` identifies the running executable, `input` a protected project file and `invalid` a failed identity check, including a symbolic link loop. There is no source span for a path error.
+
+Success is silent with status 0. Usage, input opening, temporary storage and host compiler failures can still report plain text and status 2. The guard does not test general writability or prevent concurrent replacement. Existing stable-path requirements apply.
+
 ## Release candidate one
 
 For compatibility testing, 0.98.0 freezes the following proposal for the mixed compiler and C bootstrap on macOS ARM64. Use the default name policy and the implemented native subset of this specification and the [grammar](./grammar.ebnf). A freeze applies to documented behavior within the stated limits. Record any subsequent incompatible change explicitly in the version history.

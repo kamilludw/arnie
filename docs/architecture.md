@@ -6,6 +6,12 @@ section: INTERNALS
 
 The bootstrap is a host-native C17 program. It validates the root and its imports and emits one C17 translation unit for a local C compiler. The front end owns language semantics. The host compiler handles machine code and linking.
 
+## Native build diagnostics
+
+src/driver.h consumes a final `--json` on a plain build and enables the existing source renderer. Both src/driver.arn and the bootstrap call driverGenerate before driverDestination. The C checker and emitter complete translation to a temporary stream before any destination check. Only driverLink hands that stream to cc.
+
+src/inputs.h follows links and compares device and inode for the running compiler, omitted root tests, locked package sources, manifests and loaded inputs. An absent destination can proceed to the linker. A failed identity check blocks linking. src/process.h renders the reason with the original output operand without assigning a source location. The independent driver retains its own CLI.
+
 ## Bulk byte construction
 
 The C checker registers `bytes.fromInts` as a checked, allocating call with an integer list argument. The native feature scan selects src/from_ints.h with list and short byte support. The helper borrows the visible list and returns the static empty value or delegates a singleton to octet. For longer lists, each eight-byte slot supplies one byte of the result. The signed list length fits the header, payload and terminator calculation on ARM64.

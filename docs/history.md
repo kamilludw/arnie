@@ -6,6 +6,12 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.115 · Diagnostic priority
+
+[Diagnose a build conflict](./guide.html#diagnose-a-build-conflict) with `build FILE [-o PATH] --json` on the mixed compiler or bootstrap. This form previously returned usage and status 2. Source errors take priority with status 1. After correction, an output conflict reports `InvalidOutput` and status 2 before cc runs. Plain behavior, input and compiler protection, language syntax and independent compilation are unchanged.
+
+Use the flag alone after the operands. Host errors can still be plain text. See the [contract](./spec.html#native-build-diagnostic-priority). Run `make test-build-diagnostics` for the unchanged replay and both drivers, then review [verification and timings](./performance.html#099115-diagnostic-priority).
+
 ## 0.99.114 · Independent diagnostics
 
 [Check a program with the optional compiler](./guide.html#check-a-program-with-the-optional-compiler) using `make independent` and `build/independent check examples/distribution/independent_check.arn --json`. The flag now requests version 2 JSON. Previously it produced usage and status 2. Plain diagnostics, source syntax, the default mixed build and C bootstrap are unchanged.
