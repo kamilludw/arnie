@@ -1095,7 +1095,7 @@ When sqlite3_step reports SQLITE_CONSTRAINT, the adapter saves sqlite3_extended_
 
 ioSqlOpenWith checks the signed millisecond range before converting to C int. The shared opener configures quoting first, then uses sqlite3_db_config with SQLITE_DBCONFIG_ENABLE_FKEY and checks the resulting state. It calls sqlite3_busy_timeout before sqlOwn assigns an ID. A configuration failure closes the database. A negative internal foreign key flag skips both policy calls for the older entry points and pools. SQLite handles lock waits within prepare and step. The adapter keeps its existing error classification.
 
-ioSqlOpenStrict passes a flag to the shared opener. After sqlite3_open_v2 and before registering a stream it sets SQLITE_DBCONFIG_DQS_DML and SQLITE_DBCONFIG_DQS_DDL to zero with sqlite3_db_config. On either failure it closes the database and returns Open. SQLite handles name resolution and quoting. The regular opener and pools skip both configuration calls.
+ioSqlOpenStrict passes a flag to the shared opener. After sqlite3_open_v2 and before registering a stream it sets SQLITE_DBCONFIG_DQS_DML and SQLITE_DBCONFIG_DQS_DDL to zero with sqlite3_db_config. On either failure it closes the database and returns Open. SQLite handles name resolution and quoting. ioSqlOpen and ioSqlPool skip both configuration calls.
 
 SQLite may report an internal quick_check result column while preparing ALTER TABLE. After SQLite compiles a single statement and the adapter checks its tail, ioSqlExec recognizes the leading ALTER keyword past whitespace, empty separators, comments and a UTF-8 byte order mark. Only that statement family bypasses the result column check. Stepping a write with RETURNING to inspect its first row could already change the database, so the adapter rejects it before stepping.
 
@@ -1105,7 +1105,7 @@ A 64-bit mask tracks slots awaiting a binding, including explicit nulls. SQLite 
 
 ## SQLite pools
 
-The host scan tracks pool calls and shadowing declarations alongside HTTP calls to select Timeout and the sql_pool.h runtime. A pool owns an array of idle connections. Requests and leases point to their older pool stream. Checkout walks older streams to find any unexpired waiter for the same pool. This takes linear time in the number of streams and avoids a separate queue with dangling links after cancellation. The I/O owner runs these operations serially. Pure worker tasks remain unable to perform I/O.
+The host scan tracks pool calls and shadowing declarations alongside HTTP calls to select Timeout and the sql_pool.h runtime. Both constructors use the same eager loop. ioSqlPoolStrict selects ioSqlOpenStrict for each slot. If any opener fails, closing the pool owner closes all earlier slots. A pool owns an array of idle connections. Checkout and release transfer the same SQLite pointer, preserving the quoting policy without any additional configuration calls. Requests and leases point to their older pool stream. Checkout walks older streams to find any unexpired waiter for the same pool. This takes linear time in the number of streams and avoids a separate queue with dangling links after cancellation. The I/O owner runs these operations serially. Pure worker tasks remain unable to perform I/O.
 
 Checkout transfers an idle connection and the request deadline to a fresh stream, invalidating the request ID. Statements follow the lease in allocation order. Reverse cleanup therefore finalizes statements, releases leases and cancels requests before destroying the pool. A failed rollback reduces capacity permanently.
 

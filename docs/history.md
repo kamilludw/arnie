@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.113 · Strict SQLite pools
+
+[Use strict quoting in a pool](./guide.html#use-strict-quoting-in-a-pool) with `ioSqlPoolStrict(path, capacity)` on the mixed compiler and C bootstrap. Each of the 1–32 connections rejects unresolved double-quoted columns in queries, writes and schema expressions, including after reuse. A partial open closes all connections created by the call.
+
+Migrate double-quoted data to single quotes or bound parameters before switching. Both default APIs keep the system quoting policy. The [pool contract](./spec.html#sqlite-connection-pools), guarded errors, rollback and the optional independent compiler's scope otherwise stay unchanged.
+
+Run `make`, `build/arnie run examples/database/strict_pool.arn`, `sh tests/milestones/0.99.113.sh "$PWD/build/arnie"` and `python3 -B tests/strict_pool.py build/arnie`. Repeat with build/bootstrap. See [checks and costs](./performance.html#099113-strict-sqlite-pools).
+
 ## 0.99.112 · Bulk byte construction
 
 [Pack a pixel](./guide.html#pack-a-pixel) with `bytes.fromInts(XS)` on the mixed compiler and C bootstrap. This pure call reads an integer list once and returns one byte per element. An empty list yields empty bytes. Values outside 0 through 255 trigger the checked byte range diagnostic.
