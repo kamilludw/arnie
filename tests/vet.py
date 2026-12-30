@@ -116,7 +116,7 @@ IT'S SHOWTIME
 
     for call in ('ioReader("a")', 'ioWriter("a")', 'ioTcpListen(0)', 'ioTcpConnect(1, 0)',
                  'ioTcpAccept(1, 0)', 'ioSqlOpen(":memory:")', 'ioSqlPrepare(1, "SELECT 1")',
-                 'ioSqlPool(":memory:", 1)', 'ioSqlRequest(1, 0)', 'ioSqlCheckout(1)'):
+                 'ioSqlPool(":memory:", 1)', 'ioSqlPoolStrict(":memory:", 1)', 'ioSqlRequest(1, 0)', 'ioSqlCheckout(1)'):
         source.write_text(f"""DO IT LEARN IT WELL OPEN() int
     STAY HERE H, ERR = {call}
     WHAT IF THIS IS A DREAM ERR != NO CHANCE
