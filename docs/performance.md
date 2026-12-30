@@ -30,6 +30,32 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.110 Entropy call overhead
+
+For [entropy reads](./history.html#099110--entropy-call-overhead), run `make verify` at v0.99.109 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/entropy.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
+
+The unchanged regression from ce72a6a9 returned 1 and 2 from controlled words 3 and 5 on both drivers. It counted two getentropy calls on the tag and one on the candidate. The separate ASan and UBSan probe verified one 256-byte read through draw 32, two through draw 64 and 129 for 4,097 draws on each of eight threads. It checks each position against a distinct input sequence. It also exercises cancellation during a refill, failed fork hook setup, child refill failure, parent continuity, repeated failed refills that wrote bytes and recovery. The counts refer to library calls. The probe makes no statistical claim about host output.
+
+On Darwin arm64 with Apple Clang 21 at 43911918, medians ± MAD in milliseconds over nine alternating pairs after warmup were as follows. The first seven rows use the mixed compiler. Each extra release program draws 100,000 real seeds in one thread and must report 100000 present nonnegative results with empty stderr and successful status.
+
+| Workload | 0.99.109 | 0.99.110 |
+|---|---:|---:|
+| Check 500 | 2.0698 ± 0.0531 | 1.9808 ± 0.0348 |
+| Check 1,000 | 2.3420 ± 0.0693 | 2.2492 ± 0.1008 |
+| Check 2,000 | 2.9000 ± 0.0605 | 2.8274 ± 0.0921 |
+| Check 4,000 | 4.1182 ± 0.0702 | 4.2410 ± 0.0375 |
+| Format 4,000 | 12.2106 ± 0.1166 | 12.1555 ± 0.1906 |
+| Native build | 37.2489 ± 0.1432 | 37.4597 ± 0.1426 |
+| Integer runtime | 9.7441 ± 0.0617 | 9.7051 ± 0.0634 |
+| Entropy, mixed | 62.0570 ± 0.6125 | 4.2119 ± 0.2450 |
+| Entropy, bootstrap | 61.8002 ± 0.0433 | 4.0189 ± 0.0375 |
+
+The candidate finished sooner in all 18 entropy pairs. These times include startup and host scheduling. Mixed tag samples ranged from 61.4445 to 74.0863 ms. The result applies to sustained draws. A single draw now requests 256 bytes instead of eight and can leave 248 unused bytes until thread exit. On each driver the entropy program grew from 13,951 to 14,966 generated C bytes and from 50,856 to 51,400 executable bytes.
+
+No timing or memory warning fired. The last check doubling changed from 1.420 to 1.500. Both mixed compilers occupied 2,260,824 bytes. The integer program kept 12,269 generated C bytes and a 50,280 byte executable. Peak check and runtime RSS stayed at 2,899,968 and 1,490,944 bytes respectively.
+
+Tagged verification took about 555 s by log timestamps. Candidate sanitizers took 534.05 s, verification 435.12 s and the standard benchmark 2.16 s. Extra probes and pairs took 1.40 s mixed and 1.14 s bootstrap. Each suite passed 79 unit tests and emitted three existing probe.c warnings about redefining memcpy. Profiles matched 355 programs on the tag, 356 on the candidate and 20 rejections on each.
+
 ## 0.99.109 Stream handle lookup
 
 Build v0.99.108 with `make verify` and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify` and `make bench BASELINE="$PWD/build/tag/arnie"`. For the [stream lookup](./history.html#099109--stream-handle-lookup) measurements run `python3 -B tests/stream_lookup.py build/tag/arnie --measure` and `python3 -B tests/stream_lookup.py build/arnie`. Repeat with both bootstrap binaries. Measurement mode skips allocation failure injection because the tagged file opener aborts.
