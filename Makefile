@@ -132,6 +132,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.113.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.113.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/strict_pool.py build/arnie
+	python3 -B tests/strict_pool.py build/bootstrap
+	build/arnie fmt examples/database/strict_pool.arn --check
+	build/arnie run examples/database/strict_pool.arn | cmp - tests/output/strict_pool.txt
+	build/bootstrap run examples/database/strict_pool.arn | cmp - tests/output/strict_pool.txt
 	sh tests/milestones/0.99.112.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.112.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/from_ints.py build/arnie
