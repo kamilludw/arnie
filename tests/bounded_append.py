@@ -34,6 +34,8 @@ literal = """IT'S SHOWTIME
 
 
 def cases():
+    path.write_text("IT'S SHOWTIME\n    TALK TO THE HAND [1][0]\n")
+    assert b"list_reserve(" not in subprocess.check_output([compiler, "emit-c", path])
     check(literal, b"8\n", 1)
     check(literal.replace("XS: [int] = []", "XS = [0]"), b"9\n", 2)
     check("""IT'S SHOWTIME
