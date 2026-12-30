@@ -30,6 +30,34 @@ For the 0.24.0 transition the candidate uses uppercase local names. The 0.23.15 
 
 The harness warms up once and alternates execution order over nine timed samples. A time increase must exceed all three thresholds to trigger a review warning: 15% of baseline, 1 ms, and four times the sum of both MADs. These thresholds are initial engineering choices. Investigate the raw data on an idle machine, repeating the paired benchmark three times before accepting a regression. Timing warnings are advisory on the Mac. An unexpected result, process failure, timeout, unstable C output or missing report blocks publication. Nine samples do not support a tail-latency claim.
 
+## 0.99.112 Bulk byte construction
+
+Run `make verify` at v0.99.111 and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/from_ints.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
+
+The unchanged [bulk construction](./history.html#099112--bulk-byte-construction) regression from a0cae893 produced E019 at line 3, column 22 on both tagged drivers. Both candidates matched scalar construction for 0 and 255. Separate checks compare all 256 octets, verify the source list, exercise empty lists and reject out-of-range values before narrowing. The sanitizer probe checked for zero live ARC objects after cleanup.
+
+On Darwin arm64 with Apple Clang 21 at c407fc0c, each cell gives milliseconds as median ± MAD over nine alternating pairs after warmup. The first seven workloads use the mixed compiler. The final two compare a scalar loop assigning bytes.concat with bytes.fromInt on the tag against bytes.fromInts on the candidate. Every release run fills a list with 1,048,576 copies of 255, converts it and sums all output bytes. It must print 1048576 and 267386880, succeed and leave stderr empty.
+
+| Workload | 0.99.111 | 0.99.112 |
+|---|---:|---:|
+| Check 500 | 1.9503 ± 0.0583 | 1.9755 ± 0.1332 |
+| Check 1,000 | 2.3122 ± 0.0950 | 2.3262 ± 0.0627 |
+| Check 2,000 | 2.9190 ± 0.0498 | 2.9622 ± 0.1103 |
+| Check 4,000 | 4.1947 ± 0.0694 | 4.2088 ± 0.0216 |
+| Format 4,000 | 12.1657 ± 0.2316 | 12.2431 ± 0.3087 |
+| Native build | 36.3488 ± 0.0819 | 36.4780 ± 0.1972 |
+| Integer runtime | 9.6305 ± 0.0899 | 9.6656 ± 0.2510 |
+| Pack 1 MiB, mixed | 5.0484 ± 0.4241 | 2.6660 ± 0.2010 |
+| Pack 1 MiB, bootstrap | 4.6775 ± 0.1067 | 2.5812 ± 0.0504 |
+
+Bulk conversion finished sooner in all 18 pairs. Median end-to-end throughput rose from 198 to 375 MiB/s mixed and 214 to 387 MiB/s bootstrap. These rates include startup, list creation and checksum work. They describe one large valid input. A failing call can reserve the entire output before detecting a bad first element.
+
+On both drivers the separate allocation probe counted 23 requests for scalar construction and three for bulk, including two for the source list. Peak live requested bytes fell from 9,961,586 to 9,437,257. The meter excludes allocator overhead and internal moves. Both probes drained to zero live bytes. Peak RSS fell from 12,124,160 mixed and 12,107,776 bootstrap to 10,960,896 on both. Generated C grew from 20,916 to 21,383 bytes and the executable shrank from 60,504 to 50,664 bytes.
+
+No timing or memory warning fired. The last check doubling changed from 1.437 to 1.421 and the mixed compiler grew from 2,260,888 to 2,260,920 bytes. Peak check RSS stayed at 2,932,736 bytes. Both integer runs used 12,269 generated C bytes, a 50,280 byte executable and 1,490,944 bytes peak RSS. The first timed integer runs took 21.0267 and 14.5401 ms.
+
+Tagged verification took about 450 s by log timestamps. Candidate sanitizers took 538.85 s, verification 439.65 s and the standard benchmark 2.16 s. Extra probes and pairs took 2.97 s mixed and 1.37 s bootstrap. All three suites passed 79 unit tests with three existing probe.c warnings about redefining memcpy. Profiles matched 357 programs on the tag, 358 on the candidate and 20 rejections on each.
+
 ## 0.99.111 Bounded append loops
 
 Build v0.99.110 with `make verify` and save build/arnie and build/bootstrap under build/tag in the candidate tree. Run `make sanitize`, `make verify`, `make bench BASELINE="$PWD/build/tag/arnie"` and `python3 -B tests/bounded_append.py build/tag/arnie build/arnie`. Repeat the last command with both bootstrap paths.
