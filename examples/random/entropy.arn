@@ -1,0 +1,15 @@
+DO IT LEARN IT WELL COUNT_SEEDS() int?
+    LIQUID METAL I = 0
+    REPEAT I < 33
+        STAY HERE SEED = random.entropy()
+        WHAT IF THIS IS A DREAM SEED == NO CHANCE
+            TAKE IT BACK NO CHANCE
+        I += 1
+    TAKE IT BACK I
+
+IT'S SHOWTIME
+    STAY HERE COUNT = COUNT_SEEDS()
+    WHAT IF THIS IS A DREAM COUNT != NO CHANCE
+        TALK TO THE HAND COUNT
+    I GUESS NOT
+        TALK TO THE HAND "No entropy available"

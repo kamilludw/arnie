@@ -687,7 +687,9 @@ For a nonempty list, `XS = XS[1..list.length(XS)]` removes the first element and
 
 The mixed compiler and bootstrap evaluate the two int arguments of pure `random.at(S, I)` once from left to right. The seed and index each span the full signed int range. Index zero gives the first SplitMix64 draw. Compute X = S + (I + 1) × 0x9e3779b97f4a7c15 modulo 2⁶⁴. Replace X by (X xor (X >> 30)) × 0xbf58476d1ce4e5b9, then by (X xor (X >> 27)) × 0x94d049bb133111eb, both modulo 2⁶⁴. Return (X xor (X >> 31)) >> 1 as int. Shifts are logical. This reproducible sequence is unsuitable for secrets.
 
-Effectful `random.entropy()` returns `int?`. A successful macOS getentropy read of eight bytes yields the upper 63 bits of the native unsigned word. Failure or an unsupported host yields NO CHANCE without substitution. Neither call shares mutable state. Imported modules and legacy locals named random take precedence. The independent compiler and public IR omit these calls.
+Effectful `random.entropy()` returns `int?`. Each success yields the upper 63 bits of a separate native unsigned 64-bit word supplied by macOS getentropy. Equal results are possible. No word is reused or expanded into a sequence. Each thread reads up to 32 words at once. A buffered draw does not test current host availability. An unsupported host, failed fork protection setup or failed read yields NO CHANCE without substitution. A failed read supplies no words, and the next request retries the read.
+
+Unused words can survive across calls and jobs on one thread. They expire on thread exit, including cancellation. An ordinary fork leaves the parent’s buffer intact. The child discards inherited words before returning a draw. There is no guarantee of memory erasure on thread exit. `random.at` neither reads nor changes the buffer. Imported modules and legacy locals named random take precedence. The independent compiler and public IR omit these calls.
 
 ### Time and duration
 

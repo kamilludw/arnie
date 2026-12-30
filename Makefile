@@ -130,6 +130,13 @@ test: build/arnie build/independent
 test-middle test-history: export MAKEFLAGS := $(filter-out -j% --jobserver%,$(MAKEFLAGS))
 
 test-recent:
+	sh tests/milestones/0.99.110.sh "$(CURDIR)/build/arnie"
+	sh tests/milestones/0.99.110.sh "$(CURDIR)/build/bootstrap"
+	python3 -B tests/entropy.py build/arnie
+	python3 -B tests/entropy.py build/bootstrap
+	build/arnie fmt examples/random/entropy.arn --check
+	build/arnie run examples/random/entropy.arn | cmp - tests/output/entropy.txt
+	build/bootstrap run examples/random/entropy.arn | cmp - tests/output/entropy.txt
 	sh tests/milestones/0.99.109.sh "$(CURDIR)/build/arnie"
 	sh tests/milestones/0.99.109.sh "$(CURDIR)/build/bootstrap"
 	python3 -B tests/stream_lookup.py build/arnie

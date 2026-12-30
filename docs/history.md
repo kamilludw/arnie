@@ -6,6 +6,14 @@ section: RELEASES
 
 [Download source releases](https://github.com/kludw/arnie/releases). Arnie is experimental. Minor releases may change syntax before 1.0. Before 1.0, patch releases may include fixes and compatible follow-up features.
 
+## 0.99.110 · Entropy call overhead
+
+[Count seeds](./guide.html#count-seeds) on the mixed compiler and C bootstrap. Each successful `random.entropy()` consumes a separate word from macOS. A thread can retain 31 unused words after a draw. A forked child discards them. A buffered success no longer implies a host call at that instant. A failed refill or unavailable fork protection yields NO CHANCE without a substitute.
+
+The [native compatibility proposal](./spec.html#release-candidate-one), syntax, effects, ownership and 63-bit results are unchanged. The independent compiler and public IR still omit [random sources](./spec.html#random-sources).
+
+Run `make`, `build/arnie run examples/random/entropy.arn`, `sh tests/milestones/0.99.110.sh "$PWD/build/arnie"` and `python3 -B tests/entropy.py build/arnie`. Repeat with build/bootstrap. See [call counts and paired measurements](./performance.html#099110-entropy-call-overhead).
+
 ## 0.99.109 · Stream handle lookup
 
 [Compare two readers](./guide.html#compare-two-readers) on the mixed compiler and C bootstrap. [Handle lookup](./spec.html#stream-handle-lookup) checks at most 64 IDs for files, sockets and SQL resources. Each live record uses three more pointers. Pool scheduling and host descriptor limits still apply.

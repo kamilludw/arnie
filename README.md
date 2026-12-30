@@ -203,7 +203,7 @@ Arnie is experimental. The design targets a C17 bootstrap compiler, native execu
 
 [Check a compiler against ten frozen cases](docs/guide.md#check-a-compiler-against-fixed-results) with `build/arnie conformance --frozen build/bootstrap`.
 
-[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.109.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
+[Verify a release rebuild](docs/guide.md#verify-a-release-rebuild) on Apple silicon with `build/arnie provenance . --verify ../provenance-0.99.110.json`. Use only trusted source trees. This runs their Makefile and rebuilt compilers.
 
 [Blend two RGBA images](docs/guide.md#blend-two-rgba-images) with `build/arnie run examples/binary/composition.arn`.
 
@@ -527,7 +527,7 @@ Run `./build/arnie run examples/floats.arn` for binary64 arithmetic and checked 
 
 Build `./build/arnie build examples/arguments.arn -o build/arguments` and run `./build/arguments café`. See [arguments and byte files](docs/guide.md#arguments-and-byte-files) for checked I/O and process status.
 
-Run `build/arnie run examples/random/replay.arn` to [replay a draw](docs/guide.md#replay-a-draw) by seed and index. Use `random.entropy()` for a fresh macOS reading and check for failure.
+Run `build/arnie run examples/random/replay.arn` to [replay a draw](docs/guide.md#replay-a-draw) by seed and index. Use `random.entropy()` for a fresh seed from macOS and check for failure. [Count 33 seeds](docs/guide.md#count-seeds) across two host reads.
 
 Run `build/arnie run examples/time/zones.arn` to [resolve a local time](docs/guide.md#resolve-a-local-time) with pinned IANA zones and reject skipped or repeated times.
 

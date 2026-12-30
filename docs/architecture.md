@@ -883,7 +883,11 @@ The source is [IANA tzdata2026f](https://data.iana.org/time-zones/releases/tzdat
 
 ## Random sources
 
-The dot scan enables src/random.h for the word random before a dot, including possible matches in literals. The native builtin table stages both indexed arguments before calling random_at. Unsigned arithmetic skips directly to a SplitMix64 state in constant time and space. The entropy call uses the same effect checks as clock reads and exposes an optional scalar. Generated C calls macOS getentropy once and reads the stack word only on success. The replay script replaces the platform call in emitted C to exercise failure without adding a runtime switch.
+The dot scan enables src/random.h for the word random before a dot, including possible matches in literals. The native builtin table stages both indexed arguments before calling random_at. Unsigned arithmetic skips directly to a SplitMix64 state in constant time and space. The entropy call uses the same effect checks as clock reads and exposes an optional scalar.
+
+Generated C requests 256 bytes from macOS getentropy on an empty buffer. Each thread owns 32 words, a count and a fork generation. Only a successful refill publishes the count. Each draw clears its consumed slot. On failure the runtime clears the entire buffer, including any partial write. A cancelled thread leaves no shared reservation or lock. Thread exit ends the buffer lifetime without a secure wipe guarantee.
+
+Before the first refill, pthread_once registers a pthread_atfork child hook. If registration fails, entropy remains unavailable in that process. Only the child increments the process generation. This avoids locks, thread-local access in the hook and dependence on process ID reuse. The next draw in the child invalidates the inherited count before reading new bytes. This covers ordinary fork, with no support for draws from signal handlers, fork callbacks or other contexts subject to async-signal-safety restrictions. The probes interpose host functions only in test translations.
 
 ## Native filesystem calls
 
