@@ -122,18 +122,21 @@ static IoResult ioTcpRead(int64_t id, int64_t count, int64_t ms) {
     if (fd < 0 || count < 0 || count > 65536 || ms < 0 || ms > INT32_MAX)
         return (IoResult){&ioEmpty,ioArgumentError};
     if (!count) return (IoResult){&ioEmpty,{0}};
-    int64_t end = tcpNow() + ms*1000000;
+    int64_t end = ms ? tcpNow() + ms*1000000 : 0;
     char buffer[65536];
     for (;;) {
-        OptIoError e = tcpWait(fd,POLLIN,end,ioReadError);
-        if (e.present) return (IoResult){&ioEmpty,e};
+        // The descriptor is nonblocking, so recv itself can probe a zero budget.
+        if (ms) {
+            OptIoError e = tcpWait(fd,POLLIN,end,ioReadError);
+            if (e.present) return (IoResult){&ioEmpty,e};
+        }
         ssize_t n = recv(fd,buffer,(size_t)count,0);
         if (n >= 0) {
             Part part = {buffer,(size_t)n};
             return (IoResult){n ? build_string(&part,1,0,0,0,0) : &ioEmpty,{0}};
         }
         if (!tcpRetry()) return (IoResult){&ioEmpty,ioReadError};
-        if (tcpNow() >= end) return (IoResult){&ioEmpty,ioTimeoutError};
+        if (!ms || tcpNow() >= end) return (IoResult){&ioEmpty,ioTimeoutError};
     }
 }
 
