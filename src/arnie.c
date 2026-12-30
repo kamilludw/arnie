@@ -758,7 +758,7 @@ static size_t literal(char *dst) {
 }
 
 static const char *assignment_rhs;
-static int assignment_id;
+static int assignment_id, assignment_reads;
 
 // A field write starts in copying mode. Only the immediately following
 // presence guard and first assignment can authorize destructive reuse.
@@ -1437,6 +1437,7 @@ static Value atom(Type context, IterationSource *iteration) {
     l->read = true;
     Value v = l->v;
     v.owner = l->mut ? NO_OWNER : l->borrowed ? PARAM_OWNER : SCOPE_OWNER;
+    if (assignment_rhs && l->v.id == assignment_id) assignment_reads++;
     if (l->v.id == field_update.target) field_update.reads++;
     if (l->v.id == pending_update.source) pending_update = (FieldWrite){0};
     v.assertion_guard = v.proofs = 0;
@@ -1893,6 +1894,7 @@ static void assign(Push *push) {
     spaces();
     assignment_rhs = cur;
     assignment_id = l->v.id;
+    assignment_reads = 0;
     if (output && !captures && !has_tasks && l->v.type >= RECORD && l->v.type < LIST)
         field_update = (RecordUpdate){.target=assignment_id};
     Value v = expected_expr(1,l->v.type);
@@ -2189,6 +2191,8 @@ static void iteration(int indent, Span at, Handles handles) {
     Value index = {.type=INT,.id=++temp};
     if (source.text || input.type >= MAP) emit("size_t cursor%d=0;\n",snapshot.id);
     bool covered = coverage && output && current;
+    bool bounded = !source.text && input.type < MAP;
+    if (bounded) emit("int filling%d = 0; (void)filling%d;\n",index.id,index.id);
     emit("for (int64_t v%d=0; ",index.id);
     if (covered) emit("covBranch(%d,",cover_pair(at));
     if (source.text) emit("cursor%d<v%d->length",snapshot.id,snapshot.id);
@@ -2239,7 +2243,7 @@ static void iteration(int indent, Span at, Handles handles) {
         iteration_binding(item,list_item(snapshot,slot),false);
     }
     end();
-    if (!source.text && input.type < MAP) {
+    if (bounded) {
         exits.first_row = row;
         exits.index = index.id;
         exits.snapshot = snapshot.id;
@@ -2496,15 +2500,30 @@ static bool suite(int indent, Loop *loop_exit) {
             // cannot start on its enclosing loop's first logical line.
             bool first = loop_exit && loop_exit->index && row == loop_exit->first_row;
             end();
-            if (first && level < indent) {
-                emit("if (!v%d) v%d = list_reserve(v%d,",loop_exit->index,push.target,push.target);
+            bool bounded = first && level < indent;
+            // With no other read of the destination, fresh output cannot
+            // acquire aliases between the first and last writes.
+            bool direct = bounded && assignment_reads == 1;
+            if (bounded) {
+                int i = loop_exit->index, dst = push.target;
+                emit("if (!v%d) {\n",i);
+                if (direct) emit("filling%d = !v%d.store;\n",i,dst);
+                emit("v%d = list_reserve(v%d,",dst,dst);
                 if (loop_exit->items) emit("%zu",loop_exit->items);
                 else emit("v%d.length",loop_exit->snapshot);
                 emit(",sizeof v%d,%d);\n",push.item,push.type);
+                if (direct) emit("if (!v%d.store) filling%d = 0;\n",dst,i);
+                emit("}\n");
+                if (direct) {
+                    emit("if (filling%d) {\n",i);
+                    emit("list_write(v%d.store,v%d,&v%d,sizeof v%d,%d);\n",dst,i,push.item,push.item,push.type);
+                    emit("v%d.store->used = ++v%d.length;\n} else {\n",dst,dst);
+                }
             }
             emit("List v%d = list_push(v%d,&v%d,sizeof v%d,%d);\n",
                  push.result,push.target,push.item,push.item,push.type);
             emit("v%d = v%d;\n",push.target,push.result);
+            if (direct) emit("}\n");
             drop_temporaries(0);
             continue;
         }
