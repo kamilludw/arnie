@@ -4,9 +4,9 @@ section: ROADMAP
 ---
 # After release candidate two
 
-These 121 milestones cover [109 issue reports](https://github.com/kamilludw/arnie/issues) and nine follow-up projects. Issue work runs through 0.99.112. Each version links to its planned acceptance tests. See [version history](./history.html) for shipped work.
+These 129 milestones cover [109 issue reports](https://github.com/kamilludw/arnie/issues) and sixteen engineering projects. Issue work runs through 0.99.113. Each version links to its planned acceptance tests. See [version history](./history.html) for shipped work.
 
-Version 0.99.20 addresses short reads on live streams. Work previously numbered 0.99.20–92 moves to 0.99.21–93. The nine compiler and verification projects move to 0.99.113–121.
+Version 0.99.20 addresses short reads on live streams. Work previously numbered 0.99.20–92 moves to 0.99.21–93. The strict SQLite pool follow-up for #15 follows bulk byte construction. The original nine engineering projects move to 0.99.114–122.
 
 The mixed compiler, handwritten C checker and emitter, and C bootstrap stay in production. The independent build remains optional. Version 1.0 requires a separate maintainer decision.
 
@@ -232,17 +232,25 @@ The mixed compiler, handwritten C checker and emitter, and C bootstrap stay in p
 | [0.99.110](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.110.md) | **Entropy call overhead**. Reduce host calls for repeated random.entropy requests while preserving the host entropy guarantee. | [#107](https://github.com/kamilludw/arnie/issues/107) |
 | [0.99.111](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.111.md) | **Bounded append loops**. Reserve capacity once for loops with a proven append count. | [#108](https://github.com/kamilludw/arnie/issues/108) |
 | [0.99.112](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.112.md) | **Bulk byte construction**. Add bytes.fromInts for converting an integer list to a byte sequence in one pass. | [#109](https://github.com/kamilludw/arnie/issues/109) |
+| [0.99.113](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.113.md) | **Strict SQLite pools**. Give every pooled connection the same opt-in quoting rules as ioSqlOpenStrict. | [#15](https://github.com/kamilludw/arnie/issues/15) |
 
 ## Compiler diagnostics, performance and verification
 
 | Version | Work | Issue |
 |---|---|---|
-| [0.99.113](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.113.md) | **Independent diagnostics**. Add version 2 JSON check diagnostics to the optional independent compiler without changing the production default. | — |
-| [0.99.114](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.114.md) | **Diagnostic priority**. Specify and test source error priority when the output path is also invalid. Improve structured diagnostics for conflicting paths. | — |
-| [0.99.115](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.115.md) | **Formatter stability at scale**. Fix a measured formatter scaling bottleneck using representative large import graphs. | — |
-| [0.99.116](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.116.md) | **Incremental import invalidation**. Reduce unnecessary dependent rebuilds for private implementation changes. | — |
-| [0.99.117](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.117.md) | **Checked IR constant folding**. Extend folding for a measured missing constant expression without changing traps. | — |
-| [0.99.118](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.118.md) | **Redundant bounds checks**. Remove repeated bounds checks only where control flow proves safety. | — |
-| [0.99.119](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.119.md) | **ARC lifetime verification**. Detect unbalanced ownership along error and early return paths in supported IR. | — |
-| [0.99.120](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.120.md) | **Raster decode memory**. Reduce temporary pixel storage during PNG decoding by constructing the final packed representation directly. | — |
-| [0.99.121](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.121.md) | **Conformance coverage expansion**. Add a separately versioned profile for import graphs, error guards and ownership while preserving suite 1. | — |
+| [0.99.114](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.114.md) | **Independent diagnostics**. Add version 2 JSON check diagnostics to the optional independent compiler without changing the production default. | — |
+| [0.99.115](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.115.md) | **Diagnostic priority**. Specify and test source error priority when the output path is also invalid. Improve structured diagnostics for conflicting paths. | — |
+| [0.99.116](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.116.md) | **Formatter stability at scale**. Fix a measured formatter scaling bottleneck using representative large import graphs. | — |
+| [0.99.117](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.117.md) | **Incremental import invalidation**. Reduce unnecessary dependent rebuilds for private implementation changes. | — |
+| [0.99.118](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.118.md) | **Checked IR constant folding**. Extend folding for a measured missing constant expression without changing traps. | — |
+| [0.99.119](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.119.md) | **Redundant bounds checks**. Remove repeated bounds checks only where control flow proves safety. | — |
+| [0.99.120](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.120.md) | **ARC lifetime verification**. Detect unbalanced ownership along error and early return paths in supported IR. | — |
+| [0.99.121](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.121.md) | **Raster decode memory**. Reduce temporary pixel storage during PNG decoding by constructing the final packed representation directly. | — |
+| [0.99.122](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.122.md) | **Conformance coverage expansion**. Add a separately versioned profile for import graphs, error guards and ownership while preserving suite 1. | — |
+| [0.99.123](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.123.md) | **Prefixed map keys**. Reduce lookup probes for string keys with a common prefix and decimal suffixes. | — |
+| [0.99.124](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.124.md) | **Shortest decimal conversion**. Reduce precision trials for values that require 17 significant digits. | — |
+| [0.99.125](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.125.md) | **ASCII casing allocations**. Reduce temporary storage when changing the case of ASCII strings. | — |
+| [0.99.126](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.126.md) | **Unicode table footprint**. Trim unused case mappings from generated programs that need only one casing direction. | — |
+| [0.99.127](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.127.md) | **SQLite lease queue scaling**. Bound FIFO polling work when unrelated streams outnumber waiting leases. | — |
+| [0.99.128](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.128.md) | **Deadline failure diagnostics**. Report the observed error and timing when process input or lease deadline assertions fail. | — |
+| [0.99.129](https://github.com/kamilludw/arnie/blob/main/milestones/0.99.129.md) | **Literal iteration verification**. Compare optimized literal loops against an independent snapshot evaluator. | — |

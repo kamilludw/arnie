@@ -293,16 +293,24 @@ Each row is a single assignment. The next eligible row is the first unreleased v
 | [0.99.110](0.99.110.md) | Entropy call overhead | 0.99.109 |
 | [0.99.111](0.99.111.md) | Bounded append loops | 0.99.110 |
 | [0.99.112](0.99.112.md) | Bulk byte construction | 0.99.111 |
-| [0.99.113](0.99.113.md) | Independent diagnostics | 0.99.112 |
-| [0.99.114](0.99.114.md) | Diagnostic priority | 0.99.113 |
-| [0.99.115](0.99.115.md) | Formatter stability at scale | 0.99.114 |
-| [0.99.116](0.99.116.md) | Incremental import invalidation | 0.99.115 |
-| [0.99.117](0.99.117.md) | Checked IR constant folding | 0.99.116 |
-| [0.99.118](0.99.118.md) | Redundant bounds checks | 0.99.117 |
-| [0.99.119](0.99.119.md) | ARC lifetime verification | 0.99.118 |
-| [0.99.120](0.99.120.md) | Raster decode memory | 0.99.119 |
-| [0.99.121](0.99.121.md) | Conformance coverage expansion | 0.99.120 |
-| [1.0.0](1.0.0.md) | Stable language decision | 0.99.121 |
+| [0.99.113](0.99.113.md) | Strict SQLite pools | 0.99.112 |
+| [0.99.114](0.99.114.md) | Independent diagnostics | 0.99.113 |
+| [0.99.115](0.99.115.md) | Diagnostic priority | 0.99.114 |
+| [0.99.116](0.99.116.md) | Formatter stability at scale | 0.99.115 |
+| [0.99.117](0.99.117.md) | Incremental import invalidation | 0.99.116 |
+| [0.99.118](0.99.118.md) | Checked IR constant folding | 0.99.117 |
+| [0.99.119](0.99.119.md) | Redundant bounds checks | 0.99.118 |
+| [0.99.120](0.99.120.md) | ARC lifetime verification | 0.99.119 |
+| [0.99.121](0.99.121.md) | Raster decode memory | 0.99.120 |
+| [0.99.122](0.99.122.md) | Conformance coverage expansion | 0.99.121 |
+| [0.99.123](0.99.123.md) | Prefixed map keys | 0.99.122 |
+| [0.99.124](0.99.124.md) | Shortest decimal conversion | 0.99.123 |
+| [0.99.125](0.99.125.md) | ASCII casing allocations | 0.99.124 |
+| [0.99.126](0.99.126.md) | Unicode table footprint | 0.99.125 |
+| [0.99.127](0.99.127.md) | SQLite lease queue scaling | 0.99.126 |
+| [0.99.128](0.99.128.md) | Deadline failure diagnostics | 0.99.127 |
+| [0.99.129](0.99.129.md) | Literal iteration verification | 0.99.128 |
+| [1.0.0](1.0.0.md) | Stable language decision | 0.99.129 |
 
 Follow the [C-led roadmap](../docs/roadmap.md) throughout the queue. Keep the mixed compiler and C bootstrap in production and the independent compiler opt-in. Shipping 1.0.0 requires a separate maintainer decision.
 
